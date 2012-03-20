@@ -25,3 +25,17 @@ import webnotes
 class DocType:
 	def __init__(self, d, dl):
 		self.doc, self.doclist = d,dl
+
+	def validate(self):
+		# old_doc_type is required for clearing item cache
+		self.old_doc_type = webnotes.conn.get_value('Print Format',
+				self.doc.name, 'doc_type')
+
+	def on_update(self):
+		from webnotes.utils.cache import CacheItem
+		CacheItem(self.old_doc_type).clear()
+		CacheItem(self.doc.doc_type).clear()
+
+	def on_trash(self):
+		from webnotes.utils.cache import CacheItem
+		CacheItem(self.doc.doc_type).clear()
