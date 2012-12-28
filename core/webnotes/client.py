@@ -37,13 +37,11 @@ def save(doclist):
 	"""insert or update from form query"""
 	if isinstance(doclist, basestring):
 		doclist = json.loads(doclist)
-	
-	from webnotes.model.wrapper import ModelWrapper
-	
+		
 	if not webnotes.has_permission(doclist[0]["doctype"], "write"):
 		webnotes.msgprint("No Write Permission", raise_exception=True)
 
-	doclistobj = ModelWrapper(doclist)
+	doclistobj = webnotes.model_wrapper(doclist)
 	doclistobj.save()
 	
 	return [d.fields for d in doclist]
