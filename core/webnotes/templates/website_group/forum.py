@@ -5,22 +5,36 @@ from __future__ import unicode_literals
 import webnotes
 from webnotes.utils import now_datetime, get_datetime_str
 from webnotes.webutils import get_access
-from webnotes.templates.generators.website_group import get_views
+from webnotes.templates.website_group.settings import get_settings_context
+from webnotes.templates.website_group.post import get_post_context
 
 def get_views():
 	return views
 	
 def get_context(group_context):
-	return {
-		"post_list_html": get_post_list_html(group_context["group"]["name"], group_context["view"])
-	}
+	forum_context = {}
+	
+	if group_context.view.name in ("popular", "feed"):
+		forum_context["post_list_html"] = get_post_list_html(group_context["group"]["name"], group_context["view"])
+	
+	elif group_context.view.name == "edit":
+		forum_context["session_user"] = webnotes.session.user
+		forum_context["post"] = webnotes.doc("Post", webnotes.form_dict.name).fields
+
+	elif group_context.view.name == "settings":
+		forum_context.update(get_settings_context(group_context))
+		
+	elif group_context.view.name == "post":
+		forum_context.update(get_post_context(group_context))
+	
+	return forum_context
 
 @webnotes.whitelist(allow_guest=True)
 def get_post_list_html(group, view, limit_start=0, limit_length=20):
 	access = get_access(group)
 	
 	if isinstance(view, basestring):
-		view = get_views(group)["view"]
+		view = get_views()[view]
 	
 	view = webnotes._dict(view)
 	
@@ -50,7 +64,7 @@ def get_post_list_html(group, view, limit_start=0, limit_length=20):
 views = {
 	"popular": {
 		"name": "popular",
-		"template_path": "templates/unit_templates/forum_list.html",
+		"template_path": "templates/website_group/forum.html",
 		"url": "/{group}",
 		"label": "Popular",
 		"icon": "icon-heart",
@@ -60,7 +74,7 @@ views = {
 	},
 	"feed": {
 		"name": "feed",
-		"template_path": "templates/unit_templates/forum_list.html",
+		"template_path": "templates/website_group/forum.html",
 		"url": "/{group}?view=feed",
 		"label": "Feed",
 		"icon": "icon-rss",
@@ -69,7 +83,7 @@ views = {
 	},
 	"post": {
 		"name": "post",
-		"template_path": "templates/unit_templates/base_post.html",
+		"template_path": "templates/website_group/post.html",
 		"url": "/{group}?view=post&name={post}",
 		"label": "Post",
 		"icon": "icon-comments",
@@ -80,7 +94,7 @@ views = {
 	},
 	"edit": {
 		"name": "edit",
-		"template_path": "templates/unit_templates/base_edit.html",
+		"template_path": "templates/website_group/edit_post.html",
 		"url": "/{group}?view=edit&name={post}",
 		"label": "Edit Post",
 		"icon": "icon-pencil",
@@ -90,7 +104,7 @@ views = {
 	},
 	"add": {
 		"name": "add",
-		"template_path": "templates/unit_templates/base_edit.html",
+		"template_path": "templates/website_group/edit_post.html",
 		"url": "/{group}?view=add",
 		"label": "Add Post",
 		"icon": "icon-plus",
@@ -99,8 +113,8 @@ views = {
 	},
 	"settings": {
 		"name": "settings",
-		"template_path": "templates/unit_templates/base_settings.html",
-		"url": "/{group}&view=settings",
+		"template_path": "templates/website_group/settings.html",
+		"url": "/{group}?view=settings",
 		"label": "Settings",
 		"icon": "icon-cog",
 		"hidden": True,
