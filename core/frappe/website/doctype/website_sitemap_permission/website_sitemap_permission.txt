@@ -17,7 +17,7 @@
   "doctype": "DocField", 
   "in_list_view": 1, 
   "name": "__common__", 
-  "parent": "Website Sitemap Permission", 
+  "parent": "Website Route Permission", 
   "parentfield": "fields", 
   "parenttype": "DocType", 
   "permlevel": 0
@@ -29,7 +29,7 @@
   "export": 1, 
   "import": 0, 
   "name": "__common__", 
-  "parent": "Website Sitemap Permission", 
+  "parent": "Website Route Permission", 
   "parentfield": "permissions", 
   "parenttype": "DocType", 
   "permlevel": 0, 
@@ -40,14 +40,14 @@
  }, 
  {
   "doctype": "DocType", 
-  "name": "Website Sitemap Permission"
+  "name": "Website Route Permission"
  }, 
  {
   "doctype": "DocField", 
-  "fieldname": "website_sitemap", 
+  "fieldname": "website_route", 
   "fieldtype": "Link", 
-  "label": "Website Sitemap", 
-  "options": "Website Sitemap", 
+  "label": "Website Route", 
+  "options": "Website Route", 
   "reqd": 1, 
   "search_index": 1
  }, 
