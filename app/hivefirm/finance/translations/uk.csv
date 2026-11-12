@@ -1,0 +1,43 @@
+item_kind,Тип статті доходів і витрат,finance
+expense_class,Вид статті витрат,finance
+distribution_method,Спосіб розподілу непрямих витрат,finance
+result_group,Група результату,finance
+account_type,Тип рахунку управлінського плану,finance
+closing_step,Крок закриття місяця,finance
+closing_state,Стан закриття місяця,finance
+step_state,Стан кроку закриття,finance
+income,Доходи,finance:item_kind
+expense,Витрати,finance:item_kind
+direct,Прямі,finance:expense_class
+indirect,Непрямі,finance:expense_class
+cost_of_goods,Собівартість,finance:expense_class
+exchange_difference,Курсові різниці,finance:expense_class
+other,Інші,finance:expense_class
+none,Не розподіляти,finance:distribution_method
+by_revenue,За виручкою,finance:distribution_method
+by_gross_profit,За валовим прибутком,finance:distribution_method
+by_direct_costs,За прямими витратами,finance:distribution_method
+by_cost_of_goods,За собівартістю реалізації,finance:distribution_method
+cost_of_goods,Собівартість реалізації,finance:result_group
+direct_expense,Прямі витрати,finance:result_group
+allocated_expense,Розподілені непрямі витрати,finance:result_group
+other,Інші доходи і витрати,finance:result_group
+active,Активний,finance:account_type
+passive,Пасивний,finance:account_type
+active_passive,Активно-пасивний,finance:account_type
+result,Результатний,finance:account_type
+check,Перевірка перед закриттям,finance:closing_step
+cost,Собівартість,finance:closing_step
+exchange_differences,Курсові різниці,finance:closing_step
+depreciation,Амортизація майна,finance:closing_step
+distribution,Розподіл витрат,finance:closing_step
+financial_result,Фінансовий результат,finance:closing_step
+lock,Блокування періоду,finance:closing_step
+not_started,Не виконувалось,finance:closing_state
+in_progress,Виконується,finance:closing_state
+closed,Закрито,finance:closing_state
+outdated,Потребує повторного виконання,finance:closing_state
+pending,Не виконано,finance:step_state
+done,Виконано,finance:step_state
+failed,Помилка,finance:step_state
+skipped,Вимкнено,finance:step_state
