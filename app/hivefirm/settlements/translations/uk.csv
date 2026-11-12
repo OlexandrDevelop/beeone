@@ -1,0 +1,25 @@
+settlement_type,Тип розрахунків,settlements
+debt_offset_kind,Вид операції взаємозаліку,settlements
+debt_adjustment_kind,Вид коригування боргу,settlements
+adjustment_direction,Напрям коригування,settlements
+reconciliation_state,Стан акта звірки,settlements
+aging_basis,База розрахунку прострочення,settlements
+debt,Борг,settlements
+advance,Аванс,settlements
+counter_claims,Залік зустрічних вимог,settlements
+debt_transfer,Перенесення боргу,settlements
+advance_offset,Зарахування авансу,settlements
+inter_organization,Між організаціями,settlements
+write_off_receivable,Списання дебіторської заборгованості,settlements
+write_off_payable,Списання кредиторської заборгованості,settlements
+manual,Ручне коригування,settlements
+increase,Збільшити борг,settlements
+decrease,Зменшити борг,settlements
+draft,Чернетка,settlements
+sent,Надіслано контрагенту,settlements
+agreed,Погоджено,settlements
+disputed,Є розбіжності,settlements
+due_date,За строком оплати,settlements
+document_date,За датою документа,settlements
+customer,Покупці,settlements
+supplier,Постачальники,settlements
