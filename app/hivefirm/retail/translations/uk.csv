@@ -1,0 +1,31 @@
+fiscal_provider,Провайдер фіскалізації
+fiscal_mode,Режим мережі провайдера
+receipt_status,Статус чека
+payment_kind,Вид оплати
+shift_state,Стан зміни
+cash_movement_kind,Вид службової операції
+receipt_kind,Вид операції чека
+checkbox,Checkbox
+vchasno_kasa,Вчасно.Каса
+dps_prro,ПРРО ДПС
+emulator,Емулятор
+online,Онлайн
+offline,Офлайн
+draft,Чернетка
+awaiting_payment,Очікує оплати
+fiscalized,Фіскалізовано
+offline_pending,Очікує відправки
+fiscal_error,Помилка фіскалізації
+cancelled,Скасовано
+returned,Повернено
+cash,Готівка
+card,Картка
+bonus,Бонуси / сертифікат
+open,Відкрита
+closed,Закрита
+closing,Закривається
+close_error,Помилка закриття
+service_in,Внесення
+service_out,Видача (інкасація)
+sell,Продаж
+return,Повернення
