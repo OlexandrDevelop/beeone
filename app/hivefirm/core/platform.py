@@ -1,0 +1,266 @@
+import importlib
+import json
+from pathlib import Path
+import sys
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+APP_NAME = "hivefirm"
+
+
+def _patch_client_cache():
+    """Wrap client_cache.delete_value so that deleting app_hooks clears _SITE_CACHE in developer_mode."""
+    cc = getattr(frappe, "client_cache", None)
+    if cc is None or getattr(cc, "_hf_patched", False):
+        return
+
+    orig_delete_value = cc.delete_value
+
+    def delete_value(key, *args, **kwargs):
+        if key == "app_hooks":
+            try:
+                import frappe.utils.caching
+                frappe.utils.caching._SITE_CACHE.clear()
+            except Exception:
+                pass
+        return orig_delete_value(key, *args, **kwargs)
+
+    cc.delete_value = delete_value
+    cc._hf_patched = True
+
+
+# Run patch on import if client_cache is already initialized
+try:
+    _patch_client_cache()
+except Exception:
+    pass
+
+
+def _get_platform_modules():
+    """Iterate over all application modules and their platform.py modules."""
+    _patch_client_cache()
+    module_names = frappe.get_module_list(APP_NAME)
+    scanned = []
+    modules = []
+
+    for m in module_names:
+        scrubbed = frappe.scrub(m)
+        mod_name = f"{APP_NAME}.{scrubbed}.platform"
+        if mod_name not in scanned:
+            scanned.append(mod_name)
+
+    # In case tests patch sys.modules with mocked platform modules (e.g. hivefirm.company.platform)
+    for mod_name in list(sys.modules.keys()):
+        if mod_name.startswith(f"{APP_NAME}.") and mod_name.endswith(".platform"):
+            if mod_name not in scanned:
+                scanned.append(mod_name)
+
+    for mod_name in scanned:
+        try:
+            mod = sys.modules.get(mod_name)
+            if mod is None:
+                mod = importlib.import_module(mod_name)
+            modules.append(mod)
+        except (ImportError, ModuleNotFoundError, AttributeError):
+            continue
+
+    return modules
+
+
+def get_posted_editable() -> list[str]:
+    """Collect POSTED_EDITABLE doctypes from all modules."""
+    doctypes = set()
+    for mod in _get_platform_modules():
+        items = getattr(mod, "POSTED_EDITABLE", None)
+        if items:
+            for dt in items:
+                doctypes.add(dt)
+    return list(doctypes)
+
+
+collect_posted_editable = get_posted_editable
+
+
+def get_status_machines() -> dict:
+    """Collect STATUS_MACHINES dictionary from all modules."""
+    machines = {}
+    for mod in _get_platform_modules():
+        items = getattr(mod, "STATUS_MACHINES", None)
+        if isinstance(items, dict):
+            machines.update(items)
+    return machines
+
+
+collect_status_machines = get_status_machines
+
+
+def get_basis_map() -> list[dict]:
+    """Collect BASIS commands from all modules."""
+    entries = []
+    for mod in _get_platform_modules():
+        items = getattr(mod, "BASIS", None)
+        if isinstance(items, list):
+            for entry in items:
+                if entry not in entries:
+                    entries.append(entry)
+    return entries
+
+
+collect_basis_map = get_basis_map
+collect_basis = get_basis_map
+
+
+def get_change_log() -> list[str]:
+    """Collect CHANGE_LOG doctypes from all modules."""
+    doctypes = set()
+    for mod in _get_platform_modules():
+        items = getattr(mod, "CHANGE_LOG", None)
+        if items:
+            for dt in items:
+                doctypes.add(dt)
+    return list(doctypes)
+
+
+collect_change_log = get_change_log
+
+
+def get_desk_sections(user: str | None = None) -> dict:
+    """Collect DESK sections from all modules."""
+    sections = {}
+    for mod in _get_platform_modules():
+        items = getattr(mod, "DESK", None)
+        if isinstance(items, dict):
+            for sec_name, sec_items in items.items():
+                if sec_name not in sections:
+                    sections[sec_name] = []
+                for item in sec_items:
+                    if item not in sections[sec_name]:
+                        sections[sec_name].append(item)
+    return sections
+
+
+collect_desk_sections = get_desk_sections
+get_sections = get_desk_sections
+
+
+def get_role_desks() -> dict:
+    """Collect ROLE_DESKS from all modules."""
+    roles = {}
+    for mod in _get_platform_modules():
+        items = getattr(mod, "ROLE_DESKS", None)
+        if isinstance(items, dict):
+            for role_name, sec_list in items.items():
+                if role_name not in roles:
+                    roles[role_name] = []
+                for sec in sec_list:
+                    if sec not in roles[role_name]:
+                        roles[role_name].append(sec)
+    return roles
+
+
+collect_role_desks = get_role_desks
+
+
+def get_accounting_totals() -> dict:
+    """Collect ACCOUNTING_TOTALS from all modules."""
+    totals = {}
+    for mod in _get_platform_modules():
+        items = getattr(mod, "ACCOUNTING_TOTALS", None)
+        if isinstance(items, dict):
+            totals.update(items)
+    return totals
+
+
+collect_accounting_totals = get_accounting_totals
+
+
+def get_doc_events() -> dict:
+    """Collect and merge DOC_EVENTS from all modules."""
+    merged = {}
+    for mod in _get_platform_modules():
+        items = getattr(mod, "DOC_EVENTS", None)
+        if isinstance(items, dict):
+            for dt, events in items.items():
+                if dt not in merged:
+                    merged[dt] = {}
+                if isinstance(events, dict):
+                    for event_name, handler in events.items():
+                        if event_name not in merged[dt]:
+                            merged[dt][event_name] = []
+                        elif isinstance(merged[dt][event_name], str):
+                            merged[dt][event_name] = [merged[dt][event_name]]
+
+                        if isinstance(handler, (list, tuple)):
+                            for h in handler:
+                                if h not in merged[dt][event_name]:
+                                    merged[dt][event_name].append(h)
+                        else:
+                            if handler not in merged[dt][event_name]:
+                                merged[dt][event_name].append(handler)
+    return merged
+
+
+collect_doc_events = get_doc_events
+
+
+def get_extend_classes() -> dict:
+    """Collect EXTEND_CLASSES from all modules."""
+    classes = {}
+    for mod in _get_platform_modules():
+        items = getattr(mod, "EXTEND_CLASSES", None)
+        if isinstance(items, dict):
+            for dt, mixin in items.items():
+                classes[dt] = mixin
+    return classes
+
+
+collect_extend_classes = get_extend_classes
+
+
+def boot_session(bootinfo):
+    """Call BOOT functions of all modules."""
+    for mod in _get_platform_modules():
+        boot_path = getattr(mod, "BOOT", None)
+        if boot_path:
+            if callable(boot_path):
+                boot_fn = boot_path
+            else:
+                boot_fn = frappe.get_attr(boot_path)
+            boot_fn(bootinfo)
+
+
+extend_bootinfo = boot_session
+
+
+def sync_custom_fields():
+    """Find and create Custom Fields from hivefirm/<module>/custom/<doctype>.json files."""
+    app_path = Path(frappe.get_app_path(APP_NAME))
+    custom_fields = {}
+
+    for custom_file in app_path.glob("*/custom/*.json"):
+        try:
+            data = json.loads(custom_file.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                for row in data:
+                    dt = row.get("dt") or custom_file.stem.replace("_", " ").title()
+                    if dt not in custom_fields:
+                        custom_fields[dt] = []
+                    custom_fields[dt].append(row)
+            elif isinstance(data, dict):
+                for dt, rows in data.items():
+                    if dt not in custom_fields:
+                        custom_fields[dt] = []
+                    if isinstance(rows, list):
+                        custom_fields[dt].extend(rows)
+                    else:
+                        custom_fields[dt].append(rows)
+        except Exception:
+            continue
+
+    if custom_fields:
+        create_custom_fields(custom_fields, update=True)
+
+
+def after_migrate():
+    """Hook called after migrate: sync custom fields and basis map."""
+    sync_custom_fields()

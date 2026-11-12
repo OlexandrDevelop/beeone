@@ -1,3 +1,5 @@
+import hivefirm.core.platform as _hf_platform
+
 app_name = "hivefirm"
 app_title = "HiveFirm"
 app_publisher = "HiveFirm"
@@ -8,3 +10,18 @@ app_license = "mit"
 required_apps = ["frappe"]
 
 after_install = "hivefirm.core.install.after_install"
+after_migrate = "hivefirm.core.platform.after_migrate"
+
+boot_session = "hivefirm.core.platform.boot_session"
+
+# BeeOne hooks mapped through hivefirm.core.platform
+beeone_posted_editable = _hf_platform.get_posted_editable()
+beeone_status_machines = "hivefirm.core.platform.get_status_machines"
+beeone_change_log_doctypes = _hf_platform.get_change_log()
+beeone_sections = "hivefirm.core.platform.get_desk_sections"
+beeone_role_desks = "hivefirm.core.platform.get_role_desks"
+beeone_accounting_totals = "hivefirm.core.platform.get_accounting_totals"
+basis_map = _hf_platform.get_basis_map()
+
+doc_events = _hf_platform.get_doc_events()
+extend_doctype_class = _hf_platform.get_extend_classes()
