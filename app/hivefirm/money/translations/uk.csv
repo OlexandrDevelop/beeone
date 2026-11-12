@@ -1,0 +1,88 @@
+customer_payment,Оплата від покупця,money
+supplier_refund,Повернення від постачальника,money
+advance_holder_return,Від підзвітної особи,money
+from_bank,З банку,money
+other,Інше,money
+supplier_payment,Оплата постачальнику,money
+customer_refund,Повернення покупцю,money
+advance_issue,Видача під звіт,money
+payroll,Виплата зарплати,money
+to_bank,Здача в банк,money
+from_acquirer,Від еквайрера,money
+collection,Інкасація,money
+loan_received,Отримання кредиту,money
+currency_sale,Продаж валюти,money
+tax_payment,Сплата податків,money
+cash_withdrawal,Зняття готівки,money
+currency_exchange,Купівля або продаж валюти,money
+loan_repayment,Погашення кредиту,money
+buy,Купівля,money
+sell,Продаж,money
+prepared,Підготовлено,money
+sent,Передано в банк,money
+paid,Оплачено,money
+cash,Готівка,money
+bank,Безготівкові,money
+inventory,Запаси,money
+expenses,Витрати,money
+supplier_payments,Оплати постачальникам,money
+draft,Чернетка,money
+pending,На погодженні,money
+approved,Погоджено,money
+receipt,Надходження,money
+payment,Виплата,money
+operating,Операційна,money
+investing,Інвестиційна,money
+financing,Фінансова,money
+ibank2,iBank2,money
+privat24,Приват24,money
+monobank,Монобанк API,money
+generic,Загальний формат,money
+new,Нова,money
+matched,Розпізнана,money
+posted,Створено документ,money
+skipped,Пропущена,money
+Customer Payment,Оплата від покупця,money
+Supplier Refund,Повернення від постачальника,money
+Advance Holder Return,Від підзвітної особи,money
+From Bank,З банку,money
+Other,Інше,money
+Supplier Payment,Оплата постачальнику,money
+Customer Refund,Повернення покупцю,money
+Advance Issue,Видача під звіт,money
+Payroll,Виплата зарплати,money
+To Bank,Здача в банк,money
+From Acquirer,Від еквайрера,money
+Collection,Інкасація,money
+Loan Received,Отримання кредиту,money
+Currency Sale,Продаж валюти,money
+Tax Payment,Сплата податків,money
+Cash Withdrawal,Зняття готівки,money
+Currency Exchange,Купівля або продаж валюти,money
+Loan Repayment,Погашення кредиту,money
+Buy,Купівля,money
+Sell,Продаж,money
+Prepared,Підготовлено,money
+Sent,Передано в банк,money
+Paid,Оплачено,money
+Cash,Готівка,money
+Bank,Безготівкові,money
+Inventory,Запаси,money
+Expenses,Витрати,money
+Supplier Payments,Оплати постачальникам,money
+Draft,Чернетка,money
+Pending,На погодженні,money
+Approved,Погоджено,money
+Receipt,Надходження,money
+Payment,Виплата,money
+Operating,Операційна,money
+Investing,Інвестиційна,money
+Financing,Фінансова,money
+Ibank2,iBank2,money
+Privat24,Приват24,money
+Monobank,Монобанк API,money
+Generic,Загальний формат,money
+New,Нова,money
+Matched,Розпізнана,money
+Posted,Створено документ,money
+Skipped,Пропущена,money
