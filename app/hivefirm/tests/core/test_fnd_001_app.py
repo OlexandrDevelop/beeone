@@ -3,7 +3,7 @@ from frappe.tests import IntegrationTestCase
 
 
 EXPECTED_MODULES = [
-    "Core",
+    "HF Core",
     "Company",
     "Counterparties",
     "Products",

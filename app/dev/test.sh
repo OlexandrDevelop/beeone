@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Run a single test module/file via bench run-tests inside frappe container.
+Measures time of each test and fails if any test exceeds 20.0 seconds.
+"""
+
+import os
+import re
+import subprocess
+import sys
+import time
+
+MAX_TEST_DURATION = 20.0
+
+
+def resolve_container_and_site():
+    env_stack_name = os.environ.get("STACK_NAME")
+    site_name = os.environ.get("SITE_NAME", "hf-test.localhost")
+
+    if env_stack_name:
+        container = f"hf_{env_stack_name}-frappe-1"
+        return container, site_name
+
+    # Auto-detect running hf_*-frappe-1 container
+    cmd = ["docker", "ps", "--filter", "name=hf_.*-frappe-1", "--format", "{{.Names}}"]
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    containers = [c.strip() for c in res.stdout.strip().splitlines() if c.strip()]
+    if not containers:
+        # Fallback to fnd002 if not detected or check docker ps with general hf prefix
+        containers = [c for c in containers if c.startswith("hf_")]
+        if not containers:
+            container = "hf_fnd002-frappe-1"
+            return container, site_name
+
+    return containers[0], site_name
+
+
+def parse_module(target: str) -> str:
+    target = target.strip()
+    if target.endswith(".py"):
+        # e.g. hivefirm/tests/core/test_fnd_002_stack.py -> hivefirm.tests.core.test_fnd_002_stack
+        target = target[:-3].replace("/", ".").replace("\\", ".")
+        if target.startswith("."):
+            target = target.lstrip(".")
+    return target
+
+
+def run_test(module: str, container: str, site: str):
+    # Command to run bench inside container
+    # Using python script inside container to hook into runner or execute unittest with durations
+    # Let's inspect bench run-tests output format:
+    # Frappe's TestResult prints:
+    #    ✔  test_name (0.123s) or without seconds if fast, or with custom runner
+    # We run bench run-tests --module <module> inside the container and also enforce per-test timing.
+    bench_cmd = f"bench --site {site} run-tests --module {module}"
+    runner_script = f"""
+import sys, time, unittest
+import frappe
+from frappe.testing.environment import _initialize_test_environment, _cleanup_after_tests
+from frappe.testing import TestConfig, TestRunner, discover_module_tests
+
+site = "{site}"
+module_name = "{module}"
+max_duration = {MAX_TEST_DURATION}
+
+frappe.init(site)
+if not frappe.conf.allow_tests:
+    print("Testing is disabled for site!", file=sys.stderr)
+    sys.exit(1)
+
+test_config = TestConfig()
+_initialize_test_environment(site, test_config)
+
+class TimingTestResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.test_timings = []
+        self.slow_tests = []
+
+    def startTest(self, test):
+        self._test_start = time.monotonic()
+        super().startTest(test)
+
+    def stopTest(self, test):
+        super().stopTest(test)
+        elapsed = time.monotonic() - self._test_start
+        name = str(test)
+        self.test_timings.append((name, elapsed))
+        print(f"TEST: {{name}} - {{elapsed:.3f}}s")
+        sys.stdout.flush()
+        if elapsed > max_duration:
+            self.slow_tests.append((name, elapsed))
+
+try:
+    runner = TestRunner(cfg=test_config)
+    discover_module_tests(module_name, runner, "hivefirm")
+
+    total_failures = 0
+    total_errors = 0
+    slow_found = []
+
+    for app, category, suite in runner.iterRun():
+        stream = unittest.runner._WritelnDecorator(sys.stdout)
+        result = TimingTestResult(stream=stream, descriptions=True, verbosity=2)
+        suite.run(result)
+        total_failures += len(result.failures)
+        total_errors += len(result.errors)
+        slow_found.extend(result.slow_tests)
+
+    print("-" * 50)
+    print("Test run completed.")
+    if slow_found:
+        print(f"FAILED: {{len(slow_found)}} test(s) exceeded max duration of {{max_duration}}s:")
+        for name, elapsed in slow_found:
+            print(f"  SLOW: {{name}} took {{elapsed:.3f}}s (> {{max_duration}}s)")
+        sys.exit(2)
+
+    if total_failures > 0 or total_errors > 0:
+        print(f"FAILED: {{total_failures}} failures, {{total_errors}} errors")
+        sys.exit(1)
+
+    print("ALL TESTS PASSED within duration limits.")
+    sys.exit(0)
+finally:
+    _cleanup_after_tests()
+"""
+
+    docker_exec_cmd = [
+        "docker", "exec", "-i",
+        "-w", "/home/frappe/data/frappe-bench/sites",
+        container,
+        "/home/frappe/data/frappe-bench/env/bin/python", "-c", runner_script
+    ]
+
+    p = subprocess.run(docker_exec_cmd, text=True)
+    return p.returncode
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(f"Usage: {sys.argv[0]} <файл або модуль тестів>")
+        sys.exit(1)
+
+    raw_arg = sys.argv[1]
+    module = parse_module(raw_arg)
+    container, site = resolve_container_and_site()
+
+    print(f">> Running tests for {module} on container {container} (site: {site})...")
+    rc = run_test(module, container, site)
+    sys.exit(rc)
+
+
+if __name__ == "__main__":
+    main()
