@@ -1,0 +1,98 @@
+legal_entity,Юридична особа,company
+individual_entrepreneur,ФОП,company
+warehouse,Склад,company
+retail_store,Роздрібний магазин,company
+department,Підрозділ,company
+automated,Автоматизована,company
+non_automated,Неавтоматизована,company
+organization,Організація,company
+counterparty,Контрагент,company
+general,Загальна система,company
+simplified_1,"Єдиний податок, 1 група",company
+simplified_2,"Єдиний податок, 2 група",company
+simplified_3,"Єдиний податок, 3 група",company
+simplified_4,"Єдиний податок, 4 група",company
+average_month,Середня за місяць,company
+fifo,FIFO,company
+masculine,Чоловічий,company
+feminine,Жіночий,company
+neuter,Середній,company
+manual,Ручне введення,company
+nbu_download,Завантаження з НБУ,company
+calculated,Розрахунок від іншої валюти,company
+nbu,Завантажено з НБУ,company
+head,Керівник,company
+chief_accountant,Головний бухгалтер,company
+cashier,Касир,company
+storekeeper,Комірник,company
+vat_authorized,Уповноважена особа ПДВ,company
+inventory,Запаси,company
+cash,Гроші,company
+customer_settlements,Розрахунки з покупцями,company
+supplier_settlements,Розрахунки з постачальниками,company
+advance_holders,Підзвітні особи,company
+payroll_settlements,Розрахунки з персоналом,company
+commission_out,"Запаси на комісії, передані",company
+commission_in,"Запаси на комісії, прийняті",company
+fixed_assets,Майно,company
+never,Не скидати,company
+yearly,Щороку,company
+monthly,Щомісяця,company
+day,День,company
+week,Тиждень,company
+month,Місяць,company
+quarter,Квартал,company
+year,Рік,company
+item,Номенклатура,company
+item_variant,Характеристика,company
+contract,Договір контрагента,company
+document,Документ,company
+Legal Entity,Юридична особа,company
+Individual Entrepreneur,ФОП,company
+Warehouse,Склад,company
+Retail Store,Роздрібний магазин,company
+Department,Підрозділ,company
+Automated,Автоматизована,company
+Non Automated,Неавтоматизована,company
+Organization,Організація,company
+Counterparty,Контрагент,company
+General,Загальна система,company
+Simplified 1,"Єдиний податок, 1 група",company
+Simplified 2,"Єдиний податок, 2 група",company
+Simplified 3,"Єдиний податок, 3 група",company
+Simplified 4,"Єдиний податок, 4 група",company
+Average Month,Середня за місяць,company
+Fifo,FIFO,company
+Masculine,Чоловічий,company
+Feminine,Жіночий,company
+Neuter,Середній,company
+Manual,Ручне введення,company
+Nbu Download,Завантаження з НБУ,company
+Calculated,Розрахунок від іншої валюти,company
+Nbu,Завантажено з НБУ,company
+Head,Керівник,company
+Chief Accountant,Головний бухгалтер,company
+Cashier,Касир,company
+Storekeeper,Комірник,company
+Vat Authorized,Уповноважена особа ПДВ,company
+Inventory,Запаси,company
+Cash,Гроші,company
+Customer Settlements,Розрахунки з покупцями,company
+Supplier Settlements,Розрахунки з постачальниками,company
+Advance Holders,Підзвітні особи,company
+Payroll Settlements,Розрахунки з персоналом,company
+Commission Out,"Запаси на комісії, передані",company
+Commission In,"Запаси на комісії, прийняті",company
+Fixed Assets,Майно,company
+Never,Не скидати,company
+Yearly,Щороку,company
+Monthly,Щомісяця,company
+Day,День,company
+Week,Тиждень,company
+Month,Місяць,company
+Quarter,Квартал,company
+Year,Рік,company
+Item,Номенклатура,company
+Item Variant,Характеристика,company
+Contract,Договір контрагента,company
+Document,Документ,company
