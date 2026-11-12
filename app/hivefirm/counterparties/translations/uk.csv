@@ -1,0 +1,69 @@
+counterparty_kind,Вид контрагента
+contract_kind,Вид договору
+settlement_mode,Ведення взаєморозрахунків
+contact_role,Роль контактної особи
+segment_kind,Вид сегмента
+segment_combine_mode,Поєднання умов сегмента
+segment_comparison,Порівняння умови сегмента
+contact_info_owner_type,Тип власника контактної інформації
+contact_info_type,Тип контактної інформації
+contact_info_kind,Вид контактної інформації
+dossier_section,Розділ досьє
+dossier_currency_mode,Валюта показників досьє
+legal_entity,Юридична особа
+individual,Фізична особа
+sole_proprietor,Фізична особа — підприємець
+with_customer,З покупцем
+with_supplier,З постачальником
+with_commission_agent,З комісіонером
+with_consignor,З комітентом
+other,Інше
+by_contract,За договором
+by_documents,За розрахунковими документами
+director,Керівник
+chief_accountant,Головний бухгалтер
+purchasing_manager,Менеджер із закупівель
+sales_manager,Менеджер з продажу
+logistician,Логіст / склад
+dynamic,Динамічний
+static,Статичний
+all,І
+any,АБО
+eq,Дорівнює
+ne,Не дорівнює
+in,В списку
+not_in,Не в списку
+in_group,В групі
+not_in_group,Не в групі
+contains,Містить
+filled,Заповнено
+not_filled,Не заповнено
+counterparty,Контрагент
+contact_person,Контактна особа
+organization,Організація
+business_unit,Структурна одиниця
+lead,Лід
+address,Адреса
+phone,Телефон
+email,Електронна пошта
+web,Веб-сторінка
+legal_address,Юридична адреса
+actual_address,Фактична адреса
+postal_address,Поштова адреса
+delivery_address,Адреса доставки
+work_phone,Телефон робочий
+mobile_phone,Телефон мобільний
+fax,Факс
+website,Веб-сторінка
+general,Загальні відомості
+settlements,Взаєморозрахунки
+sales,Продажі
+purchases,Закупівлі
+open_orders,Незавершені замовлення
+payments,Оплати
+crm,Взаємодія
+contracts,Договори
+contacts,Контактні особи
+segments,Сегменти
+accounting,Валюта обліку
+contract,Валюта договору
