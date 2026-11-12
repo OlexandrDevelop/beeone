@@ -21,16 +21,16 @@ tests: hivefirm/tests/retail/test_roz_001_enums.py
 4. Значення «Бонуси / сертифікат» (`bonus`) існує в переліку, але не вибирається в документах першої версії (рішення в описі): це забезпечують задачі документів, не ця.
 
 ## Тести
-- [ ] `test_fiscal_provider_values` — `ids("FISCAL_PROVIDER") == ["checkbox", "vchasno_kasa", "dps_prro", "emulator"]`; назви «Checkbox», «Вчасно.Каса», «ПРРО ДПС», «Емулятор».
-- [ ] `test_fiscal_mode_values` — `online` «Онлайн», `offline` «Офлайн».
-- [ ] `test_receipt_status_values` — `draft` «Чернетка», `awaiting_payment` «Очікує оплати», `fiscalized` «Фіскалізовано», `offline_pending` «Очікує відправки», `fiscal_error` «Помилка фіскалізації», `cancelled` «Скасовано», `returned` «Повернено» (рівно 7, у цьому порядку).
-- [ ] `test_payment_kind_values` — `cash` «Готівка», `card` «Картка», `bonus` «Бонуси / сертифікат».
-- [ ] `test_shift_state_values` — `open` «Відкрита», `closed` «Закрита», `closing` «Закривається», `close_error` «Помилка закриття».
-- [ ] `test_cash_movement_kind_values` — `service_in` «Внесення», `service_out` «Видача (інкасація)».
-- [ ] `test_receipt_kind_values` — `sell` «Продаж», `return` «Повернення».
-- [ ] `test_options_string` — `options("shift_state".upper())` == `"open\nclosed\nclosing\nclose_error"`.
-- [ ] `test_label_helper` — `label("SHIFT_STATE", "closing") == "Закривається"`.
-- [ ] `test_unknown_value_raises` — `label("SHIFT_STATE", "x")` і `options("NOPE")` кидають `ValueError`.
+- [x] `test_fiscal_provider_values` — `ids("FISCAL_PROVIDER") == ["checkbox", "vchasno_kasa", "dps_prro", "emulator"]`; назви «Checkbox», «Вчасно.Каса», «ПРРО ДПС», «Емулятор».
+- [x] `test_fiscal_mode_values` — `online` «Онлайн», `offline` «Офлайн».
+- [x] `test_receipt_status_values` — `draft` «Чернетка», `awaiting_payment` «Очікує оплати», `fiscalized` «Фіскалізовано», `offline_pending` «Очікує відправки», `fiscal_error` «Помилка фіскалізації», `cancelled` «Скасовано», `returned` «Повернено» (рівно 7, у цьому порядку).
+- [x] `test_payment_kind_values` — `cash` «Готівка», `card` «Картка», `bonus` «Бонуси / сертифікат».
+- [x] `test_shift_state_values` — `open` «Відкрита», `closed` «Закрита», `closing` «Закривається», `close_error` «Помилка закриття».
+- [x] `test_cash_movement_kind_values` — `service_in` «Внесення», `service_out` «Видача (інкасація)».
+- [x] `test_receipt_kind_values` — `sell` «Продаж», `return` «Повернення».
+- [x] `test_options_string` — `options("shift_state".upper())` == `"open\nclosed\nclosing\nclose_error"`.
+- [x] `test_label_helper` — `label("SHIFT_STATE", "closing") == "Закривається"`.
+- [x] `test_unknown_value_raises` — `label("SHIFT_STATE", "x")` і `options("NOPE")` кидають `ValueError`.
 
 ## Поза межами
 Поля документів, що використовують ці значення, — задачі структури відповідних об'єктів; правила переходів статусів — задачі `status`.
