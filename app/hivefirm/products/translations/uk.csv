@@ -1,0 +1,30 @@
+item_type,Тип номенклатури
+replenishment_method,Спосіб поповнення
+write_off_method,Спосіб списання
+barcode_type,Тип штрихкоду
+vat_kind,Вид ставки ПДВ
+serial_state,Стан серійного номера
+stock,Запас
+service,Послуга
+work,Робота
+operation,Операція
+bundle,Набір
+purchase,Закупівля
+production,Виробництво
+processing,Переробка
+average,За середньою вартістю
+fifo,FIFO
+ean13,EAN-13
+ean8,EAN-8
+upca,UPC-A
+itf14,ITF-14
+internal,Внутрішній
+weighed,Ваговий
+other,Інший
+taxable,Оподатковується
+exempt,Звільнено
+not_object,Не об'єкт
+in_stock,На складі
+shipped,Відвантажено
+written_off,Списано
+unknown,Невідомо
