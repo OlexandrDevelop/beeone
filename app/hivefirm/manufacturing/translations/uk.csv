@@ -1,0 +1,27 @@
+assembly,Складання,manufacturing
+disassembly,Розбирання,manufacturing
+planned,Планується,manufacturing
+open,Планується,manufacturing
+in_progress,У виробництві,manufacturing
+completed,Виконано,manufacturing
+done,Виконано,manufacturing
+closed,Закрито,manufacturing
+canceled,Скасовано,manufacturing
+cancelled,Скасовано,manufacturing
+draft,Чернетка,manufacturing
+active,Діюча,manufacturing
+per_unit,На одиницю продукції,manufacturing
+unit,На одиницю продукції,manufacturing
+fixed,На весь випуск,manufacturing
+total,На весь випуск,manufacturing
+materials,Матеріали,manufacturing
+labour,Оплата праці,manufacturing
+labor,Оплата праці,manufacturing
+ssc,Внески ЄСВ,manufacturing
+esv,Внески ЄСВ,manufacturing
+other,Інші витрати,manufacturing
+norms,За нормативом операцій,manufacturing
+norm,За нормативом операцій,manufacturing
+by_norms,За нормативом операцій,manufacturing
+wip,З незавершеного виробництва,manufacturing
+actual,З незавершеного виробництва,manufacturing
