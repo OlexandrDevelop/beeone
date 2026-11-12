@@ -1,0 +1,58 @@
+access_kind,Види доступу,administration
+scope,Обсяг перепроведення,administration
+on_error,Дія при помилці,administration
+mode,Режим видалення,administration
+target,Об'єкт завантаження,administration
+import_mode,Режим завантаження,administration
+error_policy,Політика помилок,administration
+criteria,Критерій пошуку дублів,administration
+direction,Напрям обміну,administration
+schedule,Розклад,administration
+last_status,Статус запуску,administration
+transform,Перетворення значення,administration
+action,Дія журналу змін,administration
+log_level,Рівні журналювання,administration
+organization,Організації,administration
+warehouse,Склади,administration
+counterparty_group,Групи контрагентів,administration
+posted,Проведені,administration
+all,Проведені і непроведені,administration:scope
+stop,Зупинитися,administration
+continue,Пропустити і продовжити,administration
+all,Автоматично всі позначені,administration:mode
+selected,Вибірково,administration
+item,Номенклатура,administration
+counterparty,Контрагенти,administration
+item_price,Ціни номенклатури,administration
+insert,Лише створити нові,administration
+update,Лише оновити наявні,administration
+upsert,Створити або оновити,administration
+skip,Пропускати помилкові,administration
+abort,Все або нічого,administration
+edrpou,За ЄДРПОУ/РНОКПП,administration
+itn,За ІПН,administration
+name,За найменуванням,administration
+all,За кодами і найменуванням,administration:criteria
+Import,Імпорт,administration
+Export,Експорт,administration
+Manual,Вручну,administration
+Hourly,Щогодини,administration
+Daily,Щодня,administration
+Weekly,Щотижня,administration
+Success,Успішно,administration
+Partial,Частково,administration
+Failed,Помилка,administration
+Strip,Обрізати пробіли,administration
+Upper,Верхній регістр,administration
+Lower,Нижній регістр,administration
+Number,Число,administration
+Integer,Ціле,administration
+Date,Дата,administration
+Create,Створення,administration
+Update,Зміна,administration
+Submit,Проведення,administration
+Cancel,Скасування проведення,administration
+Delete,Видалення,administration
+info,Інформація,administration
+warning,Попередження,administration
+error,Помилка,administration
