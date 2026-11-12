@@ -1,4 +1,5 @@
 import hivefirm.core.platform as _hf_platform
+import hivefirm.core.translations as _hf_translations
 
 app_name = "hivefirm"
 app_title = "HiveFirm"
@@ -21,6 +22,7 @@ beeone_change_log_doctypes = _hf_platform.get_change_log()
 beeone_sections = "hivefirm.core.platform.get_desk_sections"
 beeone_role_desks = "hivefirm.core.platform.get_role_desks"
 beeone_accounting_totals = "hivefirm.core.platform.get_accounting_totals"
+beeone_translation_files = _hf_translations.get_translation_files()
 basis_map = _hf_platform.get_basis_map()
 
 doc_events = _hf_platform.get_doc_events()

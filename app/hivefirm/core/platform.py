@@ -2,8 +2,12 @@ import importlib
 import json
 from pathlib import Path
 import sys
-import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+try:
+    import frappe
+    from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+except (ImportError, ModuleNotFoundError):
+    frappe = None
+    create_custom_fields = None
 
 APP_NAME = "hivefirm"
 
@@ -39,12 +43,23 @@ except Exception:
 def _get_platform_modules():
     """Iterate over all application modules and their platform.py modules."""
     _patch_client_cache()
-    module_names = frappe.get_module_list(APP_NAME)
+    if frappe and hasattr(frappe, "get_module_list"):
+        module_names = frappe.get_module_list(APP_NAME)
+    else:
+        app_dir = Path(__file__).resolve().parent.parent
+        modules_txt = app_dir / "modules.txt"
+        if modules_txt.is_file():
+            module_names = [line.strip() for line in modules_txt.read_text(encoding="utf-8").splitlines() if line.strip()]
+        else:
+            module_names = []
+
     scanned = []
     modules = []
 
     for m in module_names:
-        scrubbed = frappe.scrub(m)
+        scrubbed = frappe.scrub(m) if (frappe and hasattr(frappe, "scrub")) else m.lower().replace(" ", "_").replace("-", "_")
+        if scrubbed == "hf_core":
+            scrubbed = "core"
         mod_name = f"{APP_NAME}.{scrubbed}.platform"
         if mod_name not in scanned:
             scanned.append(mod_name)
