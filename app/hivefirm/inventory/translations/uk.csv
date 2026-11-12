@@ -1,0 +1,21 @@
+stock_transfer_operation_kind,Види операцій переміщення запасів
+stock_write_off_operation_kind,Види операцій списання запасів
+stock_surplus_operation_kind,Види операцій оприбуткування запасів
+stock_owner,Приналежність запасів
+consignment_kind,Вид комісійних запасів
+consignment_state,Стан комісійних запасів
+between_warehouses,Між складами
+to_retail,У роздрібний магазин
+to_department,Передача в підрозділ
+shortage,Нестача
+spoilage,Псування
+to_expenses,На витрати
+surplus,Надлишки
+other,Інше оприбуткування
+own,Власні
+consigned,Прийняті на комісію
+transferred,Передані комісіонеру
+accepted,Прийняті від комітента
+on_hand,У наявності
+sold,"Продано, звіт не складено"
+match,Збігається
