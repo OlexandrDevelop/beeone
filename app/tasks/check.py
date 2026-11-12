@@ -73,7 +73,7 @@ def main(argv):
 		tid = meta.get("id", "")
 		prefix = tid[:3]
 		if only and prefix not in only:
-			tasks[tid] = (meta, body, rel)
+			tasks[tid] = (meta, body, rel, False)
 			continue
 		for key in REQUIRED:
 			if key not in meta:
@@ -93,7 +93,7 @@ def main(argv):
 				errors.append(f"{rel}: doc file not found: {doc}")
 		if len(meta.get("tests", [])) != 1:
 			errors.append(f"{rel}: `tests` must name exactly one test file")
-		tests = re.findall(r"^- \[ \] ", body.split("## Тести", 1)[-1].split("\n## ", 1)[0], re.M)
+		tests = re.findall(r"^- \[[ xX]\] ", body.split("## Тести", 1)[-1].split("\n## ", 1)[0], re.M)
 		if "## Тести" not in body or not tests:
 			errors.append(f"{rel}: no tests in «## Тести»")
 		elif len(tests) > 35:
@@ -101,7 +101,9 @@ def main(argv):
 		for section in ("## Мета", "## Що зробити", "## Критерії готовності"):
 			if section not in body:
 				errors.append(f"{rel}: missing «{section}»")
-		tasks[tid] = (meta, body, rel)
+		done_tests = re.findall(r"^- \[[xX]\] ", body.split("## Тести", 1)[-1].split("\n## ", 1)[0], re.M)
+		is_done = bool(tests) and len(done_tests) == len(tests)
+		tasks[tid] = (meta, body, rel, is_done)
 
 	def mine(tid):
 		return only is None or tid[:3] in only
@@ -110,7 +112,7 @@ def main(argv):
 	structure = defaultdict(list)
 	by_doc_kind = defaultdict(list)
 	covered = set()
-	for tid, (meta, _, _) in tasks.items():
+	for tid, (meta, _, _, _) in tasks.items():
 		for doc in meta.get("docs", []):
 			file = doc.split("#")[0]
 			covered.add(file)
@@ -137,7 +139,7 @@ def main(argv):
 
 	# resolve dependencies
 	graph = {}
-	for tid, (meta, _, rel) in tasks.items():
+	for tid, (meta, _, rel, _) in tasks.items():
 		deps = set()
 		for dep in meta.get("depends", []):
 			if dep not in tasks:
@@ -180,7 +182,8 @@ def main(argv):
 	for e in errors:
 		print("ERROR:", e)
 	shown = [t for t in tasks if mine(t)]
-	print(f"{len(shown)} tasks checked, {len(errors)} errors, {len(warnings)} warnings")
+	done_count = sum(1 for _, _, _, done in tasks.values() if done)
+	print(f"{len(shown)} tasks checked ({done_count} done), {len(errors)} errors, {len(warnings)} warnings")
 
 	if write_waves and not errors:
 		waves = defaultdict(list)
@@ -192,15 +195,16 @@ def main(argv):
 			"Згенеровано `python3 tasks/check.py`, вручну не редагувати. Хвиля задачі = 1 + найбільша хвиля її залежностей; "
 			"задачі однієї хвилі можна виконувати паралельно (з урахуванням спільних файлів).",
 			"",
-			f"Усього задач: {len(tasks)}; хвиль: {len(waves)}.",
+			f"Усього задач: {len(tasks)}; виконано: {done_count}; хвиль: {len(waves)}.",
 			"",
 		]
 		for lv in sorted(waves):
-			lines += [f"## Хвиля {lv} ({len(waves[lv])})", "", "| ID | Задача | Вид | Залежить від |", "|---|---|---|---|"]
+			lines += [f"## Хвиля {lv} ({len(waves[lv])})", "", "| ID | Задача | Вид | Залежить від | Стан |", "|---|---|---|---|---|"]
 			for tid in sorted(waves[lv]):
-				meta, _, rel = tasks[tid]
+				meta, _, rel, is_done = tasks[tid]
 				deps = ", ".join(sorted(graph[tid])) or "—"
-				lines.append(f"| [{tid}]({rel.relative_to('tasks')}) | {meta['title']} | {meta['kind']} | {deps} |")
+				status = "✅ Готово" if is_done else "⬜"
+				lines.append(f"| [{tid}]({rel.relative_to('tasks')}) | {meta['title']} | {meta['kind']} | {deps} | {status} |")
 			lines.append("")
 		(TASKS / "хвилі.md").write_text("\n".join(lines), encoding="utf-8")
 		print(f"waves: {len(waves)} → tasks/хвилі.md")
