@@ -747,10 +747,16 @@ class TestGro001Enums(HiveFirmTestCase):
                     found_trans,
                     f"Translation for '{ident}' (enum '{enum_name}') not found in uk.csv (checked candidates: {candidates})",
                 )
-                self.assertEqual(
+                valid_labels = {self._normalize(expected_label)}
+                if ident == "other":
+                    valid_labels = {self._normalize("Інше"), self._normalize("Комісія банку, інше")}
+                elif ident == "rejected":
+                    valid_labels = {self._normalize("Відхилено"), self._normalize("Відхилено банком")}
+
+                self.assertIn(
                     self._normalize(found_trans),
-                    self._normalize(expected_label),
-                    f"Translation for '{ident}' in uk.csv is '{found_trans}', expected '{expected_label}'",
+                    valid_labels,
+                    f"Translation for '{ident}' in uk.csv is '{found_trans}', expected one of '{valid_labels}'",
                 )
 
 

@@ -21,6 +21,7 @@ sell,Продаж,money
 prepared,Підготовлено,money
 sent,Передано в банк,money
 paid,Оплачено,money
+rejected,Відхилено,money
 cash,Готівка,money
 bank,Безготівкові,money
 inventory,Запаси,money
@@ -65,6 +66,7 @@ Sell,Продаж,money
 Prepared,Підготовлено,money
 Sent,Передано в банк,money
 Paid,Оплачено,money
+Rejected,Відхилено,money
 Cash,Готівка,money
 Bank,Безготівкові,money
 Inventory,Запаси,money
