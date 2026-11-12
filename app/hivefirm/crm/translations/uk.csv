@@ -1,0 +1,50 @@
+lead_status,Стан ліда,crm
+stage_kind,Вид етапу воронки,crm
+event_kind,Вид події,crm
+event_direction,Напрям події,crm
+event_state,Стан події,crm
+task_state,Стан завдання,crm
+task_priority,Пріоритет завдання,crm
+mailing_channel,Канал розсилки,crm
+mailing_state,Стан розсилки,crm
+recipient_state,Стан адресата розсилки,crm
+new,Новий,crm:lead_status
+in_progress,В роботі,crm:lead_status
+qualified,Кваліфікований,crm:lead_status
+converted,Перетворений,crm:lead_status
+lost,Втрачений,crm:lead_status
+open,Відкритий,crm:stage_kind
+won,Виграно,crm:stage_kind
+lost,Втрачено,crm:stage_kind
+call,Дзвінок,crm:event_kind
+meeting,Зустріч,crm:event_kind
+email,Лист,crm:event_kind
+sms,SMS,crm:event_kind
+other,Інше,crm:event_kind
+incoming,Вхідна,crm:event_direction
+outgoing,Вихідна,crm:event_direction
+planned,Заплановано,crm:event_state
+done,Виконано,crm:event_state
+missed,Не відбулась,crm:event_state
+cancelled,Скасовано,crm:event_state
+new,Нове,crm:task_state
+in_progress,В роботі,crm:task_state
+done,Виконано,crm:task_state
+cancelled,Скасовано,crm:task_state
+low,Низький,crm:task_priority
+normal,Звичайний,crm:task_priority
+high,Високий,crm:task_priority
+email,E-mail,crm:mailing_channel
+sms,SMS,crm:mailing_channel
+viber,Viber,crm:mailing_channel
+draft,Чернетка,crm:mailing_state
+scheduled,Заплановано,crm:mailing_state
+sending,Надсилається,crm:mailing_state
+sent,Надіслано,crm:mailing_state
+partial,Частково,crm:mailing_state
+cancelled,Скасовано,crm:mailing_state
+queued,У черзі,crm:recipient_state
+sent,Надіслано,crm:recipient_state
+delivered,Доставлено,crm:recipient_state
+failed,Помилка,crm:recipient_state
+skipped,Пропущено,crm:recipient_state
