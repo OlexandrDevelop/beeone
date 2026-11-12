@@ -1,0 +1,72 @@
+rounding_method,Спосіб округлення,pricing
+price_setting_kind,Види операцій встановлення цін,pricing
+discount_nature,Вид знижки / націнки,pricing
+discount_assignment,Спосіб призначення знижки,pricing
+discount_apply_method,Спосіб застосування знижок,pricing
+discount_scope_kind,Область дії автоматичної знижки,pricing
+discount_condition_kind,Вид умови автоматичної знижки,pricing
+comparison_kind,Вид порівняння,pricing
+weekday,День тижня,pricing
+discount_card_kind,Вид дисконтної картки,pricing
+accumulation_period,Період накопичення,pricing
+card_code_kind,Вид коду картки,pricing
+price_change_method,Метод зміни цін,pricing
+price_fill_mode,Режим заповнення цін,pricing
+price_calculation_method,Спосіб розрахунку ціни,pricing
+discount_card_status,Статус дисконтної картки,pricing
+step_0_01,"До 0,01",pricing
+step_0_05,"До 0,05",pricing
+step_0_10,"До 0,10",pricing
+step_0_50,"До 0,50",pricing
+step_1,До 1,pricing
+step_5,До 5,pricing
+step_10,До 10,pricing
+step_50,До 50,pricing
+step_100,До 100,pricing
+own_prices,Ціни номенклатури,pricing
+counterparty_prices,Ціни контрагента,pricing
+discount,Знижка,pricing
+markup,Націнка,pricing
+percent,Відсоток,pricing
+amount,Сума,pricing
+max,Максимальна,pricing
+sum,Сума,pricing
+sequential,Послідовно,pricing
+all_items,Усі товари,pricing
+listed_items,Перелічені товари,pricing
+document_amount,Сума документа,pricing
+item_quantity,Кількість товару,pricing
+counterparty_segment,Сегмент контрагента,pricing
+card_type,Вид дисконтної картки,pricing
+ge,Не менше,pricing
+gt,Більше,pricing
+eq,Дорівнює,pricing
+le,Не більше,pricing
+lt,Менше,pricing
+mon,Понеділок,pricing
+tue,Вівторок,pricing
+wed,Середа,pricing
+thu,Четвер,pricing
+fri,П'ятниця,pricing
+sat,Субота,pricing
+sun,Неділя,pricing
+fixed,Фіксована,pricing
+accumulative,Накопичувальна,pricing
+all_time,За весь час,pricing
+year,За рік,pricing
+quarter,За квартал,pricing
+month,За місяць,pricing
+barcode,Штрихкод,pricing
+magnetic,Магнітний код,pricing
+from_price_type,Від іншого виду цін,pricing
+by_percent,Змінити на відсоток,pricing
+by_amount,Змінити на суму,pricing
+from_counterparty_price,Від ціни контрагента,pricing
+only_missing,Лише відсутні,pricing
+overwrite,Перезаписати,pricing
+manual,Вручну,pricing
+markup_percent,Націнка на базовий вид,pricing
+formula,За формулою,pricing
+active,Діє,pricing
+blocked,Заблокована,pricing
+expired,Прострочена,pricing
