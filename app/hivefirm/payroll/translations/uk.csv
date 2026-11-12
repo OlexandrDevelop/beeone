@@ -1,0 +1,106 @@
+hr_operation_kind,Вид кадрової операції
+employment_type,Тип зайнятості
+employee_state,Стан співробітника
+schedule_type,Тип графіка
+timesheet_mark,Позначка табеля
+earning_class,Клас запису нарахувань
+calc_method,Спосіб розрахунку
+payroll_record_kind,Вид запису регістру нарахувань
+payout_method,Спосіб виплати
+payroll_statement_state,Стан платіжної відомості
+gender,Стать
+id_document_kind,Вид документа що посвідчує особу
+hire,Прийом
+transfer,Переведення
+dismissal,Звільнення
+main,Основне місце роботи
+part_time,За сумісництвом
+civil_contract,Договір цивільно-правового характеру
+working,Працює
+dismissed,Звільнено
+not_hired,Не прийнято
+five_day,П'ятиденний
+six_day,Шестиденний
+shift,Змінний
+custom,Довільний
+worked,Працював
+day_off,Вихідний
+vacation,Відпустка
+sick,Лікарняний
+business_trip,Відрядження
+absent,Прогул
+idle,Простій
+accrual,Нарахування
+deduction,Утримання
+employer_contribution,Внесок роботодавця
+fixed,Фіксована сума
+salary,Оклад за відпрацьованим часом
+hourly,Погодинна
+piecework,Відрядна
+sales_percent,Відсоток з продажів
+percent_of_base,Відсоток від бази
+manual,Вручну
+pit,ПДФО
+military_levy,Військовий збір
+ssc,ЄСВ
+accrued,Нараховано
+withheld,Утримано
+cash,Через касу
+card,На картку
+draft,Чернетка
+approved,Затверджена
+partially_paid,Виплачена частково
+paid,Виплачена
+male,Чоловіча
+female,Жіноча
+passport_book,Паспорт (книжка)
+id_card,ID-картка
+foreign_passport,Закордонний паспорт
+other,Інший
+Hire,Прийом
+Transfer,Переведення
+Dismissal,Звільнення
+Main place of work,Основне місце роботи
+Part-time,За сумісництвом
+Civil contract,Договір цивільно-правового характеру
+Working,Працює
+Dismissed,Звільнено
+Not hired,Не прийнято
+Five-day,П'ятиденний
+Six-day,Шестиденний
+Shift,Змінний
+Custom,Довільний
+Worked,Працював
+Day off,Вихідний
+Vacation,Відпустка
+Sick leave,Лікарняний
+Business trip,Відрядження
+Absent,Прогул
+Idle,Простій
+Accrual,Нарахування
+Deduction,Утримання
+Employer contribution,Внесок роботодавця
+Fixed amount,Фіксована сума
+Salary by worked time,Оклад за відпрацьованим часом
+Hourly,Погодинна
+Piecework,Відрядна
+Sales percent,Відсоток з продажів
+Percent of base,Відсоток від бази
+Manual,Вручну
+Personal income tax,ПДФО
+Military levy,Військовий збір
+Unified social contribution,ЄСВ
+Accrued,Нараховано
+Withheld,Утримано
+Cash,Через касу
+Card,На картку
+Draft,Чернетка
+Approved,Затверджена
+Partially paid,Виплачена частково
+Paid,Виплачена
+Male,Чоловіча
+Female,Жіноча
+Passport (book),Паспорт (книжка)
+ID card,ID-картка
+Foreign passport,Закордонний паспорт
+Other,Інший
