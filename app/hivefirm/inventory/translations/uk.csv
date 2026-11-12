@@ -11,7 +11,7 @@ shortage,Нестача
 spoilage,Псування
 to_expenses,На витрати
 surplus,Надлишки
-other,Інше оприбуткування
+other,Інше оприбуткування,inventory
 own,Власні
 consigned,Прийняті на комісію
 transferred,Передані комісіонеру

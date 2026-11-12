@@ -45,8 +45,8 @@ military_levy,Військовий збір
 ssc,ЄСВ
 accrued,Нараховано
 withheld,Утримано
-cash,Через касу
-card,На картку
+cash,Через касу,payroll
+card,На картку,payroll
 draft,Чернетка
 approved,Затверджена
 partially_paid,Виплачена частково
@@ -56,7 +56,7 @@ female,Жіноча
 passport_book,Паспорт (книжка)
 id_card,ID-картка
 foreign_passport,Закордонний паспорт
-other,Інший
+other,Інший,payroll
 Hire,Прийом
 Transfer,Переведення
 Dismissal,Звільнення

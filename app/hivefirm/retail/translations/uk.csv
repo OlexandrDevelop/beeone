@@ -18,8 +18,8 @@ offline_pending,Очікує відправки
 fiscal_error,Помилка фіскалізації
 cancelled,Скасовано
 returned,Повернено
-cash,Готівка
-card,Картка
+cash,Готівка,retail
+card,Картка,retail
 bonus,Бонуси / сертифікат
 open,Відкрита
 closed,Закрита

@@ -4,7 +4,7 @@ write_off_method,Спосіб списання
 barcode_type,Тип штрихкоду
 vat_kind,Вид ставки ПДВ
 serial_state,Стан серійного номера
-stock,Запас
+stock,Запас,products
 service,Послуга
 work,Робота
 operation,Операція
@@ -20,7 +20,7 @@ upca,UPC-A
 itf14,ITF-14
 internal,Внутрішній
 weighed,Ваговий
-other,Інший
+other,Інший,products
 taxable,Оподатковується
 exempt,Звільнено
 not_object,Не об'єкт

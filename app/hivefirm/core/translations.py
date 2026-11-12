@@ -83,15 +83,16 @@ def find_conflicts(data: dict[str, dict[str, str]] | None = None) -> dict[str, d
 
     Returns dict of conflicts: {source: {module_path: translation}}.
     """
-    translations_by_key = {}  # source -> {location: translation}
+    translations_by_key = {}  # (source, context) -> {location: translation}
     conflicts = {}
 
     if data is not None:
         for mod_path, mapping in data.items():
             for src, tr in mapping.items():
-                if src not in translations_by_key:
-                    translations_by_key[src] = {}
-                translations_by_key[src][mod_path] = tr
+                key = (src, "")
+                if key not in translations_by_key:
+                    translations_by_key[key] = {}
+                translations_by_key[key][mod_path] = tr
     else:
         app_dir = _get_app_dir()
         for mod in _get_all_modules():
@@ -107,15 +108,18 @@ def find_conflicts(data: dict[str, dict[str, str]] | None = None) -> dict[str, d
                     if not source:
                         continue
                     translation = row[1].strip() if len(row) > 1 else ""
+                    context = row[2].strip() if len(row) > 2 else ""
+                    key = (source, context)
                     loc = f"{mod}/translations/uk.csv:{row_idx}"
-                    if source not in translations_by_key:
-                        translations_by_key[source] = {}
-                    translations_by_key[source][loc] = translation
+                    if key not in translations_by_key:
+                        translations_by_key[key] = {}
+                    translations_by_key[key][loc] = translation
 
-    for source, occurrences in translations_by_key.items():
+    for (source, context), occurrences in translations_by_key.items():
         distinct = set(occurrences.values())
         if len(distinct) > 1:
-            conflicts[source] = occurrences
+            label = f"'{source}' (context: '{context}')" if context else source
+            conflicts[label] = occurrences
 
     return conflicts
 

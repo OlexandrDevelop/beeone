@@ -24,12 +24,12 @@ materials,Матеріальні затрати
 labour,Витрати на оплату праці
 social,Відрахування на соціальні заходи
 depreciation,Амортизація
-other,Інші операційні витрати
-stock,Запаси
+other,Інші операційні витрати,ledger
+stock,Запаси,ledger
 revenue,Дохід від реалізації
 cost_of_sales,Собівартість реалізації
 consigned_stock,"Запаси, передані на комісію"
-settlements,Розрахунки з контрагентом
+settlements,Розрахунки з контрагентом,ledger
 advances,Аванси за розрахунками
 income_expense,Доходи і витрати за статтею
 payroll_expense,Витрати на оплату праці

@@ -5,6 +5,7 @@ import importlib
 import sys
 import types
 import unittest
+from contextlib import nullcontext
 from unittest.mock import MagicMock, patch
 
 try:
@@ -495,7 +496,7 @@ class TestFnd010Desk(IntegrationTestCase):
             return True
 
         with patch.dict(sys.modules, {"hivefirm.purchases.platform": mock_module}):
-            with patch("frappe.has_permission", side_effect=mock_has_permission) if frappe else patch.dict():
+            with patch("frappe.has_permission", side_effect=mock_has_permission) if frappe else nullcontext():
                 # Якщо frappe None, мокаємо sys.modules["frappe"]
                 if not frappe:
                     fake_frappe = MagicMock()
