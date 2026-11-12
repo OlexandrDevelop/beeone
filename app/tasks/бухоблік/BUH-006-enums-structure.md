@@ -21,15 +21,15 @@ tests: hivefirm/tests/ledger/test_buh_006_enums_structure.py
 4. Значення за замовчуванням: `RESULT_CLOSING_PERIOD` — `month`; `EXPENSE_ELEMENT` — `other`.
 
 ## Тести
-- [ ] `test_account_kind_values` — `ACCOUNT_KIND` містить рівно `active`, `passive`, `active_passive` у цьому порядку.
-- [ ] `test_entry_side_values` — `ENTRY_SIDE` = `debit`, `credit`; `label(ENTRY_SIDE, "debit") == "Дебет"`.
-- [ ] `test_statement_form_labels` — `label(STATEMENT_FORM, "small") == "Мала (НП(С)БО 25, форми 1-м, 2-м)"`; три значення.
-- [ ] `test_result_closing_period_default_month` — значення `month`, `quarter`, `year`; значення за замовчуванням `month`.
-- [ ] `test_closing_step_six_values` — шість кроків у порядку check, cost_adjustment, fx_revaluation, production_costs, close_income_expense, close_result.
-- [ ] `test_closing_step_state_values` — п'ять станів pending, done, warning, error, skipped.
-- [ ] `test_expense_element_default_other` — п'ять елементів; значення за замовчуванням `other`.
-- [ ] `test_account_purpose_eight_values` — вісім призначень; `label(ACCOUNT_PURPOSE, "consigned_stock") == "Запаси, передані на комісію"`.
-- [ ] `test_options_string` — `options(ENTRY_SIDE) == "debit\ncredit"`.
+- [x] `test_account_kind_values` — `ACCOUNT_KIND` містить рівно `active`, `passive`, `active_passive` у цьому порядку.
+- [x] `test_entry_side_values` — `ENTRY_SIDE` = `debit`, `credit`; `label(ENTRY_SIDE, "debit") == "Дебет"`.
+- [x] `test_statement_form_labels` — `label(STATEMENT_FORM, "small") == "Мала (НП(С)БО 25, форми 1-м, 2-м)"`; три значення.
+- [x] `test_result_closing_period_default_month` — значення `month`, `quarter`, `year`; значення за замовчуванням `month`.
+- [x] `test_closing_step_six_values` — шість кроків у порядку check, cost_adjustment, fx_revaluation, production_costs, close_income_expense, close_result.
+- [x] `test_closing_step_state_values` — п'ять станів pending, done, warning, error, skipped.
+- [x] `test_expense_element_default_other` — п'ять елементів; значення за замовчуванням `other`.
+- [x] `test_account_purpose_eight_values` — вісім призначень; `label(ACCOUNT_PURPOSE, "consigned_stock") == "Запаси, передані на комісію"`.
+- [x] `test_options_string` — `options(ENTRY_SIDE) == "debit\ncredit"`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
