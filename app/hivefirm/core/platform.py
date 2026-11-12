@@ -189,6 +189,24 @@ def get_accounting_totals() -> dict:
 collect_accounting_totals = get_accounting_totals
 
 
+def get_beeone_validators() -> dict:
+    """beeone_validators hook: EDRPOU, RNOKPP, IBAN."""
+    from hivefirm.core.localization import get_beeone_validators as _get_val
+    return _get_val()
+
+
+def get_beeone_formats() -> dict:
+    """beeone_formats hook: date and number formats for uk and en."""
+    from hivefirm.core.localization import get_beeone_formats as _get_fmt
+    return _get_fmt()
+
+
+def get_amount_in_words_hooks() -> dict:
+    """amount_in_words hook: handlers for uk and en."""
+    from hivefirm.core.localization import get_amount_in_words_hooks as _get_aiw
+    return _get_aiw()
+
+
 def get_doc_events() -> dict:
     """Collect and merge DOC_EVENTS from all modules."""
     merged = {}

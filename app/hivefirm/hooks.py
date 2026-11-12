@@ -23,6 +23,9 @@ beeone_sections = "hivefirm.core.platform.get_desk_sections"
 beeone_role_desks = "hivefirm.core.platform.get_role_desks"
 beeone_accounting_totals = "hivefirm.core.platform.get_accounting_totals"
 beeone_translation_files = _hf_translations.get_translation_files()
+beeone_validators = _hf_platform.get_beeone_validators()
+beeone_formats = _hf_platform.get_beeone_formats()
+amount_in_words = _hf_platform.get_amount_in_words_hooks()
 basis_map = _hf_platform.get_basis_map()
 
 doc_events = _hf_platform.get_doc_events()
