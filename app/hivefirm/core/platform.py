@@ -141,6 +141,12 @@ collect_change_log = get_change_log
 
 def get_desk_sections(user: str | None = None) -> dict:
     """Collect DESK sections from all modules."""
+    try:
+        from hivefirm.core import desk as _desk
+        return _desk.get_desk_sections(user=user)
+    except Exception:
+        pass
+
     sections = {}
     for mod in _get_platform_modules():
         items = getattr(mod, "DESK", None)
@@ -159,17 +165,33 @@ get_sections = get_desk_sections
 
 
 def get_role_desks() -> dict:
-    """Collect ROLE_DESKS from all modules."""
+    """Collect ROLE_DESKS from all modules merged with standard ROLE_DESKS."""
     roles = {}
+    try:
+        from hivefirm.core import desk as _desk
+        if hasattr(_desk, "ROLE_DESKS"):
+            roles.update(_desk.ROLE_DESKS)
+    except Exception:
+        pass
+
     for mod in _get_platform_modules():
         items = getattr(mod, "ROLE_DESKS", None)
         if isinstance(items, dict):
             for role_name, sec_list in items.items():
                 if role_name not in roles:
                     roles[role_name] = []
-                for sec in sec_list:
-                    if sec not in roles[role_name]:
-                        roles[role_name].append(sec)
+                if isinstance(roles[role_name], list):
+                    for sec in sec_list:
+                        if sec not in roles[role_name]:
+                            roles[role_name].append(sec)
+                elif isinstance(roles[role_name], dict) and isinstance(sec_list, list):
+                    cur_secs = roles[role_name].get("sections", [])
+                    if isinstance(cur_secs, list):
+                        for sec in sec_list:
+                            if sec not in cur_secs:
+                                cur_secs.append(sec)
+                else:
+                    roles[role_name] = sec_list
     return roles
 
 
@@ -295,5 +317,11 @@ def sync_custom_fields():
 
 
 def after_migrate():
-    """Hook called after migrate: sync custom fields and basis map."""
+    """Hook called after migrate: sync custom fields, basis map, and roles."""
     sync_custom_fields()
+    try:
+        from hivefirm.core import desk as _desk
+        if hasattr(_desk, "ensure_roles"):
+            _desk.ensure_roles()
+    except Exception:
+        pass
