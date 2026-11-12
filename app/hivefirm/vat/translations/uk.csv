@@ -1,0 +1,42 @@
+ordinary,Звичайна,vat
+summary,Зведена,vat
+shipment,За відвантаженням,vat
+prepayment,"За оплатою (аванс)",vat
+summary_month,Зведена за місяць,vat
+goods_shipment,Відвантаження товарів,vat
+service_document,Оформлення документа про послуги,vat
+payment,Оплата,vat
+return,Повернення,vat
+issued,"Видані (зобов'язання)",vat
+received,"Отримані (кредит)",vat
+none,"Немає (ПН складається)",vat
+buyer_not_payer,"Покупець — неплатник ПДВ / фізична особа",vat
+below_threshold,"Покупець не вимагає ПН (розрахунок до 200 грн)",vat
+retail_fiscal,Роздрібний продаж через РРО/ПРРО,vat
+other,Інше,vat
+not_registered,Не зареєстровано,vat
+prepared,Підготовлено,vat
+draft,Не зареєстровано,vat
+signed,Підписано,vat
+sent,Надіслано,vat
+registered,Зареєстровано,vat
+rejected,Відхилено,vat
+suspended,Реєстрацію зупинено,vat
+price_change,Зміна ціни,vat
+qty_change,Зміна кількості,vat
+quantity_change,Зміна кількості,vat
+cancellation,Скасування операції,vat
+rate_correction,"Зміна ставки / помилка",vat
+rate_change,"Зміна ставки / помилка",vat
+full,Повний кредит,vat
+pro_rata,"Пропорційно (змішане використання)",vat
+taxable_20,Оподатковується за ставкою 20 %,vat
+taxable_main,Оподатковується за основною ставкою,vat
+taxable_7,Оподатковується за ставкою 7 %,vat
+taxable_other,Оподатковується за іншою ставкою,vat
+taxable_14,Оподатковується за ставкою 14 %,vat
+export_0,Нульова ставка: експорт,vat
+zero_export,Нульова ставка: експорт,vat
+exempt,Звільнені від оподаткування,vat
+non_taxable,"Не є об'єктом оподаткування",vat
+not_object,"Не є об'єктом оподаткування",vat
