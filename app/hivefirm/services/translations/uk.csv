@@ -1,0 +1,13 @@
+employee,Співробітник,services
+equipment,Обладнання,services
+workplace,Робоче місце,services
+room,Приміщення,services
+hourly,Погодинний,services
+piecework,Відрядний,services
+done,Виконано,services
+paid,Оплачено,services
+work_order,Замовлення-наряд,services
+unavailable,Недоступність,services
+day,День,services
+week,Тиждень,services
+month,Місяць,services
