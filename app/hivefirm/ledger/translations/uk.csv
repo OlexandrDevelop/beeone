@@ -1,0 +1,35 @@
+active,Активний
+passive,Пасивний
+active_passive,Активно-пасивний
+debit,Дебет
+credit,Кредит
+full,"Повна (НП(С)БО 1)"
+small,"Мала (НП(С)БО 25, форми 1-м, 2-м)"
+micro,"Мікро (НП(С)БО 25, форми 1-мс, 2-мс)"
+month,Щомісяця
+quarter,Щокварталу
+year,Щороку
+check,Перевірка
+cost_adjustment,Коригування собівартості
+fx_revaluation,Курсові різниці
+production_costs,Розподіл виробничих витрат
+close_income_expense,Закриття доходів і витрат
+close_result,Закриття рахунку 79
+pending,Не виконано
+done,Виконано
+warning,Виконано з попередженнями
+error,Помилка
+skipped,Не потрібен
+materials,Матеріальні затрати
+labour,Витрати на оплату праці
+social,Відрахування на соціальні заходи
+depreciation,Амортизація
+other,Інші операційні витрати
+stock,Запаси
+revenue,Дохід від реалізації
+cost_of_sales,Собівартість реалізації
+consigned_stock,"Запаси, передані на комісію"
+settlements,Розрахунки з контрагентом
+advances,Аванси за розрахунками
+income_expense,Доходи і витрати за статтею
+payroll_expense,Витрати на оплату праці
