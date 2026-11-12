@@ -20,8 +20,8 @@ tests: hivefirm/tests/crm/test_crm_001_enums.py
 3. Переклади значень в `uk.csv`.
 
 ## Тести
-- [ ] `test_crm_enums_exist` — Перерахування CRM визначені.
-- [ ] `test_labels_uk` — Українські мітки присутні.
+- [x] `test_crm_enums_exist` — Перерахування CRM визначені.
+- [x] `test_labels_uk` — Українські мітки присутні.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
