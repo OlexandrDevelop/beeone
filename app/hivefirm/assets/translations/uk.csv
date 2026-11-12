@@ -1,0 +1,33 @@
+land,Земельні ділянки,assets
+buildings,Будинки та споруди,assets
+machinery,Машини та обладнання,assets
+vehicles,Транспортні засоби,assets
+tools_furniture,"Інструменти, прилади, інвентар (меблі)",assets
+other_fixed,Інші основні засоби,assets
+low_value,Малоцінні необоротні матеріальні активи,assets
+intangible,Нематеріальні активи,assets
+straight_line,Прямолінійний,assets
+linear,Прямолінійний,assets
+reducing_balance,Зменшення залишкової вартості,assets
+declining_balance,Зменшення залишкової вартості,assets
+accelerated_reducing,Прискореного зменшення залишкової вартості,assets
+cumulative,Кумулятивний,assets
+production,Виробничий,assets
+units_of_production,Виробничий,assets
+none,Без амортизації,assets
+once_100,100 % при введенні,assets
+once_50_50,50 % + 50 %,assets
+not_accepted,Не прийнято до обліку,assets
+in_use,В експлуатації,assets
+disposed,Вибуло,assets
+accepted,Прийнято до обліку,assets
+depreciating,В експлуатації,assets
+suspended,Призупинено,assets
+written_off,Вибуло,assets
+write_off,"Списання (ліквідація)",assets
+sale,Продаж,assets
+shortage,Нестача при інвентаризації,assets
+free_transfer,Безоплатна передача,assets
+from_inventory,Із запасів,assets
+from_investments,Із капітальних інвестицій,assets
+surplus,Оприбуткування лишку,assets
