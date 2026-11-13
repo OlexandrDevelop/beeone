@@ -101,7 +101,7 @@ class TestAdm005ActivityLogReport(HiveFirmTestCase):
         translations = self._translations()
         for label in (
             "Activity Log Report", "Date and Time", "User", "IP Address",
-            "Operation", "Status", "Subject", "Content", "Reference",
+            "Operation", "Log Level", "Status", "Subject", "Content", "Reference",
         ):
             self.assertTrue(
                 translations.get(label),
@@ -123,7 +123,7 @@ class TestAdm005ActivityLogReport(HiveFirmTestCase):
         columns = self._fieldnames(self._spec(module, "columns"))
         self.assertTrue(
             {
-                "communication_date", "user", "operation", "status", "subject",
+                "communication_date", "user", "operation", "log_level", "status", "subject",
                 "content", "reference", "ip_address",
             } <= columns,
             f"Activity Log Report columns are incomplete: {sorted(columns)}",

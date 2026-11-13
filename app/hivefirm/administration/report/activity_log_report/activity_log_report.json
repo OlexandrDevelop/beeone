@@ -96,6 +96,12 @@
       "width": 140
     },
     {
+      "fieldname": "log_level",
+      "label": "Log Level",
+      "fieldtype": "Data",
+      "width": 110
+    },
+    {
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Data",
