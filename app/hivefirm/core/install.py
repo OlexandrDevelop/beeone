@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import frappe
 
 
@@ -7,11 +10,20 @@ def set_site_language():
         frappe.db.set_single_value("System Settings", "language", "uk")
     if frappe.db.get_value("User", "Administrator", "language") != "uk":
         frappe.db.set_value("User", "Administrator", "language", "uk")
-    # Ensure beeone_language is not fixed in site configuration
-    if hasattr(frappe, "conf") and "beeone_language" in frappe.conf:
+    # The setting is read from site_config.json by every new process. Removing
+    # it only from frappe.conf would leave the site fixed to Ukrainian after a
+    # restart.
+    site_config = Path(frappe.get_site_path("site_config.json"))
+    config = json.loads(site_config.read_text(encoding="utf-8"))
+    if "beeone_language" in config:
+        config.pop("beeone_language")
+        site_config.write_text(
+            json.dumps(config, ensure_ascii=False, indent=1) + "\n",
+            encoding="utf-8",
+        )
         frappe.conf.pop("beeone_language", None)
-    if hasattr(frappe, "local") and hasattr(frappe.local, "conf") and "beeone_language" in frappe.local.conf:
-        frappe.local.conf.pop("beeone_language", None)
+        if hasattr(frappe, "local") and hasattr(frappe.local, "conf"):
+            frappe.local.conf.pop("beeone_language", None)
 
 
 def set_time_zone():

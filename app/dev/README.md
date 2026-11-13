@@ -6,7 +6,7 @@
 - **PostgreSQL 16**: база даних для сайту `hf-test.localhost`.
 - **Redis (cache & queue)**: кешування та черги завдань.
 - **BeeOne (frappe)**: контейнер на базі образу frappe/bench з ядром `beeone-16` та встановленим у режимі розробки застосунком `hivefirm` (`pip install -e`).
-- **Сайт**: `hf-test.localhost`, конфігурація: `allow_tests = 1`, мова сайту `uk` (`bench beeone prepare-site --language uk`).
+- **Сайт**: `hf-test.localhost`, створений через `bench new-site` і підготовлений встановленням `hivefirm`. Під час встановлення HiveFirm задає стандартну мову `uk`, не фіксуючи мову сайту в `beeone_language`.
 
 ---
 
@@ -25,6 +25,8 @@ dev/stack.sh up fnd002
 - перевіряє наявність спільних кешів (`ensure-caches.sh`);
 - запускає docker compose проєкт `hf_<ім'я>`;
 - очікує готовності веб-сервера `hf-test.localhost`.
+
+Під час першого запуску `dev/entrypoint.sh` ініціалізує bench, встановлює HiveFirm у режимі editable, створює сайт через `bench new-site`, встановлює на ньому застосунок `hivefirm`, вмикає `allow_tests` і `developer_mode`, задає адресу сайту та виконує міграції. Початкова мова `uk` задається хуком встановлення HiveFirm.
 
 Щоб переглянути конфігурацію запущеного стенду:
 ```bash
