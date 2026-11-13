@@ -230,8 +230,12 @@ def get_amount_in_words_hooks() -> dict:
 
 
 def get_doc_events() -> dict:
-    """Collect and merge DOC_EVENTS from all modules."""
-    merged = {}
+    """Collect and merge DOC_EVENTS from all modules, and attach global totals validate handler."""
+    merged = {
+        "*": {
+            "validate": ["hivefirm.core.forms.validate_doc_totals"]
+        }
+    }
     for mod in _get_platform_modules():
         items = getattr(mod, "DOC_EVENTS", None)
         if isinstance(items, dict):
@@ -273,7 +277,13 @@ collect_extend_classes = get_extend_classes
 
 
 def boot_session(bootinfo):
-    """Call BOOT functions of all modules."""
+    """Call BOOT functions of all modules and populate hivefirm forms."""
+    try:
+        from hivefirm.core import forms as _forms
+        _forms.boot_session(bootinfo)
+    except Exception:
+        pass
+
     for mod in _get_platform_modules():
         boot_path = getattr(mod, "BOOT", None)
         if boot_path:

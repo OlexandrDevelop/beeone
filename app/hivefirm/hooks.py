@@ -15,6 +15,8 @@ after_migrate = "hivefirm.core.platform.after_migrate"
 
 boot_session = "hivefirm.core.platform.boot_session"
 
+app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js"]
+
 # BeeOne hooks mapped through hivefirm.core.platform
 beeone_posted_editable = _hf_platform.get_posted_editable()
 beeone_status_machines = "hivefirm.core.platform.get_status_machines"
