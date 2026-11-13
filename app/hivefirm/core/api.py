@@ -12,6 +12,7 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
 
 from hivefirm.core import forms
+from hivefirm.core import choice as choice_registry
 
 
 def _check_doctype_permission(doctype: str):
@@ -208,6 +209,15 @@ def new_doc_defaults(doctype: str):
     return doc
 
 
+def choice_filters(doc, fieldname: str, row_name=None):
+    """Return registered and universal Link filters for a form field."""
+    doc = _ensure_doc(doc)
+    doctype = _get_doctype(doc)
+    _check_doctype_permission(doctype)
+    return choice_registry.choice_filters(doc, fieldname, row_name=row_name)
+
+
 if frappe and hasattr(frappe, "whitelist"):
     field_changed = frappe.whitelist()(field_changed)
     new_doc_defaults = frappe.whitelist()(new_doc_defaults)
+    choice_filters = frappe.whitelist()(choice_filters)

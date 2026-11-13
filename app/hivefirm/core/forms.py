@@ -196,9 +196,13 @@ def boot_session(bootinfo):
         if hasattr(bootinfo, "__setitem__"):
             bootinfo["hivefirm_forms"] = dts
             bootinfo["hivefirm_form_doctypes"] = dts
+            from hivefirm.core.choice import get_choice_fields
+            bootinfo["hivefirm_choices"] = get_choice_fields()
         elif hasattr(bootinfo, "hivefirm_forms"):
             bootinfo.hivefirm_forms = dts
             bootinfo.hivefirm_form_doctypes = dts
+            from hivefirm.core.choice import get_choice_fields
+            bootinfo.hivefirm_choices = get_choice_fields()
 
 
 extend_bootinfo = boot_session
@@ -215,5 +219,7 @@ def recalculate_totals(doc):
 
 
 def validate_doc_totals(doc, method=None):
-    """Хук doc_events на validate для автоматичного перерахунку totals."""
+    """Validate choices and recalculate totals for every document."""
+    from hivefirm.core.choice import validate_choices
+    validate_choices(doc, method)
     recalculate_totals(doc)

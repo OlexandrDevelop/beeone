@@ -17,21 +17,59 @@ frappe.provide('hivefirm.forms');
     'use strict';
 
     function initHivefirmForms() {
-        if (!frappe.boot || !frappe.boot.hivefirm_forms) {
+        if (!frappe.boot) {
             return;
         }
 
-        const doctypes = Array.isArray(frappe.boot.hivefirm_forms)
-            ? frappe.boot.hivefirm_forms
-            : Object.keys(frappe.boot.hivefirm_forms);
+        const handlerDoctypes = frappe.boot.hivefirm_forms || [];
+        const choiceDoctypes = Object.keys(frappe.boot.hivefirm_choices || {});
+        const doctypes = Array.from(new Set([
+            ...(Array.isArray(handlerDoctypes) ? handlerDoctypes : Object.keys(handlerDoctypes)),
+            ...choiceDoctypes
+        ]));
 
         doctypes.forEach(function(doctype) {
-            setupFormHandlers(doctype);
+            setupFormHandlers(doctype, (frappe.boot.hivefirm_choices || {})[doctype] || []);
         });
     }
 
-    function setupFormHandlers(doctype) {
+    function fetchChoiceFilters(frm, fieldname, rowName) {
+        let filters = {};
+        frappe.call({
+            method: 'hivefirm.core.api.choice_filters',
+            args: {
+                doc: frm.doc,
+                fieldname: fieldname,
+                row_name: rowName || null
+            },
+            async: false,
+            callback: function(r) {
+                filters = (r && r.message) || {};
+            }
+        });
+        return filters;
+    }
+
+    function setupChoiceQueries(frm, fields) {
+        fields.forEach(function(fieldname) {
+            if (fieldname.indexOf('.') === -1) {
+                frm.set_query(fieldname, function() {
+                    return { filters: fetchChoiceFilters(frm, fieldname, null) };
+                });
+                return;
+            }
+            const parts = fieldname.split('.', 2);
+            frm.set_query(parts[1], parts[0], function(_doc, _cdt, cdn) {
+                return { filters: fetchChoiceFilters(frm, fieldname, cdn) };
+            });
+        });
+    }
+
+    function setupFormHandlers(doctype, choiceFields) {
         frappe.ui.form.on(doctype, {
+            setup: function(frm) {
+                setupChoiceQueries(frm, choiceFields);
+            },
             onload: function(frm) {
                 if (frm.is_new() && !frm.doc.__defaults_applied) {
                     frappe.call({
