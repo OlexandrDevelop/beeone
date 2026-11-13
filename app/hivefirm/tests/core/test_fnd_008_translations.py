@@ -204,6 +204,21 @@ class TestFnd008Translations(IntegrationTestCase):
             except Exception:
                 pass
 
+    def test_native_ukrainian_and_mixed_messages(self):
+        t = self._require_translations()
+        native = "Підтвердити дію?"
+        mixed = "Untranslated operation: підтвердити"
+        with patch.object(t, "source_strings", return_value={native, mixed}):
+            self.assertEqual(t.missing_uk(), [mixed])
+
+    def test_payment_direction_translation(self):
+        from hivefirm.money.enums import PAYMENT_DIRECTION
+
+        path = Path(__file__).resolve().parents[2] / "money/translations/uk.csv"
+        with path.open(encoding="utf-8") as f:
+            payments = [row for row in csv.reader(f) if row and row[0] == "payment"]
+        self.assertEqual(payments, [["payment", dict(PAYMENT_DIRECTION)["payment"], "money"]])
+
     def test_no_conflicting_translations(self):
         """test_no_conflicting_translations — той самий англійський рядок не має двох різних українських перекладів у різних модулях."""
         self._require_translations()

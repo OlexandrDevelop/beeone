@@ -12,7 +12,7 @@
   {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "hidden": 1, "label": "Deletion Mark"}
  ],
  "is_submittable": 0,
- "module": "administration",
+ "module": "Administration",
  "name": "Access Profile",
  "permissions": [
   {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Адміністратор"},

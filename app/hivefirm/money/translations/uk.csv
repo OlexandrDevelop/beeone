@@ -95,5 +95,4 @@ Direction,Вид руху,money
 cash_flow_activity,Вид діяльності,money
 Cash Flow Activity,Вид діяльності,money
 receipt,Надходження,money
-payment,Витрата,money
 Any,Будь-який,money

@@ -1,0 +1,21 @@
+Administration,Адміністрування
+Allowed DocTypes is required when Subconto Kind is dynamic,Для динамічного виду субконто потрібно вказати дозволені типи документів
+Cannot change predefined ID of predefined element,Не можна змінювати визначений ідентифікатор визначеного елемента
+Code,Код
+Discount Method is required,Потрібно вказати спосіб знижки
+Is Group,Група
+Is Predefined,Визначений елемент
+Ledger,Бухгалтерський облік
+Mandatory Field,Обов’язкове поле
+Money,Грошові кошти
+Only a submitted document can be reposted,Перепровести можна лише проведений документ
+Parent Item,Батьківський елемент
+Predefined Element,Визначений елемент
+Predefined ID,Визначений ідентифікатор
+Pricing,Ціноутворення
+Reference DocType is required when Subconto Kind is not dynamic,Для нединамічного виду субконто потрібно вказати тип документа
+Register {0} not found,Регістр {0} не знайдено
+Stage Order is required,Потрібно вказати порядок етапу
+Title is required,Потрібно вказати назву
+Value is required,Потрібно вказати значення
+CRM,Керування взаємовідносинами з клієнтами

@@ -48,6 +48,16 @@ class TestFnd001App(IntegrationTestCase):
             )
         self.assertEqual(len(registered), 22)
 
+    def test_metadata_uses_canonical_modules(self):
+        import json
+        from pathlib import Path
+
+        app_dir = Path(__file__).resolve().parents[2]
+        for path in app_dir.rglob("*.json"):
+            metadata = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(metadata, dict) and metadata.get("module"):
+                self.assertIn(metadata["module"], EXPECTED_MODULES, str(path))
+
     def test_site_language_uk_not_fixed(self):
         """Перевірка: System Settings.language == 'uk' і beeone_language не зафіксовано в conf."""
         self.assertEqual(frappe.db.get_single_value("System Settings", "language"), "uk")

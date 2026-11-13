@@ -8,6 +8,6 @@
   {"fieldname": "role", "fieldtype": "Link", "label": "Role", "options": "Role", "reqd": 1}
  ],
  "istable": 1,
- "module": "administration",
+ "module": "Administration",
  "name": "Access Profile Role"
 }

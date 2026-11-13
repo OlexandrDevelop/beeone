@@ -214,7 +214,13 @@ def missing_uk() -> list[str]:
         except Exception:
             pass
 
-    return sorted(s for s in source_strings() if not all_translations.get(s))
+    # Ukrainian source literals already have their target-language text. Mixed
+    # English/Ukrainian messages still require an explicit translation.
+    return sorted(
+        s for s in source_strings()
+        if not all_translations.get(s)
+        and not (re.search(r"[А-Яа-яІіЇїЄєҐґ]", s) and not re.search(r"[A-Za-z]", s))
+    )
 
 
 get_missing_uk = missing_uk
