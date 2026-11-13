@@ -44,10 +44,44 @@ wait_for_web() {
       log "web server is ready"
       return 0
     fi
-    if ! dc ps --status running 2>/dev/null | grep -q 'frappe'; then
-      log "frappe container is not running! Recent logs:"
-      dc logs --tail 40 frappe || true
-      die "frappe container exited or crashed unexpectedly"
+    # Keep compose's exit status separate from any output filtering. With
+    # pipefail, grep -q can close the pipe early and make a healthy `ps`
+    # command appear to have failed with SIGPIPE.
+    local ps_output ps_status container_id inspect_output inspect_status
+    if ps_output=$(dc ps --all 2>&1); then
+      ps_status=0
+    else
+      ps_status=$?
+    fi
+    if [ "$ps_status" -ne 0 ]; then
+      log "docker compose ps failed (exit $ps_status): $ps_output"
+    else
+      if container_id=$(dc ps --all -q frappe 2>&1); then
+        ps_status=0
+      else
+        ps_status=$?
+      fi
+      if [ "$ps_status" -ne 0 ]; then
+        log "docker compose ps could not locate frappe container (exit $ps_status): $container_id"
+      elif [ -z "$container_id" ]; then
+        log "docker compose ps returned no frappe container"
+      else
+        if inspect_output=$(docker inspect --format '{{.State.Status}} {{.RestartCount}}' "$container_id" 2>&1); then
+          inspect_status=0
+        else
+          inspect_status=$?
+        fi
+        if [ "$inspect_status" -ne 0 ]; then
+          log "docker inspect failed for frappe container $container_id (exit $inspect_status): $inspect_output"
+        else
+          read -r container_state restart_count <<< "$inspect_output"
+          if [ "$container_state" = "exited" ] || [ "$container_state" = "dead" ]; then
+            log "frappe container is $container_state (RestartCount=$restart_count). Recent logs:"
+            dc logs --tail 40 frappe || true
+            die "frappe container exited or crashed unexpectedly"
+          fi
+        fi
+      fi
     fi
     if [ $(( i % 5 )) -eq 0 ]; then
       log "still waiting for web server... ($(( i * 2 ))s)"
