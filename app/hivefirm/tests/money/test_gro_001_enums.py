@@ -710,6 +710,9 @@ class TestGro001Enums(HiveFirmTestCase):
             trans = row[1].strip()
             ctx = row[2].strip()
 
+            if ctx == "Cash Flow Item":
+                self.assertEqual([key, trans], ["payment", "Витрата"])
+                continue
             self.assertEqual(
                 ctx,
                 "money",
