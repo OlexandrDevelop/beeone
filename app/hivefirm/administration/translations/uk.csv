@@ -72,3 +72,22 @@ Object,Об'єкт,administration
 Field,Поле,administration
 Old Value,Було,administration
 New Value,Стало,administration
+Activity Log Report,Журнал реєстрації,administration
+Date and Time,Дата і час,administration
+IP Address,IP-адреса,administration
+Operation,Подія,administration
+Status,Результат,administration
+Subject,Опис,administration
+Content,Деталі,administration
+Reference,Об’єкт,administration
+Period From,Період з,administration
+Period To,Період по,administration
+Log Level,Рівень журналювання,administration
+Search Text,Текст пошуку,administration
+Record Limit,Кількість записів,administration
+Login,Вхід,administration
+Logout,Вихід,administration
+Impersonate,Вхід від імені іншого користувача,administration
+Processing,Обробка,administration
+Exchange,Обмін,administration
+Settings,Налаштування,administration

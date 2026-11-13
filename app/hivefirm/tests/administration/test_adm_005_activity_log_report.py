@@ -18,7 +18,7 @@ except (ImportError, ModuleNotFoundError):
 
 
 class TestAdm005ActivityLogReport(HiveFirmTestCase):
-    """Red tests for ADM-005: the administration Activity Log Report."""
+    """Structure tests for ADM-005: the administration Activity Log Report."""
 
     def _app_root(self) -> Path:
         return Path(__file__).resolve().parent.parent.parent
@@ -128,3 +128,20 @@ class TestAdm005ActivityLogReport(HiveFirmTestCase):
             } <= columns,
             f"Activity Log Report columns are incomplete: {sorted(columns)}",
         )
+
+        metadata = self._require_metadata()
+        self.assertEqual(metadata["filters"], self._spec(module, "filters"))
+        self.assertEqual(metadata["columns"], self._spec(module, "columns"))
+        definitions = {entry["fieldname"]: entry for entry in module.get_filters()}
+        self.assertEqual(definitions["log_level"]["options"].split(), ["info", "warning", "error"])
+        self.assertEqual(definitions["status"]["options"].split(), ["Success", "Failed"])
+        self.assertEqual(definitions["user"]["options"], "User")
+        self.assertEqual(definitions["limit"]["default"], 200)
+        for name in ("period_from", "period_to", "limit"):
+            self.assertTrue(definitions[name]["reqd"])
+        translations = self._translations()
+        for entry in (*module.get_filters(), *module.get_columns()):
+            self.assertTrue(translations.get(entry["label"]), entry["label"])
+        # Getters must not let one caller mutate the shared report definition.
+        module.get_columns()[0]["label"] = "changed"
+        self.assertEqual(module.get_columns()[0]["label"], "Date and Time")
