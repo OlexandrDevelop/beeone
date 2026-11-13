@@ -82,6 +82,20 @@ def _supports(doctype, fieldname):
         return False
 
 
+def _allows_groups(fieldname, field, spec):
+    """Allow groups for declared choices or a DocType's tree-parent Link."""
+    if spec and spec["allow_groups"]:
+        return True
+    target = _link_options(field)
+    if not target or "." in fieldname:
+        return False
+    try:
+        target_meta = frappe.get_meta(target)
+        return bool(target_meta.is_tree and target_meta.nsm_parent_field == fieldname)
+    except Exception:
+        return False
+
+
 def choice_filters(doc, fieldname, row_name=None):
     """Return declared filters plus deletion/group exclusions for Link search."""
     doctype = _get(doc, "doctype")
@@ -94,7 +108,8 @@ def choice_filters(doc, fieldname, row_name=None):
     # the declared filters unchanged for catalogs that do not use these flags.
     if target and _supports(target, "deletion_mark") and frappe.db.exists(target, {"deletion_mark": 1}):
         filters["deletion_mark"] = 0
-    if (target and _supports(target, "is_group") and not (spec and spec["allow_groups"])
+    if (target and _supports(target, "is_group")
+            and not _allows_groups(fieldname, _link_field(doctype, fieldname), spec)
             and frappe.db.exists(target, {"is_group": 1})):
         filters["is_group"] = 0
     return filters
@@ -142,7 +157,8 @@ def _validate_link(doc, fieldname, value, row=None):
         unchanged = _previous_value(doc, fieldname, row) == value
         if _supports(target, "deletion_mark") and not unchanged and frappe.db.get_value(target, value, "deletion_mark"):
             _throw(_render('Елемент „{значення}“ позначено на видалення', value, row_name))
-        if _supports(target, "is_group") and not (spec and spec["allow_groups"]) and frappe.db.get_value(target, value, "is_group"):
+        if (_supports(target, "is_group") and not _allows_groups(fieldname, field, spec)
+                and frappe.db.get_value(target, value, "is_group")):
             _throw(_render('Не можна вибрати групу „{значення}“', value, row_name))
 
 
