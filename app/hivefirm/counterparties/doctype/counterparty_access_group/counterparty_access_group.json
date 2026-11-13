@@ -1,0 +1,24 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:access_group_name",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["access_group_name", "comment", "deletion_mark"],
+ "fields": [
+  {"fieldname": "access_group_name", "fieldtype": "Data", "label": "Access Group Name", "length": 100, "reqd": 1, "unique": 1, "in_list_view": 1},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"}
+ ],
+ "is_submittable": 0,
+ "module": "Counterparties",
+ "name": "Counterparty Access Group",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Адміністратор"},
+  {"create": 1, "delete": 0, "read": 1, "write": 1, "role": "Керівник"},
+  {"create": 0, "delete": 0, "read": 1, "write": 0, "role": "Менеджер з продажу"},
+  {"create": 0, "delete": 0, "read": 1, "write": 0, "role": "Закупівельник"}
+ ],
+ "search_fields": "access_group_name",
+ "title_field": "access_group_name"
+}

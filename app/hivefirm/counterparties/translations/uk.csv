@@ -1,4 +1,8 @@
 counterparty_kind,Вид контрагента
+Counterparty Access Group,Група доступу контрагентів
+Access Group Name,Назва групи доступу
+Comment,Коментар
+Deletion Mark,Позначка видалення
 contract_kind,Вид договору
 settlement_mode,Ведення взаєморозрахунків
 contact_role,Роль контактної особи
