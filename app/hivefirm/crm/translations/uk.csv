@@ -48,3 +48,14 @@ sent,Надіслано,crm:recipient_state
 delivered,Доставлено,crm:recipient_state
 failed,Помилка,crm:recipient_state
 skipped,Пропущено,crm:recipient_state
+Lead Stage,Етапи воронки продажів,crm
+Title,Найменування,crm
+Stage Order,Порядок етапу,crm
+Stage Type,Тип етапу,crm
+Color,Колір,crm
+Deletion Mark,Позначка вилучення,crm
+title,Найменування,crm
+stage_order,Порядок етапу,crm
+stage_type,Тип етапу,crm
+color,Колір,crm
+deletion_mark,Позначка вилучення,crm
