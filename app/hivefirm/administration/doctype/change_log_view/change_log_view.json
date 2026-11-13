@@ -1,0 +1,18 @@
+{
+  "doctype": "DocType",
+  "name": "Change Log View",
+  "module": "Administration",
+  "istable": 0,
+  "is_virtual": 1,
+  "read_only": 1,
+  "fields": [
+    {"fieldname": "timestamp", "label": "Timestamp", "fieldtype": "Datetime"},
+    {"fieldname": "user", "label": "User", "fieldtype": "Link", "options": "User"},
+    {"fieldname": "action", "label": "Action", "fieldtype": "Select"},
+    {"fieldname": "ref_doctype", "label": "Object Type", "fieldtype": "Link", "options": "DocType"},
+    {"fieldname": "ref_name", "label": "Object", "fieldtype": "Dynamic Link", "options": "ref_doctype"},
+    {"fieldname": "field", "label": "Field", "fieldtype": "Data"},
+    {"fieldname": "old_value", "label": "Old Value", "fieldtype": "Long Text"},
+    {"fieldname": "new_value", "label": "New Value", "fieldtype": "Long Text"}
+  ]
+}

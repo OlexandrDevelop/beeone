@@ -63,3 +63,12 @@ Description,Опис,administration
 Roles,Ролі,administration
 Role,Роль,administration
 Deletion Mark,Позначка на видалення,administration
+Change Log View,Журнал змін,administration
+Timestamp,Дата і час,administration
+User,Користувач,administration
+Action,Дія,administration
+Object Type,Вид об'єкта,administration
+Object,Об'єкт,administration
+Field,Поле,administration
+Old Value,Було,administration
+New Value,Стало,administration
