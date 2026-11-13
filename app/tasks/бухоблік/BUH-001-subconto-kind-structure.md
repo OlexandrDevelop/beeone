@@ -24,12 +24,12 @@ tests: hivefirm/tests/ledger/test_buh_001_subconto_kind_structure.py
 7. Переклади назв DocType, міток полів у `uk.csv`.
 
 ## Тести
-- [ ] `test_doctype_fields` — DocType має поля `kind_name`, `reference_doctype`, `is_dynamic`, `allowed_doctypes`, `is_predefined`, `deletion_mark` з типами з опису.
-- [ ] `test_reference_doctype_mandatory_when_not_dynamic` — `is_dynamic` = 0 — `reference_doctype` обов'язкове; `is_dynamic` = 1 — обов'язкове `allowed_doctypes`.
-- [ ] `test_title_and_search_fields` — `title_field = kind_name`; `search_fields` містить `name` і `kind_name`.
-- [ ] `test_roles_permissions` — Бухгалтер створює і змінює, користувач без ролі бухобліку не читає; видалення тільки Адміністратор.
-- [ ] `test_desk_entry` — `Subconto Kind` є в `DESK` модуля `ledger`.
-- [ ] `test_factory_creates_unique` — `make_subconto_kind()` двічі підряд створює два записи з різними кодами.
+- [x] `test_doctype_fields` — DocType має поля `kind_name`, `reference_doctype`, `is_dynamic`, `allowed_doctypes`, `is_predefined`, `deletion_mark` з типами з опису.
+- [x] `test_reference_doctype_mandatory_when_not_dynamic` — `is_dynamic` = 0 — `reference_doctype` обов'язкове; `is_dynamic` = 1 — обов'язкове `allowed_doctypes`.
+- [x] `test_title_and_search_fields` — `title_field = kind_name`; `search_fields` містить `name` і `kind_name`.
+- [x] `test_roles_permissions` — Бухгалтер створює і змінює, користувач без ролі бухобліку не читає; видалення тільки Адміністратор.
+- [x] `test_desk_entry` — `Subconto Kind` є в `DESK` модуля `ledger`.
+- [x] `test_factory_creates_unique` — `make_subconto_kind()` двічі підряд створює два записи з різними кодами.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
