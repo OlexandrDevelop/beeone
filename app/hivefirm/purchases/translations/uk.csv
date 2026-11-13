@@ -1,0 +1,20 @@
+from_supplier,Від постачальника,purchases
+commission_receipt,Прийом на комісію,purchases
+commission,Прийом на комісію,purchases
+toll_raw_materials,Прийом у переробку,purchases
+to_supplier,Повернення постачальнику,purchases
+to_consignor,Повернення комітенту,purchases
+by_amount,Пропорційно сумі,purchases
+by_qty,Пропорційно кількості,purchases
+by_quantity,Пропорційно кількості,purchases
+by_weight,Пропорційно вазі,purchases
+manual,Вручну,purchases
+delivery,Доставка,purchases
+customs,Митні платежі,purchases
+insurance,Страхування,purchases
+other,Інші витрати,purchases
+open,Відкрите,purchases
+in_progress,В роботі,purchases
+completed,Завершене,purchases
+canceled,Скасоване,purchases
+cancelled,Скасоване,purchases
