@@ -26,21 +26,22 @@ def make_counterparty_access_group(*args, **kwargs):
 class TestKnt002AccessGroupStructure(HiveFirmTestCase):
     """Contract tests for the Counterparty Access Group catalog."""
 
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.doctype_path = (
+    def _load_doctype(self):
+        doctype_path = (
             Path(__file__).resolve().parents[2]
             / "counterparties" / "doctype" / "counterparty_access_group"
             / "counterparty_access_group.json"
         )
-        with cls.doctype_path.open(encoding="utf-8") as stream:
-            cls.meta = json.load(stream)
+        if not doctype_path.is_file():
+            self.fail(f"Counterparty Access Group DocType JSON is missing: {doctype_path}")
+        with doctype_path.open(encoding="utf-8") as stream:
+            return json.load(stream)
 
     def test_doctype_fields(self):
-        self.assertEqual(self.meta.get("name"), "Counterparty Access Group")
-        self.assertEqual(self.meta.get("module"), "Counterparties")
-        fields = {field.get("fieldname"): field for field in self.meta.get("fields", [])}
+        meta = self._load_doctype()
+        self.assertEqual(meta.get("name"), "Counterparty Access Group")
+        self.assertEqual(meta.get("module"), "Counterparties")
+        fields = {field.get("fieldname"): field for field in meta.get("fields", [])}
         self.assertEqual(fields["access_group_name"].get("fieldtype"), "Data")
         self.assertEqual(int(fields["access_group_name"].get("length") or 0), 100)
         self.assertTrue(fields["access_group_name"].get("reqd"))
@@ -56,15 +57,17 @@ class TestKnt002AccessGroupStructure(HiveFirmTestCase):
         self.assertTrue(issubclass(module.CounterpartyAccessGroup, HiveFirmCatalog))
 
     def test_title_and_autoname(self):
-        self.assertEqual(self.meta.get("autoname"), "field:access_group_name")
-        self.assertEqual(self.meta.get("title_field"), "access_group_name")
+        meta = self._load_doctype()
+        self.assertEqual(meta.get("autoname"), "field:access_group_name")
+        self.assertEqual(meta.get("title_field"), "access_group_name")
         group = make_counterparty_access_group(access_group_name="Київ")
         self.assertEqual(group.name, "Київ")
         self.assertEqual(group.get_title(), "Київ")
 
     def test_not_hierarchical(self):
-        fields = {field.get("fieldname") for field in self.meta.get("fields", [])}
-        self.assertFalse(self.meta.get("is_tree"))
+        meta = self._load_doctype()
+        fields = {field.get("fieldname") for field in meta.get("fields", [])}
+        self.assertFalse(meta.get("is_tree"))
         self.assertNotIn("is_group", fields)
         self.assertNotIn("parent_counterparty_access_group", fields)
 
