@@ -152,7 +152,6 @@ def field_changed(doc, fieldname: str, row_name=None, confirmed=None):
                 for h in cand_handlers:
                     if h not in handlers:
                         handlers.append(h)
-                handlers.extend(cand_handlers)
 
         # Викликаємо обробники
         for fn in handlers:
