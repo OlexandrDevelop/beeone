@@ -70,3 +70,16 @@ formula,За формулою,pricing
 active,Діє,pricing
 blocked,Заблокована,pricing
 expired,Прострочена,pricing
+Discount Type,Види знижок і націнок,pricing
+Title,Найменування,pricing
+Discount Method,Спосіб розрахунку,pricing
+Value,Значення,pricing
+Is Markup,Це націнка,pricing
+Comment,Коментар,pricing
+Deletion Mark,Позначка вилучення,pricing
+title,Найменування,pricing
+discount_method,Спосіб розрахунку,pricing
+value,Значення,pricing
+is_markup,Це націнка,pricing
+comment,Коментар,pricing
+deletion_mark,Позначка вилучення,pricing
