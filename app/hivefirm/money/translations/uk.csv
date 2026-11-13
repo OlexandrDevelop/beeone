@@ -88,3 +88,12 @@ New,Нова,money
 Matched,Розпізнана,money
 Posted,Створено документ,money
 Skipped,Пропущена,money
+Cash Flow Item,Статті руху грошових коштів,money
+Cash Flow Items,Статті руху грошових коштів,money
+direction,Вид руху,money
+Direction,Вид руху,money
+cash_flow_activity,Вид діяльності,money
+Cash Flow Activity,Вид діяльності,money
+receipt,Надходження,money
+payment,Витрата,money
+Any,Будь-який,money
