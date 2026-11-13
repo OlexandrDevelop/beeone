@@ -12,14 +12,16 @@ class CashFlowItem(HiveFirmCatalog):
     """Hierarchical catalog of cash-flow items."""
 
     def autoname(self):
-        last_code = frappe.db.sql(
-            """
-            SELECT MAX(CAST(code AS UNSIGNED))
-            FROM `tabCash Flow Item`
-            WHERE code IS NOT NULL AND code != ''
-            """,
-            as_list=True,
-        )[0][0]
+        # Codes are always nine digits, so lexical descending order is also
+        # numeric descending order and remains portable across DB engines.
+        existing = frappe.get_all(
+            "Cash Flow Item",
+            filters={"code": ["is", "set"]},
+            fields=["code"],
+            order_by="code desc",
+            limit_page_length=1,
+        )
+        last_code = existing[0].get("code") if existing else None
         next_code = int(last_code or 0) + 1
         self.code = f"{next_code:09d}"
         self.name = self.code
