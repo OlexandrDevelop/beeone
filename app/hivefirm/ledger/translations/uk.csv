@@ -33,3 +33,15 @@ settlements,Розрахунки з контрагентом,ledger
 advances,Аванси за розрахунками
 income_expense,Доходи і витрати за статтею
 payroll_expense,Витрати на оплату праці
+Subconto Kind,Види субконто,ledger
+Kind Name,Найменування,ledger
+Reference DocType,Тип значення,ledger
+Is Dynamic,Динамічний,ledger
+Allowed DocTypes,Допустимі типи,ledger
+kind_name,Найменування,ledger
+reference_doctype,Тип значення,ledger
+is_dynamic,Динамічний,ledger
+allowed_doctypes,Допустимі типи,ledger
+is_predefined,Предвизначений,ledger
+deletion_mark,Позначка вилучення,ledger
+
