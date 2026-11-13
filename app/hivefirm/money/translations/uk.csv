@@ -96,3 +96,4 @@ cash_flow_activity,Вид діяльності,money
 Cash Flow Activity,Вид діяльності,money
 receipt,Надходження,money
 Any,Будь-який,money
+payment,Витрата,Cash Flow Item

@@ -588,11 +588,8 @@ class TestGro002CashFlowItemStructure(HiveFirmTestCase):
         # Перевірка 3 колонок: source, translation, context (context='money')
         for rec in records:
             if rec.get("context"):
-                self.assertEqual(
-                    rec.get("context"),
-                    "money",
-                    f"Translation record {rec} context must be 'money'",
-                )
+                expected_context = "Cash Flow Item" if rec["source"] == "payment" and rec["translation"] == "Витрата" else "money"
+                self.assertEqual(rec["context"], expected_context, str(rec))
 
         trans_map = {r["source"]: r["translation"] for r in records}
 

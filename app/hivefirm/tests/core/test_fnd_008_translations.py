@@ -217,7 +217,19 @@ class TestFnd008Translations(IntegrationTestCase):
         path = Path(__file__).resolve().parents[2] / "money/translations/uk.csv"
         with path.open(encoding="utf-8") as f:
             payments = [row for row in csv.reader(f) if row and row[0] == "payment"]
-        self.assertEqual(payments, [["payment", dict(PAYMENT_DIRECTION)["payment"], "money"]])
+        self.assertEqual(payments, [
+            ["payment", dict(PAYMENT_DIRECTION)["payment"], "money"],
+            ["payment", "Витрата", "Cash Flow Item"],
+        ])
+
+    def test_payment_contexts_loaded_by_frappe(self):
+        try:
+            from frappe.translate import get_translations_from_apps
+        except ImportError:
+            self.skipTest("Requires Frappe translation loader")
+        loaded = get_translations_from_apps("uk", apps=["hivefirm"])
+        self.assertEqual(loaded["payment:money"], "Виплата")
+        self.assertEqual(loaded["payment:Cash Flow Item"], "Витрата")
 
     def test_no_conflicting_translations(self):
         """test_no_conflicting_translations — той самий англійський рядок не має двох різних українських перекладів у різних модулях."""
