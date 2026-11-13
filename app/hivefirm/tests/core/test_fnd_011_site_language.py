@@ -18,12 +18,22 @@ class TestFnd011SiteLanguage(IntegrationTestCase):
         config["beeone_language"] = "uk"
         user = frappe.session.user
         previous_language = frappe.db.get_value("User", user, "language")
+        previous_lock = frappe.conf.get("beeone_language")
 
         try:
             site_config_path.write_text(
                 json.dumps(config, ensure_ascii=False), encoding="utf-8"
             )
+            frappe.conf.beeone_language = "uk"
             frappe.db.set_value("User", user, "language", "en")
+            frappe.db.commit()
+
+            install_hooks = frappe.get_hooks("after_install", app_name="hivefirm")
+            if isinstance(install_hooks, str):
+                install_hooks = [install_hooks]
+            self.assertTrue(install_hooks, "HiveFirm must register its install hook")
+            for hook in install_hooks:
+                frappe.get_attr(hook)()
             frappe.db.commit()
 
             script = """
@@ -57,6 +67,10 @@ finally:
             frappe.db.set_value("User", user, "language", previous_language)
             frappe.db.commit()
             site_config_path.write_text(original_config, encoding="utf-8")
+            if previous_lock is None:
+                frappe.conf.pop("beeone_language", None)
+            else:
+                frappe.conf.beeone_language = previous_lock
 
     def test_site_default_language_remains_uk(self):
         self.assertEqual(
