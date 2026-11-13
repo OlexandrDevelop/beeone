@@ -1,0 +1,13 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["role"],
+ "fields": [
+  {"fieldname": "role", "fieldtype": "Link", "label": "Role", "options": "Role", "reqd": 1}
+ ],
+ "istable": 1,
+ "module": "administration",
+ "name": "Access Profile Role"
+}

@@ -56,3 +56,10 @@ Delete,Видалення,administration
 info,Інформація,administration
 warning,Попередження,administration
 error,Помилка,administration
+Access Profile,Профіль доступу,administration
+Access Profile Role,Роль профілю доступу,administration
+Title,Назва,administration
+Description,Опис,administration
+Roles,Ролі,administration
+Role,Роль,administration
+Deletion Mark,Позначка на видалення,administration

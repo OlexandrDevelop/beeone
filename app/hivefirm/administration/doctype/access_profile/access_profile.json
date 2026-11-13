@@ -1,0 +1,24 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:title",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["title", "description", "roles", "deletion_mark"],
+ "fields": [
+  {"fieldname": "title", "fieldtype": "Data", "in_list_view": 1, "label": "Title", "length": 100, "reqd": 1, "unique": 1},
+  {"fieldname": "description", "fieldtype": "Text", "label": "Description"},
+  {"fieldname": "roles", "fieldtype": "Table", "label": "Roles", "options": "Access Profile Role"},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "hidden": 1, "label": "Deletion Mark"}
+ ],
+ "is_submittable": 0,
+ "module": "administration",
+ "name": "Access Profile",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Адміністратор"},
+  {"create": 1, "delete": 0, "read": 1, "write": 1, "role": "Керівник"},
+  {"create": 0, "delete": 0, "read": 1, "write": 0, "role": "Менеджер з продажу"}
+ ],
+ "search_fields": "name,title,description",
+ "title_field": "title"
+}
