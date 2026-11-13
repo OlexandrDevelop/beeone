@@ -1,0 +1,58 @@
+general_tax,Загальна система оподаткування,tax_reporting
+ep_group_1,Єдиний податок 1 група,tax_reporting
+ep_group_2,Єдиний податок 2 група,tax_reporting
+ep_group_3_3pct,"Єдиний податок 3 група (3 %)",tax_reporting
+ep_group_3_5pct,"Єдиний податок 3 група (5 %)",tax_reporting
+single_tax,Єдиний податок,tax_reporting
+vat,ПДВ,tax_reporting
+pit,ПДФО,tax_reporting
+military_tax,Військовий збір,tax_reporting
+military_levy,Військовий збір,tax_reporting
+ssc,ЄСВ,tax_reporting
+ssc_self,ЄСВ,tax_reporting
+income_tax,Податок на прибуток,tax_reporting
+accepted,Прийнято,tax_reporting
+rejected,Відхилено,tax_reporting
+fop_ep1,"ФОП, єдиний податок 1 група",tax_reporting
+fop_ep2,"ФОП, єдиний податок 2 група",tax_reporting
+fop_ep3,"ФОП, єдиний податок 3 група",tax_reporting
+fop_ep4,"ФОП, єдиний податок 4 група",tax_reporting
+fop_general,"ФОП, загальна система",tax_reporting
+llc_general,"Юрособа, загальна система",tax_reporting
+llc_ep3,"Юрособа, єдиний податок 3 група",tax_reporting
+llc_invalid,"Юрособа, інша (ЄП 1/2/4)",tax_reporting
+month,Місяць,tax_reporting
+quarter,Квартал,tax_reporting
+half_year,Півріччя,tax_reporting
+nine_months,Дев'ять місяців,tax_reporting
+year,Рік,tax_reporting
+custom,Довільний,tax_reporting
+original,Звітний,tax_reporting
+new_original,Новий звітний,tax_reporting
+correcting,Уточнюючий,tax_reporting
+draft,Чернетка,tax_reporting
+filled,Заповнено,tax_reporting
+checked,Перевірено,tax_reporting
+signed,Підписано,tax_reporting
+sent,Надіслано,tax_reporting
+outdated,Застарілий,tax_reporting
+receipt_1,Квитанція №1,tax_reporting
+receipt_2,Квитанція №2,tax_reporting
+iit_eusign,"ІІТ (EUSign)",tax_reporting
+test,Тестовий провайдер,tax_reporting
+other,Інший API,tax_reporting
+production,Робоче,tax_reporting
+staging,Тестове,tax_reporting
+sandbox,"Пісочниця (імітація ДПС)",tax_reporting
+cades_bes,CAdES-BES,tax_reporting
+cades_t,CAdES-T,tax_reporting
+online,"Онлайн (OCSP і TSP ЦСК)",tax_reporting
+offline,"Офлайн (лише тестовий ЦСК)",tax_reporting
+income,Книга обліку доходів,tax_reporting
+income_expense,Книга обліку доходів і витрат,tax_reporting
+non_income,Не дохід,tax_reporting
+expense,Витрата,tax_reporting
+non_expense,Не витрата,tax_reporting
+minimum,Мінімальний внесок,tax_reporting
+chosen,Обрана база,tax_reporting
+exempt,Звільнено,tax_reporting
