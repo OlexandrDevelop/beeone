@@ -38,3 +38,30 @@ def make_business_line(**values):
     from hivefirm.finance.doctype.business_line.business_line import BusinessLine
 
     return BusinessLine(defaults)
+
+
+def make_management_account(**values):
+    """Create a Management Account document with unique default code and title."""
+    tag = make_tag(6)
+    defaults = {
+        "doctype": "Management Account",
+        "code": f"M{tag[:5]}",
+        "title": f"Management Account {tag}",
+        "account_type": "active",
+        "is_group": 0,
+        "off_balance": 0,
+        "currency_tracking": 0,
+        "quantity_tracking": 0,
+        "deletion_mark": 0,
+    }
+    defaults.update(values)
+
+    if frappe and hasattr(frappe, "get_doc"):
+        doc = frappe.get_doc(defaults)
+        if hasattr(frappe, "db") and frappe.db:
+            doc.insert(ignore_permissions=True)
+        return doc
+
+    from hivefirm.finance.doctype.management_account.management_account import ManagementAccount
+
+    return ManagementAccount(defaults)

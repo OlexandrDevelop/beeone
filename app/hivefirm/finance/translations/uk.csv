@@ -49,3 +49,5 @@ pending,Не виконано,finance:step_state
 done,Виконано,finance:step_state
 failed,Помилка,finance:step_state
 skipped,Вимкнено,finance:step_state
+Management Account,Управлінський план рахунків,finance
+Management Account Subconto,Субконто управлінського рахунку,finance
