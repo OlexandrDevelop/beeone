@@ -50,6 +50,43 @@ def field_tables(text):
     return result
 
 
+def required_fields(text):
+    result = set()
+    for _, rows in tables(text):
+        header = rows[0]
+        required = next((i for i, c in enumerate(header) if c in {"Обов'язкове", "Обов’язкове"}), None)
+        if required is None or "Ідентифікатор" not in header:
+            continue
+        ident = header.index("Ідентифікатор")
+        for row in rows[1:]:
+            if len(row) <= max(ident, required):
+                continue
+            if row[required] == "так":
+                result.update(re.findall(r"`([a-z_][a-z0-9_]*)`", row[ident]))
+    return result
+
+
+def enum_options(doc, source_type):
+    if not source_type.startswith("Перерахування:"):
+        return None
+    title = source_type.split(":", 1)[1].split(" (")[0].strip().casefold()
+    path = doc.parent / "перерахування.md"
+    if not path.is_file():
+        return None
+    for heading, rows in tables(path.read_text()):
+        if heading.split(" (`")[0].strip().casefold() != title:
+            continue
+        if "Ідентифікатор" not in rows[0]:
+            continue
+        ident = rows[0].index("Ідентифікатор")
+        values = []
+        for row in rows[1:]:
+            if len(row) > ident:
+                values.extend(re.findall(r"`([^`]+)`", row[ident]))
+        return values or None
+    return None
+
+
 def allowed_types(source):
     if source.startswith("Рядок"):
         return {"Data", "Small Text"}
@@ -132,12 +169,24 @@ def inspect(root=ROOT):
                     findings.append("No machine-readable source field table")
                     continue
                 actual = {f["fieldname"]: f for f in data.get("fields", [])}
+                required = required_fields(text)
+                documented = set(re.findall(r"`([a-z_][a-z0-9_]*)`", text))
+                for field, details in actual.items():
+                    if field not in documented | SYSTEM_FIELDS | TREE_FIELDS and details.get("fieldtype") not in {"Section Break", "Column Break", "Tab Break", "HTML", "Button"}:
+                        findings.append("Undocumented field: " + field)
                 for heading, field, typ in fields:
                     if field in SYSTEM_FIELDS:
                         continue
                     if field not in actual:
                         findings.append("Missing documented field: " + field)
                         continue
+                    if field in required and actual[field].get("fieldtype") != "Check" and not actual[field].get("reqd"):
+                        findings.append("Required mismatch: " + field)
+                    options = enum_options(doc, typ)
+                    if options is not None:
+                        actual_options = [v for v in actual[field].get("options", "").splitlines() if v]
+                        if actual_options != options:
+                            findings.append(f"Select mismatch: {field}: docs={options}, code={actual_options}")
                     types = allowed_types(typ)
                     if not types:
                         findings.append(f"Unmapped source type: {field}: {typ}")
@@ -156,6 +205,7 @@ def inspect(root=ROOT):
         for shared in ["hivefirm/hooks.py", str(path.parents[2].relative_to(root) / "platform.py")]:
             if (root / shared).is_file():
                 paths.append(shared)
+        paths += [str(p.relative_to(root)) for p in (root / "docs").glob("**/перерахування.md")]
         existing = [p for p in paths if (root / p).is_file()]
         row["digest"] = contract_digest(root, existing)
         review = reviews.get(name, {})

@@ -44,6 +44,17 @@ class ContractTests(unittest.TestCase):
             errors = checker.inspect(root)[1]
             self.assertTrue(any("Missing documented field: required_name" in e for e in errors))
             self.assertTrue(any("Permissions" in e for e in errors))
+            write("docs/demo.md", source.replace("Рядок(9)", "Число(3,0)"))
+            self.assertTrue(any("Type mismatch" in e for e in checker.inspect(root)[1]))
+            write("docs/demo.md", source.replace("| Тип |", "| Тип | Обов'язкове |").replace("| Рядок(9) |", "| Рядок(9) | так |"))
+            self.assertTrue(any("Required mismatch" in e for e in checker.inspect(root)[1]))
+
+    def test_enum_options_come_from_docs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "перерахування.md").write_text("## Kind (`kind`)\n| Значення | Ідентифікатор |\n|---|---|\n| A | `a` |\n| B | `b` |\n")
+            self.assertEqual(checker.enum_options(root / "demo.md", "Перерахування: Kind (перерахування.md)"), ["a", "b"])
+
 
 
 
