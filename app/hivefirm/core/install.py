@@ -40,3 +40,5 @@ def after_install():
     set_time_zone()
     frappe.db.commit()
     frappe.clear_cache()
+    from hivefirm.ledger.chart import ensure_chart_of_accounts
+    ensure_chart_of_accounts()

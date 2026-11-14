@@ -341,3 +341,6 @@ def after_migrate():
     from hivefirm.company.doctype.currency import ensure_currency_metadata
 
     ensure_currency_metadata()
+    from hivefirm.ledger.chart import ensure_chart_of_accounts
+
+    ensure_chart_of_accounts()

@@ -44,4 +44,19 @@ is_dynamic,Динамічний,ledger
 allowed_doctypes,Допустимі типи,ledger
 is_predefined,Предвизначений,ledger
 deletion_mark,Позначка вилучення,ledger
+Ledger Account,Рахунок бухгалтерського обліку,ledger
+Ledger Account Subconto,Субконто рахунку,ledger
+Code,Код,ledger
+Account Name,Найменування рахунку,ledger
+Display Title,Назва для посилання,ledger
+Parent Account,Батьківський рахунок,ledger
+Account Kind,Вид рахунку,ledger
+Is Group,Група,ledger
+Off Balance,Позабалансовий,ledger
+Quantity Accounting,Кількісний облік,ledger
+Currency Accounting,Валютний облік,ledger
+Subconto,Субконто,ledger
+Turnover Only,Лише обороти,ledger
+Description,Опис,ledger
+A ledger account can have at most three subconto kinds,Рахунок може мати не більше трьох видів субконто,ledger
 
