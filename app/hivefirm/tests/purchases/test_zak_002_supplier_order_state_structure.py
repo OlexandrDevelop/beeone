@@ -37,34 +37,49 @@ class TestZak002SupplierOrderStateStructure(HiveFirmTestCase):
             return json.load(source)
 
     def test_order_state_fields(self):
-        """The DocType defines title, state_type and color with approved field metadata."""
+        """The DocType defines code, title, state_group, color, sort_order, comment, deletion_mark."""
         data = self._doctype_json()
         self.assertEqual(data.get("name"), "Supplier Order State")
         self.assertEqual(str(data.get("module", "")).lower(), "purchases")
+        self.assertEqual(data.get("autoname"), "field:code")
+        self.assertEqual(data.get("title_field"), "title")
 
         fields = {
             field.get("fieldname"): field
             for field in data.get("fields", [])
             if field.get("fieldname")
         }
-        for fieldname in ("title", "state_type", "color", "deletion_mark"):
+        for fieldname in ("code", "title", "state_group", "color", "sort_order", "comment", "deletion_mark", "predefined_id"):
             self.assertIn(fieldname, fields, f"Missing {fieldname} field")
+
+        code = fields["code"]
+        self.assertEqual(code.get("fieldtype"), "Data")
+        self.assertEqual(int(code.get("length") or 9), 9)
+        self.assertTrue(bool(code.get("read_only")), "code must be read-only")
+        self.assertTrue(bool(code.get("unique")), "code must be unique")
 
         title = fields["title"]
         self.assertEqual(title.get("fieldtype"), "Data")
-        self.assertEqual(int(title.get("length") or 50), 50)
+        self.assertEqual(int(title.get("length") or 60), 60)
         self.assertTrue(bool(title.get("reqd")), "title must be required")
 
-        state_type = fields["state_type"]
-        self.assertEqual(state_type.get("fieldtype"), "Select")
+        state_group = fields["state_group"]
+        self.assertEqual(state_group.get("fieldtype"), "Select")
         self.assertEqual(
-            [value.strip() for value in (state_type.get("options") or "").splitlines() if value.strip()],
-            ["open", "in_progress", "completed", "cancelled"],
+            [value.strip() for value in (state_group.get("options") or "").splitlines() if value.strip()],
+            ["open", "in_progress", "completed", "canceled"],
         )
+        self.assertEqual(state_group.get("default"), "open")
 
         color = fields["color"]
         self.assertEqual(color.get("fieldtype"), "Data")
-        self.assertEqual(int(color.get("length") or 20), 20)
+        self.assertEqual(int(color.get("length") or 7), 7)
+
+        sort_order = fields["sort_order"]
+        self.assertEqual(sort_order.get("fieldtype"), "Int")
+        self.assertEqual(int(sort_order.get("length") or 3), 3)
+
+        self.assertEqual(fields["comment"].get("fieldtype"), "Text")
         self.assertEqual(fields["deletion_mark"].get("fieldtype"), "Check")
 
     def test_factory_make_state(self):
@@ -76,11 +91,13 @@ class TestZak002SupplierOrderStateStructure(HiveFirmTestCase):
         factory = getattr(factories, "make_supplier_order_state", None)
         self.assertTrue(callable(factory), "make_supplier_order_state(**values) is missing")
 
-        state = factory(title="ZAK-002 test supplier state", state_type="in_progress", color="#336699")
+        state = factory(title="ZAK-002 test supplier state", state_group="in_progress", color="#336699")
         self.assertIsNotNone(state)
         self.assertEqual(state.doctype, "Supplier Order State")
         self.assertEqual(state.title, "ZAK-002 test supplier state")
-        self.assertEqual(state.state_type, "in_progress")
+        self.assertEqual(state.state_group, "in_progress")
         self.assertEqual(state.color, "#336699")
         self.assertTrue(state.name, "Factory must return a saved document")
+        self.assertTrue(state.code, "Factory must set code")
+        self.assertEqual(len(state.code), 9)
         self.assertTrue(state.get("creation"), "Factory must insert the document")
