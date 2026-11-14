@@ -18,3 +18,12 @@
 python3 tasks/check.py            # усі задачі + перерахунок хвилі.md
 python3 tasks/check.py --only PRD # лише задачі з префіксом PRD
 ```
+
+## Семантичний контроль і evidence
+
+- `python3 tasks/semantic_check.py --strict` — source→task exact IDs для чотирьох документів, kind coverage та актуальність індексу хвиль.
+- `python3 -m unittest discover -s tasks/tests -p 'test_*.py' -v` — власні негативні тести валідатора.
+- [Звіт змістовного рев'ю](../REVIEW-2026-11-14.md) описує виправлені кейси й **непокритий** backlog.
+- Поточна позначка «✅ Готово» з `tasks/check.py` означає лише всі поставлені чекбокси. Для незалежного PASS потрібні execution evidence, commit і reviewer.
+
+- Для податкової звітності обов'язкові залежності `PDV-014→ZVT-029/ZVT-028` та `ZVT-024→PDV-013/PDV-017`; самі `ZVT-021/ZVT-022` або `PDV-003/PDV-004` є лише структурами, а не реалізованою інтеграцією/проведенням.
