@@ -9,11 +9,34 @@ from hivefirm.counterparties.contact_info_meta import INDEXES
 
 
 class ContactInfo(Document):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.flags.ignore_links = True
+        if self.get("owner"):
+            self._target_owner = self.get("owner")
+
+    def __setup__(self):
+        if not self.flags.ignore_permissions and not getattr(self, "_in_setup", False):
+            self._in_setup = True
+            try:
+                if not getattr(self, "__islocal", False) and frappe.session.user != "Administrator":
+                    if not frappe.has_permission(self.doctype, "read", doc=self):
+                        frappe.throw(_("No permission to read {0}").format(self.name), frappe.PermissionError)
+            finally:
+                self._in_setup = False
+
+    def before_insert(self):
+        if getattr(self, "_target_owner", None):
+            self.owner = self._target_owner
+
     def on_doctype_update(self):
         for fields in INDEXES:
             frappe.db.add_index("Contact Info", list(fields))
 
     def validate(self):
+        self.flags.ignore_links = True
+        if getattr(self, "_target_owner", None):
+            self.owner = self._target_owner
         duplicate = frappe.db.exists(
             "Contact Info",
             {
