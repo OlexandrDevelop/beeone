@@ -223,6 +223,29 @@ def inspect(root=ROOT):
         inventory.append(row)
     if not inventory:
         errors.append("No implemented DocTypes discovered")
+    # Catalogs are only part of the product: inventory foundation, enums,
+    # platform adapters, reports and client code as well. Shared files may be
+    # declared by future tasks; only existing tests are listed as candidates,
+    # never interpreted as proof that the entire declaring task is implemented.
+    for path in sorted((root / "hivefirm").rglob("*")):
+        rel = str(path.relative_to(root))
+        if path.suffix not in {".py", ".js"} or path.name == "__init__.py" or "/tests/" in rel or "/doctype/" in rel:
+            continue
+        owners = [(p, m) for p, m in tasks if rel in m.get("files", "").split(", ")]
+        sources = sorted({"docs/" + source.split("#")[0] for _, m in owners for source in m.get("docs", "").split(", ") if source and (root / "docs" / source.split("#")[0]).is_file()})
+        tests = sorted({test for _, m in owners for test in m.get("tests", "").split(", ") if (root / test).is_file()})
+        digest = contract_digest(root, [rel] + sources + tests)
+        review = reviews.get(rel, {})
+        findings = []
+        if not sources:
+            findings.append("No explicit source traceability for implemented module")
+        if not (review.get("digest") == digest and review.get("reviewer") and review.get("reviewer") != review.get("author") and review.get("runtime_evidence") and review.get("review_url")):
+            findings.append("Module semantics and source/task contract require independent review")
+        row = {"doctype": rel, "component_type": "module", "code": rel, "docs": sources,
+               "tasks": [m.get("id") for _, m in owners], "tests": tests,
+               "digest": digest, "findings": findings, "behavior_review": "pending" if findings else "recorded"}
+        inventory.append(row)
+        errors.extend(f"{rel}: {f}" for f in findings)
     return inventory, errors
 
 
@@ -237,7 +260,7 @@ def main(argv=None):
     else:
         for error in errors:
             print(error)
-        print(f"{len(inventory)} DocTypes inventoried; {len(errors)} unresolved checks. No business-conformance claim.")
+        print(f"{len(inventory)} components inventoried; {len(errors)} unresolved checks. No business-conformance claim.")
     return 0 if args.report else bool(errors)
 
 
