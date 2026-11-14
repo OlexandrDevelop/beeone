@@ -49,7 +49,10 @@ delivered,Доставлено,crm:recipient_state
 failed,Помилка,crm:recipient_state
 skipped,Пропущено,crm:recipient_state
 Lead Stage,Етапи воронки продажів,crm
+Lead Source,Джерело залучення,crm
 Title,Найменування,crm
+Channel Type,Тип каналу,crm
+Comment,Коментар,crm
 Stage Order,Порядок етапу,crm
 Stage Type,Тип етапу,crm
 Color,Колір,crm

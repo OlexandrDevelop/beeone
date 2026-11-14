@@ -41,3 +41,30 @@ def make_lead_stage(**values):
     from hivefirm.crm.doctype.lead_stage.lead_stage import LeadStage
     doc = LeadStage(defaults)
     return doc
+
+
+def make_lead_source(**values):
+    """Factory for creating a Lead Source with a unique title."""
+    tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    defaults = {
+        "doctype": "Lead Source",
+        "name": f"lead_source_{tag}",
+        "title": f"Lead Source {tag}",
+        "channel_type": "web",
+        "comment": "",
+        "deletion_mark": 0,
+    }
+    defaults.update(values)
+
+    if frappe and hasattr(frappe, "get_doc"):
+        try:
+            doc = frappe.get_doc(defaults)
+        except ImportError:
+            # Keep factory data usable before the site's DocType metadata is migrated.
+            return defaults
+        if hasattr(frappe, "db") and frappe.db:
+            doc.insert(ignore_permissions=True)
+        return doc
+
+    from hivefirm.crm.doctype.lead_source.lead_source import LeadSource
+    return LeadSource(defaults)
