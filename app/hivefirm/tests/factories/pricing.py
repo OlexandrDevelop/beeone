@@ -15,15 +15,19 @@ except (ImportError, ModuleNotFoundError):
 def make_discount_type(**values):
     """Фабрика для створення запису Discount Type з унікальною назвою."""
     tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    title = values.pop("title", f"Discount {tag}")
+    percent = values.pop("percent", 10.0)
+    nature = values.pop("nature", "discount")
+    disabled = values.pop("disabled", 0)
+
     defaults = {
         "doctype": "Discount Type",
-        "name": f"discount_{tag}",
-        "title": f"Discount {tag}",
-        "discount_method": "percent",
-        "value": 10.0,
-        "is_markup": 0,
+        "name": title,
+        "title": title,
+        "nature": nature,
+        "percent": percent,
         "comment": None,
-        "deletion_mark": 0,
+        "disabled": disabled,
     }
     defaults.update(values)
 

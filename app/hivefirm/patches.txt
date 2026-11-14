@@ -1,4 +1,5 @@
 [pre_model_sync]
+hivefirm.patches.t1011_discount_contract
 hivefirm.patches.t1009_vat_contract
 
 [post_model_sync]

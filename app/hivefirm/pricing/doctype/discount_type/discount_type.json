@@ -1,19 +1,29 @@
 {
  "actions": [],
  "allow_rename": 0,
- "autoname": "prompt",
+ "autoname": "hash",
  "creation": "2026-11-13 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "code",
   "title",
-  "discount_method",
-  "value",
-  "is_markup",
+  "nature",
+  "percent",
   "comment",
-  "deletion_mark"
+  "disabled"
  ],
  "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "length": 9,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "title",
    "fieldtype": "Data",
@@ -24,26 +34,22 @@
    "unique": 1
   },
   {
-   "fieldname": "discount_method",
+   "default": "discount",
+   "fieldname": "nature",
    "fieldtype": "Select",
    "in_list_view": 1,
-   "label": "Discount Method",
-   "options": "percent\namount",
-   "reqd": 1
-  },
-  {
-   "fieldname": "value",
-   "fieldtype": "Float",
-   "in_list_view": 1,
-   "label": "Value",
+   "label": "Nature",
+   "options": "discount\nmarkup",
    "reqd": 1
   },
   {
    "default": "0",
-   "fieldname": "is_markup",
-   "fieldtype": "Check",
+   "fieldname": "percent",
+   "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Is Markup"
+   "label": "Percent",
+   "reqd": 1,
+   "precision": 2
   },
   {
    "fieldname": "comment",
@@ -52,10 +58,9 @@
   },
   {
    "default": "0",
-   "fieldname": "deletion_mark",
+   "fieldname": "disabled",
    "fieldtype": "Check",
-   "hidden": 1,
-   "label": "Deletion Mark"
+   "label": "Disabled"
   }
  ],
  "index_web_pages_for_search": 1,
@@ -65,12 +70,12 @@
  "modified_by": "Administrator",
  "module": "Pricing",
  "name": "Discount Type",
- "naming_rule": "Set by user",
+ "naming_rule": "Random",
  "owner": "Administrator",
  "permissions": [
   {
    "create": 1,
-   "delete": 1,
+   "delete": 0,
    "email": 1,
    "print": 1,
    "read": 1,
@@ -81,7 +86,7 @@
   },
   {
    "create": 1,
-   "delete": 1,
+   "delete": 0,
    "email": 1,
    "print": 1,
    "read": 1,
@@ -113,7 +118,7 @@
    "write": 0
   }
  ],
- "search_fields": "name,title",
+ "search_fields": "code,title",
  "sort_field": "title",
  "sort_order": "ASC",
  "states": [],

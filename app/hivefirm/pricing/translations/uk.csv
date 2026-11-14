@@ -83,3 +83,7 @@ value,Значення,pricing
 is_markup,Це націнка,pricing
 comment,Коментар,pricing
 deletion_mark,Позначка вилучення,pricing
+
+Nature,Знижка / націнка,pricing
+Percent,Відсоток,pricing
+Disabled,Позначка на видалення,pricing
