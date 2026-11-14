@@ -57,8 +57,14 @@ info,Інформація,administration
 warning,Попередження,administration
 error,Помилка,administration
 Access Profile,Профіль доступу,administration
+Exchange Rule,Правило обміну,administration
 Access Profile Role,Роль профілю доступу,administration
 Title,Назва,administration
+Exchange Direction,Напрям обміну,administration
+Schedule,Розклад,administration
+Target DocType,Цільовий тип документа,administration
+Format,Формат,administration
+Is Active,Активне,administration
 Description,Опис,administration
 Roles,Ролі,administration
 Role,Роль,administration

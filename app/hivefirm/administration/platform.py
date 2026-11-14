@@ -1,7 +1,7 @@
 """Platform variables for the administration subsystem."""
 
 DESK: dict[str, list[str]] = {
-    "administration": ["Access Profile", "Change Log View", "Activity Log Report"],
+    "administration": ["Access Profile", "Exchange Rule", "Change Log View", "Activity Log Report"],
 }
 
 # DocTypes whose changes are captured by the platform Version/change_log hook.

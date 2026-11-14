@@ -1,0 +1,25 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:title",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["title", "exchange_direction", "target_doctype", "format", "schedule", "is_active", "deletion_mark"],
+ "fields": [
+  {"fieldname": "title", "fieldtype": "Data", "in_list_view": 1, "label": "Title", "length": 100, "reqd": 1, "unique": 1},
+  {"fieldname": "exchange_direction", "fieldtype": "Select", "in_list_view": 1, "label": "Exchange Direction", "options": "import\nexport\nsync", "reqd": 1},
+  {"fieldname": "target_doctype", "fieldtype": "Link", "label": "Target DocType", "options": "DocType"},
+  {"fieldname": "format", "fieldtype": "Select", "label": "Format", "options": "xml\njson\ncsv"},
+  {"fieldname": "schedule", "fieldtype": "Data", "label": "Schedule", "length": 50},
+  {"default": "1", "fieldname": "is_active", "fieldtype": "Check", "in_list_view": 1, "label": "Is Active"},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "hidden": 1, "label": "Deletion Mark"}
+ ],
+ "is_submittable": 0,
+ "module": "Administration",
+ "name": "Exchange Rule",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "System Manager"}
+ ],
+ "search_fields": "name,title,target_doctype",
+ "title_field": "title"
+}
