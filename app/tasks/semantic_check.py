@@ -136,6 +136,24 @@ def inspect(root, wave_check=True):
         kinds = {kind for _, kind, _ in by_doc[source]}
         for kind in sorted(contract["kinds"] - kinds):
             errors.append(f"docs/{source}: no task kind {kind}")
+    # Security- and accounting-sensitive dependency invariants. A task that
+    # depends only on a structure cannot claim that the source is implemented.
+    mandatory = {
+        "PDV-014": {"PDV-013", "ZVT-028", "ZVT-029"},
+        "ZVT-024": {"PDV-013", "PDV-017"},
+        "ZVT-026": {"ZVT-024", "ZVT-025", "ZVT-028"},
+        "ZVT-029": {"ZVT-021", "ZVT-028"},
+        "PDV-017": {"PDV-016", "PDV-004", "PDV-002"},
+    }
+    for tid, required in mandatory.items():
+        task = tasks.get(tid)
+        if task is None:
+            errors.append(f"{tid}: missing critical tax task")
+            continue
+        found = {x.strip() for x in task[0].get("depends", "").split(",") if x.strip()}
+        missing = sorted(required - found)
+        if missing:
+            errors.append(f"{tid}: required acceptance dependencies missing: {', '.join(missing)}")
     examples = []
     scanned = 0
     for p in sorted((root / "docs").glob("*/*.md")):
