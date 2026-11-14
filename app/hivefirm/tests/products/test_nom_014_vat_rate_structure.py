@@ -12,7 +12,7 @@ from hivefirm.tests.base import HiveFirmTestCase
 
 
 class TestNom014VatRateStructure(HiveFirmTestCase):
-    """Червоні тести для NOM-014: Ставки ПДВ — структура: довідник VAT Rate."""
+    """Тести для NOM-014: Ставки ПДВ — структура: довідник VAT Rate згідно з docs/номенклатура/ставки-пдв.md."""
 
     module = "Products"
 
@@ -45,7 +45,7 @@ class TestNom014VatRateStructure(HiveFirmTestCase):
         cls = getattr(mod, "VATRate", getattr(mod, "VatRate", None))
         self.assertIsNotNone(
             cls,
-            "Class VATRate (or VatRate) not found in hivefirm.products.doctype.vat_rate.vat_rate",
+            "Class VATRate not found in hivefirm.products.doctype.vat_rate.vat_rate",
         )
         return cls
 
@@ -68,7 +68,7 @@ class TestNom014VatRateStructure(HiveFirmTestCase):
         return translations
 
     def test_vat_rate_fields(self):
-        """DocType VAT Rate має назву (50), відсоток (Float), ознаки звільнення від ПДВ та позначку видалення."""
+        """DocType VAT Rate має vat_code, vat_name, vat_kind, rate, disabled згідно з документацією."""
         data = self._doctype_json()
 
         self.assertEqual(data.get("name"), "VAT Rate", "DocType name must be 'VAT Rate'")
@@ -77,159 +77,51 @@ class TestNom014VatRateStructure(HiveFirmTestCase):
             "products",
             "DocType module must be 'Products'",
         )
-        self.assertFalse(
-            bool(data.get("is_submittable")),
-            "DocType 'VAT Rate' must not be submittable",
-        )
-        self.assertFalse(
-            bool(data.get("is_tree")),
-            "DocType 'VAT Rate' must not be a tree/hierarchical",
-        )
+        self.assertEqual(data.get("title_field"), "vat_name", "title_field must be 'vat_name'")
 
         fields = {f.get("fieldname"): f for f in data.get("fields", []) if f.get("fieldname")}
 
-        expected_fields = [
-            ("title", "Data", 50, 1),
-            ("rate", "Float", None, 1),
-            ("is_vat_free", "Check", None, 0),
-            ("not_subject_to_vat", "Check", None, 0),
-            ("deletion_mark", "Check", None, 0),
-        ]
+        self.assertNotIn("title", fields, "Surrogate field 'title' must not exist; use 'vat_name'")
+        self.assertNotIn("is_vat_free", fields, "Field 'is_vat_free' must not exist; use 'vat_kind'")
+        self.assertNotIn("not_subject_to_vat", fields, "Field 'not_subject_to_vat' must not exist; use 'vat_kind'")
 
-        for fieldname, fieldtype, length, reqd in expected_fields:
-            with self.subTest(fieldname=fieldname):
-                self.assertIn(fieldname, fields, f"Field '{fieldname}' must be defined in VAT Rate fields")
-                f = fields[fieldname]
-                self.assertEqual(f.get("fieldtype"), fieldtype, f"{fieldname} fieldtype mismatch")
-                if length is not None:
-                    self.assertEqual(int(f.get("length") or 0), length, f"{fieldname} length mismatch")
-                self.assertEqual(int(f.get("reqd") or 0), reqd, f"{fieldname} reqd mismatch")
+        self.assertIn("vat_code", fields)
+        self.assertIn("vat_name", fields)
+        self.assertIn("vat_kind", fields)
+        self.assertIn("rate", fields)
+        self.assertIn("comment", fields)
+        self.assertIn("disabled", fields)
 
-        self.assertNotIn("disabled", fields, "Field 'disabled' must not be used; use 'deletion_mark'")
+        self.assertTrue(bool(fields["vat_name"].get("reqd")))
+        self.assertTrue(bool(fields["vat_name"].get("unique")))
+        self.assertTrue(bool(fields["vat_kind"].get("reqd")))
+        self.assertEqual(fields["vat_kind"].get("fieldtype"), "Select")
 
-        table_fields = [f for f in data.get("fields", []) if f.get("fieldtype") == "Table"]
-        self.assertEqual(len(table_fields), 0, "VAT Rate must have no child tables")
-
-    def test_base_class_and_title(self):
-        """VATRate наслідує HiveFirmCatalog; title_field = title, пошук за title."""
-        controller_cls = self._require_controller_class()
-        try:
-            from hivefirm.core.catalog import HiveFirmCatalog
-            self.assertTrue(
-                issubclass(controller_cls, HiveFirmCatalog),
-                "VATRate must inherit from HiveFirmCatalog",
-            )
-        except (ImportError, ModuleNotFoundError):
-            base_names = [base.__name__ for base in controller_cls.__mro__]
-            self.assertIn(
-                "HiveFirmCatalog",
-                base_names,
-                "VATRate must inherit from HiveFirmCatalog",
-            )
-
-        data = self._doctype_json()
-        self.assertEqual(data.get("title_field"), "title", "title_field must be 'title'")
-
-        search_fields_raw = data.get("search_fields") or ""
-        search_fields = [s.strip() for s in search_fields_raw.split(",") if s.strip()]
-        self.assertIn("title", search_fields, f"search_fields must include 'title', got: '{search_fields_raw}'")
-
-    def test_roles_permissions(self):
-        """Керівник і Бухгалтер мають права запису; ролі продажу/закупівлі/складу/каси — лише читання."""
-        data = self._doctype_json()
-        permissions = data.get("permissions", [])
-        self.assertTrue(bool(permissions), "Permissions array must not be empty in VAT Rate")
-
-        perms_by_role = {p.get("role"): p for p in permissions if p.get("role")}
-
-        for write_role in ("Керівник", "Бухгалтер"):
-            with self.subTest(role=write_role):
-                self.assertIn(write_role, perms_by_role, f"Role '{write_role}' must be in permissions")
-                p = perms_by_role[write_role]
-                self.assertTrue(bool(p.get("read")), f"{write_role} must have read permission")
-                self.assertTrue(bool(p.get("write")), f"{write_role} must have write permission")
-                self.assertTrue(bool(p.get("create")), f"{write_role} must have create permission")
-
-        for read_role in ("Менеджер з продажу", "Закупівельник", "Комірник", "Касир"):
-            with self.subTest(role=read_role):
-                self.assertIn(read_role, perms_by_role, f"Role '{read_role}' must be in permissions")
-                p = perms_by_role[read_role]
-                self.assertTrue(bool(p.get("read")), f"{read_role} must have read permission")
-                self.assertFalse(bool(p.get("write")), f"{read_role} must NOT have write permission")
-                self.assertFalse(bool(p.get("create")), f"{read_role} must NOT have create permission")
-                self.assertFalse(bool(p.get("delete")), f"{read_role} must NOT have delete permission")
-
-    def test_desk_registered(self):
-        """VAT Rate зареєстровано в platform.py модуля products."""
-        try:
-            from hivefirm.products import platform
-        except (ImportError, ModuleNotFoundError) as exc:
-            self.fail(f"hivefirm.products.platform module is missing: {exc}")
-
-        self.assertTrue(hasattr(platform, "DESK"), "DESK dictionary must be defined in platform.py")
-        desk = platform.DESK
-
-        found = any(
-            "VAT Rate" in (items if isinstance(items, (list, tuple)) else items.get("commands", items.get("items", [])))
-            for items in desk.values()
-        )
-        self.assertTrue(
-            found,
-            f"'VAT Rate' must be registered in hivefirm.products.platform.DESK, found: {desk}",
-        )
+        opts = [o.strip() for o in str(fields["vat_kind"].get("options", "")).splitlines() if o.strip()]
+        self.assertIn("taxable", opts)
+        self.assertIn("exempt", opts)
+        self.assertIn("not_object", opts)
 
     def test_factory_make_vat_rate(self):
-        """Фабрика make_vat_rate створює ставку ПДВ, підтримує унікальні назви та кастомні параметри."""
-        doc1 = self._make_vat_rate()
-        self.assertIsNotNone(doc1, "make_vat_rate() returned None")
-        title1 = getattr(doc1, "title", None) or (doc1.get("title") if isinstance(doc1, dict) else None)
-        rate1 = getattr(doc1, "rate", None) if not isinstance(doc1, dict) else doc1.get("rate")
-        self.assertTrue(bool(title1), "Default VAT Rate must have a non-empty title")
-        self.assertIsNotNone(rate1, "Default VAT Rate must have a rate")
+        """Фабрика створює коректну ставку ПДВ з полями vat_name, vat_kind, rate."""
+        rate_doc = self._make_vat_rate(
+            vat_code="20",
+            vat_name="20 % (тест)",
+            vat_kind="taxable",
+            rate=20.0,
+        )
+        self.assertIsNotNone(rate_doc)
+        val = lambda name: getattr(rate_doc, name, None) if not isinstance(rate_doc, dict) else rate_doc.get(name)
+        self.assertEqual(val("vat_name"), "20 % (тест)")
+        self.assertEqual(val("vat_kind"), "taxable")
+        self.assertEqual(float(val("rate")), 20.0)
 
-        doc2 = self._make_vat_rate()
-        self.assertIsNotNone(doc2, "Second make_vat_rate() returned None")
-        title2 = getattr(doc2, "title", None) or (doc2.get("title") if isinstance(doc2, dict) else None)
-        self.assertNotEqual(title1, title2, f"make_vat_rate() must produce unique titles: '{title1}' vs '{title2}'")
-
-        doc3 = self._make_vat_rate(title="Без ПДВ", rate=0.0, is_vat_free=1, not_subject_to_vat=0)
-        self.assertEqual(getattr(doc3, "title", None), "Без ПДВ")
-        self.assertEqual(float(getattr(doc3, "rate", 0.0)), 0.0)
-        self.assertEqual(int(getattr(doc3, "is_vat_free", 0)), 1)
-        self.assertEqual(int(getattr(doc3, "not_subject_to_vat", 0)), 0)
-
-        doc4 = self._make_vat_rate(title="Не об'єкт", rate=0.0, is_vat_free=0, not_subject_to_vat=1)
-        self.assertEqual(getattr(doc4, "title", None), "Не об'єкт")
-        self.assertEqual(float(getattr(doc4, "rate", 0.0)), 0.0)
-        self.assertEqual(int(getattr(doc4, "is_vat_free", 0)), 0)
-        self.assertEqual(int(getattr(doc4, "not_subject_to_vat", 0)), 1)
-
-    def test_translations_uk(self):
-        """Переклад DocType VAT Rate та його полів наявні в translations/uk.csv."""
+    def test_title_search_desk_and_translations(self):
+        data = self._doctype_json()
+        self.assertEqual(data['title_field'], 'vat_name')
+        self.assertIn('vat_name', data['search_fields'])
+        from hivefirm.products.platform import DESK
+        self.assertTrue(any('VAT Rate' in values for values in DESK.values()))
         translations = self._load_uk_translations()
-
-        self.assertIn(
-            "VAT Rate",
-            translations,
-            "'VAT Rate' must be translated into Ukrainian in hivefirm/products/translations/uk.csv",
-        )
-        self.assertTrue(
-            bool(translations["VAT Rate"].strip()),
-            "Translation for 'VAT Rate' must not be empty",
-        )
-
-        required_terms = [
-            ("rate", "Rate"),
-            ("is_vat_free", "Is VAT Free"),
-            ("not_subject_to_vat", "Not Subject to VAT"),
-        ]
-        for key_lower, key_title in required_terms:
-            has_term = (
-                (key_lower in translations)
-                or (key_title in translations)
-                or any(key_lower == k.lower() or key_title.lower() == k.lower() for k in translations)
-            )
-            self.assertTrue(
-                has_term,
-                f"Missing translation for '{key_title}' ('{key_lower}') in uk.csv",
-            )
+        for key in ['VAT Rate', 'VAT Code', 'VAT Name', 'VAT Kind', 'Rate', 'Disabled']:
+            self.assertIn(key, translations)

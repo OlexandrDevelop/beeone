@@ -45,3 +45,8 @@ Not Subject to VAT,Не об'єкт,products
 rate,Ставка
 is_vat_free,Без ПДВ
 not_subject_to_vat,Не об'єкт
+
+VAT Code,Код ставки ПДВ,products
+VAT Name,Найменування ставки ПДВ,products
+VAT Kind,Вид ставки ПДВ,products
+Disabled,Позначка на видалення,products
