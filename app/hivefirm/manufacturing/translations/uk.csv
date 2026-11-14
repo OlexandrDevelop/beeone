@@ -33,3 +33,11 @@ Comment,Коментар,manufacturing
 Deletion Mark,Позначка на видалення,manufacturing
 Operation,Технологічна операція,manufacturing
 Manufacturing,Виробництво,manufacturing
+Item,Номенклатура,manufacturing
+Norm Hours,Типова норма часу (год),manufacturing
+Rate,Типова розцінка за годину,manufacturing
+Resource Kind,Вид ресурсу,manufacturing
+Work Kind,Вид робіт,manufacturing
+Description,Опис,manufacturing
+norm_hours,Типова норма часу (год),manufacturing
+rate,Типова розцінка за годину,manufacturing

@@ -16,13 +16,25 @@ except (ImportError, ModuleNotFoundError):
 def make_operation(**values):
     """Create an Operation with unique default code and title."""
     tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    title = values.pop("title", f"Operation {tag}")
+    norm_hours = values.pop("norm_hours", None)
+    if norm_hours is None:
+        std_min = values.pop("standard_time_minutes", None)
+        norm_hours = float(std_min) / 60.0 if std_min is not None else 1.0
+    rate = values.pop("rate", values.pop("standard_rate", 100.0))
+    description = values.pop("description", values.pop("comment", None))
+
     defaults = {
         "doctype": "Operation",
-        "code": tag,
-        "title": f"Operation {tag}",
-        "standard_time_minutes": 0,
-        "standard_rate": 0,
-        "comment": None,
+        "code": f"OP{tag[:5]}",
+        "name": title,
+        "title": title,
+        "item": None,
+        "norm_hours": norm_hours,
+        "rate": rate,
+        "resource_kind": None,
+        "work_kind": None,
+        "description": description,
         "deletion_mark": 0,
     }
     defaults.update(values)
