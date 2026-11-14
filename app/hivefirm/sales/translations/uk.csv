@@ -46,3 +46,5 @@
 "For Work Orders","Для замовлень-нарядів","sales"
 "Comment","Коментар","sales"
 "Deletion Mark","Позначка на видалення","sales"
+"Only Адміністратор can change the deletion mark","Лише Адміністратор може змінювати позначку на видалення","sales"
+"Sales","Продажі","sales"

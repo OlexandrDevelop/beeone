@@ -11,7 +11,18 @@ app_license = "mit"
 required_apps = ["frappe"]
 
 after_install = "hivefirm.core.install.after_install"
-after_migrate = "hivefirm.core.platform.after_migrate"
+
+
+def run_after_migrate():
+    """Run core synchronization, then register Sales catalog metadata."""
+    _hf_platform.after_migrate()
+
+    from hivefirm.sales.platform import ensure_customer_order_state_catalog
+
+    ensure_customer_order_state_catalog()
+
+
+after_migrate = "hivefirm.hooks.run_after_migrate"
 
 boot_session = "hivefirm.core.platform.boot_session"
 
