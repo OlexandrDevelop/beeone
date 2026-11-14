@@ -38,3 +38,10 @@ International Symbol,Міжнародне скорочення,products
 Only whole quantities,Лише цілі кількості,products
 Comment,Коментар,products
 Deletion Mark,Позначка на видалення,products
+VAT Rate,Ставки ПДВ,products
+Rate,Ставка,products
+Is VAT Free,Без ПДВ,products
+Not Subject to VAT,Не об'єкт,products
+rate,Ставка
+is_vat_free,Без ПДВ
+not_subject_to_vat,Не об'єкт

@@ -22,3 +22,20 @@ def make_uom(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_vat_rate(**values):
+    """Create a VAT Rate with unique default title and rate."""
+    tag = make_tag()
+    defaults = {
+        "doctype": "VAT Rate",
+        "title": f"VAT {tag}",
+        "rate": 20.0,
+        "is_vat_free": 0,
+        "not_subject_to_vat": 0,
+        "deletion_mark": 0,
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
