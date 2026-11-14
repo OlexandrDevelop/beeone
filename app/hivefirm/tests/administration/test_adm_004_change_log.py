@@ -80,9 +80,14 @@ class TestAdm004ChangeLog(HiveFirmTestCase):
         }
         for fieldname in (
             "timestamp", "user", "action", "ref_doctype", "ref_name",
-            "field", "old_value", "new_value",
+            "field", "old_value", "new_value", "period_from", "period_to", "limit",
         ):
             self.assertIn(fieldname, fields, f"Change Log View is missing {fieldname}")
+
+        self.assertEqual(fields["limit"].get("fieldtype"), "Int")
+        self.assertTrue(bool(fields["limit"].get("reqd")))
+        self.assertEqual(fields["period_from"].get("fieldtype"), "Datetime")
+        self.assertEqual(fields["period_to"].get("fieldtype"), "Datetime")
 
         platform = self._platform()
         self.assertIn("Change Log View", self._desk_items(getattr(platform, "DESK", {})))
@@ -96,7 +101,7 @@ class TestAdm004ChangeLog(HiveFirmTestCase):
         translations = self._translations()
         for label in (
             "Change Log View", "Timestamp", "User", "Action", "Object Type",
-            "Object", "Field", "Old Value", "New Value",
+            "Object", "Field", "Old Value", "New Value", "Period From", "Period To", "Limit",
         ):
             self.assertTrue(
                 translations.get(label),
@@ -132,4 +137,8 @@ class TestAdm004ChangeLog(HiveFirmTestCase):
             value = lambda name: row.get(name) if isinstance(row, dict) else getattr(row, name, None)
             self.assertEqual(value("old_value"), old)
             self.assertEqual(value("new_value"), new)
+
+
+if __name__ == "__main__":
+    unittest.main()
 

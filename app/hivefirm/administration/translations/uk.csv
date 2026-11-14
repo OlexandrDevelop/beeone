@@ -136,3 +136,7 @@ target,Поле призначення,administration
 Transform,Перетворення,administration
 Default Value,Значення за замовчуванням,administration
 default_value,Значення за замовчуванням,administration
+Limit,Кількість записів,administration
+limit,Кількість записів,administration
+period_from,Період з,administration
+period_to,Період по,administration

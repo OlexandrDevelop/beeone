@@ -1,18 +1,147 @@
 {
-  "doctype": "DocType",
-  "name": "Change Log View",
-  "module": "Administration",
-  "istable": 0,
-  "is_virtual": 1,
-  "read_only": 1,
-  "fields": [
-    {"fieldname": "timestamp", "label": "Timestamp", "fieldtype": "Datetime"},
-    {"fieldname": "user", "label": "User", "fieldtype": "Link", "options": "User"},
-    {"fieldname": "action", "label": "Action", "fieldtype": "Select"},
-    {"fieldname": "ref_doctype", "label": "Object Type", "fieldtype": "Link", "options": "DocType"},
-    {"fieldname": "ref_name", "label": "Object", "fieldtype": "Dynamic Link", "options": "ref_doctype"},
-    {"fieldname": "field", "label": "Field", "fieldtype": "Data"},
-    {"fieldname": "old_value", "label": "Old Value", "fieldtype": "Long Text"},
-    {"fieldname": "new_value", "label": "New Value", "fieldtype": "Long Text"}
-  ]
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ref_doctype",
+  "ref_name",
+  "user",
+  "action",
+  "period_from",
+  "period_to",
+  "limit",
+  "timestamp",
+  "field",
+  "old_value",
+  "new_value"
+ ],
+ "fields": [
+  {
+   "fieldname": "ref_doctype",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Object Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "ref_name",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Object",
+   "options": "ref_doctype"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "User",
+   "options": "User"
+  },
+  {
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Action",
+   "options": "Create\nUpdate\nSubmit\nCancel\nDelete"
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Period From"
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Period To"
+  },
+  {
+   "default": "100",
+   "fieldname": "limit",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Limit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "timestamp",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Timestamp"
+  },
+  {
+   "fieldname": "field",
+   "fieldtype": "Data",
+   "label": "Field",
+   "length": 140
+  },
+  {
+   "fieldname": "old_value",
+   "fieldtype": "Long Text",
+   "label": "Old Value"
+  },
+  {
+   "fieldname": "new_value",
+   "fieldtype": "Long Text",
+   "label": "New Value"
+  }
+ ],
+ "is_submittable": 0,
+ "is_virtual": 1,
+ "module": "Administration",
+ "name": "Change Log View",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Керівник",
+   "share": 1,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Бухгалтер-обліковець",
+   "share": 1,
+   "write": 0
+  }
+ ],
+ "read_only": 1,
+ "search_fields": "ref_doctype,ref_name,user,action",
+ "sort_field": "timestamp",
+ "sort_order": "DESC",
+ "states": []
 }

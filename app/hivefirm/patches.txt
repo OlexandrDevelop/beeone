@@ -11,5 +11,6 @@ hivefirm.patches.t1017_supplier_order_state_contract
 hivefirm.patches.t1015_lead_source_contract
 hivefirm.patches.t1014_mailing_opt_out_contract
 hivefirm.patches.t1013_exchange_rule_contract
+hivefirm.patches.t1019_change_log_view_contract
 
 [post_model_sync]
