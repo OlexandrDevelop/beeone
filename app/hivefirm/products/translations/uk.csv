@@ -50,3 +50,8 @@ VAT Code,Код ставки ПДВ,products
 VAT Name,Найменування ставки ПДВ,products
 VAT Kind,Вид ставки ПДВ,products
 Disabled,Позначка на видалення,products
+Item Category,Категорія номенклатури,products
+Category Code,Код,products
+Category Name,Найменування,products
+Use Variants,Вести облік за характеристиками,products
+Description,Опис,products

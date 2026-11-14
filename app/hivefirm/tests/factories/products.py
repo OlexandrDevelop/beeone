@@ -31,3 +31,18 @@ def make_vat_rate(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_item_category(**values):
+    """Create an Item Category using documented fields; server assigns category_code."""
+    defaults = {
+        "doctype": "Item Category",
+        "category_name": "Категорія " + make_tag(),
+        "use_variants": 0,
+        "disabled": 0,
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
+
