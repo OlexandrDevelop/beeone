@@ -51,3 +51,6 @@ failed,Помилка,finance:step_state
 skipped,Вимкнено,finance:step_state
 Management Account,Управлінський план рахунків,finance
 Management Account Subconto,Субконто управлінського рахунку,finance
+Account Type,Тип рахунку,finance
+Currency Tracking,Валютний облік,finance
+Quantity Tracking,Кількісний облік,finance
