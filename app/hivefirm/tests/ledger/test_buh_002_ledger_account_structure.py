@@ -21,6 +21,19 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
         self.assertTrue(path.is_file(), f"Required DocType definition is missing: {path}")
         return json.loads(path.read_text(encoding="utf-8"))
 
+    def _assert_account_doctype_available(self):
+        self.assertTrue(
+            (Path(__file__).resolve().parents[2] / "ledger" / "doctype" / "ledger_account" / "ledger_account.json").is_file(),
+            "BUH-002 behavior is missing: Ledger Account DocType definition does not exist",
+        )
+
+    def _chart_module(self):
+        chart_path = Path(__file__).resolve().parents[2] / "ledger" / "chart.py"
+        self.assertTrue(chart_path.is_file(), "BUH-002 behavior is missing: hivefirm.ledger.chart does not exist")
+        module = importlib.import_module("hivefirm.ledger.chart")
+        self.assertTrue(callable(getattr(module, "ensure_chart_of_accounts", None)), "ensure_chart_of_accounts is missing")
+        return module
+
     def test_doctype_fields(self):
         data = self._json("ledger_account", "ledger_account.json")
         self.assertEqual(data["name"], "Ledger Account")
@@ -66,12 +79,13 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
         self.assertEqual(child_fields["turnover_only"]["fieldtype"], "Check")
 
     def test_name_equals_code(self):
+        self._assert_account_doctype_available()
         account = frappe.get_doc({"doctype": "Ledger Account", "code": "281", "account_name": "Test account"})
         account.insert(ignore_permissions=True)
         self.assertEqual(account.name, "281")
 
     def test_chart_record_created(self):
-        module = importlib.import_module("hivefirm.ledger.chart")
+        module = self._chart_module()
         module.ensure_chart_of_accounts()
         rows = frappe.get_all("Chart of Accounts", filters={"account_doctype": "Ledger Account"}, pluck="name")
         self.assertEqual(len(rows), 1)
@@ -89,19 +103,20 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
             self.assertEqual(doc.get(field), value, field)
 
     def test_chart_record_idempotent(self):
-        module = importlib.import_module("hivefirm.ledger.chart")
+        module = self._chart_module()
         module.ensure_chart_of_accounts()
         module.ensure_chart_of_accounts()
         self.assertEqual(frappe.db.count("Chart of Accounts", {"account_doctype": "Ledger Account"}), 1)
 
     def test_chart_validates(self):
-        module = importlib.import_module("hivefirm.ledger.chart")
+        module = self._chart_module()
         module.ensure_chart_of_accounts()
         name = frappe.db.get_value("Chart of Accounts", {"account_doctype": "Ledger Account"}, "name")
         from frappe.beeone.accounting_meta import validate_chart_of_accounts
         validate_chart_of_accounts(frappe.get_doc("Chart of Accounts", name))
 
     def test_link_title(self):
+        self._assert_account_doctype_available()
         title = "361 Розрахунки з вітчизняними покупцями"
         account = frappe.get_doc({"doctype": "Ledger Account", "code": "361", "account_name": "Розрахунки з вітчизняними покупцями"})
         account.insert(ignore_permissions=True)
@@ -110,6 +125,7 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
         self.assertIn("361", matches)
 
     def test_permissions(self):
+        self._assert_account_doctype_available()
         meta = frappe.get_meta("Ledger Account")
         permissions = {row.role: row for row in meta.permissions}
         self.assertTrue(permissions["Бухгалтер"].create)
@@ -134,7 +150,9 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
             frappe.delete_doc("User", user.name, ignore_permissions=True)
 
     def test_factory(self):
-        factory = importlib.import_module("hivefirm.tests.factories.ledger").make_ledger_account
+        factory_module = importlib.import_module("hivefirm.tests.factories.ledger")
+        factory = getattr(factory_module, "make_ledger_account", None)
+        self.assertTrue(callable(factory), "BUH-002 behavior is missing: make_ledger_account factory does not exist")
         account = factory(subconto=["counterparty", "contract"])
         self.assertEqual(len(account.subconto), 2)
         self.assertEqual([row.subconto_kind for row in account.subconto], ["counterparty", "contract"])
