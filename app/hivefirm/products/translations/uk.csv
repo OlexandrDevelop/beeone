@@ -28,6 +28,7 @@ in_stock,На складі
 shipped,Відвантажено
 written_off,Списано
 unknown,Невідомо
+Products,Номенклатура,products
 UOM,UOM,products
 Unit of Measure,Класифікатор одиниць виміру,products
 Code,Код,products
