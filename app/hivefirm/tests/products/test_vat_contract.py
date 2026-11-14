@@ -79,6 +79,10 @@ class TestVATContract(HiveFirmTestCase):
         original = make_vat_rate(vat_name='Old exempt', rate=0, vat_kind='exempt')
         contact = frappe.get_doc({'doctype': 'Contact', 'first_name': 'Migration reference', 'links': [{'link_doctype': 'VAT Rate', 'link_name': original.name}]}).insert(ignore_permissions=True)
         frappe.db.set_value('VAT Rate', original.name, {'vat_code': None, 'vat_name': None, 'vat_kind': None, 'disabled': None, 'title': 'Old exempt', 'is_vat_free': 1, 'not_subject_to_vat': 0, 'deletion_mark': 1}, update_modified=False)
+        # Reproduce the actual pre-upgrade schema, not merely NULL new columns.
+        for column in ['vat_code', 'vat_name', 'vat_kind', 'disabled']:
+            frappe.db.sql(f'ALTER TABLE "tabVAT Rate" DROP COLUMN "{column}"')
+        frappe.client_cache.delete_value('table_columns::tabVAT Rate')
         execute()
         first = frappe.db.get_value('VAT Rate', original.name, ['vat_code','vat_name','vat_kind','disabled'], as_dict=True)
         execute()
