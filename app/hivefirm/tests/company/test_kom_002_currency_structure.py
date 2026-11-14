@@ -9,9 +9,6 @@ from uuid import uuid4
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from hivefirm.tests.factories.company import make_currency
-
-
 class TestKOM002CurrencyStructure(FrappeTestCase):
     field_types = {
         "numeric_code": "Data",
@@ -70,7 +67,7 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
         self.assertEqual(meta.get_field("words_fraction_gender").options, expected)
 
     def test_defaults(self):
-        currency = make_currency()
+        currency = self._make_currency()
         self.assertEqual(currency.fraction_digits, 2)
         self.assertEqual(currency.rate_markup, 0)
         self.assertEqual(currency.deletion_mark, 0)
@@ -97,6 +94,11 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
         user.insert(ignore_permissions=True)
         return email
 
+    def _make_currency(self, *args, **kwargs):
+        from hivefirm.tests.factories.company import make_currency
+
+        return make_currency(*args, **kwargs)
+
     @contextmanager
     def _as_user(self, user):
         previous_user = frappe.session.user
@@ -107,7 +109,7 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
             frappe.set_user(previous_user)
 
     def test_permissions_read_all(self):
-        currency = make_currency()
+        currency = self._make_currency()
         cashier = self._make_user("Касир")
         with self._as_user(cashier):
             names = frappe.get_list(
@@ -119,14 +121,14 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
         accountant = self._make_user("Бухгалтер")
         cashier = self._make_user("Касир")
         with self._as_user(accountant):
-            currency = make_currency()
+            currency = self._make_currency()
             self.assertTrue(frappe.db.exists("Currency", currency.name))
         with self._as_user(cashier):
             with self.assertRaises(PermissionError):
-                make_currency()
+                self._make_currency()
 
     def test_words_fields_admin_only(self):
-        currency = make_currency()
+        currency = self._make_currency()
         accountant = self._make_user("Бухгалтер")
         with self._as_user(accountant):
             doc = frappe.get_doc("Currency", currency.name)
@@ -143,7 +145,7 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
         )
 
     def test_deletion_mark_admin_only(self):
-        currency = make_currency()
+        currency = self._make_currency()
         accountant = self._make_user("Бухгалтер")
         with self._as_user(accountant):
             doc = frappe.get_doc("Currency", currency.name)
@@ -157,7 +159,7 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
         self.assertEqual(frappe.db.get_value("Currency", currency.name, "deletion_mark"), 1)
 
     def test_name_equals_code(self):
-        currency = make_currency("USD")
+        currency = self._make_currency("USD")
         self.assertEqual(currency.name, "USD")
         self.assertEqual(currency.currency_name, "USD")
         self.assertEqual(
@@ -179,8 +181,8 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
         self.assertIn("Currency", DESK["Компанія"])
 
     def test_factory_make_currency_unique(self):
-        first = make_currency()
-        second = make_currency()
+        first = self._make_currency()
+        second = self._make_currency()
         self.assertNotEqual(first.name, second.name)
         self.assertNotEqual(first.numeric_code, second.numeric_code)
         self.assertNotEqual(first.title, second.title)
