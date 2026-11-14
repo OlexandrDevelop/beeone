@@ -57,6 +57,13 @@ passport_book,Паспорт (книжка)
 id_card,ID-картка
 foreign_passport,Закордонний паспорт
 other,Інший,payroll
+code,Код
+title_genitive,Найменування в родовому відмінку
+kp_code,Код за КП
+comment,Коментар
+deletion_mark,Позначка на видалення
+position,Посада
+Position,Посада
 Hire,Прийом
 Transfer,Переведення
 Dismissal,Звільнення
@@ -104,3 +111,9 @@ Passport (book),Паспорт (книжка)
 ID card,ID-картка
 Foreign passport,Закордонний паспорт
 Other,Інший
+Code,Код
+Title,Найменування
+Title Genitive,Найменування в родовому відмінку
+KP Code,Код за КП
+Comment,Коментар
+Deletion Mark,Позначка на видалення
