@@ -11,7 +11,10 @@
   "parent_kved",
   "is_active",
   "comment",
-  "deletion_mark"
+  "deletion_mark",
+  "lft",
+  "rgt",
+  "old_parent"
  ],
  "fields": [
   {
@@ -63,6 +66,29 @@
    "fieldtype": "Check",
    "label": "Deletion Mark",
    "permlevel": 1
+  },
+  {
+   "fieldname": "lft",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Left",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "rgt",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Right",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "old_parent",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Old Parent",
+   "options": "Economic Activity"
   }
  ],
  "is_submittable": 0,

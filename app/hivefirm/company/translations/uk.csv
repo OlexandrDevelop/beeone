@@ -116,3 +116,6 @@ Parent KVED,Батьківський КВЕД,company
 Is Group,Група,company
 Is Active,Діє,company
 Company,Компанія,company
+Left,Лівий,company
+Right,Правий,company
+Old Parent,Попередній батьківський елемент,company
