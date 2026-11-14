@@ -30,6 +30,9 @@ class HiveFirmCatalog(Document):
         catalog = catalog_meta.get_catalog(self.doctype)
         predefined_field = getattr(catalog, "predefined_field", None) if catalog else None
 
+        if not predefined_field:
+            return
+
         # Check if current document is or was predefined
         is_current_predefined = bool(predefined_field and self.get(predefined_field))
         was_predefined = False
@@ -38,7 +41,7 @@ class HiveFirmCatalog(Document):
             db_doc = frappe.db.get_value(
                 self.doctype,
                 self.name,
-                [predefined_field, "deletion_mark"] if predefined_field else ["deletion_mark"],
+                [predefined_field],
                 as_dict=True,
             )
             if db_doc:
@@ -51,7 +54,7 @@ class HiveFirmCatalog(Document):
                             title=_("Predefined Element"),
                         )
 
-        if (is_current_predefined or was_predefined) and self.get("deletion_mark"):
+        if (is_current_predefined or was_predefined) and (self.get("deletion_mark") or self.get("disabled")):
             frappe.throw(
                 _("Предвизначений елемент не можна позначити на видалення"),
                 title=_("Predefined Element"),
