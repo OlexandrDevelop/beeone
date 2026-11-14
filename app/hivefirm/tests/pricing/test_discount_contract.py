@@ -85,6 +85,10 @@ class TestDiscountContract(HiveFirmTestCase):
         original = make_discount_type()
         contact = frappe.get_doc({'doctype': 'Contact', 'first_name': 'Migration reference', 'links': [{'link_doctype': 'Discount Type', 'link_name': original.name}]}).insert(ignore_permissions=True)
         frappe.db.set_value('Discount Type', original.name, {'code': None, 'nature': None, 'percent': None, 'disabled': None, 'discount_method': 'percent', 'value': 15, 'is_markup': 1, 'deletion_mark': 1}, update_modified=False)
+        # Reproduce the actual pre-upgrade schema, not merely NULL new columns.
+        for column in ['code', 'nature', 'percent', 'disabled']:
+            frappe.db.sql(f'ALTER TABLE "tabDiscount Type" DROP COLUMN "{column}"')
+        frappe.client_cache.delete_value('table_columns::tabDiscount Type')
         execute()
         first = frappe.db.get_value('Discount Type', original.name, ['name', 'title', 'code', 'nature', 'percent', 'disabled'], as_dict=True)
         execute()
