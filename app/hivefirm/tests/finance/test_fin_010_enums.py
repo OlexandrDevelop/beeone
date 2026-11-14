@@ -530,7 +530,7 @@ class TestFin010Enums(HiveFirmTestCase):
             "pending\ndone\nfailed\nskipped",
         )
 
-        # Перевірка порожнього platform.py з DESK = {}
+        # Finance DESK is a mapping; dependent tasks may register entries here.
         try:
             from hivefirm.finance import platform as fin_platform
         except (ImportError, ModuleNotFoundError):
@@ -538,7 +538,11 @@ class TestFin010Enums(HiveFirmTestCase):
 
         if fin_platform is None or not hasattr(fin_platform, "DESK"):
             raise NotImplementedError("hivefirm.finance.platform.DESK is not defined")
-        self.assertEqual(fin_platform.DESK, {}, "DESK in hivefirm/finance/platform.py must be {}")
+        self.assertIsInstance(
+            fin_platform.DESK,
+            dict,
+            "DESK in hivefirm/finance/platform.py must be a mapping",
+        )
 
 
 if __name__ == "__main__":
