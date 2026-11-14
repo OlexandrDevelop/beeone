@@ -3,14 +3,82 @@
 
 """Controller for the UOM catalog."""
 
+import frappe
+from frappe import _
+from frappe.query_builder.functions import Lower
 from hivefirm.core.catalog import HiveFirmCatalog
 
 
 class UOM(HiveFirmCatalog):
     """Unit of measure catalog (DK 011-96)."""
 
-    def after_insert(self):
-        # Frappe retains this flag on the in-memory document; it only applies
-        # to the insert operation and must not bypass later saves.
-        self.flags.ignore_permissions = False
+    def autoname(self):
+        self.name = (self.uom_name or "").strip()
 
+    def validate(self):
+        super().validate()
+        self.uom_name = (self.uom_name or "").strip()
+        if not self.uom_name:
+            frappe.throw(_("Не заповнено поле „Найменування“"))
+
+        self.symbol = (self.symbol or "").strip()
+        if not self.symbol:
+            frappe.throw(_("Не заповнено поле „Скорочення“"))
+
+        if self.code:
+            self.code = str(self.code).strip()
+            if not self.code.isdigit():
+                frappe.throw(_("Код одиниці має складатися з цифр"))
+
+            table = frappe.qb.DocType("UOM")
+            dup_code = (
+                frappe.qb.from_(table)
+                .select(table.name, table.uom_name)
+                .where(table.code == self.code)
+                .where(table.name != (self.name or ""))
+                .run(as_dict=True)
+            )
+            if dup_code:
+                frappe.throw(
+                    _("Код „{0}“ уже має одиниця „{1}“").format(
+                        self.code, dup_code[0].uom_name
+                    )
+                )
+
+        table = frappe.qb.DocType("UOM")
+        dup_sym = (
+            frappe.qb.from_(table)
+            .select(table.name, table.uom_name)
+            .where(table.symbol == self.symbol)
+            .where(table.name != (self.name or ""))
+            .run(as_dict=True)
+        )
+        if dup_sym:
+            frappe.throw(
+                _("Скорочення „{0}“ уже має одиниця „{1}“").format(
+                    self.symbol, dup_sym[0].uom_name
+                )
+            )
+
+        dup_name = (
+            frappe.qb.from_(table)
+            .select(table.name)
+            .where(Lower(table.uom_name) == self.uom_name.lower())
+            .where(table.name != (self.name or ""))
+            .run()
+        )
+        if dup_name:
+            frappe.throw(_("Одиниця „{0}“ уже існує").format(self.uom_name))
+
+        if (
+            self.name in ("шт", "год", "piece", "hour")
+            or getattr(self, "predefined_id", None) in ("piece", "hour")
+        ) and self.disabled:
+            frappe.throw(
+                _("Предвизначену одиницю „{0}“ не можна позначити на видалення").format(
+                    self.uom_name
+                )
+            )
+
+    def after_insert(self):
+        self.flags.ignore_permissions = False

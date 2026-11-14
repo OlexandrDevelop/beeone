@@ -16,7 +16,7 @@ class TestUOMStructure(FrappeTestCase):
             "intl_symbol": ("Data", 10, 0),
             "is_integer": ("Check", None, 0),
             "comment": ("Text", None, 0),
-            "deletion_mark": ("Check", None, 0),
+            "disabled": ("Check", None, 0),
         }
         for fieldname, (fieldtype, length, required) in expected.items():
             with self.subTest(fieldname=fieldname):
@@ -27,7 +27,7 @@ class TestUOMStructure(FrappeTestCase):
                     self.assertEqual(field.length, length)
                 self.assertEqual(field.reqd, required)
 
-        self.assertNotIn("disabled", fields)
+        self.assertNotIn("deletion_mark", fields)
         self.assertFalse(any(field.fieldtype == "Table" for field in meta.fields))
         self.assertEqual(meta.module, "Products")
         self.assertEqual(meta.autoname, "field:uom_name")
@@ -96,9 +96,9 @@ class TestUOMStructure(FrappeTestCase):
         doc = self._make_existing_uom()
         self._set_user("Керівник")
 
-        doc.deletion_mark = 1
+        doc.disabled = 1
         doc.save()
-        self.assertEqual(doc.deletion_mark, 1)
+        self.assertEqual(doc.disabled, 1)
 
     def test_permissions_accountant_can_write(self):
         doc = self._make_existing_uom()
