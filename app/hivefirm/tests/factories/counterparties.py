@@ -21,3 +21,24 @@ def make_counterparty_access_group(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_contact_info(owner_type, owner, **rows):
+    """Create a Contact Info row for an existing owner."""
+    values = {
+        "doctype": "Contact Info",
+        "owner_type": owner_type,
+        "owner": owner,
+        "line_no": 1,
+        "kind": "work_phone",
+        "type": "phone",
+        "presentation": "+380 (44) 123-45-67",
+        "phone_country_code": "+380",
+        "phone_area_code": "44",
+        "phone_number": "1234567",
+        "phone_digits": "380441234567",
+    }
+    values.update(rows)
+    doc = frappe.get_doc(values)
+    doc.insert(ignore_permissions=True)
+    return doc

@@ -72,3 +72,25 @@ contacts,Контактні особи
 segments,Сегменти
 accounting,Валюта обліку
 contract,Валюта договору
+Contact Info,Контактна інформація
+Owner Type,Тип власника
+Owner,Власник
+Line No,№ рядка
+Kind,Вид
+Type,Тип
+Presentation,Подання
+Country,Країна
+Postal Code,Індекс
+Region,Область
+District,Район
+City,Місто
+Street,Вулиця
+Building,Будинок
+Apartment / Office,Квартира / офіс
+Country Code,Код країни
+Area Code,Код міста / оператора
+Phone Number,Номер телефону
+Phone Extension,Додатковий
+Phone Digits,Цифри телефону
+Comment,Коментар
+Contact Info line number must be unique for an owner,Номер рядка контактної інформації має бути унікальним для власника
