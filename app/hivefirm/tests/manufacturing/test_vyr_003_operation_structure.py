@@ -1,7 +1,6 @@
 import frappe
 
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories.manufacturing import make_operation
 
 
 class TestOperationStructure(HiveFirmTestCase):
@@ -34,6 +33,11 @@ class TestOperationStructure(HiveFirmTestCase):
         self.assertEqual(int(fields_by_name["standard_rate"].precision), 2)
 
     def test_factory_make_operation(self):
+        try:
+            from hivefirm.tests.factories.manufacturing import make_operation
+        except ImportError as error:
+            self.fail(f"make_operation factory is unavailable: {error}")
+
         operation = make_operation(
             title="Різання заготовки",
             standard_time_minutes=12.5,
