@@ -11,3 +11,8 @@ unavailable,Недоступність,services
 day,День,services
 week,Тиждень,services
 month,Місяць,services
+Resource Type,Тип ресурсу,services
+Resource Kind,Вид ресурсу,services
+Title,Найменування,services
+Comment,Коментар,services
+Deletion Mark,Позначка на видалення,services

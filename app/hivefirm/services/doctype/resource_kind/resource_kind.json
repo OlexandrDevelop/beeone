@@ -1,0 +1,31 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "field:title",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": ["title", "resource_type", "comment", "deletion_mark"],
+  "fields": [
+    {"fieldname": "title", "fieldtype": "Data", "in_list_view": 1, "label": "Title", "length": 100, "reqd": 1, "unique": 1},
+    {"fieldname": "resource_type", "fieldtype": "Select", "in_list_view": 1, "label": "Resource Type", "options": "employee\nequipment", "reqd": 1},
+    {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+    {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "hidden": 1, "label": "Deletion Mark"}
+  ],
+  "index_web_pages_for_search": 1,
+  "is_submittable": 0,
+  "links": [],
+  "module": "Services",
+  "name": "Resource Kind",
+  "naming_rule": "By fieldname",
+  "permissions": [
+    {"create": 1, "delete": 1, "read": 1, "role": "Адміністратор", "write": 1},
+    {"create": 1, "delete": 0, "read": 1, "role": "Менеджер сервісу", "write": 1},
+    {"create": 0, "delete": 0, "read": 1, "role": "Майстер-приймальник", "write": 0},
+    {"create": 0, "delete": 0, "read": 1, "role": "Механік", "write": 0}
+  ],
+  "search_fields": "name,title",
+  "sort_field": "title",
+  "sort_order": "ASC",
+  "states": [],
+  "title_field": "title"
+}
