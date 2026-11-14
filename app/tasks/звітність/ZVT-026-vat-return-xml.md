@@ -4,7 +4,7 @@ title: Декларація ПДВ — Д1/Д5, пакети XML і валіда
 kind: integration
 docs: звітність/декларація-пдв.md
 sections: Додатки; XML; Строки
-depends: ZVT-010, ZVT-024, ZVT-025, ZVT-022, ZVT-021
+depends: ZVT-010, ZVT-024, ZVT-025, ZVT-022, ZVT-028
 files: hivefirm/tax_reporting/report/vat_return/vat_return.py, hivefirm/tax_reporting/integrations/vat_package.py
 tests: hivefirm/tests/tax_reporting/test_zvt_026_vat_xml.py
 ---
@@ -17,7 +17,7 @@ tests: hivefirm/tests/tax_reporting/test_zvt_026_vat_xml.py
 ## Що зробити
 1. Д1: розшифрувати VAT liabilities/credit за контрагентом, ІПН/ознака неплатника, номером ПН; Д5 — коригування; включати лише за умовою docs.
 2. XML пакета (main + addenda) формується згідно з versioned schema/XSD registry, а не hard-coded year/form id; інших додатків немає як auto-generated без окремого рішення.
-3. Blocking VAT-1/2/3/4/7 зупиняють XML для подання. Підпис/подання/квитанції — ZVT-021, не дублювати pipeline.
+3. Blocking VAT-1/2/3/4/7 зупиняють XML для подання. Підпис/подання/квитанції — ZVT-029, не дублювати pipeline.
 4. Будь-яка невідома/застаріла або непідтверджена схема ДПС → fail-closed; випуск лише після регуляторної перевірки XSD.
 
 ## Тести
@@ -34,4 +34,4 @@ tests: hivefirm/tests/tax_reporting/test_zvt_026_vat_xml.py
 - Перевірка в повному наборі `dev/test-all.sh` виконується рецензентом; незалежний review і зафіксований commit є обов'язковими.
 
 ## Поза межами
-Загальні КЕП/квитанції/HTTP — ZVT-021.
+Загальні КЕП/квитанції/HTTP — ZVT-029; тут лише побудова valid XML пакета.

@@ -4,7 +4,7 @@ title: Декларація ПДВ — формули розділів I–III
 kind: report
 docs: звітність/декларація-пдв.md
 sections: Параметри і відбори; Показники форми; Перевірка правильності
-depends: ZVT-010, PDV-003, PDV-004, ZVT-005
+depends: ZVT-010, PDV-003, PDV-004, PDV-013, PDV-017, ZVT-005
 files: hivefirm/tax_reporting/report/vat_return/vat_return.py
 tests: hivefirm/tests/tax_reporting/test_zvt_024_vat_formulas.py
 ---
