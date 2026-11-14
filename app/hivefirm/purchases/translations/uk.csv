@@ -19,6 +19,7 @@ completed,Завершене,purchases
 canceled,Скасоване,purchases
 cancelled,Скасоване,purchases
 Supplier Order State,Стан замовлення постачальнику,purchases
+Purchases,Закупівлі,purchases
 Title,Назва,purchases
 State Type,Системний тип стану,purchases
 Color,Колір,purchases
