@@ -6,7 +6,7 @@ account_type,Тип рахунку управлінського плану,finan
 closing_step,Крок закриття місяця,finance
 closing_state,Стан закриття місяця,finance
 step_state,Стан кроку закриття,finance
-Finance,Фінанси
+Finance,Фінанси,finance
 Business Line,Напрям діяльності,finance
 Code,Код,finance:Business Line
 Title,Найменування,finance:Business Line
