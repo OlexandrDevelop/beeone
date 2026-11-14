@@ -1,3 +1,6 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
 import frappe
 
 from hivefirm.tests.base import HiveFirmTestCase
@@ -10,6 +13,12 @@ class TestResourceKindStructure(HiveFirmTestCase):
         self.assertEqual(meta.module, "Services")
         self.assertEqual(meta.title_field, "title")
 
+        code = meta.get_field("code")
+        self.assertEqual(code.fieldtype, "Data")
+        self.assertEqual(code.length, 9)
+        self.assertTrue(code.read_only)
+        self.assertTrue(code.unique)
+
         title = meta.get_field("title")
         self.assertEqual(title.fieldtype, "Data")
         self.assertEqual(title.length, 100)
@@ -20,8 +29,13 @@ class TestResourceKindStructure(HiveFirmTestCase):
         self.assertTrue(resource_type.reqd)
         self.assertEqual(
             {option for option in resource_type.options.splitlines() if option},
-            {"employee", "equipment"},
+            {"employee", "equipment", "workplace", "room"},
         )
+        self.assertEqual(resource_type.default, "equipment")
+
+        color = meta.get_field("color")
+        self.assertEqual(color.fieldtype, "Data")
+        self.assertEqual(color.length, 7)
 
         self.assertEqual(meta.get_field("comment").fieldtype, "Text")
         self.assertEqual(meta.get_field("deletion_mark").fieldtype, "Check")
@@ -47,3 +61,6 @@ class TestResourceKindStructure(HiveFirmTestCase):
         self.assertEqual(kind.title, "Mechanics")
         self.assertEqual(kind.resource_type, "employee")
         self.assertEqual(kind.comment, "Workshop team")
+        self.assertTrue(kind.code)
+        self.assertEqual(len(kind.code), 9)
+        self.assertTrue(kind.code.isdigit())
