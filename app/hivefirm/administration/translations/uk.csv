@@ -79,6 +79,12 @@ Field,Поле,administration
 Old Value,Було,administration
 New Value,Стало,administration
 Activity Log Report,Журнал реєстрації,administration
+csv,CSV,administration
+export,Експорт,administration
+import,Імпорт,administration
+json,JSON,administration
+sync,Синхронізація,administration
+xml,XML,administration
 Date and Time,Дата і час,administration
 IP Address,IP-адреса,administration
 Operation,Подія,administration
