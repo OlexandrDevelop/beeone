@@ -57,15 +57,21 @@ def make_lead_source(**values):
     tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
     defaults = {
         "doctype": "Lead Source",
-        "name": f"lead_source_{tag}",
         "title": f"Lead Source {tag}",
-        "channel_type": "web",
-        "comment": "",
+        "description": values.get("description") or values.get("comment") or "",
+        "monthly_cost": 0,
+        "is_inactive": 0,
         "deletion_mark": 0,
     }
     defaults.update(values)
 
     if frappe and hasattr(frappe, "get_doc"):
+        meta = frappe.get_meta("Lead Source")
+        fieldnames = {f.fieldname for f in meta.fields}
+        for obsolete in ("channel_type", "comment"):
+            if obsolete not in fieldnames and obsolete in defaults:
+                defaults.pop(obsolete, None)
+
         try:
             doc = frappe.get_doc(defaults)
         except ImportError:

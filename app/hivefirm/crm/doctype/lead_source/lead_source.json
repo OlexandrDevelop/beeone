@@ -1,17 +1,29 @@
 {
  "actions": [],
  "allow_rename": 0,
- "autoname": "prompt",
+ "autoname": "field:code",
  "creation": "2026-11-14 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "code",
   "title",
-  "channel_type",
-  "comment",
+  "description",
+  "monthly_cost",
+  "is_inactive",
   "deletion_mark"
  ],
  "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
   {
    "fieldname": "title",
    "fieldtype": "Data",
@@ -21,16 +33,24 @@
    "reqd": 1
   },
   {
-   "fieldname": "channel_type",
-   "fieldtype": "Select",
+   "fieldname": "description",
+   "fieldtype": "Text",
    "in_list_view": 1,
-   "label": "Channel Type",
-   "options": "web\nads\nreferral\ndirect"
+   "label": "Description"
   },
   {
-   "fieldname": "comment",
-   "fieldtype": "Text",
-   "label": "Comment"
+   "default": "0",
+   "fieldname": "monthly_cost",
+   "fieldtype": "Currency",
+   "label": "Monthly Cost",
+   "precision": "2"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_inactive",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Is Inactive"
   },
   {
    "default": "0",
@@ -47,9 +67,20 @@
  "modified_by": "Administrator",
  "module": "CRM",
  "name": "Lead Source",
- "naming_rule": "Set by user",
+ "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
   {
    "create": 1,
    "delete": 1,
@@ -73,7 +104,7 @@
    "write": 1
   },
   {
-   "create": 0,
+   "create": 1,
    "delete": 0,
    "email": 1,
    "print": 1,
@@ -81,10 +112,10 @@
    "report": 1,
    "role": "Менеджер з продажу",
    "share": 1,
-   "write": 0
+   "write": 1
   }
  ],
- "search_fields": "name,title",
+ "search_fields": "title,code",
  "sort_field": "title",
  "sort_order": "ASC",
  "states": [],

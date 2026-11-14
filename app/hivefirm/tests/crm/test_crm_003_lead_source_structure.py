@@ -7,7 +7,6 @@ from pathlib import Path
 import sys
 import unittest
 
-
 _repo_root = Path(__file__).resolve().parent.parent.parent.parent
 if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
@@ -37,34 +36,36 @@ class TestCrm003LeadSourceStructure(HiveFirmTestCase):
         return json.loads(path.read_text(encoding="utf-8"))
 
     def test_lead_source_fields(self):
-        """Lead Source defines its required title and marketing channel type."""
+        """Lead Source defines code, title, description, monthly_cost, is_inactive, deletion_mark."""
         data = self._doctype_json()
         self.assertEqual(data.get("name"), "Lead Source")
         self.assertEqual(str(data.get("module", "")).lower(), "crm")
         self.assertEqual(data.get("title_field"), "title")
+        self.assertEqual(data.get("autoname"), "field:code")
 
         fields = {
             field.get("fieldname"): field
             for field in data.get("fields", [])
             if field.get("fieldname")
         }
-        self.assertIn("title", fields)
-        self.assertEqual(fields["title"].get("fieldtype"), "Data")
-        self.assertEqual(int(fields["title"].get("length") or 0), 100)
-        self.assertTrue(bool(fields["title"].get("reqd")))
 
-        self.assertIn("channel_type", fields)
-        self.assertEqual(fields["channel_type"].get("fieldtype"), "Select")
-        options = [
-            option.strip()
-            for option in (fields["channel_type"].get("options") or "").splitlines()
-            if option.strip()
-        ]
-        self.assertEqual(options, ["web", "ads", "referral", "direct"])
+        for fieldname in ("code", "title", "description", "monthly_cost", "is_inactive", "deletion_mark"):
+            self.assertIn(fieldname, fields, f"Missing {fieldname} field")
 
-        self.assertIn("comment", fields)
-        self.assertEqual(fields["comment"].get("fieldtype"), "Text")
-        self.assertIn("deletion_mark", fields)
+        code = fields["code"]
+        self.assertEqual(code.get("fieldtype"), "Data")
+        self.assertEqual(int(code.get("length") or 9), 9)
+        self.assertTrue(bool(code.get("read_only")), "code must be read-only")
+        self.assertTrue(bool(code.get("unique")), "code must be unique")
+
+        title = fields["title"]
+        self.assertEqual(title.get("fieldtype"), "Data")
+        self.assertEqual(int(title.get("length") or 0), 100)
+        self.assertTrue(bool(title.get("reqd")), "title must be required")
+
+        self.assertEqual(fields["description"].get("fieldtype"), "Text")
+        self.assertIn(fields["monthly_cost"].get("fieldtype"), ("Currency", "Float"))
+        self.assertEqual(fields["is_inactive"].get("fieldtype"), "Check")
         self.assertEqual(fields["deletion_mark"].get("fieldtype"), "Check")
 
     def test_factory_make_source(self):
@@ -77,7 +78,7 @@ class TestCrm003LeadSourceStructure(HiveFirmTestCase):
         self.assertTrue(callable(make_lead_source), "make_lead_source must be defined")
 
         title = "CRM-003 referral source test"
-        source = make_lead_source(title=title, channel_type="referral")
+        source = make_lead_source(title=title, description="Referrals from partners")
         self.assertIsNotNone(source)
         get_value = (
             (lambda key: source.get(key))
@@ -86,4 +87,6 @@ class TestCrm003LeadSourceStructure(HiveFirmTestCase):
         )
         self.assertEqual(get_value("doctype"), "Lead Source")
         self.assertEqual(get_value("title"), title)
-        self.assertEqual(get_value("channel_type"), "referral")
+        self.assertEqual(get_value("description"), "Referrals from partners")
+        self.assertTrue(get_value("code"))
+        self.assertEqual(len(get_value("code")), 9)

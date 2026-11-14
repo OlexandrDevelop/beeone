@@ -8,5 +8,6 @@ hivefirm.patches.t1012_operation_contract
 hivefirm.patches.t1016_uom_contract
 hivefirm.patches.t1018_resource_kind_contract
 hivefirm.patches.t1017_supplier_order_state_contract
+hivefirm.patches.t1015_lead_source_contract
 
 [post_model_sync]
