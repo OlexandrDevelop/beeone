@@ -6,6 +6,13 @@ account_type,Тип рахунку управлінського плану,finan
 closing_step,Крок закриття місяця,finance
 closing_state,Стан закриття місяця,finance
 step_state,Стан кроку закриття,finance
+Business Line,Напрям діяльності,finance
+Code,Код,finance:Business Line
+Title,Найменування,finance:Business Line
+Is Overhead,Загальногосподарський,finance:Business Line
+Predefined ID,Предвизначений елемент,finance:Business Line
+Comment,Коментар,finance:Business Line
+Deletion Mark,Позначка на видалення,finance:Business Line
 income,Доходи,finance:item_kind
 expense,Витрати,finance:item_kind
 direct,Прямі,finance:expense_class
