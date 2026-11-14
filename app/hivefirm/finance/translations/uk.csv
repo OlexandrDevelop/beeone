@@ -54,3 +54,8 @@ Management Account Subconto,Субконто управлінського рах
 Account Type,Тип рахунку,finance
 Currency Tracking,Валютний облік,finance
 Quantity Tracking,Кількісний облік,finance
+Currency Accounting,Валютний облік,finance
+Quantity Accounting,Кількісний облік,finance
+Reference DocType,Тип значення,finance
+Is Dynamic,Динамічне,finance
+Turnover Only,Лише обороти,finance

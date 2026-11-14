@@ -5,16 +5,31 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "subconto_kind"
+  "reference_doctype",
+  "is_dynamic",
+  "turnover_only"
  ],
  "fields": [
   {
-   "fieldname": "subconto_kind",
+   "fieldname": "reference_doctype",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Subconto Kind",
-   "options": "Subconto Kind",
-   "reqd": 1
+   "label": "Reference DocType",
+   "options": "DocType"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_dynamic",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Is Dynamic"
+  },
+  {
+   "default": "0",
+   "fieldname": "turnover_only",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Turnover Only"
   }
  ],
  "index_web_pages_for_search": 1,

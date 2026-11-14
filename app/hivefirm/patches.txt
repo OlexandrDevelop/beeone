@@ -2,5 +2,6 @@
 hivefirm.patches.t1011_discount_contract
 hivefirm.patches.t1009_vat_contract
 hivefirm.patches.t1007_access_profile_contract
+hivefirm.patches.t1008_management_account_contract
 
 [post_model_sync]

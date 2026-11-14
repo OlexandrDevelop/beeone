@@ -50,9 +50,10 @@ def make_management_account(**values):
         "account_type": "active",
         "is_group": 0,
         "off_balance": 0,
-        "currency_tracking": 0,
-        "quantity_tracking": 0,
+        "currency_accounting": 0,
+        "quantity_accounting": 0,
         "deletion_mark": 0,
+        "subconto": [],
     }
     defaults.update(values)
 
