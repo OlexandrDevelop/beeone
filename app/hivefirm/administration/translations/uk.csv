@@ -103,3 +103,12 @@ Impersonate,Вхід від імені іншого користувача,admin
 Processing,Обробка,administration
 Exchange,Обмін,administration
 Settings,Налаштування,administration
+
+Access Profile Access Kind,Вид доступу профілю,administration
+Access Kind,Вид доступу,administration
+All Allowed,Всі дозволені,administration
+Profile Name,Найменування профілю,administration
+Is Supplied,Постачається із застосунком,administration
+Supplied ID,Ідентифікатор постачання,administration
+Role Profile,Профіль платформи,administration
+Access Kinds,Види доступу,administration

@@ -19,13 +19,18 @@ def _tag(length=6):
 def make_access_profile(**values):
     """Create an Access Profile, including its supplied role rows."""
     tag = _tag()
+    profile_name = values.pop("profile_name", values.pop("title", f"Access Profile {tag}"))
     defaults = {
         "doctype": "Access Profile",
-        "name": f"access_profile_{tag}",
-        "title": f"Access Profile {tag}",
+        "name": profile_name,
+        "profile_name": profile_name,
         "description": None,
+        "is_supplied": 0,
+        "supplied_id": None,
+        "role_profile": None,
         "deletion_mark": 0,
-        "roles": [],
+        "roles": [{"role": "Менеджер з продажу"}],
+        "access_kinds": [],
     }
     defaults.update(values)
 
