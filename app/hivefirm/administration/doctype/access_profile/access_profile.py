@@ -40,23 +40,24 @@ class AccessProfile(HiveFirmCatalog):
         if self.supplied_id == 'administrator':
             allowed.add('System Manager')
         seen = set()
-        for row in self.roles:
-            if row.role in seen:
-                frappe.throw(_("Роль „{0}“ уже є в профілі").format(row.role))
-            if row.role not in allowed or frappe.db.get_value('Role', row.role, 'disabled'):
-                frappe.throw(_("Роль „{0}“ не можна включити до профілю").format(row.role))
-            seen.add(row.role)
-        kinds = [row.access_kind for row in self.access_kinds]
+        for row in (self.roles or []):
+            role_name = row.get('role') if isinstance(row, dict) else row.role
+            if role_name in seen:
+                frappe.throw(_("Роль „{0}“ уже є в профілі").format(role_name))
+            if role_name not in allowed or frappe.db.get_value('Role', role_name, 'disabled'):
+                frappe.throw(_("Роль „{0}“ не можна включити до профілю").format(role_name))
+            seen.add(role_name)
+        kinds = [(row.get('access_kind') if isinstance(row, dict) else row.access_kind) for row in (self.access_kinds or [])]
         if len(kinds) != len(set(kinds)):
             frappe.throw(_("Вид доступу вже вказано"))
         previous = self.get_doc_before_save()
         if previous and previous.is_supplied and previous.profile_name != self.profile_name:
             frappe.throw(_("Найменування постачуваного профілю змінювати не можна"))
         if previous and previous.supplied_id == 'administrator':
-            before = [(r.role) for r in previous.roles]
-            after = [(r.role) for r in self.roles]
-            old_kinds = [(r.access_kind, r.all_allowed) for r in previous.access_kinds]
-            new_kinds = [(r.access_kind, r.all_allowed) for r in self.access_kinds]
+            before = [(r.get('role') if isinstance(r, dict) else r.role) for r in (previous.roles or [])]
+            after = [(r.get('role') if isinstance(r, dict) else r.role) for r in (self.roles or [])]
+            old_kinds = [((r.get('access_kind') if isinstance(r, dict) else r.access_kind), (r.get('all_allowed') if isinstance(r, dict) else r.all_allowed)) for r in (previous.access_kinds or [])]
+            new_kinds = [((r.get('access_kind') if isinstance(r, dict) else r.access_kind), (r.get('all_allowed') if isinstance(r, dict) else r.all_allowed)) for r in (self.access_kinds or [])]
             if before != after or old_kinds != new_kinds:
                 frappe.throw(_("Склад профілю „Адміністратор“ змінювати не можна"))
         if self.supplied_id == 'administrator' and self.deletion_mark:
