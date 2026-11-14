@@ -55,6 +55,15 @@ class TestKom004KvedStructure(HiveFirmTestCase):
             "autoname must be 'field:code'",
         )
 
+        # Tree DocType must explicitly define nested set fields in JSON so fresh site install/migrate creates DB columns
+        fields = {f.get("fieldname"): f for f in data.get("fields", []) if f.get("fieldname")}
+        for nsm_field in ("lft", "rgt", "old_parent"):
+            self.assertIn(
+                nsm_field,
+                fields,
+                f"Tree DocType JSON must define nested set field '{nsm_field}' in fields so fresh site migrations create DB columns",
+            )
+
         try:
             mod = importlib.import_module(
                 "hivefirm.company.doctype.economic_activity.economic_activity"
