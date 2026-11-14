@@ -1,0 +1,190 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "field:code",
+  "creation": "2026-11-15 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "code",
+    "title",
+    "form_code",
+    "form_sub",
+    "form_version",
+    "xsd_name",
+    "is_submitted",
+    "periodicity",
+    "deadline_days",
+    "payment_days",
+    "generator",
+    "signer_role",
+    "is_active",
+    "comment",
+    "deletion_mark",
+    "conditions",
+    "appendices"
+  ],
+  "fields": [
+    {
+      "fieldname": "code",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Код",
+      "length": 30,
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "title",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Найменування",
+      "length": 250,
+      "reqd": 1
+    },
+    {
+      "fieldname": "form_code",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Форма ДПС (C_DOC)",
+      "length": 10
+    },
+    {
+      "fieldname": "form_sub",
+      "fieldtype": "Data",
+      "label": "Підтип (C_DOC_SUB)",
+      "length": 10
+    },
+    {
+      "fieldname": "form_version",
+      "fieldtype": "Data",
+      "label": "Версія (C_DOC_VER)",
+      "length": 10
+    },
+    {
+      "fieldname": "xsd_name",
+      "fieldtype": "Data",
+      "label": "Файл схеми (XSD)",
+      "length": 100
+    },
+    {
+      "default": "0",
+      "fieldname": "is_submitted",
+      "fieldtype": "Check",
+      "in_list_view": 1,
+      "label": "Подається до ДПС"
+    },
+    {
+      "fieldname": "periodicity",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "label": "Типова періодичність",
+      "options": "month\nquarter\nhalf_year\nnine_months\nyear\ncustom",
+      "reqd": 1
+    },
+    {
+      "fieldname": "deadline_days",
+      "fieldtype": "Int",
+      "label": "Граничний строк, днів після періоду"
+    },
+    {
+      "fieldname": "payment_days",
+      "fieldtype": "Int",
+      "label": "Строк сплати, днів після граничного строку"
+    },
+    {
+      "fieldname": "generator",
+      "fieldtype": "Data",
+      "label": "Реалізація (генератор)",
+      "length": 60,
+      "reqd": 1
+    },
+    {
+      "fieldname": "signer_role",
+      "fieldtype": "Select",
+      "label": "Підписант",
+      "options": "Керівник\nГоловний бухгалтер\nКерівник чи ФОП",
+      "reqd": 1
+    },
+    {
+      "default": "1",
+      "fieldname": "is_active",
+      "fieldtype": "Check",
+      "in_list_view": 1,
+      "label": "Активний"
+    },
+    {
+      "fieldname": "comment",
+      "fieldtype": "Text",
+      "label": "Коментар"
+    },
+    {
+      "default": "0",
+      "fieldname": "deletion_mark",
+      "fieldtype": "Check",
+      "hidden": 1,
+      "label": "Deletion Mark"
+    },
+    {
+      "fieldname": "conditions",
+      "fieldtype": "Table",
+      "label": "Умови застосування",
+      "options": "Report Kind Condition"
+    },
+    {
+      "fieldname": "appendices",
+      "fieldtype": "Table",
+      "label": "Додатки",
+      "options": "Report Kind Appendix"
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "is_submittable": 0,
+  "links": [],
+  "modified": "2026-11-15 00:00:00.000000",
+  "module": "Tax Reporting",
+  "name": "Report Kind",
+  "naming_rule": "By fieldname",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "read": 1,
+      "role": "System Manager",
+      "write": 1
+    },
+    {
+      "create": 1,
+      "delete": 1,
+      "read": 1,
+      "role": "Адміністратор",
+      "write": 1
+    },
+    {
+      "create": 1,
+      "delete": 1,
+      "read": 1,
+      "role": "Головний бухгалтер",
+      "write": 1
+    },
+    {
+      "create": 0,
+      "delete": 0,
+      "read": 1,
+      "role": "Бухгалтер",
+      "write": 0
+    },
+    {
+      "create": 0,
+      "delete": 0,
+      "read": 1,
+      "role": "Керівник",
+      "write": 0
+    }
+  ],
+  "search_fields": "code,title",
+  "sort_field": "title",
+  "sort_order": "ASC",
+  "states": [],
+  "title_field": "title"
+}

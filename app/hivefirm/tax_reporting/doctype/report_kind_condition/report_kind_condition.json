@@ -1,0 +1,73 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-11-15 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "regime",
+    "vat_payer",
+    "has_employees",
+    "periodicity",
+    "mandatory",
+    "note"
+  ],
+  "fields": [
+    {
+      "fieldname": "regime",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "label": "Режим оподаткування",
+      "options": "fop_ep1\nfop_ep2\nfop_ep3\nfop_ep4\nfop_general\nllc_general\nllc_ep3\nllc_invalid",
+      "reqd": 1
+    },
+    {
+      "default": "Байдуже",
+      "fieldname": "vat_payer",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "label": "Платник ПДВ",
+      "options": "Так\nНі\nБайдуже",
+      "reqd": 1
+    },
+    {
+      "default": "Байдуже",
+      "fieldname": "has_employees",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "label": "Є працівники",
+      "options": "Так\nНі\nБайдуже",
+      "reqd": 1
+    },
+    {
+      "fieldname": "periodicity",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "label": "Періодичність",
+      "options": "month\nquarter\nhalf_year\nnine_months\nyear\ncustom",
+      "reqd": 1
+    },
+    {
+      "default": "1",
+      "fieldname": "mandatory",
+      "fieldtype": "Check",
+      "in_list_view": 1,
+      "label": "Обов'язковий"
+    },
+    {
+      "fieldname": "note",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Примітка",
+      "length": 250
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "is_submittable": 0,
+  "istable": 1,
+  "links": [],
+  "modified": "2026-11-15 00:00:00.000000",
+  "module": "Tax Reporting",
+  "name": "Report Kind Condition",
+  "permissions": []
+}

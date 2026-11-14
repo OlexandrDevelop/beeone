@@ -56,3 +56,6 @@ non_expense,Не витрата,tax_reporting
 minimum,Мінімальний внесок,tax_reporting
 chosen,Обрана база,tax_reporting
 exempt,Звільнено,tax_reporting
+Report Kind,Вид регламентованого звіту,tax_reporting
+Report Kind Condition,Умова застосування звіту,tax_reporting
+Report Kind Appendix,Додаток до звіту,tax_reporting
