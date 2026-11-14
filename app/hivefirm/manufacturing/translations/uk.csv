@@ -25,3 +25,10 @@ norm,За нормативом операцій,manufacturing
 by_norms,За нормативом операцій,manufacturing
 wip,З незавершеного виробництва,manufacturing
 actual,З незавершеного виробництва,manufacturing
+Code,Код,manufacturing
+Title,Найменування,manufacturing
+Standard Time (Minutes),Типова норма часу (хвилини),manufacturing
+Standard Rate,Типова розцінка,manufacturing
+Comment,Коментар,manufacturing
+Deletion Mark,Позначка на видалення,manufacturing
+Operation,Технологічна операція,manufacturing

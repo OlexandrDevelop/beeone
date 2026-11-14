@@ -1,0 +1,26 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["code", "title", "standard_time_minutes", "standard_rate", "comment", "deletion_mark"],
+ "fields": [
+  {"fieldname": "code", "fieldtype": "Data", "in_list_view": 1, "label": "Code", "length": 9, "reqd": 0, "unique": 1},
+  {"fieldname": "title", "fieldtype": "Data", "in_list_view": 1, "label": "Title", "length": 100, "reqd": 1},
+  {"fieldname": "standard_time_minutes", "fieldtype": "Float", "in_list_view": 1, "label": "Standard Time (Minutes)"},
+  {"fieldname": "standard_rate", "fieldtype": "Currency", "label": "Standard Rate", "precision": 2},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "hidden": 1, "label": "Deletion Mark"}
+ ],
+ "is_submittable": 0,
+ "module": "Manufacturing",
+ "name": "Operation",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Адміністратор"},
+  {"create": 1, "delete": 0, "read": 1, "write": 1, "role": "Керівник виробництва"},
+  {"create": 1, "delete": 0, "read": 1, "write": 1, "role": "Технолог"}
+ ],
+ "search_fields": "code,title",
+ "title_field": "title"
+}
