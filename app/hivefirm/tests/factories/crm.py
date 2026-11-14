@@ -68,3 +68,29 @@ def make_lead_source(**values):
 
     from hivefirm.crm.doctype.lead_source.lead_source import LeadSource
     return LeadSource(defaults)
+
+
+def make_mailing_opt_out(**values):
+    """Factory for creating a Mailing Opt Out record with unique channel_value."""
+    tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    defaults = {
+        "doctype": "Mailing Opt Out",
+        "name": f"optout_{tag}",
+        "channel_value": f"user_{tag}@example.com",
+        "channel_type": "email",
+        "opt_out_date": "2026-11-14",
+    }
+    defaults.update(values)
+
+    if frappe and hasattr(frappe, "get_doc"):
+        try:
+            doc = frappe.get_doc(defaults)
+        except ImportError:
+            return defaults
+        if hasattr(frappe, "db") and frappe.db:
+            doc.insert(ignore_permissions=True)
+        return doc
+
+    from hivefirm.crm.doctype.mailing_opt_out.mailing_opt_out import MailingOptOut
+    return MailingOptOut(defaults)
+

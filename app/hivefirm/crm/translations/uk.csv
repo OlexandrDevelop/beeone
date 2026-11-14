@@ -64,3 +64,11 @@ stage_order,Порядок етапу,crm
 stage_type,Тип етапу,crm
 color,Колір,crm
 deletion_mark,Позначка вилучення,crm
+Mailing Opt Out,Відмова від розсилок,crm
+mailing_opt_out,Відмова від розсилок,crm
+Channel Value,Контакт відписки,crm
+channel_value,Контакт відписки,crm
+Opt Out Date,Дата відмови,crm
+opt_out_date,Дата відмови,crm
+Counterparty,Контрагент,crm
+counterparty,Контрагент,crm
