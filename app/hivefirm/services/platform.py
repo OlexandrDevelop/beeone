@@ -1,5 +1,6 @@
 """Platform registration for the services subsystem."""
 
 DESK = {
-    "services": ["Resource Kind"],
+    "Роботи": ["Work Kind"],
+    "services": ["Resource Kind", "Work Kind"],
 }

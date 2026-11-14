@@ -18,3 +18,9 @@ Comment,Коментар,services
 Deletion Mark,Позначка на видалення,services
 Services,Роботи і послуги,services
 Колір має бути у форматі #RRGGBB,Колір має бути у форматі #RRGGBB,services
+Work Kind,Вид робіт,services
+Code,Код,services
+Is Group,Група,services
+Parent Work Kind,Входить до групи,services
+Is Billable,Оплачується замовником,services
+Item,Номенклатура,services
