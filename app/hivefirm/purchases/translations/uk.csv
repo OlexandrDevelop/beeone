@@ -18,3 +18,8 @@ in_progress,В роботі,purchases
 completed,Завершене,purchases
 canceled,Скасоване,purchases
 cancelled,Скасоване,purchases
+Supplier Order State,Стан замовлення постачальнику,purchases
+Title,Назва,purchases
+State Type,Системний тип стану,purchases
+Color,Колір,purchases
+Deletion Mark,Позначка видалення,purchases
