@@ -1,7 +1,6 @@
 import frappe
 
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories.services import make_resource_kind
 
 
 class TestResourceKindStructure(HiveFirmTestCase):
@@ -28,6 +27,15 @@ class TestResourceKindStructure(HiveFirmTestCase):
         self.assertEqual(meta.get_field("deletion_mark").fieldtype, "Check")
 
     def test_factory_make_kind(self):
+        try:
+            from hivefirm.tests.factories.services import make_resource_kind
+        except ImportError as exc:
+            self.fail(
+                "make_resource_kind(**values) is required in "
+                "hivefirm.tests.factories.services; import failed: "
+                f"{exc}"
+            )
+
         kind = make_resource_kind(
             title="Mechanics",
             resource_type="employee",
