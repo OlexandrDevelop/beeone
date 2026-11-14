@@ -68,7 +68,10 @@ Mailing Opt Out,Відмова від розсилок,crm
 mailing_opt_out,Відмова від розсилок,crm
 Channel Value,Контакт відписки,crm
 channel_value,Контакт відписки,crm
+Channel Value is required,Контакт відписки є обов'язковим,crm
 Opt Out Date,Дата відмови,crm
 opt_out_date,Дата відмови,crm
 Counterparty,Контрагент,crm
 counterparty,Контрагент,crm
+Counterparty Type,Тип контрагента,crm
+counterparty_type,Тип контрагента,crm

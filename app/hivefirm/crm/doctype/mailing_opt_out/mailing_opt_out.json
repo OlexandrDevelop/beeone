@@ -8,6 +8,7 @@
  "field_order": [
   "channel_value",
   "channel_type",
+  "counterparty_type",
   "counterparty",
   "opt_out_date"
  ],
@@ -29,9 +30,16 @@
    "reqd": 1
   },
   {
+   "fieldname": "counterparty_type",
+   "fieldtype": "Link",
+   "label": "Counterparty Type",
+   "options": "DocType"
+  },
+  {
    "fieldname": "counterparty",
    "fieldtype": "Dynamic Link",
-   "label": "Counterparty"
+   "label": "Counterparty",
+   "options": "counterparty_type"
   },
   {
    "fieldname": "opt_out_date",
