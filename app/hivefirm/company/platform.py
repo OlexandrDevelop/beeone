@@ -1,5 +1,5 @@
 DESK = {
-    "Компанія": ["Currency"],
+    "Компанія": ["Currency", "Economic Activity"],
 }
 
 EXTEND_CLASSES = {

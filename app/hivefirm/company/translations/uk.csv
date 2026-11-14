@@ -111,3 +111,7 @@ Item,Номенклатура,company
 Item Variant,Характеристика,company
 Contract,Договір контрагента,company
 Document,Документ,company
+Economic Activity,КВЕД,company
+Parent KVED,Батьківський КВЕД,company
+Is Group,Група,company
+Is Active,Діє,company

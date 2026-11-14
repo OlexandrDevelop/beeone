@@ -111,3 +111,46 @@ def make_currency(code: Optional[str] = None, **values):
         raise builtins.PermissionError("Not permitted to create Currency")
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_economic_activity(code: Optional[str] = None, **values):
+    """Створює елемент або групу КВЕД (Economic Activity) і повертає збережений документ."""
+    if not frappe.has_permission("Economic Activity", "create"):
+        raise builtins.PermissionError("Not permitted to create Economic Activity")
+
+    is_group = values.get("is_group", 0)
+    parent_req = values.pop("parent", False)
+
+    parent_kved = values.get("parent_kved")
+    if parent_req and not parent_kved:
+        parent_group = make_economic_activity(is_group=1)
+        parent_kved = parent_group.name
+
+    if code is None:
+        while True:
+            tag = make_tag(4, alphabet=string.digits)
+            if is_group:
+                # NN.N format for groups
+                cand = f"{tag[:2]}.{tag[2]}"
+            else:
+                # NN.NN format for classes
+                cand = f"{tag[:2]}.{tag[2:]}"
+            if not frappe.db.exists("Economic Activity", cand):
+                code = cand
+                break
+
+    defaults = {
+        "doctype": "Economic Activity",
+        "code": code,
+        "title": values.get("title") or f"Economic Activity {code}",
+        "is_group": is_group,
+        "is_active": values.get("is_active", 1),
+        "deletion_mark": values.get("deletion_mark", 0),
+    }
+    if parent_kved:
+        defaults["parent_kved"] = parent_kved
+
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
