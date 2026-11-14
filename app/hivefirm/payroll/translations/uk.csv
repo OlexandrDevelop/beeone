@@ -117,3 +117,16 @@ Title Genitive,Найменування в родовому відмінку
 KP Code,Код за КП
 Comment,Коментар
 Deletion Mark,Позначка видалення
+Work Schedule,Графік роботи
+Work Schedule Weekday,День тижня графіка роботи
+Work Schedule Exception,Виняток графіка роботи
+Schedule Type,Тип графіка
+Custom Month Hours,Норма місяця (годин)
+Weekday,День тижня
+Hours,Годин
+Start Time,Початок
+End Time,Закінчення
+Exception Date,Дата винятку
+Reason,Причина
+Weekdays,Дні тижня
+Exceptions,Винятки
