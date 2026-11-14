@@ -119,3 +119,15 @@ Company,Компанія,company
 Left,Лівий,company
 Right,Правий,company
 Old Parent,Попередній батьківський елемент,company
+Additional Attribute Kind,Види додаткових реквізитів,company
+Additional Attribute Kind List Value,Значення додаткового реквізиту зі списку,company
+Code,Код,company
+Scope,Область застосування,company
+Hint,Підказка,company
+Required,Обов'язковий,company
+Predefined,Предвизначений,company
+Disabled,Позначка на видалення,company
+Value Types,Типи значення,company
+List Values,Значення зі списку,company
+List Value,Значення,company
+Sort Order,Порядок,company

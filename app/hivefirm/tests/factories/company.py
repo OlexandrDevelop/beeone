@@ -154,3 +154,32 @@ def make_economic_activity(code: Optional[str] = None, **values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_additional_attribute_kind(code: Optional[str] = None, **values):
+    """Створює вид додаткового реквізиту (Additional Attribute Kind) і повертає збережений документ."""
+    if not frappe.has_permission("Additional Attribute Kind", "create"):
+        raise builtins.PermissionError("Not permitted to create Additional Attribute Kind")
+
+    try:
+        from hivefirm.company.doctype.additional_attribute_kind.additional_attribute_kind import (
+            ensure_characteristic_chart,
+        )
+
+        ensure_characteristic_chart()
+    except Exception:
+        pass
+
+    defaults = {
+        "doctype": "Additional Attribute Kind",
+        "scope": "item",
+        "title": values.get("title") or f"Attribute {make_tag(6)}",
+        "value_types": [{"value_type": "Data"}],
+    }
+    if code:
+        defaults["code"] = code
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
+
