@@ -1,47 +1,72 @@
 {
  "actions": [],
  "allow_rename": 0,
- "autoname": "prompt",
+ "autoname": "field:title",
  "creation": "2026-11-13 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "code",
   "title",
-  "stage_order",
-  "stage_type",
+  "stage_kind",
+  "sort_order",
+  "probability",
   "color",
+  "is_inactive",
   "deletion_mark"
  ],
  "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "length": 9,
+   "unique": 1
+  },
   {
    "fieldname": "title",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Title",
-   "length": 50,
+   "length": 100,
    "reqd": 1,
    "unique": 1
   },
   {
-   "fieldname": "stage_order",
-   "fieldtype": "Int",
+   "fieldname": "stage_kind",
+   "fieldtype": "Select",
    "in_list_view": 1,
-   "label": "Stage Order",
+   "label": "Stage Kind",
+   "options": "open\nwon\nlost",
    "reqd": 1
   },
   {
-   "fieldname": "stage_type",
-   "fieldtype": "Select",
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
    "in_list_view": 1,
-   "label": "Stage Type",
-   "options": "in_progress\nwon\nlost",
+   "label": "Sort Order",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "probability",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Probability",
    "reqd": 1
   },
   {
    "fieldname": "color",
    "fieldtype": "Data",
    "label": "Color",
-   "length": 20
+   "length": 7
+  },
+  {
+   "default": "0",
+   "fieldname": "is_inactive",
+   "fieldtype": "Check",
+   "label": "Is Inactive"
   },
   {
    "default": "0",
@@ -58,7 +83,7 @@
  "modified_by": "Administrator",
  "module": "CRM",
  "name": "Lead Stage",
- "naming_rule": "Set by user",
+ "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
   {
@@ -95,8 +120,8 @@
    "write": 0
   }
  ],
- "search_fields": "name,title",
- "sort_field": "stage_order",
+ "search_fields": "code,title",
+ "sort_field": "sort_order",
  "sort_order": "ASC",
  "states": [],
  "title_field": "title"

@@ -75,3 +75,12 @@ Counterparty,Контрагент,crm
 counterparty,Контрагент,crm
 Counterparty Type,Тип контрагента,crm
 counterparty_type,Тип контрагента,crm
+Code,Код,crm
+Stage Kind,Вид етапу,crm
+Sort Order,Порядок,crm
+Probability,Імовірність,crm
+Is Inactive,Не використовується,crm
+stage_kind,Вид етапу,crm
+sort_order,Порядок,crm
+probability,Імовірність,crm
+is_inactive,Не використовується,crm

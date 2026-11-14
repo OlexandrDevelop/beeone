@@ -21,13 +21,22 @@ except (ImportError, ModuleNotFoundError):
 def make_lead_stage(**values):
     """Фабрика для створення запису Lead Stage з унікальною назвою."""
     tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    title = values.pop("title", f"Lead Stage {tag}")
+    sort_order = values.pop("sort_order", values.pop("stage_order", 1))
+    stage_kind = values.pop("stage_kind", values.pop("stage_type", "open"))
+    if stage_kind == "in_progress":
+        stage_kind = "open"
+
     defaults = {
         "doctype": "Lead Stage",
-        "name": f"lead_stage_{tag}",
-        "title": f"Lead Stage {tag}",
-        "stage_order": 1,
-        "stage_type": "in_progress",
+        "code": f"LS{tag[:5]}",
+        "name": title,
+        "title": title,
+        "stage_kind": stage_kind,
+        "sort_order": sort_order,
+        "probability": 10.0 if stage_kind == "open" else (100.0 if stage_kind == "won" else 0.0),
         "color": "#1e88e5",
+        "is_inactive": 0,
         "deletion_mark": 0,
     }
     defaults.update(values)
@@ -93,4 +102,3 @@ def make_mailing_opt_out(**values):
 
     from hivefirm.crm.doctype.mailing_opt_out.mailing_opt_out import MailingOptOut
     return MailingOptOut(defaults)
-
