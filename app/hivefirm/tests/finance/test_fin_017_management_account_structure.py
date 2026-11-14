@@ -234,6 +234,29 @@ class TestFin017ManagementAccountStructure(HiveFirmTestCase):
             self.assertEqual(len(acc.subconto), 1)
             self.assertEqual(acc.subconto[0].subconto_kind, subconto_kind_name)
 
+    def test_subconto_controller(self):
+        """ManagementAccountSubconto child table controller exists and inherits from Document."""
+        try:
+            mod = importlib.import_module(
+                "hivefirm.finance.doctype.management_account_subconto.management_account_subconto"
+            )
+        except (ImportError, ModuleNotFoundError) as exc:
+            self.fail(
+                f"ManagementAccountSubconto controller module is missing (required by Frappe DocType sync and bench migrate): {exc}"
+            )
+
+        cls = getattr(mod, "ManagementAccountSubconto", None)
+        self.assertIsNotNone(
+            cls,
+            "Class ManagementAccountSubconto not found in hivefirm.finance.doctype.management_account_subconto.management_account_subconto",
+        )
+        from frappe.model.document import Document
+
+        self.assertTrue(
+            issubclass(cls, Document),
+            "ManagementAccountSubconto must inherit from frappe.model.document.Document",
+        )
+
     def test_factory_make_account(self):
         """Factory make_management_account returns valid Management Account documents with defaults and overrides."""
         try:
