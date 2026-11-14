@@ -1,8 +1,6 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from hivefirm.products.doctype.uom.uom import UOM
-
 
 class TestUOMStructure(FrappeTestCase):
     module = "Products"
@@ -37,6 +35,8 @@ class TestUOMStructure(FrappeTestCase):
         self.assertEqual(meta.search_fields, "code,uom_name,symbol")
 
     def test_base_class_and_title(self):
+        from hivefirm.products.doctype.uom.uom import UOM
+
         self.assertIn("HiveFirmCatalog", {base.__name__ for base in UOM.__mro__})
         doc = frappe.get_doc({"doctype": "UOM", "uom_name": "кілограм", "symbol": "кг"})
         self.assertEqual(doc.get_title(), "кг")
