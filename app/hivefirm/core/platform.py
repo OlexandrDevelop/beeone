@@ -9,6 +9,16 @@ except (ImportError, ModuleNotFoundError):
     frappe = None
     create_custom_fields = None
 
+try:
+    import frappe.core.doctype.doctype.doctype  # noqa: F401
+    import frappe.core.doctype.docfield.docfield  # noqa: F401
+    import frappe.core.doctype.docperm.docperm  # noqa: F401
+    import frappe.core.doctype.doctype_link.doctype_link  # noqa: F401
+    import frappe.core.doctype.doctype_action.doctype_action  # noqa: F401
+    import frappe.core.doctype.doctype_state.doctype_state  # noqa: F401
+except Exception:
+    pass
+
 APP_NAME = "hivefirm"
 
 
