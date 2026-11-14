@@ -1,0 +1,21 @@
+name: HiveFirm docs/tasks alignment
+
+on:
+  pull_request:
+    paths: ["docs/**", "tasks/**", ".github/workflows/hivefirm-spec-validation.yml"]
+  push:
+    paths: ["docs/**", "tasks/**", ".github/workflows/hivefirm-spec-validation.yml"]
+permissions:
+  contents: read
+jobs:
+  specs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Existing DAG, task format, docs and needs
+        run: python3 tasks/check.py --no-waves
+      - name: Four source-aligned contracts and wave inventory
+        run: python3 tasks/semantic_check.py --strict
+      - name: Validator self-tests
+        run: python3 -m unittest discover -s tasks/tests -p 'test_*.py' -v
