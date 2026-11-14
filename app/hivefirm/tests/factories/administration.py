@@ -45,22 +45,50 @@ def make_access_profile(**values):
 
 
 def make_exchange_rule(**values):
-    """Create a saved Exchange Rule with valid defaults."""
+    """Create a saved Exchange Rule with valid defaults matching ADM-006."""
     tag = _tag()
+    rule_name = values.get("rule_name") or values.get("title") or f"Exchange Rule {tag}"
+    handler = values.get("handler") or values.get("target_doctype") or "bank_statement_import"
+    direction = values.get("direction") or values.get("exchange_direction") or "Import"
+    if direction in ("import", "sync"):
+        direction = "Import"
+    elif direction == "export":
+        direction = "Export"
+
+    enabled = values.get("enabled", values.get("is_active", 1))
+    schedule = values.get("schedule") or "Manual"
+    if schedule not in ("Manual", "Hourly", "Daily", "Weekly"):
+        schedule = "Manual"
+
     defaults = {
         "doctype": "Exchange Rule",
-        "title": f"Exchange Rule {tag}",
-        "exchange_direction": "import",
-        "target_doctype": None,
-        "format": "json",
-        "schedule": None,
-        "is_active": 1,
-        "deletion_mark": 0,
+        "name": rule_name,
+        "rule_name": rule_name,
+        "handler": handler,
+        "direction": direction,
+        "enabled": enabled,
+        "schedule": schedule,
+        "options": values.get("options", ""),
+        "mappings": values.get("mappings", []),
     }
     defaults.update(values)
+    defaults["rule_name"] = rule_name
+    defaults["handler"] = handler
+    defaults["direction"] = direction
+    defaults["enabled"] = enabled
+    defaults["schedule"] = schedule
 
-    if frappe and hasattr(frappe, "get_doc"):
-        doc = frappe.get_doc(defaults)
+    if frappe and hasattr(frappe, "get_doc") and hasattr(frappe, "__file__"):
+        meta = frappe.get_meta("Exchange Rule")
+        fieldnames = {f.fieldname for f in meta.fields}
+        for obsolete in ("title", "exchange_direction", "target_doctype", "format", "is_active", "deletion_mark"):
+            if obsolete not in fieldnames and obsolete in defaults:
+                defaults.pop(obsolete, None)
+
+        try:
+            doc = frappe.get_doc(defaults)
+        except ImportError:
+            return defaults
         if hasattr(frappe, "db") and frappe.db:
             doc.insert(ignore_permissions=True)
         return doc

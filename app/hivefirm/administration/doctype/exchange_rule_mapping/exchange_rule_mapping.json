@@ -1,0 +1,47 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "source",
+  "target",
+  "transform",
+  "default_value"
+ ],
+ "fields": [
+  {
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Source Field",
+   "length": 140
+  },
+  {
+   "fieldname": "target",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Target Field",
+   "length": 140,
+   "reqd": 1
+  },
+  {
+   "fieldname": "transform",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Transform",
+   "options": "\nStrip\nUpper\nLower\nNumber\nInteger\nDate"
+  },
+  {
+   "fieldname": "default_value",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Default Value",
+   "length": 140
+  }
+ ],
+ "istable": 1,
+ "module": "Administration",
+ "name": "Exchange Rule Mapping"
+}

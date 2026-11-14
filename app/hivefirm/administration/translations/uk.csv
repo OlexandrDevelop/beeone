@@ -112,3 +112,27 @@ Is Supplied,Постачається із застосунком,administration
 Supplied ID,Ідентифікатор постачання,administration
 Role Profile,Профіль платформи,administration
 Access Kinds,Види доступу,administration
+Rule Name,Найменування,administration
+rule_name,Найменування,administration
+Handler,Обробник,administration
+handler,Обробник,administration
+Direction,Напрям,administration
+Enabled,Увімкнено,administration
+enabled,Увімкнено,administration
+Last Run,Останній запуск,administration
+last_run,Останній запуск,administration
+Last Status,Статус останнього запуску,administration
+last_status,Статус останнього запуску,administration
+Options,Параметри,administration
+options,Параметри,administration
+Mappings,Відповідність полів,administration
+mappings,Відповідність полів,administration
+Exchange Rule Mapping,Відповідність полів правила обміну,administration
+exchange_rule_mapping,Відповідність полів правила обміну,administration
+Source Field,Поле джерела,administration
+source,Поле джерела,administration
+Target Field,Поле призначення,administration
+target,Поле призначення,administration
+Transform,Перетворення,administration
+Default Value,Значення за замовчуванням,administration
+default_value,Значення за замовчуванням,administration
