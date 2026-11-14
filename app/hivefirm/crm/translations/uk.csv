@@ -80,7 +80,6 @@ Stage Kind,Вид етапу,crm
 Sort Order,Порядок,crm
 Probability,Імовірність,crm
 Is Inactive,Не використовується,crm
-stage_kind,Вид етапу,crm
 sort_order,Порядок,crm
 probability,Імовірність,crm
 is_inactive,Не використовується,crm
@@ -94,3 +93,7 @@ Source,Джерело відмови,crm
 source,Джерело відмови,crm
 Mailing,Розсилка,crm
 mailing,Розсилка,crm
+Monthly Cost,Витрати на залучення за місяць,crm
+Sort Order is required,Порядок є обов'язковим,crm
+stop_reply,Відповідь «СТОП»,crm
+unsubscribe_link,Посилання відписки,crm

@@ -122,7 +122,6 @@ enabled,Увімкнено,administration
 Last Run,Останній запуск,administration
 last_run,Останній запуск,administration
 Last Status,Статус останнього запуску,administration
-last_status,Статус останнього запуску,administration
 Options,Параметри,administration
 options,Параметри,administration
 Mappings,Відповідність полів,administration
@@ -132,7 +131,6 @@ exchange_rule_mapping,Відповідність полів правила об�
 Source Field,Поле джерела,administration
 source,Поле джерела,administration
 Target Field,Поле призначення,administration
-target,Поле призначення,administration
 Transform,Перетворення,administration
 Default Value,Значення за замовчуванням,administration
 default_value,Значення за замовчуванням,administration
@@ -140,3 +138,4 @@ Limit,Кількість записів,administration
 limit,Кількість записів,administration
 period_from,Період з,administration
 period_to,Період по,administration
+Параметри мають бути коректним JSON-об'єктом,Параметри мають бути коректним JSON-об'єктом,administration
