@@ -52,6 +52,8 @@ Lead Stage,Етапи воронки продажів,crm
 Lead Source,Джерело залучення,crm
 Title,Найменування,crm
 Channel Type,Тип каналу,crm
+ads,Реклама,crm
+referral,Рекомендація,crm
 Comment,Коментар,crm
 Stage Order,Порядок етапу,crm
 Stage Type,Тип етапу,crm
