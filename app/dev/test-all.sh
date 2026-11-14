@@ -20,7 +20,7 @@ def main():
 
     if not test_files:
         print(f"No test files found matching: {test_pattern}")
-        sys.exit(0)
+        sys.exit(1)
 
     print(f">> Found {len(test_files)} test file(s) to run.")
 

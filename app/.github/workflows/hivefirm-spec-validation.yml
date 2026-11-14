@@ -2,9 +2,8 @@ name: HiveFirm docs/tasks alignment
 
 on:
   pull_request:
-    paths: ["docs/**", "tasks/**", ".github/workflows/hivefirm-spec-validation.yml"]
   push:
-    paths: ["docs/**", "tasks/**", ".github/workflows/hivefirm-spec-validation.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -19,3 +18,13 @@ jobs:
         run: python3 tasks/semantic_check.py --strict
       - name: Validator self-tests
         run: python3 -m unittest discover -s tasks/tests -p 'test_*.py' -v
+      - name: Implementation contracts (fails closed on drift or missing review)
+        run: python3 tasks/check_implementation.py
+      - name: Save contract inventory
+        if: always()
+        run: python3 tasks/check_implementation.py --report --json > contract-inventory.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contract-inventory
+          path: contract-inventory.json

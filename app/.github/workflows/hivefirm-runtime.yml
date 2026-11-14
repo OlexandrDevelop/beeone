@@ -1,0 +1,47 @@
+name: HiveFirm PostgreSQL runtime
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      STACK_NAME: ci${{ github.run_id }}${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require read-only BeeOne checkout credential
+        env:
+          BEEONE_READ_KEY: ${{ secrets.BEEONE_READ_KEY }}
+        run: test -n "$BEEONE_READ_KEY" || { echo 'Configure BEEONE_READ_KEY with read access to the private BeeOne repository'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: OlexandrDevelop/beeone
+          ref: beeone-16
+          path: .ci/beeone
+          ssh-key: ${{ secrets.BEEONE_READ_KEY }}
+          persist-credentials: false
+      - name: Record tested revisions
+        run: |
+          git rev-parse HEAD > tested-revisions.txt
+          git -C .ci/beeone rev-parse HEAD >> tested-revisions.txt
+      - name: Install on clean PostgreSQL stack
+        env:
+          BEEONE_SRC: ${{ github.workspace }}/.ci/beeone
+        run: dev/stack.sh up "$STACK_NAME" > stack.log 2>&1
+      - name: Full suite, including per-test duration limit
+        run: python3 dev/test-all.sh > runtime.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: postgres-runtime-evidence
+          path: |
+            tested-revisions.txt
+            stack.log
+            runtime.log
+      - name: Remove isolated stack and volumes
+        if: always()
+        run: dev/stack.sh down "$STACK_NAME"

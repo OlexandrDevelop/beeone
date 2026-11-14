@@ -94,6 +94,8 @@ try:
     runner = TestRunner(cfg=test_config)
     discover_module_tests(module_name, runner, "hivefirm")
 
+    total_run = 0
+    total_skipped = 0
     total_failures = 0
     total_errors = 0
     slow_found = []
@@ -102,6 +104,9 @@ try:
         stream = unittest.runner._WritelnDecorator(sys.stdout)
         result = TimingTestResult(stream=stream, descriptions=True, verbosity=2)
         suite.run(result)
+        result.printErrors()
+        total_run += result.testsRun
+        total_skipped += len(result.skipped)
         total_failures += len(result.failures)
         total_errors += len(result.errors)
         slow_found.extend(result.slow_tests)
@@ -113,6 +118,10 @@ try:
         for name, elapsed in slow_found:
             print(f"  SLOW: {{name}} took {{elapsed:.3f}}s (> {{max_duration}}s)")
         sys.exit(2)
+
+    if total_run == 0 or total_skipped:
+        print(f"FAILED: {{total_run}} executed, {{total_skipped}} skipped; complete evidence required")
+        sys.exit(1)
 
     if total_failures > 0 or total_errors > 0:
         print(f"FAILED: {{total_failures}} failures, {{total_errors}} errors")
