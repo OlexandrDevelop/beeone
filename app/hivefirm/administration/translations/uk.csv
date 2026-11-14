@@ -139,3 +139,20 @@ limit,Кількість записів,administration
 period_from,Період з,administration
 period_to,Період по,administration
 Параметри мають бути коректним JSON-об'єктом,Параметри мають бути коректним JSON-об'єктом,administration
+Delete Marked Items,Видалення позначених об'єктів,administration
+Mode,Режим,administration
+Object Types,Види об'єктів,administration
+Selected for Deletion,Вибрані для видалення,administration
+Blocking References,Посилається непозначених,administration
+Stop on First Error,Зупинитися при першій помилці,administration
+delete_flag,Видалити,administration
+object_type,Вид об'єкта,administration
+object_name,Об'єкт,administration
+blocking_refs,Посилається непозначених,administration
+stop_on_error,Зупинитися при першій помилці,administration
+background,У фоні,administration
+Background,У фоні,administration
+Automatically All Marked,Автоматично всі позначені,administration
+Selected,Вибірково,administration
+Find Marked Items,Знайти позначені,administration
+Delete,Видалити,administration

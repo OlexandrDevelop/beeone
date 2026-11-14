@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Administration",
+ "name": "delete_marked_items",
+ "page_name": "delete_marked_items",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "Видалення позначених об'єктів"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Delete Marked Items"
+}
