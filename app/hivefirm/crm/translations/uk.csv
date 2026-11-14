@@ -97,3 +97,40 @@ Monthly Cost,Витрати на залучення за місяць,crm
 Sort Order is required,Порядок є обов'язковим,crm
 stop_reply,Відповідь «СТОП»,crm
 unsubscribe_link,Посилання відписки,crm
+Task Entry,Завдання співробітникам,crm
+task_entry,Завдання співробітникам,crm
+Subject,Тема,crm
+subject,Тема,crm
+Assignee,Виконавець,crm
+assignee,Виконавець,crm
+Author Employee,Постановник,crm
+author_employee,Постановник,crm
+Due Date,Строк виконання,crm
+due_date,Строк виконання,crm
+State,Стан,crm
+state,Стан,crm
+Priority,Пріоритет,crm
+priority,Пріоритет,crm
+Posting Date,Дата створення,crm
+posting_date,Дата створення,crm
+Posting Time,Час створення,crm
+posting_time,Час створення,crm
+Remind Before,Нагадати за (хв),crm
+remind_before,Нагадати за (хв),crm
+Completed At,Дата завершення,crm
+completed_at,Дата завершення,crm
+Result,Результат,crm
+result,Результат,crm
+Related Document,Пов'язаний документ,crm
+related_document,Пов'язаний документ,crm
+Related Document Type,Тип пов'язаного документа,crm
+related_doctype,Тип пов'язаного документа,crm
+Description,Опис,crm
+description,Опис,crm
+Не заповнено поле „Тема“,Не заповнено поле „Тема“,crm
+Не заповнено поле „Виконавець“,Не заповнено поле „Виконавець“,crm
+Не заповнено поле „Строк виконання“,Не заповнено поле „Строк виконання“,crm
+Строк раніше за дату створення,Строк раніше за дату створення,crm
+Опишіть результат завдання,Опишіть результат завдання,crm
+Lead,Лід,crm
+lead,Лід,crm

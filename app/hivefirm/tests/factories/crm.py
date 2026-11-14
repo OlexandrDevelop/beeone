@@ -124,3 +124,53 @@ def make_mailing_opt_out(**values):
 
     from hivefirm.crm.doctype.mailing_opt_out.mailing_opt_out import MailingOptOut
     return MailingOptOut(defaults)
+
+
+def make_task_entry(**values):
+    """Factory for creating a Task Entry document with valid defaults."""
+    tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    subject = values.pop("subject", values.pop("title", f"Task {tag}"))
+    due_date = values.pop("due_date", "2026-11-20 18:00:00")
+    posting_date = values.pop("posting_date", "2026-11-15 09:00:00")
+    assignee = values.pop("assignee", values.pop("assigned_to", "EMP-001"))
+    author_employee = values.pop("author_employee", "EMP-002")
+    priority = values.pop("priority", "normal")
+    if priority == "medium":
+        priority = "normal"
+    state = values.pop("state", values.pop("status", "new"))
+    if state == "open":
+        state = "new"
+    elif state == "completed":
+        state = "done"
+
+    defaults = {
+        "doctype": "Task Entry",
+        "subject": subject,
+        "posting_date": posting_date,
+        "due_date": due_date,
+        "assignee": assignee,
+        "author_employee": author_employee,
+        "priority": priority,
+        "state": state,
+        "remind_before": 60,
+    }
+    defaults.update(values)
+    for obsolete in ("title", "status", "assigned_to", "source_document", "deletion_mark"):
+        defaults.pop(obsolete, None)
+
+    if frappe and hasattr(frappe, "get_doc"):
+        try:
+            from hivefirm.crm.doctype.task_entry.task_entry import _ensure_employee_stub
+            _ensure_employee_stub()
+        except Exception:
+            pass
+        try:
+            doc = frappe.get_doc(defaults)
+        except ImportError:
+            return defaults
+        if hasattr(frappe, "db") and frappe.db:
+            doc.insert(ignore_permissions=True)
+        return doc
+
+    from hivefirm.crm.doctype.task_entry.task_entry import TaskEntry
+    return TaskEntry(defaults)
