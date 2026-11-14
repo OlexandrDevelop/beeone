@@ -298,24 +298,31 @@ class TestFnd007Platform(IntegrationTestCase):
         custom_file = custom_dir / "currency.json"
 
         custom_dir.mkdir(parents=True, exist_ok=True)
-        created_file = False
+        original_content = custom_file.read_text(encoding="utf-8") if custom_file.exists() else None
         try:
-            if not custom_file.exists():
-                custom_file.write_text(
-                    json.dumps(
-                        [
-                            {
-                                "dt": "Currency",
-                                "fieldname": test_field,
-                                "label": "Test FND007 Custom Field",
-                                "fieldtype": "Data",
-                                "insert_after": "symbol",
-                            }
-                        ]
-                    ),
-                    encoding="utf-8",
+            if frappe.db.exists(
+                "Custom Field", {"dt": "Currency", "fieldname": test_field}
+            ):
+                frappe.db.delete(
+                    "Custom Field", {"dt": "Currency", "fieldname": test_field}
                 )
-                created_file = True
+                frappe.db.commit()
+
+            config = (
+                json.loads(original_content)
+                if original_content
+                else {"doctype": "Currency", "sync_on_migrate": True}
+            )
+            config.setdefault("custom_fields", []).append(
+                {
+                    "dt": "Currency",
+                    "fieldname": test_field,
+                    "label": "Test FND007 Custom Field",
+                    "fieldtype": "Data",
+                    "insert_after": "symbol",
+                }
+            )
+            custom_file.write_text(json.dumps(config, indent=2), encoding="utf-8")
 
             after_migrate()
 
@@ -327,8 +334,10 @@ class TestFnd007Platform(IntegrationTestCase):
                 f"Custom Field Currency-{test_field} does not exist after after_migrate",
             )
         finally:
-            if created_file and custom_file.exists():
-                custom_file.unlink()
+            if original_content is None:
+                custom_file.unlink(missing_ok=True)
+            else:
+                custom_file.write_text(original_content, encoding="utf-8")
             if frappe.db.exists(
                 "Custom Field", {"dt": "Currency", "fieldname": test_field}
             ):
