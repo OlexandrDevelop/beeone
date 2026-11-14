@@ -84,3 +84,13 @@ stage_kind,Вид етапу,crm
 sort_order,Порядок,crm
 probability,Імовірність,crm
 is_inactive,Не використовується,crm
+Channel,Канал,crm
+channel,Канал,crm
+Address,Адреса,crm
+address,Адреса,crm
+Opted Out At,Дата відмови,crm
+opted_out_at,Дата відмови,crm
+Source,Джерело відмови,crm
+source,Джерело відмови,crm
+Mailing,Розсилка,crm
+mailing,Розсилка,crm

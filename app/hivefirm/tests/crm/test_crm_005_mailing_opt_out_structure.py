@@ -3,9 +3,10 @@
 
 """
 Specification tests for CRM-005: Регістр відмови від розсилок — структура: DocType Mailing Opt Out.
+Source of truth: docs/crm/регістр-відмови-від-розсилок.md
 
 Acceptance criteria:
-- AC1: DocType Mailing Opt Out (channel_value, channel_type select email/sms, counterparty dynamic link, opt_out_date date) відповідає специфікації.
+- AC1: DocType Mailing Opt Out (channel, address, opted_out_at, source, mailing, comment) відповідає специфікації.
 - AC2: Реалізовано фабрику make_mailing_opt_out у hivefirm/tests/factories/crm.py, реєстрацію в platform.py та переклади в uk.csv.
 - AC3: Усі тести test_crm_005_mailing_opt_out_structure.py проходять (кожен ≤ 20 с).
 - AC4: Незалежне рев’ю та повний dev/test-all.sh успішні; немає відкритих блокувальних зауважень.
@@ -110,10 +111,10 @@ class TestCrm005MailingOptOutStructure(HiveFirmTestCase):
         return translations
 
     # -------------------------------------------------------------------------
-    # 1. test_opt_out_fields (Специфікація CRM-005, AC1)
+    # 1. test_opt_out_fields (docs/crm/регістр-відмови-від-розсилок.md)
     # -------------------------------------------------------------------------
     def test_opt_out_fields(self):
-        """DocType Mailing Opt Out defines channel_value, channel_type, counterparty, opt_out_date."""
+        """DocType Mailing Opt Out defines channel, address, opted_out_at, source, mailing, comment."""
         data = self._require_doctype_json()
 
         self.assertEqual(data.get("name"), "Mailing Opt Out")
@@ -126,41 +127,66 @@ class TestCrm005MailingOptOutStructure(HiveFirmTestCase):
             if f.get("fieldname")
         }
 
-        # 1. channel_value: Data(100, reqd=1)
-        self.assertIn("channel_value", fields, "Field 'channel_value' must be defined")
-        f_val = fields["channel_value"]
-        self.assertEqual(f_val.get("fieldtype"), "Data", "channel_value must be Data")
-        self.assertEqual(int(f_val.get("length") or 0), 100, "channel_value length must be 100")
-        self.assertTrue(bool(f_val.get("reqd")), "channel_value must be mandatory (reqd = 1)")
-
-        # 2. channel_type: Select (email, sms)
-        self.assertIn("channel_type", fields, "Field 'channel_type' must be defined")
-        f_type = fields["channel_type"]
-        self.assertEqual(f_type.get("fieldtype"), "Select", "channel_type must be Select")
-        options = [
+        # 1. channel: Select (email, sms, viber), reqd=1
+        self.assertIn("channel", fields, "Field 'channel' must be defined")
+        f_chan = fields["channel"]
+        self.assertEqual(f_chan.get("fieldtype"), "Select", "channel must be Select")
+        self.assertTrue(bool(f_chan.get("reqd")), "channel must be mandatory (reqd = 1)")
+        chan_opts = [
             opt.strip()
-            for opt in (f_type.get("options") or "").splitlines()
+            for opt in (f_chan.get("options") or "").splitlines()
             if opt.strip()
         ]
-        self.assertIn("email", options, "channel_type must contain 'email' option")
-        self.assertIn("sms", options, "channel_type must contain 'sms' option")
+        self.assertIn("email", chan_opts, "channel must contain 'email' option")
+        self.assertIn("sms", chan_opts, "channel must contain 'sms' option")
+        self.assertIn("viber", chan_opts, "channel must contain 'viber' option")
 
-        # 3. counterparty: Dynamic Link
-        self.assertIn("counterparty", fields, "Field 'counterparty' must be defined")
-        f_cp = fields["counterparty"]
-        self.assertEqual(
-            f_cp.get("fieldtype"),
-            "Dynamic Link",
-            "counterparty must be Dynamic Link",
-        )
+        # 2. address: Data(250), reqd=1
+        self.assertIn("address", fields, "Field 'address' must be defined")
+        f_addr = fields["address"]
+        self.assertEqual(f_addr.get("fieldtype"), "Data", "address must be Data")
+        self.assertEqual(int(f_addr.get("length") or 0), 250, "address length must be 250")
+        self.assertTrue(bool(f_addr.get("reqd")), "address must be mandatory (reqd = 1)")
 
-        # 4. opt_out_date: Date
-        self.assertIn("opt_out_date", fields, "Field 'opt_out_date' must be defined")
-        f_date = fields["opt_out_date"]
-        self.assertEqual(f_date.get("fieldtype"), "Date", "opt_out_date must be Date")
+        # 3. opted_out_at: Datetime, reqd=1
+        self.assertIn("opted_out_at", fields, "Field 'opted_out_at' must be defined")
+        f_dt = fields["opted_out_at"]
+        self.assertEqual(f_dt.get("fieldtype"), "Datetime", "opted_out_at must be Datetime")
+        self.assertTrue(bool(f_dt.get("reqd")), "opted_out_at must be mandatory (reqd = 1)")
+
+        # 4. source: Select (unsubscribe_link, stop_reply, manual), reqd=1, default=manual
+        self.assertIn("source", fields, "Field 'source' must be defined")
+        f_src = fields["source"]
+        self.assertEqual(f_src.get("fieldtype"), "Select", "source must be Select")
+        self.assertTrue(bool(f_src.get("reqd")), "source must be mandatory (reqd = 1)")
+        self.assertEqual(f_src.get("default"), "manual", "source default must be 'manual'")
+        src_opts = [
+            opt.strip()
+            for opt in (f_src.get("options") or "").splitlines()
+            if opt.strip()
+        ]
+        self.assertIn("unsubscribe_link", src_opts)
+        self.assertIn("stop_reply", src_opts)
+        self.assertIn("manual", src_opts)
+
+        # 5. mailing: Link (Mailing)
+        self.assertIn("mailing", fields, "Field 'mailing' must be defined")
+        f_mail = fields["mailing"]
+        self.assertEqual(f_mail.get("fieldtype"), "Link", "mailing must be Link")
+        self.assertEqual(f_mail.get("options"), "Mailing", "mailing options must be 'Mailing'")
+
+        # 6. comment: Data(250)
+        self.assertIn("comment", fields, "Field 'comment' must be defined")
+        f_comm = fields["comment"]
+        self.assertEqual(f_comm.get("fieldtype"), "Data", "comment must be Data")
+        self.assertEqual(int(f_comm.get("length") or 0), 250, "comment length must be 250")
+
+        # Title and search fields
+        self.assertEqual(data.get("title_field"), "address")
+        self.assertIn("address", data.get("search_fields", ""))
 
     # -------------------------------------------------------------------------
-    # 2. test_factory_opt_out (Специфікація CRM-005, AC2)
+    # 2. test_factory_opt_out (CRM-005)
     # -------------------------------------------------------------------------
     def test_factory_opt_out(self):
         """make_mailing_opt_out(**values) creates a Mailing Opt Out record with supplied values."""
@@ -179,28 +205,33 @@ class TestCrm005MailingOptOutStructure(HiveFirmTestCase):
         doc1 = make_mailing_opt_out()
         self.assertIsNotNone(doc1, "make_mailing_opt_out() returned None")
         self.assertEqual(_get(doc1, "doctype"), "Mailing Opt Out")
-        self.assertTrue(bool(_get(doc1, "channel_value")), "doc1 must have channel_value")
+        self.assertTrue(bool(_get(doc1, "address")), "doc1 must have address")
+        self.assertEqual(_get(doc1, "channel"), "email")
 
-        # 2. Consecutive calls produce unique default values
+        # 2. Consecutive calls produce unique default addresses
         doc2 = make_mailing_opt_out()
         self.assertIsNotNone(doc2, "second make_mailing_opt_out() returned None")
         self.assertNotEqual(
-            _get(doc1, "channel_value"),
-            _get(doc2, "channel_value"),
-            "Consecutive factory calls must produce unique channel_value by default",
+            _get(doc1, "address"),
+            _get(doc2, "address"),
+            "Consecutive factory calls must produce unique address by default",
         )
 
         # 3. Custom attributes
-        custom_val = "optout_client@example.com"
+        custom_addr = "optout_client@example.com"
         doc3 = make_mailing_opt_out(
-            channel_value=custom_val,
-            channel_type="email",
-            opt_out_date="2026-11-14",
+            channel="email",
+            address=custom_addr,
+            opted_out_at="2026-11-14 12:00:00",
+            source="manual",
+            comment="Unsubscribed upon request",
         )
         self.assertEqual(_get(doc3, "doctype"), "Mailing Opt Out")
-        self.assertEqual(_get(doc3, "channel_value"), custom_val)
-        self.assertEqual(_get(doc3, "channel_type"), "email")
-        self.assertEqual(str(_get(doc3, "opt_out_date")), "2026-11-14")
+        self.assertEqual(_get(doc3, "address"), custom_addr)
+        self.assertEqual(_get(doc3, "channel"), "email")
+        self.assertEqual(str(_get(doc3, "opted_out_at")), "2026-11-14 12:00:00")
+        self.assertEqual(_get(doc3, "source"), "manual")
+        self.assertEqual(_get(doc3, "comment"), "Unsubscribed upon request")
 
     # -------------------------------------------------------------------------
     # 3. test_desk_registration (AC2, platform.py)
@@ -244,9 +275,12 @@ class TestCrm005MailingOptOutStructure(HiveFirmTestCase):
         )
 
         expected_terms = [
-            ("Channel Value", "channel_value"),
-            ("Channel Type", "channel_type"),
-            ("Opt Out Date", "opt_out_date"),
+            ("Channel", "channel"),
+            ("Address", "address"),
+            ("Opted Out At", "opted_out_at"),
+            ("Source", "source"),
+            ("Mailing", "mailing"),
+            ("Comment", "comment"),
         ]
         missing = []
         for label, fieldname in expected_terms:
@@ -260,42 +294,60 @@ class TestCrm005MailingOptOutStructure(HiveFirmTestCase):
         )
 
     # -------------------------------------------------------------------------
-    # 5. test_controller_and_validation (AC1)
+    # 5. test_controller_and_validation (docs/crm/регістр-відмови-від-розсилок.md)
     # -------------------------------------------------------------------------
     def test_controller_and_validation(self):
-        """MailingOptOut controller enforces required channel_value."""
+        """MailingOptOut controller enforces required fields and normalization."""
         controller_cls = self._require_controller_class()
 
-        # Document without channel_value must fail validation
+        # Document without address must fail validation
         doc_no_val = controller_cls(
             {
                 "doctype": "Mailing Opt Out",
-                "channel_type": "email",
-                "opt_out_date": "2026-11-14",
+                "channel": "email",
+                "opted_out_at": "2026-11-14 12:00:00",
+                "source": "manual",
             }
         )
         with self.assertRaises(
             Exception,
-            msg="MailingOptOut.validate() must reject document without channel_value",
+            msg="MailingOptOut.validate() must reject document without address",
         ):
             doc_no_val.validate()
 
-        # Document with channel_value must pass validation
+        # Document without channel must fail validation
+        doc_no_chan = controller_cls(
+            {
+                "doctype": "Mailing Opt Out",
+                "address": "test@example.com",
+                "opted_out_at": "2026-11-14 12:00:00",
+                "source": "manual",
+            }
+        )
+        with self.assertRaises(
+            Exception,
+            msg="MailingOptOut.validate() must reject document without channel",
+        ):
+            doc_no_chan.validate()
+
+        # Document with valid fields normalizes address
         doc_valid = controller_cls(
             {
                 "doctype": "Mailing Opt Out",
-                "channel_value": "user@example.com",
-                "channel_type": "email",
-                "opt_out_date": "2026-11-14",
+                "channel": "email",
+                "address": " USER@Example.COM ",
+                "opted_out_at": "2026-11-14 12:00:00",
+                "source": "manual",
             }
         )
         try:
             doc_valid.validate()
         except Exception as exc:
             self.fail(f"MailingOptOut.validate() raised unexpected exception on valid doc: {exc}")
+        self.assertEqual(doc_valid.address, "user@example.com")
 
     # -------------------------------------------------------------------------
-    # 6. test_roles_permissions (AC1, docs/crm/регістр-відмови-від-розсилок.md)
+    # 6. test_roles_permissions (docs/crm/регістр-відмови-від-розсилок.md)
     # -------------------------------------------------------------------------
     def test_roles_permissions(self):
         """Mailing Opt Out permissions define admin/manager access and restrict deletion."""
@@ -328,4 +380,3 @@ class TestCrm005MailingOptOutStructure(HiveFirmTestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

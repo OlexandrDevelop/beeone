@@ -1,51 +1,62 @@
 {
  "actions": [],
  "allow_rename": 0,
- "autoname": "hash",
+ "autoname": "prompt",
  "creation": "2026-11-14 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "channel_value",
-  "channel_type",
-  "counterparty_type",
-  "counterparty",
-  "opt_out_date"
+  "channel",
+  "address",
+  "opted_out_at",
+  "source",
+  "mailing",
+  "comment"
  ],
  "fields": [
   {
-   "fieldname": "channel_value",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "Channel Value",
-   "length": 100,
-   "reqd": 1
-  },
-  {
-   "fieldname": "channel_type",
+   "fieldname": "channel",
    "fieldtype": "Select",
    "in_list_view": 1,
-   "label": "Channel Type",
-   "options": "email\nsms",
+   "label": "Channel",
+   "options": "email\nsms\nviber",
    "reqd": 1
   },
   {
-   "fieldname": "counterparty_type",
-   "fieldtype": "Link",
-   "label": "Counterparty Type",
-   "options": "DocType"
-  },
-  {
-   "fieldname": "counterparty",
-   "fieldtype": "Dynamic Link",
-   "label": "Counterparty",
-   "options": "counterparty_type"
-  },
-  {
-   "fieldname": "opt_out_date",
-   "fieldtype": "Date",
+   "fieldname": "address",
+   "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Opt Out Date"
+   "label": "Address",
+   "length": 250,
+   "reqd": 1
+  },
+  {
+   "fieldname": "opted_out_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Opted Out At",
+   "reqd": 1
+  },
+  {
+   "default": "manual",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Source",
+   "options": "unsubscribe_link\nstop_reply\nmanual",
+   "reqd": 1
+  },
+  {
+   "fieldname": "mailing",
+   "fieldtype": "Link",
+   "label": "Mailing",
+   "options": "Mailing"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Data",
+   "label": "Comment",
+   "length": 250
   }
  ],
  "index_web_pages_for_search": 1,
@@ -55,9 +66,20 @@
  "modified_by": "Administrator",
  "module": "CRM",
  "name": "Mailing Opt Out",
- "naming_rule": "Random",
+ "naming_rule": "Set by user",
  "owner": "Administrator",
  "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
   {
    "create": 1,
    "delete": 1,
@@ -92,8 +114,9 @@
    "write": 1
   }
  ],
- "search_fields": "channel_value",
- "sort_field": "opt_out_date",
+ "search_fields": "address,channel",
+ "sort_field": "opted_out_at",
  "sort_order": "DESC",
- "states": []
+ "states": [],
+ "title_field": "address"
 }

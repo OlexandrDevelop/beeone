@@ -86,18 +86,34 @@ def make_lead_source(**values):
 
 
 def make_mailing_opt_out(**values):
-    """Factory for creating a Mailing Opt Out record with unique channel_value."""
+    """Factory for creating a Mailing Opt Out record with unique address."""
     tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    channel = values.get("channel") or values.get("channel_type") or "email"
+    address = values.get("address") or values.get("channel_value") or f"user_{tag}@example.com"
+    opted_out_at = values.get("opted_out_at") or values.get("opt_out_date") or "2026-11-14 12:00:00"
+    source = values.get("source") or "manual"
+
     defaults = {
         "doctype": "Mailing Opt Out",
-        "name": f"optout_{tag}",
-        "channel_value": f"user_{tag}@example.com",
-        "channel_type": "email",
-        "opt_out_date": "2026-11-14",
+        "channel": channel,
+        "address": address,
+        "opted_out_at": opted_out_at,
+        "source": source,
+        "comment": values.get("comment", ""),
     }
     defaults.update(values)
+    defaults["channel"] = channel
+    defaults["address"] = address
+    defaults["opted_out_at"] = opted_out_at
+    defaults["source"] = source
 
-    if frappe and hasattr(frappe, "get_doc"):
+    if frappe and hasattr(frappe, "get_doc") and hasattr(frappe, "__file__"):
+        meta = frappe.get_meta("Mailing Opt Out")
+        fieldnames = {f.fieldname for f in meta.fields}
+        for obsolete in ("channel_value", "channel_type", "opt_out_date", "counterparty", "counterparty_type"):
+            if obsolete not in fieldnames and obsolete in defaults:
+                defaults.pop(obsolete, None)
+
         try:
             doc = frappe.get_doc(defaults)
         except ImportError:
