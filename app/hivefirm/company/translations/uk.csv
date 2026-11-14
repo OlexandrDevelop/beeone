@@ -69,6 +69,21 @@ Neuter,Середній,company
 Manual,Ручне введення,company
 Nbu Download,Завантаження з НБУ,company
 Calculated,Розрахунок від іншої валюти,company
+Rate,Курс,company
+Numeric Code,Числовий код,company
+Title,Найменування,company
+Symbol,Символ,company
+Rate Method,Спосіб установлення курсу,company
+Rate Base Currency,Базова валюта курсу,company
+Rate Markup,Націнка курсу,company
+Fraction Digits,Кількість знаків дробової частини,company
+Amount in Words,Сума прописом,company
+Main Unit Forms,Форми основної одиниці,company
+Main Unit Gender,Рід основної одиниці,company
+Fraction Forms,Форми дробової частини,company
+Fraction Gender,Рід дробової частини,company
+Comment,Коментар,company
+Deletion Mark,Позначка на видалення,company
 Nbu,Завантажено з НБУ,company
 Head,Керівник,company
 Chief Accountant,Головний бухгалтер,company

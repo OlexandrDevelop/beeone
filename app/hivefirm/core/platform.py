@@ -312,13 +312,16 @@ def sync_custom_fields():
                         custom_fields[dt] = []
                     custom_fields[dt].append(row)
             elif isinstance(data, dict):
-                for dt, rows in data.items():
-                    if dt not in custom_fields:
-                        custom_fields[dt] = []
-                    if isinstance(rows, list):
-                        custom_fields[dt].extend(rows)
-                    else:
-                        custom_fields[dt].append(rows)
+                if "custom_fields" in data and data.get("doctype"):
+                    custom_fields.setdefault(data["doctype"], []).extend(data["custom_fields"])
+                else:
+                    for dt, rows in data.items():
+                        if dt not in custom_fields:
+                            custom_fields[dt] = []
+                        if isinstance(rows, list):
+                            custom_fields[dt].extend(rows)
+                        else:
+                            custom_fields[dt].append(rows)
         except Exception:
             continue
 
@@ -335,3 +338,6 @@ def after_migrate():
             _desk.ensure_roles()
     except Exception:
         pass
+    from hivefirm.company.doctype.currency import ensure_currency_metadata
+
+    ensure_currency_metadata()
