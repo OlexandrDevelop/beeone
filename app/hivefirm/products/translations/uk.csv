@@ -28,3 +28,12 @@ in_stock,На складі
 shipped,Відвантажено
 written_off,Списано
 unknown,Невідомо
+UOM,UOM,products
+Unit of Measure,Класифікатор одиниць виміру,products
+Code,Код,products
+Name,Найменування,products
+Symbol,Скорочення,products
+International Symbol,Міжнародне скорочення,products
+Only whole quantities,Лише цілі кількості,products
+Comment,Коментар,products
+Deletion Mark,Позначка на видалення,products
