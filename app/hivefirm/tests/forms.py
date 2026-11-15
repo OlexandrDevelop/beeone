@@ -4,7 +4,7 @@
 """
 Тестові помічники для емуляції поведінки форми без браузера (FND-004).
 
-new(doctype, **values)
+new(doctype, context=None, **values)
 change(doc, fieldname, value)
 change_row(doc, table_name, idx_or_name, fieldname, value)
 copy(doc)
@@ -18,8 +18,13 @@ except (ImportError, ModuleNotFoundError):
 from hivefirm.core import forms, api
 
 
-def new(doctype: str, **values):
-    """Створює новий документ із застосуванням @on_create та переданих значень."""
+def new(doctype: str, context: dict | None = None, **values):
+    """Створює новий документ із застосуванням @on_create та переданих значень.
+
+    `context` — контекст створення (як параметри заполнения в 1С): {"parent": "281"} для команди
+    «Створити субрахунок», {"group": "28"} для поточної групи списку. Передається в on_create
+    через `doc.flags.create_context` (dict); значення `**values` застосовуються після on_create.
+    """
     if frappe and hasattr(frappe, "new_doc"):
         try:
             doc = frappe.new_doc(doctype)
@@ -29,6 +34,8 @@ def new(doctype: str, **values):
         doc = frappe._dict({"doctype": doctype})
     else:
         doc = {"doctype": doctype}
+
+    _set_create_context(doc, context)
 
     # Застосовуємо @on_create
     for fn in forms.registry.get_on_create(doctype):
@@ -49,6 +56,19 @@ def new(doctype: str, **values):
     # Викликаємо @totals
     forms.recalculate_totals(doc)
     return doc
+
+
+def _set_create_context(doc, context):
+    ctx = dict(context or {})
+    if isinstance(doc, dict):
+        flags = doc.get("flags")
+        if flags is None:
+            flags = doc["flags"] = frappe._dict() if frappe and hasattr(frappe, "_dict") else {}
+    else:
+        flags = getattr(doc, "flags", None)
+        if flags is None:
+            flags = doc.flags = frappe._dict()
+    flags["create_context"] = ctx
 
 
 def change(doc, fieldname: str, value):

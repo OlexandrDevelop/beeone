@@ -27,6 +27,28 @@ class TestBuh024LedgerAccountCodeParent(HiveFirmTestCase):
     def _names(self, filters):
         return set(frappe.get_all("Ledger Account", filters=filters, pluck="name"))
 
+    def test_create_subaccount_defaults(self):
+        self._chart()
+        doc = new("Ledger Account", context={"parent": "281"})
+        self.assertEqual(doc.code, "281")
+        self.assertEqual(doc.parent_account, "281")
+
+    def test_create_from_group_sets_parent(self):
+        self._chart()
+        doc = new("Ledger Account", context={"group": "28"})
+        self.assertEqual(doc.parent_account, "28")
+        self.assertFalse(doc.code)
+
+    def test_create_without_context_ignores_form_dict(self):
+        self._chart()
+        frappe.form_dict["parent"] = "281"
+        try:
+            doc = new("Ledger Account")
+        finally:
+            frappe.form_dict.pop("parent", None)
+        self.assertFalse(doc.code)
+        self.assertFalse(doc.parent_account)
+
     def test_default_kind_active_passive(self):
         doc = new("Ledger Account")
         self.assertEqual(doc.account_kind, "active_passive")
