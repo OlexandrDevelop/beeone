@@ -10,6 +10,7 @@ import frappe
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.tests.base import HiveFirmTestCase
 from hivefirm.tests.factories import make
+from hivefirm.tests.factories.company import make_currency
 
 DOCTYPE = "Counterparty Contract"
 
@@ -51,7 +52,7 @@ class TestKnt016ContractStructure(HiveFirmTestCase):
             "organization": make("Organization").name,
             "contract_kind": "with_customer",
             "contract_date": "2026-03-15",
-            "settlement_currency": make("Currency").name,
+            "settlement_currency": make_currency().name,
             "settlement_mode": "by_contract",
         }
         values.update(overrides)
