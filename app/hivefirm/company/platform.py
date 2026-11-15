@@ -1,5 +1,3 @@
-import frappe
-
 DESK = {
     "Компанія": ["Currency", "Economic Activity", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"}],
     "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting"],
@@ -31,17 +29,9 @@ def ensure_numbering_setting():
     ensure_fields()
 
 
-def after_migrate():
-    ensure_characteristic_chart()
-    ensure_numbering_setting()
+after_migrate = ensure_characteristic_chart
 
 try:
     ensure_characteristic_chart()
-except Exception:
-    pass
-
-try:
-    ensure_numbering_setting()
-    frappe.db.commit()
 except Exception:
     pass
