@@ -26,6 +26,7 @@
   {
    "depends_on": "eval:!doc.is_dynamic",
    "fieldname": "reference_doctype",
+   "read_only_depends_on": "eval:doc.is_predefined",
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Reference DocType",
@@ -35,6 +36,7 @@
   {
    "default": "0",
    "fieldname": "is_dynamic",
+   "read_only_depends_on": "eval:doc.is_predefined",
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Is Dynamic"
