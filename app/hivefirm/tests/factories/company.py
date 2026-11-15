@@ -227,3 +227,23 @@ def make_additional_attribute_kind(code: Optional[str] = None, **values):
     doc.insert(ignore_permissions=True)
     return doc
 
+
+def make_additional_attribute(kinds=None, **values):
+    """Створює набір додаткових реквізитів (Additional Attribute); kinds — види (документи або імена)."""
+    if not frappe.has_permission("Additional Attribute", "create"):
+        raise builtins.PermissionError("Not permitted to create Additional Attribute")
+
+    defaults = {
+        "doctype": "Additional Attribute",
+        "scope": "item",
+        "title": f"Набір {make_tag(6)}",
+    }
+    defaults.update(values)
+    if "attributes" not in defaults:
+        defaults["attributes"] = [
+            {"attribute_kind": getattr(k, "name", k)} for k in (kinds or [])
+        ]
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
+

@@ -1,6 +1,6 @@
 DESK = {
     "Компанія": ["Currency", "Economic Activity", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"}],
-    "Адміністрування": ["Additional Attribute Kind"],
+    "Адміністрування": ["Additional Attribute Kind", "Additional Attribute"],
 }
 
 EXTEND_CLASSES = {

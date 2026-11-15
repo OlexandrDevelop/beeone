@@ -150,3 +150,10 @@ Signature Image,Факсиміле підпису керівника,company
 Activity Start Date,Дата початку діяльності,company
 Registration Date,Дата державної реєстрації,company
 Main KVED,Основний КВЕД,company
+Additional Attribute,Додаткові реквізити і відомості,company
+Additional Attribute Item,Реквізити набору,company
+Attributes,Реквізити,company
+Attribute Kind,Вид реквізиту,company
+Required in Set,Обов'язковий у наборі,company
+Read Only,Тільки перегляд,company
+Section,Розділ,company
