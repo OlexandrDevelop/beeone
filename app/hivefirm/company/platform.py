@@ -10,7 +10,7 @@ EXTEND_CLASSES = {
     "Currency": "hivefirm.company.doctype.currency.Currency",
 }
 
-CHANGE_LOG = ["Organization"]
+CHANGE_LOG = ["Organization", "HiveFirm Settings"]
 
 
 def ensure_characteristic_chart():

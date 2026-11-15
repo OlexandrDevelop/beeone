@@ -1,0 +1,449 @@
+{
+ "doctype": "DocType",
+ "name": "HiveFirm Settings",
+ "module": "Company",
+ "issingle": 1,
+ "editable_grid": 0,
+ "field_order": [
+  "general",
+  "use_multiple_organizations",
+  "use_multi_currency",
+  "use_contracts",
+  "use_additional_attributes",
+  "restrict_counterparty_access",
+  "allow_posted_edit",
+  "accounting_currency",
+  "accounting_start_date",
+  "default_organization",
+  "default_department",
+  "default_warehouse",
+  "inventory",
+  "use_item_variants",
+  "use_batches",
+  "use_multiple_uom",
+  "use_bundles",
+  "use_storage_bins",
+  "use_serial_numbers",
+  "use_order_scheme",
+  "use_reservation",
+  "auto_reserve",
+  "allow_negative_stock",
+  "use_commission_out",
+  "use_commission_in",
+  "pricing",
+  "use_discounts",
+  "use_automatic_discounts",
+  "use_discount_cards",
+  "sales",
+  "plan_payment_in_orders",
+  "use_work_orders",
+  "use_time_tracking",
+  "use_piecework",
+  "use_production",
+  "use_crm",
+  "use_mailings",
+  "use_segments",
+  "money",
+  "use_payment_requests",
+  "use_acquiring",
+  "use_advance_holders",
+  "use_bank_exchange",
+  "use_retail",
+  "finance",
+  "use_payroll",
+  "use_fixed_assets",
+  "use_cash_basis_reporting",
+  "use_budgeting",
+  "use_vat_accounting",
+  "limits",
+  "rate_min_date",
+  "rate_max_days_ahead",
+  "rate_deviation_percent",
+  "cash_settlement_limit",
+  "dashboard_cache_minutes",
+  "credit_limit_control",
+  "block_expired_batch_sale",
+  "default_slot_minutes",
+  "production_default_days"
+ ],
+ "fields": [
+  {
+   "fieldname": "general",
+   "fieldtype": "Tab Break",
+   "label": "Загальні"
+  },
+  {
+   "fieldname": "use_multiple_organizations",
+   "fieldtype": "Check",
+   "label": "Облік за кількома організаціями",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_multi_currency",
+   "fieldtype": "Check",
+   "label": "Облік у валютах",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_contracts",
+   "fieldtype": "Check",
+   "label": "Облік за договорами",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_additional_attributes",
+   "fieldtype": "Check",
+   "label": "Додаткові реквізити і відомості",
+   "default": "0"
+  },
+  {
+   "fieldname": "restrict_counterparty_access",
+   "fieldtype": "Check",
+   "label": "Обмежувати доступ до контрагентів",
+   "default": "0"
+  },
+  {
+   "fieldname": "allow_posted_edit",
+   "fieldtype": "Check",
+   "label": "Дозволити редагування проведених документів",
+   "default": "1"
+  },
+  {
+   "fieldname": "accounting_currency",
+   "fieldtype": "Link",
+   "label": "Валюта обліку",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "accounting_start_date",
+   "fieldtype": "Date",
+   "label": "Дата початку ведення обліку",
+   "reqd": 1
+  },
+  {
+   "fieldname": "default_organization",
+   "fieldtype": "Link",
+   "label": "Основна організація",
+   "options": "Organization"
+  },
+  {
+   "fieldname": "default_department",
+   "fieldtype": "Link",
+   "label": "Основний підрозділ",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "default_warehouse",
+   "fieldtype": "Link",
+   "label": "Основний склад",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "inventory",
+   "fieldtype": "Tab Break",
+   "label": "Номенклатура і склад"
+  },
+  {
+   "fieldname": "use_item_variants",
+   "fieldtype": "Check",
+   "label": "Характеристики номенклатури",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_batches",
+   "fieldtype": "Check",
+   "label": "Партії номенклатури",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_multiple_uom",
+   "fieldtype": "Check",
+   "label": "Кілька одиниць виміру",
+   "default": "1"
+  },
+  {
+   "fieldname": "use_bundles",
+   "fieldtype": "Check",
+   "label": "Набори (комплекти)",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_storage_bins",
+   "fieldtype": "Check",
+   "label": "Комірки складів",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_serial_numbers",
+   "fieldtype": "Check",
+   "label": "Серійні номери",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_order_scheme",
+   "fieldtype": "Check",
+   "label": "Ордерна схема складів",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_reservation",
+   "fieldtype": "Check",
+   "label": "Резервування запасів",
+   "default": "1"
+  },
+  {
+   "fieldname": "auto_reserve",
+   "fieldtype": "Check",
+   "label": "Резервувати автоматично",
+   "default": "0"
+  },
+  {
+   "fieldname": "allow_negative_stock",
+   "fieldtype": "Check",
+   "label": "Дозволяти проведення з від'ємними залишками запасів",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_commission_out",
+   "fieldtype": "Check",
+   "label": "Передача запасів на комісію",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_commission_in",
+   "fieldtype": "Check",
+   "label": "Прийом запасів на комісію",
+   "default": "0"
+  },
+  {
+   "fieldname": "pricing",
+   "fieldtype": "Tab Break",
+   "label": "Ціни, знижки і ПДВ"
+  },
+  {
+   "fieldname": "use_discounts",
+   "fieldtype": "Check",
+   "label": "Знижки і націнки",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_automatic_discounts",
+   "fieldtype": "Check",
+   "label": "Автоматичні знижки",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_discount_cards",
+   "fieldtype": "Check",
+   "label": "Дисконтні картки",
+   "default": "0"
+  },
+  {
+   "fieldname": "sales",
+   "fieldtype": "Tab Break",
+   "label": "Продажі, закупівлі, виробництво, сервіс, CRM"
+  },
+  {
+   "fieldname": "plan_payment_in_orders",
+   "fieldtype": "Check",
+   "label": "Планувати оплату в замовленнях",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_work_orders",
+   "fieldtype": "Check",
+   "label": "Замовлення-наряди (роботи і сервіс)",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_time_tracking",
+   "fieldtype": "Check",
+   "label": "Облік робочого часу",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_piecework",
+   "fieldtype": "Check",
+   "label": "Відрядні наряди",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_production",
+   "fieldtype": "Check",
+   "label": "Виробництво",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_crm",
+   "fieldtype": "Check",
+   "label": "CRM і маркетинг",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_mailings",
+   "fieldtype": "Check",
+   "label": "Розсилки",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_segments",
+   "fieldtype": "Check",
+   "label": "Сегменти контрагентів",
+   "default": "0"
+  },
+  {
+   "fieldname": "money",
+   "fieldtype": "Tab Break",
+   "label": "Гроші і роздріб"
+  },
+  {
+   "fieldname": "use_payment_requests",
+   "fieldtype": "Check",
+   "label": "Заявки на витрачання коштів",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_acquiring",
+   "fieldtype": "Check",
+   "label": "Оплата платіжними картками (еквайринг)",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_advance_holders",
+   "fieldtype": "Check",
+   "label": "Підзвітні особи",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_bank_exchange",
+   "fieldtype": "Check",
+   "label": "Обмін з банком",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_retail",
+   "fieldtype": "Check",
+   "label": "Роздрібна торгівля (РРО/ПРРО)",
+   "default": "0"
+  },
+  {
+   "fieldname": "finance",
+   "fieldtype": "Tab Break",
+   "label": "Зарплата, майно, фінанси, ПДВ, бюджетування"
+  },
+  {
+   "fieldname": "use_payroll",
+   "fieldtype": "Check",
+   "label": "Зарплата і персонал",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_fixed_assets",
+   "fieldtype": "Check",
+   "label": "Необоротні активи (майно)",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_cash_basis_reporting",
+   "fieldtype": "Check",
+   "label": "Доходи і витрати касовим методом",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_budgeting",
+   "fieldtype": "Check",
+   "label": "Бюджетування",
+   "default": "0"
+  },
+  {
+   "fieldname": "use_vat_accounting",
+   "fieldtype": "Check",
+   "label": "Регламентований облік ПДВ",
+   "default": "0"
+  },
+  {
+   "fieldname": "limits",
+   "fieldtype": "Tab Break",
+   "label": "Контролі та межі значень"
+  },
+  {
+   "fieldname": "rate_min_date",
+   "fieldtype": "Date",
+   "label": "Найраніша дата курсу",
+   "default": "2000-01-01",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rate_max_days_ahead",
+   "fieldtype": "Int",
+   "label": "Курс наперед, днів",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rate_deviation_percent",
+   "fieldtype": "Float",
+   "label": "Допустиме відхилення курсу, %",
+   "default": "50",
+   "reqd": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "cash_settlement_limit",
+   "fieldtype": "Currency",
+   "label": "Ліміт готівкових розрахунків",
+   "default": "50000",
+   "reqd": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "dashboard_cache_minutes",
+   "fieldtype": "Int",
+   "label": "Кеш показників монітора, хв",
+   "default": "5",
+   "reqd": 1
+  },
+  {
+   "fieldname": "credit_limit_control",
+   "fieldtype": "Select",
+   "label": "Контроль ліміту заборгованості",
+   "default": "Заборона",
+   "reqd": 1,
+   "options": "Попередження\nЗаборона"
+  },
+  {
+   "fieldname": "block_expired_batch_sale",
+   "fieldtype": "Check",
+   "label": "Забороняти продаж прострочених партій",
+   "default": "0"
+  },
+  {
+   "fieldname": "default_slot_minutes",
+   "fieldtype": "Int",
+   "label": "Тривалість нового запису в планувальнику, хв",
+   "default": "60",
+   "reqd": 1
+  },
+  {
+   "fieldname": "production_default_days",
+   "fieldtype": "Int",
+   "label": "Типовий строк виконання замовлення на виробництво, днів",
+   "default": "7",
+   "reqd": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

@@ -286,3 +286,19 @@ def make_business_unit(**values):
             defaults["retail_price_type"] = values.get("retail_price_type") or make_price_type().name
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_hivefirm_settings(**values):
+    """Update the HiveFirm Settings single record with the given values as the administrator."""
+    from hivefirm.company.settings import clear_settings_cache
+
+    previous = frappe.session.user
+    frappe.set_user("Administrator")
+    try:
+        doc = frappe.get_doc("HiveFirm Settings")
+        doc.update(values)
+        doc.save()
+    finally:
+        frappe.set_user(previous)
+    clear_settings_cache()
+    return doc
