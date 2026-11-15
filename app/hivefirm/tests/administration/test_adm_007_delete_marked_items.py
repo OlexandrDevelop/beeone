@@ -213,10 +213,11 @@ class TestAdm007DeleteMarkedItems(HiveFirmTestCase):
         fn_get, fn_del = self._get_fns()
 
         tag = make_tag()
-        # Parent is marked for deletion
-        parent = make_cash_flow_item(title=f"Parent CF {tag}", is_group=True, deletion_mark=1)
+        parent = make_cash_flow_item(title=f"Parent CF {tag}", is_group=True, deletion_mark=0)
         # Child links to parent and is NOT marked for deletion
         child = make_cash_flow_item(title=f"Child CF {tag}", parent_item=parent.name, deletion_mark=0)
+        # Mark the parent only after the child exists (core rejects links to marked parents)
+        frappe.db.set_value("Cash Flow Item", parent.name, "deletion_mark", 1)
 
         results = fn_get(object_types=["Cash Flow Item"])
         parent_entry = next(
