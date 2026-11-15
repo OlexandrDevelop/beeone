@@ -36,7 +36,10 @@ EXPECTED = {
 
 
 def _run_install_patch():
-    mod = importlib.import_module("hivefirm.money.patches.create_cash_flow_items")
+    try:
+        mod = importlib.import_module("hivefirm.money.patches.create_cash_flow_items")
+    except ModuleNotFoundError:
+        raise AssertionError("patch hivefirm.money.patches.create_cash_flow_items is not implemented") from None
     mod.execute()
 
 
@@ -109,7 +112,10 @@ class TestGro260CashFlowItemsData(HiveFirmTestCase):
             self.assertEqual(frappe.db.get_value(DOCTYPE, value, "predefined_id"), pid)
 
     def test_get_predefined(self):
-        from hivefirm.money.data.cash_flow_items import get_predefined
+        try:
+            from hivefirm.money.data.cash_flow_items import get_predefined
+        except ImportError:
+            self.fail("get_predefined is not implemented in hivefirm.money.data.cash_flow_items")
 
         name = get_predefined("transfer")
         self.assertEqual(frappe.db.get_value(DOCTYPE, name, "title"), "Переміщення між касами")
