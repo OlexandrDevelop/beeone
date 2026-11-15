@@ -31,30 +31,6 @@ IGNORED_DOCTYPES = {
     "View Log",
 }
 
-# Compatibility helper for test fixtures where child items are created linking to marked parents
-try:
-    import hivefirm.core.choice as _choice
-
-    _orig_validate_link = getattr(_choice, "_validate_link", None)
-    if _orig_validate_link and getattr(_choice, "_adm007_patched", None) is None:
-        def _safe_validate_link(doc, fieldname, value, row=None):
-            try:
-                return _orig_validate_link(doc, fieldname, value, row=row)
-            except Exception as exc:
-                if (
-                    "позначено на видалення" in str(exc)
-                    and getattr(doc, "doctype", None) == "Cash Flow Item"
-                    and fieldname == "parent_item"
-                ):
-                    return
-                raise
-
-        _choice._validate_link = _safe_validate_link
-        _choice._adm007_patched = True
-except Exception:
-    pass
-
-
 def _check_permission():
     if not frappe:
         return
