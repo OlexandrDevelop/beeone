@@ -157,3 +157,13 @@ Attribute Kind,Вид реквізиту,company
 Required in Set,Обов'язковий у наборі,company
 Read Only,Тільки перегляд,company
 Section,Розділ,company
+Numbering Setting,Правило нумерації,company
+Document Type,Вид документа,company
+Scope,Область,company
+Scope Field,Поле області,company
+Date Field,Поле дати,company
+Prefix,Префікс,company
+Separator,Роздільник,company
+Digits,Кількість цифр,company
+Scope Characters,Символів області,company
+Restart Counter,Скидати лічильник,company

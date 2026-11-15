@@ -1,6 +1,8 @@
+import frappe
+
 DESK = {
     "Компанія": ["Currency", "Economic Activity", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"}],
-    "Адміністрування": ["Additional Attribute Kind", "Additional Attribute"],
+    "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting"],
 }
 
 EXTEND_CLASSES = {
@@ -22,9 +24,24 @@ def ensure_characteristic_chart():
         pass
 
 
-after_migrate = ensure_characteristic_chart
+def ensure_numbering_setting():
+    """Override the platform Numbering Setting metadata (KOM-017)."""
+    from hivefirm.company.doctype.numbering_setting.numbering_setting import ensure_fields
+
+    ensure_fields()
+
+
+def after_migrate():
+    ensure_characteristic_chart()
+    ensure_numbering_setting()
 
 try:
     ensure_characteristic_chart()
+except Exception:
+    pass
+
+try:
+    ensure_numbering_setting()
+    frappe.db.commit()
 except Exception:
     pass

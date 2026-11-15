@@ -247,3 +247,22 @@ def make_additional_attribute(kinds=None, **values):
     doc.insert(ignore_permissions=True)
     return doc
 
+
+
+def make_numbering_setting(**values):
+    """Створює правило нумерації для тестового DocType 'HF Test Numbered Doc' (унікальна область)."""
+    if not frappe.has_permission("Numbering Setting", "create"):
+        raise builtins.PermissionError("Not permitted to create Numbering Setting")
+
+    defaults = {
+        "doctype": "Numbering Setting",
+        "ref_doctype": "HF Test Numbered Doc",
+        "scope": f"ORG-{make_tag(6)}",
+        "prefix": "ТЕСТ",
+        "digits": 8,
+        "reset": "yearly",
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
