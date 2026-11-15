@@ -125,8 +125,6 @@ def main(argv):
 
 	# coverage
 	for d in sorted(p for p in DOCS.iterdir() if p.is_dir()):
-		if d.name == "audits":  # audit reports, not requirements
-			continue
 		prefixes = [p for p, name in PREFIX_DIR.items() if name == d.name]
 		if only and not set(prefixes) & only:
 			continue
