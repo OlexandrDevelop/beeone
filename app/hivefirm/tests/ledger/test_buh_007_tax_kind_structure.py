@@ -29,7 +29,12 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
     def _factories(self):
         return importlib.import_module("hivefirm.tests.factories.ledger")
 
+    def _require_doctype(self):
+        self.assertTrue(JSON_PATH.is_file(), f"DocType 'Tax Kind' is not implemented: {JSON_PATH} is missing")
+        self.assertTrue(frappe.db.exists("DocType", "Tax Kind"), "DocType 'Tax Kind' is not installed")
+
     def _account_641(self):
+        self._require_doctype()
         if frappe.db.exists("Ledger Account", "641"):
             return frappe.get_doc("Ledger Account", "641")
         return self._factories().make_ledger_account(code="641")
