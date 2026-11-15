@@ -85,3 +85,18 @@ def make_counterparty_contract(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_contact_person(**values):
+    """Create a Contact Person: with its own counterparty and a unique name."""
+    from hivefirm.tests.factories import make
+
+    defaults = {
+        "doctype": "Contact Person",
+        "contact_name": f"Contact Person {make_tag()}",
+        "counterparty": values.get("counterparty") or make("Counterparty").name,
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

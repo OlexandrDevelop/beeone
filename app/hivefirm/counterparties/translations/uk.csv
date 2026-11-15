@@ -129,3 +129,10 @@ Credit Limit,Ліміт заборгованості
 Commission Percent,Відсоток комісійної винагороди
 No permission to set the deletion mark of a contract,Немає прав позначати договір на видалення
 Payment term must be between 0 and {0} days,Строк оплати має бути від 0 до {0} днів
+Contact Person,Контактна особа
+Contact Name,ПІБ
+Position,Посада
+Contact Role,Роль контактної особи
+Birth Date,Дата народження
+Is Main,Основна
+No permission to set the deletion mark of a contact person,Немає прав позначати контактну особу на видалення

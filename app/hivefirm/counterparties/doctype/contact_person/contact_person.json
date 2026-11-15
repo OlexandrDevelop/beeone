@@ -1,0 +1,102 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "contact_name",
+  "counterparty",
+  "position",
+  "contact_role",
+  "birth_date",
+  "is_main",
+  "main_phone",
+  "main_email",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "contact_name",
+   "fieldtype": "Data",
+   "label": "Contact Name",
+   "length": 150,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "position",
+   "fieldtype": "Data",
+   "label": "Position",
+   "length": 100,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "contact_role",
+   "fieldtype": "Select",
+   "label": "Contact Role",
+   "options": "director\nchief_accountant\npurchasing_manager\nsales_manager\nlogistician\nother"
+  },
+  {
+   "fieldname": "birth_date",
+   "fieldtype": "Date",
+   "label": "Birth Date"
+  },
+  {
+   "fieldname": "is_main",
+   "fieldtype": "Check",
+   "label": "Is Main",
+   "default": "0"
+  },
+  {
+   "fieldname": "main_phone",
+   "fieldtype": "Data",
+   "label": "Main Phone",
+   "length": 100,
+   "read_only": 1
+  },
+  {
+   "fieldname": "main_email",
+   "fieldtype": "Data",
+   "label": "Main Email",
+   "length": 100,
+   "read_only": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1
+  }
+ ],
+ "is_submittable": 0,
+ "module": "Counterparties",
+ "name": "Contact Person",
+ "permissions": [
+  {"role": "Адміністратор", "read": 1, "create": 1, "write": 1, "delete": 1},
+  {"role": "Керівник", "read": 1, "create": 1, "write": 1, "delete": 1},
+  {"role": "Менеджер з продажу", "read": 1, "create": 1, "write": 1, "delete": 0},
+  {"role": "Закупівельник", "read": 1, "create": 1, "write": 1, "delete": 0},
+  {"role": "Комірник", "read": 1, "create": 0, "write": 0, "delete": 0},
+  {"role": "Адміністратор", "read": 1, "write": 1, "permlevel": 1},
+  {"role": "Керівник", "read": 1, "write": 1, "permlevel": 1}
+ ],
+ "search_fields": "contact_name,position,main_phone,main_email",
+ "title_field": "contact_name"
+}
