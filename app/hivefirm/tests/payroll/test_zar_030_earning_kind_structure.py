@@ -373,7 +373,7 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
         # 1. Accountant does not have write permission on permlevel 1
         with self.as_user(["Бухгалтер"]):
             self.assertFalse(
-                frappe.has_permission(DOCTYPE, "write", permlevel=1),
+                1 in _meta().get_permlevel_access("write"),
                 "Бухгалтер must NOT have write access to permlevel 1 (rates)",
             )
             buh_doc = frappe.get_doc(DOCTYPE, initial_doc.name)
@@ -393,7 +393,7 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
         # 2. Administrator has write permission on permlevel 1 and can update rates
         with self.as_user(["Адміністратор"]):
             self.assertTrue(
-                frappe.has_permission(DOCTYPE, "write", permlevel=1),
+                1 in _meta().get_permlevel_access("write"),
                 "Адміністратор must have write access to permlevel 1 (rates)",
             )
             admin_doc = frappe.get_doc(DOCTYPE, initial_doc.name)
