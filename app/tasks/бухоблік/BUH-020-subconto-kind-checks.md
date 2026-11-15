@@ -24,20 +24,20 @@ tests: hivefirm/tests/ledger/test_buh_020_subconto_kind_checks.py
 7. Видалення предвизначеного заборонене.
 
 ## Тести
-- [ ] `test_code_format_rejected` — код `Counter-Party` → «Код може містити лише латинські малі літери, цифри і _».
-- [ ] `test_code_unique` — другий вид з кодом `counterparty` → «Вид субконто «counterparty» уже існує».
-- [ ] `test_code_readonly_after_save` — зміна коду збереженого запису відхиляється.
-- [ ] `test_name_unique` — друге найменування «Контрагенти» → «Вид субконто «Контрагенти» уже існує».
-- [ ] `test_copy_name_suffix` — копія виду «Проєкти» має найменування «Проєкти (копія)» і порожній код.
-- [ ] `test_reference_required_when_not_dynamic` — не динамічний без типу → «Не вказано тип значення субконто».
-- [ ] `test_reference_choice_excludes_child_and_single` — `@choice` не пропускає дочірній DocType і Single; пропускає `Counterparty`.
-- [ ] `test_is_dynamic_on_clears_reference` — `change(doc, "is_dynamic", 1)` → `reference_doctype` порожній.
-- [ ] `test_is_dynamic_off_clears_allowed` — `change(doc, "is_dynamic", 0)` → `allowed_doctypes` порожній.
-- [ ] `test_allowed_doctypes_unknown` — `allowed_doctypes = "Cash Box, Nonexistent"` → «DocType «Nonexistent» не існує».
-- [ ] `test_type_change_blocked_when_used` — вид `item` використано в проводці; зміна `reference_doctype` → «Вид субконто «Номенклатура» уже використовується в проводках; тип значення змінити не можна»; те саме для `is_dynamic`.
-- [ ] `test_predefined_cannot_be_deleted` — видалення предвизначеного `counterparty` → «Предвизначений вид субконто «Контрагенти» не можна видалити».
-- [ ] `test_predefined_fields_readonly` — у предвизначеному `reference_doctype` і `is_dynamic` лише для читання; `kind_name` редагується.
-- [ ] `test_delete_blocked_when_in_account` — вид у ТЧ «Субконто» рахунку — видалення відхиляє перевірка посилань платформи.
+- [x] `test_code_format_rejected` — код `Counter-Party` → «Код може містити лише латинські малі літери, цифри і _».
+- [x] `test_code_unique` — другий вид з кодом `counterparty` → «Вид субконто «counterparty» уже існує».
+- [x] `test_code_readonly_after_save` — зміна коду збереженого запису відхиляється.
+- [x] `test_name_unique` — друге найменування «Контрагенти» → «Вид субконто «Контрагенти» уже існує».
+- [x] `test_copy_name_suffix` — копія виду «Проєкти» має найменування «Проєкти (копія)» і порожній код.
+- [x] `test_reference_required_when_not_dynamic` — не динамічний без типу → «Не вказано тип значення субконто».
+- [x] `test_reference_choice_excludes_child_and_single` — `@choice` не пропускає дочірній DocType і Single; пропускає `Counterparty`.
+- [x] `test_is_dynamic_on_clears_reference` — `change(doc, "is_dynamic", 1)` → `reference_doctype` порожній.
+- [x] `test_is_dynamic_off_clears_allowed` — `change(doc, "is_dynamic", 0)` → `allowed_doctypes` порожній.
+- [x] `test_allowed_doctypes_unknown` — `allowed_doctypes = "Cash Box, Nonexistent"` → «DocType «Nonexistent» не існує».
+- [x] `test_type_change_blocked_when_used` — вид `item` використано в проводці; зміна `reference_doctype` → «Вид субконто «Номенклатура» уже використовується в проводках; тип значення змінити не можна»; те саме для `is_dynamic`.
+- [x] `test_predefined_cannot_be_deleted` — видалення предвизначеного `counterparty` → «Предвизначений вид субконто «Контрагенти» не можна видалити».
+- [x] `test_predefined_fields_readonly` — у предвизначеному `reference_doctype` і `is_dynamic` лише для читання; `kind_name` редагується.
+- [x] `test_delete_blocked_when_in_account` — вид у ТЧ «Субконто» рахунку — видалення відхиляє перевірка посилань платформи.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
