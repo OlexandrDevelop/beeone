@@ -85,3 +85,39 @@ Allowed DocTypes is required when Subconto Kind is dynamic,Не вказано �
 Предвизначений вид субконто «{0}» не можна видалити,Предвизначений вид субконто «{0}» не можна видалити,ledger
  (копія), (копія),ledger
 
+Ledger Entry,Проводка,ledger
+Registrar Type,Тип реєстратора,ledger
+Registrar,Реєстратор,ledger
+Line No,Номер рядка,ledger
+Posting Date,Дата проводки,ledger
+Posting Time,Час проводки,ledger
+Account Dr,Рахунок Дт,ledger
+Account Cr,Рахунок Кт,ledger
+Currency Dr,Валюта Дт,ledger
+Currency Cr,Валюта Кт,ledger
+Amount,Сума,ledger
+Quantity Dr,Кількість Дт,ledger
+Quantity Cr,Кількість Кт,ledger
+Currency Amount Dr,Валютна сума Дт,ledger
+Currency Amount Cr,Валютна сума Кт,ledger
+Content,Зміст,ledger
+Rule Code,Код правила,ledger
+Is Manual,Ручна,ledger
+Subconto Dr 1,Субконто Дт 1,ledger
+Subconto Dr Kind 1,Вид субконто Дт 1,ledger
+Subconto Dr DocType 1,Тип субконто Дт 1,ledger
+Subconto Dr 2,Субконто Дт 2,ledger
+Subconto Dr Kind 2,Вид субконто Дт 2,ledger
+Subconto Dr DocType 2,Тип субконто Дт 2,ledger
+Subconto Dr 3,Субконто Дт 3,ledger
+Subconto Dr Kind 3,Вид субконто Дт 3,ledger
+Subconto Dr DocType 3,Тип субконто Дт 3,ledger
+Subconto Cr 1,Субконто Кт 1,ledger
+Subconto Cr Kind 1,Вид субконто Кт 1,ledger
+Subconto Cr DocType 1,Тип субконто Кт 1,ledger
+Subconto Cr 2,Субконто Кт 2,ledger
+Subconto Cr Kind 2,Вид субконто Кт 2,ledger
+Subconto Cr DocType 2,Тип субконто Кт 2,ledger
+Subconto Cr 3,Субконто Кт 3,ledger
+Subconto Cr Kind 3,Вид субконто Кт 3,ledger
+Subconto Cr DocType 3,Тип субконто Кт 3,ledger
