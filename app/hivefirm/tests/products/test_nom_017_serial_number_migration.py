@@ -13,6 +13,14 @@ from hivefirm.tests.factories.products import (
 
 
 class TestSerialNumberMigration(HiveFirmTestCase):
+    def setUp(self):
+        super().setUp()
+        from hivefirm.company.settings import clear_settings_cache
+
+        frappe.db.set_single_value("HiveFirm Settings", "use_serial_numbers", 1)
+        clear_settings_cache()
+        self.addCleanup(clear_settings_cache)
+
     def test_owner_deletion_with_variant_and_batch_references(self):
         item = make_item(use_serial_numbers=1, use_variants=1, use_batches=1)
         variant = make_item_variant(item=item.name)

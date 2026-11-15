@@ -42,19 +42,24 @@
    "fieldtype": "Link",
    "label": "Item",
    "options": "Item",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:!doc.__islocal"
   },
   {
    "fieldname": "item_variant",
    "fieldtype": "Link",
    "label": "Item Variant",
-   "options": "Item Variant"
+   "options": "Item Variant",
+   "depends_on": "eval:doc.__onload && doc.__onload.serial_context && doc.__onload.serial_context.use_item_variants",
+   "read_only_depends_on": "eval:!(doc.__onload && doc.__onload.serial_context && doc.__onload.serial_context.item_uses_variants)",
+   "mandatory_depends_on": "eval:doc.__onload && doc.__onload.serial_context && doc.__onload.serial_context.item_uses_variants"
   },
   {
    "fieldname": "batch",
    "fieldtype": "Link",
    "label": "Item Batch",
-   "options": "Item Batch"
+   "options": "Item Batch",
+   "depends_on": "eval:doc.__onload && doc.__onload.serial_context && doc.__onload.serial_context.use_batches && doc.__onload.serial_context.item_uses_batches"
   },
   {
    "fieldname": "warranty_until",

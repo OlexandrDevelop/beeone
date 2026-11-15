@@ -36,6 +36,12 @@ class TestNom017SerialNumberStructure(HiveFirmTestCase):
             frappe.db.exists("DocType", "Serial Number"),
             "DocType 'Serial Number' is not installed in the database",
         )
+        # The feature's documented prerequisite; each test rolls this back.
+        from hivefirm.company.settings import clear_settings_cache
+
+        frappe.db.set_single_value("HiveFirm Settings", "use_serial_numbers", 1)
+        clear_settings_cache()
+        self.addCleanup(clear_settings_cache)
 
     def item(self, **values):
         return make_item(**{"item_type": "stock", "use_serial_numbers": 1, **values})
@@ -313,3 +319,123 @@ class TestNom017SerialNumberStructure(HiveFirmTestCase):
                 translations.update({row[0]: row[1] for row in csv.reader(stream) if len(row) >= 2})
         for source in ("Serial Number", "Warranty Until", "Production Date"):
             self.assertTrue(translations.get(source), source)
+
+    def set_option(self, name, value):
+        from hivefirm.tests.factories.company import make_currency
+
+        settings = frappe.get_doc("HiveFirm Settings")
+        if not settings.accounting_currency:
+            settings.accounting_currency = make_currency().name
+        if not settings.accounting_start_date:
+            settings.accounting_start_date = "2026-01-01"
+        settings.set(name, value)
+        settings.save(ignore_permissions=True)
+
+    def test_global_option_gates_real_actions_and_desktop(self):
+        from hivefirm.core.platform import get_desk_sections
+
+        self.set_option("use_serial_numbers", 1)
+        values = self.values()
+        with self.as_user(["Комірник"]):
+            doc = frappe.get_doc(values).insert()
+            doc.check_permission("read")
+            self.assertTrue(any(
+                entry.get("doctype") == "Serial Number"
+                for entries in get_desk_sections().values() for entry in entries
+            ))
+            self.set_option("use_serial_numbers", 0)
+            with self.assertRaises(frappe.PermissionError):
+                doc.check_permission("read")
+            with self.assertRaises(frappe.PermissionError):
+                frappe.get_doc({**values, "serial_number": "OFF-" + make_tag()}).insert()
+            self.assertFalse(frappe.get_list("Serial Number", filters={"name": doc.name}))
+            self.assertFalse(any(
+                entry.get("doctype") == "Serial Number"
+                for entries in get_desk_sections().values() for entry in entries
+            ))
+        # Availability is a business rule even for imports using ignore_permissions.
+        with self.assertRaises(frappe.ValidationError):
+            frappe.get_doc({**values, "serial_number": "IMPORT-" + make_tag()}).insert(ignore_permissions=True)
+        self.set_option("use_serial_numbers", 1)
+        with self.as_user(["Комірник"]):
+            frappe.get_doc({**values, "serial_number": "ON-" + make_tag()}).insert()
+
+    def choice_names(self, doc, field):
+        from hivefirm.core.api import choice_filters
+
+        target = frappe.get_meta("Serial Number").get_field(field).options
+        return set(frappe.get_all(target, filters=choice_filters(doc, field), pluck="name"))
+
+    def test_item_form_choices_exclude_ineligible_records(self):
+        allowed = self.item()
+        rejected = [
+            self.item(disabled=1), self.item(use_serial_numbers=0),
+            make_item(is_group=1), make_item(item_type="service"),
+        ]
+        with self.as_user(["Комірник"]):
+            names = self.choice_names({"doctype": "Serial Number"}, "item")
+        self.assertIn(allowed.name, names)
+        for item in rejected:
+            self.assertNotIn(item.name, names)
+
+    def test_variant_and_batch_form_choices(self):
+        category = make_item_category(use_variants=1)
+        item = self.item(category=category.name, use_variants=1, use_batches=1)
+        own = make_item_variant(item=item.name)
+        shared = make_item_variant(item_category=category.name)
+        foreign = make_item_variant()
+        disabled = make_item_variant(item=item.name, disabled=1)
+        batch = make_item_batch(item=item.name)
+        foreign_batch = make_item_batch()
+        disabled_batch = make_item_batch(item=item.name, disabled=1)
+        doc = {"doctype": "Serial Number", "item": item.name}
+        with self.as_user(["Комірник"]):
+            self.assertEqual(self.choice_names(doc, "item_variant"), {own.name, shared.name})
+            self.assertEqual(self.choice_names(doc, "batch"), {batch.name})
+            self.assertFalse(self.choice_names({"doctype": "Serial Number"}, "item_variant"))
+            self.assertFalse(self.choice_names({"doctype": "Serial Number"}, "batch"))
+        for name in (foreign.name, disabled.name):
+            self.assertNotIn(name, self.choice_names(doc, "item_variant"))
+        for name in (foreign_batch.name, disabled_batch.name):
+            self.assertNotIn(name, self.choice_names(doc, "batch"))
+
+    def test_item_change_form_api_clears_foreign_links(self):
+        from hivefirm.core.api import field_changed
+
+        old = self.item(use_variants=1, use_batches=1)
+        variant = make_item_variant(item=old.name)
+        batch = make_item_batch(item=old.name)
+        payload = {"doctype": "Serial Number", "item": old.name,
+                   "item_variant": variant.name, "batch": batch.name}
+        with self.as_user(["Комірник"]):
+            unchanged = field_changed(dict(payload), "item")["doc"]
+            self.assertEqual(unchanged["item_variant"], variant.name)
+            self.assertEqual(unchanged["batch"], batch.name)
+            payload["item"] = self.item().name
+            changed = field_changed(payload, "item")["doc"]
+            self.assertFalse(changed["item_variant"])
+            self.assertFalse(changed["batch"])
+
+    def test_form_accounting_context_and_availability(self):
+        import json
+        import subprocess
+
+        from hivefirm.products.doctype.serial_number.serial_number_form import (
+            get_form_context,
+        )
+
+        item = self.item(use_variants=1, use_batches=1)
+        plain = self.item()
+        self.set_option("use_item_variants", 1)
+        self.set_option("use_batches", 1)
+        contexts = [get_form_context(item.name), get_form_context(plain.name)]
+        self.set_option("use_item_variants", 0)
+        self.set_option("use_batches", 0)
+        contexts.append(get_form_context(item.name))
+        fields = {name: {key: frappe.get_meta("Serial Number").get_field(name).get(key)
+                         for key in ("depends_on", "read_only_depends_on", "mandatory_depends_on")}
+                  for name in ("item", "item_variant", "batch")}
+        script = Path(__file__).with_name("serial_number_form_ui.cjs")
+        result = subprocess.run(["node", str(script), json.dumps({"contexts": contexts, "fields": fields})],
+                                check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

@@ -59,3 +59,10 @@ basis_map = _hf_platform.get_basis_map()
 
 doc_events = _hf_platform.get_doc_events()
 extend_doctype_class = _hf_platform.get_extend_classes()
+
+has_permission = {
+    "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.has_permission",
+}
+permission_query_conditions = {
+    "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.permission_query_conditions",
+}

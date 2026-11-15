@@ -301,6 +301,11 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
         return
 
     # Перевірка прав читання
+    if data.get("functional_option"):
+        from hivefirm.company.settings import is_enabled
+
+        if not is_enabled(data["functional_option"]):
+            return
     target_dt = data.get("doctype") or data.get("target")
     if target_dt and not _has_read_permission(target_dt, user=user):
         return

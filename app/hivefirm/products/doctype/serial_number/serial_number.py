@@ -5,9 +5,18 @@ from frappe import _
 from frappe.model.naming import getseries
 from frappe.utils import getdate, nowdate
 
+from hivefirm.company.settings import is_enabled
 from hivefirm.core.catalog import HiveFirmCatalog
 
 CREATORS = {"Комірник", "Закупівельник", "Адміністратор", "System Manager"}
+
+
+def has_permission(doc, ptype=None, user=None, **kwargs):
+    return is_enabled("use_serial_numbers")
+
+
+def permission_query_conditions(user=None):
+    return "" if is_enabled("use_serial_numbers") else "1=0"
 
 
 def on_doctype_update():
@@ -38,6 +47,8 @@ class SerialNumber(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
+        if not is_enabled("use_serial_numbers"):
+            frappe.throw(_("Облік за серійними номерами вимкнено"))
         self.validate_rights()
         self.serial_number = (self.serial_number or "").strip()
         if not self.serial_number:
