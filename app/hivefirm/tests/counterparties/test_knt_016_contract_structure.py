@@ -46,6 +46,9 @@ class TestKnt016ContractStructure(HiveFirmTestCase):
         return meta, {f.get("fieldname"): f for f in meta.get("fields", [])}
 
     def _contract_values(self, **overrides):
+        self.assertTrue(
+            frappe.db.exists("DocType", DOCTYPE), "DocType Counterparty Contract is missing"
+        )
         values = {
             "doctype": DOCTYPE,
             "counterparty": make("Counterparty").name,
