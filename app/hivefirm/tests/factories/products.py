@@ -68,3 +68,16 @@ def make_item(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_item_uom(**values):
+    """Create an Item UOM with its own item and UOM; server assigns uom_code."""
+    defaults = {"doctype": "Item UOM", "conversion_factor": 12}
+    if "item" not in values:
+        defaults["item"] = make_item().name
+    if "uom" not in values:
+        defaults["uom"] = make_uom().name
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

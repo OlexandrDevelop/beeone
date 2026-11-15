@@ -109,3 +109,10 @@ Write-off Method,Спосіб списання,products
 Use Batches,Вести облік за партіями,products
 Use Serial Numbers,Вести облік за серійними номерами,products
 Image,Зображення,products
+Item UOM,Одиниця номенклатури,products
+UOM Code,Код одиниці,products
+UOM Name,Найменування одиниці,products
+Conversion Factor,Коефіцієнт,products
+Volume,Об'єм,products
+uom_code,Код одиниці,products
+conversion_factor,Коефіцієнт,products

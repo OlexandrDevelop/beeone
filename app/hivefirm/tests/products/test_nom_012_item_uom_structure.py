@@ -216,7 +216,7 @@ class TestNom012ItemUomStructure(HiveFirmTestCase):
 
         with self.as_user(["Менеджер сервісу"]):
             with self.assertRaises(frappe.PermissionError):
-                frappe.get_doc("Item UOM", existing.name)
+                frappe.get_doc("Item UOM", existing.name).check_permission("read")
             with self.assertRaises(frappe.PermissionError):
                 frappe.get_doc(self._values()).insert()
 
@@ -256,7 +256,7 @@ class TestNom012ItemUomStructure(HiveFirmTestCase):
     def test_code_not_copied(self):
         """При копіюванні код порожній, а інші реквізити беруться з оригіналу."""
         src = self._insert(weight=1.5, volume=0.2)
-        copy = frappe.copy_doc(src)
+        copy = frappe.copy_doc(src, ignore_no_copy=False)
         self.assertFalse(copy.get("uom_code"))
         self.assertEqual(float(copy.conversion_factor), float(src.conversion_factor))
         self.assertEqual(copy.uom, src.uom)
