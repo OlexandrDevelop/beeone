@@ -72,9 +72,16 @@ frappe.provide('hivefirm.forms');
             },
             onload: function(frm) {
                 if (frm.is_new() && !frm.doc.__defaults_applied) {
+                    // Creation context (docs/бухоблік/план-рахунків.md): «Створити субрахунок»
+                    // sets {parent}, a list/tree group sets {group} via frappe.route_options.
+                    const opts = frappe.route_options || {};
+                    const createContext = Object.assign({}, opts.create_context);
+                    ['parent', 'group'].forEach(function(key) {
+                        if (opts[key] && !createContext[key]) createContext[key] = opts[key];
+                    });
                     frappe.call({
                         method: 'hivefirm.core.api.new_doc_defaults',
-                        args: { doctype: frm.doc.doctype },
+                        args: { doctype: frm.doc.doctype, context: createContext },
                         callback: function(r) {
                             if (r && r.message) {
                                 Object.assign(frm.doc, r.message);

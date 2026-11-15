@@ -190,9 +190,32 @@ def field_changed(doc, fieldname: str, row_name=None, confirmed=None):
     return res
 
 
-def new_doc_defaults(doctype: str):
-    """Повертає значення за замовчуванням при створенні нового документа (з @on_create)."""
+_CREATE_CONTEXT_KEYS = ("parent", "group")
+
+
+def _clean_create_context(context):
+    """Keep only the allowed creation-context keys; accepts a dict or a JSON string."""
+    if isinstance(context, str):
+        context = context.strip()
+        if not context:
+            return {}
+        try:
+            context = json.loads(context)
+        except ValueError:
+            return {}
+    if not isinstance(context, dict):
+        return {}
+    return {k: context[k] for k in _CREATE_CONTEXT_KEYS if context.get(k)}
+
+
+def new_doc_defaults(doctype: str, context=None):
+    """Повертає значення за замовчуванням при створенні нового документа (з @on_create).
+
+    context — контекст створення (лише ключі parent і group), передається
+    в doc.flags.create_context до викликів обробників.
+    """
     _check_doctype_permission(doctype)
+    context = _clean_create_context(context)
 
     if frappe and hasattr(frappe, "new_doc"):
         try:
@@ -201,6 +224,9 @@ def new_doc_defaults(doctype: str):
             doc = {"doctype": doctype}
     else:
         doc = {"doctype": doctype}
+
+    if context and hasattr(doc, "flags"):
+        doc.flags.create_context = context
 
     handlers = forms.registry.get_on_create(doctype)
     for fn in handlers:
