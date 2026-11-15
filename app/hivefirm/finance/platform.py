@@ -1,4 +1,5 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-DESK = {"Фінанси": ["Business Line", "Income Expense Item", "Management Account"]}
+POSTED_EDITABLE: list[str] = ["Month Closing"]
+DESK = {"Фінанси": ["Business Line", "Income Expense Item", "Management Account", "Month Closing"]}

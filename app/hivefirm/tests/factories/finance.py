@@ -98,3 +98,24 @@ def make_management_account(**values):
     from hivefirm.finance.doctype.management_account.management_account import ManagementAccount
 
     return ManagementAccount(defaults)
+
+
+def make_month_closing(**values):
+    """Create a draft Month Closing for a fresh organization (first day of a month)."""
+    defaults = {"doctype": "Month Closing", "period_month": "2026-01-01"}
+    defaults.update(values)
+
+    if not defaults.get("organization"):
+        from hivefirm.tests.factories.company import make_organization
+
+        defaults["organization"] = make_organization().name
+
+    if frappe and hasattr(frappe, "get_doc"):
+        doc = frappe.get_doc(defaults)
+        if hasattr(frappe, "db") and frappe.db:
+            doc.insert(ignore_permissions=True)
+        return doc
+
+    from hivefirm.finance.doctype.month_closing.month_closing import MonthClosing
+
+    return MonthClosing(defaults)

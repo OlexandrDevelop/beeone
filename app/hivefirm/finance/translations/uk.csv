@@ -66,3 +66,26 @@ Expense Class,Вид статті витрат,finance:Income Expense Item
 Distribution Method,Спосіб розподілу,finance:Income Expense Item
 Management Account,Рахунок управлінського обліку,finance:Income Expense Item
 Expense Element,Елемент витрат,finance:Income Expense Item
+Month Closing,Закриття місяця,finance
+Month Closing Step,Крок закриття місяця,finance
+Month Closing Issue,Проблема закриття місяця,finance
+Period Month,Місяць,finance:Month Closing
+Closing State,Стан закриття,finance:Month Closing
+Cost Method,Метод собівартості,finance:Month Closing
+Lock After Closing,Заблокувати після закриття,finance:Month Closing
+Lock Date Target,Дата блокування,finance:Month Closing
+Transfer To Ledger,Передати в бухоблік,finance:Month Closing
+Responsible,Відповідальний,finance:Month Closing
+Steps,Кроки,finance:Month Closing
+Issues,Проблеми,finance:Month Closing
+Step,Крок,finance:Month Closing Step
+Enabled,Увімкнено,finance:Month Closing Step
+Mandatory,Обов’язковий,finance:Month Closing Step
+Step State,Стан кроку,finance:Month Closing Step
+Started At,Початок,finance:Month Closing Step
+Finished At,Завершення,finance:Month Closing Step
+Severity,Серйозність,finance:Month Closing Issue
+Document Type,Тип документа,finance:Month Closing Issue
+Document,Документ,finance:Month Closing Issue
+error,Помилка,finance:severity
+warning,Попередження,finance:severity
