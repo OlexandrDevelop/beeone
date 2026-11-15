@@ -24,6 +24,10 @@ def install_subconto_kinds():
                 "is_predefined": 1,
             }
         )
+        # Predefined records come from the install, not from a user: the
+        # "existing DocType" and choice checks apply to user input only.
         doc.flags.ignore_links = True
+        doc.flags.ignore_validate = True
+        doc.flags.ignore_mandatory = True
         doc.insert(ignore_permissions=True)
 
