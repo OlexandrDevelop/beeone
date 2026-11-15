@@ -92,3 +92,14 @@ def make_item_variant(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_item_batch(**values):
+    """Create an Item Batch; owner defaults to a new item that keeps batches."""
+    defaults = {"doctype": "Item Batch", "batch_no": "Партія " + make_tag()}
+    if "item" not in values:
+        defaults["item"] = make_item(use_batches=1).name
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

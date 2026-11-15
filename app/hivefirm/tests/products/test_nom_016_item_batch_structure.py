@@ -325,7 +325,9 @@ class TestNom016ItemBatchStructure(HiveFirmTestCase):
 
     def test_owner_must_be_stock_item(self):
         """Власник — номенклатура типу «Запас»."""
-        service = self._item(item_type="service")
+        # Item itself rejects use_batches on a non-stock item, so the flag is forced in the database
+        service = self._item(item_type="service", use_batches=0)
+        frappe.db.set_value("Item", service.name, "use_batches", 1)
         with self.assertRaises(frappe.ValidationError):
             self._insert(item=service.name)
 

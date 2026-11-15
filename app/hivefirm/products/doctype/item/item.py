@@ -111,3 +111,5 @@ class Item(HiveFirmCatalog):
             frappe.throw(_("Групу не можна видалити: вона містить елементи"))
         for variant in frappe.get_all("Item Variant", filters={"item": self.name}, pluck="name"):
             frappe.delete_doc("Item Variant", variant, force=True, ignore_permissions=True)
+        for batch in frappe.get_all("Item Batch", filters={"item": self.name}, pluck="name"):
+            frappe.delete_doc("Item Batch", batch, force=True, ignore_permissions=True)
