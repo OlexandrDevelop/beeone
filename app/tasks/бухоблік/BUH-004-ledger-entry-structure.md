@@ -26,14 +26,14 @@ tests: hivefirm/tests/ledger/test_buh_004_ledger_entry_structure.py
 8. `has_entries(account)` з BUH-025 тепер перевіряє `Ledger Entry` (Дт або Кт). Фабрика `make_ledger_entry` у `factories/ledger.py` пише проводку через `RecordSet` фіктивного реєстратора `Ledger Operation` (тестовий).
 
 ## Тести
-- [x] `test_register_kind_accounting` — запис `Register` для `Ledger Entry`: вид `Accounting`, `totals = Monthly turnovers`, поля реєстратора/дати за описом.
-- [x] `test_all_subconto_fields` — існують 3×(значення, вид, тип) для Дт і Кт: `subconto_dr_1`, `subconto_dr_kind_1`, `subconto_dr_doctype_1` … `subconto_cr_3`, `subconto_cr_doctype_3`.
-- [x] `test_resource_fields` — `amount`, `qty_dr`, `qty_cr`, `currency_amount_dr`, `currency_amount_cr` мають тип з описа.
-- [x] `test_indexes_exist` — у БД є чотири індекси з описа.
-- [x] `test_direct_insert_forbidden` — `frappe.get_doc({"doctype": "Ledger Entry", ...}).insert()` поза проведенням → помилка `check_direct_write`.
-- [x] `test_organization_restrict_rows` — користувач з обмеженням на організацію А не читає проводки організації Б.
-- [x] `test_has_entries_sees_entries` — `has_entries("361")` після запису проводки Дт 361 → True; для 362 → False.
-- [x] `test_registrar_required` — запис без реєстратора відхиляється платформою.
+- [ ] `test_register_kind_accounting` — запис `Register` для `Ledger Entry`: вид `Accounting`, `totals = Monthly turnovers`, поля реєстратора/дати за описом.
+- [ ] `test_all_subconto_fields` — існують 3×(значення, вид, тип) для Дт і Кт: `subconto_dr_1`, `subconto_dr_kind_1`, `subconto_dr_doctype_1` … `subconto_cr_3`, `subconto_cr_doctype_3`.
+- [ ] `test_resource_fields` — `amount`, `qty_dr`, `qty_cr`, `currency_amount_dr`, `currency_amount_cr` мають тип з описа.
+- [ ] `test_indexes_exist` — у БД є чотири індекси з описа.
+- [ ] `test_direct_insert_forbidden` — `frappe.get_doc({"doctype": "Ledger Entry", ...}).insert()` поза проведенням → помилка `check_direct_write`.
+- [ ] `test_organization_restrict_rows` — користувач з обмеженням на організацію А не читає проводки організації Б.
+- [ ] `test_has_entries_sees_entries` — `has_entries("361")` після запису проводки Дт 361 → True; для 362 → False.
+- [ ] `test_registrar_required` — запис без реєстратора відхиляється платформою.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

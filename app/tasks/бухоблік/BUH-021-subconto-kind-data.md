@@ -21,13 +21,13 @@ tests: hivefirm/tests/ledger/test_buh_021_subconto_kind_data.py
 4. Переклади найменувань (en-ідентифікатори, uk — як у таблиці).
 
 ## Тести
-- [x] `test_fifteen_predefined_exist` — після `install_subconto_kinds()` є рівно 15 записів з `is_predefined = 1`, коди з опису.
-- [x] `test_names_and_types` — `item` → «Номенклатура», `reference_doctype = Item`; `warehouse` і `department` обидва → `Business Unit`.
-- [x] `test_dynamic_kinds` — `settlement_document` і `cash_box` мають `is_dynamic = 1`, `reference_doctype` порожній.
-- [x] `test_cash_box_allowed_doctypes` — `cash_box.allowed_doctypes` = `Cash Box, POS Register`.
-- [x] `test_settlement_document_allowed_not_empty` — `settlement_document.allowed_doctypes` непорожній, кожен — існуючий DocType або DocType, що буде створений (не перевіряється існування, лише формат).
-- [x] `test_idempotent` — повторний виклик не змінює кількість записів і не затирає змінену користувачем назву: після зміни «Контрагенти» на «Клієнти» повторний виклик залишає «Клієнти».
-- [x] `test_user_can_add_custom_kind` — власний вид `projects` створюється з `is_predefined = 0`.
+- [ ] `test_fifteen_predefined_exist` — після `install_subconto_kinds()` є рівно 15 записів з `is_predefined = 1`, коди з опису.
+- [ ] `test_names_and_types` — `item` → «Номенклатура», `reference_doctype = Item`; `warehouse` і `department` обидва → `Business Unit`.
+- [ ] `test_dynamic_kinds` — `settlement_document` і `cash_box` мають `is_dynamic = 1`, `reference_doctype` порожній.
+- [ ] `test_cash_box_allowed_doctypes` — `cash_box.allowed_doctypes` = `Cash Box, POS Register`.
+- [ ] `test_settlement_document_allowed_not_empty` — `settlement_document.allowed_doctypes` непорожній, кожен — існуючий DocType або DocType, що буде створений (не перевіряється існування, лише формат).
+- [ ] `test_idempotent` — повторний виклик не змінює кількість записів і не затирає змінену користувачем назву: після зміни «Контрагенти» на «Клієнти» повторний виклик залишає «Клієнти».
+- [ ] `test_user_can_add_custom_kind` — власний вид `projects` створюється з `is_predefined = 0`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

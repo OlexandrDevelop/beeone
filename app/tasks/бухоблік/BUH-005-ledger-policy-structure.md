@@ -22,14 +22,14 @@ tests: hivefirm/tests/ledger/test_buh_005_ledger_policy_structure.py
 4. `DESK["ledger"]` доповнити `Ledger Policy`; фабрика `make_ledger_policy(organization=None, period=None, **values)`; команда «Параметри бухобліку» в картці організації — рядок у `platform.py` (`FORM_LINKS` не потрібен: кнопка підключається `hivefirm/ledger/public/js/organization_policy.js`).
 
 ## Тести
-- [x] `test_register_kind_periodic` — регістр має вид `Information: Periodic`, без реєстратора; вимір `organization`, ресурси за описом.
-- [x] `test_slice_last_returns_latest_before_date` — записи з `period` 2026-01-01 (`quarter`) і 2026-04-01 (`month`): зріз на 2026-03-31 → `quarter`, на 2026-04-01 → `month`.
-- [x] `test_no_record_means_disabled` — організація без записів: `policy_on(...) is None`, `ledger_enabled_on(...) is False`.
-- [x] `test_ledger_enabled_on_true` — запис з `ledger_enabled = 1` від 2026-01-01: `ledger_enabled_on(org, "2026-02-10")` істинне, на 2025-12-31 — ні.
-- [x] `test_organizations_with_ledger` — дві організації, лише в однієї запис з «так» → список з однієї.
-- [x] `test_cache_within_transaction` — другий виклик у тій самій транзакції не робить SQL-запиту (лічильник запитів).
-- [x] `test_rls_by_organization` — користувач з обмеженням на організацію A не бачить записи організації B.
-- [x] `test_unique_key_enforced_in_db` — два записи з однаковими (організація, період) відхиляються унікальним індексом.
+- [ ] `test_register_kind_periodic` — регістр має вид `Information: Periodic`, без реєстратора; вимір `organization`, ресурси за описом.
+- [ ] `test_slice_last_returns_latest_before_date` — записи з `period` 2026-01-01 (`quarter`) і 2026-04-01 (`month`): зріз на 2026-03-31 → `quarter`, на 2026-04-01 → `month`.
+- [ ] `test_no_record_means_disabled` — організація без записів: `policy_on(...) is None`, `ledger_enabled_on(...) is False`.
+- [ ] `test_ledger_enabled_on_true` — запис з `ledger_enabled = 1` від 2026-01-01: `ledger_enabled_on(org, "2026-02-10")` істинне, на 2025-12-31 — ні.
+- [ ] `test_organizations_with_ledger` — дві організації, лише в однієї запис з «так» → список з однієї.
+- [ ] `test_cache_within_transaction` — другий виклик у тій самій транзакції не робить SQL-запиту (лічильник запитів).
+- [ ] `test_rls_by_organization` — користувач з обмеженням на організацію A не бачить записи організації B.
+- [ ] `test_unique_key_enforced_in_db` — два записи з однаковими (організація, період) відхиляються унікальним індексом.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

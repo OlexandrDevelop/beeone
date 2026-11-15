@@ -22,11 +22,11 @@ tests: hivefirm/tests/ledger/test_buh_007_tax_kind_structure.py
 5. Переклади міток у `uk.csv`.
 
 ## Тести
-- [x] `test_doctype_fields` — поля `tax_name`, `account`, `budget_code`, `is_predefined`, `deletion_mark`; `account` — Link на `Ledger Account`.
-- [x] `test_name_is_code` — запис з `code = "excise"` має `name == "excise"`.
-- [x] `test_title_and_search` — `title_field = tax_name`; `search_fields` = `code,tax_name`.
-- [x] `test_permissions` — Бухгалтер створює і змінює; користувач без ролі бухобліку створити не може.
-- [x] `test_desk_and_factory` — `Tax Kind` у `DESK`; `make_tax_kind()` повертає записаний документ з рахунком 641.
+- [ ] `test_doctype_fields` — поля `tax_name`, `account`, `budget_code`, `is_predefined`, `deletion_mark`; `account` — Link на `Ledger Account`.
+- [ ] `test_name_is_code` — запис з `code = "excise"` має `name == "excise"`.
+- [ ] `test_title_and_search` — `title_field = tax_name`; `search_fields` = `code,tax_name`.
+- [ ] `test_permissions` — Бухгалтер створює і змінює; користувач без ролі бухобліку створити не може.
+- [ ] `test_desk_and_factory` — `Tax Kind` у `DESK`; `make_tax_kind()` повертає записаний документ з рахунком 641.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

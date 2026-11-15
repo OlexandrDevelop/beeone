@@ -21,13 +21,13 @@ tests: hivefirm/tests/ledger/test_buh_003_account_mapping_structure.py
 3. Права: читання — ролі бухобліку; запис — Бухгалтер, Адміністратор. `DESK["ledger"]` доповнити `Ledger Account Mapping`; фабрика `make_ledger_account_mapping(**values)`.
 
 ## Тести
-- [x] `test_register_kind_plain` — регістр має вид `Information: Plain`, без реєстратора.
-- [x] `test_dimensions_and_resources` — виміри `account_purpose`, `organization`, `object_type`, `object`, `warehouse`; ресурси `account`, `currency_account`, `expense_element`.
-- [x] `test_dynamic_object_link` — `object` — Dynamic Link за `object_type`; збереження запису з `object_type = Item` і існуючою номенклатурою проходить.
-- [x] `test_unique_key_in_db` — два записи з однаковим ключем (порожні організація, об'єкт, склад) відхиляються унікальним індексом.
-- [x] `test_same_purpose_different_org_allowed` — той самий `account_purpose` з різними організаціями — два записи дозволені.
-- [x] `test_rls_organization` — користувач з обмеженням на організацію бачить записи своєї організації і записи «для всіх».
-- [x] `test_permissions` — запис — лише Бухгалтер, Адміністратор.
+- [ ] `test_register_kind_plain` — регістр має вид `Information: Plain`, без реєстратора.
+- [ ] `test_dimensions_and_resources` — виміри `account_purpose`, `organization`, `object_type`, `object`, `warehouse`; ресурси `account`, `currency_account`, `expense_element`.
+- [ ] `test_dynamic_object_link` — `object` — Dynamic Link за `object_type`; збереження запису з `object_type = Item` і існуючою номенклатурою проходить.
+- [ ] `test_unique_key_in_db` — два записи з однаковим ключем (порожні організація, об'єкт, склад) відхиляються унікальним індексом.
+- [ ] `test_same_purpose_different_org_allowed` — той самий `account_purpose` з різними організаціями — два записи дозволені.
+- [ ] `test_rls_organization` — користувач з обмеженням на організацію бачить записи своєї організації і записи «для всіх».
+- [ ] `test_permissions` — запис — лише Бухгалтер, Адміністратор.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

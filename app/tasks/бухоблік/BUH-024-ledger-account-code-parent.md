@@ -24,17 +24,17 @@ tests: hivefirm/tests/ledger/test_buh_024_ledger_account_code_parent.py
 7. Команда «Створити субрахунок» — whitelisted `new_subaccount_defaults(parent)` повертає значення для `on_create`.
 
 ## Тести
-- [x] `test_create_subaccount_defaults` — `new("Ledger Account", parent="281")` → код `281`, батько `281`.
-- [x] `test_create_from_group_sets_parent` — новий рахунок з контекстом групи `28` → `parent_account = 28`.
-- [x] `test_default_kind_active_passive` — нова форма без батька: `account_kind == "active_passive"`.
-- [x] `test_copy_clears_code` — копія рахунку 281 має порожній код, ту саму назву, `is_predefined == 0`.
-- [x] `test_code_suggests_longest_parent` — код `2811` при існуючих `28` і `281` → `parent_account = 281`.
-- [x] `test_code_no_prefix_no_parent` — код `9999` → `parent_account` порожній.
-- [x] `test_parent_fills_flags_and_subconto` — батько 281 (К, Номенклатура+Склади) → у нового `quantity_accounting = 1`, `account_kind = active`, ТЧ з `item`, `warehouse`.
-- [x] `test_parent_asks_confirmation_if_subconto_filled` — ТЧ вже має рядок → запит «Заповнити ознаки і субконто з рахунку 281?»; з підтвердженням ТЧ замінено.
-- [x] `test_parent_choice_excludes_self_and_children` — фільтр вибору батька для рахунку 28 не містить 28, 281, 282, 283.
-- [x] `test_parent_choice_off_balance_match` — для балансового рахунку фільтр не містить 02; для забалансового — лише забалансові.
-- [x] `test_new_subaccount_defaults_api` — `new_subaccount_defaults("361")` → `{code: "361", parent_account: "361"}`.
+- [ ] `test_create_subaccount_defaults` — `new("Ledger Account", parent="281")` → код `281`, батько `281`.
+- [ ] `test_create_from_group_sets_parent` — новий рахунок з контекстом групи `28` → `parent_account = 28`.
+- [ ] `test_default_kind_active_passive` — нова форма без батька: `account_kind == "active_passive"`.
+- [ ] `test_copy_clears_code` — копія рахунку 281 має порожній код, ту саму назву, `is_predefined == 0`.
+- [ ] `test_code_suggests_longest_parent` — код `2811` при існуючих `28` і `281` → `parent_account = 281`.
+- [ ] `test_code_no_prefix_no_parent` — код `9999` → `parent_account` порожній.
+- [ ] `test_parent_fills_flags_and_subconto` — батько 281 (К, Номенклатура+Склади) → у нового `quantity_accounting = 1`, `account_kind = active`, ТЧ з `item`, `warehouse`.
+- [ ] `test_parent_asks_confirmation_if_subconto_filled` — ТЧ вже має рядок → запит «Заповнити ознаки і субконто з рахунку 281?»; з підтвердженням ТЧ замінено.
+- [ ] `test_parent_choice_excludes_self_and_children` — фільтр вибору батька для рахунку 28 не містить 28, 281, 282, 283.
+- [ ] `test_parent_choice_off_balance_match` — для балансового рахунку фільтр не містить 02; для забалансового — лише забалансові.
+- [ ] `test_new_subaccount_defaults_api` — `new_subaccount_defaults("361")` → `{code: "361", parent_account: "361"}`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
