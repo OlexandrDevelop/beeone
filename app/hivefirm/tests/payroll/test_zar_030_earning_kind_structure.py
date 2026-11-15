@@ -33,6 +33,11 @@ def _meta(doctype_name: str = DOCTYPE):
 class TestZar030EarningKindStructure(HiveFirmTestCase):
     """Specification and contract tests for DocType Earning Deduction Kind structure (ZAR-030)."""
 
+    def setUp(self):
+        super().setUp()
+        for name in (DOCTYPE, RATE_DOCTYPE, BASE_DOCTYPE):
+            self.assertTrue(frappe.db.exists("DocType", name), f"DocType {name} відсутній")
+
     def test_doctype_fields(self):
         """Header and child table fields exist with expected types, lengths, and options."""
         header_fields = {field.fieldname: field for field in _meta(DOCTYPE).fields}
