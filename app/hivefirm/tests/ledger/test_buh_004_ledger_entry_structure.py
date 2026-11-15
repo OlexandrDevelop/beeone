@@ -34,7 +34,7 @@ def _make_organization():
         raise AssertionError(
             "factory make_organization (KOM-005, DocType Organization) is not available: "
             "BUH-004 needs the Organization DocType"
-        ) from exc
+        ) from None
     return make_organization()
 
 
