@@ -21,9 +21,9 @@ def make_counterparty_contract(*args, **kwargs):
             make_counterparty_contract as factory,
         )
     except (ImportError, AttributeError) as exc:
-        raise NotImplementedError(
+        raise AssertionError(
             "Factory make_counterparty_contract is not implemented"
-        ) from exc
+        ) from None
     return factory(*args, **kwargs)
 
 
