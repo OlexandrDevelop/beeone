@@ -128,11 +128,11 @@ class TestKom008BankAccountStructure(HiveFirmTestCase):
                 self.assertFalse(bool(fields[name].get("reqd")), f"{name} must not be required")
 
     def test_title_search_fields_and_controller(self):
-        """title_field = title, search_fields = iban,title; контролер — HiveFirmCatalog."""
+        """Пошук за IBAN, найменуванням і банком згідно docs; контролер — HiveFirmCatalog."""
         data = self._doctype_json()
         self.assertEqual(data.get("title_field"), "title")
         search = [s.strip() for s in (data.get("search_fields") or "").split(",") if s.strip()]
-        self.assertEqual(search, ["iban", "title"])
+        self.assertTrue({"iban", "title", "bank"}.issubset(search))
 
         try:
             mod = importlib.import_module("hivefirm.company.doctype.bank_account.bank_account")
