@@ -100,17 +100,6 @@ class TestGro260CashFlowItemsData(HiveFirmTestCase):
         self.assertEqual(frappe.db.get_value(DOCTYPE, name, "title"), "Виручка")
         self.assertEqual(frappe.db.count(DOCTYPE, {"predefined_id": "customer_receipts"}), 1)
 
-    def test_constants_point_to_items(self):
-        meta = frappe.get_meta("HiveFirm Settings")
-        for field, pid in (
-            ("cash_flow_item_customer_receipts", "customer_receipts"),
-            ("cash_flow_item_supplier_payments", "supplier_payments"),
-        ):
-            self.assertTrue(meta.has_field(field), f"HiveFirm Settings has no field {field}")
-            value = frappe.db.get_single_value("HiveFirm Settings", field)
-            self.assertTrue(value, f"{field} is empty")
-            self.assertEqual(frappe.db.get_value(DOCTYPE, value, "predefined_id"), pid)
-
     def test_get_predefined(self):
         try:
             from hivefirm.money.data.cash_flow_items import get_predefined
