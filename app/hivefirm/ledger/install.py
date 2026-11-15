@@ -1,11 +1,10 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Ledger install hooks: predefined subconto kinds and chart of accounts."""
+"""Ledger install: predefined subconto kinds (called from core install/migrate hooks)."""
 
 import frappe
 
-from hivefirm.ledger.chart import ensure_chart_of_accounts
 from hivefirm.ledger.data.subconto_kinds import PREDEFINED_SUBCONTO_KINDS
 
 
@@ -28,11 +27,3 @@ def install_subconto_kinds():
         doc.flags.ignore_links = True
         doc.insert(ignore_permissions=True)
 
-
-def setup_ledger():
-    install_subconto_kinds()
-    ensure_chart_of_accounts()
-
-
-after_install = setup_ledger
-after_migrate = setup_ledger
