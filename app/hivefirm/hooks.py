@@ -21,6 +21,10 @@ def run_after_migrate():
 
     ensure_customer_order_state_catalog()
 
+    from hivefirm.sales.setup.customer_order_states import ensure_predefined_states
+
+    ensure_predefined_states()
+
 
 after_migrate = "hivefirm.hooks.run_after_migrate"
 

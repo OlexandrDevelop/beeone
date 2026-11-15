@@ -42,3 +42,7 @@ def after_install():
     frappe.clear_cache()
     from hivefirm.ledger.chart import ensure_chart_of_accounts
     ensure_chart_of_accounts()
+    from hivefirm.sales.platform import ensure_customer_order_state_catalog
+    from hivefirm.sales.setup.customer_order_states import ensure_predefined_states
+    ensure_customer_order_state_catalog()
+    ensure_predefined_states()

@@ -1,3 +1,8 @@
+# Predefined elements cannot be deleted: the platform check runs before delete.
+DOC_EVENTS = {
+    "Customer Order State": {"on_trash": "frappe.beeone.catalog.on_before_delete"},
+}
+
 DESK = {
     "Продажі": ["Customer Order State"],
 }
