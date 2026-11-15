@@ -51,7 +51,7 @@ class TestUOMStructure(FrappeTestCase):
             {
                 "doctype": "User",
                 "email": f"uom-{frappe.generate_hash(length=12)}@example.test",
-                "first_name": "UOM test",
+                "first_name": "UOM test", "last_name": "Test",
                 "user_type": "System User",
                 "roles": [{"role": role}],
             }

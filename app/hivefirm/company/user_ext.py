@@ -42,6 +42,11 @@ class User:
                             frappe.throw("Only your phone, language and password may be changed", frappe.PermissionError)
         return super().validate_higher_perm_levels()
 
+    def validate(self):
+        super().validate()
+        if self.language and not frappe.db.exists("Language", self.language):
+            frappe.throw("Unknown interface language", frappe.ValidationError)
+
     def set_full_name(self):
         self.full_name = " ".join(part.strip() for part in (self.last_name, self.first_name, self.middle_name) if part and part.strip())
 
@@ -49,6 +54,9 @@ class User:
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def user_query(doctype, txt, searchfield, start, page_len, filters):
-    return frappe.get_list("User", filters={"enabled": 1, "name": ["not in", ["Administrator", "Guest"]]},
-                           or_filters={field: ["like", f"%{txt}%"] for field in ("full_name", "email", "username")},
-                           fields=["name", "full_name"], order_by="full_name", start=start, page_length=page_len, as_list=True)
+    # Only the fixed selection projection may bypass private-field filter checks.
+    # Permission is checked first; callers cannot choose fields or SQL fragments.
+    frappe.has_permission("User", "read", throw=True)
+    return frappe.get_all("User", filters={"enabled": 1, "name": ["not in", ["Administrator", "Guest"]]},
+                          or_filters={field: ["like", f"%{txt}%"] for field in ("full_name", "email", "username")},
+                          fields=["name", "full_name"], order_by="full_name", start=start, page_length=page_len, as_list=True)

@@ -14,6 +14,10 @@ def ensure_user_fields():
         create_custom_fields({"User": [dict(fieldname="comment", label="Comment", fieldtype="Text", insert_after="mobile_no")]})
     for name, length in (("email", 140), ("first_name", 60), ("last_name", 60), ("middle_name", 60), ("full_name", 180), ("mobile_no", 20), ("language", 10)):
         _set_property("User", name, "length", length, "Int")
+    # Link and Data share varchar storage: preserve existing language codes.
+    _set_property("User", "language", "fieldtype", "Data", "Data")
+    _set_property("User", "language", "options", "", "Data")
+    _set_property("Has Role", "role", "reqd", 1, "Check")
     for name in ("first_name", "last_name"):
         _set_property("User", name, "reqd", 1, "Check")
     _set_property("User", "full_name", "read_only", 1, "Check")

@@ -138,7 +138,7 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
         if outsider:
             self.assertFalse(permissions[outsider].read)
         frappe.set_user("Administrator")
-        user = frappe.get_doc({"doctype": "User", "email": "buh002-test@example.com", "first_name": "Buh002", "roles": [{"role": "Бухгалтер"}]})
+        user = frappe.get_doc({"doctype": "User", "email": "buh002-test@example.com", "first_name": "Buh002", "last_name": "Test", "roles": [{"role": "Бухгалтер"}]})
         user.insert(ignore_permissions=True)
         try:
             frappe.set_user(user.name)

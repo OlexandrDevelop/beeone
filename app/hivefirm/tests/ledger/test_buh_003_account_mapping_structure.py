@@ -228,7 +228,7 @@ class TestBuh003AccountMappingStructure(HiveFirmTestCase):
     def _user_with_role(self, role, organization=None):
         email = f"buh003_{make_tag()}@example.com"
         frappe.get_doc({
-            "doctype": "User", "email": email, "first_name": "Buh003", "send_welcome_email": 0,
+            "doctype": "User", "email": email, "first_name": "Buh003", "last_name": "Test", "send_welcome_email": 0,
             "roles": [{"role": role}],
         }).insert(ignore_permissions=True)
         if organization:

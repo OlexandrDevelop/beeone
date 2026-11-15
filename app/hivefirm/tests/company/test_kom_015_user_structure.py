@@ -74,7 +74,7 @@ class TestKOM015UserStructure(FrappeTestCase):
             ("first_name", "Data", 60), ("middle_name", "Data", 60),
             ("full_name", "Data", 180), ("mobile_no", "Data", 20),
             ("comment", "Text", None), ("enabled", "Check", None),
-            ("roles", "Table", None),
+            ("roles", "Table", None), ("language", "Data", 10),
         ):
             with self.subTest(field=name):
                 field = meta.get_field(name)
@@ -83,6 +83,11 @@ class TestKOM015UserStructure(FrappeTestCase):
                 if length:
                     self.assertEqual(field.length, length)
         self.assertEqual(meta.get_field("roles").options, "Has Role")
+        role = frappe.get_meta("Has Role").get_field("role")
+        self.assertIsNotNone(role)
+        self.assertEqual(role.fieldtype, "Link")
+        self.assertEqual(role.options, "Role")
+        self.assertTrue(role.reqd)
         self.assertTrue(meta.get_field("first_name").reqd)
         self.assertTrue(meta.get_field("last_name").reqd)
         self.assertFalse(meta.get_field("middle_name").reqd)
@@ -254,4 +259,59 @@ class TestKOM015UserStructure(FrappeTestCase):
         with self.assertRaisesRegex(RuntimeError, "reconcile existing data"):
             execute()
         self.assertEqual(frappe.db.get_value("User", user.name, "comment"), "Existing comment")
+        self.assertEqual(frappe.db.get_value("ToDo", reference.name, "allocated_to"), user.name)
+
+    def test_real_link_selection_for_each_role(self):
+        from frappe.desk.search import search_link
+
+        target = self.fixture(username="login" + uuid4().hex)
+        disabled = self.fixture(enabled=0)
+        for role in ROLES:
+            actor = self.fixture(role)
+            with self.subTest(role=role), self.as_user(actor.name):
+                for txt in (target.full_name, target.email, target.username):
+                    rows = search_link("User", txt)
+                    self.assertIn(target.name, [row["value"] for row in rows])
+                for txt, excluded in (("Administrator", "Administrator"), ("Guest", "Guest"),
+                                      (disabled.email, disabled.name)):
+                    self.assertNotIn(excluded, [row["value"] for row in search_link("User", txt)])
+                self.assertIn(target.name, [row[0] for row in self.query(target.username)])
+                for row in self.query(target.username):
+                    self.assertEqual(len(row), 2)
+                    self.assertEqual(row[1], target.full_name)
+
+    def test_language_and_required_role_persistence(self):
+        user = self.fixture("Касир", language="uk")
+        user.reload()
+        self.assertEqual(user.language, "uk")
+        user.language = "xx-invalid"
+        with self.assertRaises(frappe.ValidationError):
+            user.save()
+        self.assertEqual(frappe.db.get_value("User", user.name, "language"), "uk")
+        row = frappe.get_doc(dict(doctype="Has Role", parent=user.name, parenttype="User", parentfield="roles"))
+        with self.assertRaises(frappe.MandatoryError):
+            row.insert(ignore_permissions=True)
+
+    def test_migration_preserves_legacy_missing_names_and_language(self):
+        from hivefirm.company.patches.add_user_fields import execute
+
+        self.assertEqual(frappe.db.db_type, "postgres")
+        user = self.fixture("Касир", language="uk")
+        reference = frappe.get_doc(dict(doctype="ToDo", description="Legacy user reference",
+                                        allocated_to=user.name)).insert(ignore_permissions=True)
+        # Reproduce a pre-KOM-015 row without inventing personal information.
+        frappe.db.set_value("User", user.name, {"last_name": "", "first_name": ""})
+        before = frappe.db.get_value("User", user.name, ["first_name", "last_name", "language"], as_dict=True)
+        for _ in range(2):
+            execute()
+            self.assertEqual(frappe.db.get_value("User", user.name, list(before), as_dict=True), before)
+            self.assertEqual(frappe.db.get_value("ToDo", reference.name, "allocated_to"), user.name)
+        user.reload()
+        user.comment = "Needs administrator name reconciliation"
+        with self.assertRaises(frappe.MandatoryError):
+            user.save()
+        user.reload()
+        user.first_name, user.last_name = "Іван", "Відновлений"
+        user.save()
+        self.assertEqual(frappe.db.get_value("User", user.name, "language"), "uk")
         self.assertEqual(frappe.db.get_value("ToDo", reference.name, "allocated_to"), user.name)

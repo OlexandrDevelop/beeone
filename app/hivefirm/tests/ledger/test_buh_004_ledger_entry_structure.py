@@ -172,7 +172,7 @@ class TestBuh004LedgerEntryStructure(HiveFirmTestCase):
             frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
         email = f"rls_{make_tag()}@example.com"
         frappe.get_doc({
-            "doctype": "User", "email": email, "first_name": "Rls", "roles": [{"role": role}],
+            "doctype": "User", "email": email, "first_name": "Rls", "last_name": "Test", "roles": [{"role": role}],
         }).insert(ignore_permissions=True)
         frappe.get_doc({
             "doctype": "User Permission", "user": email, "allow": "Organization", "for_value": a,

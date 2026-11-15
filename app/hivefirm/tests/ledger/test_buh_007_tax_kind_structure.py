@@ -42,7 +42,7 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
     def _user_with_roles(self, email, roles):
         frappe.set_user("Administrator")
         user = frappe.get_doc({
-            "doctype": "User", "email": email, "first_name": "Buh007",
+            "doctype": "User", "email": email, "first_name": "Buh007", "last_name": "Test",
             "roles": [{"role": role} for role in roles],
         })
         user.insert(ignore_permissions=True)

@@ -66,3 +66,6 @@ has_permission = {
 permission_query_conditions = {
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.permission_query_conditions",
 }
+
+# User selection must use application privacy and system-account filters.
+standard_queries = {"User": "hivefirm.company.user_ext.user_query"}
