@@ -163,11 +163,11 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
             }).insert()
 
     def test_links(self):
-        """tax links to Tax, income_expense_item links to Income Expense Item, payee links to Counterparty."""
+        """tax links to Tax Kind, income_expense_item links to Income Expense Item, payee links to Counterparty."""
         header_fields = {field.fieldname: field for field in _meta(DOCTYPE).fields}
 
         self.assertEqual(header_fields["tax"].fieldtype, "Link")
-        self.assertEqual(header_fields["tax"].options, "Tax")
+        self.assertEqual(header_fields["tax"].options, "Tax Kind")
 
         self.assertEqual(header_fields["income_expense_item"].fieldtype, "Link")
         self.assertEqual(header_fields["income_expense_item"].options, "Income Expense Item")
