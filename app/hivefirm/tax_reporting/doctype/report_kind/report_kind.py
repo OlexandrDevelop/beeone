@@ -172,7 +172,7 @@ class ReportKind(HiveFirmCatalog):
             key = (row.regime, row.vat_payer, row.has_employees)
             if key in seen:
                 frappe.throw(
-                    _("Дублювання умови застосування: regime={0}, vat_payer={1}, has_employees={2}").format(*key),
+                    _("Дублювання умови застосування: режим={0}, ПДВ={1}, працівники={2}").format(*key),
                     frappe.ValidationError,
                     title=_("Report Kind"),
                 )

@@ -59,3 +59,8 @@ exempt,Звільнено,tax_reporting
 Report Kind,Вид регламентованого звіту,tax_reporting
 Report Kind Condition,Умова застосування звіту,tax_reporting
 Report Kind Appendix,Додаток до звіту,tax_reporting
+Tax Reporting,Податкова звітність,tax_reporting
+Форма ДПС (C_DOC),Форма ДПС (C_DOC),tax_reporting
+Підтип (C_DOC_SUB),Підтип (C_DOC_SUB),tax_reporting
+Версія (C_DOC_VER),Версія (C_DOC_VER),tax_reporting
+Файл схеми (XSD),Файл схеми (XSD),tax_reporting
