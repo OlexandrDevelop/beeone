@@ -107,3 +107,26 @@ def make_ledger_policy(organization=None, period=None, **values):
     doc.insert(ignore_permissions=True)
     return doc
 
+
+def make_ledger_entry(account_dr=None, account_cr=None, amount=100, organization=None,
+                      posting_date="2026-01-15", registrar=None, **values):
+    """Write one Ledger Entry through a RecordSet of a fictitious (test) Ledger Operation registrar."""
+    if frappe is None:
+        raise RuntimeError("Frappe is required to create a Ledger Entry")
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+
+    registrar = registrar or f"TEST-LO-{make_tag(8)}"
+    row = {
+        "organization": organization,
+        "account_dr": account_dr,
+        "account_cr": account_cr,
+        "amount": amount,
+        "posting_date": posting_date,
+        **values,
+    }
+    with register_write():
+        RecordSet("Ledger Entry", "Ledger Operation", registrar).replace([row])
+    name = frappe.db.get_value(
+        "Ledger Entry", {"registrar_type": "Ledger Operation", "registrar": registrar}, "name"
+    )
+    return frappe.get_doc("Ledger Entry", name)
