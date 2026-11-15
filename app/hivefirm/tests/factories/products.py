@@ -28,6 +28,11 @@ def make_vat_rate(**values):
     """Create a VAT rate using documented fields; server assigns the code."""
     defaults = {"doctype": "VAT Rate", "vat_name": "VAT " + make_tag(6), "vat_kind": "taxable", "rate": 20.0, "disabled": 0}
     defaults.update(values)
+    if "rate" not in values:
+        # The rate value is unique, so the default rate is shared between calls.
+        existing = frappe.db.get_value("VAT Rate", {"rate": defaults["rate"]}, "name")
+        if existing:
+            return frappe.get_doc("VAT Rate", existing)
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
@@ -46,3 +51,20 @@ def make_item_category(**values):
     doc.insert(ignore_permissions=True)
     return doc
 
+
+
+def make_item(**values):
+    """Create a stock Item with its own UOM and VAT rate; server assigns item_code."""
+    defaults = {
+        "doctype": "Item",
+        "item_name": "Товар " + make_tag(),
+        "item_type": "stock",
+    }
+    if "stock_uom" not in values:
+        defaults["stock_uom"] = make_uom().name
+    if "vat_rate" not in values:
+        defaults["vat_rate"] = make_vat_rate().name
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

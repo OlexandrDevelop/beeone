@@ -89,3 +89,23 @@ Liter,Літр,products
 Hour,Година,products
 Minute,Хвилина,products
 Day,Доба,products
+Item,Номенклатура,products
+Is Group,Це група,products
+Parent Item,Батьківська група,products
+Item Code,Код,products
+Item Name,Найменування,products
+Full Name,Повне найменування,products
+SKU,Артикул,products
+Item Type,Тип номенклатури,products
+Category,Категорія,products
+Stock UOM,Одиниця виміру,products
+Service Code,Код послуги (ДКПП),products
+Weight,Вага,products
+Standard Duration (Hours),Нормативна тривалість (годин),products
+Min Stock,Мінімальний залишок,products
+Order Multiple,Кратність замовлення,products
+Replenishment Method,Спосіб поповнення,products
+Write-off Method,Спосіб списання,products
+Use Batches,Вести облік за партіями,products
+Use Serial Numbers,Вести облік за серійними номерами,products
+Image,Зображення,products
