@@ -44,10 +44,16 @@ def new_subaccount_defaults(parent):
 def fill_new_account(doc):
     _set(doc, "code", None)
     _set(doc, "account_kind", "active_passive")
-    parent = (getattr(frappe, "form_dict", None) or {}).get("parent")
+    context = doc.flags.get("create_context") if getattr(doc, "flags", None) else None
+    context = context or {}
+    parent = context.get("parent")
     if parent and frappe.db.exists(DOCTYPE, parent):
         for key, value in new_subaccount_defaults(parent).items():
             _set(doc, key, value)
+        return
+    group = context.get("group")
+    if group and frappe.db.exists(DOCTYPE, group):
+        _set(doc, "parent_account", group)
 
 
 @on_copy(DOCTYPE)
