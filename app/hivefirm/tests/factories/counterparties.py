@@ -65,3 +65,23 @@ def make_counterparty_group(**values):
     values.setdefault("counterparty_name", f"Counterparty Group {make_tag()}")
     values["is_group"] = 1
     return make_counterparty(**values)
+
+
+def make_counterparty_contract(**values):
+    """Create a Counterparty Contract: with a customer, by contract, own owner and organization."""
+    from hivefirm.tests.factories import make
+    from hivefirm.tests.factories.company import make_currency
+
+    defaults = {
+        "doctype": "Counterparty Contract",
+        "counterparty": values.get("counterparty") or make("Counterparty").name,
+        "organization": values.get("organization") or make("Organization").name,
+        "contract_kind": "with_customer",
+        "contract_date": "2026-03-15",
+        "settlement_currency": values.get("settlement_currency") or make_currency().name,
+        "settlement_mode": "by_contract",
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

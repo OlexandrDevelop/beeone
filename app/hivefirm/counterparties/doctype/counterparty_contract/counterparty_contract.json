@@ -1,0 +1,177 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "contract_name",
+  "counterparty",
+  "organization",
+  "contract_kind",
+  "contract_number",
+  "contract_date",
+  "valid_until",
+  "settlement_currency",
+  "settlement_mode",
+  "payment_term_days",
+  "credit_limit",
+  "commission_percent",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "contract_name",
+   "fieldtype": "Data",
+   "label": "Contract Name",
+   "length": 150,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "contract_kind",
+   "fieldtype": "Select",
+   "label": "Contract Kind",
+   "options": "with_customer\nwith_supplier\nwith_commission_agent\nwith_consignor\nother",
+   "reqd": 1,
+   "default": "with_customer",
+   "search_index": 1
+  },
+  {
+   "fieldname": "contract_number",
+   "fieldtype": "Data",
+   "label": "Contract Number",
+   "length": 50,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "contract_date",
+   "fieldtype": "Date",
+   "label": "Contract Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "valid_until",
+   "fieldtype": "Date",
+   "label": "Valid Until"
+  },
+  {
+   "fieldname": "settlement_currency",
+   "fieldtype": "Link",
+   "label": "Settlement Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "settlement_mode",
+   "fieldtype": "Select",
+   "label": "Settlement Mode",
+   "options": "by_contract\nby_documents",
+   "reqd": 1,
+   "default": "by_contract"
+  },
+  {
+   "fieldname": "payment_term_days",
+   "fieldtype": "Int",
+   "label": "Payment Term Days",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "credit_limit",
+   "fieldtype": "Currency",
+   "label": "Credit Limit",
+   "precision": "2"
+  },
+  {
+   "fieldname": "commission_percent",
+   "fieldtype": "Percent",
+   "label": "Commission Percent",
+   "precision": "2"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1
+  }
+ ],
+ "is_submittable": 0,
+ "module": "Counterparties",
+ "name": "Counterparty Contract",
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "create": 0,
+   "write": 0,
+   "delete": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "permlevel": 1
+  }
+ ],
+ "search_fields": "contract_name,contract_number",
+ "title_field": "contract_name"
+}

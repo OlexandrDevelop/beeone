@@ -115,3 +115,17 @@ Main Phone,Основний телефон
 Main Email,Основний e-mail
 Legal Address,Юридична адреса
 No permission to set the deletion mark of a counterparty,Немає прав позначати контрагента на видалення
+Counterparty Contract,Договір контрагента
+Contract Name,Найменування договору
+Organization,Організація
+Contract Kind,Вид договору
+Contract Number,Номер договору
+Contract Date,Дата договору
+Valid Until,Діє до
+Settlement Currency,Валюта взаєморозрахунків
+Settlement Mode,Ведення взаєморозрахунків
+Payment Term Days,"Строк оплати, днів"
+Credit Limit,Ліміт заборгованості
+Commission Percent,Відсоток комісійної винагороди
+No permission to set the deletion mark of a contract,Немає прав позначати договір на видалення
+Payment term must be between 0 and {0} days,Строк оплати має бути від 0 до {0} днів
