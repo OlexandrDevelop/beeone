@@ -101,3 +101,16 @@ def has_entries(account):
 
 after_install = ensure_chart_of_accounts
 after_migrate = ensure_chart_of_accounts
+
+
+def has_entries(account) -> bool:
+    """True if a Ledger Entry exists with the account in debit or credit.
+
+    The Ledger Entry register (BUH-004) does not exist yet, so there are no entries.
+    """
+    if not frappe.db.exists("DocType", "Ledger Entry"):
+        return False
+    return bool(
+        frappe.db.exists("Ledger Entry", {"debit_account": account})
+        or frappe.db.exists("Ledger Entry", {"credit_account": account})
+    )

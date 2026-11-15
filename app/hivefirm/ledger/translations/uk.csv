@@ -144,3 +144,14 @@ earning_kind,Види нарахувань і утримань,ledger
 fixed_asset,Необоротні активи,ledger
 tax_kind,Податки і збори,ledger
 Заповнити ознаки і субконто з рахунку {0}?,Заповнити ознаки і субконто з рахунку {0}?,ledger
+Account with code {0} already exists,Рахунок з кодом {0} уже існує
+Account code may contain digits only,Код рахунку може містити лише цифри
+Account name is not filled in,Не заповнено найменування рахунку
+Subaccount code must start with the account code {0},Код субрахунку має починатися з коду рахунку {0}
+Account {0} has entries; first move them to subaccounts (by an accounting operation),На рахунку {0} є проводки; спершу перенесіть їх на субрахунки (бухгалтерською операцією)
+No more than three levels of subaccounts are allowed,Допускається не більше трьох рівнів субрахунків
+"Subaccount must be off-balance, like account {0}","Субрахунок має бути забалансовим, як рахунок {0}"
+Account {0} is used in entries; the code cannot be changed,Рахунок {0} використовується в проводках; код змінити не можна
+Account {0} is used in entries and cannot be deleted,Рахунок {0} використовується в проводках і не може бути видалений
+A predefined account cannot be deleted,Предвизначений рахунок не можна видаляти
+Field {0} of a predefined account cannot be changed,Поле {0} предвизначеного рахунку змінювати не можна
