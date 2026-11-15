@@ -5,12 +5,56 @@
 
 import builtins
 import string
+import secrets
 from typing import Optional
 
 import frappe
 
 from hivefirm.tests.factories import make_tag
 from hivefirm.company.enums import ENUMS
+
+
+def make_edrpou(seed):
+    """Build an eight-digit EDRPOU with its official checksum."""
+    seed = int(seed)
+    if not 0 <= seed < 10_000_000:
+        raise ValueError("EDRPOU seed must fit seven digits")
+    base = f"{seed:07d}"
+    weights = (7, 1, 2, 3, 4, 5, 6) if 3_000_000 <= seed < 6_000_000 else (1, 2, 3, 4, 5, 6, 7)
+    check = sum(int(d) * w for d, w in zip(base, weights)) % 11
+    if check == 10:
+        check = sum(int(d) * (w + 2) for d, w in zip(base, weights)) % 11
+    return base + str(check if check < 10 else 0)
+
+
+def make_rnokpp(seed):
+    """Build a ten-digit RNOKPP with its official checksum."""
+    seed = int(seed)
+    if not 0 <= seed < 1_000_000_000:
+        raise ValueError("RNOKPP seed must fit nine digits")
+    base = f"{seed:09d}"
+    check = sum(int(d) * w for d, w in zip(base, (-1, 5, 7, 9, 4, 6, 10, 5, 7))) % 11 % 10
+    return base + str(check)
+
+
+def make_organization(**values):
+    """Create an organization with valid, unique default identifiers."""
+    if not frappe.has_permission("Organization", "create"):
+        raise builtins.PermissionError("Not permitted to create Organization")
+    title = "Організація " + make_tag()
+    defaults = dict(doctype="Organization", title=title, full_name=title,
+                    legal_entity_kind="legal_entity", legal_address="м. Київ, вул. Тестова, 1")
+    fop = values.get("legal_entity_kind") == "individual_entrepreneur"
+    field, helper, limit = ("rnokpp", make_rnokpp, 1_000_000_000) if fop else ("edrpou", make_edrpou, 10_000_000)
+    while True:
+        code = helper(secrets.randbelow(limit))
+        if not frappe.db.exists("Organization", {field: code}):
+            break
+    defaults[field] = code
+    if fop:
+        defaults.update(proprietor_name="Тестовий Підприємець", activity_start_date=frappe.utils.today())
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)
 
 
 def make_enum_value(name: str, value: Optional[str] = None) -> str:

@@ -1,0 +1,230 @@
+{
+ "doctype": "DocType",
+ "name": "Organization",
+ "module": "Company",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "title_field": "title",
+ "search_fields": "title,full_name,edrpou,rnokpp",
+ "show_title_field_in_link": 1,
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "field_order": [
+  "code",
+  "title",
+  "full_name",
+  "legal_entity_kind",
+  "edrpou",
+  "rnokpp",
+  "refused_rnokpp",
+  "passport_series_number",
+  "proprietor_name",
+  "vat_number",
+  "document_prefix",
+  "legal_address",
+  "actual_address",
+  "phone",
+  "email",
+  "logo",
+  "stamp_image",
+  "signature_image",
+  "comment",
+  "activity_start_date",
+  "registration_date",
+  "main_kved",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "reqd": 1,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name",
+   "length": 255,
+   "reqd": 1
+  },
+  {
+   "fieldname": "legal_entity_kind",
+   "fieldtype": "Select",
+   "label": "Legal Entity Kind",
+   "reqd": 1,
+   "options": "legal_entity\nindividual_entrepreneur",
+   "default": "legal_entity"
+  },
+  {
+   "fieldname": "edrpou",
+   "fieldtype": "Data",
+   "label": "EDRPOU",
+   "length": 8
+  },
+  {
+   "fieldname": "rnokpp",
+   "fieldtype": "Data",
+   "label": "RNOKPP",
+   "length": 10
+  },
+  {
+   "fieldname": "refused_rnokpp",
+   "fieldtype": "Check",
+   "label": "Refused RNOKPP"
+  },
+  {
+   "fieldname": "passport_series_number",
+   "fieldtype": "Data",
+   "label": "Passport Series and Number",
+   "length": 20
+  },
+  {
+   "fieldname": "proprietor_name",
+   "fieldtype": "Data",
+   "label": "Proprietor Name",
+   "length": 150
+  },
+  {
+   "fieldname": "vat_number",
+   "fieldtype": "Data",
+   "label": "VAT Number",
+   "length": 12
+  },
+  {
+   "fieldname": "document_prefix",
+   "fieldtype": "Data",
+   "label": "Document Prefix",
+   "length": 5
+  },
+  {
+   "fieldname": "legal_address",
+   "fieldtype": "Text",
+   "label": "Legal Address",
+   "reqd": 1
+  },
+  {
+   "fieldname": "actual_address",
+   "fieldtype": "Text",
+   "label": "Actual Address"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "length": 50
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "length": 100
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo"
+  },
+  {
+   "fieldname": "stamp_image",
+   "fieldtype": "Attach Image",
+   "label": "Stamp Image"
+  },
+  {
+   "fieldname": "signature_image",
+   "fieldtype": "Attach Image",
+   "label": "Signature Image"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "activity_start_date",
+   "fieldtype": "Date",
+   "label": "Activity Start Date"
+  },
+  {
+   "fieldname": "registration_date",
+   "fieldtype": "Date",
+   "label": "Registration Date"
+  },
+  {
+   "fieldname": "main_kved",
+   "fieldtype": "Link",
+   "label": "Main KVED",
+   "options": "Economic Activity"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
+ ]
+}

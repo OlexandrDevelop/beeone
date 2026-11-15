@@ -131,3 +131,22 @@ Value Types,Типи значення,company
 List Values,Значення зі списку,company
 List Value,Значення,company
 Sort Order,Порядок,company
+Full Name,Повне найменування,company
+Legal Entity Kind,Вид особи,company
+EDRPOU,Код ЄДРПОУ,company
+RNOKPP,РНОКПП,company
+Refused RNOKPP,Відмовився від РНОКПП,company
+Passport Series and Number,Серія і номер паспорта,company
+Proprietor Name,ПІБ підприємця,company
+VAT Number,ІПН платника ПДВ,company
+Document Prefix,Префікс номерів документів,company
+Legal Address,Юридична адреса,company
+Actual Address,Фактична адреса,company
+Phone,Телефон,company
+Email,Електронна пошта,company
+Logo,Логотип,company
+Stamp Image,Печатка,company
+Signature Image,Факсиміле підпису керівника,company
+Activity Start Date,Дата початку діяльності,company
+Registration Date,Дата державної реєстрації,company
+Main KVED,Основний КВЕД,company

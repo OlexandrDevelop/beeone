@@ -1,11 +1,13 @@
 DESK = {
-    "Компанія": ["Currency", "Economic Activity"],
+    "Компанія": ["Currency", "Economic Activity", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"}],
     "Адміністрування": ["Additional Attribute Kind"],
 }
 
 EXTEND_CLASSES = {
     "Currency": "hivefirm.company.doctype.currency.Currency",
 }
+
+CHANGE_LOG = ["Organization"]
 
 
 def ensure_characteristic_chart():
