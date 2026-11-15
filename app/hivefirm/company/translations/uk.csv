@@ -239,3 +239,9 @@ CRM і маркетинг,CRM і маркетинг,company
 "Типовий строк виконання замовлення на виробництво, днів",Типовий строк виконання замовлення на виробництво, днів,company
 Попередження,Попередження,company
 Заборона,Заборона,company
+Bank,Банк,company
+MFO,МФО,company
+SWIFT,SWIFT,company
+City,Місто,company
+Is Manual,Створено вручну,company
+Additional,Додатково,company

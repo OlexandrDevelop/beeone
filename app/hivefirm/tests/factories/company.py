@@ -302,3 +302,27 @@ def make_hivefirm_settings(**values):
         frappe.set_user(previous)
     clear_settings_cache()
     return doc
+
+
+def make_bank(mfo: Optional[str] = None, **values):
+    """Створює банк (Bank) з унікальним 6-значним МФО і повертає збережений документ."""
+    if not frappe.has_permission("Bank", "create"):
+        raise builtins.PermissionError("Not permitted to create Bank")
+
+    if mfo is None:
+        while True:
+            mfo = make_tag(6, alphabet=string.digits)
+            if not frappe.db.exists("Bank", mfo):
+                break
+
+    defaults = {
+        "doctype": "Bank",
+        "mfo": mfo,
+        "title": values.get("title") or f"Bank {mfo}-{make_tag(4)}",
+        "is_manual": 1,
+        "is_active": 1,
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

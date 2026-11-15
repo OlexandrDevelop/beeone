@@ -1,7 +1,7 @@
 import frappe
 
 DESK = {
-    "Компанія": ["Currency", "Economic Activity", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},
+    "Компанія": ["Currency", "Economic Activity", "Bank", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},
                 {"doctype": "Business Unit", "subsection": "Організації, підрозділи, склади"}],
     "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting"],
 }

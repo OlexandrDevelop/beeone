@@ -1,0 +1,135 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:mfo",
+ "creation": "2026-11-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "mfo",
+  "title",
+  "edrpou",
+  "swift",
+  "counterparty",
+  "city",
+  "address",
+  "phone",
+  "is_active",
+  "deletion_mark",
+  "tab_extra",
+  "is_manual",
+  "comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "mfo",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "MFO",
+   "length": 9,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "length": 150,
+   "reqd": 1
+  },
+  {
+   "fieldname": "edrpou",
+   "fieldtype": "Data",
+   "label": "EDRPOU",
+   "length": 8
+  },
+  {
+   "fieldname": "swift",
+   "fieldtype": "Data",
+   "label": "SWIFT",
+   "length": 11
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City",
+   "length": 100
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "length": 50
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Is Active"
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "tab_extra",
+   "fieldtype": "Tab Break",
+   "label": "Additional"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_manual",
+   "fieldtype": "Check",
+   "label": "Is Manual",
+   "read_only": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "is_tree": 0,
+ "links": [],
+ "modified": "2026-11-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Company",
+ "name": "Bank",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "Адміністратор", "write": 1},
+  {"permlevel": 1, "read": 1, "role": "Адміністратор", "write": 1},
+  {"create": 1, "read": 1, "role": "Керівник", "write": 1},
+  {"permlevel": 1, "read": 1, "role": "Керівник"},
+  {"create": 1, "read": 1, "role": "Бухгалтер", "write": 1},
+  {"permlevel": 1, "read": 1, "role": "Бухгалтер"},
+  {"read": 1, "role": "All"},
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
+  {"permlevel": 1, "read": 1, "role": "System Manager", "write": 1}
+ ],
+ "search_fields": "title,mfo,swift,edrpou",
+ "show_title_field_in_link": 1,
+ "sort_field": "mfo",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title"
+}
