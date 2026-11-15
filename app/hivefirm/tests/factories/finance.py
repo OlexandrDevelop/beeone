@@ -40,6 +40,38 @@ def make_business_line(**values):
     return BusinessLine(defaults)
 
 
+def make_income_expense_item(**values):
+    """Create an Income Expense Item (default: direct expense on account 70)."""
+    tag = make_tag(6)
+    defaults = {
+        "doctype": "Income Expense Item",
+        "title": f"Income Expense Item {tag}",
+        "is_group": 0,
+        "item_kind": "expense",
+        "expense_class": "direct",
+        "expense_element": "Інші операційні витрати",
+        "deletion_mark": 0,
+    }
+    defaults.update(values)
+
+    if frappe and hasattr(frappe, "get_doc"):
+        if not defaults.get("management_account") and hasattr(frappe, "db") and frappe.db:
+            account = frappe.db.get_value("Management Account", {"code": "70"}, "name")
+            if not account:
+                account = make_management_account(
+                    code="70", title="Витрати", account_type="active"
+                ).name
+            defaults["management_account"] = account
+        doc = frappe.get_doc(defaults)
+        if hasattr(frappe, "db") and frappe.db:
+            doc.insert(ignore_permissions=True)
+        return doc
+
+    from hivefirm.finance.doctype.income_expense_item.income_expense_item import IncomeExpenseItem
+
+    return IncomeExpenseItem(defaults)
+
+
 def make_management_account(**values):
     """Create a Management Account document with unique default code and title."""
     tag = make_tag(6)

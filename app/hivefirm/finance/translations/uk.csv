@@ -59,3 +59,10 @@ Quantity Accounting,Кількісний облік,finance
 Reference DocType,Тип значення,finance
 Is Dynamic,Динамічне,finance
 Turnover Only,Лише обороти,finance
+Income Expense Item,Стаття доходів і витрат,finance
+Parent Item,Група,finance:Income Expense Item
+Item Kind,Тип статті,finance:Income Expense Item
+Expense Class,Вид статті витрат,finance:Income Expense Item
+Distribution Method,Спосіб розподілу,finance:Income Expense Item
+Management Account,Рахунок управлінського обліку,finance:Income Expense Item
+Expense Element,Елемент витрат,finance:Income Expense Item
