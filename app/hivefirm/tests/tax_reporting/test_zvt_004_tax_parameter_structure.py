@@ -206,6 +206,7 @@ class TestZvt004TaxParameterStructure(HiveFirmTestCase):
 
     def test_parameter_enum(self):
         """AC2: перерахування tax_parameter в enums.py містить усі 29 ідентифікаторів з docs; Select бере їх з нього."""
+        self.assertIn("tax_parameter", enums.ENUMS, "enumeration 'tax_parameter' is missing in enums.py")
         self.assertEqual(enums.ids("tax_parameter"), PARAMETER_IDS)
         self.assertEqual(enums.options("tax_parameter"), "\n".join(PARAMETER_IDS))
         for ident in PARAMETER_IDS:
