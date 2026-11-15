@@ -55,3 +55,37 @@ Category Code,Код,products
 Category Name,Найменування,products
 Use Variants,Вести облік за характеристиками,products
 Description,Опис,products
+piece,штука,products
+pair,пара,products
+set,комплект,products
+package,упаковка,products
+kilogram,кілограм,products
+gram,грам,products
+ton,тонна,products
+meter,метр,products
+centimeter,сантиметр,products
+millimeter,міліметр,products
+kilometer,кілометр,products
+square meter,квадратний метр,products
+cubic meter,кубічний метр,products
+liter,літр,products
+hour,година,products
+minute,хвилина,products
+day,доба,products
+Piece,Штука,products
+Pair,Пара,products
+Set,Комплект,products
+Package,Упаковка,products
+Kilogram,Кілограм,products
+Gram,Грам,products
+Ton,Тонна,products
+Meter,Метр,products
+Centimeter,Сантиметр,products
+Millimeter,Міліметр,products
+Kilometer,Кілометр,products
+Square meter,Квадратний метр,products
+Cubic meter,Кубічний метр,products
+Liter,Літр,products
+Hour,Година,products
+Minute,Хвилина,products
+Day,Доба,products

@@ -15,7 +15,29 @@ class UOM(HiveFirmCatalog):
     def autoname(self):
         self.name = (self.uom_name or "").strip()
 
+    def is_predefined(self) -> bool:
+        """Check whether this unit is a predefined element ('piece' / 'hour')."""
+        if getattr(self, "predefined_id", None) in ("piece", "hour"):
+            return True
+        name = (self.name or "").strip()
+        uom_name = (getattr(self, "uom_name", None) or "").strip()
+        symbol = (getattr(self, "symbol", None) or "").strip()
+        if name in ("штука", "година", "шт", "год", "piece", "hour"):
+            return True
+        if uom_name in ("штука", "година", "шт", "год"):
+            return True
+        if symbol in ("шт", "год"):
+            return True
+        return False
+
     def validate(self):
+        if self.is_predefined() and (self.disabled or self.get("deletion_mark")):
+            frappe.throw(
+                _("Предвизначену одиницю „{0}“ не можна позначити на видалення").format(
+                    self.uom_name or self.name
+                )
+            )
+
         super().validate()
         self.uom_name = (self.uom_name or "").strip()
         if not self.uom_name:
@@ -70,13 +92,23 @@ class UOM(HiveFirmCatalog):
         if dup_name:
             frappe.throw(_("Одиниця „{0}“ уже існує").format(self.uom_name))
 
-        if (
-            self.name in ("шт", "год", "piece", "hour")
-            or getattr(self, "predefined_id", None) in ("piece", "hour")
-        ) and self.disabled:
+    def before_delete(self):
+        if hasattr(super(), "before_delete"):
+            super().before_delete()
+        if self.is_predefined():
             frappe.throw(
-                _("Предвизначену одиницю „{0}“ не можна позначити на видалення").format(
-                    self.uom_name
+                _("Предвизначену одиницю „{0}“ не можна видалити").format(
+                    self.uom_name or self.name
+                )
+            )
+
+    def on_trash(self):
+        if hasattr(super(), "on_trash"):
+            super().on_trash()
+        if self.is_predefined():
+            frappe.throw(
+                _("Предвизначену одиницю „{0}“ не можна видалити").format(
+                    self.uom_name or self.name
                 )
             )
 
