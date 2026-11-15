@@ -141,7 +141,6 @@ Tax,Податок / збір
 Income Expense Item,Стаття витрат
 Payee,Отримувач утримання
 Calculation Order,Послідовність розрахунку
-Is Predefined,Предвизначений
 Rates,Ставки
 Base Kinds,База розрахунку
 Valid From,Діє з
@@ -149,3 +148,4 @@ Rate Percent,"Ставка, %"
 Min Base,Мінімальна база
 Max Base,Максимальна база
 Base Kind,Вид нарахування
+"Value missing for: {0}",Не заповнено: {0}
