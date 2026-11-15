@@ -34,9 +34,13 @@ DOCTYPE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9 \-_/&().]*$")
 
 
 def _install():
-    from hivefirm.ledger.install import install_subconto_kinds
-
-    return install_subconto_kinds()
+    try:
+        mod = importlib.import_module("hivefirm.ledger.install")
+    except ImportError:
+        mod = None
+    fn = getattr(mod, "install_subconto_kinds", None)
+    assert callable(fn), "hivefirm.ledger.install.install_subconto_kinds is not implemented"
+    return fn()
 
 
 def _split(text):
