@@ -128,3 +128,18 @@ Budget Code,Код бюджетної класифікації,ledger
 Is Predefined,Предвизначений,ledger
 Deletion Mark,Помітка видалення,ledger
 Tax Kind with name {0} already exists: {1},Вид податку з найменуванням {0} уже існує: {1},ledger
+counterparty,Контрагенти,ledger
+contract,Договори,ledger
+settlement_document,Документи розрахунків з контрагентами,ledger
+item,Номенклатура,ledger
+item_category,Номенклатурні групи,ledger
+warehouse,Склади,ledger
+department,Підрозділи,ledger
+cash_box,Каси,ledger
+bank_account,Банківські рахунки,ledger
+cash_flow_item,Статті руху грошових коштів,ledger
+income_expense_item,Статті доходів і витрат,ledger
+employee,Працівники,ledger
+earning_kind,Види нарахувань і утримань,ledger
+fixed_asset,Необоротні активи,ledger
+tax_kind,Податки і збори,ledger
