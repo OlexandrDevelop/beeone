@@ -151,3 +151,18 @@ def make_tax_kind(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_ledger_account_mapping(**values):
+    """Create a Ledger Account Mapping; the default key is unique (a fresh Organization)."""
+    if frappe is None:
+        raise RuntimeError("Frappe is required to create a Ledger Account Mapping")
+    defaults = {"doctype": "Ledger Account Mapping", "account_purpose": "stock"}
+    if not values.get("account"):
+        defaults["account"] = make_ledger_account().name
+    if "organization" not in values:
+        from hivefirm.tests.factories.company import make_organization
+
+        defaults["organization"] = make_organization().name
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

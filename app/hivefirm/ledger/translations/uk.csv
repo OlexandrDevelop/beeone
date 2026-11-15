@@ -155,3 +155,10 @@ Account {0} is used in entries; the code cannot be changed,Рахунок {0} в
 Account {0} is used in entries and cannot be deleted,Рахунок {0} використовується в проводках і не може бути видалений
 A predefined account cannot be deleted,Предвизначений рахунок не можна видаляти
 Field {0} of a predefined account cannot be changed,Поле {0} предвизначеного рахунку змінювати не можна
+Ledger Account Mapping,Рахунки обліку,ledger
+Account Purpose,Призначення рахунку,ledger
+Currency Account,Валютний рахунок,ledger
+Warehouse,Склад,ledger
+Object Type,Вид об'єкта,ledger
+Object,Об'єкт,ledger
+Expense Element,Елемент витрат,ledger
