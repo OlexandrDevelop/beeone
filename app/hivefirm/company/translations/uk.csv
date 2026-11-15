@@ -167,3 +167,12 @@ Separator,Роздільник,company
 Digits,Кількість цифр,company
 Scope Characters,Символів області,company
 Restart Counter,Скидати лічильник,company
+Business Unit,Структурна одиниця,company
+Parent Business Unit,Група,company
+Unit Type,Тип,company
+Retail Point Kind,Тип торгової точки,company
+Retail Price Type,Вид цін роздрібної торгівлі,company
+Use Order Scheme,Ордерна схема складу,company
+Order Scheme From,Ордерна схема діє з,company
+Use Bins,Адресне зберігання (комірки),company
+Address,Адреса,company

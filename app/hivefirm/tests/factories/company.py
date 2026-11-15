@@ -266,3 +266,23 @@ def make_numbering_setting(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_business_unit(**values):
+    """Create a business unit: a warehouse by default, a group or a retail store on request."""
+    if not frappe.has_permission("Business Unit", "create"):
+        raise builtins.PermissionError("Not permitted to create Business Unit")
+    defaults = {"doctype": "Business Unit"}
+    if values.get("is_group"):
+        defaults["title"] = "Група " + make_tag()
+    else:
+        unit_type = values.get("unit_type", "warehouse")
+        defaults["unit_type"] = unit_type
+        defaults["title"] = {"retail_store": "Магазин ", "department": "Підрозділ "}.get(unit_type, "Склад ") + make_tag()
+        if unit_type == "retail_store":
+            from hivefirm.tests.factories.pricing import make_price_type
+
+            defaults["retail_point_kind"] = "automated"
+            defaults["retail_price_type"] = values.get("retail_price_type") or make_price_type().name
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

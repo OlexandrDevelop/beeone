@@ -1,0 +1,166 @@
+{
+ "doctype": "DocType",
+ "name": "Business Unit",
+ "module": "Company",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "title_field": "title",
+ "search_fields": "title,code",
+ "show_title_field_in_link": 1,
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "field_order": [
+  "code",
+  "title",
+  "parent_business_unit",
+  "is_group",
+  "unit_type",
+  "retail_point_kind",
+  "retail_price_type",
+  "use_order_scheme",
+  "order_scheme_from",
+  "use_bins",
+  "address",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "reqd": 1,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1
+  },
+  {
+   "fieldname": "parent_business_unit",
+   "fieldtype": "Link",
+   "label": "Parent Business Unit",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "read_only_depends_on": "eval:!doc.__islocal"
+  },
+  {
+   "fieldname": "unit_type",
+   "fieldtype": "Select",
+   "label": "Unit Type",
+   "options": "\nwarehouse\nretail_store\ndepartment",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "retail_point_kind",
+   "fieldtype": "Select",
+   "label": "Retail Point Kind",
+   "options": "\nautomated\nnon_automated",
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='retail_store'"
+  },
+  {
+   "fieldname": "retail_price_type",
+   "fieldtype": "Link",
+   "label": "Retail Price Type",
+   "options": "Price Type",
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='retail_store'"
+  },
+  {
+   "fieldname": "use_order_scheme",
+   "fieldtype": "Check",
+   "label": "Use Order Scheme",
+   "depends_on": "eval:!doc.is_group && doc.unit_type!='department'"
+  },
+  {
+   "fieldname": "order_scheme_from",
+   "fieldtype": "Date",
+   "label": "Order Scheme From",
+   "depends_on": "eval:doc.use_order_scheme"
+  },
+  {
+   "fieldname": "use_bins",
+   "fieldtype": "Check",
+   "label": "Use Bins",
+   "depends_on": "eval:!doc.is_group && doc.unit_type!='department'"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
+ ]
+}

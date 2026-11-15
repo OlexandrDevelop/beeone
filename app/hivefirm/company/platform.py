@@ -1,5 +1,8 @@
+import frappe
+
 DESK = {
-    "Компанія": ["Currency", "Economic Activity", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"}],
+    "Компанія": ["Currency", "Economic Activity", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},
+                {"doctype": "Business Unit", "subsection": "Організації, підрозділи, склади"}],
     "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting"],
 }
 
@@ -27,6 +30,26 @@ def ensure_numbering_setting():
     from hivefirm.company.doctype.numbering_setting.numbering_setting import ensure_fields
 
     ensure_fields()
+    ensure_business_unit_catalog()
+
+
+def ensure_business_unit_catalog():
+    """Register the Business Unit catalog: groups, no owner hierarchy (KOM-006)."""
+    matches = frappe.get_all("Catalog", filters={"catalog_doctype": "Business Unit"}, pluck="name")
+    if len(matches) > 1:
+        raise RuntimeError("Multiple Catalog records found for Business Unit")
+    if matches:
+        catalog = frappe.get_doc("Catalog", matches[0])
+        if not catalog.has_groups or catalog.has_owner_hierarchy:
+            raise RuntimeError(
+                f"Catalog {catalog.name} has incompatible configuration; "
+                "expected has_groups=1 and has_owner_hierarchy=0"
+            )
+        return
+
+    frappe.get_doc(
+        {"doctype": "Catalog", "catalog_doctype": "Business Unit", "has_groups": 1, "has_owner_hierarchy": 0}
+    ).insert(ignore_permissions=True)
 
 
 after_migrate = ensure_characteristic_chart
