@@ -11,7 +11,11 @@ def execute():
     if not frappe.db.table_exists("UOM"):
         return
 
-    columns = frappe.db.get_table_columns("UOM")
+    # Read the live schema: get_table_columns is cached and may predate the legacy column.
+    columns = frappe.db.sql_list(
+        "SELECT column_name FROM information_schema.columns "
+        "WHERE table_name = 'tabUOM' AND table_schema = current_schema()"
+    )
     if "deletion_mark" in columns:
         if "disabled" not in columns:
             frappe.db.sql('ALTER TABLE "tabUOM" ADD COLUMN IF NOT EXISTS "disabled" smallint DEFAULT 0')
