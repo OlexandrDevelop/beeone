@@ -130,3 +130,24 @@ def make_ledger_entry(account_dr=None, account_cr=None, amount=100, organization
         "Ledger Entry", {"registrar_type": "Ledger Operation", "registrar": registrar}, "name"
     )
     return frappe.get_doc("Ledger Entry", name)
+
+
+def make_tax_kind(**values):
+    """Create a Tax Kind with unique code and tax_name, posting to Ledger Account 641."""
+    if frappe is None:
+        raise RuntimeError("Frappe is required to create a Tax Kind")
+
+    if not frappe.db.exists("Ledger Account", "641"):
+        make_ledger_account(code="641")
+
+    tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    defaults = {
+        "doctype": "Tax Kind",
+        "code": f"tax_{tag}",
+        "tax_name": f"Tax {tag}",
+        "account": "641",
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

@@ -121,3 +121,10 @@ Subconto Cr DocType 2,Тип субконто Кт 2,ledger
 Subconto Cr 3,Субконто Кт 3,ledger
 Subconto Cr Kind 3,Вид субконто Кт 3,ledger
 Subconto Cr DocType 3,Тип субконто Кт 3,ledger
+Tax Kind,Вид податку,ledger
+Tax Name,Найменування податку,ledger
+Account,Рахунок обліку,ledger
+Budget Code,Код бюджетної класифікації,ledger
+Is Predefined,Предвизначений,ledger
+Deletion Mark,Помітка видалення,ledger
+Tax Kind with name {0} already exists: {1},Вид податку з найменуванням {0} уже існує: {1},ledger
