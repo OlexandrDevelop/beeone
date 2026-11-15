@@ -1,0 +1,145 @@
+{
+ "doctype": "DocType",
+ "name": "Bank Account",
+ "module": "Company",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "title_field": "title",
+ "search_fields": "iban,title",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "code",
+  "owner_type",
+  "owner_doctype",
+  "owner",
+  "iban",
+  "bank",
+  "currency",
+  "title",
+  "is_closed",
+  "closing_date",
+  "payment_purpose_default",
+  "payment_limit",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "owner_type",
+   "fieldtype": "Select",
+   "label": "Owner Type",
+   "options": "organization\ncounterparty",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "owner_doctype",
+   "fieldtype": "Data",
+   "label": "Owner Doctype",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "owner",
+   "fieldtype": "Dynamic Link",
+   "label": "Owner",
+   "options": "owner_doctype",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "iban",
+   "fieldtype": "Data",
+   "label": "IBAN",
+   "length": 34,
+   "reqd": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "bank",
+   "fieldtype": "Link",
+   "label": "Bank",
+   "options": "Bank",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 150,
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_closed",
+   "fieldtype": "Check",
+   "label": "Is Closed",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "closing_date",
+   "fieldtype": "Date",
+   "label": "Closing Date",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "payment_purpose_default",
+   "fieldtype": "Data",
+   "label": "Payment Purpose Default",
+   "length": 250
+  },
+  {
+   "default": "0",
+   "fieldname": "payment_limit",
+   "fieldtype": "Currency",
+   "label": "Payment Limit",
+   "precision": "2"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "no_copy": 1,
+   "permlevel": 1
+  }
+ ],
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "read": 1, "write": 1, "create": 1},
+  {"role": "Керівник", "read": 1, "write": 1, "create": 1},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1},
+  {"role": "Менеджер з продажу", "read": 1, "write": 1, "create": 1},
+  {"role": "Закупівельник", "read": 1, "write": 1, "create": 1},
+  {"role": "Комірник", "read": 1},
+  {"role": "Касир", "read": 1},
+  {"role": "Адміністратор", "permlevel": 1, "read": 1, "write": 1}
+ ]
+}

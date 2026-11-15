@@ -245,3 +245,13 @@ SWIFT,SWIFT,company
 City,Місто,company
 Is Manual,Створено вручну,company
 Additional,Додатково,company
+Bank Account,Банківський рахунок,company
+Owner Type,Тип власника,company
+Owner,Власник,company
+IBAN,Номер рахунку (IBAN),company
+Currency,Валюта,company
+Is Closed,Рахунок закрито,company
+Closing Date,Дата закриття,company
+Payment Purpose Default,Призначення за замовчуванням,company
+Payment Limit,Ліміт платежу,company
+Owner Doctype,Тип документа власника,company

@@ -118,10 +118,14 @@ def make_currency(code: Optional[str] = None, **values):
                 "deletion_mark": 0,
             }
             defaults.update(values)
+            changed = False
             for fieldname, value in defaults.items():
                 if fieldname in values or not doc.get(fieldname):
+                    if doc.get(fieldname) != value:
+                        changed = True
                     doc.set(fieldname, value)
-            doc.save(ignore_permissions=True)
+            if changed:
+                doc.save(ignore_permissions=True)
             return doc
 
     while True:
@@ -326,3 +330,46 @@ def make_bank(mfo: Optional[str] = None, **values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_iban(mfo, seed):
+    """Valid Ukrainian IBAN: UA + mod-97 check digits + МФО (6) + 19-digit account number from the seed."""
+    account = str(int(seed)).zfill(19)[-19:]
+    bban = f"{mfo}{account}"
+    check = 98 - int(bban + "301000") % 97
+    return f"UA{check:02d}{bban}"
+
+
+def make_bank_account(**values):
+    """Create a bank account of a freshly made organization in UAH; the bank has the fixed МФО 300001 and is reused."""
+    if not frappe.has_permission("Bank Account", "create"):
+        raise builtins.PermissionError("Not permitted to create Bank Account")
+    if "bank" in values:
+        bank = frappe.get_doc("Bank", values["bank"])
+    elif frappe.db.exists("Bank", "300001"):
+        bank = frappe.get_doc("Bank", "300001")
+    else:
+        bank = make_bank("300001")
+    if "owner" in values:
+        owner = values["owner"]
+    else:
+        owner = make_organization().name
+    if "currency" in values:
+        currency = values["currency"]
+    else:
+        currency = make_currency("UAH").name
+    while True:
+        iban = values.get("iban") or make_iban(bank.mfo, secrets.randbelow(10**19))
+        if values.get("iban") or not frappe.db.exists("Bank Account", {"iban": iban}):
+            break
+    defaults = {
+        "doctype": "Bank Account",
+        "owner_type": "organization",
+        "owner": owner,
+        "iban": iban,
+        "bank": bank.name,
+        "currency": currency,
+        "title": f"{iban}, {bank.title}",
+    }
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

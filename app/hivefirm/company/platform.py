@@ -2,7 +2,8 @@ import frappe
 
 DESK = {
     "Компанія": ["Currency", "Economic Activity", "Bank", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},
-                {"doctype": "Business Unit", "subsection": "Організації, підрозділи, склади"}],
+                {"doctype": "Business Unit", "subsection": "Організації, підрозділи, склади"},
+                {"doctype": "Bank Account", "subsection": "Каси, банківські рахунки, валюти"}],
     "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting"],
 }
 
@@ -10,7 +11,7 @@ EXTEND_CLASSES = {
     "Currency": "hivefirm.company.doctype.currency.Currency",
 }
 
-CHANGE_LOG = ["Organization", "HiveFirm Settings"]
+CHANGE_LOG = ["Organization", "HiveFirm Settings", "Bank Account"]
 
 
 def ensure_characteristic_chart():
