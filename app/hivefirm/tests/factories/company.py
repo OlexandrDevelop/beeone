@@ -373,3 +373,14 @@ def make_bank_account(**values):
     }
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_user(**values):
+    """Create an active User; explicit direct roles are a test convenience."""
+    defaults = dict(doctype="User", email=f"user-{make_tag()}@example.test", first_name="Іван", last_name="Тестовий", enabled=1, send_welcome_email=0, user_type="System User")
+    roles = values.pop("roles", [])
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    for role in roles:
+        doc.append("roles", {"role": role})
+    return doc.insert()

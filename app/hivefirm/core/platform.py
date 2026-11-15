@@ -356,3 +356,7 @@ def after_migrate():
 
     install_subconto_kinds()
     ensure_chart_of_accounts()
+
+    from hivefirm.company.setup.user_fields import ensure_user_fields
+
+    ensure_user_fields()

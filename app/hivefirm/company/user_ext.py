@@ -1,0 +1,54 @@
+"""User presentation and server-side application access rules."""
+import frappe
+
+
+def is_admin(user=None):
+    user = user or frappe.session.user
+    return user == "Administrator" or "Адміністратор" in frappe.get_roles(user)
+
+
+class User:
+    def has_permission(self, permtype="read", *, debug=False, user=None):
+        user = user or frappe.session.user
+        if self.flags.ignore_permissions or user == "Administrator":
+            return True
+        if self.name in ("Administrator", "Guest"):
+            return False
+        if permtype in ("read", "select"):
+            return super().has_permission(permtype, debug=debug, user=user)
+        if is_admin(user):
+            return True
+        return permtype == "write" and self.name == user
+
+    def get_permlevel_access(self, permission_type="write"):
+        if is_admin() or self.name == frappe.session.user:
+            return [0, 1]
+        return [0]
+
+    def validate_higher_perm_levels(self):
+        # Reject before Frappe silently resets unauthorized field changes.
+        if not self.flags.ignore_permissions and not is_admin() and not self.is_new():
+            previous = self.get_doc_before_save()
+            if previous:
+                for field in self.meta.fields:
+                    if field.fieldtype in frappe.model.no_value_fields:
+                        continue
+                    if field.fieldname not in ("mobile_no", "language", "new_password"):
+                        old, new = previous.get(field.fieldname), self.get(field.fieldname)
+                        if field.fieldtype in ("Table", "Table MultiSelect"):
+                            old = [row.as_dict() for row in old or []]
+                            new = [row.as_dict() for row in new or []]
+                        if old != new:
+                            frappe.throw("Only your phone, language and password may be changed", frappe.PermissionError)
+        return super().validate_higher_perm_levels()
+
+    def set_full_name(self):
+        self.full_name = " ".join(part.strip() for part in (self.last_name, self.first_name, self.middle_name) if part and part.strip())
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def user_query(doctype, txt, searchfield, start, page_len, filters):
+    return frappe.get_list("User", filters={"enabled": 1, "name": ["not in", ["Administrator", "Guest"]]},
+                           or_filters={field: ["like", f"%{txt}%"] for field in ("full_name", "email", "username")},
+                           fields=["name", "full_name"], order_by="full_name", start=start, page_length=page_len, as_list=True)

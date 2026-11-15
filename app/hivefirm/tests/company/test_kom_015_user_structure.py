@@ -232,3 +232,26 @@ class TestKOM015UserStructure(FrappeTestCase):
             self.assertEqual(doc.first_name, "Іван")
             self.assertEqual(doc.last_name, "Тестовий")
             self.assertFalse(doc.roles)
+
+    def test_migration_preserves_populated_users_and_references(self):
+        from hivefirm.company.patches.add_user_fields import execute
+
+        self.assertEqual(frappe.db.db_type, "postgres")
+        user = self.fixture("Касир", comment="Existing comment", middle_name="Петрович")
+        reference = frappe.get_doc(dict(doctype="ToDo", description="KOM015 migration reference",
+                                        allocated_to=user.name)).insert(ignore_permissions=True)
+        before = frappe.db.get_value("User", user.name,
+                                     ["email", "first_name", "middle_name", "comment"], as_dict=True)
+        for _ in range(2):
+            execute()
+            self.assertEqual(frappe.db.get_value("User", user.name, list(before), as_dict=True), before)
+            self.assertEqual(frappe.db.get_value("ToDo", reference.name, "allocated_to"), user.name)
+            self.assertTrue(frappe.db.exists("Has Role", {"parent": user.name, "role": "Касир"}))
+        field = frappe.db.get_value("Custom Field", {"dt": "User", "fieldname": "comment"})
+        self.assertTrue(field)
+        frappe.db.set_value("Custom Field", field, "fieldtype", "Data")
+        frappe.clear_cache(doctype="User")
+        with self.assertRaisesRegex(RuntimeError, "reconcile existing data"):
+            execute()
+        self.assertEqual(frappe.db.get_value("User", user.name, "comment"), "Existing comment")
+        self.assertEqual(frappe.db.get_value("ToDo", reference.name, "allocated_to"), user.name)

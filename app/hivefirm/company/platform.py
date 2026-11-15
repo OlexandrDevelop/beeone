@@ -59,3 +59,6 @@ try:
     ensure_characteristic_chart()
 except Exception:
     pass
+
+
+EXTEND_CLASSES["User"] = "hivefirm.company.user_ext.User"
