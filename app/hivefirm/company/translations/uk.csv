@@ -1,5 +1,5 @@
 legal_entity,Юридична особа,company
-individual_entrepreneur,ФОП,company
+individual_entrepreneur,ФОП
 warehouse,Склад,company
 retail_store,Роздрібний магазин,company
 department,Підрозділ,company
@@ -54,7 +54,7 @@ Retail Store,Роздрібний магазин,company
 Department,Підрозділ,company
 Automated,Автоматизована,company
 Non Automated,Неавтоматизована,company
-Organization,Організація,company
+Organization,Організація
 Counterparty,Контрагент,company
 General,Загальна система,company
 Simplified 1,"Єдиний податок, 1 група",company
@@ -117,11 +117,11 @@ Is Group,Група,company
 Is Active,Діє,company
 Company,Компанія,company
 Left,Лівий,company
-Right,Правий,company
-Old Parent,Попередній батьківський елемент,company
+Right,Правий
+Old Parent,Попередній батьківський елемент
 Additional Attribute Kind,Види додаткових реквізитів,company
 Additional Attribute Kind List Value,Значення додаткового реквізиту зі списку,company
-Code,Код,company
+Code,Код
 Scope,Область застосування,company
 Hint,Підказка,company
 Required,Обов'язковий,company
@@ -131,22 +131,22 @@ Value Types,Типи значення,company
 List Values,Значення зі списку,company
 List Value,Значення,company
 Sort Order,Порядок,company
-Full Name,Повне найменування,company
-Legal Entity Kind,Вид особи,company
-EDRPOU,Код ЄДРПОУ,company
-RNOKPP,РНОКПП,company
-Refused RNOKPP,Відмовився від РНОКПП,company
-Passport Series and Number,Серія і номер паспорта,company
-Proprietor Name,ПІБ підприємця,company
-VAT Number,ІПН платника ПДВ,company
-Document Prefix,Префікс номерів документів,company
-Legal Address,Юридична адреса,company
-Actual Address,Фактична адреса,company
-Phone,Телефон,company
-Email,Електронна пошта,company
-Logo,Логотип,company
-Stamp Image,Печатка,company
-Signature Image,Факсиміле підпису керівника,company
-Activity Start Date,Дата початку діяльності,company
-Registration Date,Дата державної реєстрації,company
-Main KVED,Основний КВЕД,company
+Full Name,Повне найменування
+Legal Entity Kind,Вид особи
+EDRPOU,Код ЄДРПОУ
+RNOKPP,РНОКПП
+Refused RNOKPP,Відмовився від РНОКПП
+Passport Series and Number,Серія і номер паспорта
+Proprietor Name,ПІБ підприємця
+VAT Number,ІПН платника ПДВ
+Document Prefix,Префікс номерів документів
+Legal Address,Юридична адреса
+Actual Address,Фактична адреса
+Phone,Телефон
+Email,Електронна пошта
+Logo,Логотип
+Stamp Image,Печатка
+Signature Image,Факсиміле підпису керівника
+Activity Start Date,Дата початку діяльності
+Registration Date,Дата державної реєстрації
+Main KVED,Основний КВЕД
