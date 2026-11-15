@@ -22,15 +22,15 @@ tests: hivefirm/tests/ledger/test_buh_002_ledger_account_structure.py
 5. Фабрика `make_ledger_account(code=None, **values)` (унікальний цифровий код, вид `active_passive`, субконто за параметром `subconto=["counterparty", ...]`; створює потрібні види через `make_subconto_kind`).
 
 ## Тести
-- [ ] `test_doctype_fields` — усі поля з таблиці «Поля» існують з типами з опису; `account_kind` — Select з трьома значеннями.
-- [ ] `test_subconto_child_table` — ТЧ `subconto` складається з `subconto_kind` (обов'язкова) і `turnover_only`.
-- [ ] `test_name_equals_code` — рахунок з `code = "281"` має `name == "281"`.
-- [ ] `test_chart_record_created` — після `ensure_chart_of_accounts()` є запис `Chart of Accounts` для `Ledger Account` з усіма 13 відповідностями полів.
-- [ ] `test_chart_record_idempotent` — повторний виклик не створює другий запис.
-- [ ] `test_chart_validates` — `frappe.beeone.accounting_meta.validate_chart_of_accounts` для запису не кидає помилок.
-- [ ] `test_link_title` — подання посилання на рахунок «361 Розрахунки з вітчизняними покупцями» = «361 Розрахунки з вітчизняними покупцями»; пошук за початком коду `36` знаходить 361.
-- [ ] `test_permissions` — Бухгалтер створює рахунок; користувач без ролі бухобліку не читає.
-- [ ] `test_factory` — `make_ledger_account(subconto=["counterparty", "contract"])` повертає рахунок з двома рядками субконто.
+- [x] `test_doctype_fields` — усі поля з таблиці «Поля» існують з типами з опису; `account_kind` — Select з трьома значеннями.
+- [x] `test_subconto_child_table` — ТЧ `subconto` складається з `subconto_kind` (обов'язкова) і `turnover_only`.
+- [x] `test_name_equals_code` — рахунок з `code = "281"` має `name == "281"`.
+- [x] `test_chart_record_created` — після `ensure_chart_of_accounts()` є запис `Chart of Accounts` для `Ledger Account` з усіма 13 відповідностями полів.
+- [x] `test_chart_record_idempotent` — повторний виклик не створює другий запис.
+- [x] `test_chart_validates` — `frappe.beeone.accounting_meta.validate_chart_of_accounts` для запису не кидає помилок.
+- [x] `test_link_title` — подання посилання на рахунок «361 Розрахунки з вітчизняними покупцями» = «361 Розрахунки з вітчизняними покупцями»; пошук за початком коду `36` знаходить 361.
+- [x] `test_permissions` — Бухгалтер створює рахунок; користувач без ролі бухобліку не читає.
+- [x] `test_factory` — `make_ledger_account(subconto=["counterparty", "contract"])` повертає рахунок з двома рядками субконто.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
