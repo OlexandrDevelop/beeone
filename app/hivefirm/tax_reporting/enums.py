@@ -21,6 +21,7 @@
 - вид книги обліку (book_kind)
 - вид запису книги (book_entry_kind)
 - період / база ЄСВ ФОП (ssc_base_kind)
+- параметр податку (tax_parameter, ZVT-004)
 - функції options(), label(), default().
 """
 
@@ -139,6 +140,38 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
         ("chosen", "Обрана база"),
         ("exempt", "Звільнено"),
     ],
+    # 17. Параметр податку (docs/звітність/регістр-параметри-податків.md)
+    "tax_parameter": [
+        ("min_wage", "Мінімальна заробітна плата"),
+        ("living_wage", "Прожитковий мінімум для працездатних"),
+        ("ssc_rate", "Ставка ЄСВ"),
+        ("ssc_max_multiplier", "Максимальна база ЄСВ (кратність мінімальної)"),
+        ("pit_rate", "Ставка ПДФО"),
+        ("military_levy_rate", "Ставка військового збору"),
+        ("military_levy_ep12_share", "Ставка військового збору ФОП на ЄП 1–2 груп (частка мінімальної зарплати)"),
+        ("military_levy_ep3_rate", "Ставка військового збору ФОП на ЄП 3 групи"),
+        ("psp_share", "Податкова соціальна пільга (частка прожиткового мінімуму)"),
+        ("psp_income_multiplier", "Множник граничного доходу для ПСП"),
+        ("profit_tax_rate", "Ставка податку на прибуток"),
+        ("ep1_rate", "Ставка ЄП 1 групи (від прожиткового мінімуму)"),
+        ("ep2_rate", "Ставка ЄП 2 групи (від мінімальної)"),
+        ("ep3_rate_no_vat", "Ставка ЄП 3 групи (без ПДВ)"),
+        ("ep3_rate_vat", "Ставка ЄП 3 групи (з ПДВ)"),
+        ("ep1_income_limit", "Ліміт річного доходу ЄП 1 групи"),
+        ("ep2_income_limit", "Ліміт річного доходу ЄП 2 групи"),
+        ("ep3_income_limit", "Ліміт річного доходу ЄП 3 групи"),
+        ("ep_staff_limit", "Ліміт кількості працівників ЄП 1 / 2"),
+        ("vat_registration_limit", "Поріг обов'язкової реєстрації платником ПДВ"),
+        ("pn_register_days", "Строк реєстрації ПН / РК"),
+        ("pn_threshold_no_request", "Поріг ПН на вимогу покупця"),
+        ("credit_period_days", "Строк права на кредит за ПН"),
+        ("prro_offline_limit_hours", "Максимальна тривалість офлайн-режиму ПРРО"),
+        ("shift_max_hours", "Максимальна тривалість зміни ПРРО"),
+        ("vat_return_quarterly_limit", "Поріг щомісячної декларації ПДВ → квартальна"),
+        ("profit_return_quarterly_threshold", "Поріг квартальної декларації з податку на прибуток"),
+        ("profit_diff_income_threshold", "Поріг річного доходу для коригування на податкові різниці"),
+        ("deadline_days", "Строк подання (днів після закінчення періоду)"),
+    ],
 }
 
 _DEFAULTS: dict[str, str] = {
@@ -158,6 +191,7 @@ _DEFAULTS: dict[str, str] = {
     "book_kind": "income",
     "book_entry_kind": "income",
     "ssc_base_kind": "minimum",
+    "tax_parameter": "min_wage",
 }
 
 _NAME_ALIASES: dict[str, str] = {
@@ -275,6 +309,7 @@ CA_MODES = ENUMS["ca_mode"]
 BOOK_KINDS = ENUMS["book_kind"]
 BOOK_ENTRY_KINDS = ENUMS["book_entry_kind"]
 SSC_BASE_KINDS = ENUMS["ssc_base_kind"]
+TAX_PARAMETERS = ENUMS["tax_parameter"]
 
 
 def _resolve_name(name: str) -> str:

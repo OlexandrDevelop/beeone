@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "valid_from",
+  "parameter",
+  "organization",
+  "value",
+  "comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "valid_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Valid From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "parameter",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Parameter",
+   "options": "min_wage\nliving_wage\nssc_rate\nssc_max_multiplier\npit_rate\nmilitary_levy_rate\nmilitary_levy_ep12_share\nmilitary_levy_ep3_rate\npsp_share\npsp_income_multiplier\nprofit_tax_rate\nep1_rate\nep2_rate\nep3_rate_no_vat\nep3_rate_vat\nep1_income_limit\nep2_income_limit\nep3_income_limit\nep_staff_limit\nvat_registration_limit\npn_register_days\npn_threshold_no_request\ncredit_period_days\nprro_offline_limit_hours\nshift_max_hours\nvat_return_quarterly_limit\nprofit_return_quarterly_threshold\nprofit_diff_income_threshold\ndeadline_days",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Organization",
+   "options": "Organization"
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Value",
+   "precision": "4",
+   "reqd": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Data",
+   "label": "Comment",
+   "length": 250
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Tax Reporting",
+ "name": "Tax Parameter",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "Адміністратор",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Бухгалтер",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "Головний бухгалтер",
+   "write": 1
+  }
+ ],
+ "sort_field": "valid_from",
+ "sort_order": "DESC",
+ "title_field": "parameter"
+}

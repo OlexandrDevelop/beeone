@@ -64,3 +64,38 @@ Tax Reporting,Податкова звітність,tax_reporting
 Підтип (C_DOC_SUB),Підтип (C_DOC_SUB),tax_reporting
 Версія (C_DOC_VER),Версія (C_DOC_VER),tax_reporting
 Файл схеми (XSD),Файл схеми (XSD),tax_reporting
+min_wage,Мінімальна заробітна плата,tax_reporting
+living_wage,Прожитковий мінімум для працездатних,tax_reporting
+ssc_rate,Ставка ЄСВ,tax_reporting
+ssc_max_multiplier,Максимальна база ЄСВ (кратність мінімальної),tax_reporting
+pit_rate,Ставка ПДФО,tax_reporting
+military_levy_rate,Ставка військового збору,tax_reporting
+military_levy_ep12_share,Ставка військового збору ФОП на ЄП 1–2 груп (частка мінімальної зарплати),tax_reporting
+military_levy_ep3_rate,Ставка військового збору ФОП на ЄП 3 групи,tax_reporting
+psp_share,Податкова соціальна пільга (частка прожиткового мінімуму),tax_reporting
+psp_income_multiplier,Множник граничного доходу для ПСП,tax_reporting
+profit_tax_rate,Ставка податку на прибуток,tax_reporting
+ep1_rate,Ставка ЄП 1 групи (від прожиткового мінімуму),tax_reporting
+ep2_rate,Ставка ЄП 2 групи (від мінімальної),tax_reporting
+ep3_rate_no_vat,Ставка ЄП 3 групи (без ПДВ),tax_reporting
+ep3_rate_vat,Ставка ЄП 3 групи (з ПДВ),tax_reporting
+ep1_income_limit,Ліміт річного доходу ЄП 1 групи,tax_reporting
+ep2_income_limit,Ліміт річного доходу ЄП 2 групи,tax_reporting
+ep3_income_limit,Ліміт річного доходу ЄП 3 групи,tax_reporting
+ep_staff_limit,Ліміт кількості працівників ЄП 1 / 2,tax_reporting
+vat_registration_limit,Поріг обов'язкової реєстрації платником ПДВ,tax_reporting
+pn_register_days,Строк реєстрації ПН / РК,tax_reporting
+pn_threshold_no_request,Поріг ПН на вимогу покупця,tax_reporting
+credit_period_days,Строк права на кредит за ПН,tax_reporting
+prro_offline_limit_hours,Максимальна тривалість офлайн-режиму ПРРО,tax_reporting
+shift_max_hours,Максимальна тривалість зміни ПРРО,tax_reporting
+vat_return_quarterly_limit,Поріг щомісячної декларації ПДВ → квартальна,tax_reporting
+profit_return_quarterly_threshold,Поріг квартальної декларації з податку на прибуток,tax_reporting
+profit_diff_income_threshold,Поріг річного доходу для коригування на податкові різниці,tax_reporting
+deadline_days,Строк подання (днів після закінчення періоду),tax_reporting
+Tax Parameter,Параметр податку,tax_reporting
+Valid From,Діє з,tax_reporting
+Parameter,Параметр,tax_reporting
+Organization,Організація,tax_reporting
+Value,Значення,tax_reporting
+Comment,Коментар / підстава,tax_reporting

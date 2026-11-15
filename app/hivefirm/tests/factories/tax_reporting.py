@@ -1,7 +1,9 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Factory for DocType Report Kind test data."""
+"""Factories for tax_reporting test data (Report Kind, Tax Parameter)."""
+
+import random
 
 import frappe
 from hivefirm.tests.factories import make_tag
@@ -49,6 +51,22 @@ def make_report_kind(**values):
         if "deadline_days" not in values:
             doc_values["deadline_days"] = 20
 
+    doc_values.update(values)
+    doc = frappe.get_doc(doc_values)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
+def make_tax_parameter(**values):
+    """Create a Tax Parameter register record; the default date is unique per call."""
+    if "valid_from" not in values:
+        # a random day in 2001–2025 keeps (valid_from, parameter, organization) conflict-free
+        values["valid_from"] = str(frappe.utils.add_days("2001-01-01", random.randint(0, 9000)))
+    doc_values = {
+        "doctype": "Tax Parameter",
+        "parameter": "min_wage",
+        "value": 8647,
+    }
     doc_values.update(values)
     doc = frappe.get_doc(doc_values)
     doc.insert(ignore_permissions=True)
