@@ -53,8 +53,9 @@ class TestUOMContract(FrappeTestCase):
             make_uom(uom_name=name.lower())
 
     def test_predefined_element_protection(self):
-        if frappe.db.exists("UOM", "шт"):
-            doc = frappe.get_doc("UOM", "шт")
+        existing = frappe.db.get_value("UOM", {"predefined_id": "piece"}, "name")
+        if existing:
+            doc = frappe.get_doc("UOM", existing)
         else:
             doc = frappe.get_doc({
                 "doctype": "UOM",
