@@ -3,7 +3,8 @@
 
 """Initial UOM data and predefined units according to DK 011-96."""
 
-from typing import Any, Dict, List
+from typing import Any
+
 import frappe
 
 # DK 011-96 Initial units:
@@ -12,7 +13,7 @@ import frappe
 # м — 006, см — 004, мм — 003, км — 008, м² — 055, м³ — 113
 # л — 112
 # год — 356, хв — 355, доба — 359
-INITIAL_UNITS: List[Dict[str, Any]] = [
+INITIAL_UNITS: list[dict[str, Any]] = [
     {
         "uom_name": "штука",
         "symbol": "шт",
@@ -135,66 +136,91 @@ INITIAL_UNITS: List[Dict[str, Any]] = [
 ]
 
 
+PREDEFINED_IDS = {"штука": "piece", "година": "hour"}
+
+
 def ensure_predefined() -> None:
-    """Create initial and predefined UOM catalog records if they do not exist.
+    """Seed once, adopting unambiguous legacy rows without changing user data.
 
-    Idempotent: does not duplicate or overwrite existing records.
+    Resolve all conflicts before writing. Existing links and document names are
+    preserved; ambiguous legacy identities require an operator decision.
     """
+    from hivefirm.products.platform import ensure_uom_catalog
+
+    plans = []
     for item in INITIAL_UNITS:
-        uom_name = item["uom_name"]
-        symbol = item["symbol"]
-
-        if frappe.db.exists("UOM", uom_name):
+        identifier = PREDEFINED_IDS.get(item["uom_name"])
+        marked = (
+            frappe.get_all("UOM", filters={"predefined_id": identifier}, pluck="name")
+            if identifier
+            else []
+        )
+        if len(marked) > 1:
+            raise RuntimeError(f"Multiple UOM records have predefined ID {identifier}")
+        if marked:
             continue
+        candidates = set()
+        for field in ("name", "uom_name", "symbol", "code"):
+            value = item["uom_name"] if field == "name" else item[field]
+            candidates.update(
+                frappe.get_all("UOM", filters={field: value}, pluck="name")
+            )
+        if len(candidates) > 1:
+            raise RuntimeError(f"Conflicting existing UOM records for {item['symbol']}")
+        if candidates:
+            name = candidates.pop()
+            current = frappe.db.get_value(
+                "UOM", name, ["predefined_id", "disabled"], as_dict=True
+            )
+            if identifier and (current.predefined_id or current.disabled):
+                raise RuntimeError(
+                    f"Cannot assign predefined ID {identifier} to UOM {name}"
+                )
+            # A code alone is not sufficient evidence of a legacy unit's identity.
+            if (
+                not frappe.db.exists("UOM", {"name": name, "symbol": item["symbol"]})
+                and not frappe.db.exists(
+                    "UOM", {"name": name, "uom_name": item["uom_name"]}
+                )
+                and name != item["uom_name"]
+            ):
+                raise RuntimeError(f"UOM code conflict for {item['symbol']}: {name}")
+            if identifier:
+                plans.append((name, identifier, None))
+        else:
+            plans.append((None, identifier, item))
 
-        if frappe.db.exists("UOM", {"symbol": symbol}):
-            continue
+    ensure_uom_catalog()
+    for name, identifier, item in plans:
+        if name:
+            frappe.db.set_value(
+                "UOM", name, "predefined_id", identifier, update_modified=False
+            )
+        else:
+            frappe.get_doc(
+                {
+                    "doctype": "UOM",
+                    **item,
+                    "predefined_id": identifier,
+                }
+            ).insert(ignore_permissions=True)
 
-        doc_data = {
-            "doctype": "UOM",
-            "uom_name": uom_name,
-            "symbol": symbol,
-            "code": item["code"],
-            "is_integer": item["is_integer"],
-        }
-        if item.get("intl_symbol"):
-            doc_data["intl_symbol"] = item["intl_symbol"]
 
-        doc = frappe.get_doc(doc_data)
-        doc.insert(ignore_permissions=True)
+def _predefined_name(identifier: str) -> str:
+    name = frappe.db.get_value("UOM", {"predefined_id": identifier}, "name")
+    if not name:
+        ensure_predefined()
+        name = frappe.db.get_value("UOM", {"predefined_id": identifier}, "name")
+    if not name:
+        raise RuntimeError(f"Missing predefined UOM {identifier}")
+    return str(name)
 
 
 def piece() -> str:
-    """Return the name of the predefined 'piece' ('шт') UOM."""
-    name = (
-        frappe.db.get_value("UOM", {"symbol": "шт"}, "name")
-        or frappe.db.get_value("UOM", {"uom_name": "штука"}, "name")
-    )
-    if not name:
-        ensure_predefined()
-        name = (
-            frappe.db.get_value("UOM", {"symbol": "шт"}, "name")
-            or frappe.db.get_value("UOM", {"uom_name": "штука"}, "name")
-            or "штука"
-        )
-    return str(name)
+    """Return the persistent predefined piece record, even after user edits."""
+    return _predefined_name("piece")
 
 
 def hour() -> str:
-    """Return the name of the predefined 'hour' ('год') UOM."""
-    name = (
-        frappe.db.get_value("UOM", {"symbol": "год"}, "name")
-        or frappe.db.get_value("UOM", {"uom_name": "година"}, "name")
-    )
-    if not name:
-        ensure_predefined()
-        name = (
-            frappe.db.get_value("UOM", {"symbol": "год"}, "name")
-            or frappe.db.get_value("UOM", {"uom_name": "година"}, "name")
-            or "година"
-        )
-    return str(name)
-
-
-after_migrate = ensure_predefined
-after_install = ensure_predefined
+    """Return the persistent predefined hour record, even after user edits."""
+    return _predefined_name("hour")

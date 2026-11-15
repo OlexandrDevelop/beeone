@@ -25,6 +25,10 @@ def run_after_migrate():
 
     ensure_predefined_states()
 
+    from hivefirm.products.data_uom import ensure_predefined
+
+    ensure_predefined()
+
 
 after_migrate = "hivefirm.hooks.run_after_migrate"
 

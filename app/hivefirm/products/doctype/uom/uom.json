@@ -11,7 +11,8 @@
   "intl_symbol",
   "is_integer",
   "comment",
-  "disabled"
+  "disabled",
+  "predefined_id"
  ],
  "fields": [
   {
@@ -63,6 +64,14 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Позначка на видалення"
+  },
+  {
+   "fieldname": "predefined_id",
+   "fieldtype": "Data",
+   "label": "Predefined ID",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 1,

@@ -16,19 +16,8 @@ class UOM(HiveFirmCatalog):
         self.name = (self.uom_name or "").strip()
 
     def is_predefined(self) -> bool:
-        """Check whether this unit is a predefined element ('piece' / 'hour')."""
-        if getattr(self, "predefined_id", None) in ("piece", "hour"):
-            return True
-        name = (self.name or "").strip()
-        uom_name = (getattr(self, "uom_name", None) or "").strip()
-        symbol = (getattr(self, "symbol", None) or "").strip()
-        if name in ("штука", "година", "шт", "год", "piece", "hour"):
-            return True
-        if uom_name in ("штука", "година", "шт", "год"):
-            return True
-        if symbol in ("шт", "год"):
-            return True
-        return False
+        """Identify predefined units only by their persistent identifier."""
+        return self.get("predefined_id") in ("piece", "hour")
 
     def validate(self):
         if self.is_predefined() and (self.disabled or self.get("deletion_mark")):
