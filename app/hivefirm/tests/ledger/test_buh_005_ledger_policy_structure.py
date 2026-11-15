@@ -41,31 +41,6 @@ from hivefirm.tests.factories import make_tag
 class TestBuh005LedgerPolicyStructure(HiveFirmTestCase):
     """Specification and contract tests for Register 'Ledger Policy' structure (BUH-005)."""
 
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        if frappe is None:
-            return
-
-        # Ensure minimal Organization DocType exists for Link field validation in tests
-        if not frappe.db.exists("DocType", "Organization"):
-            frappe.get_doc({
-                "doctype": "DocType",
-                "name": "Organization",
-                "module": "Company",
-                "custom": 1,
-                "fields": [
-                    {"fieldname": "code", "fieldtype": "Data", "unique": 1},
-                    {"fieldname": "title", "fieldtype": "Data", "reqd": 1},
-                    {"fieldname": "full_name", "fieldtype": "Data"},
-                    {"fieldname": "legal_entity_kind", "fieldtype": "Select", "options": "legal_entity\nindividual_entrepreneur"},
-                ],
-                "permissions": [
-                    {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
-                ],
-            }).insert(ignore_permissions=True)
-            frappe.db.commit()
-
     def _get_app_root(self) -> Path:
         return Path(__file__).resolve().parents[2]
 
@@ -129,20 +104,13 @@ class TestBuh005LedgerPolicyStructure(HiveFirmTestCase):
         return translations
 
     def _ensure_organization(self, name: str | None = None, legal_entity_kind: str = "legal_entity"):
-        """Creates or retrieves a test Organization document."""
-        if name is None:
-            name = f"Org-{make_tag()}"
-        if not frappe.db.exists("Organization", name):
-            doc = frappe.get_doc({
-                "doctype": "Organization",
-                "name": name,
-                "title": name,
-                "full_name": f"ТОВ {name}",
-                "legal_entity_kind": legal_entity_kind,
-            })
-            doc.insert(ignore_permissions=True)
-            return doc
-        return frappe.get_doc("Organization", name)
+        """Creates or retrieves a test Organization document (code is autonumbered, so a name is only looked up)."""
+        if name and frappe.db.exists("Organization", name):
+            return frappe.get_doc("Organization", name)
+        from hivefirm.tests.factories.company import make_organization
+
+        title = name or f"Org-{make_tag()}"
+        return make_organization(title=title, legal_entity_kind=legal_entity_kind)
 
     def _assert_doctype_exists_in_db(self):
         if not frappe.db.exists("DocType", "Ledger Policy"):

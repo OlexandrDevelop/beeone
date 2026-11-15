@@ -86,20 +86,9 @@ def make_ledger_policy(organization=None, period=None, **values):
         period = values.pop("period", None)
 
     if organization is None:
-        tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
-        org_name = f"Org-{tag}"
-        if not frappe.db.exists("Organization", org_name):
-            org_doc = frappe.get_doc({
-                "doctype": "Organization",
-                "name": org_name,
-                "title": org_name,
-                "full_name": f"ТОВ {org_name}",
-                "legal_entity_kind": "legal_entity",
-            })
-            org_doc.insert(ignore_permissions=True)
-            organization = org_doc.name
-        else:
-            organization = org_name
+        from hivefirm.tests.factories.company import make_organization
+
+        organization = make_organization().name
 
     if period is None:
         period = "2026-01-01"
