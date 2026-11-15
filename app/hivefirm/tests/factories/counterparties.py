@@ -42,3 +42,26 @@ def make_contact_info(owner_type, owner, **rows):
     doc = frappe.get_doc(values)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_counterparty(**values):
+    """Create a Counterparty element: legal entity, customer, unique name."""
+    tag = make_tag()
+    defaults = {
+        "doctype": "Counterparty",
+        "counterparty_name": f"Counterparty {tag}",
+        "is_group": 0,
+        "counterparty_kind": "legal_entity",
+        "is_customer": 1,
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
+def make_counterparty_group(**values):
+    """Create a Counterparty group."""
+    values.setdefault("counterparty_name", f"Counterparty Group {make_tag()}")
+    values["is_group"] = 1
+    return make_counterparty(**values)

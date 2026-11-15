@@ -95,3 +95,23 @@ Phone Digits,Цифри телефону
 Comment,Коментар
 Contact Info line number must be unique for an owner,Номер рядка контактної інформації має бути унікальним для власника
 No permission to read {0},Немає прав на читання {0}
+Counterparty,Контрагент
+Parent Counterparty,Батьківський контрагент
+Code,Код
+Counterparty Name,Найменування
+Is Group,Група
+Full Name,Повне найменування
+Counterparty Kind,Вид контрагента
+EDRPOU,Код ЄДРПОУ / РНОКПП
+ITN,ІПН
+Is Customer,Покупець
+Is Supplier,Постачальник
+Is Other Party,Інша сторона
+Is Consignor,Комітент
+Is Commission Agent,Комісіонер
+Branch Code,Код філії
+Access Group,Група доступу
+Main Phone,Основний телефон
+Main Email,Основний e-mail
+Legal Address,Юридична адреса
+No permission to set the deletion mark of a counterparty,Немає прав позначати контрагента на видалення

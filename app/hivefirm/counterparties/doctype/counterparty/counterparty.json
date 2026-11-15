@@ -1,0 +1,221 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "counterparty_name",
+  "is_group",
+  "parent_counterparty",
+  "full_name",
+  "counterparty_kind",
+  "edrpou",
+  "itn",
+  "is_customer",
+  "is_supplier",
+  "is_other_party",
+  "is_consignor",
+  "is_commission_agent",
+  "branch_code",
+  "access_group",
+  "comment",
+  "deletion_mark",
+  "main_phone",
+  "main_email",
+  "legal_address"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 11,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "counterparty_name",
+   "fieldtype": "Data",
+   "label": "Counterparty Name",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "default": "0"
+  },
+  {
+   "fieldname": "parent_counterparty",
+   "fieldtype": "Link",
+   "label": "Parent Counterparty",
+   "options": "Counterparty",
+   "search_index": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name",
+   "length": 250
+  },
+  {
+   "fieldname": "counterparty_kind",
+   "fieldtype": "Select",
+   "label": "Counterparty Kind",
+   "options": "legal_entity\nindividual\nsole_proprietor",
+   "default": "legal_entity"
+  },
+  {
+   "fieldname": "edrpou",
+   "fieldtype": "Data",
+   "label": "EDRPOU",
+   "length": 10,
+   "search_index": 1
+  },
+  {
+   "fieldname": "itn",
+   "fieldtype": "Data",
+   "label": "ITN",
+   "length": 12,
+   "search_index": 1
+  },
+  {
+   "fieldname": "is_customer",
+   "fieldtype": "Check",
+   "label": "Is Customer",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_supplier",
+   "fieldtype": "Check",
+   "label": "Is Supplier",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_other_party",
+   "fieldtype": "Check",
+   "label": "Is Other Party",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_consignor",
+   "fieldtype": "Check",
+   "label": "Is Consignor",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_commission_agent",
+   "fieldtype": "Check",
+   "label": "Is Commission Agent",
+   "default": "0"
+  },
+  {
+   "fieldname": "branch_code",
+   "fieldtype": "Data",
+   "label": "Branch Code",
+   "length": 4
+  },
+  {
+   "fieldname": "access_group",
+   "fieldtype": "Link",
+   "label": "Access Group",
+   "options": "Counterparty Access Group",
+   "search_index": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "main_phone",
+   "fieldtype": "Data",
+   "label": "Main Phone",
+   "length": 100,
+   "read_only": 1
+  },
+  {
+   "fieldname": "main_email",
+   "fieldtype": "Data",
+   "label": "Main Email",
+   "length": 100,
+   "read_only": 1
+  },
+  {
+   "fieldname": "legal_address",
+   "fieldtype": "Data",
+   "label": "Legal Address",
+   "length": 500,
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 0,
+ "is_tree": 1,
+ "module": "Counterparties",
+ "name": "Counterparty",
+ "nsm_parent_field": "parent_counterparty",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "write": 1,
+   "role": "Адміністратор"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "write": 1,
+   "role": "Керівник"
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "write": 1,
+   "role": "Менеджер з продажу"
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "write": 1,
+   "role": "Закупівельник"
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "read": 1,
+   "write": 0,
+   "role": "Комірник"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "role": "Адміністратор",
+   "permlevel": 1
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "role": "Керівник",
+   "permlevel": 1
+  }
+ ],
+ "search_fields": "counterparty_name,full_name,code,edrpou,itn,main_phone,main_email",
+ "title_field": "counterparty_name"
+}
