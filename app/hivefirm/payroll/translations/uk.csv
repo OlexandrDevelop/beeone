@@ -130,3 +130,22 @@ Exception Date,Дата винятку
 Reason,Причина
 Weekdays,Дні тижня
 Exceptions,Винятки
+Earning Deduction Kind,Вид нарахувань і утримань
+Earning Deduction Rate,Ставка виду нарахувань і утримань
+Earning Deduction Base,База розрахунку виду нарахувань і утримань
+Earning Class,Клас запису нарахувань
+Calculation Method,Спосіб розрахунку
+Is Taxable,Оподатковується ПДФО і ВЗ
+In SSC Base,Входить у базу ЄСВ
+Tax,Податок / збір
+Income Expense Item,Стаття витрат
+Payee,Отримувач утримання
+Calculation Order,Послідовність розрахунку
+Is Predefined,Предвизначений
+Rates,Ставки
+Base Kinds,База розрахунку
+Valid From,Діє з
+Rate Percent,"Ставка, %"
+Min Base,Мінімальна база
+Max Base,Максимальна база
+Base Kind,Вид нарахування

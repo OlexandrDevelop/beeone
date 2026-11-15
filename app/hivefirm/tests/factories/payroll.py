@@ -40,3 +40,25 @@ def make_work_schedule(**values):
     schedule = frappe.get_doc(data)
     schedule.insert(ignore_permissions=True)
     return schedule
+
+
+def make_earning_deduction_kind(**values):
+    """Create and save an accrual Earning Deduction Kind with a fixed amount."""
+    from hivefirm.tests.factories.finance import make_income_expense_item
+
+    data = {
+        "doctype": "Earning Deduction Kind",
+        "code": f"kind_{make_tag().lower()}",
+        "title": f"Вид нарахування {make_tag()}",
+        "earning_class": "accrual",
+        "calc_method": "fixed",
+        "calc_order": 10,
+        "is_taxable": 1,
+        "in_ssc_base": 1,
+    }
+    if "income_expense_item" not in values:
+        data["income_expense_item"] = make_income_expense_item().name
+    data.update(values)
+    kind = frappe.get_doc(data)
+    kind.insert(ignore_permissions=True)
+    return kind
