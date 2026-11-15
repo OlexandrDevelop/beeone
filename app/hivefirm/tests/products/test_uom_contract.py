@@ -12,6 +12,24 @@ from hivefirm.tests.factories.products import make_uom
 class TestUOMContract(FrappeTestCase):
     module = "Products"
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._uom_before = set(frappe.get_all("UOM", pluck="name"))
+        cls._contact_before = set(frappe.get_all("Contact", pluck="name"))
+
+    @classmethod
+    def tearDownClass(cls):
+        # The migration test commits; remove what this class left so that
+        # other tests counting UOM rows (NOM-003) see only the seeded data.
+        frappe.db.rollback()
+        for name in set(frappe.get_all("Contact", pluck="name")) - cls._contact_before:
+            frappe.delete_doc("Contact", name, force=True, ignore_permissions=True)
+        for name in set(frappe.get_all("UOM", pluck="name")) - cls._uom_before:
+            frappe.delete_doc("UOM", name, force=True, ignore_permissions=True)
+        frappe.db.commit()
+        super().tearDownClass()
+
     def test_mandatory_name_and_symbol(self):
         with self.assertRaises(frappe.ValidationError):
             doc = frappe.get_doc({"doctype": "UOM", "uom_name": "", "symbol": "тст"})
