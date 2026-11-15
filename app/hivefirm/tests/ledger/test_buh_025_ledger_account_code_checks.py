@@ -19,7 +19,7 @@ from hivefirm.tests.base import HiveFirmTestCase
 
 
 def _entries_on(*codes):
-    return patch("hivefirm.ledger.chart.has_entries", side_effect=lambda account: str(account) in codes)
+    return patch("hivefirm.ledger.chart.has_entries", side_effect=lambda account: str(account) in codes, create=True)
 
 
 class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
