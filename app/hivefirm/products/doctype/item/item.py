@@ -8,6 +8,7 @@ import re
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
+
 from hivefirm.core.catalog import HiveFirmCatalog
 
 SERVICE_CODE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{2}$")
@@ -109,6 +110,10 @@ class Item(HiveFirmCatalog):
     def on_trash(self):
         if frappe.db.exists("Item", {"parent_item": self.name}):
             frappe.throw(_("Групу не можна видалити: вона містить елементи"))
+        # Serial identities reference variants/batches, so remove them first.
+        from hivefirm.products.platform import delete_serial_numbers
+
+        delete_serial_numbers(self)
         for variant in frappe.get_all("Item Variant", filters={"item": self.name}, pluck="name"):
             frappe.delete_doc("Item Variant", variant, force=True, ignore_permissions=True)
         for batch in frappe.get_all("Item Batch", filters={"item": self.name}, pluck="name"):

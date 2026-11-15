@@ -124,6 +124,10 @@ variant_code,Код характеристики,products
 variant_name,Найменування характеристики,products
 Attribute,Властивість,products
 Item Batch,Партія номенклатури,products
+Serial Number,Серійний номер,products
+Warranty Until,Гарантія до,products
+Production Date,Дата виготовлення,products
+Serial Number State,Стан серійного номера,products
 Batch No,Номер партії,products
 Manufacturing Date,Дата виготовлення,products
 Expiry Date,Термін придатності,products

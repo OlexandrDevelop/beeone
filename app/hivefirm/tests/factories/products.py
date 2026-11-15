@@ -3,9 +3,9 @@
 
 """Test data factories for the products module."""
 
-from hivefirm.tests.factories import make_tag
-
 import frappe
+
+from hivefirm.tests.factories import make_tag
 
 
 def make_uom(**values):
@@ -103,3 +103,12 @@ def make_item_batch(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_serial_number(**values):
+    """Create a serial identity for an item with serial accounting enabled."""
+    defaults = {"doctype": "Serial Number", "serial_number": "SN-" + make_tag()}
+    if "item" not in values:
+        defaults["item"] = make_item(use_serial_numbers=1).name
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

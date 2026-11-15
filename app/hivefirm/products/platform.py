@@ -2,8 +2,28 @@ DESK = {
     "Sales": ["UOM", "VAT Rate", "Item Category"],
     "Purchases": ["UOM", "VAT Rate", "Item Category"],
     "Inventory": ["UOM", "Item Category"],
-    "Номенклатура": ["Item", "Item UOM", "Item Variant", "Item Category"],
+    "Номенклатура": ["Item", "Item UOM", "Item Variant", "Item Category", "Serial Number"],
 }
+
+
+def mark_serial_numbers(doc, method=None):
+    import frappe
+
+    if doc.disabled and doc.has_value_changed("disabled"):
+        for name in frappe.get_all("Serial Number", filters={"item": doc.name}, pluck="name"):
+            frappe.db.set_value("Serial Number", name, "disabled", 1)
+
+
+def delete_serial_numbers(doc, method=None):
+    import frappe
+
+    for name in frappe.get_all("Serial Number", filters={"item": doc.name}, pluck="name"):
+        frappe.delete_doc("Serial Number", name, ignore_permissions=True)
+
+
+DOC_EVENTS = {"Item": {
+    "on_update": "hivefirm.products.platform.mark_serial_numbers",
+}}
 
 
 def ensure_uom_catalog():
