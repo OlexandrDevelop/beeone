@@ -81,3 +81,14 @@ def make_item_uom(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_item_variant(**values):
+    """Create an Item Variant; owner defaults to a new item that keeps variants."""
+    defaults = {"doctype": "Item Variant", "variant_name": "Варіант " + make_tag()}
+    if "item" not in values and "item_category" not in values:
+        defaults["item"] = make_item(use_variants=1).name
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

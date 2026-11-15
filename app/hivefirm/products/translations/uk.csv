@@ -116,3 +116,10 @@ Conversion Factor,Коефіцієнт,products
 Volume,Об'єм,products
 uom_code,Код одиниці,products
 conversion_factor,Коефіцієнт,products
+Item Variant,Характеристика номенклатури,products
+Item Variant Attribute,Значення властивості характеристики,products
+Variant Code,Код характеристики,products
+Variant Name,Найменування характеристики,products
+variant_code,Код характеристики,products
+variant_name,Найменування характеристики,products
+Attribute,Властивість,products

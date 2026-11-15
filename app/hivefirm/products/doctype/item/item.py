@@ -109,3 +109,5 @@ class Item(HiveFirmCatalog):
     def on_trash(self):
         if frappe.db.exists("Item", {"parent_item": self.name}):
             frappe.throw(_("Групу не можна видалити: вона містить елементи"))
+        for variant in frappe.get_all("Item Variant", filters={"item": self.name}, pluck="name"):
+            frappe.delete_doc("Item Variant", variant, force=True, ignore_permissions=True)
