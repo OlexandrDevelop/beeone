@@ -59,4 +59,19 @@ Subconto,Субконто,ledger
 Turnover Only,Лише обороти,ledger
 Description,Опис,ledger
 A ledger account can have at most three subconto kinds,Рахунок може мати не більше трьох видів субконто,ledger
+Ledger Policy,Параметри бухобліку,ledger
+Organization,Організація,ledger
+organization,Організація,ledger
+Period,Діє з,ledger
+period,Діє з,ledger
+Ledger Enabled,Вести бухоблік,ledger
+ledger_enabled,Вести бухоблік,ledger
+Statement Form,Форма фінансової звітності,ledger
+statement_form,Форма фінансової звітності,ledger
+Result Closing Period,Періодичність закриття фінансового результату,ledger
+result_closing_period,Періодичність закриття фінансового результату,ledger
+Comment,Коментар,ledger
+comment,Коментар,ledger
+For organization '{0}' policy effective from {1} already exists,"Для організації «{0}» уже є параметри, що діють з {1}",ledger
+No permission to read {0},Немає прав на читання {0},ledger
 

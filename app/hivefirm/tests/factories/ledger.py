@@ -73,3 +73,48 @@ def make_ledger_account(code=None, **values):
     doc.set("subconto", rows)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_ledger_policy(organization=None, period=None, **values):
+    """Фабрика для створення запису Ledger Policy."""
+    if frappe is None:
+        raise RuntimeError("Frappe is required to create a Ledger Policy")
+
+    if organization is None:
+        organization = values.pop("organization", None)
+    if period is None:
+        period = values.pop("period", None)
+
+    if organization is None:
+        tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+        org_name = f"Org-{tag}"
+        if not frappe.db.exists("Organization", org_name):
+            org_doc = frappe.get_doc({
+                "doctype": "Organization",
+                "name": org_name,
+                "title": org_name,
+                "full_name": f"ТОВ {org_name}",
+                "legal_entity_kind": "legal_entity",
+            })
+            org_doc.insert(ignore_permissions=True)
+            organization = org_doc.name
+        else:
+            organization = org_name
+
+    if period is None:
+        period = "2026-01-01"
+
+    defaults = {
+        "doctype": "Ledger Policy",
+        "organization": organization,
+        "period": period,
+        "ledger_enabled": 1,
+        "statement_form": "small",
+        "result_closing_period": "month",
+        "comment": "Default factory policy",
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
+
