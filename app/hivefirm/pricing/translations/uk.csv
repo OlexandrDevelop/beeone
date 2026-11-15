@@ -87,3 +87,14 @@ deletion_mark,Позначка вилучення,pricing
 Nature,Знижка / націнка,pricing
 Percent,Відсоток,pricing
 Disabled,Позначка на видалення,pricing
+Price Type,Вид цін,pricing
+Currency,Валюта,pricing
+Dynamic,Динамічний,pricing
+Base Price Type,Базовий вид цін,pricing
+Markup Percent,Відсоток націнки,pricing
+Rounding Method,Метод округлення,pricing
+Round Up,Округлювати вгору,pricing
+For Sale,Для продажу,pricing
+For Purchase,Для закупівлі,pricing
+Amount Includes VAT,Сума включає ПДВ,pricing
+Code,Код,pricing

@@ -4,5 +4,5 @@
 """Платформні змінні підсистеми «ціноутворення» (pricing)."""
 
 DESK: dict[str, list[str]] = {
-    "pricing": ["Discount Type"],
+    "pricing": ["Discount Type", "Price Type"],
 }

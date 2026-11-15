@@ -1,0 +1,197 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "currency",
+  "amount_includes_vat",
+  "for_sale",
+  "for_purchase",
+  "is_dynamic",
+  "base_price_type",
+  "markup_percent",
+  "rounding_method",
+  "round_up",
+  "comment",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount_includes_vat",
+   "fieldtype": "Check",
+   "label": "Amount Includes VAT",
+   "default": "1"
+  },
+  {
+   "fieldname": "for_sale",
+   "fieldtype": "Check",
+   "label": "For Sale",
+   "default": "1"
+  },
+  {
+   "fieldname": "for_purchase",
+   "fieldtype": "Check",
+   "label": "For Purchase",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_dynamic",
+   "fieldtype": "Check",
+   "label": "Dynamic",
+   "default": "0"
+  },
+  {
+   "fieldname": "base_price_type",
+   "fieldtype": "Link",
+   "label": "Base Price Type",
+   "options": "Price Type",
+   "depends_on": "is_dynamic"
+  },
+  {
+   "fieldname": "markup_percent",
+   "fieldtype": "Float",
+   "label": "Markup Percent",
+   "precision": "2",
+   "depends_on": "is_dynamic"
+  },
+  {
+   "fieldname": "rounding_method",
+   "fieldtype": "Select",
+   "label": "Rounding Method",
+   "options": "step_0_01\nstep_0_05\nstep_0_10\nstep_0_50\nstep_1\nstep_5\nstep_10\nstep_50\nstep_100",
+   "reqd": 1,
+   "default": "step_0_01"
+  },
+  {
+   "fieldname": "round_up",
+   "fieldtype": "Check",
+   "label": "Round Up",
+   "default": "0"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "modified": "2026-11-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Pricing",
+ "name": "Price Type",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Адміністратор",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Керівник",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Менеджер з цін",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Менеджер з продажу",
+   "share": 1,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Закупівельник",
+   "share": 1,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Комірник",
+   "share": 1,
+   "write": 0
+  }
+ ],
+ "search_fields": "code,title",
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title"
+}

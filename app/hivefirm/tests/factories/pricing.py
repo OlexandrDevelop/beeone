@@ -40,3 +40,17 @@ def make_discount_type(**values):
     from hivefirm.pricing.doctype.discount_type.discount_type import DiscountType
     doc = DiscountType(defaults)
     return doc
+
+
+def make_price_type(**values):
+    """Фабрика для створення запису Price Type з унікальною назвою та валютою."""
+    tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    defaults = {"doctype": "Price Type", "title": f"Price type {tag}"}
+    defaults.update(values)
+    if not defaults.get("currency"):
+        from hivefirm.tests.factories.company import make_currency
+
+        defaults["currency"] = make_currency().name
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
