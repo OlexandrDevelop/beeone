@@ -443,12 +443,14 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
                 with self.subTest(label_of=fieldname):
                     self.assertTrue(mapping.get(field["label"]), f"No uk translation for label '{field['label']}'")
 
+        # Усі рядки company/translations/uk.csv мають контекст «company» (контракт KOM-001),
+        # тому runtime-переклад шукається з цим контекстом.
         previous = getattr(frappe.local, "lang", None)
         frappe.local.lang = "uk"
         try:
-            self.assertEqual(frappe._("Organization"), "Організація")
-            self.assertEqual(frappe._(full_name_label), "Повне найменування")
-            self.assertEqual(frappe._("individual_entrepreneur"), "ФОП")
+            self.assertEqual(frappe._("Organization", context="company"), "Організація")
+            self.assertEqual(frappe._(full_name_label, context="company"), "Повне найменування")
+            self.assertEqual(frappe._("individual_entrepreneur", context="company"), "ФОП")
         finally:
             if previous:
                 frappe.local.lang = previous
