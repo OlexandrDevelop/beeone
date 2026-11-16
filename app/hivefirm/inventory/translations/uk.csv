@@ -54,3 +54,7 @@ State,Стан,inventory
 Stock To Ship,Запаси до відвантаження,inventory
 Basis Document,Документ-підстава,inventory
 Basis Document Type,Тип документа-підстави,inventory
+Consignment Stock,Запаси на комісії,inventory
+Consignment Kind,Вид комісії,inventory
+Counterparty,Контрагент,inventory
+Contract,Договір,inventory
