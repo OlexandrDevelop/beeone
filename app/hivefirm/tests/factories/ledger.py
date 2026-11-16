@@ -193,3 +193,24 @@ def make_ledger_operation(entries=None, **values):
         doc.append("entries", row)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_ledger_period_closing(steps=None, **values):
+    """Create a Ledger Period Closing; rows are dicts and are not changed. Without an organization a new one gets a ledger policy."""
+    if frappe is None:
+        raise RuntimeError("Frappe is required to create a Ledger Period Closing")
+
+    organization = values.pop("organization", None)
+    if organization is None:
+        from hivefirm.tests.factories.company import make_organization
+
+        organization = make_organization().name
+        make_ledger_policy(organization=organization)
+    rows = [dict(row) for row in (steps or [])]
+    defaults = {"doctype": "Ledger Period Closing", "organization": organization, "period": "2026-01-01"}
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    for row in rows:
+        doc.append("steps", row)
+    doc.insert(ignore_permissions=True)
+    return doc
