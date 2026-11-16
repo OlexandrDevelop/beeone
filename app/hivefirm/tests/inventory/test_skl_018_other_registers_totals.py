@@ -8,6 +8,8 @@ Source of truth: docs/склад/регістр-запаси-на-складах
 the registers is SKL-007…SKL-011, their control SKL-013…SKL-016, the «Stock» register SKL-017: not tested here.
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.beeone import db
 from frappe.beeone.registers import totals
@@ -24,6 +26,38 @@ INDEXES = {
     "Consignment Stock": [["kind", "counterparty", "contract"], ["item"]],
     "Serial Numbers Stock": [["serial_number", "state"], ["warehouse", "state"]],
 }
+
+
+def _put_record_at_document_moment(register, movement, moment=None, **values):
+    """`put_record` of the factories, but the movements carry the moment of their registrar (date and time).
+
+    The shared factory stamps the movements with 00:00, which the register check (docs «Перевірка регістрів»,
+    check 4 «Момент») rightly reports; here the check must see correct documents only.
+    """
+    from frappe.beeone.registers.posting import document_moment
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+    from frappe.utils import getdate, now_datetime
+
+    from hivefirm.tests.factories.inventory import MOVEMENTS, REGISTER_FIXTURE, _ensure_register_fixture
+
+    assert movement in MOVEMENTS
+    reg = frappe.get_doc("Register", register)
+    _ensure_register_fixture()
+    now = now_datetime()
+    registrar = frappe.get_doc(
+        {"doctype": REGISTER_FIXTURE, "register": register, "posting_date": getdate(now), "posting_time": now.time()}
+    ).insert(ignore_permissions=True)
+    registrar.submit()
+    sign = 1 if movement == "receipt" else -1
+    row = dict(values)
+    for field in reg.fields:
+        if field.role == "Resource" and row.get(field.fieldname) is not None:
+            row[field.fieldname] = sign * abs(row[field.fieldname])
+    if reg.direction_field:
+        row[reg.direction_field] = movement
+    with register_write():
+        RecordSet(register, REGISTER_FIXTURE, registrar.name, moment=document_moment(registrar)).append([row])
+    return registrar
 
 
 def _receipt():
@@ -219,6 +253,7 @@ class TestSkl018OtherRegistersTotals(HiveFirmTestCase):
 
     # ------------------------------------------------------------------ platform check
 
+    @patch("hivefirm.tests.factories.inventory.put_record", _put_record_at_document_moment)
     def test_check_registers_clean_all(self):
         from frappe.beeone.registers.check import check_registers
 
@@ -236,6 +271,12 @@ class TestSkl018OtherRegistersTotals(HiveFirmTestCase):
             reg = frappe.get_doc("Register", register)
             self.assertTrue(totals.has_current(reg), f"'{register}' has no current balance totals")
 
+        # a shared stack keeps documents of other runs: only the problems that appear here count
+        known = {register: check_registers(register)["issues"] for register in INDEXES}
+
+        def new_issues(register, **options):
+            return [i for i in check_registers(register, **options)["issues"] if i not in known[register]]
+
         dims = make_stock_dims()
         put_bin_stock(**dims, qty=8)
         put_bin_stock(**dims, qty=3, movement="expense")
@@ -246,6 +287,7 @@ class TestSkl018OtherRegistersTotals(HiveFirmTestCase):
         consignment = self._consignment_dims()
         put_consignment(**consignment, kind="accepted", state="on_hand", qty=9, amount=90)
         put_consignment(**consignment, kind="accepted", state="on_hand", qty=2, amount=20, movement="expense")
+        frappe.db.set_single_value("HiveFirm Settings", "use_serial_numbers", 1)
         serial = _serial(make_item(use_serial_numbers=1).name)
         put_serial(dims["organization"], serial, "in_stock", dims["warehouse"])
         put_serial(dims["organization"], serial, "in_stock", dims["warehouse"], qty=-1)
@@ -253,9 +295,8 @@ class TestSkl018OtherRegistersTotals(HiveFirmTestCase):
 
         for register in INDEXES:
             with self.subTest(register=register):
-                result = check_registers(register)
-                self.assertEqual(result["checked"], [register])
-                self.assertEqual(result["issues"], [])
+                self.assertEqual(check_registers(register)["checked"], [register])
+                self.assertEqual(new_issues(register), [])
 
         # a damaged current balance is found and rebuilt from the movements by fix_totals
         table = totals.current_table("Stock In Warehouses")
@@ -263,6 +304,6 @@ class TestSkl018OtherRegistersTotals(HiveFirmTestCase):
             f"UPDATE {db.quote(table)} SET {db.quote('qty')} = {db.quote('qty')} + 7 WHERE {db.quote('item')} = %s",
             dims["item"],
         )
-        self.assertTrue(check_registers("Stock In Warehouses")["issues"], "the damaged total is not found")
-        self.assertEqual(check_registers("Stock In Warehouses", fix=True)["issues"], [])
-        self.assertEqual(check_registers("Stock In Warehouses")["issues"], [])
+        self.assertTrue(new_issues("Stock In Warehouses"), "the damaged total is not found")
+        self.assertEqual(new_issues("Stock In Warehouses", fix=True), [])
+        self.assertEqual(new_issues("Stock In Warehouses"), [])
