@@ -255,3 +255,6 @@ Closing Date,Дата закриття,company
 Payment Purpose Default,Призначення за замовчуванням,company
 Payment Limit,Ліміт платежу,company
 Owner Doctype,Тип документа власника,company
+Cash Box,Каса,company
+Cash Limit,Ліміт залишку каси,company
+Cashier,Матеріально відповідальна особа (касир),company

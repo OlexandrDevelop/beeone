@@ -384,3 +384,17 @@ def make_user(**values):
     for role in roles:
         doc.append("roles", {"role": role})
     return doc.insert()
+
+
+def make_cash_box(**values):
+    """Create a cash box of a freshly made organization in UAH."""
+    if not frappe.has_permission("Cash Box", "create"):
+        raise builtins.PermissionError("Not permitted to create Cash Box")
+    defaults = {
+        "doctype": "Cash Box",
+        "title": f"Каса {make_tag()}",
+        "organization": values["organization"] if "organization" in values else make_organization().name,
+        "currency": values["currency"] if "currency" in values else make_currency("UAH").name,
+    }
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

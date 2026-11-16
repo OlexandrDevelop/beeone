@@ -1,0 +1,92 @@
+{
+ "doctype": "DocType",
+ "name": "Cash Box",
+ "module": "Company",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "title_field": "title",
+ "search_fields": "title",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "code",
+  "title",
+  "organization",
+  "currency",
+  "cashier",
+  "cash_limit",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cashier",
+   "fieldtype": "Link",
+   "label": "Cashier",
+   "options": "Employee"
+  },
+  {
+   "default": "0",
+   "fieldname": "cash_limit",
+   "fieldtype": "Currency",
+   "label": "Cash Limit",
+   "precision": "2"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "default": "0",
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "no_copy": 1,
+   "permlevel": 1
+  }
+ ],
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "read": 1, "write": 1, "create": 1},
+  {"role": "Керівник", "read": 1, "write": 1, "create": 1},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1},
+  {"role": "Касир", "read": 1},
+  {"role": "Адміністратор", "permlevel": 1, "read": 1, "write": 1}
+ ]
+}
