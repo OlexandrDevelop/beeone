@@ -74,3 +74,11 @@ Planned Cost,Планова вартість,manufacturing
 Products,Продукція,manufacturing
 UOM Type,Вид одиниці виміру,manufacturing
 Produced Qty,Вироблено,manufacturing
+Work In Progress,Незавершене виробництво,manufacturing
+Product Variant,Характеристика продукції,manufacturing
+Cost Element,Елемент витрат,manufacturing
+Amount,Сума,manufacturing
+Registrar Type,Тип реєстратора,manufacturing
+Registrar,Реєстратор,manufacturing
+Line No,Номер рядка,manufacturing
+Direction,Напрям руху,manufacturing
