@@ -48,3 +48,6 @@ Item Variant,Характеристика,inventory
 Direction,Напрям руху,inventory
 Stock In Warehouses,Запаси на складах,inventory
 Bin,Комірка,inventory
+Serial Numbers Stock,Серійні номери в запасах,inventory
+Serial Number,Серійний номер,inventory
+State,Стан,inventory
