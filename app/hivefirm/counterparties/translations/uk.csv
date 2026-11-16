@@ -136,3 +136,20 @@ Contact Role,Роль контактної особи
 Birth Date,Дата народження
 Is Main,Основна
 No permission to set the deletion mark of a contact person,Немає прав позначати контактну особу на видалення
+Counterparty Segment,Сегмент контрагентів
+Counterparty Segment Condition,Умова сегмента контрагентів
+Counterparty Segment Member,Склад сегмента контрагентів
+Segment Name,Назва сегмента
+Description,Опис,counterparties
+Segment Kind,Вид сегмента
+Combine Mode,Поєднання умов
+Author,Автор,counterparties
+Last Refresh,Останнє формування
+Members Count,Кількість контрагентів
+Conditions,Умови
+Members,Склад сегмента
+No,№
+Condition Field,Поле умови
+Comparison,Порівняння
+Value,Значення,counterparties
+Added On,Додано

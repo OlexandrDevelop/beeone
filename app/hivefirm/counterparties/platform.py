@@ -1,7 +1,7 @@
 DESK = {
-    "Sales": ["Counterparty", "Counterparty Access Group", "Counterparty Contract", "Contact Person"],
+    "Sales": ["Counterparty", "Counterparty Access Group", "Counterparty Contract", "Contact Person", "Counterparty Segment"],
     "Purchases": ["Counterparty", "Counterparty Access Group", "Counterparty Contract", "Contact Person"],
-    "CRM": ["Counterparty", "Counterparty Access Group", "Contact Person"],
+    "CRM": ["Counterparty", "Counterparty Access Group", "Contact Person", "Counterparty Segment"],
 }
 
 CHANGE_LOG: list[str] = ["Counterparty", "Counterparty Contract"]
@@ -11,6 +11,33 @@ def ensure_counterparty_contract_catalog():
     """Register the counterparty-owned catalogs: Counterparty Contract and Contact Person."""
     _ensure_owned_catalog("Counterparty Contract")
     _ensure_owned_catalog("Contact Person")
+    _ensure_flat_catalog("Counterparty Segment")
+
+
+def _ensure_flat_catalog(catalog_doctype):
+    """Register a flat catalog without groups and without an owner."""
+    import frappe
+
+    matches = frappe.get_all("Catalog", filters={"catalog_doctype": catalog_doctype}, pluck="name")
+    if len(matches) > 1:
+        raise RuntimeError(f"Multiple Catalog records found for {catalog_doctype}")
+    if matches:
+        catalog = frappe.get_doc("Catalog", matches[0])
+        if catalog.has_groups or catalog.has_owner_hierarchy:
+            raise RuntimeError(
+                f"Catalog {catalog.name} has incompatible configuration; expected "
+                "has_groups=0, has_owner_hierarchy=0"
+            )
+        return
+
+    frappe.get_doc(
+        {
+            "doctype": "Catalog",
+            "catalog_doctype": catalog_doctype,
+            "has_groups": 0,
+            "has_owner_hierarchy": 0,
+        }
+    ).insert(ignore_permissions=True)
 
 
 def _ensure_owned_catalog(catalog_doctype):

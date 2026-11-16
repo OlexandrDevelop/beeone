@@ -100,3 +100,23 @@ def make_contact_person(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_segment_condition(field, comparison, value):
+    """Return a condition row (dict) for a counterparty segment."""
+    return {"condition_field": field, "comparison": comparison, "value": value}
+
+
+def make_counterparty_segment(**values):
+    """Create a dynamic Counterparty Segment with one condition is_customer = 1."""
+    defaults = {
+        "doctype": "Counterparty Segment",
+        "segment_name": f"Segment {make_tag()}",
+        "segment_kind": "dynamic",
+        "combine_mode": "all",
+        "conditions": [make_segment_condition("is_customer", "eq", "1")],
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
