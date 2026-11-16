@@ -90,3 +90,22 @@ def make_automatic_discount(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_item_price(**values):
+    """Фабрика для запису регістра Item Price (діюча ціна; за замовчуванням нова номенклатура, вид цін, без характеристики)."""
+    from frappe.utils import now_datetime
+
+    defaults = dict(values)
+    defaults["doctype"] = "Item Price"
+    if not defaults.get("item"):
+        from hivefirm.tests.factories.products import make_item
+
+        defaults["item"] = make_item().name
+    if not defaults.get("price_type"):
+        defaults["price_type"] = make_price_type().name
+    defaults.setdefault("price", 10)
+    defaults.setdefault("period", now_datetime())
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

@@ -136,3 +136,10 @@ Segment,Сегмент
 Discount Weekday,День тижня
 Time From,З
 Time To,До
+Item Price,Ціни номенклатури
+Price Period,Період дії ціни
+Conversion Factor,Коефіцієнт
+Item,Номенклатура
+UOM,Одиниця виміру
+Registrar,Реєстратор
+Price Type,Вид цін

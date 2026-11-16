@@ -90,6 +90,7 @@ has_permission = {
     "Stock": "hivefirm.inventory.doctype.stock.stock.has_permission",
     "Stock In Warehouses": "hivefirm.inventory.doctype.stock_in_warehouses.stock_in_warehouses.has_permission",
     "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.has_permission",
+    "Item Price": "hivefirm.pricing.doctype.item_price.item_price.has_permission",
 }
 permission_query_conditions = {
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
