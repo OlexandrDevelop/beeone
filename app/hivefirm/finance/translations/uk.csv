@@ -89,3 +89,7 @@ Document Type,Тип документа,finance:Month Closing Issue
 Document,Документ,finance:Month Closing Issue
 error,Помилка,finance:severity
 warning,Попередження,finance:severity
+Period Lock,Заборона редагування,finance
+Period Lock Role,Роль-виключення,finance
+Lock Date,Дата заборони,finance:Period Lock
+Exception Roles,Ролі-виключення,finance:Period Lock

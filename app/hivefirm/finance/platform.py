@@ -2,4 +2,4 @@
 # License: MIT. See LICENSE
 
 POSTED_EDITABLE: list[str] = ["Month Closing"]
-DESK = {"Фінанси": ["Business Line", "Income Expense Item", "Management Account", "Month Closing"]}
+DESK = {"Фінанси": ["Business Line", "Income Expense Item", "Management Account", "Month Closing", "Period Lock"]}

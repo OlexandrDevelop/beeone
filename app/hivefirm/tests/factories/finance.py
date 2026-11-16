@@ -119,3 +119,18 @@ def make_month_closing(**values):
     from hivefirm.finance.doctype.month_closing.month_closing import MonthClosing
 
     return MonthClosing(defaults)
+
+
+def make_period_lock(**values):
+    """Create a Period Lock for a fresh organization (idempotent on a shared stack)."""
+    defaults = {"doctype": "Period Lock", "organization_type": "Organization", "lock_date": "2026-01-31"}
+    defaults.update(values)
+
+    if not defaults.get("organization"):
+        from hivefirm.tests.factories.company import make_organization
+
+        defaults["organization"] = make_organization().name
+
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

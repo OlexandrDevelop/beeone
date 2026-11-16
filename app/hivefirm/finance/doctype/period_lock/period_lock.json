@@ -1,0 +1,91 @@
+{
+ "actions": [],
+ "autoname": "format:{organization}-{lock_date}",
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "organization_type",
+  "organization",
+  "lock_date",
+  "roles"
+ ],
+ "fields": [
+  {
+   "default": "Organization",
+   "fieldname": "organization_type",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Organization Type",
+   "options": "DocType",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Organization",
+   "options": "organization_type"
+  },
+  {
+   "fieldname": "lock_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Lock Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "roles",
+   "fieldtype": "Table",
+   "label": "Exception Roles",
+   "options": "Period Lock Role"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-16 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Finance",
+ "name": "Period Lock",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Адміністратор",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Керівник",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Бухгалтер-обліковець"
+  },
+  {
+   "read": 1,
+   "role": "All"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
