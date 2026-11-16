@@ -48,7 +48,11 @@ FIELDS = [
 
 
 def write_entries(doc, entries):
-    return importlib.import_module("hivefirm.ledger.entry_writer").write_entries(doc, entries)
+    try:
+        writer = importlib.import_module("hivefirm.ledger.entry_writer").write_entries
+    except (ImportError, AttributeError):
+        raise AssertionError("write_entries(doc, entries) of hivefirm.ledger.entry_writer does not exist") from None
+    return writer(doc, entries)
 
 
 def prefix(dr, cr, content):
