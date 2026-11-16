@@ -99,3 +99,12 @@ Parameter,Параметр,tax_reporting
 Organization,Організація,tax_reporting
 Value,Значення,tax_reporting
 Comment,Коментар / підстава,tax_reporting
+Reporting Setting,Налаштування подання звітності,tax_reporting
+Reporting Setting Signer,Уповноважений підписант,tax_reporting
+CAdES-T потребує онлайн-перевірки сертифіката,CAdES-T потребує онлайн-перевірки сертифіката,tax_reporting
+Адреса API ДПС,Адреса API ДПС,tax_reporting
+Адреса API ДПС має бути https-адресою сервера державного домену (.gov.ua),Адреса API ДПС має бути https-адресою сервера державного домену (.gov.ua),tax_reporting
+Бібліотека EUSign доступна,Бібліотека EUSign доступна,tax_reporting
+Для тестового середовища ДПС вкажіть адресу API,Для тестового середовища ДПС вкажіть адресу API,tax_reporting
+Ключ API,Ключ API,tax_reporting
+Контактний e-mail для звітності,Контактний e-mail для звітності,tax_reporting

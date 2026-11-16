@@ -1,0 +1,345 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "ZP-.#####",
+  "creation": "2026-11-16 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "code",
+    "title",
+    "organization",
+    "disabled",
+    "tax_office_section",
+    "tax_office_code",
+    "tax_office_name",
+    "key_section",
+    "provider",
+    "sign_level",
+    "ca_mode",
+    "key_column",
+    "certificate_holder",
+    "certificate_code",
+    "certificate_valid_from",
+    "certificate_valid_to",
+    "certificate_issuer",
+    "key_file_name",
+    "key_data",
+    "key_password",
+    "dps_section",
+    "dps_environment",
+    "api_url",
+    "dps_encrypt",
+    "dps_certificate",
+    "api_key",
+    "contact_section",
+    "contact_email",
+    "contact_phone",
+    "eusign_available",
+    "last_key_check",
+    "signers_section",
+    "signers"
+  ],
+  "fields": [
+    {
+      "fieldname": "code",
+      "fieldtype": "Data",
+      "label": "Код",
+      "length": 9,
+      "reqd": 1,
+      "read_only": 1,
+      "unique": 1,
+      "in_list_view": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "title",
+      "fieldtype": "Data",
+      "label": "Найменування",
+      "length": 100,
+      "reqd": 1,
+      "read_only": 1,
+      "in_list_view": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "organization",
+      "fieldtype": "Link",
+      "label": "Організація",
+      "options": "Organization",
+      "reqd": 1,
+      "unique": 1,
+      "set_only_once": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "disabled",
+      "fieldtype": "Check",
+      "label": "Відключено",
+      "default": "0"
+    },
+    {
+      "fieldname": "tax_office_section",
+      "fieldtype": "Section Break",
+      "label": "Орган"
+    },
+    {
+      "fieldname": "tax_office_code",
+      "fieldtype": "Data",
+      "label": "Код контролюючого органу",
+      "length": 4,
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "tax_office_name",
+      "fieldtype": "Data",
+      "label": "Найменування органу",
+      "length": 250
+    },
+    {
+      "fieldname": "key_section",
+      "fieldtype": "Section Break",
+      "label": "Ключ КЕП"
+    },
+    {
+      "fieldname": "provider",
+      "fieldtype": "Select",
+      "label": "Провайдер КЕП і подання",
+      "options": "iit_eusign\ntest\nother",
+      "default": "iit_eusign",
+      "reqd": 1
+    },
+    {
+      "fieldname": "sign_level",
+      "fieldtype": "Select",
+      "label": "Рівень підпису",
+      "options": "cades_t\ncades_bes",
+      "default": "cades_t",
+      "reqd": 1
+    },
+    {
+      "fieldname": "ca_mode",
+      "fieldtype": "Select",
+      "label": "Режим перевірки сертифіката",
+      "options": "online\noffline",
+      "default": "online",
+      "reqd": 1
+    },
+    {
+      "fieldname": "key_column",
+      "fieldtype": "Column Break",
+      "label": "Дані з ключа"
+    },
+    {
+      "fieldname": "certificate_holder",
+      "fieldtype": "Data",
+      "label": "Підписант (власник сертифіката)",
+      "length": 250,
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "certificate_code",
+      "fieldtype": "Data",
+      "label": "Код у сертифікаті (ЄДРПОУ / РНОКПП)",
+      "length": 10,
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "certificate_valid_from",
+      "fieldtype": "Date",
+      "label": "Сертифікат дійсний з",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "certificate_valid_to",
+      "fieldtype": "Date",
+      "label": "Сертифікат дійсний по",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "certificate_issuer",
+      "fieldtype": "Data",
+      "label": "ЦСК, що видав сертифікат",
+      "length": 250,
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "key_file_name",
+      "fieldtype": "Data",
+      "label": "Файл ключа",
+      "length": 250,
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "key_data",
+      "fieldtype": "Password",
+      "label": "Ключ (зашифрований вміст файла)",
+      "permlevel": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "key_password",
+      "fieldtype": "Password",
+      "label": "Пароль до ключа",
+      "permlevel": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "dps_section",
+      "fieldtype": "Section Break",
+      "label": "Подання до ДПС"
+    },
+    {
+      "fieldname": "dps_environment",
+      "fieldtype": "Select",
+      "label": "Середовище ДПС",
+      "options": "production\nstaging\nsandbox",
+      "default": "production",
+      "reqd": 1
+    },
+    {
+      "fieldname": "api_url",
+      "fieldtype": "Data",
+      "label": "Адреса API ДПС",
+      "length": 250,
+      "depends_on": "eval:doc.dps_environment=='staging'"
+    },
+    {
+      "fieldname": "dps_encrypt",
+      "fieldtype": "Check",
+      "label": "Шифрувати документ для ДПС",
+      "default": "0"
+    },
+    {
+      "fieldname": "dps_certificate",
+      "fieldtype": "Text",
+      "label": "Сертифікат ДПС для шифрування",
+      "depends_on": "dps_encrypt"
+    },
+    {
+      "fieldname": "api_key",
+      "fieldtype": "Password",
+      "label": "Ключ API",
+      "permlevel": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "contact_section",
+      "fieldtype": "Section Break",
+      "label": "Контакти й службові дані"
+    },
+    {
+      "fieldname": "contact_email",
+      "fieldtype": "Data",
+      "label": "Контактний e-mail для звітності",
+      "length": 100,
+      "options": "Email"
+    },
+    {
+      "fieldname": "contact_phone",
+      "fieldtype": "Data",
+      "label": "Контактний телефон",
+      "length": 20
+    },
+    {
+      "fieldname": "eusign_available",
+      "fieldtype": "Check",
+      "label": "Бібліотека EUSign доступна",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "last_key_check",
+      "fieldtype": "Datetime",
+      "label": "Остання перевірка ключа",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "signers_section",
+      "fieldtype": "Section Break",
+      "label": "Підписанти"
+    },
+    {
+      "fieldname": "signers",
+      "fieldtype": "Table",
+      "label": "Уповноважені підписанти",
+      "options": "Reporting Setting Signer"
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "is_submittable": 0,
+  "links": [],
+  "modified": "2026-11-16 00:00:00.000000",
+  "module": "Tax Reporting",
+  "name": "Reporting Setting",
+  "naming_rule": "Expression (old style)",
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "System Manager",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "Адміністратор",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Адміністратор",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "Керівник",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Керівник",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "Головний бухгалтер",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Головний бухгалтер",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "Бухгалтер",
+      "read": 1
+    }
+  ],
+  "search_fields": "code,title",
+  "sort_field": "title",
+  "sort_order": "ASC",
+  "states": [],
+  "title_field": "title"
+}
