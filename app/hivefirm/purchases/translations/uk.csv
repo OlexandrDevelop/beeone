@@ -24,3 +24,12 @@ Title,Назва,purchases
 State Type,Системний тип стану,purchases
 Color,Колір,purchases
 Deletion Mark,Позначка видалення,purchases
+Supplier Order,Замовлення постачальнику,purchases
+Supplier Order Item,Замовлення постачальнику: запаси,purchases
+taxable,Оподатковується ПДВ,purchases
+not_taxable,Не оподатковується ПДВ,purchases
+export,На експорт,purchases
+Receipt Date,Дата надходження,purchases
+Receipt Warehouse,Склад надходження,purchases
+Row Customer Order,Замовлення покупця рядка,purchases
+Row Receipt Date,Дата надходження рядка,purchases

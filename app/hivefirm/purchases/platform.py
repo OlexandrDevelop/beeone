@@ -1,3 +1,6 @@
 """Платформні змінні підсистеми «закупівлі» (purchases)."""
 
-DESK: dict[str, list[str]] = {"purchases": ["Supplier Order State"]}
+DESK: dict[str, list[str]] = {"purchases": ["Supplier Order State", "Supplier Order"]}
+
+# A posted Supplier Order is edited in place (П17).
+POSTED_EDITABLE = ["Supplier Order"]
