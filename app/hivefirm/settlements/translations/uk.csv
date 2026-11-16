@@ -23,3 +23,20 @@ due_date,За строком оплати,settlements
 document_date,За датою документа,settlements
 customer,Покупці,settlements
 supplier,Постачальники,settlements
+Customer Settlements,Розрахунки з покупцями,settlements
+Settlement Document Type,Тип документа розрахунків,settlements
+Settlement Document,Документ розрахунків,settlements
+Settlement Customer Order,Замовлення,settlements
+Settlement Type,Тип розрахунків,settlements
+Amount in Settlement Currency,Сума у валюті розрахунків,settlements
+Amount in Accounting Currency,Сума в валюті обліку,settlements
+Organization,Організація,settlements
+Counterparty,Контрагент,settlements
+Contract,Договір,settlements
+Amount,Сума,settlements
+Registrar Type,Тип реєстратора,settlements
+Registrar,Реєстратор,settlements
+Line No,Номер рядка,settlements
+Posting Date,Дата проведення,settlements
+Posting Time,Час проведення,settlements
+Direction,Напрям руху,settlements

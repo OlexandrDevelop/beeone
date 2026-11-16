@@ -1,0 +1,163 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "organization",
+  "counterparty",
+  "contract",
+  "settlement_document_type",
+  "settlement_document",
+  "customer_order",
+  "settlement_type",
+  "amount_currency",
+  "amount",
+  "registrar_type",
+  "registrar",
+  "line_no",
+  "posting_date",
+  "posting_time",
+  "direction"
+ ],
+ "fields": [
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "settlement_document_type",
+   "fieldtype": "Link",
+   "label": "Settlement Document Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "settlement_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Settlement Document",
+   "options": "settlement_document_type",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_order",
+   "fieldtype": "Link",
+   "label": "Settlement Customer Order",
+   "options": "Customer Order",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "settlement_type",
+   "fieldtype": "Select",
+   "label": "Settlement Type",
+   "options": "debt\nadvance",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "amount_currency",
+   "fieldtype": "Currency",
+   "label": "Amount in Settlement Currency",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount in Accounting Currency",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "registrar_type",
+   "fieldtype": "Data",
+   "label": "Registrar Type",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "registrar",
+   "fieldtype": "Data",
+   "label": "Registrar",
+   "length": 140,
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "line_no",
+   "fieldtype": "Int",
+   "label": "Line No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "read_only": 1
+  },
+  {
+   "fieldname": "direction",
+   "fieldtype": "Select",
+   "label": "Direction",
+   "options": "receipt\nexpense",
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Settlements",
+ "name": "Customer Settlements",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Менеджер з продажу"
+  },
+  {
+   "read": 1,
+   "role": "Бухгалтер-обліковець"
+  },
+  {
+   "read": 1,
+   "role": "Керівник"
+  },
+  {
+   "read": 1,
+   "role": "Адміністратор"
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "counterparty"
+}
