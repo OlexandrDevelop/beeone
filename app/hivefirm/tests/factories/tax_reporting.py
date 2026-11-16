@@ -1,7 +1,7 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Factories for tax_reporting test data (Report Kind, Tax Parameter)."""
+"""Factories for tax_reporting test data (Report Kind, Tax Parameter, Reporting Setting)."""
 
 import random
 
@@ -66,6 +66,27 @@ def make_tax_parameter(**values):
         "doctype": "Tax Parameter",
         "parameter": "min_wage",
         "value": 8647,
+    }
+    doc_values.update(values)
+    doc = frappe.get_doc(doc_values)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
+def make_reporting_setting(**values):
+    """Create a Reporting Setting; a new Organization is made unless one is given (one setting per organization)."""
+    _ensure_roles()
+    if not values.get("organization"):
+        from hivefirm.tests.factories.company import make_organization
+
+        values["organization"] = make_organization().name
+    doc_values = {
+        "doctype": "Reporting Setting",
+        "tax_office_code": "2600",
+        "provider": "iit_eusign",
+        "sign_level": "cades_t",
+        "ca_mode": "online",
+        "dps_environment": "production",
     }
     doc_values.update(values)
     doc = frappe.get_doc(doc_values)
