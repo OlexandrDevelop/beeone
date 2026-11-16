@@ -46,3 +46,5 @@ Organization,Організація,inventory
 Item,Номенклатура,inventory
 Item Variant,Характеристика,inventory
 Direction,Напрям руху,inventory
+Stock In Warehouses,Запаси на складах,inventory
+Bin,Комірка,inventory

@@ -88,6 +88,7 @@ has_permission = {
     "Cash Payment": "hivefirm.money.doctype.cash_payment.cash_payment.has_permission",
     "User Default": "hivefirm.company.doctype.user_default.user_default.has_permission",
     "Stock": "hivefirm.inventory.doctype.stock.stock.has_permission",
+    "Stock In Warehouses": "hivefirm.inventory.doctype.stock_in_warehouses.stock_in_warehouses.has_permission",
     "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.has_permission",
 }
 permission_query_conditions = {
@@ -97,6 +98,7 @@ permission_query_conditions = {
     "Cash Payment": "hivefirm.money.doctype.cash_payment.cash_payment.permission_query_conditions",
     "User Default": "hivefirm.company.doctype.user_default.user_default.permission_query_conditions",
     "Stock": "hivefirm.inventory.doctype.stock.stock.permission_query_conditions",
+    "Stock In Warehouses": "hivefirm.inventory.doctype.stock_in_warehouses.stock_in_warehouses.permission_query_conditions",
     "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.permission_query_conditions",
 }
 
