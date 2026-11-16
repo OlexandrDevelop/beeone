@@ -196,3 +196,31 @@ def make_employee_history(**values):
     finally:
         frappe.flags.beeone_register_write = previous
     return doc
+
+
+def make_payroll_settlements_row(**values):
+    """Post one movement into «Payroll Settlements» by a test registrar and return the registrar.
+
+    `kind` is 'receipt' (Прихід, нараховано) or 'expense' (Видаток, виплачено); the amount of an expense is stored
+    with a minus sign. Defaults: a new organization, a new employee of it, pay_period 2026-03-01, amount 15400,
+    kind receipt, movement date 2026-03-31. `date` is the movement date; the other values are the dimensions.
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.utils import get_datetime, getdate
+
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.inventory import put_record
+
+    data = dict(values)
+    kind = data.pop("kind", "receipt")
+    day = getdate(data.pop("date", "2026-03-31"))
+    if "organization" not in data:
+        data["organization"] = make_organization().name
+    if "employee" not in data:
+        data["employee"] = make_employee(organization=data["organization"]).name
+    data.setdefault("pay_period", "2026-03-01")
+    data.setdefault("amount", 15400)
+    moment = Moment(day, timedelta(0), get_datetime(day), "")
+    return put_record("Payroll Settlements", kind, moment=moment, **data)
