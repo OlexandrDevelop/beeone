@@ -61,7 +61,7 @@
   {
    "fieldname": "full_name",
    "fieldtype": "Data",
-   "label": "Full Name",
+   "label": "Individual Full Name",
    "length": 150,
    "read_only": 1,
    "in_list_view": 1,

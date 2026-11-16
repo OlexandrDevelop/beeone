@@ -6,8 +6,8 @@ frappe.ui.form.on("Employee", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 		const stub = () => frappe.msgprint(__("Not implemented yet"));
-		frm.add_custom_button(__("Hire"), stub);
-		frm.add_custom_button(__("Transfer"), stub);
+		frm.add_custom_button(__("Hire Employee"), stub);
+		frm.add_custom_button(__("Transfer Employee"), stub);
 		frm.add_custom_button(__("Dismiss"), stub);
 	},
 });

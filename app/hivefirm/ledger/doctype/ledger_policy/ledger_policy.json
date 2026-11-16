@@ -25,7 +25,7 @@
    "fieldname": "period",
    "fieldtype": "Date",
    "in_list_view": 1,
-   "label": "Period",
+   "label": "Valid From",
    "reqd": 1
   },
   {

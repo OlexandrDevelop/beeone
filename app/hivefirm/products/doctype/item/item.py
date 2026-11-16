@@ -11,6 +11,7 @@ from frappe.model.naming import getseries
 
 from hivefirm.core.catalog import HiveFirmCatalog
 
+FULL_NAME_MAX_LENGTH = 1024
 SERVICE_CODE_RE = re.compile(r"^\d{2}\.\d{2}\.\d{2}$")
 WRITER_ROLES = {"Керівник", "Менеджер з продажу", "Закупівельник", "Адміністратор", "System Manager"}
 
@@ -34,6 +35,8 @@ class Item(HiveFirmCatalog):
             frappe.throw(_("Не заповнено поле „Найменування“"), frappe.MandatoryError)
         if not (self.full_name or "").strip():
             self.full_name = self.item_name
+        if len(self.full_name) > FULL_NAME_MAX_LENGTH:
+            frappe.throw(_("Повне найменування не може перевищувати {0} символів").format(FULL_NAME_MAX_LENGTH))
 
         previous = self.get_doc_before_save()
         self.check_storekeeper_rights(previous)

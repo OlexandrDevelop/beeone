@@ -62,7 +62,7 @@ A ledger account can have at most three subconto kinds,Рахунок може �
 Ledger Policy,Параметри бухобліку,ledger
 Organization,Організація,ledger
 organization,Організація,ledger
-Period,Діє з,ledger
+Valid From,Діє з,ledger
 period,Діє з,ledger
 Ledger Enabled,Вести бухоблік,ledger
 ledger_enabled,Вести бухоблік,ledger
@@ -180,3 +180,4 @@ Entries Count,Проводок,ledger
 Entries Amount,Сума проводок,ledger
 Message,Повідомлення,ledger
 Executed At,Виконано,ledger
+Ledger Account Mapping {0} with the same key already exists,Відповідність рахунків {0} з таким самим ключем уже існує,ledger

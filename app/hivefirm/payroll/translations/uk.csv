@@ -154,7 +154,7 @@ Individual Document,Документ фізичної особи
 Last Name,Прізвище
 First Name,Ім'я
 Middle Name,По батькові
-Full Name,ПІБ
+Individual Full Name,ПІБ
 Birth Date,Дата народження
 Gender,Стать
 Tax ID,РНОКПП (ІПН)
@@ -182,8 +182,8 @@ HR Data,Кадрові дані
 Planned Accruals,Планові нарахування
 Accruals,Нарахування
 Contact Information,Контактна інформація
-Hire,Прийняти на роботу
-Transfer,Перевести
+Hire Employee,Прийняти на роботу
+Transfer Employee,Перевести
 Dismiss,Звільнити
 Not implemented yet,Ще не реалізовано
 "Payroll Accrual","Нарахування зарплати"

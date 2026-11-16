@@ -132,3 +132,5 @@ Batch No,Номер партії,products
 Manufacturing Date,Дата виготовлення,products
 Expiry Date,Термін придатності,products
 Supplier,Постачальник,products
+Код послуги має формат NN.NN.NN,Код послуги має формат NN.NN.NN,products
+Повне найменування не може перевищувати {0} символів,Повне найменування не може перевищувати {0} символів,products

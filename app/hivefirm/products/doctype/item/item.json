@@ -65,9 +65,8 @@
   },
   {
    "fieldname": "full_name",
-   "fieldtype": "Data",
-   "label": "Full Name",
-   "length": 1024
+   "fieldtype": "Small Text",
+   "label": "Full Name"
   },
   {
    "fieldname": "sku",
