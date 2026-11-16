@@ -123,3 +123,20 @@ def put_bin_stock(organization, warehouse, item, qty, bin="", **dims):
         bin=bin or "",
         **dims,
     )
+
+
+def put_serial(organization, serial_number, state, warehouse="", bin="", qty=1):
+    """Post a receipt of a serial number in `state` into «Serial Numbers Stock» (empty `warehouse`/`bin` = none).
+
+    A negative `qty` posts an expense of the same key.
+    """
+    return put_record(
+        "Serial Numbers Stock",
+        "receipt" if qty >= 0 else "expense",
+        organization=organization,
+        serial_number=serial_number,
+        state=state,
+        warehouse=warehouse or "",
+        bin=bin or "",
+        qty=abs(qty),
+    )
