@@ -1,0 +1,190 @@
+{
+ "doctype": "DocType",
+ "name": "POS Register",
+ "module": "Retail",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 0,
+ "title_field": "title",
+ "search_fields": "title",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "code",
+  "title",
+  "organization",
+  "store",
+  "warehouse",
+  "fiscal_device",
+  "cash_box",
+  "currency",
+  "price_type",
+  "acquiring_contract",
+  "retail_customer",
+  "retail_contract",
+  "business_line",
+  "allow_negative_stock",
+  "print_receipt",
+  "cashiers",
+  "deletion_mark",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "store",
+   "fieldtype": "Link",
+   "label": "Store",
+   "options": "Business Unit",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "fiscal_device",
+   "fieldtype": "Link",
+   "label": "Fiscal Device",
+   "options": "Fiscal Device Setting",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cash_box",
+   "fieldtype": "Link",
+   "label": "Cash Box",
+   "options": "Cash Box",
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "price_type",
+   "fieldtype": "Link",
+   "label": "Price Type",
+   "options": "Price Type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "acquiring_contract",
+   "fieldtype": "Link",
+   "label": "Acquiring Contract",
+   "options": "Acquiring Terminal"
+  },
+  {
+   "fieldname": "retail_customer",
+   "fieldtype": "Link",
+   "label": "Retail Customer",
+   "options": "Counterparty",
+   "reqd": 1
+  },
+  {
+   "fieldname": "retail_contract",
+   "fieldtype": "Link",
+   "label": "Retail Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "business_line",
+   "fieldtype": "Link",
+   "label": "Business Line",
+   "options": "Business Line",
+   "reqd": 1
+  },
+  {
+   "fieldname": "allow_negative_stock",
+   "fieldtype": "Check",
+   "label": "Allow Negative Stock",
+   "default": "0"
+  },
+  {
+   "fieldname": "print_receipt",
+   "fieldtype": "Check",
+   "label": "Print Receipt",
+   "default": "0"
+  },
+  {
+   "fieldname": "cashiers",
+   "fieldtype": "Table",
+   "label": "Cashiers",
+   "options": "POS Register Cashier"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1
+  },
+  {
+   "role": "Касир",
+   "read": 1
+  }
+ ]
+}

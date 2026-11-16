@@ -50,3 +50,22 @@ Last Check,Остання перевірка зв'язку
 Deletion Mark,Позначка видалення
 Disabled,Позначка на видалення
 Retail,Роздріб
+POS Register,Каса РРО
+POS Register Cashier,Касир каси РРО
+Store,Магазин
+Warehouse,Склад
+Fiscal Device,Фіскальний пристрій РРО/ПРРО
+Cash Box,Каса
+Currency,Валюта
+Price Type,Вид ціни
+Acquiring Contract,Еквайринговий договір
+Retail Customer,Роздрібний покупець
+Retail Contract,Договір роздрібного покупця
+Business Line,Напрям діяльності
+Allow Negative Stock,Дозволити продаж у мінус
+Print Receipt,Друкувати чек
+Cashiers,Касири
+User,Користувач
+Employee,Співробітник
+Can Close Shift,Може закривати зміну
+Can Refund,Може оформлювати повернення
