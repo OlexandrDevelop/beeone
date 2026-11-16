@@ -75,7 +75,7 @@ class TestCin009DiscountCardTypeStructure(HiveFirmTestCase):
     def _accumulative(self, scale=None, **overrides):
         if scale is None:
             scale = [(0, 3), (1000, 5), (5000, 7)]
-        values = self._values(**{"card_kind": "accumulative", "accumulation_period": "all_time", **overrides})
+        values = self._values(card_kind="accumulative", accumulation_period="all_time", **overrides)
         if "fixed_percent" not in overrides:
             values.pop("fixed_percent")
         doc = frappe.get_doc(values)
