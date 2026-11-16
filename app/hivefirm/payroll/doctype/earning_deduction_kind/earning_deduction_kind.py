@@ -3,10 +3,23 @@
 
 """Controller for the Earning Deduction Kind catalog (ZAR-030)."""
 
+import re
+
 import frappe
 from frappe import _
 
+from hivefirm.company.settings import is_enabled
 from hivefirm.core.catalog import HiveFirmCatalog
+
+CODE_PATTERN = re.compile(r"^[a-z0-9_]+$")
+METHODS_BY_CLASS = {
+    "accrual": ("fixed", "salary", "hourly", "piecework", "sales_percent", "percent_of_base", "manual"),
+    "deduction": ("fixed", "percent_of_base", "manual", "pit", "military_levy"),
+    "employer_contribution": ("ssc",),
+}
+TAX_METHODS = ("pit", "military_levy", "ssc")
+PAYEE_METHODS = ("fixed", "percent_of_base", "manual")
+USAGE_TABLES = ("Payroll Accrual Item", "Payroll Accrual Deduction", "Payroll Accrual Contribution")
 
 
 class EarningDeductionKind(HiveFirmCatalog):
@@ -19,9 +32,111 @@ class EarningDeductionKind(HiveFirmCatalog):
         self._class_supplied = bool(self.get("earning_class"))
         super()._set_defaults()
 
+    def before_insert(self):
+        self._validate_code()
+
     def validate(self):
         self._validate_class_supplied()
         super().validate()
+        self._validate_code()
+        self._validate_title()
+        self._validate_predefined()
+        self._validate_class_change()
+        self._validate_method()
+        self._validate_flags()
+        self._validate_item()
+        self._validate_payee()
+        self._validate_calc_order()
+
+    def on_trash(self):
+        if self.is_predefined:
+            frappe.throw(_("Предвизначений вид не можна видаляти"))
+
+    def _db_values(self):
+        if self.is_new():
+            return None
+        return frappe.db.get_value(
+            self.doctype, self.name, ["code", "earning_class", "calc_method", "is_predefined"], as_dict=True
+        )
+
+    def _validate_code(self):
+        code = self.get("code")
+        if not code:
+            return
+        if not CODE_PATTERN.match(code):
+            frappe.throw(_("Код може містити лише латинські малі літери, цифри та _"))
+        if self.is_new() and frappe.db.exists(self.doctype, code):
+            frappe.throw(_("Вид з кодом „{0}“ уже існує").format(code))
+
+    def _validate_title(self):
+        title = self.get("title")
+        if not title:
+            return
+        duplicate = frappe.db.exists(
+            self.doctype, {"title": title, "deletion_mark": 0, "name": ("!=", self.name or "")}
+        )
+        if duplicate and not self.get("deletion_mark"):
+            frappe.throw(_("Вид з назвою „{0}“ уже існує").format(title))
+
+    def _validate_predefined(self):
+        before = self._db_values()
+        if before and before.is_predefined:
+            for field in ("code", "earning_class", "calc_method"):
+                if self.get(field) != before.get(field):
+                    frappe.throw(_("Для предвизначеного виду поле „{0}“ змінювати не можна").format(
+                        _(self.meta.get_label(field))))
+        if self.is_predefined and self.deletion_mark:
+            frappe.throw(_("Предвизначений вид не можна позначити на видалення"))
+
+    def _validate_class_change(self):
+        before = self._db_values()
+        if not before or before.earning_class == self.earning_class:
+            return
+        for table in USAGE_TABLES:
+            if frappe.db.exists(table, {"earning_kind": self.name}):
+                frappe.throw(_("Вид використовується в документах"))
+
+    def _validate_method(self):
+        earning_class, method = self.earning_class, self.calc_method
+        if method not in METHODS_BY_CLASS.get(earning_class, ()):
+            frappe.throw(
+                _("Спосіб розрахунку „{0}“ не відповідає класу „{1}“").format(_(method or ""), _(earning_class or ""))
+            )
+        before = self._db_values()
+        if before and before.calc_method == method:
+            return
+        if method == "piecework" and not is_enabled("use_piecework"):
+            frappe.throw(_("Відрядна оплата потребує опції „Відрядні наряди“"))
+        if method == "hourly" and not is_enabled("use_time_tracking"):
+            frappe.throw(_("Погодинна оплата потребує опції „Облік робочого часу“"))
+
+    def _validate_flags(self):
+        if self.earning_class != "accrual" and (self.is_taxable or self.in_ssc_base):
+            frappe.throw(_("Ознака застосовується лише до нарахувань"))
+
+    def _validate_item(self):
+        item = self.get("income_expense_item")
+        if item:
+            row = frappe.db.get_value(
+                "Income Expense Item", item, ["title", "item_kind", "deletion_mark"], as_dict=True
+            )
+            if row and (row.item_kind != "expense" or row.deletion_mark):
+                frappe.throw(_("Стаття „{0}“ не є статтею витрат").format(row.title))
+        elif self.earning_class in ("accrual", "employer_contribution"):
+            frappe.throw(_("Стаття доходів і витрат обов'язкова для класу „{0}“").format(_(self.earning_class)))
+
+    def _validate_payee(self):
+        if self.earning_class == "deduction" and self.calc_method in PAYEE_METHODS and not self.payee:
+            frappe.throw(_("Вкажіть отримувача утримання"))
+
+    def _validate_calc_order(self):
+        order = self.calc_order
+        if order is None or not 1 <= order <= 999:
+            frappe.throw(_("Порядок розрахунку має бути в межах від 1 до 999"))
+        for row in self.get("base_kinds") or []:
+            base_order = frappe.db.get_value(self.doctype, row.base_kind, "calc_order")
+            if base_order is not None and order <= base_order:
+                frappe.throw(_("Вид „{0}“ розраховується раніше за вид своєї бази").format(self.title))
 
     def _validate_class_supplied(self):
         if not self.is_new() or getattr(self, "_class_supplied", True):
