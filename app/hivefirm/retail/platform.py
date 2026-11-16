@@ -4,5 +4,5 @@
 """Platform registration for the retail subsystem."""
 
 DESK: dict[str, list[str]] = {
-    "Роздріб": ["Fiscal Device Setting", "POS Register"],
+    "Роздріб": ["Fiscal Device Setting", "POS Register", "POS Shift"],
 }

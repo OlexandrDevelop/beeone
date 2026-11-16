@@ -69,3 +69,27 @@ User,Користувач
 Employee,Співробітник
 Can Close Shift,Може закривати зміну
 Can Refund,Може оформлювати повернення
+POS Shift,Зміна РРО
+Posting Date,Дата
+Posting Time,Час
+Cashier,Касир
+Shift State,Стан зміни
+Shift ID,Ідентифікатор зміни у провайдера
+Closed At,Закрито
+Z-Report Number,Номер Z-звіту
+Opening Cash,Готівка на початок зміни
+Cash Sales,Продажі готівкою
+Card Sales,Продажі карткою
+Cash Returns,Повернення готівкою
+Card Returns,Повернення на картку
+Service Deposit,Службове внесення
+Service Withdrawal,Службова видача
+Receipts Count,Кількість чеків
+Returns Count,Кількість повернень
+Expected Cash,Очікувана готівка в касі
+Counted Cash,Фактична готівка в касі
+Cash Difference,Різниця готівки
+Fiscal Mode,Режим мережі
+Retail Report,Звіт про роздрібні продажі
+Provider Message,Повідомлення провайдера
+Comment,Коментар
