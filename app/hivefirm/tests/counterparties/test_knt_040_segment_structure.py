@@ -189,8 +189,8 @@ class TestKnt040SegmentStructure(HiveFirmTestCase):
 
     def test_autoname_and_title(self):
         name = "Київські покупці"
-        frappe.db.delete(DOCTYPE, {"name": name})
         values = self._values(segment_name=name)
+        frappe.db.delete(DOCTYPE, {"name": name})
         doc = frappe.get_doc(values).insert(ignore_permissions=True)
         self.assertEqual(doc.name, name)
         self.assertEqual(frappe.get_meta(DOCTYPE).get_title_field(), "segment_name")
