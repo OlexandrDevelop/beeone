@@ -42,3 +42,67 @@ def make_supplier_order_state(**values):
 
     from hivefirm.purchases.doctype.supplier_order_state.supplier_order_state import SupplierOrderState
     return SupplierOrderState(defaults)
+
+
+def _order_row(item, qty=2, price=10):
+    """A row of the Supplier Order table `inventory`: the item's own unit and VAT rate, amounts counted by А2з (price without VAT)."""
+    rate = frappe.db.get_value("VAT Rate", item.vat_rate, "rate") or 0
+    amount = round(qty * price, 2)
+    vat_amount = round(amount * rate / 100, 2)
+    return {
+        "item": item.name,
+        "qty": qty,
+        "uom_doctype": "UOM",
+        "uom": item.stock_uom,
+        "conversion_factor": 1,
+        "price": price,
+        "amount": amount,
+        "vat_rate": item.vat_rate,
+        "vat_amount": vat_amount,
+        "total": round(amount + vat_amount, 2),
+    }
+
+
+def make_supplier_order(**values):
+    """Create a valid Supplier Order: organization, supplier with a «with supplier» contract, accounting currency,
+    an order state, a receiving warehouse, a department and one `inventory` row (qty 2, price 10)."""
+    from hivefirm.tests.factories.company import make_business_unit, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.products import make_item
+
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty().name
+    currency = values.get("currency") or make_currency("UAH").name
+    if "contract" in values:
+        contract = values["contract"]
+    else:
+        contract = make_counterparty_contract(
+            counterparty=counterparty,
+            organization=organization,
+            contract_kind="with_supplier",
+            settlement_currency=currency,
+        ).name
+    rows = values.get("inventory")
+    if rows is None:
+        rows = [_order_row(make_item())]
+    defaults = {
+        "doctype": "Supplier Order",
+        "posting_date": "2026-06-15",
+        "organization": organization,
+        "counterparty": counterparty,
+        "contract": contract,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "vat_taxation": "taxable",
+        "order_state": values.get("order_state") or make_supplier_order_state().name,
+        "receipt_warehouse": values.get("receipt_warehouse") or make_business_unit(unit_type="warehouse").name,
+        "department": values.get("department") or make_business_unit(unit_type="department").name,
+        "inventory": rows,
+    }
+    defaults.update(values)
+    defaults["document_amount"] = values.get("document_amount", round(sum(r["total"] for r in rows), 2))
+    defaults["vat_amount"] = values.get("vat_amount", round(sum(r["vat_amount"] for r in rows), 2))
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
