@@ -102,7 +102,9 @@ class TestSkl017StockTotals(HiveFirmTestCase):
         from hivefirm.tests.factories.inventory import make_stock_dims, put_stock
         from hivefirm.tests.factories.products import make_item_batch
 
-        dims = make_stock_dims()
+        from hivefirm.tests.factories.products import make_item
+
+        dims = {**make_stock_dims(), "item": make_item(use_batches=1).name}
         batch = make_item_batch(item=dims["item"]).name
         put_stock(**dims, qty=5, amount=50)
         put_stock(**dims, qty=2, amount=30, batch=batch)
@@ -176,9 +178,11 @@ class TestSkl017StockTotals(HiveFirmTestCase):
         from hivefirm.tests.factories.inventory import make_stock_dims, put_stock
 
         dims = make_stock_dims()
-        registrars = [put_stock(**dims, qty=1, amount=10) for _ in range(20)]
-        for registrar in registrars[:5]:
-            registrar.cancel()
+        # the test registrar has no cancel handler: five reversals are posted as expense movements
+        for _i in range(20):
+            put_stock(**dims, qty=1, amount=10)
+        for _i in range(5):
+            put_stock(**dims, qty=1, amount=10, movement="expense")
         result = stock_balance(dims["organization"], dims["warehouse"], dims["item"])
         self.assertEqual((float(result["free_qty"]), float(result["free_amount"])), (15, 150))
         rows = frappe.get_all(
