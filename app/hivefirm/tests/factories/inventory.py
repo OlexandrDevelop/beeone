@@ -141,6 +141,22 @@ def put_to_ship(organization, warehouse, basis_document, item, qty, **dims):
     )
 
 
+def put_to_receive(organization, warehouse, basis_document, item, qty, **dims):
+    """Post a receipt of the stock formalized but not yet received under `basis_document` into «Stock To Receive»."""
+    movement = dims.pop("movement", "receipt")
+    dims.setdefault("basis_document_type", "Purchase Receipt")
+    return put_record(
+        "Stock To Receive",
+        movement,
+        organization=organization,
+        warehouse=warehouse,
+        basis_document=basis_document,
+        item=item,
+        qty=qty,
+        **dims,
+    )
+
+
 def put_serial(organization, serial_number, state, warehouse="", bin="", qty=1):
     """Post a receipt of a serial number in `state` into «Serial Numbers Stock» (empty `warehouse`/`bin` = none).
 
