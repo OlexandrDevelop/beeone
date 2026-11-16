@@ -40,3 +40,6 @@ Row Supplier Order,Замовлення постачальнику (рядок),
 Supplier Sku,Артикул постачальника,purchases
 Supplier Number,Номер постачальника,purchases
 Supplier Date,Дата постачальника,purchases
+Supplier Invoice for Payment,Рахунок постачальника,purchases
+Supplier Invoice for Payment Item,Рахунок постачальника: запаси,purchases
+Counterparty Bank Account,Банківський рахунок контрагента,purchases
