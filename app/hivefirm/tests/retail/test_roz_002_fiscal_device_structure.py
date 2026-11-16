@@ -160,9 +160,12 @@ class TestRoz002FiscalDeviceStructure(HiveFirmTestCase):
     def test_controller_class(self):
         from hivefirm.core.catalog import HiveFirmCatalog
 
-        module = importlib.import_module(
-            "hivefirm.retail.doctype.fiscal_device_setting.fiscal_device_setting"
-        )
+        try:
+            module = importlib.import_module(
+                "hivefirm.retail.doctype.fiscal_device_setting.fiscal_device_setting"
+            )
+        except (ImportError, ModuleNotFoundError) as exc:
+            self.fail(f"controller module is not implemented: {exc}")
         controller = getattr(module, "FiscalDeviceSetting", None)
         self.assertIsNotNone(controller, "class FiscalDeviceSetting must exist")
         self.assertTrue(issubclass(controller, HiveFirmCatalog))
@@ -216,6 +219,7 @@ class TestRoz002FiscalDeviceStructure(HiveFirmTestCase):
         from hivefirm.tests.factories.company import make_organization
 
         self._ensure_role("Керівник")
+        self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType '{DOCTYPE}' must exist")
         org = make_organization()
         with self.as_user(["Керівник"]):
             doc = frappe.get_doc({
