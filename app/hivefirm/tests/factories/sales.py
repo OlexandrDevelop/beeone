@@ -115,3 +115,64 @@ def make_customer_order(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_invoice_for_payment(**values):
+    """Create a valid Sales Invoice for Payment: organization, customer with a «with customer» contract,
+    accounting currency, a bank account of the organization, due_date = date + 3 days and one inventory row
+    (qty 1, price 100, VAT rate «Без ПДВ»)."""
+    from frappe.utils import add_days
+
+    from hivefirm.tests.factories.company import make_bank_account, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.products import make_item, make_vat_rate
+
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty().name
+    currency = values.get("currency") or make_currency("UAH").name
+    posting_date = values.get("posting_date") or "2026-06-15"
+    if "contract" in values:
+        contract = values["contract"]
+    else:
+        contract = make_counterparty_contract(
+            counterparty=counterparty,
+            organization=organization,
+            contract_kind="with_customer",
+            settlement_currency=currency,
+        ).name
+    bank_account = values.get("bank_account") or make_bank_account(owner=organization, currency=currency).name
+    no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or make_vat_rate(
+        vat_kind="not_object", rate=0
+    ).name
+    item = make_item(vat_rate=no_vat)
+    defaults = {
+        "doctype": "Sales Invoice for Payment",
+        "posting_date": posting_date,
+        "organization": organization,
+        "counterparty": counterparty,
+        "contract": contract,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "vat_taxation": "taxable",
+        "bank_account": bank_account,
+        "due_date": add_days(posting_date, 3),
+        "inventory": [
+            {
+                "item": item.name,
+                "qty": 1,
+                "uom_doctype": "UOM",
+                "uom": item.stock_uom,
+                "conversion_factor": 1,
+                "price": 100,
+                "amount": 100,
+                "vat_rate": no_vat,
+                "vat_amount": 0,
+                "total": 100,
+            }
+        ],
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
