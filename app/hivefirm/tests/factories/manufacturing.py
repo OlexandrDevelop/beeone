@@ -96,3 +96,19 @@ def make_production_order(**values):
     }
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_work_in_progress_entry(**values):
+    """Post one receipt into the register «Work In Progress» by a helper registrar and return the registrar.
+
+    Defaults: new organization, cost element `materials`, amount 100. `movement` ('receipt' or 'expense') is taken
+    from `values`; the rest are dimensions (department, production_order, product, product_variant, cost_element)
+    and the resource `amount`.
+    """
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.inventory import put_record
+
+    movement = values.pop("movement", "receipt")
+    row = {"organization": values.get("organization") or make_organization().name, "cost_element": "materials", "amount": 100}
+    row.update(values)
+    return put_record("Work In Progress", movement, **row)
