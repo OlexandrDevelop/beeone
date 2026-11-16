@@ -34,6 +34,14 @@ def make_subconto_kind(**values):
         if "reference_doctype" not in values:
             defaults["reference_doctype"] = None
 
+    if frappe and getattr(frappe, "db", None):
+        # Predefined kinds (counterparty, item, ...) already exist in the database: reuse them.
+        existing = frappe.db.exists("Subconto Kind", defaults["name"]) or frappe.db.exists(
+            "Subconto Kind", {"kind_name": defaults["kind_name"]}
+        )
+        if existing:
+            return frappe.get_doc("Subconto Kind", existing)
+
     if frappe and hasattr(frappe, "get_doc"):
         doc = frappe.get_doc(defaults)
         if hasattr(frappe, "db") and frappe.db:

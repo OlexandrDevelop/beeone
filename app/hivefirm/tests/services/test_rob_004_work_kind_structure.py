@@ -282,14 +282,15 @@ class TestWorkKindStructure(HiveFirmTestCase):
                 or item_meta.get_field("is_service")
             )
             if type_field:
-                invalid_item_name = f"Goods Item {tag}"
-                invalid_item = frappe.new_doc("Item")
-                invalid_item.title = invalid_item_name
+                from hivefirm.tests.factories.products import make_item
+
+                # The factory fills the Item's own mandatory fields (item_name, stock_uom, vat_rate).
+                values = {"item_name": f"Goods Item {tag}"}
                 if type_field.fieldname == "is_service":
-                    setattr(invalid_item, "is_service", 0)
+                    values["is_service"] = 0
                 else:
-                    setattr(invalid_item, type_field.fieldname, "goods")
-                invalid_item.insert(ignore_permissions=True)
+                    values[type_field.fieldname] = "stock"
+                invalid_item = make_item(**values)
 
                 wk = frappe.new_doc("Work Kind")
                 wk.title = f"Invalid Item WK {tag}"

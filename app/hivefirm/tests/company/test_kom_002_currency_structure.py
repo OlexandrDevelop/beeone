@@ -87,6 +87,7 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
                 "doctype": "User",
                 "email": email,
                 "first_name": "KOM-002 Test",
+                "last_name": "Test",
                 "enabled": 1,
                 "roles": [{"role": role}],
             }

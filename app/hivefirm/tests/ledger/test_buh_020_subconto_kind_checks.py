@@ -403,11 +403,15 @@ class TestBuh020SubcontoKindChecks(HiveFirmTestCase):
         acc = make_ledger_account(code="28101", subconto=[kind.name])
 
         # Створюємо запис у регістрі проводок
-        frappe.get_doc({
-            "doctype": "Ledger Entry",
-            "account_dr": acc.code,
-            "subconto_dr_1": "item_val_test",
-        }).insert(ignore_permissions=True)
+        from hivefirm.tests.factories.company import make_organization
+        from hivefirm.tests.factories.ledger import make_ledger_entry
+
+        make_ledger_entry(
+            account_dr=acc.code,
+            account_cr=make_ledger_account().name,
+            organization=make_organization().name,
+            subconto_dr_1="item_val_test",
+        )
 
         expected_msg = "Вид субконто «Номенклатура» уже використовується в проводках; тип значення змінити не можна"
 
