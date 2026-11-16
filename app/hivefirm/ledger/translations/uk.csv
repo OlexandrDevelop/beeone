@@ -162,3 +162,10 @@ Warehouse,Склад,ledger
 Object Type,Вид об'єкта,ledger
 Object,Об'єкт,ledger
 Expense Element,Елемент витрат,ledger
+Ledger Operation,Операція (бухгалтерська),ledger
+Ledger Operation Entry,Проводка операції,ledger
+Operation Content,Зміст операції,ledger
+Document Amount,Сума операції,ledger
+Responsible,Відповідальний,ledger
+Operation Entries,Проводки,ledger
+Entry Content,Зміст проводки,ledger

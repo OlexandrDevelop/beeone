@@ -166,3 +166,30 @@ def make_ledger_account_mapping(**values):
         defaults["organization"] = make_organization().name
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_ledger_operation(entries=None, **values):
+    """Create a Ledger Operation; rows are dicts and are not changed. Without an organization a new one gets a ledger policy."""
+    if frappe is None:
+        raise RuntimeError("Frappe is required to create a Ledger Operation")
+
+    organization = values.pop("organization", None)
+    if organization is None:
+        from hivefirm.tests.factories.company import make_organization
+
+        organization = make_organization().name
+        make_ledger_policy(organization=organization)
+    rows = [dict(row) for row in (entries or [])]
+    defaults = {
+        "doctype": "Ledger Operation",
+        "organization": organization,
+        "posting_date": "2026-01-15",
+        "posting_time": "10:00:00",
+        "operation_content": "Бухгалтерська операція",
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    for row in rows:
+        doc.append("entries", row)
+    doc.insert(ignore_permissions=True)
+    return doc

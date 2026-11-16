@@ -1,0 +1,227 @@
+{
+ "doctype": "DocType",
+ "name": "Ledger Operation Entry",
+ "module": "Ledger",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "actions": [],
+ "links": [],
+ "permissions": [],
+ "field_order": [
+  "account_dr",
+  "subconto_dr_1",
+  "subconto_dr_kind_1",
+  "subconto_dr_doctype_1",
+  "subconto_dr_2",
+  "subconto_dr_kind_2",
+  "subconto_dr_doctype_2",
+  "subconto_dr_3",
+  "subconto_dr_kind_3",
+  "subconto_dr_doctype_3",
+  "qty_dr",
+  "currency_dr",
+  "currency_amount_dr",
+  "account_cr",
+  "subconto_cr_1",
+  "subconto_cr_kind_1",
+  "subconto_cr_doctype_1",
+  "subconto_cr_2",
+  "subconto_cr_kind_2",
+  "subconto_cr_doctype_2",
+  "subconto_cr_3",
+  "subconto_cr_kind_3",
+  "subconto_cr_doctype_3",
+  "qty_cr",
+  "currency_cr",
+  "currency_amount_cr",
+  "amount",
+  "content"
+ ],
+ "fields": [
+  {
+   "fieldname": "account_dr",
+   "fieldtype": "Link",
+   "label": "Account Dr",
+   "options": "Ledger Account",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "subconto_dr_1",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Dr 1",
+   "options": "subconto_dr_doctype_1"
+  },
+  {
+   "fieldname": "subconto_dr_kind_1",
+   "fieldtype": "Link",
+   "label": "Subconto Dr Kind 1",
+   "options": "Subconto Kind",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_dr_doctype_1",
+   "fieldtype": "Link",
+   "label": "Subconto Dr DocType 1",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_dr_2",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Dr 2",
+   "options": "subconto_dr_doctype_2"
+  },
+  {
+   "fieldname": "subconto_dr_kind_2",
+   "fieldtype": "Link",
+   "label": "Subconto Dr Kind 2",
+   "options": "Subconto Kind",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_dr_doctype_2",
+   "fieldtype": "Link",
+   "label": "Subconto Dr DocType 2",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_dr_3",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Dr 3",
+   "options": "subconto_dr_doctype_3"
+  },
+  {
+   "fieldname": "subconto_dr_kind_3",
+   "fieldtype": "Link",
+   "label": "Subconto Dr Kind 3",
+   "options": "Subconto Kind",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_dr_doctype_3",
+   "fieldtype": "Link",
+   "label": "Subconto Dr DocType 3",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "qty_dr",
+   "fieldtype": "Float",
+   "label": "Quantity Dr",
+   "precision": "3"
+  },
+  {
+   "fieldname": "currency_dr",
+   "fieldtype": "Link",
+   "label": "Currency Dr",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "currency_amount_dr",
+   "fieldtype": "Currency",
+   "label": "Currency Amount Dr",
+   "precision": "2"
+  },
+  {
+   "fieldname": "account_cr",
+   "fieldtype": "Link",
+   "label": "Account Cr",
+   "options": "Ledger Account",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "subconto_cr_1",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Cr 1",
+   "options": "subconto_cr_doctype_1"
+  },
+  {
+   "fieldname": "subconto_cr_kind_1",
+   "fieldtype": "Link",
+   "label": "Subconto Cr Kind 1",
+   "options": "Subconto Kind",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_cr_doctype_1",
+   "fieldtype": "Link",
+   "label": "Subconto Cr DocType 1",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_cr_2",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Cr 2",
+   "options": "subconto_cr_doctype_2"
+  },
+  {
+   "fieldname": "subconto_cr_kind_2",
+   "fieldtype": "Link",
+   "label": "Subconto Cr Kind 2",
+   "options": "Subconto Kind",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_cr_doctype_2",
+   "fieldtype": "Link",
+   "label": "Subconto Cr DocType 2",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_cr_3",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Cr 3",
+   "options": "subconto_cr_doctype_3"
+  },
+  {
+   "fieldname": "subconto_cr_kind_3",
+   "fieldtype": "Link",
+   "label": "Subconto Cr Kind 3",
+   "options": "Subconto Kind",
+   "hidden": 1
+  },
+  {
+   "fieldname": "subconto_cr_doctype_3",
+   "fieldtype": "Link",
+   "label": "Subconto Cr DocType 3",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "qty_cr",
+   "fieldtype": "Float",
+   "label": "Quantity Cr",
+   "precision": "3"
+  },
+  {
+   "fieldname": "currency_cr",
+   "fieldtype": "Link",
+   "label": "Currency Cr",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "currency_amount_cr",
+   "fieldtype": "Currency",
+   "label": "Currency Amount Cr",
+   "precision": "2"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "content",
+   "fieldtype": "Data",
+   "label": "Entry Content",
+   "length": 250
+  }
+ ]
+}
