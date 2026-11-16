@@ -171,3 +171,28 @@ def add_statement_row(doc, employee, amount, **values):
     row = {"employee": employee, "amount": amount}
     row.update(values)
     return doc.append("employees", row)
+
+
+def make_employee_history(**values):
+    """Create and save an Employee History record: a new employee, 2026-01-01, working.
+
+    The register is subordinate to a registrar, so the record is written the way a RecordSet writes it.
+    """
+    data = {
+        "doctype": "Employee History",
+        "period": "2026-01-01",
+        "is_working": 1,
+        "employment_type": "main",
+        "registrar": "test",
+    }
+    if "employee" not in values:
+        data["employee"] = make_employee().name
+    data.update(values)
+    doc = frappe.get_doc(data)
+    previous = frappe.flags.get("beeone_register_write")
+    frappe.flags.beeone_register_write = True
+    try:
+        doc.insert(ignore_permissions=True)
+    finally:
+        frappe.flags.beeone_register_write = previous
+    return doc
