@@ -406,3 +406,17 @@ def make_user_default(**values):
     defaults["user"] = values["user"] if "user" in values else make_user().name
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_currency_rate(**values):
+    """Create a Currency Rate of a freshly made currency for today (manual, 40 per 1)."""
+    defaults = {
+        "doctype": "Currency Rate",
+        "currency": values["currency"] if "currency" in values else make_currency().name,
+        "rate_date": frappe.utils.today(),
+        "rate": 40.0,
+        "multiplicity": 1,
+        "source": "manual",
+    }
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

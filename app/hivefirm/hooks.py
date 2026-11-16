@@ -21,6 +21,10 @@ def run_after_migrate():
 
     ensure_numbering_setting()
 
+    from hivefirm.company.platform import ensure_currency_rate_register
+
+    ensure_currency_rate_register()
+
     from hivefirm.assets.platform import ensure_fixed_asset_catalog
 
     ensure_fixed_asset_catalog()

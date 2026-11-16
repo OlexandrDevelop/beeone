@@ -267,3 +267,8 @@ Form Behavior Tab,Поведінка форм,company
 User is not specified,Не вказано користувача,company
 Settings already exist for user {0},"Для користувача ""{0}"" налаштування вже існують",company
 User of the settings cannot be changed,Змінити користувача в налаштуваннях не можна,company
+Currency Rate,Курс валюти,company
+Rate Date,Дата курсу,company
+Multiplicity,Кратність,company
+Source,Джерело,company
+Loaded At,Завантажено,company

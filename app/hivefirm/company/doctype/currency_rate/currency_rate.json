@@ -1,0 +1,82 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rate_date",
+  "currency",
+  "rate",
+  "multiplicity",
+  "source",
+  "loaded_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "rate_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Rate Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Rate",
+   "precision": "4",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "multiplicity",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Multiplicity",
+   "reqd": 1
+  },
+  {
+   "default": "manual",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Source",
+   "options": "manual\nnbu",
+   "reqd": 1
+  },
+  {
+   "fieldname": "loaded_at",
+   "fieldtype": "Datetime",
+   "label": "Loaded At",
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Company",
+ "name": "Currency Rate",
+ "naming_rule": "Random",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "Адміністратор", "write": 1},
+  {"create": 1, "delete": 0, "read": 1, "role": "Бухгалтер-обліковець", "write": 1},
+  {"create": 1, "delete": 0, "read": 1, "role": "Керівник", "write": 1},
+  {"read": 1, "role": "Касир"},
+  {"read": 1, "role": "Комірник"},
+  {"read": 1, "role": "Менеджер з продажу"},
+  {"read": 1, "role": "Закупівельник"}
+ ],
+ "sort_field": "rate_date",
+ "sort_order": "DESC",
+ "title_field": "currency"
+}

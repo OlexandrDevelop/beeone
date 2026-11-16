@@ -1,7 +1,7 @@
 import frappe
 
 DESK = {
-    "Компанія": ["Currency", "Economic Activity", "Bank", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},
+    "Компанія": ["Currency", "Currency Rate", "Economic Activity", "Bank", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},
                 {"doctype": "Business Unit", "subsection": "Організації, підрозділи, склади"},
                 {"doctype": "Bank Account", "subsection": "Каси, банківські рахунки, валюти"},
                 {"doctype": "Cash Box", "subsection": "Каси, банківські рахунки, валюти"}],
@@ -33,6 +33,13 @@ def ensure_numbering_setting():
 
     ensure_fields()
     ensure_business_unit_catalog()
+
+
+def ensure_currency_rate_register():
+    """Register Currency Rate as a periodic information register (KOM-009)."""
+    from hivefirm.company.doctype.currency_rate.currency_rate import on_doctype_update
+
+    on_doctype_update()
 
 
 def ensure_business_unit_catalog():
