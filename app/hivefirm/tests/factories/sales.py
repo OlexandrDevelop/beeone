@@ -176,3 +176,83 @@ def make_invoice_for_payment(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def _enable_fixed_assets(make_currency):
+    """The «Майно» table of a shipment needs the functional option of fixed assets accounting."""
+    settings = frappe.get_doc("HiveFirm Settings")
+    if settings.use_fixed_assets:
+        return
+    if not settings.accounting_currency:
+        settings.accounting_currency = make_currency().name
+    if not settings.accounting_start_date:
+        settings.accounting_start_date = "2026-01-01"
+    settings.use_fixed_assets = 1
+    settings.save(ignore_permissions=True)
+
+
+def make_sales_shipment(operation_kind="sale", rows=None, assets=None, submit=False, **values):
+    """Create a valid Sales Shipment: organization, customer with a «with customer» contract, accounting currency,
+    a warehouse and a department, a business line and one inventory row of own stock (qty 1, price 100, no VAT);
+    `rows` and `assets` replace the table rows. Not posted unless `submit`."""
+    from hivefirm.tests.factories.company import make_business_unit, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.finance import make_business_line
+    from hivefirm.tests.factories.products import make_item, make_vat_rate
+
+    _enable_fixed_assets(make_currency)
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty().name
+    currency = values.get("currency") or make_currency("UAH").name
+    if "contract" in values:
+        contract = values["contract"]
+    else:
+        contract = make_counterparty_contract(
+            counterparty=counterparty,
+            organization=organization,
+            contract_kind="with_customer",
+            settlement_currency=currency,
+        ).name
+    if rows is None:
+        no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or make_vat_rate(
+            vat_kind="not_object", rate=0
+        ).name
+        item = make_item(vat_rate=no_vat)
+        rows = [
+            {
+                "item": item.name,
+                "stock_owner": "own",
+                "qty": 1,
+                "uom_doctype": "UOM",
+                "uom": item.stock_uom,
+                "conversion_factor": 1,
+                "price": 100,
+                "amount": 100,
+                "vat_rate": no_vat,
+                "vat_amount": 0,
+                "total": 100,
+            }
+        ]
+    defaults = {
+        "doctype": "Sales Shipment",
+        "operation_kind": operation_kind,
+        "posting_date": "2026-06-15",
+        "organization": organization,
+        "counterparty": counterparty,
+        "contract": contract,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "vat_taxation": "taxable",
+        "warehouse": make_business_unit(unit_type="warehouse").name,
+        "department": make_business_unit(unit_type="department").name,
+        "business_line": make_business_line().name,
+        "inventory": rows,
+        "assets": assets or [],
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    if submit:
+        doc.submit()
+    return doc

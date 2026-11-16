@@ -1,28 +1,47 @@
 # Predefined elements cannot be deleted: the platform check runs before delete.
 DOC_EVENTS = {
     "Customer Order State": {"on_trash": "frappe.beeone.catalog.on_before_delete"},
+    # The head of the company may post with a negative balance (PRD-008); Frappe has no role inheritance.
+    "User": {"validate": "hivefirm.sales.platform.grant_head_posting_roles"},
 }
 
 # A posted Customer Order and Sales Invoice for Payment are edited in place (П17); its changes are logged.
-POSTED_EDITABLE = ["Customer Order", "Sales Invoice for Payment"]
-CHANGE_LOG = ["Customer Order", "Sales Invoice for Payment"]
+POSTED_EDITABLE = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment"]
+CHANGE_LOG = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment"]
 
 DESK = {
-    "Продажі": ["Customer Order State", "Customer Order", "Sales Invoice for Payment"],
+    "Продажі": ["Customer Order State", "Customer Order", "Sales Invoice for Payment", "Sales Shipment"],
 }
 
 # The right «Зміна цін у документах продажу» is a role of its own (PRD-006).
 SALES_PRICE_EDITOR_ROLE = "Sales Price Editor"
+
+# Rights of the Sales Shipment (PRD-008): posting with a negative balance, and over the credit limit.
+NEGATIVE_STOCK_POSTER_ROLE = "Negative Stock Poster"
+CREDIT_LIMIT_OVERRIDE_ROLE = "Credit Limit Override"
+HEAD_ROLE = "Керівник"
 
 
 def ensure_sales_roles():
     """Create the role of the right to change prices in sales documents when it is missing."""
     import frappe
 
-    if not frappe.db.exists("Role", SALES_PRICE_EDITOR_ROLE):
-        frappe.get_doc(
-            {"doctype": "Role", "role_name": SALES_PRICE_EDITOR_ROLE, "desk_access": 1}
-        ).insert(ignore_permissions=True)
+    for role in (SALES_PRICE_EDITOR_ROLE, NEGATIVE_STOCK_POSTER_ROLE, CREDIT_LIMIT_OVERRIDE_ROLE):
+        if not frappe.db.exists("Role", role):
+            frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(
+                ignore_permissions=True
+            )
+
+
+def grant_head_posting_roles(doc, method=None):
+    """A user with the role «Керівник» also gets the right to post with a negative balance."""
+    import frappe
+
+    roles = {row.role for row in doc.get("roles") or []}
+    if HEAD_ROLE in roles and NEGATIVE_STOCK_POSTER_ROLE not in roles:
+        if not frappe.db.exists("Role", NEGATIVE_STOCK_POSTER_ROLE):
+            ensure_sales_roles()
+        doc.append("roles", {"role": NEGATIVE_STOCK_POSTER_ROLE})
 
 
 def ensure_customer_order_state_catalog():
