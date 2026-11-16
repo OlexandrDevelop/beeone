@@ -1,0 +1,44 @@
+{
+ "doctype": "DocType",
+ "name": "Accounting Policy",
+ "module": "Company",
+ "autoname": "hash",
+ "allow_rename": 0,
+ "is_submittable": 0,
+ "sort_field": "valid_from",
+ "sort_order": "DESC",
+ "field_order": [
+  "organization",
+  "valid_from",
+  "tax_system",
+  "single_tax_rate",
+  "vat_payer",
+  "cost_method",
+  "cash_basis_income_expense",
+  "vat_return_periodicity",
+  "ssc_self_payer",
+  "ssc_base_kind",
+  "create_bad_debt_reserve",
+  "comment"
+ ],
+ "fields": [
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "valid_from", "fieldtype": "Date", "label": "Valid From", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "tax_system", "fieldtype": "Select", "label": "Tax System", "options": "\ngeneral\nsimplified_1\nsimplified_2\nsimplified_3\nsimplified_4", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "single_tax_rate", "fieldtype": "Float", "label": "Single Tax Rate, %", "precision": "2"},
+  {"default": "0", "fieldname": "vat_payer", "fieldtype": "Check", "label": "VAT Payer", "in_list_view": 1},
+  {"fieldname": "cost_method", "fieldtype": "Select", "label": "Cost Method", "options": "\naverage_month\nfifo", "reqd": 1},
+  {"default": "0", "fieldname": "cash_basis_income_expense", "fieldtype": "Check", "label": "Cash Basis Income and Expense"},
+  {"fieldname": "vat_return_periodicity", "fieldtype": "Select", "label": "VAT Return Periodicity", "options": "\nmonth\nquarter"},
+  {"default": "0", "fieldname": "ssc_self_payer", "fieldtype": "Check", "label": "SSC Self Payer"},
+  {"fieldname": "ssc_base_kind", "fieldtype": "Select", "label": "SSC Base Kind Default", "options": "\nminimum\nchosen\nexempt"},
+  {"default": "0", "fieldname": "create_bad_debt_reserve", "fieldtype": "Check", "label": "Create Bad Debt Reserve"},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Керівник", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Менеджер з продажу", "read": 1}
+ ]
+}

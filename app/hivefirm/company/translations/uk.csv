@@ -284,3 +284,17 @@ accounting-settings,Налаштування обліку,company
 Скасувати зміни,Скасувати зміни,company
 Закрити,Закрити,company
 Пошук за назвою опції,Пошук за назвою опції,company
+Accounting Policy,Облікова політика,company
+Valid From,Діє з,company
+Tax System,Система оподаткування,company
+"Single Tax Rate, %","Ставка єдиного податку, %",company
+VAT Payer,Платник ПДВ,company
+Cost Method,Метод собівартості,company
+Cash Basis Income and Expense,Касовий метод доходів і витрат,company
+VAT Return Periodicity,Періодичність декларації з ПДВ,company
+SSC Self Payer,Платник ЄСВ за себе,company
+SSC Base Kind Default,База ЄСВ за себе за замовчуванням,company
+Create Bad Debt Reserve,Створювати резерв сумнівних боргів,company
+Minimum,Мінімальний внесок,company
+Chosen,Обрана база,company
+Exempt,Звільнено,company

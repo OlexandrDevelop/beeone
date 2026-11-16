@@ -400,6 +400,21 @@ def make_cash_box(**values):
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
 
 
+def make_accounting_policy(**values):
+    """Create an Accounting Policy of a freshly made organization from the first of a fixed month (general system, monthly average cost)."""
+    if not frappe.has_permission("Accounting Policy", "create"):
+        raise builtins.PermissionError("Not permitted to create Accounting Policy")
+    defaults = {
+        "doctype": "Accounting Policy",
+        "organization": values["organization"] if "organization" in values else make_organization().name,
+        "valid_from": "2026-01-01",
+        "tax_system": "general",
+        "cost_method": "average_month",
+    }
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
 def make_user_default(**values):
     """Create the settings record of a freshly made user; the other resources are empty."""
     defaults = {"doctype": "User Default", "ask_price_refill": 1}

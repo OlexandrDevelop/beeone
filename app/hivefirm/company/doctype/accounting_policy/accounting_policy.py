@@ -1,0 +1,32 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Accounting Policy: periodic information register by (organization, month) (KOM-013)."""
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+
+
+def on_doctype_update():
+    frappe.db.add_unique("Accounting Policy", ("organization", "valid_from"), constraint_name="accounting_policy_org_valid_from_key")
+
+
+after_doctype_insert = on_doctype_update
+
+
+class AccountingPolicy(Document):
+    def validate(self):
+        """Reject a duplicate (organization, valid_from) before the insert so that the PostgreSQL transaction stays usable."""
+        if not (self.organization and self.valid_from):
+            return
+        duplicate = frappe.db.get_value(
+            self.doctype,
+            {"organization": self.organization, "valid_from": self.valid_from, "name": ["!=", self.name or ""]},
+            "name",
+        )
+        if duplicate:
+            frappe.throw(
+                _("Accounting Policy {0} already exists for this organization and date").format(duplicate),
+                frappe.UniqueValidationError,
+            )
