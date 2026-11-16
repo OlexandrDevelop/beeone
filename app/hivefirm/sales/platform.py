@@ -3,12 +3,12 @@ DOC_EVENTS = {
     "Customer Order State": {"on_trash": "frappe.beeone.catalog.on_before_delete"},
 }
 
-# A posted Customer Order is edited in place (П17); its changes are logged.
-POSTED_EDITABLE = ["Customer Order"]
-CHANGE_LOG = ["Customer Order"]
+# A posted Customer Order and Sales Invoice for Payment are edited in place (П17); its changes are logged.
+POSTED_EDITABLE = ["Customer Order", "Sales Invoice for Payment"]
+CHANGE_LOG = ["Customer Order", "Sales Invoice for Payment"]
 
 DESK = {
-    "Продажі": ["Customer Order State", "Customer Order"],
+    "Продажі": ["Customer Order State", "Customer Order", "Sales Invoice for Payment"],
 }
 
 # The right «Зміна цін у документах продажу» is a role of its own (PRD-006).
