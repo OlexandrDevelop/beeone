@@ -33,3 +33,10 @@ Receipt Date,Дата надходження,purchases
 Receipt Warehouse,Склад надходження,purchases
 Row Customer Order,Замовлення покупця рядка,purchases
 Row Receipt Date,Дата надходження рядка,purchases
+Purchase Receipt,Прибуткова накладна,purchases
+Purchase Receipt Item,Прибуткова накладна: запаси,purchases
+Register Supplier Prices,Реєструвати ціни постачальника,purchases
+Row Supplier Order,Замовлення постачальнику (рядок),purchases
+Supplier Sku,Артикул постачальника,purchases
+Supplier Number,Номер постачальника,purchases
+Supplier Date,Дата постачальника,purchases

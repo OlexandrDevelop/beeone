@@ -106,3 +106,50 @@ def make_supplier_order(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_purchase_receipt(**values):
+    """Create a valid Purchase Receipt: organization, supplier with a «with supplier» contract, accounting currency,
+    a warehouse, a department, a unique supplier document number and one `inventory` row (qty 2, price 10)."""
+    from hivefirm.tests.factories.company import make_business_unit, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.products import make_item
+
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty().name
+    currency = values.get("currency") or make_currency("UAH").name
+    if "contract" in values:
+        contract = values["contract"]
+    else:
+        contract = make_counterparty_contract(
+            counterparty=counterparty,
+            organization=organization,
+            contract_kind="with_supplier",
+            settlement_currency=currency,
+        ).name
+    rows = values.get("inventory")
+    if rows is None:
+        rows = [_order_row(make_item())]
+    defaults = {
+        "doctype": "Purchase Receipt",
+        "posting_date": "2026-06-15",
+        "operation_kind": "from_supplier",
+        "supplier_number": "ПН-" + make_tag(8, alphabet=string.ascii_lowercase + string.digits),
+        "supplier_date": "2026-06-14",
+        "organization": organization,
+        "counterparty": counterparty,
+        "contract": contract,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "vat_taxation": "taxable",
+        "warehouse": values.get("warehouse") or make_business_unit(unit_type="warehouse").name,
+        "department": values.get("department") or make_business_unit(unit_type="department").name,
+        "inventory": rows,
+    }
+    defaults.update(values)
+    defaults["document_amount"] = values.get("document_amount", round(sum(r["total"] for r in rows), 2))
+    defaults["vat_amount"] = values.get("vat_amount", round(sum(r["vat_amount"] for r in rows), 2))
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
