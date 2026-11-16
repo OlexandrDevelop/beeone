@@ -181,3 +181,4 @@ Entries Amount,Сума проводок,ledger
 Message,Повідомлення,ledger
 Executed At,Виконано,ledger
 Ledger Account Mapping {0} with the same key already exists,Відповідність рахунків {0} з таким самим ключем уже існує,ledger
+Failed to build the entry {0} — {1} ({2}): {3},Не вдалося сформувати проводку {0} — {1} ({2}): {3}
