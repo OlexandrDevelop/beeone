@@ -186,12 +186,13 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
                 doc.save()
 
     def test_manager_can_write(self):
-        from hivefirm.tests.factories import make, make_tag
+        from hivefirm.tests.factories import make_tag
+        from hivefirm.tests.factories.company import make_user
 
         self._ensure_role("Керівник")
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType '{DOCTYPE}' must exist")
         source = self._make()
-        user = make("User")
+        user = make_user()
         with self.as_user(["Керівник"]):
             doc = frappe.get_doc({
                 "doctype": DOCTYPE,
@@ -235,7 +236,7 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
         first = self._make()
         self.assertTrue(frappe.db.exists(DOCTYPE, first.name))
         self.assertLessEqual(len(first.code), 9)
-        self.assertEqual(frappe.db.get_value("Currency", first.currency, "code"), "UAH")
+        self.assertEqual(first.currency, "UAH")
         self.assertEqual(first.warehouse, first.store)
         self.assertEqual(frappe.db.get_value("Business Unit", first.store, "unit_type"), "retail_store")
         self.assertEqual(frappe.db.get_value("Business Unit", first.store, "retail_point_kind"), "automated")
