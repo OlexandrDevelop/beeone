@@ -166,3 +166,14 @@ Retail Point,Роздрібна точка,money
 Is Inactive,Не використовується,money
 Comment,Коментар,money
 Deletion Mark,Позначка на видалення,money
+Cash Balance,Грошові кошти,money
+Cash Kind,Тип грошових коштів,money
+Cash Account Type,Тип рахунку грошових коштів,money
+Cash Account,Каса / банківський рахунок,money
+Amount in Currency,Сума у валюті,money
+Amount in Accounting Currency,Сума в валюті обліку,money
+Cash Flow Item Requisite,Стаття руху грошових коштів,money
+Counterparty,Контрагент,money
+Registrar Type,Тип реєстратора,money
+Registrar,Реєстратор,money
+Line No,Номер рядка,money
