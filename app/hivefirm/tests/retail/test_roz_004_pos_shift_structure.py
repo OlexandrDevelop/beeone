@@ -162,11 +162,7 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
 
     def test_default_state_open_and_mode_online(self):
         source = self._factory("make_pos_shift")
-        values = self._values(source)
-        values["pos_register"] = self._factory("make_pos_shift").pos_register
-        register = frappe.get_doc("POS Register", values["pos_register"])
-        values.update(organization=register.organization, store=register.store, cashier=register.cashiers[0].user)
-        doc = frappe.get_doc(values)
+        doc = frappe.get_doc(self._values(source))
         doc.insert(ignore_permissions=True)
         doc.reload()
         self.assertEqual(doc.shift_state, "open")
@@ -174,7 +170,8 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
         self.assertEqual(int(doc.deletion_mark or 0), 0)
 
     def test_numbering_prefix(self):
-        from hivefirm.tests.factories.company import make_numbering_setting, make_organization
+        from hivefirm.tests.factories.company import make_numbering_setting, make_organization, make_user
+        from hivefirm.tests.factories.retail import make_pos_register
 
         organization = make_organization().name
         make_numbering_setting(
@@ -187,14 +184,12 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
             scope_chars=0,
             reset="yearly",
         )
-        register = self._factory("make_pos_shift").pos_register
-        register_doc = frappe.get_doc("POS Register", register)
-        frappe.db.set_value("POS Register", register, "organization", organization)
-        shift = self._factory("make_pos_shift", pos_register=register, organization=organization)
+        user = make_user().name
+        register = make_pos_register(organization=organization, cashiers=[{"user": user}])
+        shift = self._factory("make_pos_shift", pos_register=register.name)
         self.assertEqual(shift.organization, organization)
         self.assertTrue(shift.name.startswith("ЗМ"), shift.name)
         self.assertLessEqual(len(shift.name), 20)
-        self.assertEqual(register_doc.name, register)
 
     def test_roles(self):
         self._ensure_role(CASHIER)
