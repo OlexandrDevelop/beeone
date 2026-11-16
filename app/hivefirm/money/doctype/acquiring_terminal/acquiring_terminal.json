@@ -1,0 +1,39 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["code", "title", "organization", "acquirer", "acquirer_contract", "bank_account", "currency", "terminal_id", "commission_percent", "commission_percent_debit", "commission_percent_credit", "commission_expense_item", "commission_withheld", "retail_point", "is_inactive", "comment", "deletion_mark"],
+ "fields": [
+  {"fieldname": "code", "fieldtype": "Data", "label": "Code", "length": 9, "read_only": 1, "reqd": 1, "unique": 1},
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title", "length": 100, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "acquirer", "fieldtype": "Link", "label": "Acquirer", "options": "Counterparty", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "acquirer_contract", "fieldtype": "Link", "label": "Acquirer Contract", "options": "Counterparty Contract"},
+  {"fieldname": "bank_account", "fieldtype": "Link", "label": "Settlement Bank Account", "options": "Bank Account", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1, "read_only": 1},
+  {"fieldname": "terminal_id", "fieldtype": "Data", "label": "Terminal ID", "length": 20},
+  {"fieldname": "commission_percent", "fieldtype": "Float", "label": "Commission Percent", "precision": "2", "in_list_view": 1},
+  {"fieldname": "commission_percent_debit", "fieldtype": "Float", "label": "Commission Percent Debit", "precision": "2"},
+  {"fieldname": "commission_percent_credit", "fieldtype": "Float", "label": "Commission Percent Credit", "precision": "2"},
+  {"fieldname": "commission_expense_item", "fieldtype": "Link", "label": "Commission Expense Item", "options": "Income Expense Item"},
+  {"default": "1", "fieldname": "commission_withheld", "fieldtype": "Check", "label": "Commission Withheld", "reqd": 1},
+  {"fieldname": "retail_point", "fieldtype": "Link", "label": "Retail Point", "options": "Business Unit"},
+  {"default": "0", "fieldname": "is_inactive", "fieldtype": "Check", "label": "Is Inactive"},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"}
+ ],
+ "is_submittable": 0,
+ "is_tree": 0,
+ "module": "Money",
+ "name": "Acquiring Terminal",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Адміністратор"},
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Бухгалтер-обліковець"},
+  {"create": 1, "delete": 1, "read": 1, "write": 1, "role": "Керівник"},
+  {"create": 0, "delete": 0, "read": 1, "write": 0, "role": "Касир"}
+ ],
+ "search_fields": "title,terminal_id",
+ "title_field": "title"
+}

@@ -31,6 +31,32 @@ def make_cash_flow_item(
     return doc
 
 
+def make_acquiring_terminal(**values):
+    """Create and save an Acquiring Terminal: a new organization, its bank account and a legal-entity acquirer.
+
+    The currency is taken from the bank account; the title is unique.
+    """
+    from hivefirm.tests.factories.company import make_bank_account, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty
+
+    organization = values.get("organization") or make_organization().name
+    bank_account = values.get("bank_account") or make_bank_account(owner=organization).name
+    data = {
+        "doctype": "Acquiring Terminal",
+        "title": "Термінал " + frappe.generate_hash(length=10),
+        "organization": organization,
+        "acquirer": values.get("acquirer") or make_counterparty(counterparty_kind="legal_entity").name,
+        "bank_account": bank_account,
+        "currency": frappe.db.get_value("Bank Account", bank_account, "currency"),
+        "commission_withheld": 1,
+        "deletion_mark": 0,
+    }
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
 
 def make_cash_payment_detail(**values):
     """A row of the table «Розшифровка платежу» as a dict: debt of 100 under the given or a new supplier contract."""

@@ -148,3 +148,21 @@ military_levy,Військовий збір,money
 ssc_self,ЄСВ,money
 income_tax,Податок на прибуток,money
 vat,ПДВ,money
+Acquiring Terminal,Еквайрингові договори,money
+Acquiring Terminals,Еквайрингові договори,money
+Code,Код,money
+Title,Найменування,money
+Organization,Організація,money
+Acquirer,Еквайр (контрагент-банк),money
+Acquirer Contract,Договір з еквайром,money
+Settlement Bank Account,Банківський рахунок для зарахування,money
+Terminal ID,Ідентифікатор терміналу,money
+Commission Percent,"Комісія еквайра, %",money
+Commission Percent Debit,"Комісія за дебетовими картками, %",money
+Commission Percent Credit,"Комісія за кредитними картками, %",money
+Commission Expense Item,Стаття витрат на комісію,money
+Commission Withheld,Утримувати комісію при зарахуванні,money
+Retail Point,Роздрібна точка,money
+Is Inactive,Не використовується,money
+Comment,Коментар,money
+Deletion Mark,Позначка на видалення,money
