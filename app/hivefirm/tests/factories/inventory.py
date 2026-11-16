@@ -125,6 +125,22 @@ def put_bin_stock(organization, warehouse, item, qty, bin="", **dims):
     )
 
 
+def put_to_ship(organization, warehouse, basis_document, item, qty, **dims):
+    """Post a receipt of the stock placed to ship under `basis_document` into «Stock To Ship»."""
+    movement = dims.pop("movement", "receipt")
+    dims.setdefault("basis_document_type", "Sales Shipment")
+    return put_record(
+        "Stock To Ship",
+        movement,
+        organization=organization,
+        warehouse=warehouse,
+        basis_document=basis_document,
+        item=item,
+        qty=qty,
+        **dims,
+    )
+
+
 def put_serial(organization, serial_number, state, warehouse="", bin="", qty=1):
     """Post a receipt of a serial number in `state` into «Serial Numbers Stock» (empty `warehouse`/`bin` = none).
 
