@@ -204,3 +204,14 @@ Quantity,Кількість
 Base Amount,База
 Net Pay,До виплати
 SSC,ЄСВ
+"Payroll Statement","Платіжна відомість"
+"Payroll Statement Employee","Платіжна відомість: співробітники"
+Cash Account Type,Тип каси або рахунку
+Cash Account,Каса або банківський рахунок
+Total Amount,Разом до виплати
+Paid Amount,Разом виплачено
+Employees,Співробітники
+Balance,Залишок
+Затвердити,Затвердити
+Повернути в чернетку,Повернути в чернетку
+Створити виплату,Створити виплату

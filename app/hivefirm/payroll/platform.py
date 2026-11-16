@@ -10,7 +10,7 @@ POSTED_EDITABLE: list[str] = ["Payroll Accrual"]
 STATUS_MACHINES: dict = {}
 BASIS: list[dict] = []
 CHANGE_LOG: list[str] = []
-DESK: dict[str, list[str]] = {"Payroll": ["Position", "Work Schedule", "Earning Deduction Kind", "Individual", "Employee", "Payroll Accrual"]}
+DESK: dict[str, list[str]] = {"Payroll": ["Position", "Work Schedule", "Earning Deduction Kind", "Individual", "Employee", "Payroll Accrual", "Payroll Statement"]}
 ROLE_DESKS: dict[str, list[str]] = {}
 ACCOUNTING_TOTALS: dict[str, str] = {}
 DOC_EVENTS: dict = {}
@@ -23,6 +23,7 @@ PAYROLL_ROLES = (
     "Бачити зарплату",
     "Змінювати нарахування",
     "Змінювати утримання",
+    "Затвердження відомостей",
 )
 
 

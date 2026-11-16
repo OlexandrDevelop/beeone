@@ -140,3 +140,34 @@ def add_accrual_row(doc, employee, kind, amount, **analytics):
     }
     row.update(analytics)
     return doc.append("accruals", row)
+
+
+def make_payroll_statement(**values):
+    """Create and save a Payroll Statement for March 2026 paid in cash: a new organization unless given.
+
+    The cash account is a Cash Box of the organization unless given; the table is empty.
+    """
+    from hivefirm.tests.factories.company import make_cash_box, make_organization
+
+    data = {
+        "doctype": "Payroll Statement",
+        "pay_period": "2026-03-01",
+        "posting_date": "2026-03-31",
+        "payout_method": "cash",
+        "cash_account_type": "Cash Box",
+    }
+    if "organization" not in values:
+        data["organization"] = make_organization().name
+    data.update(values)
+    if "cash_account" not in data:
+        data["cash_account"] = make_cash_box(organization=data["organization"]).name
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
+def add_statement_row(doc, employee, amount, **values):
+    """Append a row of an employee with the amount to the statement."""
+    row = {"employee": employee, "amount": amount}
+    row.update(values)
+    return doc.append("employees", row)

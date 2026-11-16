@@ -1,0 +1,17 @@
+{
+ "doctype": "DocType",
+ "name": "Payroll Statement Employee",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["employee", "balance", "amount", "iban", "paid"],
+ "fields": [
+  {"fieldname": "employee", "fieldtype": "Link", "label": "Employee", "options": "Employee", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "balance", "fieldtype": "Currency", "label": "Balance", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "iban", "fieldtype": "Data", "label": "IBAN", "length": 29, "in_list_view": 1},
+  {"fieldname": "paid", "fieldtype": "Currency", "label": "Paid", "read_only": 1, "in_list_view": 1}
+ ],
+ "permissions": []
+}
