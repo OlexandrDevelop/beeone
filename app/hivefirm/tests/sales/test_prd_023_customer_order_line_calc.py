@@ -21,7 +21,8 @@ import importlib
 
 import frappe
 
-from hivefirm.core import api, forms
+from hivefirm.core import api
+from hivefirm.tests import forms as test_forms
 from hivefirm.tests.base import HiveFirmTestCase
 from hivefirm.tests.factories import make_tag
 
@@ -539,7 +540,7 @@ class TestPrd023CustomerOrderLineCalc(HiveFirmTestCase):
         _close(self, doc.document_amount, 240)
         _close(self, doc.vat_amount, 40)
         _close(self, doc.discount_amount, 0)
-        copied = forms.copy(doc)
+        copied = test_forms.copy(doc)
         self.assertEqual(len(copied.inventory), 1)
         _close(self, copied.document_amount, 240)
         _close(self, copied.vat_amount, 40)
