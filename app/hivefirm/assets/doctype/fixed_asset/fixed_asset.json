@@ -1,0 +1,258 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "is_group",
+  "parent_asset",
+  "full_name",
+  "asset_group",
+  "inventory_number",
+  "serial_number",
+  "manufacture_year",
+  "manufacturer",
+  "depreciation_method",
+  "useful_life_months",
+  "liquidation_value",
+  "asset_state",
+  "passport",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "parent_asset",
+   "fieldtype": "Link",
+   "label": "Parent Asset",
+   "options": "Fixed Asset"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name",
+   "length": 250
+  },
+  {
+   "fieldname": "asset_group",
+   "fieldtype": "Select",
+   "label": "Asset Group",
+   "options": "land\nbuildings\nmachinery\nvehicles\ntools_furniture\nother_fixed\nlow_value\nintangible",
+   "default": "machinery",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "inventory_number",
+   "fieldtype": "Data",
+   "label": "Inventory Number",
+   "length": 20,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "serial_number",
+   "fieldtype": "Data",
+   "label": "Serial Number",
+   "length": 50,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "manufacture_year",
+   "fieldtype": "Int",
+   "label": "Manufacture Year"
+  },
+  {
+   "fieldname": "manufacturer",
+   "fieldtype": "Data",
+   "label": "Manufacturer",
+   "length": 100
+  },
+  {
+   "fieldname": "depreciation_method",
+   "fieldtype": "Select",
+   "label": "Default Depreciation Method",
+   "options": "straight_line\nreducing_balance\naccelerated_reducing\ncumulative\nproduction\nnone\nonce_100\nonce_50_50"
+  },
+  {
+   "fieldname": "useful_life_months",
+   "fieldtype": "Int",
+   "label": "Useful Life (Months)"
+  },
+  {
+   "fieldname": "liquidation_value",
+   "fieldtype": "Currency",
+   "label": "Default Liquidation Value",
+   "precision": "2",
+   "default": "0"
+  },
+  {
+   "fieldname": "asset_state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "not_accepted\nin_use\ndisposed",
+   "default": "not_accepted",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "passport",
+   "fieldtype": "Text",
+   "label": "Passport / Technical Specifications"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1,
+   "permlevel": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "modified": "2026-11-16 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Assets",
+ "name": "Fixed Asset",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 0,
+   "write": 0,
+   "delete": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 0,
+   "write": 0,
+   "delete": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 0,
+   "write": 0,
+   "delete": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 0,
+   "write": 0,
+   "delete": 0
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Керівник",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "title,code,inventory_number,serial_number",
+ "show_title_field_in_link": 1,
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title"
+}

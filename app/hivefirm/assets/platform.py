@@ -1,0 +1,32 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Platform registration for the assets subsystem."""
+
+import frappe
+
+import hivefirm.assets.doctype.fixed_asset.fixed_asset  # noqa: F401  (registers the parent_asset choice)
+
+DESK = {
+    "Майно": [
+        {"doctype": "Fixed Asset", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
+    ],
+}
+
+
+def ensure_fixed_asset_catalog():
+    """Register the Fixed Asset catalog: groups, no owner hierarchy (MAI-002)."""
+    matches = frappe.get_all("Catalog", filters={"catalog_doctype": "Fixed Asset"}, pluck="name")
+    if len(matches) > 1:
+        raise RuntimeError("Multiple Catalog records found for Fixed Asset")
+    if matches:
+        catalog = frappe.get_doc("Catalog", matches[0])
+        if not catalog.has_groups or catalog.has_owner_hierarchy:
+            raise RuntimeError(
+                f"Catalog {catalog.name} has incompatible configuration; "
+                "expected has_groups=1 and has_owner_hierarchy=0"
+            )
+        return
+    frappe.get_doc(
+        {"doctype": "Catalog", "catalog_doctype": "Fixed Asset", "has_groups": 1, "has_owner_hierarchy": 0}
+    ).insert(ignore_permissions=True)

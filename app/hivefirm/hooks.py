@@ -21,6 +21,10 @@ def run_after_migrate():
 
     ensure_numbering_setting()
 
+    from hivefirm.assets.platform import ensure_fixed_asset_catalog
+
+    ensure_fixed_asset_catalog()
+
     from hivefirm.sales.platform import ensure_customer_order_state_catalog
 
     ensure_customer_order_state_catalog()
@@ -65,10 +69,12 @@ doc_events = _hf_platform.get_doc_events()
 extend_doctype_class = _hf_platform.get_extend_classes()
 
 has_permission = {
+    "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.has_permission",
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.has_permission",
     "Employee": "hivefirm.payroll.doctype.employee.employee.has_permission",
 }
 permission_query_conditions = {
+    "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.permission_query_conditions",
     "Employee": "hivefirm.payroll.doctype.employee.employee.permission_query_conditions",
 }

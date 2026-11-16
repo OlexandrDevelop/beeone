@@ -31,3 +31,21 @@ free_transfer,Безоплатна передача,assets
 from_inventory,Із запасів,assets
 from_investments,Із капітальних інвестицій,assets
 surplus,Оприбуткування лишку,assets
+Fixed Asset,Майно,assets
+Code,Код
+Title,Найменування
+Is Group,Це група,assets
+Parent Asset,Входить до групи
+Full Name,Повне найменування,assets
+Asset Group,Група НА
+Inventory Number,Інвентарний номер
+Serial Number,Заводський номер
+Manufacture Year,Рік виготовлення
+Manufacturer,Виробник
+Default Depreciation Method,Метод амортизації за замовчуванням
+Useful Life (Months),"Строк корисного використання, міс."
+Default Liquidation Value,Ліквідаційна вартість за замовчуванням
+State,Стан
+Passport / Technical Specifications,Паспорт / технічні характеристики
+Comment,Коментар
+Deletion Mark,Позначка на видалення,assets
