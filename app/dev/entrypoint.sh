@@ -51,6 +51,9 @@ if [ -n "${HF_PERSISTENT:-}" ]; then
   # HF_WORKTREES_ROOT), so the containers are never recreated.
   APP_SRC=$DATA_DIR/hivefirm-current
   [ -L "$APP_SRC" ] || ln -s "$HF_INITIAL_SRC" "$APP_SRC"
+  if [ ! -f "$APP_SRC/hivefirm/hooks.py" ] && [ -f "${HF_INITIAL_SRC:-}/hivefirm/hooks.py" ]; then
+    ln -sfn "$HF_INITIAL_SRC" "$APP_SRC"
+  fi
   while [ ! -f "$APP_SRC/hivefirm/hooks.py" ]; do
     touch "$DATA_DIR/.parked"
     echo "Active code $(readlink "$APP_SRC") is gone; run 'dev/stack.sh use <worktree>'" >&2

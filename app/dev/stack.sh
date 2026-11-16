@@ -5,7 +5,8 @@
 #   dev/stack.sh down <ім'я>  (stop stack and remove volumes)
 #   dev/stack.sh env [<ім'я>] (print env file contents)
 # One persistent stack hf_${HF_STACK:-dev} that lives between tasks:
-#   dev/stack.sh start [<worktree>]  (create/start it once; idempotent)
+#   dev/stack.sh start [<worktree>]  (create/start it once; idempotent: a running
+#                                    stack is never recreated)
 #   dev/stack.sh use [--force] [--restart] <worktree>
 #                                    (switch code to <worktree> + bench migrate)
 #   dev/stack.sh reset [<worktree>]  (switch code, wipe the site DB, migrate)
@@ -141,12 +142,36 @@ frappe_running() {
   [ -n "$id" ] && [ "$(docker inspect --format '{{.State.Running}}' "$id" 2>/dev/null)" = "true" ]
 }
 
-require_stack() {
-  [ -f "$ENV_FILE" ] || die "persistent stack $PROJECT does not exist. Run '$0 start' first."
+# Bring the stack up only when it is not running (never recreate a running
+# container) and make sure the active code link is usable BEFORE waiting for
+# the web server: a link to a deleted worktree parks the entrypoint forever.
+# $1 (optional): worktree to link when the current target is gone.
+ensure_running() {
+  local wt="${1:-}"
   if ! frappe_running; then
     log "stack $PROJECT is not running, starting it"
     dc up -d
-    wait_for_web "$(env_get WEB_PORT)"
+  fi
+  [ -n "$wt" ] && heal_link "$wt"
+  wait_for_web "$(env_get WEB_PORT)"
+}
+
+require_stack() {
+  [ -f "$ENV_FILE" ] || die "persistent stack $PROJECT does not exist. Run '$0 start' first."
+  ensure_running "${1:-}"
+}
+
+# Repoint the active link to $1 when its target no longer has the app code.
+heal_link() {
+  local wt="$1" i
+  for i in $(seq 1 30); do
+    fexec true >/dev/null 2>&1 && break
+    sleep 1
+  done
+  if ! fexec test -f "$LINK/hivefirm/hooks.py"; then
+    log "active code $(fexec readlink "$LINK" 2>/dev/null || echo '(none)') is gone, switching the link to $wt"
+    fexec rm -f "$STAMP"
+    link_worktree "$wt"
   fi
 }
 
@@ -198,9 +223,7 @@ cmd_start() {
     } >> "$ENV_FILE"
   fi
   "$SCRIPT_DIR/ensure-caches.sh"
-  log "docker compose up"
-  dc up -d
-  wait_for_web "$(env_get WEB_PORT)"
+  ensure_running "$wt"
   log "stack $PROJECT is ready"
   [ -n "${ARGS[0]:-}" ] && cmd_use "$wt"
   return 0
@@ -218,7 +241,7 @@ cmd_use() {
     shift
   done
   wt="$(resolve_worktree "$wt")"
-  require_stack
+  require_stack "$wt"
   acquire_lock
   local fp t0=$SECONDS
   fp="$(fingerprint "$wt")"
@@ -246,7 +269,7 @@ cmd_use() {
 cmd_reset() {
   local wt=""
   if [ -n "${ARGS[0]:-}" ]; then wt="$(resolve_worktree "${ARGS[0]}")"; fi
-  require_stack
+  require_stack "$wt"
   acquire_lock
   local t0=$SECONDS
   fexec rm -f "$STAMP"
