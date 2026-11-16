@@ -232,11 +232,13 @@ class TestLedgerEntryValidation(HiveFirmTestCase):
         self.assertEqual(len(self.rows()), 1)
 
     def test_org_without_ledger_clears_set(self):
-        write_entries(self.doc, [self.entry()])
-        self.assertEqual(len(self.rows()), 1)
-        make_ledger_policy(organization=self.org, period="2026-01-10", ledger_enabled=0)
-        self.assertIsNone(write_entries(self.doc, [self.entry()]))
-        self.assertEqual(self.rows(), [])
+        doc = make_ledger_operation(organization=self.org, posting_date="2026-03-10")
+        write_entries(doc, [self.entry()])
+        self.assertEqual(len(self.rows(doc)), 1)
+        # the policy of the month of the document (a policy has one record per month) switches the ledger off
+        make_ledger_policy(organization=self.org, period="2026-03-01", ledger_enabled=0)
+        self.assertIsNone(write_entries(doc, [self.entry()]))
+        self.assertEqual(self.rows(doc), [])
 
     def test_org_never_in_ledger_writes_nothing(self):
         outsider = make_organization().name
