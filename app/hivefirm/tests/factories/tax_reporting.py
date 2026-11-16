@@ -92,3 +92,41 @@ def make_reporting_setting(**values):
     doc = frappe.get_doc(doc_values)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_tax_book_entry(**values):
+    """Post one row into the «Tax Book Entry» register by a new registrar and return the registrar.
+
+    Missing organization gets a new Organization; `date` sets entry_date (default today). The amounts are stored
+    as given (a negative amount is storno). The row goes through the Select and mandatory checks of the DocType.
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+    from frappe.utils import get_datetime, getdate, now_datetime
+
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.inventory import REGISTER_FIXTURE, _ensure_register_fixture
+
+    row = dict(values)
+    when = row.pop("date", None)
+    now = now_datetime()
+    day = getdate(when) if when else getdate(now)
+    row.setdefault("entry_date", day)
+    if not row.get("organization"):
+        row["organization"] = make_organization().name
+    row.setdefault("entry_kind", "income")
+    row.setdefault("amount", 100)
+    row.setdefault("description", f"Tax book entry {make_tag()}")
+    frappe.get_doc({"doctype": "Tax Book Entry", **row})._validate()
+
+    _ensure_register_fixture()
+    registrar = frappe.get_doc(
+        {"doctype": REGISTER_FIXTURE, "register": "Tax Book Entry", "posting_date": day, "posting_time": now.time()}
+    ).insert(ignore_permissions=True)
+    registrar.submit()
+    moment = Moment(day, timedelta(0), get_datetime(now), registrar.name)
+    with register_write():
+        RecordSet("Tax Book Entry", REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
+    return registrar
