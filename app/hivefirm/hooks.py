@@ -44,6 +44,10 @@ def run_after_migrate():
     for module in (stock_in_warehouses, stock_to_receive, stock_to_ship, consignment_stock, serial_numbers_stock):
         module.ensure_register()
 
+    from hivefirm.sales.doctype.customer_orders_register import customer_orders_register
+
+    customer_orders_register.ensure_register()
+
     from hivefirm.sales.platform import ensure_customer_order_state_catalog
 
     ensure_customer_order_state_catalog()
@@ -101,6 +105,7 @@ has_permission = {
     "Stock": "hivefirm.inventory.doctype.stock.stock.has_permission",
     "Stock In Warehouses": "hivefirm.inventory.doctype.stock_in_warehouses.stock_in_warehouses.has_permission",
     "Stock To Ship": "hivefirm.inventory.doctype.stock_to_ship.stock_to_ship.has_permission",
+    "Customer Orders Register": "hivefirm.sales.doctype.customer_orders_register.customer_orders_register.has_permission",
     "Stock To Receive": "hivefirm.inventory.doctype.stock_to_receive.stock_to_receive.has_permission",
     "Consignment Stock": "hivefirm.inventory.doctype.consignment_stock.consignment_stock.has_permission",
     "Serial Numbers Stock": "hivefirm.inventory.doctype.serial_numbers_stock.serial_numbers_stock.has_permission",
@@ -123,6 +128,7 @@ permission_query_conditions = {
     "Stock": "hivefirm.inventory.doctype.stock.stock.permission_query_conditions",
     "Stock In Warehouses": "hivefirm.inventory.doctype.stock_in_warehouses.stock_in_warehouses.permission_query_conditions",
     "Stock To Ship": "hivefirm.inventory.doctype.stock_to_ship.stock_to_ship.permission_query_conditions",
+    "Customer Orders Register": "hivefirm.sales.doctype.customer_orders_register.customer_orders_register.permission_query_conditions",
     "Stock To Receive": "hivefirm.inventory.doctype.stock_to_receive.stock_to_receive.permission_query_conditions",
     "Consignment Stock": "hivefirm.inventory.doctype.consignment_stock.consignment_stock.permission_query_conditions",
     "Serial Numbers Stock": "hivefirm.inventory.doctype.serial_numbers_stock.serial_numbers_stock.permission_query_conditions",
