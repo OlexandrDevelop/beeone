@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "module": "Company",
+ "name": "accounting-settings",
+ "page_name": "accounting-settings",
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Налаштування обліку"
+}
