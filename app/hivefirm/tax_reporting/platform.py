@@ -4,6 +4,6 @@
 """Platform registration for the tax_reporting subsystem."""
 
 DESK: dict[str, list[str]] = {
-    "Звітність": ["Report Kind", "Tax Parameter", "Reporting Setting"],
-    "tax_reporting": ["Report Kind", "Tax Parameter", "Reporting Setting"],
+    "Звітність": ["Report Kind", "Tax Parameter", "Reporting Setting", "Tax Book Entry"],
+    "tax_reporting": ["Report Kind", "Tax Parameter", "Reporting Setting", "Tax Book Entry"],
 }

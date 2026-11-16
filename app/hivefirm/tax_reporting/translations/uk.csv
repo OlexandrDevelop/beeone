@@ -108,3 +108,18 @@ CAdES-T потребує онлайн-перевірки сертифіката,
 Для тестового середовища ДПС вкажіть адресу API,Для тестового середовища ДПС вкажіть адресу API,tax_reporting
 Ключ API,Ключ API,tax_reporting
 Контактний e-mail для звітності,Контактний e-mail для звітності,tax_reporting
+Tax Book Entry,Запис книги обліку доходів і витрат,tax_reporting
+Entry Kind,Вид запису,tax_reporting
+Source Document Type,Тип документа-джерела,tax_reporting
+Source Document,Документ-джерело,tax_reporting
+Counterparty,Контрагент,tax_reporting
+Item,Номенклатура,tax_reporting
+Amount,Сума,tax_reporting
+VAT Amount,Сума ПДВ,tax_reporting
+Entry Date,Дата запису,tax_reporting
+Description,Опис,tax_reporting
+Is Manual,Ручний запис,tax_reporting
+Proof Document,Підтвердний документ,tax_reporting
+Line No,Номер рядка,tax_reporting
+Entry Time,Час запису,tax_reporting
+Direction,Напрям,tax_reporting

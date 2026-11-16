@@ -109,6 +109,7 @@ has_permission = {
     "Cash Balance": "hivefirm.money.doctype.cash_balance.cash_balance.has_permission",
     "Payment Calendar": "hivefirm.money.doctype.payment_calendar.payment_calendar.has_permission",
     "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.has_permission",
+    "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.has_permission",
     "Item Price": "hivefirm.pricing.doctype.item_price.item_price.has_permission",
 }
 permission_query_conditions = {
@@ -129,6 +130,7 @@ permission_query_conditions = {
     "Cash Balance": "hivefirm.money.doctype.cash_balance.cash_balance.permission_query_conditions",
     "Payment Calendar": "hivefirm.money.doctype.payment_calendar.payment_calendar.permission_query_conditions",
     "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.permission_query_conditions",
+    "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.permission_query_conditions",
 }
 
 # User selection must use application privacy and system-account filters.
