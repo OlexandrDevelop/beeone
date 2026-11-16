@@ -3,14 +3,40 @@
 
 """Contract tests for DocType UOM (docs/номенклатура/класифікатор-одиниць.md)."""
 
+import random
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from hivefirm.patches.t1016_uom_contract import execute as execute_uom_patch
 from hivefirm.tests.factories.products import make_uom
 
 
+def _free_code():
+    """Digits-only UOM code (the field allows 3 characters) not used by any existing row."""
+    used = set(frappe.get_all("UOM", pluck="code"))
+    while True:
+        code = str(random.randint(100, 999))
+        if code not in used:
+            return code
+
+
 class TestUOMContract(FrappeTestCase):
     module = "Products"
+
+    def setUp(self):
+        super().setUp()
+        self._uom_names_before = set(frappe.get_all("UOM", pluck="name"))
+        self._contacts_before = set(frappe.get_all("Contact", pluck="name"))
+        self.addCleanup(self._remove_created)
+
+    def _remove_created(self):
+        # Remove everything this test left, including committed rows.
+        frappe.db.rollback()
+        for name in set(frappe.get_all("Contact", pluck="name")) - self._contacts_before:
+            frappe.delete_doc("Contact", name, force=True, ignore_permissions=True)
+        for name in set(frappe.get_all("UOM", pluck="name")) - self._uom_names_before:
+            frappe.delete_doc("UOM", name, force=True, ignore_permissions=True)
+        frappe.db.commit()
 
     @classmethod
     def setUpClass(cls):
@@ -54,9 +80,10 @@ class TestUOMContract(FrappeTestCase):
             doc.insert(ignore_permissions=True)
 
     def test_code_uniqueness(self):
-        first = make_uom(code="881")
+        code = _free_code()
+        first = make_uom(code=code)
         with self.assertRaises(frappe.ValidationError):
-            make_uom(code="881")
+            make_uom(code=code)
 
     def test_symbol_uniqueness(self):
         sym = f"s{frappe.generate_hash(length=6)}"
@@ -94,13 +121,14 @@ class TestUOMContract(FrappeTestCase):
         frappe.db.commit()
 
         tag = frappe.generate_hash(length=6)
+        code = _free_code()
         uom_name = f"Migrate UOM {tag}"
         symbol = f"m{tag}"
         doc = frappe.get_doc({
             "doctype": "UOM",
             "uom_name": uom_name,
             "symbol": symbol,
-            "code": "912",
+            "code": code,
         })
         doc.insert(ignore_permissions=True)
 
@@ -121,7 +149,7 @@ class TestUOMContract(FrappeTestCase):
             "UOM", doc.name, ["disabled", "code", "symbol"], as_dict=True
         )
         self.assertEqual(val.disabled, 1)
-        self.assertEqual(val.code, "912")
+        self.assertEqual(val.code, code)
         self.assertEqual(val.symbol, symbol)
 
         ref = frappe.db.get_value("Dynamic Link", {"parent": contact.name}, "link_name")
