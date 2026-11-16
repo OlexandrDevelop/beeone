@@ -102,3 +102,4 @@ Order Type,Тип замовлення,finance:Income Expense
 Order,Замовлення,finance:Income Expense
 Income,Доходи,finance:Income Expense
 Expense,Витрати,finance:Income Expense
+Organization Type,Тип організації
