@@ -104,7 +104,7 @@ class TaskEntry(Document):
             self.remind_before = 60
         if not getattr(self, "author_employee", None) and frappe and hasattr(frappe, "session"):
             if hasattr(frappe, "db") and frappe.db and frappe.db.exists("DocType", "Employee"):
-                emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+                emp = frappe.db.get_value("Employee", {"user": frappe.session.user}, "name")
                 if emp:
                     self.author_employee = emp
 

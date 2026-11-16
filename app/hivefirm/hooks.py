@@ -62,9 +62,11 @@ extend_doctype_class = _hf_platform.get_extend_classes()
 
 has_permission = {
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.has_permission",
+    "Employee": "hivefirm.payroll.doctype.employee.employee.has_permission",
 }
 permission_query_conditions = {
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.permission_query_conditions",
+    "Employee": "hivefirm.payroll.doctype.employee.employee.permission_query_conditions",
 }
 
 # User selection must use application privacy and system-account filters.

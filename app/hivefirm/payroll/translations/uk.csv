@@ -168,3 +168,21 @@ Number,Номер
 Issued By,Ким виданий
 Issued Date,Дата видачі
 Valid Until,Діє до
+Employee,Співробітник
+Employee Number,Табельний номер
+Employment Type,Тип зайнятості
+Department,Підрозділ
+Hire Date,Дата прийому
+Dismissal Date,Дата звільнення
+State,Стан
+Payout,Виплата
+Payout Method,Спосіб виплати
+IBAN,IBAN для виплати
+HR Data,Кадрові дані
+Planned Accruals,Планові нарахування
+Accruals,Нарахування
+Contact Information,Контактна інформація
+Hire,Прийняти на роботу
+Transfer,Перевести
+Dismiss,Звільнити
+Not implemented yet,Ще не реалізовано

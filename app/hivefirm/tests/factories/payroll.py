@@ -87,3 +87,22 @@ def make_individual(**values):
     person = frappe.get_doc(data)
     person.insert(ignore_permissions=True)
     return person
+
+
+def make_employee(**values):
+    """Create and save an Employee: a new individual, a new organization, main place of work."""
+    from hivefirm.tests.factories.company import make_organization
+
+    data = {
+        "doctype": "Employee",
+        "employment_type": "main",
+        "payout_method": "cash",
+    }
+    if "individual" not in values:
+        data["individual"] = make_individual().name
+    if "organization" not in values:
+        data["organization"] = make_organization().name
+    data.update(values)
+    employee = frappe.get_doc(data)
+    employee.insert(ignore_permissions=True)
+    return employee

@@ -311,6 +311,7 @@ class TestZar008EmployeeStructure(HiveFirmTestCase):
         existing = frappe.get_doc(_new_employee_values())
         existing.insert(ignore_permissions=True)
         data = _new_employee_values()
+        accountant_data = _new_employee_values()  # built here: the accountant cannot create an organization
 
         with _session_user(["Кадровик"]):
             self.assertTrue(frappe.has_permission(DOCTYPE, "create"))
@@ -325,7 +326,7 @@ class TestZar008EmployeeStructure(HiveFirmTestCase):
             self.assertFalse(frappe.has_permission(DOCTYPE, "create"))
             self.assertFalse(frappe.has_permission(DOCTYPE, "write", doc=existing))
             with self.assertRaises(frappe.PermissionError):
-                frappe.get_doc(_new_employee_values()).insert()
+                frappe.get_doc(accountant_data).insert()
             loaded = frappe.get_doc(DOCTYPE, existing.name)
             loaded.comment = "змінено бухгалтером"
             with self.assertRaises(frappe.PermissionError):
