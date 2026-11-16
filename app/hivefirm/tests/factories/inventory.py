@@ -156,3 +156,24 @@ def put_serial(organization, serial_number, state, warehouse="", bin="", qty=1):
         bin=bin or "",
         qty=abs(qty),
     )
+
+
+def put_consignment(organization, kind, state, counterparty, contract, item, qty, amount=0, **dims):
+    """Post a receipt (or an expense) of the consignment stock into «Consignment Stock».
+
+    `kind` is 'transferred' or 'accepted', `state` is 'on_hand' or 'sold'; dims are item_variant, batch.
+    """
+    movement = dims.pop("movement", "receipt")
+    return put_record(
+        "Consignment Stock",
+        movement,
+        organization=organization,
+        kind=kind,
+        state=state,
+        counterparty=counterparty,
+        contract=contract,
+        item=item,
+        qty=qty,
+        amount=amount,
+        **dims,
+    )
