@@ -121,6 +121,7 @@ has_permission = {
     "Payroll Settlements": "hivefirm.payroll.doctype.payroll_settlements.payroll_settlements.has_permission",
     "Payment Calendar": "hivefirm.money.doctype.payment_calendar.payment_calendar.has_permission",
     "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.has_permission",
+    "Income Expense Cash Basis": "hivefirm.finance.doctype.income_expense_cash_basis.income_expense_cash_basis.has_permission",
     "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.has_permission",
     "Item Price": "hivefirm.pricing.doctype.item_price.item_price.has_permission",
 }
@@ -145,6 +146,7 @@ permission_query_conditions = {
     "Payroll Settlements": "hivefirm.payroll.doctype.payroll_settlements.payroll_settlements.permission_query_conditions",
     "Payment Calendar": "hivefirm.money.doctype.payment_calendar.payment_calendar.permission_query_conditions",
     "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.permission_query_conditions",
+    "Income Expense Cash Basis": "hivefirm.finance.doctype.income_expense_cash_basis.income_expense_cash_basis.permission_query_conditions",
     "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.permission_query_conditions",
 }
 

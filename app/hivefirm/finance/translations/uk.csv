@@ -103,3 +103,13 @@ Order,Замовлення,finance:Income Expense
 Income,Доходи,finance:Income Expense
 Expense,Витрати,finance:Income Expense
 Organization Type,Тип організації
+Income Expense Cash Basis,Доходи і витрати касовим методом,finance
+Organization,Організація,finance:Income Expense Cash Basis
+Business Line,Напрям діяльності,finance:Income Expense Cash Basis
+Income Expense Item,Стаття доходів і витрат,finance:Income Expense Cash Basis
+Settlement Document Type,Тип документа розрахунків,finance:Income Expense Cash Basis
+Settlement Document,Документ розрахунків,finance:Income Expense Cash Basis
+Payment Document Type,Тип документа оплати,finance:Income Expense Cash Basis
+Payment Document,Документ оплати,finance:Income Expense Cash Basis
+Income,Доходи,finance:Income Expense Cash Basis
+Expense,Витрати,finance:Income Expense Cash Basis

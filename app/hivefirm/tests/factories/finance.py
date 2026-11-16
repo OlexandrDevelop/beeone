@@ -173,3 +173,42 @@ def make_income_expense_entry(**values):
     with register_write():
         RecordSet("Income Expense", REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
     return registrar
+
+
+def make_income_expense_cash_entry(**values):
+    """Post one row into the «Income Expense Cash Basis» register by a new registrar and return the registrar.
+
+    Missing dimensions get new documents; `date` sets the posting date. The resources are stored as given
+    (negative values are storno).
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+    from frappe.utils import get_datetime, getdate, now_datetime
+
+    from hivefirm.finance.doctype.income_expense_cash_basis.income_expense_cash_basis import IncomeExpenseCashBasis
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.inventory import REGISTER_FIXTURE, _ensure_register_fixture
+
+    row = dict(values)
+    when = row.pop("date", None)
+    if not row.get("organization"):
+        row["organization"] = make_organization().name
+    if not row.get("business_line"):
+        row["business_line"] = make_business_line().name
+    if not row.get("income_expense_item"):
+        row["income_expense_item"] = make_income_expense_item().name
+    IncomeExpenseCashBasis({"doctype": "Income Expense Cash Basis", **row}).validate()
+
+    _ensure_register_fixture()
+    now = now_datetime()
+    day = getdate(when) if when else getdate(now)
+    registrar = frappe.get_doc(
+        {"doctype": REGISTER_FIXTURE, "register": "Income Expense Cash Basis", "posting_date": day, "posting_time": now.time()}
+    ).insert(ignore_permissions=True)
+    registrar.submit()
+    moment = Moment(day, timedelta(0), get_datetime(now), registrar.name)
+    with register_write():
+        RecordSet("Income Expense Cash Basis", REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
+    return registrar
