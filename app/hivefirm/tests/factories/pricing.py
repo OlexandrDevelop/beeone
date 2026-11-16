@@ -64,3 +64,18 @@ def make_discount_card_type(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_discount_card(**values):
+    """Фабрика для створення дисконтної картки (вид за замовчуванням — новий фіксований, без власника)."""
+    from frappe.utils import nowdate
+
+    card_type = values.pop("card_type", None) or make_discount_card_type().name
+    card_code = values.pop("card_code", None) or f"CARD{make_tag(8)}"
+    type_title = frappe.db.get_value("Discount Card Type", card_type, "title")
+    defaults = {"doctype": "Discount Card", "card_type": card_type, "card_code": card_code,
+                "title": f"{type_title} {card_code}", "issue_date": nowdate()}
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
