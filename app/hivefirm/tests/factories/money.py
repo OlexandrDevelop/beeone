@@ -332,3 +332,54 @@ def post_payment_calendar(
         "amount": amount_currency if amount is None else amount,
     }
     return put_record("Payment Calendar", kind, **values)
+
+
+def post_advance_settlement(
+    organization,
+    employee,
+    currency,
+    settlement_document,
+    amount_currency,
+    amount=None,
+    kind="receipt",
+    date=None,
+):
+    """Post one movement into «Advance Holder Settlements» by a test registrar and return the registrar.
+
+    `kind` is 'receipt' (Прихід, видача під звіт) or 'expense' (Видаток, погашення); the resources of an expense are
+    stored with a minus sign. `amount` is `amount_currency` by default. The type of the settlement document is found
+    by its name among the allowed types.
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.utils import get_datetime, getdate
+
+    from hivefirm.tests.factories.inventory import put_record
+
+    document_type = next(
+        (
+            doctype
+            for doctype in ("Cash Payment", "Bank Payment", "Expense Report", "Opening Balance Entry")
+            if frappe.db.exists("DocType", doctype) and frappe.db.exists(doctype, settlement_document)
+        ),
+        None,
+    )
+    if not document_type:
+        raise ValueError(f"settlement document {settlement_document!r} is not a document of an allowed type")
+    moment = None
+    if date:
+        day = getdate(date)
+        moment = Moment(day, timedelta(0), get_datetime(day), "")
+    return put_record(
+        "Advance Holder Settlements",
+        kind,
+        moment=moment,
+        organization=organization,
+        employee=employee,
+        currency=currency,
+        settlement_document_type=document_type,
+        settlement_document=settlement_document,
+        amount_currency=amount_currency,
+        amount=amount_currency if amount is None else amount,
+    )
