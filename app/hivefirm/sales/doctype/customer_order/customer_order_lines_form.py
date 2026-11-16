@@ -5,7 +5,7 @@
 
 import frappe
 
-from hivefirm.core.forms import on_change, totals
+from hivefirm.core.forms import on_change, on_copy, totals
 from hivefirm.sales.doctype.customer_order import pricing
 from hivefirm.sales.platform import SALES_PRICE_EDITOR_ROLE
 
@@ -91,3 +91,80 @@ def on_change_vat_amount(doc, row=None):
 def calc_customer_order_totals(doc):
     pricing.renumber(doc)
     pricing.recalc_totals(doc)
+
+
+# ---------------------------------------------------------------- PRD-024: item, variant, reserve, copy
+
+
+def _exempt_vat_rate():
+    return frappe.db.get_value("VAT Rate", {"vat_kind": "exempt"}, "name")
+
+
+def _variant_fits_item(variant, item):
+    values = frappe.db.get_value("Item Variant", variant, ["item", "item_category"], as_dict=True)
+    if not values:
+        return False
+    if values.item:
+        return values.item == item
+    category = frappe.db.get_value("Item", item, "category")
+    return bool(values.item_category) and values.item_category == category
+
+
+@on_change(DOCTYPE, "inventory.item")
+def on_change_item(doc, row=None):
+    if row is None:
+        return
+    item = pricing._get(row, "item")
+    if not item:
+        return
+    values = frappe.db.get_value("Item", item, ["stock_uom", "vat_rate"], as_dict=True)
+    if not values:
+        return
+    pricing._set(row, "uom_doctype", "UOM")
+    pricing._set(row, "uom", values.stock_uom)
+    pricing._set(row, "conversion_factor", 1)
+    if not pricing._dec(pricing._get(row, "qty")):
+        pricing._set(row, "qty", 1)
+    variant = pricing._get(row, "item_variant")
+    if variant and not _variant_fits_item(variant, item):
+        pricing._set(row, "item_variant", None)
+    pricing._set(row, "batch", None)
+    pricing._set(row, "content", None)
+    vat_rate = values.vat_rate
+    if pricing._get(doc, "vat_taxation") == "not_taxable":
+        vat_rate = _exempt_vat_rate() or vat_rate
+    pricing._set(row, "vat_rate", vat_rate)
+    price, warning = pricing.price_for_row(doc, row)
+    if warning:
+        frappe.msgprint(warning, indicator="orange")
+    pricing._set(row, "price", price)
+    pricing.recalc_row(doc, row)
+    _cap_reserve(row)
+
+
+@on_change(DOCTYPE, "inventory.item_variant")
+def on_change_item_variant(doc, row=None):
+    if row is None:
+        return
+    if pricing._get(doc, "price_type"):
+        price, warning = pricing.price_for_row(doc, row)
+        if warning:
+            frappe.msgprint(warning, indicator="orange")
+        pricing._set(row, "price", price)
+    pricing.recalc_row(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.reserve")
+def on_change_reserve(doc, row=None):
+    if row is None:
+        return
+    if pricing._dec(pricing._get(row, "reserve")) > 0 and not pricing._get(doc, "reserve_warehouse"):
+        warehouse = frappe.db.get_value("User Default", {"user": frappe.session.user}, "warehouse")
+        if warehouse:
+            pricing._set(doc, "reserve_warehouse", warehouse)
+
+
+@on_copy(DOCTYPE)
+def on_copy_customer_order(doc, source):
+    for row in pricing._get(doc, "inventory", []):
+        pricing._set(row, "reserve", 0)
