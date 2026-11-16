@@ -52,6 +52,7 @@ Serial Numbers Stock,Серійні номери в запасах,inventory
 Serial Number,Серійний номер,inventory
 State,Стан,inventory
 Stock To Ship,Запаси до відвантаження,inventory
+Stock To Receive,Запаси до отримання,inventory
 Basis Document,Документ-підстава,inventory
 Basis Document Type,Тип документа-підстави,inventory
 Consignment Stock,Запаси на комісії,inventory
