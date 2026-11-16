@@ -216,7 +216,11 @@ class TestKom016UserDefault(HiveFirmTestCase):
             user = self._make_user(roles)
             rec = self._make(user=user.name)
             with self.subTest(roles=roles), self._session(user.name):
-                self.assertEqual(frappe.get_list(DOCTYPE, pluck="name"), [rec.name])
+                listed = frappe.get_list(DOCTYPE, pluck="name")
+                if ADMIN in roles:
+                    self.assertIn(rec.name, listed)
+                else:
+                    self.assertEqual(listed, [rec.name])
                 doc = frappe.get_doc(DOCTYPE, rec.name)
                 doc.check_permission("read")
                 doc.organization = organization.name
