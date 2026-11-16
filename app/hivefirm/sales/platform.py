@@ -3,9 +3,26 @@ DOC_EVENTS = {
     "Customer Order State": {"on_trash": "frappe.beeone.catalog.on_before_delete"},
 }
 
+# A posted Customer Order is edited in place (П17); its changes are logged.
+POSTED_EDITABLE = ["Customer Order"]
+CHANGE_LOG = ["Customer Order"]
+
 DESK = {
-    "Продажі": ["Customer Order State"],
+    "Продажі": ["Customer Order State", "Customer Order"],
 }
+
+# The right «Зміна цін у документах продажу» is a role of its own (PRD-006).
+SALES_PRICE_EDITOR_ROLE = "Sales Price Editor"
+
+
+def ensure_sales_roles():
+    """Create the role of the right to change prices in sales documents when it is missing."""
+    import frappe
+
+    if not frappe.db.exists("Role", SALES_PRICE_EDITOR_ROLE):
+        frappe.get_doc(
+            {"doctype": "Role", "role_name": SALES_PRICE_EDITOR_ROLE, "desk_access": 1}
+        ).insert(ignore_permissions=True)
 
 
 def ensure_customer_order_state_catalog():

@@ -25,6 +25,10 @@ def run_after_migrate():
 
     ensure_customer_order_state_catalog()
 
+    from hivefirm.sales.platform import ensure_sales_roles
+
+    ensure_sales_roles()
+
     from hivefirm.counterparties.platform import ensure_counterparty_contract_catalog
 
     ensure_counterparty_contract_catalog()
