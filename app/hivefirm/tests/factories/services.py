@@ -64,3 +64,38 @@ def make_enterprise_resource(**values):
     doc = frappe.get_doc(doc_values)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_piecework_order(**values):
+    """Create a Piecework Order: new organization and department unless given, one works row unless 'works' given."""
+    from hivefirm.tests.factories.company import make_business_unit, make_hivefirm_settings, make_organization
+    from hivefirm.tests.factories.payroll import make_employee
+    from hivefirm.tests.factories.products import make_item
+
+    from hivefirm.tests.factories.company import make_currency
+
+    flags = {"use_payroll": 1, "use_piecework": 1, "accounting_start_date": "2026-01-01"}
+    if not frappe.db.get_single_value("HiveFirm Settings", "accounting_currency"):
+        flags["accounting_currency"] = make_currency().name
+    make_hivefirm_settings(**flags)
+    organization = values.get("organization") or make_organization().name
+    doc_values = {
+        "doctype": "Piecework Order",
+        "posting_date": frappe.utils.today(),
+        "organization": organization,
+        "department": values.get("department") or make_business_unit(unit_type="department").name,
+    }
+    doc_values.update(values)
+    if "works" not in doc_values:
+        item = make_item(item_type="service")
+        doc_values["works"] = [{
+            "employee": make_employee(organization=organization).name,
+            "item": item.name,
+            "uom": item.stock_uom,
+            "conversion_factor": 1,
+            "qty": 2,
+            "rate": 10,
+        }]
+    doc = frappe.get_doc(doc_values)
+    doc.insert(ignore_permissions=True)
+    return doc
