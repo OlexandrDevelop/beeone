@@ -44,6 +44,11 @@ def run_after_migrate():
     for module in (stock_in_warehouses, stock_to_receive, stock_to_ship, consignment_stock, serial_numbers_stock):
         module.ensure_register()
 
+    # totals and indexes of the register «Stock» (SKL-017)
+    from hivefirm.inventory.doctype.stock import stock as stock_register
+
+    stock_register.ensure_register()
+
     from hivefirm.sales.doctype.customer_orders_register import customer_orders_register
 
     customer_orders_register.ensure_register()
