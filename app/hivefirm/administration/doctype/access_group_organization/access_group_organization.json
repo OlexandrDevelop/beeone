@@ -1,0 +1,13 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["organization"],
+ "fields": [
+  {"fieldname": "organization", "fieldtype": "Link", "in_list_view": 1, "label": "Organization", "options": "Organization", "reqd": 1}
+ ],
+ "istable": 1,
+ "module": "Administration",
+ "name": "Access Group Organization"
+}

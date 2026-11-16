@@ -1,0 +1,13 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["counterparty_access_group"],
+ "fields": [
+  {"fieldname": "counterparty_access_group", "fieldtype": "Link", "in_list_view": 1, "label": "Counterparty Access Group", "options": "Counterparty Access Group", "reqd": 1}
+ ],
+ "istable": 1,
+ "module": "Administration",
+ "name": "Access Group Counterparty Group"
+}

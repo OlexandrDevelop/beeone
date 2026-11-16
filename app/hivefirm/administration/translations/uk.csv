@@ -155,3 +155,19 @@ Background,У фоні,administration
 Automatically All Marked,Автоматично всі позначені,administration
 Selected,Вибірково,administration
 Find Marked Items,Знайти позначені,administration
+Access Group,Група доступу,administration
+Access Group User,Користувач групи доступу,administration
+Access Group Organization,Організація групи доступу,administration
+Access Group Warehouse,Склад групи доступу,administration
+Access Group Counterparty Group,Група контрагентів групи доступу,administration
+Group Name,Найменування групи,administration
+Profile,Профіль,administration
+Responsible,Відповідальний,administration
+Comment,Коментар,administration
+All Organizations,Усі організації,administration
+All Warehouses,Усі склади,administration
+All Counterparty Groups,Усі групи контрагентів,administration
+Users,Користувачі,administration
+Organizations,Організації,administration
+Warehouses,Склади,administration
+Counterparty Groups,Групи контрагентів,administration

@@ -3,6 +3,7 @@
 DESK: dict[str, list[str]] = {
     "administration": [
         "Access Profile",
+        "Access Group",
         "Exchange Rule",
         "Change Log View",
         "Activity Log Report",
@@ -10,6 +11,7 @@ DESK: dict[str, list[str]] = {
     ],
     "Адміністрування": [
         "Access Profile",
+        "Access Group",
         "Exchange Rule",
         "Change Log View",
         "Activity Log Report",
