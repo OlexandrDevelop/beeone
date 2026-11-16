@@ -1,0 +1,200 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "warehouse",
+  "parent_bin",
+  "is_group",
+  "barcode",
+  "is_default",
+  "capacity",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 50,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Bin Warehouse",
+   "options": "Business Unit",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "parent_bin",
+   "fieldtype": "Link",
+   "label": "Parent Bin",
+   "options": "Storage Bin"
+  },
+  {
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "barcode",
+   "fieldtype": "Data",
+   "label": "Barcode",
+   "length": 50
+  },
+  {
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Is Default Bin",
+   "default": "0"
+  },
+  {
+   "fieldname": "capacity",
+   "fieldtype": "Float",
+   "label": "Capacity",
+   "precision": "3"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1,
+   "permlevel": 1
+  }
+ ],
+ "is_tree": 1,
+ "nsm_parent_field": "parent_bin",
+ "module": "Inventory",
+ "name": "Storage Bin",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Bin Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Керівник",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0
+  },
+  {
+   "role": "Закупівельник",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0
+  },
+  {
+   "role": "Комірник",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0
+  },
+  {
+   "role": "Касир",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Bin Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0
+  }
+ ],
+ "search_fields": "title,code,barcode",
+ "show_title_field_in_link": 1,
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "title_field": "title",
+ "track_changes": 1
+}

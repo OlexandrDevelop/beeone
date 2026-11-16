@@ -1,0 +1,50 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Platform registration for the inventory subsystem."""
+
+import frappe
+
+BIN_MANAGER = "Bin Manager"
+
+DESK = {
+    "Склад": [
+        {"doctype": "Storage Bin", "subsection": "Комірки"},
+    ],
+}
+
+
+def ensure_bin_manager_role():
+    """The right «Керування комірками» is the role Bin Manager (SKL-002)."""
+    if not frappe.db.exists("Role", BIN_MANAGER):
+        frappe.get_doc({"doctype": "Role", "role_name": BIN_MANAGER, "desk_access": 1}).insert(
+            ignore_permissions=True
+        )
+
+
+def ensure_storage_bin_catalog():
+    """Register the Storage Bin catalog: groups, owner hierarchy by warehouse (SKL-002)."""
+    matches = frappe.get_all("Catalog", filters={"catalog_doctype": "Storage Bin"}, pluck="name")
+    if len(matches) > 1:
+        raise RuntimeError("Multiple Catalog records found for Storage Bin")
+    if matches:
+        catalog = frappe.get_doc("Catalog", matches[0])
+        if (
+            not catalog.has_groups
+            or not catalog.has_owner_hierarchy
+            or catalog.owner_hierarchy_field != "warehouse"
+        ):
+            raise RuntimeError(
+                f"Catalog {catalog.name} has incompatible configuration; expected has_groups=1, "
+                "has_owner_hierarchy=1 and owner_hierarchy_field=warehouse"
+            )
+        return
+    frappe.get_doc(
+        {
+            "doctype": "Catalog",
+            "catalog_doctype": "Storage Bin",
+            "has_groups": 1,
+            "has_owner_hierarchy": 1,
+            "owner_hierarchy_field": "warehouse",
+        }
+    ).insert(ignore_permissions=True)

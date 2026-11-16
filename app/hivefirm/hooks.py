@@ -25,6 +25,11 @@ def run_after_migrate():
 
     ensure_fixed_asset_catalog()
 
+    from hivefirm.inventory.platform import ensure_bin_manager_role, ensure_storage_bin_catalog
+
+    ensure_bin_manager_role()
+    ensure_storage_bin_catalog()
+
     from hivefirm.sales.platform import ensure_customer_order_state_catalog
 
     ensure_customer_order_state_catalog()

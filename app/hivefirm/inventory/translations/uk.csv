@@ -19,3 +19,14 @@ accepted,Прийняті від комітента
 on_hand,У наявності
 sold,"Продано, звіт не складено"
 match,Збігається
+Storage Bin,Комірки,inventory
+Code,Код
+Title,Найменування
+Bin Warehouse,Склад (власник)
+Parent Bin,Група
+Is Group,Це група,inventory
+Barcode,Штрихкод
+Is Default Bin,Основна комірка складу
+Capacity,Місткість
+Comment,Коментар
+Deletion Mark,Позначка на видалення,inventory
