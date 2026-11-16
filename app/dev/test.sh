@@ -12,26 +12,44 @@ import time
 MAX_TEST_DURATION = 20.0
 
 
+def container_running(name):
+    res = subprocess.run(
+        ["docker", "ps", "--filter", f"name=^{name}$", "--format", "{{.Names}}"],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    return name in res.stdout.split()
+
+
 def resolve_container_and_site():
-    env_stack_name = os.environ.get("STACK_NAME")
+    """Pick the frappe container.
+
+    Default is the persistent stack hf_dev (HF_STACK overrides the name).
+    STACK_NAME selects an old per-task stack, but only if it is running;
+    otherwise the persistent stack is used.
+    """
     site_name = os.environ.get("SITE_NAME", "hf-test.localhost")
 
-    if env_stack_name:
-        container = f"hf_{env_stack_name}-frappe-1"
-        return container, site_name
+    hf_stack = os.environ.get("HF_STACK")
+    if hf_stack:
+        return f"hf_{hf_stack}-frappe-1", site_name
 
-    # Auto-detect running hf_*-frappe-1 container
+    env_stack_name = os.environ.get("STACK_NAME")
+    if env_stack_name and container_running(f"hf_{env_stack_name}-frappe-1"):
+        return f"hf_{env_stack_name}-frappe-1", site_name
+
+    if container_running("hf_dev-frappe-1"):
+        return "hf_dev-frappe-1", site_name
+
+    if env_stack_name:
+        return f"hf_{env_stack_name}-frappe-1", site_name
+
+    # Auto-detect any running hf_*-frappe-1 container
     cmd = ["docker", "ps", "--filter", "name=hf_.*-frappe-1", "--format", "{{.Names}}"]
     res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     containers = [c.strip() for c in res.stdout.strip().splitlines() if c.strip()]
-    if not containers:
-        # Fallback to fnd002 if not detected or check docker ps with general hf prefix
-        containers = [c for c in containers if c.startswith("hf_")]
-        if not containers:
-            container = "hf_fnd002-frappe-1"
-            return container, site_name
-
-    return containers[0], site_name
+    if containers:
+        return containers[0], site_name
+    return "hf_dev-frappe-1", site_name
 
 
 def parse_module(target: str) -> str:

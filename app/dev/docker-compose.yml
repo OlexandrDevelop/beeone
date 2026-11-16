@@ -1,6 +1,8 @@
 # HiveFirm dev stack: BeeOne + PostgreSQL 16 + Redis + HiveFirm app
 # Used by dev/stack.sh to run isolated test environments per task.
 # Compose project name: hf_<name> (via docker compose -p)
+# Two modes: per-task stacks (stack.sh up/down <name>) and one persistent
+# stack hf_dev (stack.sh start/use/reset), see dev/README.md.
 
 services:
   postgres:
@@ -36,6 +38,9 @@ services:
       SITE_NAME: ${SITE_NAME:-hf-test.localhost}
       WEB_PORT: ${WEB_PORT:-8011}
       SOCKETIO_PORT: ${SOCKETIO_PORT:-9011}
+      # Persistent stack only (dev/stack.sh start); empty for "up <name>" stacks.
+      HF_PERSISTENT: ${HF_PERSISTENT:-}
+      HF_INITIAL_SRC: ${HF_INITIAL_SRC:-}
       # Shared download caches (external volumes, kept by "down -v").
       UV_CACHE_DIR: /shared-cache/uv
       UV_LINK_MODE: copy
@@ -51,6 +56,9 @@ services:
       - ${BEEONE_SRC}:${BEEONE_SRC}:ro
       - ${BEEONE_REPO:-/home/dev/projects/beeone}:${BEEONE_REPO:-/home/dev/projects/beeone}:ro
       - ${HIVEFIRM_SRC:?set HIVEFIRM_SRC to HiveFirm repo}:/home/frappe/hivefirm_src
+      # Persistent stack: all worktrees under one root, at the same absolute path
+      # as on the host. For "up <name>" stacks this is the same dir (harmless).
+      - ${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}:${HF_WORKTREES_ROOT:-${HIVEFIRM_SRC}}
       - ./entrypoint.sh:/dev-scripts/entrypoint.sh:ro
     ports:
       # Only on localhost. Not open to the network.

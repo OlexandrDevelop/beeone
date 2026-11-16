@@ -45,8 +45,30 @@ worker: bench worker 1>> logs/worker.log 2>> logs/worker.error.log
 PROC
 
 # 4. Mount hivefirm app editable: pip install -e
-[ -e apps/hivefirm ] || ln -s "$APP_SRC" apps/hivefirm
-./env/bin/pip install -q -e apps/hivefirm
+if [ -n "${HF_PERSISTENT:-}" ]; then
+  # Persistent stack: the app code is a symlink on the bench volume that
+  # "dev/stack.sh use" repoints to another worktree (mounted under
+  # HF_WORKTREES_ROOT), so the containers are never recreated.
+  APP_SRC=$DATA_DIR/hivefirm-current
+  [ -L "$APP_SRC" ] || ln -s "$HF_INITIAL_SRC" "$APP_SRC"
+  while [ ! -f "$APP_SRC/hivefirm/hooks.py" ]; do
+    touch "$DATA_DIR/.parked"
+    echo "Active code $(readlink "$APP_SRC") is gone; run 'dev/stack.sh use <worktree>'" >&2
+    sleep 5
+  done
+  rm -f "$DATA_DIR/.parked"
+  ln -sfn "$APP_SRC" apps/hivefirm
+  PTH=$(ls ./env/lib/python*/site-packages/hivefirm.pth 2>/dev/null || true)
+  if [ -z "$PTH" ]; then
+    ./env/bin/pip install -q -e apps/hivefirm
+    PTH=$(ls ./env/lib/python*/site-packages/hivefirm.pth)
+  fi
+  # Point the editable install at the stable symlink instead of the worktree.
+  echo "$APP_SRC" > "$PTH"
+else
+  [ -e apps/hivefirm ] || ln -s "$APP_SRC" apps/hivefirm
+  ./env/bin/pip install -q -e apps/hivefirm
+fi
 
 # 5. Site on PostgreSQL with hivefirm app
 if [ ! -d "sites/$SITE_NAME" ]; then
