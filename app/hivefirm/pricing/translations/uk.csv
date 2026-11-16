@@ -114,3 +114,25 @@ Issue Date,Дата видачі
 Valid Until,Дійсна до
 Current Discount Percent,Відсоток знижки (поточний)
 Purchase Total,Сума покупок
+Automatic Discount,Автоматична знижка
+Automatic Discount Scope,Область дії автоматичної знижки
+Automatic Discount Condition,Умова автоматичної знижки
+Automatic Discount Schedule,Розклад автоматичної знижки
+Assignment,Спосіб призначення
+Amount,Сума
+Scope Kind,Область дії
+Valid From,Діє з
+Valid To,Діє до
+Match All Conditions,Об’єднувати умови
+Discount Scope,Область дії
+Discount Conditions,Умови надання
+Discount Schedule,Розклад
+Target Type,Тип об’єкта
+Item / Category,Номенклатура / категорія
+Item Variant,Характеристика
+Condition Kind,Вид умови
+Comparison,Порівняння
+Segment,Сегмент
+Discount Weekday,День тижня
+Time From,З
+Time To,До

@@ -79,3 +79,14 @@ def make_discount_card(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_automatic_discount(**values):
+    """Фабрика для створення автоматичної знижки (за замовчуванням −5 % на всі товари без умов)."""
+    tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    defaults = {"doctype": "Automatic Discount", "title": f"Automatic discount {tag}", "assignment": "percent",
+                "percent": 5, "scope_kind": "all_items"}
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
