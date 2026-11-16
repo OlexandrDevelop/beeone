@@ -41,3 +41,5 @@ Posting Date,Дата проведення,settlements
 Posting Time,Час проведення,settlements
 Direction,Напрям руху,settlements
 Settlements,Взаєморозрахунки
+Supplier Settlements,Розрахунки з постачальниками,settlements
+Settlement Supplier Order,Замовлення,settlements
