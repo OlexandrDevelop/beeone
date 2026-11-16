@@ -95,3 +95,21 @@ def make_exchange_rule(**values):
 
     from hivefirm.administration.doctype.exchange_rule.exchange_rule import ExchangeRule
     return ExchangeRule(defaults)
+
+
+def make_access_group(**values):
+    """Create an Access Group (ADM-003) with a supplied profile and no users."""
+    tag = _tag()
+    group_name = values.pop("group_name", f"Access Group {tag}")
+    profile = values.pop("profile", None) or make_access_profile().name
+    defaults = {
+        "doctype": "Access Group",
+        "group_name": group_name,
+        "profile": profile,
+        "deletion_mark": 0,
+        "users": [],
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
