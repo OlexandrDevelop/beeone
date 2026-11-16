@@ -27,6 +27,6 @@ Parent Bin,Група
 Is Group,Це група,inventory
 Barcode,Штрихкод
 Is Default Bin,Основна комірка складу
-Capacity,Місткість
+Capacity,Місткість,inventory
 Comment,Коментар
 Deletion Mark,Позначка на видалення,inventory
