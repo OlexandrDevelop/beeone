@@ -40,3 +40,21 @@ zero_export,Нульова ставка: експорт,vat
 exempt,Звільнені від оподаткування,vat
 non_taxable,"Не є об'єктом оподаткування",vat
 not_object,"Не є об'єктом оподаткування",vat
+VAT First Event,Перша подія ПДВ,vat
+Organization,Організація,vat
+Direction,Напрям,vat
+Counterparty,Контрагент,vat
+Contract,Договір,vat
+Event Document Type,Тип документа першої події,vat
+Event Document,Документ першої події,vat
+VAT Rate,Ставка ПДВ,vat
+Event Kind,Вид події,vat
+Base,База,vat
+VAT Amount,ПДВ,vat
+Event Date,Дата події,vat
+Registrar Type,Тип реєстратора,vat
+Registrar,Реєстратор,vat
+Line No,Номер рядка,vat
+Posting Date,Дата проведення,vat
+Posting Time,Час проведення,vat
+Movement,Напрям руху,vat

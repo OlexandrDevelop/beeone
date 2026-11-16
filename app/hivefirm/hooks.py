@@ -53,6 +53,10 @@ def run_after_migrate():
 
     customer_orders_register.ensure_register()
 
+    from hivefirm.vat.doctype.vat_first_event import vat_first_event
+
+    vat_first_event.ensure_register()
+
     from hivefirm.sales.platform import ensure_customer_order_state_catalog
 
     ensure_customer_order_state_catalog()
@@ -115,6 +119,7 @@ has_permission = {
     "Consignment Stock": "hivefirm.inventory.doctype.consignment_stock.consignment_stock.has_permission",
     "Serial Numbers Stock": "hivefirm.inventory.doctype.serial_numbers_stock.serial_numbers_stock.has_permission",
     "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.has_permission",
+    "VAT First Event": "hivefirm.vat.doctype.vat_first_event.vat_first_event.has_permission",
     "Supplier Settlements": "hivefirm.settlements.doctype.supplier_settlements.supplier_settlements.has_permission",
     "Cash Balance": "hivefirm.money.doctype.cash_balance.cash_balance.has_permission",
     "Advance Holder Settlements": "hivefirm.money.doctype.advance_holder_settlements.advance_holder_settlements.has_permission",
@@ -141,6 +146,7 @@ permission_query_conditions = {
     "Consignment Stock": "hivefirm.inventory.doctype.consignment_stock.consignment_stock.permission_query_conditions",
     "Serial Numbers Stock": "hivefirm.inventory.doctype.serial_numbers_stock.serial_numbers_stock.permission_query_conditions",
     "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.permission_query_conditions",
+    "VAT First Event": "hivefirm.vat.doctype.vat_first_event.vat_first_event.permission_query_conditions",
     "Supplier Settlements": "hivefirm.settlements.doctype.supplier_settlements.supplier_settlements.permission_query_conditions",
     "Cash Balance": "hivefirm.money.doctype.cash_balance.cash_balance.permission_query_conditions",
     "Advance Holder Settlements": "hivefirm.money.doctype.advance_holder_settlements.advance_holder_settlements.permission_query_conditions",
