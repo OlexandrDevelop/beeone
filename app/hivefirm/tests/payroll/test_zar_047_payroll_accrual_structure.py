@@ -333,11 +333,12 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
             "business_line": source.business_line,
             "income_expense_item": source.income_expense_item,
         }
+        columns = sorted(row)
         valid = _clean_copy(template)
-        valid.append("contributions", row)
+        valid.append("contributions", dict(row))
         valid.insert(ignore_permissions=True)
         self.assertEqual(len(frappe.get_doc(DOCTYPE, valid.name).contributions), 1)
-        for omitted in sorted(row):
+        for omitted in columns:
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.append("contributions", {**row, omitted: None})
@@ -441,7 +442,8 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         with _session_user(["Касир"]):
             self.assertFalse(frappe.has_permission(DOCTYPE, "read"))
             self.assertFalse(frappe.has_permission(DOCTYPE, "read", doc=foreign.name))
-            self.assertNotIn(foreign.name, frappe.get_list(DOCTYPE, pluck="name"))
+            with self.assertRaises(frappe.PermissionError):
+                frappe.get_list(DOCTYPE, pluck="name")
             with self.assertRaises(frappe.PermissionError):
                 _clean_copy(template).insert()
 
