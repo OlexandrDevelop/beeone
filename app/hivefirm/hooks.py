@@ -38,6 +38,10 @@ def run_after_migrate():
 
     ensure_sales_roles()
 
+    from hivefirm.payroll.platform import ensure_payroll_roles
+
+    ensure_payroll_roles()
+
     from hivefirm.counterparties.platform import ensure_counterparty_contract_catalog
 
     ensure_counterparty_contract_catalog()

@@ -1,0 +1,59 @@
+{
+ "doctype": "DocType",
+ "name": "Payroll Accrual Total",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "accrued",
+  "withheld",
+  "net_pay",
+  "ssc"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "accrued",
+   "fieldtype": "Currency",
+   "label": "Accrued",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "withheld",
+   "fieldtype": "Currency",
+   "label": "Withheld",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "net_pay",
+   "fieldtype": "Currency",
+   "label": "Net Pay",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ssc",
+   "fieldtype": "Currency",
+   "label": "SSC",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "creation",
+ "sort_order": "ASC"
+}

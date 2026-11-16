@@ -6,12 +6,32 @@
 Функціональна опція: use_payroll (константа — задача компанія/константи.md).
 """
 
-POSTED_EDITABLE: list[str] = []
+POSTED_EDITABLE: list[str] = ["Payroll Accrual"]
 STATUS_MACHINES: dict = {}
 BASIS: list[dict] = []
 CHANGE_LOG: list[str] = []
-DESK: dict[str, list[str]] = {"Payroll": ["Position", "Work Schedule", "Earning Deduction Kind", "Individual", "Employee"]}
+DESK: dict[str, list[str]] = {"Payroll": ["Position", "Work Schedule", "Earning Deduction Kind", "Individual", "Employee", "Payroll Accrual"]}
 ROLE_DESKS: dict[str, list[str]] = {}
 ACCOUNTING_TOTALS: dict[str, str] = {}
 DOC_EVENTS: dict = {}
 EXTEND_CLASSES: dict[str, str] = {}
+
+# Rights of the Payroll Accrual (ZAR-047); Frappe has no role inheritance, so each right is a role of its own.
+PAYROLL_ROLES = (
+    "Бухгалтер із зарплати",
+    "Кадровик",
+    "Бачити зарплату",
+    "Змінювати нарахування",
+    "Змінювати утримання",
+)
+
+
+def ensure_payroll_roles():
+    """Create the roles of the payroll rights when they are missing."""
+    import frappe
+
+    for role in PAYROLL_ROLES:
+        if not frappe.db.exists("Role", role):
+            frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(
+                ignore_permissions=True
+            )

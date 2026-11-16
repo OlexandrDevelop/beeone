@@ -106,3 +106,37 @@ def make_employee(**values):
     employee = frappe.get_doc(data)
     employee.insert(ignore_permissions=True)
     return employee
+
+
+def make_payroll_accrual(**values):
+    """Create and save a Payroll Accrual for March 2026: a new organization unless given, empty tables."""
+    from hivefirm.tests.factories.company import make_organization
+
+    data = {
+        "doctype": "Payroll Accrual",
+        "pay_period": "2026-03-01",
+        "posting_date": "2026-03-31",
+    }
+    if "organization" not in values:
+        data["organization"] = make_organization().name
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
+def add_accrual_row(doc, employee, kind, amount, **analytics):
+    """Append an accrual row; department, business line and income/expense item default to new records."""
+    from hivefirm.tests.factories.company import make_business_unit
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+
+    row = {
+        "employee": employee,
+        "earning_kind": kind,
+        "amount": amount,
+        "department": make_business_unit(unit_type="department").name,
+        "business_line": make_business_line().name,
+        "income_expense_item": make_income_expense_item().name,
+    }
+    row.update(analytics)
+    return doc.append("accruals", row)

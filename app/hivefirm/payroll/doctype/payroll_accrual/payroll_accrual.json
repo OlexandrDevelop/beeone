@@ -1,0 +1,188 @@
+{
+ "doctype": "DocType",
+ "module": "Payroll",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "name": "Payroll Accrual",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "pay_period",
+  "department",
+  "responsible",
+  "comment",
+  "total_accrued",
+  "total_withheld",
+  "total_net",
+  "total_ssc",
+  "accruals_tab",
+  "accruals",
+  "deductions_tab",
+  "deductions",
+  "contributions_tab",
+  "contributions",
+  "totals_tab",
+  "employee_totals"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pay_period",
+   "fieldtype": "Date",
+   "label": "Pay Period",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "total_accrued",
+   "fieldtype": "Currency",
+   "label": "Total Accrued",
+   "read_only": 1,
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "total_withheld",
+   "fieldtype": "Currency",
+   "label": "Total Withheld",
+   "read_only": 1,
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "total_net",
+   "fieldtype": "Currency",
+   "label": "Total Net",
+   "read_only": 1,
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "total_ssc",
+   "fieldtype": "Currency",
+   "label": "Total SSC",
+   "read_only": 1,
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "accruals_tab",
+   "fieldtype": "Tab Break",
+   "label": "Accruals"
+  },
+  {
+   "fieldname": "accruals",
+   "fieldtype": "Table",
+   "label": "Accruals",
+   "options": "Payroll Accrual Item"
+  },
+  {
+   "fieldname": "deductions_tab",
+   "fieldtype": "Tab Break",
+   "label": "Deductions"
+  },
+  {
+   "fieldname": "deductions",
+   "fieldtype": "Table",
+   "label": "Deductions",
+   "options": "Payroll Accrual Deduction"
+  },
+  {
+   "fieldname": "contributions_tab",
+   "fieldtype": "Tab Break",
+   "label": "Contributions"
+  },
+  {
+   "fieldname": "contributions",
+   "fieldtype": "Table",
+   "label": "Contributions",
+   "options": "Payroll Accrual Contribution"
+  },
+  {
+   "fieldname": "totals_tab",
+   "fieldtype": "Tab Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "employee_totals",
+   "fieldtype": "Table",
+   "label": "Employee Totals",
+   "options": "Payroll Accrual Total",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер із зарплати",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1
+  },
+  {
+   "role": "Кадровик",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1
+  },
+  {
+   "role": "Бачити зарплату",
+   "permlevel": 1,
+   "read": 1
+  }
+ ]
+}

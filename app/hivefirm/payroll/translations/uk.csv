@@ -186,3 +186,21 @@ Hire,Прийняти на роботу
 Transfer,Перевести
 Dismiss,Звільнити
 Not implemented yet,Ще не реалізовано
+"Payroll Accrual","Нарахування зарплати"
+"Payroll Accrual Item","Нарахування зарплати: нарахування"
+"Payroll Accrual Deduction","Нарахування зарплати: утримання"
+"Payroll Accrual Contribution","Нарахування зарплати: внески"
+"Payroll Accrual Total","Нарахування зарплати: підсумки по співробітниках"
+Pay Period,Місяць нарахування
+Total Accrued,Нараховано
+Total Withheld,Утримано
+Total Net,До виплати
+Total SSC,ЄСВ
+Deductions,Утримання
+Contributions,Внески
+Totals,Підсумки
+Employee Totals,Підсумки по співробітниках
+Quantity,Кількість
+Base Amount,База
+Net Pay,До виплати
+SSC,ЄСВ
