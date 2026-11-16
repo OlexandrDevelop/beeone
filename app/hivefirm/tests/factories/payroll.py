@@ -62,3 +62,28 @@ def make_earning_deduction_kind(**values):
     kind = frappe.get_doc(data)
     kind.insert(ignore_permissions=True)
     return kind
+
+
+def make_individual_document(**values):
+    """Return values of one Individual Document row: a passport book КА 123456."""
+    data = {"kind": "passport_book", "series": "КА", "number": "123456"}
+    data.update(values)
+    return data
+
+
+def make_individual(**values):
+    """Create and save an Individual (Іваненко Петро Олексійович) with one passport row."""
+    data = {
+        "doctype": "Individual",
+        "last_name": "Іваненко",
+        "first_name": "Петро",
+        "middle_name": "Олексійович",
+        "birth_date": "1990-05-15",
+        "gender": "male",
+        "tax_id": "3300712310",
+        "documents": [make_individual_document()],
+    }
+    data.update(values)
+    person = frappe.get_doc(data)
+    person.insert(ignore_permissions=True)
+    return person
