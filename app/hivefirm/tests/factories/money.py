@@ -133,3 +133,48 @@ def make_cash_payment(**values):
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def post_cash_balance(
+    organization,
+    cash_kind,
+    cash_account,
+    currency,
+    amount_currency,
+    amount=None,
+    kind="receipt",
+    date=None,
+    cash_flow_item=None,
+    counterparty=None,
+):
+    """Post one movement into «Cash Balance» by a test registrar and return the registrar.
+
+    `kind` is 'receipt' (Прихід) or 'expense' (Видаток): the resources are stored with a minus sign for an expense.
+    `amount` is `amount_currency` by default. The row goes through the register controller (`validate`), which fills
+    `cash_account_type` from `cash_kind` and rejects an account of another kind.
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.utils import get_datetime, getdate
+
+    from hivefirm.tests.factories.inventory import put_record
+
+    values = {
+        "organization": organization,
+        "cash_kind": cash_kind,
+        "cash_account": cash_account,
+        "currency": currency,
+        "amount_currency": amount_currency,
+        "amount": amount_currency if amount is None else amount,
+        "cash_flow_item": cash_flow_item,
+        "counterparty": counterparty,
+    }
+    doc = frappe.get_doc({"doctype": "Cash Balance", **values})
+    doc.validate()
+    values["cash_account_type"] = doc.cash_account_type
+    moment = None
+    if date:
+        day = getdate(date)
+        moment = Moment(day, timedelta(0), get_datetime(day), "")
+    return put_record("Cash Balance", kind, moment=moment, **values)
