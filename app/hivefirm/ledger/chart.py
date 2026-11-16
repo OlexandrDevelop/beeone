@@ -67,6 +67,7 @@ def ensure_ledger_entry_register():
         "date_field": "posting_date",
         "time_field": "posting_time",
         "totals": "Monthly turnovers",
+        "totals_doctype": "Ledger Totals",
     }
     fields = [
         {"doctype": "Register Field", "fieldname": name, "role": "Dimension", "restrict_rows": restrict}

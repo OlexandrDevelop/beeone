@@ -182,3 +182,13 @@ Message,Повідомлення,ledger
 Executed At,Виконано,ledger
 Ledger Account Mapping {0} with the same key already exists,Відповідність рахунків {0} з таким самим ключем уже існує,ledger
 Failed to build the entry {0} — {1} ({2}): {3},Не вдалося сформувати проводку {0} — {1} ({2}): {3}
+Ledger Totals,Підсумки проводок,ledger
+Subconto 1,Субконто 1,ledger
+Subconto 2,Субконто 2,ledger
+Subconto 3,Субконто 3,ledger
+Debit,Дебет,ledger
+Credit,Кредит,ledger
+Quantity Debit,Кількість Дт,ledger
+Quantity Credit,Кількість Кт,ledger
+Currency Debit,Сума у валюті Дт,ledger
+Currency Credit,Сума у валюті Кт,ledger
