@@ -169,3 +169,14 @@ Document Amount,Сума операції,ledger
 Responsible,Відповідальний,ledger
 Operation Entries,Проводки,ledger
 Entry Content,Зміст проводки,ledger
+Ledger Period Closing,Закриття періоду (бухоблік),ledger
+Ledger Period Closing Step,Крок закриття періоду,ledger
+Period,Місяць,ledger
+Closing State,Стан,ledger
+Steps,Кроки,ledger
+Step,Крок,ledger
+State,Стан,ledger
+Entries Count,Проводок,ledger
+Entries Amount,Сума проводок,ledger
+Message,Повідомлення,ledger
+Executed At,Виконано,ledger

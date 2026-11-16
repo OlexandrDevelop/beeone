@@ -1,0 +1,21 @@
+{
+ "doctype": "DocType",
+ "name": "Ledger Period Closing Step",
+ "module": "Ledger",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "actions": [],
+ "links": [],
+ "states": [],
+ "field_order": ["step", "state", "entries_count", "entries_amount", "message", "executed_at"],
+ "fields": [
+  {"fieldname": "step", "fieldtype": "Select", "label": "Step", "options": "check\ncost_adjustment\nfx_revaluation\nproduction_costs\nclose_income_expense\nclose_result", "reqd": 1, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "state", "fieldtype": "Select", "label": "State", "options": "pending\ndone\nwarning\nerror\nskipped", "reqd": 1, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "entries_count", "fieldtype": "Int", "label": "Entries Count", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "entries_amount", "fieldtype": "Currency", "label": "Entries Amount", "precision": "2", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "message", "fieldtype": "Text", "label": "Message", "read_only": 1},
+  {"fieldname": "executed_at", "fieldtype": "Datetime", "label": "Executed At", "read_only": 1}
+ ],
+ "permissions": []
+}

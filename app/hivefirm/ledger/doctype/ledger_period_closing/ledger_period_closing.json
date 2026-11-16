@@ -1,0 +1,32 @@
+{
+ "doctype": "DocType",
+ "name": "Ledger Period Closing",
+ "module": "Ledger",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "allow_copy": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "actions": [],
+ "links": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "field_order": ["organization", "period", "posting_date", "posting_time", "closing_state", "responsible", "comment", "steps"],
+ "fields": [
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "period", "fieldtype": "Date", "label": "Period", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "read_only": 1},
+  {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "reqd": 1, "read_only": 1},
+  {"fieldname": "closing_state", "fieldtype": "Select", "label": "Closing State", "options": "pending\ndone\nwarning\nerror\nskipped", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "responsible", "fieldtype": "Link", "label": "Responsible", "options": "Employee"},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "steps", "fieldtype": "Table", "label": "Steps", "options": "Ledger Period Closing Step"}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "share": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "email": 1, "print": 1, "report": 1},
+  {"role": "Керівник", "read": 1, "email": 1, "print": 1, "report": 1},
+  {"role": "System Manager", "share": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "delete": 1, "email": 1, "print": 1, "report": 1}
+ ]
+}
