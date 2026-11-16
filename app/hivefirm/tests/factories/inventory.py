@@ -13,3 +13,100 @@ def make_storage_bin(**values):
         doc_values["warehouse"] = make_business_unit(unit_type="warehouse", use_bins=1).name
     doc_values.update(values)
     return frappe.get_doc(doc_values).insert()
+
+
+REGISTER_FIXTURE = "Register Fixture"
+MOVEMENTS = ("receipt", "expense")
+
+
+def _ensure_register_fixture():
+    """Create the helper registrar DocType on the first call (a test submittable DocType, custom=1)."""
+    if frappe.db.exists("DocType", REGISTER_FIXTURE):
+        return
+    frappe.get_doc(
+        {
+            "doctype": "DocType",
+            "name": REGISTER_FIXTURE,
+            "module": "Core",
+            "custom": 1,
+            "is_submittable": 1,
+            "fields": [
+                {"fieldname": "posting_date", "label": "Posting Date", "fieldtype": "Date"},
+                {"fieldname": "posting_time", "label": "Posting Time", "fieldtype": "Time"},
+                {"fieldname": "register", "label": "Register", "fieldtype": "Data"},
+            ],
+            "permissions": [{"role": "System Manager", "read": 1, "write": 1, "create": 1, "submit": 1, "cancel": 1}],
+        }
+    ).insert(ignore_permissions=True)
+    frappe.db.commit()
+
+
+def put_record(register, movement, moment=None, **values):
+    """Post one record into `register` by a new submitted `Register Fixture` registrar and return the registrar.
+
+    `movement` is 'receipt' or 'expense': an expense stores the resources with a minus sign and the direction
+    field of the register gets the movement. `moment` is a `frappe.beeone.registers.posting.Moment`; by default now.
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.beeone.registers.record_set import record_set, register_write
+    from frappe.utils import get_datetime, getdate, now_datetime
+
+    if movement not in MOVEMENTS:
+        raise ValueError(f"movement must be one of {MOVEMENTS}, got {movement!r}")
+    reg = frappe.get_doc("Register", register)
+    _ensure_register_fixture()
+    now = now_datetime()
+    registrar = frappe.get_doc(
+        {"doctype": REGISTER_FIXTURE, "register": register, "posting_date": getdate(now), "posting_time": now.time()}
+    ).insert(ignore_permissions=True)
+    registrar.submit()
+
+    sign = 1 if movement == "receipt" else -1
+    row = dict(values)
+    for field in reg.fields:
+        if field.role == "Resource" and row.get(field.fieldname) is not None:
+            row[field.fieldname] = sign * abs(row[field.fieldname])
+    if reg.direction_field:
+        row[reg.direction_field] = movement
+    moment = moment or Moment(getdate(now), timedelta(0), get_datetime(now), registrar.name)
+    with register_write():
+        record_set(register, REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
+    return registrar
+
+
+def put_stock(organization, warehouse, item, qty, amount=0, movement="receipt", **dims):
+    """Post a receipt (or an expense) of own stock: dims are item_variant, batch, customer_order, production_order."""
+    return put_record(
+        "Stock", movement, organization=organization, warehouse=warehouse, item=item, qty=qty, amount=amount, **dims
+    )
+
+
+def balance(register, **dims):
+    """Current balance of all resources of `register` over the rows that match `dims`.
+
+    A dimension given as None or '' selects the rows where it is empty; one not given is not filtered.
+    Summed from the rows, so it does not depend on the totals of the register.
+    """
+    reg = frappe.get_doc("Register", register)
+    resources = [f.fieldname for f in reg.fields if f.role == "Resource"]
+    filters = {}
+    for name, value in dims.items():
+        filters[name] = ["is", "not set"] if value in (None, "") else value
+    rows = frappe.get_all(
+        reg.register_doctype, filters=filters, fields=[f"sum(`{r}`) as `{r}`" for r in resources], order_by=None
+    )
+    return {r: float(rows[0].get(r) or 0) for r in resources}
+
+
+def make_stock_dims():
+    """Ready organization, warehouse and item (names) for a Stock record."""
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.products import make_item
+
+    return {
+        "organization": make_organization().name,
+        "warehouse": make_business_unit(unit_type="warehouse").name,
+        "item": make_item().name,
+    }
