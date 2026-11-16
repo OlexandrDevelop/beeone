@@ -1,0 +1,266 @@
+{
+ "doctype": "DocType",
+ "module": "Money",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "name": "Cash Receipt",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "cash_box",
+  "currency",
+  "exchange_rate",
+  "exchange_multiplicity",
+  "counterparty",
+  "advance_holder",
+  "bank_account",
+  "cash_flow_item",
+  "income_expense_item",
+  "business_line",
+  "document_amount",
+  "accepted_from",
+  "basis",
+  "attachment",
+  "cashier",
+  "comment",
+  "deletion_mark",
+  "payment_details"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "customer_payment\nsupplier_refund\nadvance_holder_return\nfrom_bank\nother",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "default": "customer_payment"
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cash_box",
+   "fieldtype": "Link",
+   "label": "Cash Box",
+   "options": "Cash Box",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_multiplicity",
+   "fieldtype": "Int",
+   "label": "Exchange Multiplicity",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "depends_on": "eval:doc.operation_kind==='customer_payment' || doc.operation_kind==='supplier_refund'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='customer_payment' || doc.operation_kind==='supplier_refund'",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "advance_holder",
+   "fieldtype": "Link",
+   "label": "Advance Holder",
+   "options": "Employee",
+   "depends_on": "eval:doc.operation_kind==='advance_holder_return'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='advance_holder_return'"
+  },
+  {
+   "fieldname": "bank_account",
+   "fieldtype": "Link",
+   "label": "Bank Account",
+   "options": "Bank Account",
+   "depends_on": "eval:doc.operation_kind==='from_bank'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='from_bank'"
+  },
+  {
+   "fieldname": "cash_flow_item",
+   "fieldtype": "Link",
+   "label": "Cash Flow Item",
+   "options": "Cash Flow Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "income_expense_item",
+   "fieldtype": "Link",
+   "label": "Income Expense Item",
+   "options": "Income Expense Item",
+   "depends_on": "eval:doc.operation_kind==='other'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other'"
+  },
+  {
+   "fieldname": "business_line",
+   "fieldtype": "Link",
+   "label": "Business Line",
+   "options": "Business Line",
+   "depends_on": "eval:doc.operation_kind==='other'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other'"
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "accepted_from",
+   "fieldtype": "Data",
+   "label": "Accepted From",
+   "length": 150,
+   "reqd": 1
+  },
+  {
+   "fieldname": "basis",
+   "fieldtype": "Data",
+   "label": "Basis",
+   "length": 250
+  },
+  {
+   "fieldname": "attachment",
+   "fieldtype": "Data",
+   "label": "Attachment",
+   "length": 250
+  },
+  {
+   "fieldname": "cashier",
+   "fieldtype": "Link",
+   "label": "Cashier",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "payment_details",
+   "fieldtype": "Table",
+   "label": "Payment Details",
+   "options": "Cash Receipt Payment Detail",
+   "depends_on": "eval:doc.operation_kind==='customer_payment' || doc.operation_kind==='supplier_refund'"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Касир",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1
+  },
+  {
+   "role": "System Manager",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  }
+ ]
+}

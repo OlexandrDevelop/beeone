@@ -1,2 +1,2 @@
-POSTED_EDITABLE = ["Cash Payment"]
-DESK = {"money": ["Cash Flow Item", "Cash Payment", "Acquiring Terminal", "Cash Balance"]}
+POSTED_EDITABLE = ["Cash Payment", "Cash Receipt"]
+DESK = {"money": ["Cash Flow Item", "Cash Payment", "Cash Receipt", "Cash Limit", "Acquiring Terminal", "Cash Balance"]}

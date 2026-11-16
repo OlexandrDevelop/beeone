@@ -135,6 +135,94 @@ def make_cash_payment(**values):
     return doc
 
 
+def make_cash_receipt_payment_detail(**values):
+    """A row of the table «Розшифровка платежу» of Cash Receipt as a dict: debt of 100 under the given or a new customer contract."""
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+
+    row = {
+        "settlement_type": "debt",
+        "settlement_rate": 1,
+        "settlement_multiplicity": 1,
+        "payment_amount": 100,
+        "vat_amount": 0,
+    }
+    row.update(values)
+    if not row.get("contract"):
+        row["contract"] = make_counterparty_contract(
+            counterparty=make_counterparty(is_customer=1).name, contract_kind="with_customer"
+        ).name
+    row.setdefault("settlement_amount", row["payment_amount"])
+    return row
+
+
+def make_cash_receipt(**values):
+    """Create and save a customer_payment of 15.03.2026 with one detail row.
+
+    `kind` is the operation kind (also accepted as `operation_kind`). A new organization and a cash box of it
+    unless given; the currency is taken from the box. The fields of the kind are filled with new records unless given.
+    """
+    from hivefirm.tests.factories.company import make_bank_account, make_cash_box, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+    from hivefirm.tests.factories.payroll import make_employee
+
+    values = dict(values)
+    kind = values.pop("kind", None) or values.get("operation_kind", "customer_payment")
+    values["operation_kind"] = kind
+    organization = values.get("organization") or make_organization().name
+    box = values.get("cash_box") or make_cash_box(organization=organization).name
+    currency = frappe.db.get_value("Cash Box", box, "currency")
+    data = {
+        "doctype": "Cash Receipt",
+        "posting_date": "2026-03-15",
+        "posting_time": "10:00:00",
+        "operation_kind": kind,
+        "organization": organization,
+        "cash_box": box,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "cash_flow_item": values.get("cash_flow_item") or make_cash_flow_item(direction="receipt").name,
+        "accepted_from": "Петренко П. П.",
+    }
+    if kind in ("customer_payment", "supplier_refund"):
+        if "counterparty" not in values:
+            data["counterparty"] = make_counterparty(
+                is_customer=int(kind == "customer_payment"), is_supplier=int(kind == "supplier_refund")
+            ).name
+        counterparty = values.get("counterparty") or data.get("counterparty")
+        if "payment_details" not in values and counterparty:
+            contract = make_counterparty_contract(
+                counterparty=counterparty,
+                organization=organization,
+                contract_kind="with_customer" if kind == "customer_payment" else "with_supplier",
+            ).name
+            data["payment_details"] = [make_cash_receipt_payment_detail(contract=contract)]
+    elif kind == "advance_holder_return":
+        data["advance_holder"] = make_employee(organization=organization).name
+    elif kind == "from_bank":
+        data["bank_account"] = make_bank_account(owner=organization).name
+    elif kind == "other":
+        data["income_expense_item"] = make_income_expense_item().name
+        data["business_line"] = make_business_line().name
+    data.update(values)
+    rows = data.get("payment_details") or []
+    if "document_amount" not in data:
+        data["document_amount"] = sum(float(row["payment_amount"]) for row in rows) or 100
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
+def make_cash_limit(**values):
+    """Create and save a Cash Limit record (business, 10000 from 2030-01-01 unless given)."""
+    data = {"doctype": "Cash Limit", "period_start": "2030-01-01", "counterparty_type": "business", "limit_amount": 10000}
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
 def post_cash_balance(
     organization,
     cash_kind,

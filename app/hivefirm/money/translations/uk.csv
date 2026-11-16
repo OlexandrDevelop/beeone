@@ -99,6 +99,16 @@ Any,Будь-який,money
 payment,Витрата,Cash Flow Item
 Cash Payment,Видаток з каси,money
 Cash Payment Detail,Розшифровка платежу,money
+Cash Receipt,Надходження в касу,money
+Cash Receipt Payment Detail,Розшифровка платежу,money
+Cash Limit,Ліміти готівкових розрахунків,money
+Period Start,Початок дії,money
+Counterparty Type,Тип контрагента,money
+Limit Amount,Ліміт,money
+business,Юридична особа / ФОП,money
+individual,Фізична особа,money
+Document Amount,Сума документа,money
+Accepted From,Прийнято від,money
 Posting Date,Дата,money
 Posting Time,Час,money
 Cash Box,Каса,money

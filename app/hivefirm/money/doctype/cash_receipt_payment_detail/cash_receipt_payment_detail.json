@@ -1,0 +1,41 @@
+{
+ "doctype": "DocType",
+ "name": "Cash Receipt Payment Detail",
+ "module": "Money",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "contract",
+  "order_type",
+  "order",
+  "settlement_document_type",
+  "settlement_document",
+  "invoice_type",
+  "invoice",
+  "settlement_type",
+  "settlement_rate",
+  "settlement_multiplicity",
+  "settlement_amount",
+  "payment_amount",
+  "vat_rate",
+  "vat_amount"
+ ],
+ "fields": [
+  {"fieldname": "contract", "fieldtype": "Link", "label": "Contract", "options": "Counterparty Contract", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "order_type", "fieldtype": "Select", "label": "Order Type", "options": "Supplier Order\nCustomer Order", "hidden": 1},
+  {"fieldname": "order", "fieldtype": "Dynamic Link", "label": "Order", "options": "order_type", "in_list_view": 1},
+  {"fieldname": "settlement_document_type", "fieldtype": "Select", "label": "Settlement Document Type", "options": "Purchase Receipt\nSales Shipment\nWork Completion Act\nCustomer Return\nSupplier Return\nOpening Balance Entry", "hidden": 1},
+  {"fieldname": "settlement_document", "fieldtype": "Dynamic Link", "label": "Settlement Document", "options": "settlement_document_type"},
+  {"fieldname": "invoice_type", "fieldtype": "Select", "label": "Invoice Type", "options": "Supplier Invoice for Payment\nSales Invoice for Payment", "hidden": 1},
+  {"fieldname": "invoice", "fieldtype": "Dynamic Link", "label": "Invoice", "options": "invoice_type"},
+  {"fieldname": "settlement_type", "fieldtype": "Select", "label": "Settlement Type", "options": "debt\nadvance", "default": "debt", "reqd": 1},
+  {"fieldname": "settlement_rate", "fieldtype": "Float", "label": "Settlement Rate", "precision": "4", "default": "1", "reqd": 1},
+  {"fieldname": "settlement_multiplicity", "fieldtype": "Int", "label": "Settlement Multiplicity", "default": "1", "reqd": 1},
+  {"fieldname": "settlement_amount", "fieldtype": "Currency", "label": "Settlement Amount", "reqd": 1},
+  {"fieldname": "payment_amount", "fieldtype": "Currency", "label": "Payment Amount", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "vat_rate", "fieldtype": "Link", "label": "VAT Rate", "options": "VAT Rate"},
+  {"fieldname": "vat_amount", "fieldtype": "Currency", "label": "VAT Amount", "reqd": 1, "read_only": 1}
+ ],
+ "permissions": []
+}
