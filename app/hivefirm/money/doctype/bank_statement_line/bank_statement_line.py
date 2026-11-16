@@ -1,0 +1,101 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Bank Statement Line: technical DocType of the bank exchange (GRO-008). Lines are created only by the exchange processing.
+
+Behaviour (GRO-267), checks (GRO-268), forms (GRO-269) and archiving (GRO-270) belong to other tasks.
+"""
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+from hivefirm.core.catalog import HiveFirmCatalog
+
+DOCTYPE = "Bank Statement Line"
+# the document types are in GRO-012/013; the restriction is checked by name, so they need not exist yet
+DOCUMENT_TYPES = ("Bank Receipt", "Bank Payment")
+WRITE_RIGHTS = {"create", "delete"}
+
+
+def _allowed_organizations(user):
+    """Organizations the user is limited to, or None when the user is not limited."""
+    if user == "Administrator":
+        return None
+    values = frappe.get_all(
+        "User Permission", filters={"user": user, "allow": "Organization"}, pluck="for_value", ignore_permissions=True
+    )
+    return values or None
+
+
+def has_permission(doc, ptype=None, user=None, **kwargs):
+    user = user or frappe.session.user
+    organizations = _allowed_organizations(user)
+    if organizations is None:
+        return True
+    account = doc.get("bank_account")
+    if not account:
+        return True
+    return frappe.db.get_value("Bank Account", account, "owner") in organizations
+
+
+def permission_query_conditions(user=None):
+    user = user or frappe.session.user
+    organizations = _allowed_organizations(user)
+    if organizations is None:
+        return ""
+    return "`tabBank Statement Line`.`bank_account` in (select `name` from `tabBank Account` where `owner` in ({}))".format(
+        ", ".join(frappe.db.escape(organization) for organization in organizations)
+    )
+
+
+def get_link_title(name):
+    """The presentation of a line in links: «{date} {amount} {counterparty}»."""
+    values = frappe.db.get_value(
+        DOCTYPE, name, ["operation_date", "amount", "counterparty", "counterparty_name"], as_dict=True
+    )
+    if not values:
+        return name
+    title = None
+    if values.counterparty:
+        title = frappe.db.get_value("Counterparty", values.counterparty, "counterparty_name")
+    return f"{values.operation_date} {flt(values.amount):.2f} {title or values.counterparty_name or ''}".strip()
+
+
+def on_doctype_update():
+    from frappe.beeone import db
+
+    frappe.db.add_unique(DOCTYPE, ("bank_account", "external_id"))
+    table = "tab" + DOCTYPE
+    db.ensure_columns_index(table, "account_date", ["bank_account", "operation_date"])
+    db.ensure_columns_index(table, "line_state", ["line_state"])
+
+
+after_doctype_insert = on_doctype_update
+
+
+class BankStatementLine(HiveFirmCatalog):
+    def check_permission(self, permtype="read", *args, **kwargs):
+        # lines are created only by the exchange processing, which sets the flag
+        if permtype == "create" and frappe.flags.get("bank_import"):
+            return True
+        return super().check_permission(permtype, *args, **kwargs)
+
+    def validate(self):
+        super().validate()
+        self._check_unique_external_id()
+        if self.document_type and self.document_type not in DOCUMENT_TYPES:
+            frappe.throw(_("Створений документ може бути лише „Bank Receipt“ або „Bank Payment“"))
+
+    def _check_unique_external_id(self):
+        """The unique index (bank_account, external_id) guards the table; this gives the caller the duplicate error."""
+        if not (self.bank_account and self.external_id):
+            return
+        duplicate = frappe.db.exists(
+            DOCTYPE, {"bank_account": self.bank_account, "external_id": self.external_id, "name": ["!=", self.name or ""]}
+        )
+        if duplicate:
+            frappe.throw(
+                _("Рядок виписки з зовнішнім ідентифікатором „{0}“ для цього рахунку вже існує").format(self.external_id),
+                frappe.DuplicateEntryError,
+            )

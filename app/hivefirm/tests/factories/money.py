@@ -266,3 +266,29 @@ def post_cash_balance(
         day = getdate(date)
         moment = Moment(day, timedelta(0), get_datetime(day), "")
     return put_record("Cash Balance", kind, moment=moment, **values)
+
+
+def make_bank_statement_line(
+    bank_account=None, amount=100, operation_date="2026-03-15", external_id=None, line_state="new", **values
+):
+    """Create and save a line of a bank statement as the exchange processing does (sets `frappe.flags.bank_import`).
+
+    A new bank account unless given; the currency is taken from the account, the external id is unique.
+    """
+    from hivefirm.tests.factories.company import make_bank_account
+
+    frappe.flags.bank_import = True
+    account = bank_account or make_bank_account().name
+    data = {
+        "doctype": "Bank Statement Line",
+        "bank_account": account,
+        "operation_date": operation_date,
+        "amount": amount,
+        "currency": frappe.db.get_value("Bank Account", account, "currency"),
+        "external_id": external_id or "ext-" + frappe.generate_hash(length=12),
+        "line_state": line_state,
+    }
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc

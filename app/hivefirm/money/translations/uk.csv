@@ -187,3 +187,18 @@ Counterparty,Контрагент,money
 Registrar Type,Тип реєстратора,money
 Registrar,Реєстратор,money
 Line No,Номер рядка,money
+Bank Statement Line,Рядок банківської виписки,money
+Bank Statement Lines,Рядки банківської виписки,money
+Statement Bank Account,Банківський рахунок,money
+Operation Date,Дата операції,money
+Amount,Сума,money
+Counterparty IBAN,IBAN контрагента,money
+Counterparty Code,Код контрагента,money
+Counterparty Name,Назва контрагента,money
+Bank Document Number,Номер банківського документа,money
+Payment Purpose,Призначення платежу,money
+External ID,Зовнішній ідентифікатор,money
+Line State,Стан,money
+Document Type,Тип документа,money
+Created Document,Створений документ,money
+Error Message,Помилка,money
