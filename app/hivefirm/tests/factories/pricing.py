@@ -54,3 +54,13 @@ def make_price_type(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_discount_card_type(**values):
+    """Фабрика для створення виду дисконтної картки (за замовчуванням фіксований, 5 %)."""
+    tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    defaults = {"doctype": "Discount Card Type", "title": f"Discount card type {tag}", "card_kind": "fixed", "fixed_percent": 5}
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

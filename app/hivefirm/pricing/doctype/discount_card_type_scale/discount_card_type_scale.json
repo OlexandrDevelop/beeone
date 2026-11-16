@@ -1,0 +1,22 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["threshold_amount", "percent"],
+ "fields": [
+  {"fieldname": "threshold_amount", "fieldtype": "Currency", "label": "Purchases From", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "percent", "fieldtype": "Percent", "label": "Discount Percent", "precision": "2", "reqd": 1, "in_list_view": 1}
+ ],
+ "istable": 1,
+ "modified": "2026-11-16 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Pricing",
+ "name": "Discount Card Type Scale",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "ASC",
+ "states": []
+}

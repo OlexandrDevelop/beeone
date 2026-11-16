@@ -98,3 +98,11 @@ For Sale,Для продажу,pricing
 For Purchase,Для закупівлі,pricing
 Amount Includes VAT,Сума включає ПДВ,pricing
 Code,Код,pricing
+Discount Card Type,Вид дисконтної картки
+Discount Card Type Scale,Шкала знижок
+Card Kind,Вид картки
+Code Kind,Вид коду
+Discount Percent,Відсоток знижки
+Accumulation Period,Період накопичення
+Discount Scale,Шкала знижок
+Purchases From,Сума покупок від
