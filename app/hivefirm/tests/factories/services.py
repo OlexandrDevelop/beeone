@@ -42,3 +42,25 @@ def make_work_kind(**values):
     doc = frappe.get_doc(doc_values)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_enterprise_resource(**values):
+    """Create an Enterprise Resource: equipment kind and a five-day schedule unless given."""
+    from hivefirm.tests.factories.payroll import make_work_schedule
+
+    tag = _tag()
+    doc_values = {
+        "doctype": "Enterprise Resource",
+        "title": f"Resource {tag}",
+        "capacity": 1,
+        "is_active": 1,
+        "deletion_mark": 0,
+    }
+    if "resource_kind" not in values:
+        doc_values["resource_kind"] = make_resource_kind().name
+    if "work_schedule" not in values:
+        doc_values["work_schedule"] = make_work_schedule().name
+    doc_values.update(values)
+    doc = frappe.get_doc(doc_values)
+    doc.insert(ignore_permissions=True)
+    return doc
