@@ -246,7 +246,7 @@ class TestPrd007InvoiceForPaymentStructure(HiveFirmTestCase):
         self.assertEqual(_fields(meta)["deletion_mark"]["fieldtype"], "Check")
         self.assertEqual(frappe.get_meta(DOCTYPE).is_submittable, 1)
 
-    def _numbering_rule(self, organization):
+    def _numbering_rule(self, organization, prefix="РО"):
         from hivefirm.tests.factories.company import make_numbering_setting
 
         return make_numbering_setting(
@@ -254,7 +254,7 @@ class TestPrd007InvoiceForPaymentStructure(HiveFirmTestCase):
             scope=organization,
             scope_field="organization",
             date_field="posting_date",
-            prefix="РО",
+            prefix=prefix,
             digits=8,
             scope_chars=0,
             reset="yearly",
@@ -266,7 +266,7 @@ class TestPrd007InvoiceForPaymentStructure(HiveFirmTestCase):
         organization = make_organization().name
         other = make_organization().name
         self._numbering_rule(organization)
-        self._numbering_rule(other)
+        self._numbering_rule(other, prefix="РБ")
         first = make_invoice_for_payment(organization=organization, posting_date="2026-12-30")
         second = make_invoice_for_payment(organization=organization, posting_date="2026-12-30")
         self.assertEqual(first.name, "РО-26-00000001")
@@ -276,7 +276,7 @@ class TestPrd007InvoiceForPaymentStructure(HiveFirmTestCase):
         self.assertEqual(copy.name, "РО-26-00000003")
         # the counter of another organization is its own
         foreign = make_invoice_for_payment(organization=other, posting_date="2026-12-30")
-        self.assertEqual(foreign.name, "РО-26-00000001")
+        self.assertEqual(foreign.name, "РБ-26-00000001")
 
     def test_numbering_resets_each_year(self):
         from hivefirm.tests.factories.company import make_organization
