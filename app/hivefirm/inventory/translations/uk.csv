@@ -30,3 +30,19 @@ Is Default Bin,Основна комірка складу
 Capacity,Місткість,inventory
 Comment,Коментар
 Deletion Mark,Позначка на видалення,inventory
+Stock,Запаси,inventory
+Warehouse,Склад,inventory
+Batch,Партія,inventory
+Customer Order,Замовлення покупця,inventory
+Production Order,Замовлення на виробництво,inventory
+Quantity,Кількість,inventory
+Amount,Сума,inventory
+Registrar Type,Тип реєстратора,inventory
+Registrar,Реєстратор,inventory
+Line No,Номер рядка,inventory
+Posting Date,Дата проведення,inventory
+Posting Time,Час проведення,inventory
+Organization,Організація,inventory
+Item,Номенклатура,inventory
+Item Variant,Характеристика,inventory
+Direction,Напрям руху,inventory

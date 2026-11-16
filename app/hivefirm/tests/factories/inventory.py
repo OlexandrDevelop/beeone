@@ -50,7 +50,7 @@ def put_record(register, movement, moment=None, **values):
     from datetime import timedelta
 
     from frappe.beeone.registers.posting import Moment
-    from frappe.beeone.registers.record_set import record_set, register_write
+    from frappe.beeone.registers.record_set import RecordSet, register_write
     from frappe.utils import get_datetime, getdate, now_datetime
 
     if movement not in MOVEMENTS:
@@ -72,7 +72,7 @@ def put_record(register, movement, moment=None, **values):
         row[reg.direction_field] = movement
     moment = moment or Moment(getdate(now), timedelta(0), get_datetime(now), registrar.name)
     with register_write():
-        record_set(register, REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
+        RecordSet(register, REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
     return registrar
 
 
@@ -94,10 +94,8 @@ def balance(register, **dims):
     filters = {}
     for name, value in dims.items():
         filters[name] = ["is", "not set"] if value in (None, "") else value
-    rows = frappe.get_all(
-        reg.register_doctype, filters=filters, fields=[f"sum(`{r}`) as `{r}`" for r in resources], order_by=None
-    )
-    return {r: float(rows[0].get(r) or 0) for r in resources}
+    rows = frappe.get_all(reg.register_doctype, filters=filters, fields=[*resources], order_by=None, limit=0)
+    return {r: float(sum(row.get(r) or 0 for row in rows)) for r in resources}
 
 
 def make_stock_dims():
