@@ -5,7 +5,7 @@ DESK = {
                 {"doctype": "Business Unit", "subsection": "Організації, підрозділи, склади"},
                 {"doctype": "Bank Account", "subsection": "Каси, банківські рахунки, валюти"},
                 {"doctype": "Cash Box", "subsection": "Каси, банківські рахунки, валюти"}],
-    "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting"],
+    "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting", "User Default"],
 }
 
 EXTEND_CLASSES = {

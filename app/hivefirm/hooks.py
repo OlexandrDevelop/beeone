@@ -82,12 +82,14 @@ has_permission = {
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.has_permission",
     "Employee": "hivefirm.payroll.doctype.employee.employee.has_permission",
     "Cash Payment": "hivefirm.money.doctype.cash_payment.cash_payment.has_permission",
+    "User Default": "hivefirm.company.doctype.user_default.user_default.has_permission",
 }
 permission_query_conditions = {
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.permission_query_conditions",
     "Employee": "hivefirm.payroll.doctype.employee.employee.permission_query_conditions",
     "Cash Payment": "hivefirm.money.doctype.cash_payment.cash_payment.permission_query_conditions",
+    "User Default": "hivefirm.company.doctype.user_default.user_default.permission_query_conditions",
 }
 
 # User selection must use application privacy and system-account filters.

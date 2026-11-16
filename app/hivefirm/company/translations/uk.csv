@@ -257,3 +257,13 @@ Cash Box,Каса,company
 Cash Limit,Ліміт залишку каси,company
 Cashier,Матеріально відповідальна особа (касир),company
 Not permitted to change Deletion Mark,Змінювати позначку на видалення не дозволено,company
+User Default,Налаштування користувачів,company
+User,Користувач,company
+Sale Price Type,Основний вид цін продажу,company
+Purchase Price Type,Основний вид цін закупівлі,company
+Ask Price Refill,Питати про перезаповнення цін,company
+Main Tab,Основне,company
+Form Behavior Tab,Поведінка форм,company
+User is not specified,Не вказано користувача,company
+Settings already exist for user {0},"Для користувача ""{0}"" налаштування вже існують",company
+User of the settings cannot be changed,Змінити користувача в налаштуваннях не можна,company

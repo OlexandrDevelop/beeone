@@ -398,3 +398,11 @@ def make_cash_box(**values):
     }
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_user_default(**values):
+    """Create the settings record of a freshly made user; the other resources are empty."""
+    defaults = {"doctype": "User Default", "ask_price_refill": 1}
+    defaults["user"] = values["user"] if "user" in values else make_user().name
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)
