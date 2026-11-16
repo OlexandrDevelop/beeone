@@ -174,3 +174,26 @@ def make_task_entry(**values):
 
     from hivefirm.crm.doctype.task_entry.task_entry import TaskEntry
     return TaskEntry(defaults)
+
+
+def make_crm_event(**values):
+    """Factory for a CRM Event: a new counterparty and employee, a future meeting, a unique subject."""
+    from hivefirm.tests.factories import make
+    from hivefirm.tests.factories.payroll import make_employee
+
+    defaults = {
+        "doctype": "CRM Event",
+        "event_kind": "meeting",
+        "state": "planned",
+        "subject": f"Event {make_tag(8)}",
+        "start_at": "2030-05-20 10:00:00",
+        "end_at": "2030-05-20 10:30:00",
+    }
+    defaults.update(values)
+    if not defaults.get("counterparty") and not defaults.get("lead"):
+        defaults["counterparty"] = make("Counterparty").name
+    if not defaults.get("responsible"):
+        defaults["responsible"] = make_employee().name
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

@@ -139,6 +139,7 @@ has_permission = {
     "POS Receipt": "hivefirm.retail.doctype.pos_receipt.pos_receipt.has_permission",
     "Access Group": "hivefirm.administration.doctype.access_group.access_group.has_permission",
     "Counterparty Item Price": "hivefirm.pricing.doctype.counterparty_item_price.counterparty_item_price.has_permission",
+    "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.has_permission",
 }
 permission_query_conditions = {
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
@@ -169,6 +170,7 @@ permission_query_conditions = {
     "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.permission_query_conditions",
     "POS Receipt": "hivefirm.retail.doctype.pos_receipt.pos_receipt.permission_query_conditions",
     "Access Group": "hivefirm.administration.doctype.access_group.access_group.permission_query_conditions",
+    "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.permission_query_conditions",
 }
 
 # User selection must use application privacy and system-account filters.
