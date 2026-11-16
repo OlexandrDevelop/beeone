@@ -202,3 +202,5 @@ Line State,Стан,money
 Document Type,Тип документа,money
 Created Document,Створений документ,money
 Error Message,Помилка,money
+Створений документ може бути лише „Bank Receipt“ або „Bank Payment“,Створений документ може бути лише „Bank Receipt“ або „Bank Payment“,money
+Рядок виписки з зовнішнім ідентифікатором „{0}“ для цього рахунку вже існує,Рядок виписки з зовнішнім ідентифікатором „{0}“ для цього рахунку вже існує,money
