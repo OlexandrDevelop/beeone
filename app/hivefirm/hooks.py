@@ -34,6 +34,16 @@ def run_after_migrate():
     ensure_bin_manager_role()
     ensure_storage_bin_catalog()
 
+    # totals and indexes of the stock registers (SKL-018): the Register records of an existing site are updated
+    from hivefirm.inventory.doctype.consignment_stock import consignment_stock
+    from hivefirm.inventory.doctype.serial_numbers_stock import serial_numbers_stock
+    from hivefirm.inventory.doctype.stock_in_warehouses import stock_in_warehouses
+    from hivefirm.inventory.doctype.stock_to_receive import stock_to_receive
+    from hivefirm.inventory.doctype.stock_to_ship import stock_to_ship
+
+    for module in (stock_in_warehouses, stock_to_receive, stock_to_ship, consignment_stock, serial_numbers_stock):
+        module.ensure_register()
+
     from hivefirm.sales.platform import ensure_customer_order_state_catalog
 
     ensure_customer_order_state_catalog()

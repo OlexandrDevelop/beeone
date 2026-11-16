@@ -30,8 +30,7 @@ def ensure_register():
         "date_field": "posting_date",
         "time_field": "posting_time",
         "direction_field": "direction",
-        # totals and indexes belong to SKL-018
-        "totals": "None",
+        "totals": "Monthly turnovers + current balance",
     }
     fields = [
         dimension("organization", 1),
@@ -56,11 +55,15 @@ def ensure_register():
     reg.save(ignore_permissions=True)
 
     try:
+        from frappe.beeone import db
         from frappe.beeone.registers.indexes import ensure_register_indexes
 
         ensure_register_indexes(reg)
+        table = "tab" + REGISTER
+        if db.table_exists(table):
+            db.ensure_columns_index(table, "warehouse_basis", ["warehouse", "basis_document"])
     except Exception:
-        pass
+        frappe.log_error(f"{REGISTER}: indexes were not created")
     try:
         from frappe.beeone.registers.meta import clear_cache
 
