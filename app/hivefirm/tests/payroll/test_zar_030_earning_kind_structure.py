@@ -20,6 +20,7 @@ from pathlib import Path
 import frappe
 from hivefirm.tests.base import HiveFirmTestCase
 from hivefirm.tests.factories import make_tag
+from hivefirm.tests.factories.finance import make_income_expense_item
 
 DOCTYPE = "Earning Deduction Kind"
 RATE_DOCTYPE = "Earning Deduction Rate"
@@ -251,6 +252,7 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
             "earning_class": "accrual",
             "calc_method": "salary",
             "calc_order": 10,
+            "income_expense_item": make_income_expense_item().name,
         })
         base_kind.insert()
 
@@ -261,6 +263,7 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
             "earning_class": "accrual",
             "calc_method": "percent_of_base",
             "calc_order": 20,
+            "income_expense_item": make_income_expense_item().name,
             "rates": [
                 {
                     "valid_from": "2026-01-01",
@@ -297,8 +300,11 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
             "earning_class": "accrual",
             "calc_method": "fixed",
             "calc_order": 10,
+            "income_expense_item": make_income_expense_item().name,
         })
         existing.insert()
+
+        item_for_buh = make_income_expense_item().name
 
         # 1. Accountant can create and write
         with self.as_user(["Бухгалтер"]):
@@ -313,6 +319,7 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
                 "earning_class": "accrual",
                 "calc_method": "fixed",
                 "calc_order": 10,
+                "income_expense_item": item_for_buh,
             })
             buh_doc.insert()
             self.assertTrue(buh_doc.name)
@@ -358,7 +365,7 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
             "doctype": DOCTYPE,
             "code": f"k_rate_{tag}",
             "title": f"Вид ставок {tag}",
-            "earning_class": "accrual",
+            "earning_class": "deduction",
             "calc_method": "pit",
             "calc_order": 80,
             "rates": [
