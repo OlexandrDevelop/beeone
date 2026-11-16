@@ -1,7 +1,7 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Factories for retail test data (Fiscal Device Setting, POS Register)."""
+"""Factories for retail test data (Fiscal Device Setting, POS Register, POS Shift)."""
 
 import frappe
 from hivefirm.tests.factories import make, make_tag
@@ -54,3 +54,46 @@ def make_pos_register(**values):
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_pos_shift(**values):
+    """Create an open POS Shift on a register (made if not given); the cashier is a user of the register's «Касири» table."""
+    from hivefirm.tests.factories.company import make_user
+
+    register = values.get("pos_register")
+    if register is None:
+        user = values.get("cashier") or make_user().name
+        register = make_pos_register(cashiers=[{"user": user, "can_close_shift": 1}]).name
+    elif hasattr(register, "name"):
+        register = register.name
+    register_doc = frappe.get_doc("POS Register", register)
+    cashier = values.get("cashier") or (register_doc.cashiers[0].user if register_doc.cashiers else make_user().name)
+    data = {
+        "doctype": "POS Shift",
+        "posting_date": frappe.utils.today(),
+        "posting_time": "08:00:00",
+        "organization": register_doc.organization,
+        "pos_register": register_doc.name,
+        "store": register_doc.store,
+        "cashier": cashier,
+        "shift_state": "open",
+        "fiscal_mode": "online",
+        "opening_cash": 0,
+    }
+    data.update(values)
+    data["pos_register"] = register_doc.name
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
+def make_closed_pos_shift(**values):
+    """Create a closed POS Shift with a Z-report number and the time of closing."""
+    data = {
+        "shift_state": "closed",
+        "z_report_no": "Z" + make_tag(8, "0123456789"),
+        "closed_at": frappe.utils.now_datetime(),
+        "counted_cash": 0,
+    }
+    data.update(values)
+    return make_pos_shift(**data)
