@@ -109,3 +109,20 @@ def make_item_price(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_counterparty_price_type(**values):
+    """Фабрика Counterparty Price Type: постачальник, валюта й унікальна назва за замовчуванням."""
+    defaults = {"doctype": "Counterparty Price Type", "title": f"Price type {make_tag(6, alphabet=string.ascii_lowercase + string.digits)}"}
+    defaults.update(values)
+    if not defaults.get("counterparty"):
+        from hivefirm.tests.factories.counterparties import make_counterparty
+
+        defaults["counterparty"] = make_counterparty(is_supplier=1).name
+    if not defaults.get("currency"):
+        from hivefirm.tests.factories.company import make_currency
+
+        defaults["currency"] = make_currency().name
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
