@@ -41,3 +41,18 @@ Work Kind,Вид робіт,manufacturing
 Description,Опис,manufacturing
 norm_hours,Типова норма часу (год),manufacturing
 rate,Типова розцінка за годину,manufacturing
+Bill of Materials,Специфікація,manufacturing
+Bill of Materials Item,Матеріал специфікації,manufacturing
+Product,Продукція,manufacturing
+Item Variant,Характеристика номенклатури,manufacturing
+Output Qty,Кількість продукції,manufacturing
+UOM,Одиниця виміру,manufacturing
+Conversion Factor,Коефіцієнт,manufacturing
+State,Стан,manufacturing
+Valid From,Діє з,manufacturing
+Valid To,Діє по,manufacturing
+Materials,Матеріали,manufacturing
+Qty Kind,Вид кількості,manufacturing
+Qty,Кількість,manufacturing
+Wastage Percent,Відсоток відходів,manufacturing
+Nested BOM,Вкладена специфікація,manufacturing

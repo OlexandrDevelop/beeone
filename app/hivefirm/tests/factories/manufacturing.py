@@ -47,3 +47,23 @@ def make_operation(**values):
 
     from hivefirm.manufacturing.doctype.operation.operation import Operation
     return Operation(defaults)
+
+
+def make_bill_of_materials(**values):
+    """Create a Bill of Materials with a unique title, a stock product and one material row."""
+    from hivefirm.tests.factories.products import make_item
+
+    tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
+    item = values.pop("item", None) or make_item().name
+    materials = values.pop("materials", None)
+    if materials is None:
+        materials = [{"item": make_item().name, "qty": 1}]
+    defaults = {
+        "doctype": "Bill of Materials",
+        "title": f"Специфікація {tag}",
+        "item": item,
+        "qty": 1,
+        "materials": materials,
+    }
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)
