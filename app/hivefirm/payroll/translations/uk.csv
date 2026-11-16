@@ -149,3 +149,22 @@ Min Base,Мінімальна база
 Max Base,Максимальна база
 Base Kind,Вид нарахування
 "Value missing for: {0}",Не заповнено: {0}
+Individual,Фізична особа
+Individual Document,Документ фізичної особи
+Last Name,Прізвище
+First Name,Ім'я
+Middle Name,По батькові
+Full Name,ПІБ
+Birth Date,Дата народження
+Gender,Стать
+Tax ID,РНОКПП (ІПН)
+Tax ID Refusal,Відмова від РНОКПП
+Social Benefit,Податкова соціальна пільга
+Benefit Category,Пенсіонер / особа з інвалідністю
+Documents,Документи
+Kind,Вид
+Series,Серія
+Number,Номер
+Issued By,Ким виданий
+Issued Date,Дата видачі
+Valid Until,Діє до
