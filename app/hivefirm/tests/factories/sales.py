@@ -318,3 +318,25 @@ def make_service_act(rows=None, submit=False, **values):
     if submit:
         doc.submit()
     return doc
+
+
+def make_customer_orders_register_row(
+    order, item, qty, direction="receipt", item_variant=None, shipment_date=None, organization=None
+):
+    """Post one movement into «Customer Orders Register» by a test registrar and return the registrar.
+
+    `order` is a Customer Order (name or document), made by `make_customer_order`; `direction` is 'receipt' or
+    'expense' (the quantity is stored with a minus sign for an expense). The organization is the one of the order.
+    """
+    from hivefirm.tests.factories.inventory import put_record
+
+    order_name = getattr(order, "name", order)
+    values = {
+        "organization": organization or frappe.db.get_value("Customer Order", order_name, "organization"),
+        "customer_order": order_name,
+        "item": getattr(item, "name", item),
+        "item_variant": item_variant,
+        "qty": qty,
+        "shipment_date": shipment_date,
+    }
+    return put_record("Customer Orders Register", direction, **values)
