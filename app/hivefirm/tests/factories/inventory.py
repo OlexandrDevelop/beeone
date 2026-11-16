@@ -108,3 +108,18 @@ def make_stock_dims():
         "warehouse": make_business_unit(unit_type="warehouse").name,
         "item": make_item().name,
     }
+
+
+def put_bin_stock(organization, warehouse, item, qty, bin="", **dims):
+    """Post a receipt of the physical stock in a bin (empty `bin` = without a bin) into «Stock In Warehouses»."""
+    movement = dims.pop("movement", "receipt")
+    return put_record(
+        "Stock In Warehouses",
+        movement,
+        organization=organization,
+        warehouse=warehouse,
+        item=item,
+        qty=qty,
+        bin=bin or "",
+        **dims,
+    )
