@@ -41,8 +41,8 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
         ("single_tax", "Єдиний податок"),
         ("vat", "ПДВ"),
         ("pit", "ПДФО"),
-        ("military_tax", "Військовий збір"),
-        ("ssc", "ЄСВ"),
+        ("military_levy", "Військовий збір"),
+        ("ssc_self", "ЄСВ"),
         ("income_tax", "Податок на прибуток"),
     ],
     # 3. Статуси квитанцій
@@ -288,8 +288,8 @@ _VALUE_ALIASES: dict[str, str] = {
     "simplified_3": "ep_group_3_5pct",
     "simplified_4": "ep_group_3_3pct",
     # budget_charge_kind
-    "military_levy": "military_tax",
-    "ssc_self": "ssc",
+    "military_tax": "military_levy",
+    "ssc": "ssc_self",
 }
 
 # Прямий доступ як константи

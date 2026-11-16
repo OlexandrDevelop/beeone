@@ -383,3 +383,35 @@ def post_advance_settlement(
         amount_currency=amount_currency,
         amount=amount_currency if amount is None else amount,
     )
+
+
+def make_bank_payment(**values):
+    """Create and save a Bank Payment of kind «other» of 15.03.2026 for 100 UAH.
+
+    A new organization and a UAH bank account of it unless given; the currency is taken from the account.
+    """
+    from hivefirm.tests.factories.company import make_bank_account, make_organization
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+
+    organization = values.get("organization") or make_organization().name
+    account = values.get("bank_account") or make_bank_account(owner=organization).name
+    data = {
+        "doctype": "Bank Payment",
+        "posting_date": "2026-03-15",
+        "posting_time": "10:00:00",
+        "operation_kind": "other",
+        "organization": organization,
+        "bank_account": account,
+        "currency": frappe.db.get_value("Bank Account", account, "currency"),
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "cash_flow_item": values.get("cash_flow_item") or make_cash_flow_item(direction="payment").name,
+        "income_expense_item": make_income_expense_item().name,
+        "business_line": make_business_line().name,
+        "payment_purpose": "Комісія банку",
+        "document_amount": 100,
+    }
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc

@@ -211,3 +211,14 @@ Planning Document,Документ планування,money
 Planning Document Type,Тип документа планування,money
 Movement,Вид руху,money
 Advance Holder Settlements,Розрахунки з підзвітними особами,money
+Bank Payment,Списання з рахунку,money
+Bank Payment Detail,Розшифровка платежу,money
+Bank Payment Tax,Податки,money
+Bank Document Date,Дата банківського документа,money
+Counterparty Bank Account,Банківський рахунок контрагента,money
+Currency Account,Валютний рахунок,money
+Currency Deal Kind,Операція з валютою,money
+Interest Amount,Сума відсотків,money
+Loan Contract,Договір кредиту,money
+Statement Line,Рядок виписки,money
+Taxes,Податки,money
