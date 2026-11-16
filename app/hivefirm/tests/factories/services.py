@@ -99,3 +99,32 @@ def make_piecework_order(**values):
     doc = frappe.get_doc(doc_values)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_time_sheet_entry(**values):
+    """Create a Time Sheet Entry: time tracking on, new organization, department and employee, one entries row unless 'entries' given."""
+    from hivefirm.tests.factories.company import make_business_unit, make_currency, make_hivefirm_settings, make_organization
+    from hivefirm.tests.factories.payroll import make_employee
+
+    flags = {"use_time_tracking": 1, "accounting_start_date": "2026-01-01"}
+    if not frappe.db.get_single_value("HiveFirm Settings", "accounting_currency"):
+        flags["accounting_currency"] = make_currency().name
+    make_hivefirm_settings(**flags)
+    organization = values.get("organization") or make_organization().name
+    doc_values = {
+        "doctype": "Time Sheet Entry",
+        "posting_date": frappe.utils.today(),
+        "organization": organization,
+        "department": values.get("department") or make_business_unit(unit_type="department").name,
+    }
+    doc_values["employee"] = values.get("employee") or make_employee(organization=organization).name
+    doc_values.update(values)
+    if "entries" not in doc_values:
+        doc_values["entries"] = [{
+            "work_date": frappe.utils.today(),
+            "work_kind": make_work_kind().name,
+            "hours": 2,
+        }]
+    doc = frappe.get_doc(doc_values)
+    doc.insert(ignore_permissions=True)
+    return doc
