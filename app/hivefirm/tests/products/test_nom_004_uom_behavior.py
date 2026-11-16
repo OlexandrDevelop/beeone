@@ -131,8 +131,8 @@ class TestNom004UOMBehavior(HiveFirmTestCase):
 
         source = self._make_persisted_uom(
             uom_name=f"Кілограм {make_tag()}",
-            code="166",
-            symbol="кг",
+            code="999",
+            symbol=f"k{make_tag()}",
             intl_symbol="KGM",
             is_integer=0,
             comment="Базова одиниця ваги",
