@@ -29,3 +29,24 @@ service_in,Внесення
 service_out,Видача (інкасація)
 sell,Продаж
 return,Повернення
+Fiscal Device Setting,Фіскальний пристрій
+Code,Код
+Title,Найменування
+Organization,Організація
+Fiscal Provider,Провайдер фіскалізації
+Fiscal Number,Фіскальний номер РРО/ПРРО
+Device Serial Number,Заводський / локальний номер
+License Key,Ключ ліцензії / токен
+Provider Login,Логін касира провайдера
+Provider Password,Пароль / PIN касира провайдера
+KEP Setting,Ключ КЕП для ПРРО ДПС
+API URL,Адреса API
+Test Mode,Тестовий режим
+Allow Offline Mode,Дозволити офлайн-режим
+Offline Limit Hours,"Максимальна тривалість офлайн, год"
+Auto Close Time,Автозакриття зміни о
+Connection State,Стан зв'язку
+Last Check,Остання перевірка зв'язку
+Deletion Mark,Позначка видалення
+Disabled,Позначка на видалення
+Retail,Роздріб

@@ -1,0 +1,216 @@
+{
+ "doctype": "DocType",
+ "name": "Fiscal Device Setting",
+ "module": "Retail",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 0,
+ "title_field": "title",
+ "search_fields": "title,fiscal_number",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "code",
+  "title",
+  "organization",
+  "provider",
+  "fiscal_number",
+  "serial_number",
+  "license_key",
+  "provider_login",
+  "provider_password",
+  "kep_setting",
+  "api_url",
+  "test_mode",
+  "allow_offline",
+  "offline_limit_hours",
+  "auto_close_time",
+  "connection_state",
+  "last_check",
+  "deletion_mark",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Select",
+   "label": "Fiscal Provider",
+   "options": "checkbox\nvchasno_kasa\ndps_prro\nemulator",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fiscal_number",
+   "fieldtype": "Data",
+   "label": "Fiscal Number",
+   "length": 20,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "serial_number",
+   "fieldtype": "Data",
+   "label": "Device Serial Number",
+   "length": 20
+  },
+  {
+   "fieldname": "license_key",
+   "fieldtype": "Password",
+   "label": "License Key",
+   "permlevel": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "provider_login",
+   "fieldtype": "Data",
+   "label": "Provider Login",
+   "length": 100,
+   "permlevel": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "provider_password",
+   "fieldtype": "Password",
+   "label": "Provider Password",
+   "permlevel": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "kep_setting",
+   "fieldtype": "Link",
+   "label": "KEP Setting",
+   "options": "Reporting Setting",
+   "permlevel": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "api_url",
+   "fieldtype": "Data",
+   "label": "API URL",
+   "length": 250,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "test_mode",
+   "fieldtype": "Check",
+   "label": "Test Mode",
+   "default": "0"
+  },
+  {
+   "fieldname": "allow_offline",
+   "fieldtype": "Check",
+   "label": "Allow Offline Mode",
+   "default": "0"
+  },
+  {
+   "fieldname": "offline_limit_hours",
+   "fieldtype": "Int",
+   "label": "Offline Limit Hours",
+   "depends_on": "allow_offline"
+  },
+  {
+   "fieldname": "auto_close_time",
+   "fieldtype": "Time",
+   "label": "Auto Close Time"
+  },
+  {
+   "fieldname": "connection_state",
+   "fieldtype": "Select",
+   "label": "Connection State",
+   "options": "online\noffline",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "last_check",
+   "fieldtype": "Datetime",
+   "label": "Last Check",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1
+  },
+  {
+   "role": "Касир",
+   "read": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Керівник",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 2,
+   "read": 1,
+   "write": 1
+  }
+ ]
+}
