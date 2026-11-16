@@ -292,3 +292,43 @@ def make_bank_statement_line(
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def post_payment_calendar(
+    organization,
+    planning_document,
+    payment_date,
+    direction="receipt",
+    amount_currency=0,
+    amount=None,
+    currency=None,
+    cash_flow_item=None,
+    counterparty=None,
+    contract=None,
+    kind="receipt",
+    planning_document_type="Customer Order",
+):
+    """Post one movement into «Payment Calendar» by a test registrar and return the registrar.
+
+    `direction` is the dimension «Напрям платежу» (`receipt` / `payment`); `kind` is the movement of the register:
+    'receipt' (Прихід — the payment is planned) or 'expense' (Видаток — the plan is paid off, the resources are
+    stored with a minus sign). `amount` is `amount_currency` by default; `currency` is the accounting currency (UAH)
+    by default.
+    """
+    from hivefirm.tests.factories.company import make_currency
+    from hivefirm.tests.factories.inventory import put_record
+
+    values = {
+        "organization": organization,
+        "payment_date": payment_date,
+        "direction": direction,
+        "cash_flow_item": cash_flow_item,
+        "counterparty": counterparty,
+        "contract": contract,
+        "planning_document_type": planning_document_type,
+        "planning_document": planning_document,
+        "currency": currency or make_currency("UAH").name,
+        "amount_currency": amount_currency,
+        "amount": amount_currency if amount is None else amount,
+    }
+    return put_record("Payment Calendar", kind, **values)
