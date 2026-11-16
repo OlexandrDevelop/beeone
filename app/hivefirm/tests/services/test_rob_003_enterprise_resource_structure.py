@@ -27,6 +27,11 @@ def _factory():
 
 
 class TestEnterpriseResourceStructure(HiveFirmTestCase):
+    def setUp(self):
+        super().setUp()
+        if not frappe.db.exists("DocType", "Enterprise Resource"):
+            self.fail("DocType 'Enterprise Resource' (module Services) is not implemented")
+
     def test_resource_fields(self):
         meta = frappe.get_meta("Enterprise Resource")
 
