@@ -24,3 +24,10 @@ Is Group,Група,services
 Parent Work Kind,Входить до групи,services
 Is Billable,Оплачується замовником,services
 Item,Номенклатура,services
+Enterprise Resource,Ресурс підприємства
+Enterprise Resource Unavailability,Недоступність ресурсу підприємства
+Capacity,Потужність
+Cost Per Hour,Вартість години
+Unavailability,Недоступність
+Date From,Початок
+Date To,Кінець

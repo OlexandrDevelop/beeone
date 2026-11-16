@@ -1,0 +1,44 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "date_from",
+    "date_to",
+    "reason"
+  ],
+  "fields": [
+    {
+      "fieldname": "date_from",
+      "fieldtype": "Datetime",
+      "in_list_view": 1,
+      "label": "Date From",
+      "reqd": 1
+    },
+    {
+      "fieldname": "date_to",
+      "fieldtype": "Datetime",
+      "in_list_view": 1,
+      "label": "Date To",
+      "reqd": 1
+    },
+    {
+      "fieldname": "reason",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "label": "Reason",
+      "length": 100
+    }
+  ],
+  "index_web_pages_for_search": 0,
+  "istable": 1,
+  "links": [],
+  "module": "Services",
+  "name": "Enterprise Resource Unavailability",
+  "owner": "Administrator",
+  "permissions": [],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": []
+}

@@ -2,5 +2,5 @@
 
 DESK = {
     "Роботи": ["Work Kind"],
-    "services": ["Resource Kind", "Work Kind"],
+    "services": ["Resource Kind", "Enterprise Resource", "Work Kind"],
 }
