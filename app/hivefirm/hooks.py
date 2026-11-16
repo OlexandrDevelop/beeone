@@ -92,6 +92,7 @@ has_permission = {
     "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.has_permission",
     "Supplier Settlements": "hivefirm.settlements.doctype.supplier_settlements.supplier_settlements.has_permission",
     "Cash Balance": "hivefirm.money.doctype.cash_balance.cash_balance.has_permission",
+    "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.has_permission",
     "Item Price": "hivefirm.pricing.doctype.item_price.item_price.has_permission",
 }
 permission_query_conditions = {
@@ -105,6 +106,7 @@ permission_query_conditions = {
     "Customer Settlements": "hivefirm.settlements.doctype.customer_settlements.customer_settlements.permission_query_conditions",
     "Supplier Settlements": "hivefirm.settlements.doctype.supplier_settlements.supplier_settlements.permission_query_conditions",
     "Cash Balance": "hivefirm.money.doctype.cash_balance.cash_balance.permission_query_conditions",
+    "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.permission_query_conditions",
 }
 
 # User selection must use application privacy and system-account filters.

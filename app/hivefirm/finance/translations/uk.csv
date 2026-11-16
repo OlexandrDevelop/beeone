@@ -93,3 +93,12 @@ Period Lock,Заборона редагування,finance
 Period Lock Role,Роль-виключення,finance
 Lock Date,Дата заборони,finance:Period Lock
 Exception Roles,Ролі-виключення,finance:Period Lock
+Income Expense,Доходи і витрати,finance
+Organization,Організація,finance:Income Expense
+Department,Підрозділ,finance:Income Expense
+Business Line,Напрям діяльності,finance:Income Expense
+Income Expense Item,Стаття доходів і витрат,finance:Income Expense
+Order Type,Тип замовлення,finance:Income Expense
+Order,Замовлення,finance:Income Expense
+Income,Доходи,finance:Income Expense
+Expense,Витрати,finance:Income Expense
