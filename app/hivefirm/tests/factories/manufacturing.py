@@ -67,3 +67,32 @@ def make_bill_of_materials(**values):
     }
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_production_order(**values):
+    """Create a valid Production Order: organization, department, two warehouses, a business line and one
+    `products` row (a stock item with its own Bill of Materials, qty 1)."""
+    from hivefirm.tests.factories.company import make_business_unit, make_organization
+    from hivefirm.tests.factories.finance import make_business_line
+    from hivefirm.tests.factories.products import make_item
+
+    rows = values.pop("products", None)
+    if rows is None:
+        item = make_item()
+        bom = make_bill_of_materials(item=item.name)
+        rows = [{"item": item.name, "bom": bom.name, "qty": 1, "uom_doctype": "UOM", "uom": item.stock_uom}]
+    defaults = {
+        "doctype": "Production Order",
+        "posting_date": "2026-06-15",
+        "organization": values.get("organization") or make_organization().name,
+        "state": "planned",
+        "department": values.get("department") or make_business_unit(unit_type="department").name,
+        "warehouse_output": values.get("warehouse_output") or make_business_unit(unit_type="warehouse").name,
+        "warehouse_materials": values.get("warehouse_materials") or make_business_unit(unit_type="warehouse").name,
+        "start_date": "2026-06-15",
+        "finish_date": "2026-06-20",
+        "business_line": values.get("business_line") or make_business_line().name,
+        "products": rows,
+    }
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

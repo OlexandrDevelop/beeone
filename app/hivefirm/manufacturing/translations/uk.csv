@@ -56,3 +56,21 @@ Qty Kind,Вид кількості,manufacturing
 Qty,Кількість,manufacturing
 Wastage Percent,Відсоток відходів,manufacturing
 Nested BOM,Вкладена специфікація,manufacturing
+Production Order,Замовлення на виробництво,manufacturing
+Production Order Item,Замовлення на виробництво: продукція,manufacturing
+Posting Date,Дата,manufacturing
+Posting Time,Час,manufacturing
+Organization,Організація,manufacturing
+Customer Order,Замовлення покупця,manufacturing
+Department,Підрозділ,manufacturing
+Output Warehouse,Склад випуску,manufacturing
+Materials Warehouse,Склад матеріалів,manufacturing
+Start Date,Початок,manufacturing
+Finish Date,Закінчення,manufacturing
+Reserve Materials,Резервувати матеріали,manufacturing
+Business Line,Напрям діяльності,manufacturing
+Responsible,Відповідальний,manufacturing
+Planned Cost,Планова вартість,manufacturing
+Products,Продукція,manufacturing
+UOM Type,Вид одиниці виміру,manufacturing
+Produced Qty,Вироблено,manufacturing
