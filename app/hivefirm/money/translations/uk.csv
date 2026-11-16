@@ -97,3 +97,54 @@ Cash Flow Activity,Вид діяльності,money
 receipt,Надходження,money
 Any,Будь-який,money
 payment,Витрата,Cash Flow Item
+Cash Payment,Видаток з каси,money
+Cash Payment Detail,Розшифровка платежу,money
+Posting Date,Дата,money
+Posting Time,Час,money
+Cash Box,Каса,money
+Currency,Валюта,money
+Advance Holder,Підзвітна особа,money
+Payroll Sheet,Відомість,money
+Bank Account,Банківський рахунок (куди),money
+Business Line,Напрям діяльності,money
+Budget Charge Kind,Вид розрахунку з бюджетом,money
+Tax Period,Податковий період,money
+Issued To,Видати,money
+Identity Document,За документом,money
+Basis,Підстава,money
+Attachment,Додаток,money
+Cashier,Касир,money
+Total VAT,Підсумок ПДВ,money
+Payment Details,Розшифровка платежу,money
+Contract,Договір,money
+Order Type,Тип замовлення,money
+Order,Замовлення,money
+Settlement Document Type,Тип документа розрахунків,money
+Settlement Document,Документ розрахунків,money
+Invoice Type,Тип рахунку,money
+Invoice,Рахунок,money
+Settlement Type,Тип розрахунків,money
+Settlement Rate,Курс розрахунків,money
+Settlement Multiplicity,Кратність розрахунків,money
+Settlement Amount,Сума розрахунків,money
+Payment Amount,Сума платежу,money
+VAT Rate,Ставка ПДВ,money
+VAT Amount,ПДВ,money
+Supplier Order,Замовлення постачальнику,money
+Customer Order,Замовлення покупця,money
+Purchase Receipt,Прибуткова накладна,money
+Sales Shipment,Видаткова накладна,money
+Work Completion Act,Акт виконаних робіт,money
+Customer Return,Повернення від покупця,money
+Supplier Return,Повернення постачальнику,money
+Opening Balance Entry,Введення початкових залишків,money
+Supplier Invoice for Payment,Рахунок постачальника,money
+Sales Invoice for Payment,Рахунок на оплату,money
+debt,Борг,money
+advance,Аванс,money
+single_tax,Єдиний податок,money
+pit,ПДФО,money
+military_levy,Військовий збір,money
+ssc_self,ЄСВ,money
+income_tax,Податок на прибуток,money
+vat,ПДВ,money

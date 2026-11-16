@@ -30,3 +30,80 @@ def make_cash_flow_item(
     doc.insert(ignore_permissions=True)
     return doc
 
+
+
+def make_cash_payment_detail(**values):
+    """A row of the table «Розшифровка платежу» as a dict: debt of 100 under the given or a new supplier contract."""
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+
+    row = {
+        "settlement_type": "debt",
+        "settlement_rate": 1,
+        "settlement_multiplicity": 1,
+        "payment_amount": 100,
+        "vat_amount": 0,
+    }
+    row.update(values)
+    if not row.get("contract"):
+        row["contract"] = make_counterparty_contract(
+            counterparty=make_counterparty(is_supplier=1).name, contract_kind="with_supplier"
+        ).name
+    row.setdefault("settlement_amount", row["payment_amount"])
+    return row
+
+
+def make_cash_payment(**values):
+    """Create and save a supplier_payment of 15.03.2026 with one detail row.
+
+    A new organization and a cash box of it unless given; the currency is taken from the box. For the other
+    kinds of operation the fields of the kind are filled with new records unless given.
+    """
+    from hivefirm.tests.factories.company import make_bank_account, make_cash_box, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+    from hivefirm.tests.factories.payroll import make_employee, make_payroll_statement
+
+    kind = values.get("operation_kind", "supplier_payment")
+    organization = values.get("organization") or make_organization().name
+    box = values.get("cash_box") or make_cash_box(organization=organization).name
+    currency = frappe.db.get_value("Cash Box", box, "currency")
+    data = {
+        "doctype": "Cash Payment",
+        "posting_date": "2026-03-15",
+        "posting_time": "10:00:00",
+        "operation_kind": kind,
+        "organization": organization,
+        "cash_box": box,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "cash_flow_item": values.get("cash_flow_item") or make_cash_flow_item(direction="payment").name,
+        "issued_to": "Петренко П. П.",
+    }
+    if kind in ("supplier_payment", "customer_refund"):
+        if "counterparty" not in values:
+            data["counterparty"] = make_counterparty(is_supplier=1).name
+        counterparty = values.get("counterparty") or data.get("counterparty")
+        if "payment_details" not in values and counterparty:
+            contract = make_counterparty_contract(
+                counterparty=counterparty,
+                organization=organization,
+                contract_kind="with_supplier" if kind == "supplier_payment" else "with_customer",
+            ).name
+            data["payment_details"] = [make_cash_payment_detail(contract=contract)]
+    elif kind == "advance_issue":
+        data["advance_holder"] = make_employee(organization=organization).name
+    elif kind == "payroll":
+        data["payroll_sheet"] = make_payroll_statement(organization=organization).name
+    elif kind == "to_bank":
+        data["bank_account"] = make_bank_account(owner=organization).name
+    elif kind == "other":
+        data["income_expense_item"] = make_income_expense_item().name
+        data["business_line"] = make_business_line().name
+    data.update(values)
+    rows = data.get("payment_details") or []
+    if "document_amount" not in data:
+        data["document_amount"] = sum(float(row["payment_amount"]) for row in rows) or 100
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
