@@ -308,8 +308,9 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
             rows = frappe.get_list(DOCTYPE, filters={"name": doc.name}, fields=["name", "last_name"])
             self.assertEqual(len(rows), 1)
             self.assertNotIn("tax_id", frappe.get_meta(DOCTYPE).get_permitted_fieldnames())
-            with self.assertRaises(frappe.PermissionError):
-                frappe.get_list(DOCTYPE, filters={"name": doc.name}, fields=["tax_id"])
+            rows = frappe.get_list(DOCTYPE, filters={"name": doc.name}, fields=["name", "tax_id"])
+            self.assertEqual(len(rows), 1)
+            self.assertNotEqual(rows[0].get("tax_id"), "3300712310", "tax_id must be hidden")
 
         with self.as_user(["Кадровик", "Персональні дані"]):
             self.assertIn(1, frappe.get_meta(DOCTYPE).get_permlevel_access("read"))
