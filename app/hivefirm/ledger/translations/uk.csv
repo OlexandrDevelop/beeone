@@ -223,3 +223,10 @@ military_levy,Військовий збір,ledger
 ssc,Єдиний соціальний внесок,ledger
 single_tax,Єдиний податок,ledger
 Cannot change account of predefined Tax Kind,Не можна змінювати рахунок визначеного виду податку,ledger
+Create Subaccount,Створити субрахунок,ledger
+Account Card,Картка рахунку,ledger
+Account Turnover Balance,ОСВ по рахунку,ledger
+Only used in entries,Лише використовувані в проводках,ledger
+Show off-balance,Показувати забалансові,ledger
+Account Tree,Дерево рахунків,ledger
+Chart of Accounts,План рахунків,ledger
