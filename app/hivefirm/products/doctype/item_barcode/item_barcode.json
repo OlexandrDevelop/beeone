@@ -1,0 +1,75 @@
+{
+ "doctype": "DocType",
+ "name": "Item Barcode",
+ "module": "Products",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "barcode",
+ "show_title_field_in_link": 1,
+ "search_fields": "barcode,item",
+ "field_order": [
+  "barcode",
+  "item",
+  "item_variant",
+  "batch",
+  "uom",
+  "barcode_type",
+  "created_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "barcode",
+   "fieldtype": "Data",
+   "label": "Barcode",
+   "length": 200,
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_variant",
+   "fieldtype": "Link",
+   "label": "Item Variant",
+   "options": "Item Variant"
+  },
+  {
+   "fieldname": "batch",
+   "fieldtype": "Link",
+   "label": "Item Batch",
+   "options": "Item Batch"
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "reqd": 1
+  },
+  {
+   "fieldname": "barcode_type",
+   "fieldtype": "Select",
+   "label": "Barcode Type",
+   "options": "\nean13\nean8\nupca\nitf14\ninternal\nweighed\nother"
+  },
+  {
+   "fieldname": "created_on",
+   "fieldtype": "Datetime",
+   "label": "Created On",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1}
+ ]
+}

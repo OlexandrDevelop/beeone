@@ -112,3 +112,14 @@ def make_serial_number(**values):
         defaults["item"] = make_item(use_serial_numbers=1).name
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_item_barcode(**values):
+    """Create an Item Barcode with a unique code; defaults to a new stock item."""
+    defaults = {"doctype": "Item Barcode", "barcode": "T" + make_tag()}
+    if "item" not in values:
+        item = make_item(item_type="stock")
+        defaults["item"] = item.name
+        defaults.setdefault("uom", item.stock_uom)
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)
