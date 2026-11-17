@@ -332,6 +332,8 @@ class TestZar063AccrualContributionsTable(HiveFirmTestCase):
 
     def test_rate_change_recalculates_amount(self):
         doc = self._distributed()
-        form_helpers.change_row(doc, "contributions", 1, "rate_percent", 10)
-        self.assertEqual(D(str(doc.contributions[1].amount)), D("800.00"))
-        self.assertEqual(D(str(frappe.utils.flt(doc.total_ssc, 2))), D("3440.00"))
+        form_helpers.change_row(doc, "contributions", 0, "rate_percent", 10)
+        # row 0: the helper resolves an int as a row idx (1-based) first, and 0 falls back to the list position
+        self.assertEqual(D(str(doc.contributions[0].amount)), D("1200.00"))
+        self.assertEqual(D(str(doc.contributions[1].amount)), D("1760"))
+        self.assertEqual(D(str(frappe.utils.flt(doc.total_ssc, 2))), D("2960.00"))
