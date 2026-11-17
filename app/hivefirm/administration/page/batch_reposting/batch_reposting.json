@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Administration",
+ "name": "batch_reposting",
+ "page_name": "batch_reposting",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "Групове перепроведення"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Batch Reposting"
+}

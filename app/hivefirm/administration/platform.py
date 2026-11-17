@@ -8,6 +8,7 @@ DESK = {
         {"doctype": "Change Log View", "subsection": "Сервісні обробки"},
         "Activity Log Report",
         {"doctype": "Delete Marked Items", "subsection": "Сервісні обробки"},
+        {"doctype": "Batch Reposting", "subsection": "Сервісні обробки"},
     ],
 }
 
