@@ -22,6 +22,7 @@
   "amount_includes_vat",
   "vat_taxation",
   "commission_percent",
+  "business_line",
   "responsible",
   "comment",
   "document_amount",
@@ -133,6 +134,13 @@
    "fieldname": "commission_percent",
    "fieldtype": "Percent",
    "label": "Commission Percent",
+   "reqd": 1
+  },
+  {
+   "fieldname": "business_line",
+   "fieldtype": "Link",
+   "label": "Business Line",
+   "options": "Business Line",
    "reqd": 1
   },
   {
