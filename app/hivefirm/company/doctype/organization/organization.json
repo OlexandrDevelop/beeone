@@ -67,36 +67,46 @@
    "label": "Legal Entity Kind",
    "reqd": 1,
    "options": "legal_entity\nindividual_entrepreneur",
-   "default": "legal_entity"
+   "default": "legal_entity",
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.has_documents"
   },
   {
    "fieldname": "edrpou",
    "fieldtype": "Data",
    "label": "EDRPOU",
-   "length": 8
+   "length": 8,
+   "depends_on": "eval:doc.legal_entity_kind=='legal_entity'",
+   "mandatory_depends_on": "eval:doc.legal_entity_kind=='legal_entity'"
   },
   {
    "fieldname": "rnokpp",
    "fieldtype": "Data",
    "label": "RNOKPP",
-   "length": 10
+   "length": 10,
+   "depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'",
+   "mandatory_depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur' && !doc.refused_rnokpp"
   },
   {
    "fieldname": "refused_rnokpp",
    "fieldtype": "Check",
-   "label": "Refused RNOKPP"
+   "label": "Refused RNOKPP",
+   "depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'"
   },
   {
    "fieldname": "passport_series_number",
    "fieldtype": "Data",
    "label": "Passport Series and Number",
-   "length": 20
+   "length": 20,
+   "depends_on": "eval:doc.refused_rnokpp",
+   "mandatory_depends_on": "eval:doc.refused_rnokpp"
   },
   {
    "fieldname": "proprietor_name",
    "fieldtype": "Data",
    "label": "Proprietor Name",
-   "length": 150
+   "length": 150,
+   "depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'",
+   "mandatory_depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'"
   },
   {
    "fieldname": "vat_number",
@@ -161,7 +171,8 @@
   {
    "fieldname": "registration_date",
    "fieldtype": "Date",
-   "label": "Registration Date"
+   "label": "Registration Date",
+   "depends_on": "eval:doc.legal_entity_kind=='legal_entity'"
   },
   {
    "fieldname": "main_kved",
