@@ -50,6 +50,20 @@ class HiveFirmDocument(Document):
             frappe.db.release_savepoint(savepoint)
             return res
 
+    def _cancel(self):
+        """Cancel under a savepoint so a rejected unposting leaves the document submitted."""
+        savepoint = f"hivefirm_unpost_{frappe.generate_hash(length=8)}"
+        frappe.db.savepoint(savepoint)
+        try:
+            res = super()._cancel()
+        except Exception:
+            frappe.db.rollback(save_point=savepoint)
+            frappe.clear_document_cache(self.doctype, self.name)
+            raise
+        else:
+            frappe.db.release_savepoint(savepoint)
+            return res
+
     def post_movements(self) -> None:
         """BeeOne post hook override: validate and post movements, then check balances."""
         self._check_before_post()
@@ -60,6 +74,7 @@ class HiveFirmDocument(Document):
         """BeeOne unpost hook override: check period lock and unpost movements."""
         self._check_before_unpost()
         self._unpost_movements()
+        self.check_balances()
 
     def repost(self) -> None:
         """Repost a submitted document."""

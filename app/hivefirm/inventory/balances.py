@@ -51,12 +51,19 @@ def check_stock(doc, movements):
     `movements` is the dict {register: rows} of the document; the expense rows of a key are summed.
     """
     rows = (movements or {}).get(REGISTER) or []
+    # when a posting is cancelled, the income rows are the ones that are taken away
+    unposting = doc.docstatus == 2
     expenses = {}
     for row in rows:
         key = tuple((row.get(d) or None) for d in KEY_DIMENSIONS)
-        expenses.setdefault(key, 0.0)
-        if flt(row.get("qty")) < 0:
-            expenses[key] += -flt(row.get("qty"))
+        qty = flt(row.get("qty"))
+        if unposting:
+            if qty > 0:
+                expenses[key] = expenses.get(key, 0.0) + qty
+        else:
+            expenses.setdefault(key, 0.0)
+            if qty < 0:
+                expenses[key] += -qty
 
     for values, expense in expenses.items():
         key = dict(zip(KEY_DIMENSIONS, values, strict=True))
