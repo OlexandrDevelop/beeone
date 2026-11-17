@@ -197,7 +197,12 @@ class TestZar061AccrualSscDistribution(HiveFirmTestCase):
         return doc, first, second
 
     def test_change_row_department_redistributes(self):
-        doc, first, second = self._redistribution_doc()
+        # the rows differ only by the department: two combinations, then one after the change
+        first = _analytics()
+        second = {**first, "department": _analytics()["department"]}
+        doc = self._doc([(self.salary, 12000, first), (self.salary, 8000, second)])
+        self._distribute(doc, "4400.00", 20000)
+        self.assertEqual(self._amounts(doc), [D("2640.00"), D("1760.00")])
         form_helpers.change_row(doc, "accruals", 1, "department", first["department"])
         rows = self._rows(doc)
         self.assertEqual(len(rows), 1)
