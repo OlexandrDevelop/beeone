@@ -1,0 +1,130 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Sales Shipment: movements of the registers «Продажі» and «Замовлення покупців» (PRD-069).
+
+Source of truth: docs/продажі/видаткова-накладна.md («Рухи по регістрах»: Продажі, Замовлення покупців) and
+docs/продажі/регістр-продажі.md. Only the kind `sale` writes them; `commission_transfer` and `processing_transfer` do
+not. Money is written in the accounting currency (`× exchange_rate / exchange_multiplicity`), the quantity in base
+units (`qty × conversion_factor`); `amount_currency` of the register «Продажі» is the row total in the document
+currency. Cancelling and editing a posted document are done by the platform from the lists returned here.
+"""
+
+from decimal import Decimal
+
+import frappe
+
+from hivefirm.sales.doctype.customer_order import pricing
+from hivefirm.sales.doctype.sales_shipment.sales_shipment_items_form import SALE, TABLE
+from hivefirm.sales.doctype.sales_shipment.sales_shipment_registry import movements
+from hivefirm.sales.doctype.sales_shipment.sales_shipment_stock_movements import DOCTYPE, _base_qty, _is_own, _money
+
+SALES = "Sales Register"
+ORDERS = "Customer Orders Register"
+MOVEMENT_REGISTERS = [SALES, ORDERS]
+
+
+def ensure_sales_registers():
+    """Declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def is_sale(doc) -> bool:
+    return (doc.get("operation_kind") or SALE) == SALE
+
+
+def accounting_factor(doc) -> Decimal:
+    """Rate of the document to the accounting currency: `exchange_rate / exchange_multiplicity`."""
+    return pricing._dec(doc.get("exchange_rate") or 1) / pricing._dec(doc.get("exchange_multiplicity") or 1)
+
+
+def amount_without_vat(doc, row) -> Decimal:
+    """`amount`; with «ціна включає ПДВ» the VAT is inside it: `amount − vat_amount`."""
+    amount = pricing._dec(row.get("amount"))
+    if doc.get("amount_includes_vat"):
+        amount -= pricing._dec(row.get("vat_amount"))
+    return amount
+
+
+def _rows(doc):
+    """[(row number, row)] of the rows of «Запаси» with an item."""
+    return [(no, row) for no, row in enumerate(doc.get(TABLE) or [], start=1) if row.get("item")]
+
+
+@movements(SALES)
+def sales_movements(doc):
+    """Turnover of the own rows: one record per row, the cost is added by the closing of the month."""
+    if not is_sale(doc):
+        return []
+    factor = accounting_factor(doc)
+    rows = []
+    for no, row in _rows(doc):
+        if not _is_own(row):
+            continue
+        rows.append(
+            {
+                "organization": doc.get("organization"),
+                "sales_document_type": DOCTYPE,
+                "sales_document": doc.name,
+                "counterparty": doc.get("counterparty"),
+                "contract": doc.get("contract"),
+                "customer_order": row.get("row_order") or None,
+                "item": row.item,
+                "item_variant": row.get("item_variant") or None,
+                "batch": row.get("batch") or None,
+                "warehouse": doc.get("warehouse"),
+                "department": doc.get("department"),
+                "responsible": doc.get("responsible"),
+                "business_line": doc.get("business_line"),
+                "discount_card": doc.get("discount_card"),
+                "currency": doc.get("currency"),
+                "qty": float(_base_qty(row)),
+                "amount": _money(amount_without_vat(doc, row) * factor),
+                "vat_amount": _money(pricing._dec(row.get("vat_amount")) * factor),
+                "amount_currency": _money(pricing._dec(row.get("total"))),
+                "discount_amount": _money(pricing._dec(row.get("discount_amount")) * factor),
+                "cost": 0,
+                "direction": "receipt",
+                "line_no": no,
+            }
+        )
+    return rows
+
+
+@movements(ORDERS)
+def orders_movements(doc):
+    """Expense of the ordered quantity for every row under an order (own and consigned rows alike)."""
+    if not is_sale(doc):
+        return []
+    dates: dict = {}
+    rows = []
+    for no, row in _rows(doc):
+        order = row.get("row_order")
+        qty = _base_qty(row)
+        if not order or qty == 0:
+            continue
+        if order not in dates:
+            dates[order] = frappe.db.get_value("Customer Order", order, "shipment_date")
+        rows.append(
+            {
+                "organization": doc.get("organization"),
+                "customer_order": order,
+                "item": row.item,
+                "item_variant": row.get("item_variant") or None,
+                "qty": -float(qty),
+                "shipment_date": dates[order],
+                "direction": "expense",
+                "line_no": no,
+            }
+        )
+    return rows
