@@ -9,6 +9,7 @@ The visibility and the required flag of culprit / compensation_amount are in the
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Stock Write-off"
@@ -186,3 +187,221 @@ def on_change_stock_count(doc, row=None):
     if not _rows(doc):
         confirm(CONFIRM_FILL_BY_COUNT, key="fill_by_stock_count")
         _fill_by_stock_count(doc)
+
+
+# ---------------------------------------------------------------- rows «Запаси» and «Серійні номери» (SKL-038)
+# Source: docs/склад/списання-запасів.md (Поведінка полів › ТЧ «Запаси», ТЧ «Серійні номери»).
+
+SERIALS = "serial_numbers"
+STOCK_ITEM_TYPES = ("stock",)
+
+
+def _get(row, field, default=None):
+    value = row.get(field) if hasattr(row, "get") else getattr(row, field, default)
+    return default if value is None else value
+
+
+def _set(row, field, value):
+    if hasattr(row, "set"):
+        row.set(field, value)
+    else:
+        setattr(row, field, value)
+
+
+def _num(row, field, default=0.0):
+    return float(_get(row, field, default) or default)
+
+
+def _balance_sql(extra=""):
+    return (
+        "select {cols} from `tabStock In Warehouses` where warehouse = %s {extra} "
+        "group by {group} having sum(case when direction = 'receipt' then qty else -qty end) > 0"
+    ).replace("{extra}", extra)
+
+
+def _bins_with_balance(warehouse, item):
+    """Bins of the warehouse where the item has a non-zero balance."""
+    if not warehouse or not item:
+        return []
+    rows = frappe.db.sql(
+        _balance_sql("and item = %s and bin is not null and bin != ''").format(cols="bin", group="bin"),
+        (warehouse, item),
+    )
+    return [r[0] for r in rows]
+
+
+def _main_bin(warehouse):
+    if not warehouse:
+        return None
+    found = frappe.get_all(
+        "Storage Bin",
+        filters={"warehouse": warehouse, "is_default": 1, "deletion_mark": 0},
+        pluck="name",
+        limit_page_length=1,
+    )
+    return found[0] if found else None
+
+
+def _default_bin(doc, item):
+    """The only bin with a balance of the item, otherwise the main bin of the warehouse."""
+    bins = _bins_with_balance(doc.get("warehouse"), item)
+    return bins[0] if len(bins) == 1 else _main_bin(doc.get("warehouse"))
+
+
+def fill_row_by_item(doc, row):
+    item = _get(row, "item")
+    stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
+    if not stock_uom:
+        return
+    for field in ("item_variant", "batch", "bin"):
+        _set(row, field, None)
+    _set(row, "uom_doctype", "UOM")
+    _set(row, "uom", stock_uom)
+    _set(row, "conversion_factor", 1)
+    _set(row, "qty", 1)
+    _set(row, "bin", _default_bin(doc, item))
+    # `reason` is left as it is
+
+
+@on_change(DOCTYPE, "inventory.item")
+def on_change_item(doc, row=None):
+    if row is not None:
+        fill_row_by_item(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.item_variant")
+def on_change_item_variant(doc, row=None):
+    """The batch that does not belong to the item is cleared."""
+    if row is None:
+        return
+    batch = _get(row, "batch")
+    if batch and frappe.db.get_value("Item Batch", batch, "item") != _get(row, "item"):
+        _set(row, "batch", None)
+
+
+@on_change(DOCTYPE, "inventory.batch")
+def on_change_batch(doc, row=None):
+    if row is not None:
+        _drop_foreign_serials(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.bin")
+def on_change_bin(doc, row=None):
+    if row is not None:
+        _drop_foreign_serials(doc, row)
+
+
+def _drop_foreign_serials(doc, row):
+    """The serial numbers of the row must lie in its bin; the ones that do not are dropped with a notice."""
+    bin_ = _get(row, "bin")
+    if not bin_:
+        return
+    number = _get(row, "idx")
+    kept, dropped = [], []
+    for serial in list(doc.get(SERIALS) or []):
+        if _get(serial, "inventory_row") == number and not _serial_in_place(doc, _get(serial, "serial_number"), bin_):
+            dropped.append(serial)
+        else:
+            kept.append(serial)
+    if dropped:
+        doc.set(SERIALS, kept)
+        frappe.msgprint("Серійні номери, яких немає в комірці, видалено з рядка", indicator="orange")
+
+
+def _serial_count_hint(doc, row):
+    number = _get(row, "idx")
+    count = sum(1 for s in doc.get(SERIALS) or [] if _get(s, "inventory_row") == number)
+    if not count:
+        return
+    expected = _num(row, "qty") * _num(row, "conversion_factor", 1.0)
+    if abs(count - expected) > 1e-9:
+        frappe.msgprint(
+            f"Кількість серійних номерів ({count}) має збігатися з кількістю в рядку {number} ({expected:g})",
+            indicator="orange",
+        )
+
+
+@on_change(DOCTYPE, "inventory.qty")
+def on_change_qty(doc, row=None):
+    if row is not None:
+        _serial_count_hint(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.uom")
+def on_change_uom(doc, row=None):
+    """The factor comes from the catalog of the item units; the main unit has 1."""
+    if row is None:
+        return
+    factor = 1.0
+    if _get(row, "uom_doctype") == "Item UOM" and _get(row, "uom"):
+        factor = float(frappe.db.get_value("Item UOM", row.uom, "conversion_factor") or 1)
+    _set(row, "conversion_factor", factor)
+    _serial_count_hint(doc, row)
+
+
+# ---------------------------------------------------------------- picking and choices
+
+
+def picking_items(doc):
+    """Picking: only the items with a non-zero balance on the warehouse."""
+    warehouse = doc.get("warehouse")
+    if not warehouse:
+        return []
+    rows = frappe.db.sql(_balance_sql().format(cols="item", group="item, bin"), (warehouse,))
+    return sorted({r[0] for r in rows})
+
+
+def pick(doc, item, **kwargs):
+    """Adds a row of the item with the balance of the warehouse (the main unit, 1 piece, the bin with the balance)."""
+    if item not in picking_items(doc):
+        return None
+    row = doc.append(TABLE, {"item": item})
+    fill_row_by_item(doc, row)
+    return row
+
+
+@choice(DOCTYPE, "inventory.item")
+def item_choice(doc, row=None):
+    return {"is_group": 0, "disabled": 0, "item_type": ["in", list(STOCK_ITEM_TYPES)]}
+
+
+@choice(DOCTYPE, "inventory.bin")
+def bin_choice(doc, row=None):
+    filters = {"warehouse": doc.get("warehouse") or "", "deletion_mark": 0, "is_group": 0}
+    item = _get(row, "item") if row is not None else None
+    if item:
+        filters["name"] = ["in", _bins_with_balance(doc.get("warehouse"), item) or [""]]
+    return filters
+
+
+def _serial_in_place(doc, serial_number, bin_=None):
+    """True when the number is in stock on the warehouse (and in the bin)."""
+    conditions = ["serial_number = %s", "warehouse = %s"]
+    values = [serial_number, doc.get("warehouse")]
+    if bin_:
+        conditions.append("bin = %s")
+        values.append(bin_)
+    result = frappe.db.sql(
+        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        f"from `tabSerial Numbers Stock` where {' and '.join(conditions)}",
+        values,
+    )
+    return bool(result) and float(result[0][0]) > 0
+
+
+@choice(DOCTYPE, "serial_numbers.serial_number")
+def serial_number_choice(doc, row=None):
+    number = _get(row, "inventory_row") if row is not None else None
+    inventory = next((r for r in _rows(doc) if _get(r, "idx") == number), None)
+    if inventory is None:
+        return {"disabled": 0, "name": ["in", [""]]}
+    bin_ = _get(inventory, "bin") or None
+    filters = {"item": _get(inventory, "item"), "disabled": 0}
+    taken = {_get(s, "serial_number") for s in doc.get(SERIALS) or [] if s is not row}
+    names = [
+        name
+        for name in frappe.get_all("Serial Number", filters=filters, pluck="name")
+        if name not in taken and _serial_in_place(doc, name, bin_)
+    ]
+    filters["name"] = ["in", names or [""]]
+    return filters
