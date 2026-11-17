@@ -8,6 +8,7 @@ belong to ZAR-035 and ZAR-036.
 """
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
@@ -84,5 +85,47 @@ def on_doctype_update():
 
 
 class PlannedEarnings(Document):
+    def validate(self):
+        self.check_kind()
+        self.check_working()
+        self.check_unique()
+        if not self.is_active:
+            self.amount = 0
+            self.percent = 0
+
+    def check_kind(self):
+        from hivefirm.payroll.doctype.planned_earnings.planned_earnings_form import choose_kind
+
+        if not self.earning_kind:
+            return
+        filters = dict(choose_kind(self) or {})
+        filters["name"] = self.earning_kind
+        if not frappe.db.exists("Earning Deduction Kind", filters):
+            title = frappe.db.get_value("Earning Deduction Kind", self.earning_kind, "title") or self.earning_kind
+            frappe.throw(_("Вид „{0}“ не може бути плановим нарахуванням").format(title))
+
+    def check_working(self):
+        """The date must fall into a working period of the employee (Employee History); no history = no check."""
+        from hivefirm.payroll.employee_history import history, state_on
+
+        if not (self.employee and self.period) or not history(self.employee):
+            return
+        state = state_on(self.employee, self.period)
+        if not state or not state["is_working"]:
+            frappe.throw(_("Дата запису поза періодом роботи співробітника"))
+
+    def check_unique(self):
+        existing = frappe.db.exists(
+            "Planned Earnings",
+            {
+                "employee": self.employee,
+                "earning_kind": self.earning_kind,
+                "period": self.period,
+                "name": ["!=", self.name or ""],
+            },
+        )
+        if existing:
+            frappe.throw(_("На цю дату вже є запис"))
+
     def on_doctype_update(self):
         ensure_register()
