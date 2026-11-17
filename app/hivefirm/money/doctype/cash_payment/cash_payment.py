@@ -44,6 +44,17 @@ KIND_MANDATORY = {
 }
 
 
+# GRO-125: the checks of the posting added by other tasks (GRO-133: the payment request); each is called with the document
+SUBMIT_CHECKS = []
+
+
+def register_submit_check(check):
+    """Connect a check of the posting: `check(doc)` throws when the document must not be posted."""
+    if check not in SUBMIT_CHECKS:
+        SUBMIT_CHECKS.append(check)
+    return check
+
+
 def _is_accountant(user=None):
     roles = set(frappe.get_roles(user or frappe.session.user))
     return bool(roles & {"Бухгалтер-обліковець", "System Manager"})
@@ -103,6 +114,101 @@ class CashPayment(HiveFirmDocument):
         if permtype == "delete" and self.docstatus == 1:
             frappe.throw("Спочатку скасуйте проведення")
         return super().check_permission(permtype, *args, **kwargs)
+
+    # ------------------------------------------------------------ GRO-125: checks of the posting
+
+    def before_submit(self):
+        self.check_not_deleted()
+        self.check_period_open()
+        self.check_details_sum()
+        self.check_cash_balance()
+        self.check_payroll_balance()
+        self.check_row_documents()
+        for check in SUBMIT_CHECKS:
+            check(self)
+
+    def before_cancel(self):
+        self.check_period_open()
+
+    def check_not_deleted(self):
+        if self.get("deletion_mark"):
+            frappe.throw("Документ позначено на видалення")
+
+    def check_period_open(self):
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(self):
+            frappe.throw(f"Дата документа в закритому періоді ({_lock_date(self)}); зміна неможлива")
+
+    def check_details_sum(self):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import TABLE_KINDS
+
+        if self.get("operation_kind") not in TABLE_KINDS:
+            return
+        rows = self.get("payment_details") or []
+        if not rows:
+            frappe.throw("Не заповнено розшифровку платежу")
+        total = round(sum(float(row.get("payment_amount") or 0) for row in rows), 2)
+        if total != round(float(self.get("document_amount") or 0), 2):
+            frappe.throw("Сума документа не дорівнює сумі розшифровки платежу")
+
+    def check_cash_balance(self):
+        """The balance of the cash box at the moment of the document (the earlier posted documents) covers the amount."""
+        from frappe.beeone.registers import posting
+
+        moment = posting.document_moment(self)
+        balance = float(
+            frappe.db.sql(
+                """select coalesce(sum(amount_currency), 0) from `tabCash Balance`
+                where organization = %(organization)s and cash_kind = 'cash' and cash_account = %(box)s
+                and currency = %(currency)s and registrar != %(name)s
+                and (posting_date < %(date)s or (posting_date = %(date)s and coalesce(posting_time, '00:00:00') <= %(time)s))""",
+                {
+                    "organization": self.organization,
+                    "box": self.cash_box,
+                    "currency": self.currency,
+                    "name": self.name or "",
+                    "date": moment.date,
+                    "time": moment.time,
+                },
+            )[0][0]
+            or 0
+        )
+        balance = round(balance, 2)
+        amount = round(float(self.get("document_amount") or 0), 2)
+        if amount > balance:
+            frappe.throw(f"Недостатньо коштів у касі „{self.cash_box}“: залишок {balance:.2f}, потрібно {amount:.2f}")
+
+    def check_payroll_balance(self):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import payroll_sheet_balance
+
+        if self.get("operation_kind") != "payroll" or not self.get("payroll_sheet"):
+            return
+        if round(float(self.get("document_amount") or 0), 2) > round(payroll_sheet_balance(self.payroll_sheet), 2):
+            frappe.throw("Сума перевищує залишок до виплати за відомістю")
+
+    def check_row_documents(self):
+        """The order is not cancelled, the invoice is posted, the mode «by documents» has the settlement document."""
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import TABLE_KINDS
+
+        if self.get("operation_kind") not in TABLE_KINDS:
+            return
+        for row in self.get("payment_details") or []:
+            if row.get("order") and row.get("order_type"):
+                state = frappe.db.get_value(row.order_type, row.order, "order_state")
+                state_doctype = f"{row.order_type} State"
+                if state and frappe.db.get_value(state_doctype, state, "state_group") == "canceled":
+                    frappe.throw(f"Замовлення „{row.order}“ у стані „Скасоване“")
+            if row.get("invoice") and row.get("invoice_type"):
+                if frappe.db.get_value(row.invoice_type, row.invoice, "docstatus") != 1:
+                    frappe.throw(f"Рахунок „{row.invoice}“ не проведений")
+            if (
+                row.get("contract")
+                and row.get("settlement_type") == "debt"
+                and not row.get("settlement_document")
+                and frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_documents"
+            ):
+                frappe.throw(f"У рядку {row.idx} не вибрано документ розрахунків")
 
     def validate(self):
         self.clear_foreign_fields()
@@ -280,6 +386,8 @@ class CashPayment(HiveFirmDocument):
         from hivefirm.money.doctype.cash_payment.cash_payment_form import TABLE_KINDS
 
         if self.operation_kind in TABLE_KINDS:
+            if not self.get("payment_details"):
+                return  # an empty table is refused at the posting: «Не заповнено розшифровку платежу»
             amount = sum(float(row.get("payment_amount") or 0) for row in self.get("payment_details") or [])
         else:
             amount = float(self.get("document_amount") or 0)
