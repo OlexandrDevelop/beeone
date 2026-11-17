@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.counterparties.access import allowed_access_groups, can_change_access_group
 
 
 class Counterparty(HiveFirmCatalog):
@@ -19,6 +20,7 @@ class Counterparty(HiveFirmCatalog):
 
     def validate(self):
         self._check_predefined()
+        self._check_access_group()
         super().validate()
 
     def before_delete(self):
@@ -56,6 +58,23 @@ class Counterparty(HiveFirmCatalog):
         # edrpou is read-only for the element: a submitted change is not applied
         if not self.is_new():
             self.edrpou = frappe.db.get_value(self.doctype, self.name, "edrpou")
+
+    def _check_access_group(self):
+        """The new group is live and allowed to the user; an existing group is changed only with the right."""
+        if self.flags.ignore_permissions:
+            return
+        stored = None if self.is_new() else frappe.db.get_value(self.doctype, self.name, "access_group")
+        group = self.get("access_group") or None
+        if group == (stored or None):
+            return
+        if not self.is_new() and not can_change_access_group():
+            frappe.throw(_("Немає права змінювати групу доступу контрагента"), frappe.PermissionError)
+        if not group:
+            return
+        allowed = allowed_access_groups()
+        marked = frappe.db.get_value("Counterparty Access Group", group, "deletion_mark")
+        if marked or (allowed is not None and group not in allowed):
+            frappe.throw(_("Група доступу „{0}“ недоступна").format(group))
 
     def validate_higher_perm_levels(self):
         # Runs before validate(), while the submitted value is still present:

@@ -10,7 +10,8 @@ Source of truth: docs/контрагенти/контрагенти.md, "Пов�
 import frappe
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import on_change, on_copy, on_create
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.counterparties.access import allowed_access_groups, can_change_access_group
 
 LEGAL_ENTITY = "legal_entity"
 RETAIL_CUSTOMER = "retail_customer"
@@ -77,6 +78,15 @@ def on_create_counterparty(doc):
     _set(doc, "is_group", 1 if int(_get(doc, "is_group", 0) or 0) else 0)
     context = (_get(doc, "flags") if isinstance(doc, dict) else getattr(doc, "flags", None)) or {}
     _set(doc, "parent_counterparty", (context.get("create_context") or {}).get("parent") or None)
+    _set(doc, "access_group", _default_access_group(context.get("create_context") or {}))
+
+
+def _default_access_group(context):
+    """The group of the list the element is created from; else the only group the user is limited to."""
+    if context.get("access_group"):
+        return context["access_group"]
+    allowed = allowed_access_groups()
+    return allowed[0] if allowed and len(allowed) == 1 else None
 
 
 @on_copy("Counterparty")
@@ -91,6 +101,7 @@ def on_copy_counterparty(doc, source):
     _set(doc, "itn", "")
     _set(doc, "is_group", int(_get(source, "is_group", 0) or 0))
     _set(doc, "parent_counterparty", _get(source, "parent_counterparty") or None)
+    _set(doc, "access_group", _get(source, "access_group") or None)
 
 
 def _subgroups(name) -> set:
@@ -114,6 +125,28 @@ def parent_counterparty_choice(doc, row=None):
     if name and frappe.db.exists("Counterparty", name):
         filters["name"] = ["not in", [name, *_subgroups(name)]]
     return filters
+
+
+@choice("Counterparty", "access_group")
+def access_group_choice(doc, row=None):
+    """Live access groups allowed to the user."""
+    filters = {"deletion_mark": 0}
+    allowed = allowed_access_groups()
+    if allowed is not None:
+        filters["name"] = ["in", allowed or [""]]
+    return filters
+
+
+MESSAGE_LOSE_ACCESS = "Після зміни ви не матимете доступу до контрагента. Продовжити?"
+
+
+@on_change("Counterparty", "access_group")
+def on_change_access_group(doc, row=None):
+    """A restricted user who moves the counterparty to a group not allowed to them loses access to it."""
+    group = _get(doc, "access_group")
+    allowed = allowed_access_groups()
+    if group and allowed is not None and group not in allowed:
+        confirm(MESSAGE_LOSE_ACCESS)
 
 
 def clear_group_fields(doc, method=None):
@@ -142,14 +175,25 @@ def visible_fields(doc) -> set:
     if is_enabled("use_vat_accounting") and (_get(doc, "itn") or "").strip():
         visible.add("branch_code")
     visible |= {"counterparty_kind", "edrpou", "itn"}
+    if can_change_access_group():
+        visible.add("access_group")
     return visible
 
 
 def read_only_fields(doc) -> set:
     """The codes of the predefined "Retail customer" cannot be edited."""
+    fields = set()
     if _is_retail_customer(doc):
-        return {"edrpou", "itn"}
-    return set()
+        fields |= {"edrpou", "itn"}
+    # Without the right the group is read-only; a new counterparty takes it from the creation context
+    if not int(_get(doc, "is_group", 0) or 0) and _is_saved(doc) and not can_change_access_group():
+        fields.add("access_group")
+    return fields
+
+
+def _is_saved(doc) -> bool:
+    name = _get(doc, "name")
+    return bool(name) and bool(frappe.db.exists("Counterparty", name))
 
 
 def _is_retail_customer(doc) -> bool:
