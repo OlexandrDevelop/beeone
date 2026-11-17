@@ -167,7 +167,8 @@
    "fieldtype": "Table",
    "label": "Employee Totals",
    "options": "Payroll Accrual Total",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   }
  ],
  "permissions": [

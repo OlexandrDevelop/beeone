@@ -335,30 +335,39 @@ def on_change_row_amount(doc, row=None):
 
 @totals(DOCTYPE)
 def calc_payroll_accrual_totals(doc):
-    doc.total_accrued = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("accruals") or [])
-    doc.total_ssc = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("contributions") or [])
-    doc.total_withheld = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("deductions") or [])
-    doc.total_net = frappe.utils.flt(doc.total_accrued) - frappe.utils.flt(doc.total_withheld)
+    flt = frappe.utils.flt
+    doc.total_accrued = flt(sum(flt(row.get("amount")) for row in doc.get("accruals") or []), 2)
+    doc.total_ssc = flt(sum(flt(row.get("amount")) for row in doc.get("contributions") or []), 2)
+    doc.total_withheld = flt(sum(flt(row.get("amount")) for row in doc.get("deductions") or []), 2)
+    doc.total_net = flt(doc.total_accrued - doc.total_withheld, 2)
     _update_employee_totals(doc)
 
 
 def _update_employee_totals(doc):
-    """accrued, withheld, net_pay (and ssc) of the rows of «Підсумки по співробітниках» follow the tables."""
+    """«Підсумки по співробітниках» is rebuilt from the tables on every calculation, sorted by employee title."""
     flt = frappe.utils.flt
     sums = {}
     for table, key in (("accruals", "accrued"), ("deductions", "withheld"), ("contributions", "ssc")):
         for row in doc.get(table) or []:
             if row.get("employee"):
                 sums.setdefault(row.employee, {"accrued": 0, "withheld": 0, "ssc": 0})[key] += flt(row.get("amount"))
-    existing = {row.get("employee"): row for row in doc.get("employee_totals") or []}
-    for employee, values in sums.items():
-        row = existing.get(employee)
-        if row is None:
-            row = doc.append("employee_totals", {"employee": employee})
-        row.accrued = flt(values["accrued"], 2)
-        row.withheld = flt(values["withheld"], 2)
-        row.net_pay = flt(values["accrued"] - values["withheld"], 2)
-        row.ssc = flt(values["ssc"], 2)
+    titles = {
+        r.name: r.title or r.name
+        for r in frappe.get_all("Employee", filters={"name": ["in", list(sums) or [""]]}, fields=["name", "title"])
+    }
+    doc.set("employee_totals", [])
+    for employee in sorted(sums, key=lambda e: ((titles.get(e) or e).casefold(), e)):
+        values = sums[employee]
+        doc.append(
+            "employee_totals",
+            {
+                "employee": employee,
+                "accrued": flt(values["accrued"], 2),
+                "withheld": flt(values["withheld"], 2),
+                "net_pay": flt(values["accrued"] - values["withheld"], 2),
+                "ssc": flt(values["ssc"], 2),
+            },
+        )
 
 
 # ---------------------------------------------------------------- table «Утримання»: base, rate (ZAR-057)
