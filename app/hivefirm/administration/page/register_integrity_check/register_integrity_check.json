@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Administration",
+ "name": "register_integrity_check",
+ "page_name": "register_integrity_check",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "Бухгалтер-обліковець"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Register Integrity Check"
+}

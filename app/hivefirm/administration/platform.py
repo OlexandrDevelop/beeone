@@ -9,6 +9,7 @@ DESK = {
         "Activity Log Report",
         {"doctype": "Delete Marked Items", "subsection": "Сервісні обробки"},
         {"doctype": "Batch Reposting", "subsection": "Сервісні обробки"},
+        {"doctype": "Register Integrity Check", "subsection": "Сервісні обробки"},
     ],
 }
 
