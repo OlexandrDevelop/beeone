@@ -59,6 +59,20 @@ class CashPayment(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
+    def validate(self):
+        self.check_rate()
+
+    def check_rate(self):
+        """А1: a foreign currency needs a rate on or before the document date."""
+        from hivefirm.company.settings import get_setting
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate
+
+        if not get_setting("accounting_currency"):
+            return
+        if self.currency and not get_rate(self.currency, self.posting_date or frappe.utils.today()):
+            date = str(self.posting_date or frappe.utils.today())[:10]
+            frappe.throw(f"Не задано курс валюти {self.currency} на {date}")
+
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
