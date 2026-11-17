@@ -13,7 +13,7 @@ import frappe
 
 from hivefirm.tests import forms as test_forms
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories.company import make_hivefirm_settings
+from hivefirm.tests.factories.company import make_currency, make_hivefirm_settings
 from hivefirm.tests.factories.counterparties import (
     make_counterparty,
     make_counterparty_contract,
@@ -42,6 +42,16 @@ def new_counterparty(context=None, **values):
 
     forms.registry.ensure_initialized()
     return test_forms.new("Counterparty", context=context, **values)
+
+
+def set_options(**values):
+    """Switch functional options; fills the mandatory accounting settings when empty."""
+    if not frappe.db.get_single_value("HiveFirm Settings", "accounting_currency"):
+        values["accounting_currency"] = make_currency().name
+    start = frappe.db.get_single_value("HiveFirm Settings", "accounting_start_date")
+    if not start or str(start) < "1900":
+        values["accounting_start_date"] = "2026-01-01"
+    return make_hivefirm_settings(**values)
 
 
 def flags(doc):
@@ -160,35 +170,35 @@ class TestKnt011CounterpartyFlags(HiveFirmTestCase):
     # ---------------------------------------------------------------- visibility
 
     def test_flags_visible_for_element(self):
-        make_hivefirm_settings(use_commission_in=0, use_commission_out=0)
+        set_options(use_commission_in=0, use_commission_out=0)
         visible = visible_fields(make_counterparty())
         for field in FLAGS:
             self.assertIn(field, visible)
 
     def test_consignor_hidden_without_option(self):
-        make_hivefirm_settings(use_commission_in=0)
+        set_options(use_commission_in=0)
         self.assertNotIn("is_consignor", visible_fields(make_counterparty()))
-        make_hivefirm_settings(use_commission_in=1)
+        set_options(use_commission_in=1)
         self.assertIn("is_consignor", visible_fields(make_counterparty()))
 
     def test_commission_agent_visibility(self):
-        make_hivefirm_settings(use_commission_out=0, use_commission_in=0)
+        set_options(use_commission_out=0, use_commission_in=0)
         visible = visible_fields(make_counterparty())
         self.assertNotIn("is_commission_agent", visible)
-        make_hivefirm_settings(use_commission_out=1, use_commission_in=0)
+        set_options(use_commission_out=1, use_commission_in=0)
         visible = visible_fields(make_counterparty())
         self.assertIn("is_commission_agent", visible)
         self.assertNotIn("is_consignor", visible)
 
     def test_branch_visibility(self):
-        make_hivefirm_settings(use_vat_accounting=1)
+        set_options(use_vat_accounting=1)
         self.assertIn("branch_code", visible_fields(make_counterparty(itn="123456789012")))
         self.assertNotIn("branch_code", visible_fields(make_counterparty()))
-        make_hivefirm_settings(use_vat_accounting=0)
+        set_options(use_vat_accounting=0)
         self.assertNotIn("branch_code", visible_fields(make_counterparty(itn="123456789012")))
 
     def test_flags_hidden_for_group(self):
-        make_hivefirm_settings(use_commission_in=1, use_commission_out=1, use_vat_accounting=1)
+        set_options(use_commission_in=1, use_commission_out=1, use_vat_accounting=1)
         visible = visible_fields(make_counterparty_group())
         for field in FLAGS + ("is_consignor", "is_commission_agent", "branch_code"):
             self.assertNotIn(field, visible)
