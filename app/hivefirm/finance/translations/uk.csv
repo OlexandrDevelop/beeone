@@ -220,3 +220,9 @@ Quantity,Кількість,finance:Manual Operation Entry
 Currency,Валюта,finance:Manual Operation Entry
 Currency Amount,Валютна сума,finance:Manual Operation Entry
 Content,Зміст,finance:Manual Operation Entry
+Profit And Loss,Прибутки і збитки,finance
+Allocate Indirect Expenses,Розподіляти непрямі витрати,finance
+"Share Of Income, %",% від доходів,finance
+Net Result,Чистий результат,finance
+"Margin, %","Рентабельність, %",finance
+Report Variant,Варіант звіту,finance
