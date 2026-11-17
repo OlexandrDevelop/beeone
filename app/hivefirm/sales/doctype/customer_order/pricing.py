@@ -242,7 +242,7 @@ def recalc_totals(doc, tables=(TABLE,)):
     _set(doc, "vat_amount", float(sum((_dec(_get(row, "vat_amount")) for row in rows), Decimal(0))))
     _set(doc, "discount_amount", float(sum((_dec(_get(row, "discount_amount")) for row in rows), Decimal(0))))
     try:
-        calendar = importlib.import_module("hivefirm.sales.doctype.customer_order.payment_calendar")
+        calendar = importlib.import_module("hivefirm.sales.doctype.customer_order.customer_order_calendar_form")
     except ImportError:
         return
     recalc_calendar = getattr(calendar, "recalc_calendar", None)
