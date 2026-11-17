@@ -21,6 +21,45 @@ CASHIER_ROLE = "Касир"
 WIDE_ROLES = {"Бухгалтер-обліковець", "Керівник", "Менеджер з продажу", "System Manager"}
 
 
+# GRO-122: the mandatory header fields (always) and by kind; the labels are the field names of the document
+LABELS = {
+    "organization": "Організація",
+    "cash_box": "Каса",
+    "operation_kind": "Вид операції",
+    "cash_flow_item": "Стаття руху грошових коштів",
+    "counterparty": "Контрагент",
+    "advance_holder": "Підзвітна особа",
+    "payroll_sheet": "Відомість",
+    "bank_account": "Банківський рахунок (куди)",
+    "income_expense_item": "Стаття доходів і витрат",
+    "business_line": "Напрям діяльності",
+}
+MANDATORY = [(name, LABELS[name]) for name in ("organization", "cash_box", "operation_kind", "cash_flow_item")]
+KIND_MANDATORY = {
+    "advance_holder": ("advance_issue",),
+    "payroll_sheet": ("payroll",),
+    "bank_account": ("to_bank",),
+    "income_expense_item": ("other",),
+    "business_line": ("other",),
+}
+
+
+def _is_accountant(user=None):
+    roles = set(frappe.get_roles(user or frappe.session.user))
+    return bool(roles & {"Бухгалтер-обліковець", "System Manager"})
+
+
+def _lock_date(doc):
+    """The latest lock date of the Period Lock records that close the day of the document."""
+    filters = [["organization", "=", doc.organization]]
+    records = frappe.get_all("Period Lock", filters=filters, pluck="lock_date")
+    if not records:
+        records = frappe.get_all("Period Lock", filters=[["organization", "is", "not set"]], pluck="lock_date")
+    day = frappe.utils.getdate(doc.posting_date or frappe.utils.today())
+    dates = [frappe.utils.getdate(d) for d in records if frappe.utils.getdate(d) >= day]
+    return max(dates) if dates else day
+
+
 def _own_box_only(user) -> bool:
     user = user or frappe.session.user
     if user == "Administrator":
@@ -59,10 +98,219 @@ class CashPayment(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
+    def check_permission(self, permtype="write", *args, **kwargs):
+        """GRO-122: a posted document is not deleted; the platform text is replaced with the HiveFirm one."""
+        if permtype == "delete" and self.docstatus == 1:
+            frappe.throw("Спочатку скасуйте проведення")
+        return super().check_permission(permtype, *args, **kwargs)
+
     def validate(self):
+        self.clear_foreign_fields()
+        self.check_header()
         self.check_rate()
         self.check_rows()
         self.check_amounts()
+
+    # ------------------------------------------------------------ GRO-122: header checks
+
+    def clear_foreign_fields(self):
+        """The fields that do not belong to the operation kind are cleared silently."""
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import KIND_FIELDS, TABLE_KINDS
+
+        kind = self.get("operation_kind")
+        for fieldname, kinds in KIND_FIELDS.items():
+            if kind not in kinds:
+                self.set(fieldname, None)
+        if kind not in TABLE_KINDS:
+            self.set("payment_details", [])
+
+    def check_header(self):
+        self.check_mandatory_header()
+        self.check_kind()
+        self.check_organization_and_box()
+        self.check_rate_values()
+        self.check_counterparty()
+        self.check_advance_holder()
+        self.check_payroll_sheet()
+        self.check_bank_account()
+        self.check_items()
+        self.check_charge()
+        self.check_amount()
+        self.check_date()
+        self.check_number()
+
+    def check_mandatory_header(self):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import TABLE_KINDS
+
+        def missing(label):
+            frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+
+        for fieldname, label in MANDATORY:
+            if not self.get(fieldname):
+                missing(label)
+        kind = self.operation_kind
+        for fieldname, kinds in KIND_MANDATORY.items():
+            if kind in kinds and not self.get(fieldname):
+                missing(LABELS[fieldname])
+        if not self.get("issued_to"):
+            frappe.throw("Вкажіть, кому видано кошти", frappe.MandatoryError)
+        if kind in TABLE_KINDS and not self.get("counterparty"):
+            missing(LABELS["counterparty"])
+
+    def check_kind(self):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import (
+            MESSAGE_KIND,
+            RESTRICTED_KINDS,
+            _kind_options_enabled,
+        )
+
+        kind = self.operation_kind
+        if not _kind_options_enabled(kind):
+            frappe.throw(MESSAGE_KIND)
+        if kind in RESTRICTED_KINDS:
+            before = None if self.is_new() else self.get_doc_before_save()
+            if (before is None or before.operation_kind != kind) and not _is_accountant():
+                frappe.throw(
+                    "Видачу під звіт і виплату зарплати може створювати лише бухгалтер-обліковець", frappe.PermissionError
+                )
+
+    def check_organization_and_box(self):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import (
+            MESSAGE_CASH_BOX,
+            MESSAGE_ORGANIZATION,
+            allowed_values,
+        )
+
+        allowed = allowed_values("Organization")
+        if allowed is not None and self.organization not in allowed:
+            frappe.throw(MESSAGE_ORGANIZATION, frappe.PermissionError)
+        box = frappe.db.get_value("Cash Box", self.cash_box, ["organization", "currency"], as_dict=True)
+        if not box or box.organization != self.organization:
+            frappe.throw(MESSAGE_CASH_BOX)
+        if self.get("currency") != box.currency:
+            frappe.throw("Валюта документа має збігатися з валютою каси")
+
+    def check_rate_values(self):
+        if float(self.get("exchange_rate") or 0) <= 0:
+            frappe.throw("Курс має бути більшим за нуль")
+        if int(self.get("exchange_multiplicity") or 0) < 1:
+            frappe.throw("Кратність має бути не меншою за 1")
+
+    def check_counterparty(self):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import COUNTERPARTY_FLAGS
+
+        if not self.get("counterparty"):
+            return
+        flag = COUNTERPARTY_FLAGS[self.operation_kind]
+        values = frappe.db.get_value("Counterparty", self.counterparty, ["is_group", flag], as_dict=True)
+        if not values:
+            return
+        if values.is_group:
+            frappe.throw(f"„{self.counterparty}“ — група, вибрати можна лише елемент")
+        if not values.get(flag):
+            sign = "Постачальник" if flag == "is_supplier" else "Покупець"
+            frappe.throw(f"Контрагент „{self.counterparty}“ не має ознаки „{sign}“")
+
+    def check_advance_holder(self):
+        if not self.get("advance_holder"):
+            return
+        organization, dismissal = frappe.db.get_value(
+            "Employee", self.advance_holder, ["organization", "dismissal_date"]
+        ) or (None, None)
+        gone = dismissal and frappe.utils.getdate(dismissal) < frappe.utils.getdate(self.posting_date or frappe.utils.today())
+        if organization != self.organization or gone:
+            frappe.throw("Співробітник не працює в організації на дату документа")
+
+    def check_payroll_sheet(self):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import PAYROLL_STATES, payroll_sheet_balance
+
+        if not self.get("payroll_sheet"):
+            return
+        values = frappe.db.get_value(
+            "Payroll Statement", self.payroll_sheet, ["organization", "state", "payout_method"], as_dict=True
+        )
+        if (
+            not values
+            or values.organization != self.organization
+            or values.state not in PAYROLL_STATES
+            or values.payout_method != "cash"
+        ):
+            frappe.throw(
+                f"Відомість „{self.payroll_sheet}“ не підходить: потрібна затверджена відомість організації з виплатою готівкою"
+            )
+        balance = payroll_sheet_balance(self.payroll_sheet)
+        if balance <= 0:
+            frappe.throw(f"За відомістю „{self.payroll_sheet}“ немає залишку до виплати")
+        if float(self.get("document_amount") or 0) > balance + 0.005:
+            frappe.throw("Сума перевищує залишок до виплати за відомістю")
+
+    def check_bank_account(self):
+        if not self.get("bank_account"):
+            return
+        values = frappe.db.get_value(
+            "Bank Account", self.bank_account, ["owner", "is_closed", "currency"], as_dict=True
+        )
+        if not values or values.owner != self.organization or values.is_closed:
+            frappe.throw("Рахунок не належить організації або закритий")
+        if values.currency != self.currency:
+            frappe.throw("Валюта рахунку має збігатися з валютою каси")
+
+    def check_items(self):
+        item = self.get("cash_flow_item")
+        direction = frappe.db.get_value("Cash Flow Item", item, "direction") if item else None
+        if direction == "receipt":
+            title = frappe.db.get_value("Cash Flow Item", item, "title") or item
+            frappe.throw(f"Стаття „{title}“ призначена для надходжень")
+        if self.get("income_expense_item"):
+            values = frappe.db.get_value(
+                "Income Expense Item", self.income_expense_item, ["item_kind", "is_group"], as_dict=True
+            )
+            if values and (values.item_kind != "expense" or values.is_group):
+                frappe.throw("Стаття не є статтею витрат")
+
+    def check_charge(self):
+        if self.get("charge_kind") and not self.get("tax_period"):
+            frappe.throw("Вкажіть податковий період")
+        if self.get("tax_period"):
+            self.tax_period = frappe.utils.get_first_day(self.tax_period)
+            if frappe.utils.getdate(self.tax_period) > frappe.utils.getdate(self.posting_date or frappe.utils.today()):
+                frappe.throw("Податковий період не може бути пізніше дати документа")
+
+    def check_amount(self):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import TABLE_KINDS
+
+        if self.operation_kind in TABLE_KINDS:
+            amount = sum(float(row.get("payment_amount") or 0) for row in self.get("payment_details") or [])
+        else:
+            amount = float(self.get("document_amount") or 0)
+        if amount <= 0:
+            frappe.throw("Сума документа має бути більшою за нуль")
+
+    def check_date(self):
+        from frappe.beeone.registers import posting
+
+        from hivefirm.company.settings import get_setting
+
+        day = frappe.utils.getdate(self.posting_date or frappe.utils.today())
+        start = get_setting("accounting_start_date")
+        if start and day < frappe.utils.getdate(start):
+            frappe.throw(f"Дата документа раніше дати початку обліку ({frappe.utils.getdate(start)})")
+        if posting.period_locked(self):
+            until = _lock_date(self)
+            frappe.throw(f"Дата документа в закритому періоді ({until}); зміна неможлива")
+
+    def check_number(self):
+        """The number is unique within the organization and the year."""
+        if not self.get("name"):
+            return
+        year = str(self.posting_date or frappe.utils.today())[:4]
+        for other in frappe.get_all(
+            self.doctype,
+            filters={"name": self.name, "organization": self.organization},
+            fields=["name", "posting_date"],
+        ):
+            if other.name == self.name and self.is_new() and str(other.posting_date)[:4] == year:
+                frappe.throw(f"Документ з номером {self.name} вже існує")
 
     def check_rows(self):
         """GRO-123: the contract of every row belongs to the counterparty, the organization and the kind; the linked

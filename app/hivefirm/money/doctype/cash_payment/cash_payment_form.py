@@ -2,13 +2,15 @@
 # License: MIT. See LICENSE
 
 """Cash Payment: behaviour of the header — creation, copy, date, kind, organization, cash box, currency, rate (GRO-120),
-counterparty, advance holder, payroll sheet, bank account, items, budget charge, amounts, text fields (GRO-121).
+counterparty, advance holder, payroll sheet, bank account, items, budget charge, amounts, text fields (GRO-121);
+choices of the header fields (GRO-122).
 
 Source: docs/гроші/видаток-з-каси.md (Поведінка полів › Шапка; алгоритми А1, А2, А4).
 """
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.money import amounts
 
@@ -786,3 +788,129 @@ def warn_refund_over_paid(doc, row):
         return
     if float(row.get("payment_amount") or 0) > paid_by_customer(doc, row) + 0.005:
         frappe.msgprint("Повернення більше за сплачене покупцем", indicator="orange", alert=True)
+
+
+# ---------------------------------------------------------------- GRO-122: choices of the header
+
+KIND_OPTIONS = {"advance_issue": "use_advance_holders", "payroll": "use_payroll"}
+RESTRICTED_KINDS = ("advance_issue", "payroll")
+PAYROLL_STATES = ("approved", "partially_paid")
+COUNTERPARTY_FLAGS = {"supplier_payment": "is_supplier", "customer_refund": "is_customer"}
+MESSAGE_KIND = "Вид операції недоступний: відповідну опцію не ввімкнено"
+MESSAGE_ORGANIZATION = "Немає доступу до організації"
+MESSAGE_CASH_BOX = "Каса не належить організації"
+
+
+def allowed_values(doctype):
+    """The values of the catalog the session user may use (User Permission); None when the user is not restricted."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return None
+    from frappe.permissions import get_user_permissions
+
+    entries = (get_user_permissions(user) or {}).get(doctype)
+    if not entries:
+        return None
+    return [entry.get("doc") for entry in entries]
+
+
+def _restricted(doctype, filters):
+    allowed = allowed_values(doctype)
+    if allowed is not None:
+        filters["name"] = ["in", allowed or [""]]
+    return filters
+
+
+def _kind_options_enabled(kind):
+    """The functional option of the kind; kinds without an option are always available."""
+    from hivefirm.company.settings import get_setting
+
+    option = KIND_OPTIONS.get(kind)
+    return not option or bool(get_setting(option))
+
+
+@choice("Cash Payment", "organization", message=MESSAGE_ORGANIZATION)
+def organization_choice(doc, row=None):
+    return _restricted("Organization", {})
+
+
+@choice("Cash Payment", "cash_box", message=MESSAGE_CASH_BOX)
+def cash_box_choice(doc, row=None):
+    return {"organization": doc.get("organization") or ""}
+
+
+@choice("Cash Payment", "counterparty", message="Контрагент не підходить для цього виду операції")
+def counterparty_choice(doc, row=None):
+    filters = {}
+    flag = COUNTERPARTY_FLAGS.get(doc.get("operation_kind"))
+    if flag:
+        filters[flag] = 1
+    return filters
+
+
+def _employees_of_organization(doc, date=None):
+    """The employees of the organization not dismissed before the date."""
+    rows = frappe.get_all(
+        "Employee",
+        filters={"organization": doc.get("organization") or "", "deletion_mark": 0},
+        fields=["name", "dismissal_date"],
+    )
+    day = frappe.utils.getdate(date) if date else None
+    return [r.name for r in rows if not (day and r.dismissal_date and frappe.utils.getdate(r.dismissal_date) < day)]
+
+
+@choice("Cash Payment", "advance_holder", message="Співробітник не працює в організації на дату документа")
+def advance_holder_choice(doc, row=None):
+    return {"name": ["in", _employees_of_organization(doc, _date(doc)) or [""]]}
+
+
+@choice("Cash Payment", "cashier", message="Співробітник не працює в організації")
+def cashier_choice(doc, row=None):
+    return {"organization": doc.get("organization") or ""}
+
+
+def payroll_sheet_balance(sheet):
+    """What is left to pay by the sheet: the total minus the paid part."""
+    total, paid = frappe.db.get_value("Payroll Statement", sheet, ["total_amount", "paid_amount"]) or (0, 0)
+    return round(float(total or 0) - float(paid or 0), 2)
+
+
+@choice("Cash Payment", "payroll_sheet", message="Відомість не підходить: потрібна затверджена відомість організації з виплатою готівкою і залишком")
+def payroll_sheet_choice(doc, row=None):
+    sheets = frappe.get_all(
+        "Payroll Statement",
+        filters={
+            "organization": doc.get("organization") or "",
+            "state": ["in", list(PAYROLL_STATES)],
+            "payout_method": "cash",
+        },
+        fields=["name", "total_amount", "paid_amount"],
+    )
+    names = [s.name for s in sheets if float(s.total_amount or 0) - float(s.paid_amount or 0) > 0.005]
+    return {"name": ["in", names or [""]]}
+
+
+@choice("Cash Payment", "bank_account", message="Рахунок не належить організації або закритий")
+def bank_account_choice(doc, row=None):
+    filters = {"owner": doc.get("organization") or "", "is_closed": 0}
+    if doc.get("currency"):
+        filters["currency"] = doc.currency
+    return filters
+
+
+@choice("Cash Payment", "cash_flow_item", message="Стаття призначена для надходжень")
+def cash_flow_item_choice(doc, row=None):
+    items = frappe.get_all(
+        "Cash Flow Item", or_filters=[["direction", "=", "payment"], ["direction", "is", "not set"]], pluck="name"
+    )
+    return {"name": ["in", items or [""]]}
+
+
+@choice("Cash Payment", "income_expense_item", message="Стаття не є статтею витрат")
+def income_expense_item_choice(doc, row=None):
+    return {"item_kind": "expense"}
+
+
+@choice("Cash Payment", "business_line", message="Напрям діяльності позначено на видалення")
+def business_line_choice(doc, row=None):
+    return {"deletion_mark": 0}
