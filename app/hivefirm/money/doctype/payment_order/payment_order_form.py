@@ -1,7 +1,8 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Payment Order: behaviour of the header — number, date, kind, organization, payer account, currency (GRO-200).
+"""Payment Order: behaviour of the header — number, date, kind, organization, payer account, currency (GRO-200);
+counterparty, recipient account, loan contract, cash flow item, priority, execution date (GRO-201).
 
 Source: docs/гроші/платіжне-доручення.md (Поведінка полів › Шапка), docs/гроші/списання-з-рахунку.md (the same rules).
 The document is not posted, so the closed period is not checked.
@@ -136,6 +137,124 @@ def on_change_currency(doc, row=None):
         doc.currency = values.currency
 
 
+# ---------------------------------------------------------------- GRO-201: counterparty, recipient account, loan, item
+
+COUNTERPARTY_KINDS = ("supplier_payment", "customer_refund", "loan_repayment", "tax_payment", "payroll")
+CONTRACT_KINDS = {"supplier_payment": "with_supplier", "customer_refund": "with_customer"}
+PRIORITIES = ("1", "2", "3", "4", "5", "6")
+
+MESSAGE_COUNTERPARTY = "Контрагент не підходить для цього документа"
+MESSAGE_ACCOUNT = "Рахунок не належить контрагенту"
+MESSAGE_LOAN_CONTRACT = "Договір не належить контрагенту / організації"
+MESSAGE_ITEM_DIRECTION = "Стаття руху грошових коштів має напрям „Надходження“"
+MESSAGE_PRIORITY = "Черговість платежу має бути від 1 до 6"
+MESSAGE_PAYMENT_DATE = "Дата виконання не може бути раніше дати документа"
+
+
+def _open_accounts(counterparty):
+    return frappe.get_all(
+        "Bank Account",
+        filters={"owner_type": "counterparty", "owner": counterparty, "is_closed": 0, "deletion_mark": 0},
+        pluck="name",
+    )
+
+
+def _contracts(doc, kind=None):
+    """Not deleted contracts of the counterparty with the organization (of the kind, when given)."""
+    if not (doc.get("counterparty") and doc.get("organization")):
+        return []
+    filters = {"counterparty": doc.counterparty, "organization": doc.organization, "deletion_mark": 0}
+    if kind:
+        filters["contract_kind"] = kind
+    return frappe.get_all("Counterparty Contract", filters=filters, pluck="name", limit=2)
+
+
+def _single_contract(doc):
+    kind = CONTRACT_KINDS.get(doc.get("operation_kind"))
+    if not kind:
+        return None
+    found = _contracts(doc, kind)
+    return found[0] if len(found) == 1 else None
+
+
+def _fill_counterparty_account(doc, contract=None):
+    """The account of the contract, else the only open account of the counterparty that is in the currency."""
+    account = None
+    if contract and frappe.get_meta("Counterparty Contract").has_field("bank_account"):
+        account = frappe.db.get_value("Counterparty Contract", contract, "bank_account")
+    if not account:
+        accounts = _open_accounts(doc.get("counterparty"))
+        account = accounts[0] if len(accounts) == 1 else None
+    if account:
+        doc.counterparty_bank_account = account
+
+
+@on_change(DOCTYPE, "counterparty")
+def on_change_counterparty(doc, row=None):
+    counterparty = doc.get("counterparty")
+    for detail in _rows(doc):
+        if detail.get("contract") and frappe.db.get_value("Counterparty Contract", detail.contract, "counterparty") != counterparty:
+            detail.contract = None
+    if not counterparty:
+        return
+    contract = _single_contract(doc)
+    if contract:
+        for detail in _rows(doc):
+            if not detail.get("contract"):
+                detail.contract = contract
+    if doc.get("counterparty_bank_account") and frappe.db.get_value(
+        "Bank Account", doc.counterparty_bank_account, "owner"
+    ) != counterparty:
+        doc.counterparty_bank_account = None
+    _fill_counterparty_account(doc, contract)
+    if doc.get("operation_kind") == "loan_repayment" and not doc.get("loan_contract"):
+        found = _contracts(doc)
+        if len(found) == 1:
+            doc.loan_contract = found[0]
+
+
+@on_change(DOCTYPE, "loan_contract")
+def on_change_loan_contract(doc, row=None):
+    # the purpose template А1 is GRO-204; here the account of the contract only
+    if doc.get("loan_contract") and not doc.get("counterparty_bank_account"):
+        _fill_counterparty_account(doc, doc.loan_contract)
+
+
+@on_change(DOCTYPE, "operation_kind")
+def on_change_operation_kind_loan(doc, row=None):
+    if doc.get("operation_kind") == "loan_repayment" and doc.get("counterparty") and not doc.get("loan_contract"):
+        found = _contracts(doc)
+        if len(found) == 1:
+            doc.loan_contract = found[0]
+
+
+def check_counterparty_header(doc):
+    """Server checks of GRO-201: recipient account, loan contract, cash flow item, priority, execution date."""
+    if doc.get("counterparty_bank_account"):
+        account = frappe.db.get_value(
+            "Bank Account", doc.counterparty_bank_account, ["owner", "owner_type", "is_closed", "currency"], as_dict=True
+        )
+        if account:
+            if account.owner_type != "counterparty" or account.owner != doc.get("counterparty"):
+                frappe.throw(MESSAGE_ACCOUNT)
+            if doc.is_new() or doc.has_value_changed("counterparty_bank_account"):
+                if account.is_closed:
+                    frappe.throw("Рахунок контрагента закрито")
+                if doc.get("currency") and account.currency != doc.currency:
+                    frappe.throw("Валюта рахунку контрагента не збігається з валютою платежу")
+    if doc.get("loan_contract"):
+        values = frappe.db.get_value("Counterparty Contract", doc.loan_contract, ["counterparty", "organization"], as_dict=True)
+        if values and (values.counterparty != doc.get("counterparty") or values.organization != doc.get("organization")):
+            frappe.throw(MESSAGE_LOAN_CONTRACT)
+    if doc.get("cash_flow_item"):
+        if frappe.db.get_value("Cash Flow Item", doc.cash_flow_item, "direction") == "receipt":
+            frappe.throw(MESSAGE_ITEM_DIRECTION)
+    if str(doc.get("payment_priority") or "") not in PRIORITIES:
+        frappe.throw(MESSAGE_PRIORITY)
+    if doc.get("payment_date") and str(doc.payment_date)[:10] < _date(doc):
+        frappe.throw(MESSAGE_PAYMENT_DATE)
+
+
 # ---------------------------------------------------------------- server checks
 #
 # The document class is outside this task, so the checks run as the @totals handler of the platform validate.
@@ -166,6 +285,7 @@ def check_header(doc):
 @totals(DOCTYPE)
 def validate_payment_order_header(doc):
     check_header(doc)
+    check_counterparty_header(doc)
 
 
 # ---------------------------------------------------------------- choices
@@ -202,3 +322,28 @@ def bank_account_choice(doc, row=None):
 def currency_choice(doc, row=None):
     values = _account_values(doc.get("bank_account"))
     return {"name": values.currency} if values and values.currency else {}
+
+
+@_choice("counterparty", message=MESSAGE_COUNTERPARTY)
+def counterparty_choice(doc, row=None):
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import _restricted
+
+    return _restricted("Counterparty", {"deletion_mark": 0})
+
+
+@_choice("counterparty_bank_account", message=MESSAGE_ACCOUNT)
+def counterparty_bank_account_choice(doc, row=None):
+    filters = {"owner_type": "counterparty", "owner": doc.get("counterparty") or "", "is_closed": 0, "deletion_mark": 0}
+    if doc.get("currency"):
+        filters["currency"] = doc.currency
+    return filters
+
+
+@_choice("loan_contract", message=MESSAGE_LOAN_CONTRACT)
+def loan_contract_choice(doc, row=None):
+    return {"counterparty": doc.get("counterparty") or "", "organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+@_choice("cash_flow_item", message=MESSAGE_ITEM_DIRECTION)
+def cash_flow_item_choice(doc, row=None):
+    return {"direction": ["in", ["payment", ""]], "deletion_mark": 0}
