@@ -32,6 +32,16 @@ class WorkSchedule(HiveFirmCatalog):
         self._check_custom_month_hours()
         self._check_deletion_mark()
 
+    def on_update(self):
+        from hivefirm.payroll.work_norm import clear_cache
+
+        clear_cache(self.name)
+
+    def on_trash(self):
+        from hivefirm.payroll.work_norm import clear_cache
+
+        clear_cache(self.name)
+
     def _check_title(self):
         title = (self.title or "").strip()
         if not title:
