@@ -89,13 +89,42 @@ class PayrollAccrual(HiveFirmDocument):
         self._warn_duplicate_kinds()
 
     def before_cancel(self):
+        from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_payouts import check_edit_allowed
+
         self._check_period_open()
+        check_edit_allowed(self)
+
+    def on_submit(self):
+        from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_payouts import mark_orders_paid
+
+        mark_orders_paid(self)
+
+    def on_cancel(self):
+        from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_payouts import release_orders
+
+        release_orders(self)
+
+    def on_update_after_submit(self):
+        from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_payouts import mark_orders_paid, release_orders
+
+        release_orders(self)
+        mark_orders_paid(self)
+
+    def repost(self):
+        from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_payouts import check_edit_allowed
+
+        self._check_period_open()
+        check_edit_allowed(self)
+        super().repost()
 
     def before_update_after_submit(self):
         """Editing a posted document in place (П17) is a repost with the recalculation of its own tables;
         the following documents of the month are not recalculated automatically."""
         from hivefirm.payroll.accrual_calc import following_documents, following_message, recalc_deductions
+        from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_payouts import check_edit_allowed
 
+        self._check_period_open()
+        check_edit_allowed(self)
         recalc_deductions(self)
         if not self.flags.get("skip_following_notice"):
             names = following_documents(self)

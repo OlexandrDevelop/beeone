@@ -21,6 +21,7 @@
   "responsible",
   "comment",
   "needs_recalc",
+  "paid_orders",
   "total_accrued",
   "total_withheld",
   "total_net",
@@ -88,6 +89,14 @@
    "fieldname": "needs_recalc",
    "fieldtype": "Check",
    "label": "Needs Recalc",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "paid_orders",
+   "fieldtype": "Long Text",
+   "label": "Paid Piecework Orders",
    "read_only": 1,
    "hidden": 1,
    "no_copy": 1
