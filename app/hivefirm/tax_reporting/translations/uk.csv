@@ -132,3 +132,8 @@ Paid,Сплачено,tax_reporting
 Payment Deadline,Граничний строк сплати,tax_reporting
 Posting Date,Дата проведення,tax_reporting
 Posting Time,Час проведення,tax_reporting
+Regulated Report,Регламентований звіт,tax_reporting
+Regulated Report Row,Показник регламентованого звіту,tax_reporting
+Regulated Report Appendix,Додаток регламентованого звіту,tax_reporting
+Regulated Report Appendix Row,Рядок додатка регламентованого звіту,tax_reporting
+Regulated Report Check,Перевірка регламентованого звіту,tax_reporting

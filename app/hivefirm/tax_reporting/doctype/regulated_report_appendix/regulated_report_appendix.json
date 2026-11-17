@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "creation": "2026-11-17 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "appendix_code",
+    "appendix_title",
+    "include",
+    "rows_count",
+    "is_filled"
+  ],
+  "fields": [
+    {
+      "fieldname": "appendix_code",
+      "fieldtype": "Data",
+      "label": "Код додатка",
+      "length": 10,
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "appendix_title",
+      "fieldtype": "Data",
+      "label": "Назва додатка",
+      "length": 250,
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "include",
+      "fieldtype": "Check",
+      "label": "Включити",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "rows_count",
+      "fieldtype": "Int",
+      "label": "Кількість рядків"
+    },
+    {
+      "fieldname": "is_filled",
+      "fieldtype": "Check",
+      "label": "Заповнено"
+    }
+  ],
+  "links": [],
+  "module": "Tax Reporting",
+  "name": "Regulated Report Appendix",
+  "istable": 1,
+  "editable_grid": 1
+}

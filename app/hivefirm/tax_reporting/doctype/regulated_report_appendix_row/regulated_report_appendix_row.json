@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "creation": "2026-11-17 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "appendix_code",
+    "line_no",
+    "data",
+    "source_document_type",
+    "source_document"
+  ],
+  "fields": [
+    {
+      "fieldname": "appendix_code",
+      "fieldtype": "Data",
+      "label": "Код додатка",
+      "length": 10,
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "line_no",
+      "fieldtype": "Int",
+      "label": "Номер рядка",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "data",
+      "fieldtype": "Long Text",
+      "label": "Дані",
+      "reqd": 1
+    },
+    {
+      "fieldname": "source_document_type",
+      "fieldtype": "Link",
+      "label": "Тип документа-джерела",
+      "options": "DocType",
+      "hidden": 1
+    },
+    {
+      "fieldname": "source_document",
+      "fieldtype": "Dynamic Link",
+      "label": "Документ-джерело",
+      "options": "source_document_type"
+    }
+  ],
+  "links": [],
+  "module": "Tax Reporting",
+  "name": "Regulated Report Appendix Row",
+  "istable": 1,
+  "editable_grid": 1
+}
