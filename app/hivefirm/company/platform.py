@@ -6,6 +6,7 @@ DESK = {
     "company": [
         "Currency",
         "Currency Rate",
+        {"doctype": "Currency Rate Import", "label": "Завантаження курсів валют"},
         "Economic Activity",
         "Bank",
         {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},

@@ -383,3 +383,11 @@ Print form '{0}' is specified twice,Форма „{0}“ вказана двіч
 Валюта „{0}“ уже існує,Валюта „{0}“ уже існує,company
 Валюту обліку змінювати не можна,Валюту обліку змінювати не можна,company
 Код валюти не можна змінити: валюту використано,Код валюти не можна змінити: валюту використано,company
+Currency Rate Import,Завантаження курсів валют,company
+Currency Rate Import Item,Валюта завантаження курсів,company
+Rates Date From,Дата з,company
+Rates Date To,Дата по,company
+Currencies,Валюти,company
+Overwrite Manually Entered,Перезаписувати введені вручну,company
+Run on Schedule,Запускати за розкладом,company
+Schedule Run Time,Година запуску,company
