@@ -22,6 +22,7 @@
   "access_group",
   "comment",
   "deletion_mark",
+  "predefined_id",
   "main_phone",
   "main_email",
   "legal_address"
@@ -139,6 +140,15 @@
    "label": "Deletion Mark",
    "default": "0",
    "permlevel": 1
+  },
+  {
+   "fieldname": "predefined_id",
+   "fieldtype": "Data",
+   "label": "Predefined ID",
+   "length": 40,
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "main_phone",

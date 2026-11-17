@@ -17,6 +17,46 @@ class Counterparty(HiveFirmCatalog):
             self.code = self._next_code()
         self.name = self.code
 
+    def validate(self):
+        self._check_predefined()
+        super().validate()
+
+    def before_delete(self):
+        self._forbid_delete_predefined()
+
+    def on_trash(self):
+        self._forbid_delete_predefined()
+
+    def _stored_predefined_id(self):
+        if self.is_new():
+            return None
+        return frappe.db.get_value(self.doctype, self.name, "predefined_id")
+
+    def is_predefined(self) -> bool:
+        """Identify the predefined element only by its persistent identifier."""
+        return bool(self.get("predefined_id") or self._stored_predefined_id())
+
+    def _forbid_delete_predefined(self):
+        if self.is_predefined():
+            frappe.throw(_("Предвизначений елемент видаляти заборонено"), title=_("Predefined Element"))
+
+    def _check_predefined(self):
+        """Rules of the predefined «Роздрібний покупець»; the name stays editable."""
+        if not self.is_predefined():
+            return
+        if self.get("deletion_mark"):
+            frappe.throw(
+                _("Предвизначений елемент не можна позначити на видалення"),
+                title=_("Predefined Element"),
+            )
+        if self.counterparty_kind != "individual":
+            frappe.throw(
+                _("Для предвизначеного елемента „Роздрібний покупець“ вид контрагента — лише „Фізична особа“")
+            )
+        # edrpou is read-only for the element: a submitted change is not applied
+        if not self.is_new():
+            self.edrpou = frappe.db.get_value(self.doctype, self.name, "edrpou")
+
     def validate_higher_perm_levels(self):
         # Runs before validate(), while the submitted value is still present:
         # the base implementation would silently reset it.

@@ -213,6 +213,13 @@ def on_change_counterparty_kind(doc, row=None):
 
 @on_change("Counterparty", "edrpou")
 def on_change_edrpou(doc, row=None):
+    """edrpou of the predefined retail customer is read-only: the stored value is put back."""
+    name = _get(doc, "name")
+    if name and frappe.db.exists("Counterparty", name):
+        stored = frappe.db.get_value("Counterparty", name, ["predefined_id", "edrpou"], as_dict=True)
+        if stored.predefined_id:
+            _set(doc, "edrpou", stored.edrpou)
+            return
     _report_codes(doc)
 
 

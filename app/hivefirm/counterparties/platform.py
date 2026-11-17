@@ -34,6 +34,7 @@ def ensure_counterparty_contract_catalog():
     _ensure_owned_catalog("Counterparty Contract")
     _ensure_owned_catalog("Contact Person")
     _ensure_flat_catalog("Counterparty Segment")
+    ensure_counterparty_catalog()
 
 
 def _ensure_flat_catalog(catalog_doctype):
@@ -95,3 +96,37 @@ def _ensure_owned_catalog(catalog_doctype):
 
 for _desk_section in ("sales", "purchases", "crm"):
     DESK[_desk_section].append("Counterparty Dossier")
+
+def ensure_counterparty_catalog():
+    """Register the Counterparty catalog: groups, predefined elements by `predefined_id` (KNT-007)."""
+    import frappe
+    from frappe.beeone import catalog_meta
+
+    matches = frappe.get_all("Catalog", filters={"catalog_doctype": "Counterparty"}, pluck="name")
+    if len(matches) > 1:
+        raise RuntimeError("Multiple Catalog records found for Counterparty")
+    if matches:
+        catalog = frappe.get_doc("Catalog", matches[0])
+        if (
+            not catalog.has_groups
+            or catalog.has_owner_hierarchy
+            or catalog.predefined_field not in (None, "", "predefined_id")
+        ):
+            raise RuntimeError(
+                f"Catalog {catalog.name} has incompatible configuration; expected "
+                "has_groups=1, has_owner_hierarchy=0, predefined_field='predefined_id'"
+            )
+        if not catalog.predefined_field:
+            catalog.predefined_field = "predefined_id"
+            catalog.save(ignore_permissions=True)
+    else:
+        frappe.get_doc(
+            {
+                "doctype": "Catalog",
+                "catalog_doctype": "Counterparty",
+                "has_groups": 1,
+                "has_owner_hierarchy": 0,
+                "predefined_field": "predefined_id",
+            }
+        ).insert(ignore_permissions=True)
+    catalog_meta.clear_cache()

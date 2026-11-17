@@ -123,6 +123,10 @@ def run_after_migrate():
 
     ensure_predefined_kinds()
 
+    from hivefirm.counterparties.data import ensure_predefined as ensure_predefined_counterparties
+
+    ensure_predefined_counterparties()
+
     from hivefirm.finance.management_ledger import ensure_management_ledger
 
     ensure_management_ledger()
