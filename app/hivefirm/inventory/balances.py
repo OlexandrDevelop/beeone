@@ -88,3 +88,72 @@ def check_stock(doc, movements):
             allow=_allow_negative,
             keys=[{d: v for d, v in key.items() if v}],
         )
+
+
+ORDER_REGISTER_DIMENSIONS = (
+    "organization",
+    "warehouse",
+    "basis_document_type",
+    "basis_document",
+    "item",
+    "item_variant",
+    "batch",
+)
+
+
+def _check_order_register(doc, movements, register, template):
+    """Control of an order register (SKL-014): the balance of a basis document must not go below 0.
+
+    The constant `allow_negative_stock` and the right «Posting with negative balances» do not apply:
+    the registered and the actual quantities are always compared. The expense rows of a key are summed;
+    `x` in the message is the balance before the document (registered − already processed).
+    """
+    rows = (movements or {}).get(register) or []
+    unposting = doc.docstatus == 2
+    expenses = {}
+    for row in rows:
+        key = tuple((row.get(d) or None) for d in ORDER_REGISTER_DIMENSIONS)
+        qty = flt(row.get("qty"))
+        if unposting:
+            if qty > 0:
+                expenses[key] = expenses.get(key, 0.0) + qty
+        else:
+            expenses.setdefault(key, 0.0)
+            if qty < 0:
+                expenses[key] += -qty
+
+    for values, expense in expenses.items():
+        key = dict(zip(ORDER_REGISTER_DIMENSIONS, values, strict=True))
+        filters = {d: v for d, v in key.items() if v}
+        balance = core_balances.current_balance(register, filters=filters, lock=True, resources=["qty"])
+        exact = [
+            r
+            for r in balance
+            if all((r.get(d) or None) == (key.get(d) or None) for d in ORDER_REGISTER_DIMENSIONS)
+        ]
+        after = sum(flt(r.get("qty")) for r in exact)
+        if after >= 0:
+            continue
+        item = frappe.db.get_value("Item", key["item"], "item_name") or key["item"]
+        message = _(template).format(item, key["basis_document"], _number(after + expense))
+        frappe.throw(message, frappe.ValidationError)
+
+
+def check_to_receive(doc, movements):
+    """The goods receipt order cannot take in more than the invoice registered (register «Stock To Receive»)."""
+    _check_order_register(
+        doc,
+        movements,
+        "Stock To Receive",
+        "Кількість „{0}“ перевищує очікувану за документом „{1}“ ({2})",
+    )
+
+
+def check_to_ship(doc, movements):
+    """The goods issue order cannot ship more than registered (register «Stock To Ship»)."""
+    _check_order_register(
+        doc,
+        movements,
+        "Stock To Ship",
+        "Кількість „{0}“ перевищує оформлену до відвантаження за документом „{1}“ ({2})",
+    )
