@@ -242,3 +242,35 @@ def make_planned_earnings(**values):
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_payroll_register_row(**values):
+    """Post one movement (Прихід) into «Payroll Register» by a test registrar and return the registrar.
+
+    Defaults: a new organization, a new employee of it, a new accrual kind, pay_period 2026-03-01, record_kind
+    accrued, amount 1000, base_amount 0, qty 0, movement date 2026-03-31. `date` is the movement date; the other
+    values are the dimensions and resources (`department`, `business_line`, `production_order` stay empty).
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.utils import get_datetime, getdate
+
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.inventory import put_record
+
+    data = dict(values)
+    day = getdate(data.pop("date", "2026-03-31"))
+    if "organization" not in data:
+        data["organization"] = make_organization().name
+    if "employee" not in data:
+        data["employee"] = make_employee(organization=data["organization"]).name
+    if "earning_kind" not in data:
+        data["earning_kind"] = make_earning_deduction_kind().name
+    data.setdefault("pay_period", "2026-03-01")
+    data.setdefault("record_kind", "accrued")
+    data.setdefault("amount", 1000)
+    data.setdefault("base_amount", 0)
+    data.setdefault("qty", 0)
+    moment = Moment(day, timedelta(0), get_datetime(day), "")
+    return put_record("Payroll Register", "receipt", moment=moment, **data)
