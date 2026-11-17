@@ -1,0 +1,296 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Sales Shipment: movements of the registers «Запаси», «Запаси на складах», «Запаси до відвантаження»,
+«Серійні номери в запасах» (PRD-067).
+
+Source of truth: docs/продажі/видаткова-накладна.md (А7; «Рухи по регістрах»; «Скасування проведення і повторне
+проведення»). The quantity is in base units (`qty × conversion_factor`); rows with a zero quantity are not written.
+An expense is written with a negative quantity (and amount), a receipt with a positive one, as in the other documents.
+Cancelling removes all the rows and editing a posted document rewrites them in one step: both are done by the
+platform from the list returned here. The control of negative balances is in `sales_shipment_balance_checks.py`.
+
+A7: the row is first split by the batch layers (only for the FIFO method and a row without a batch: from the oldest
+layer), then every part takes the reserve under `row_order` (the register «Запаси», dimension «замовлення»), the rest
+is the free balance. The cost of a part is the cost of the batch layer (FIFO) or the preliminary average of the item
+(average by month; the closing of the month sets the final one). The balance is read without the rows of this very
+document, so it is the balance «before the document» both at posting and at editing in place.
+"""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+import frappe
+
+from hivefirm.sales.doctype.customer_order import pricing
+from hivefirm.sales.doctype.sales_shipment.sales_shipment_items_form import CONSIGNED, TABLE, _uses_fifo
+from hivefirm.sales.doctype.sales_shipment.sales_shipment_registry import movements
+from hivefirm.sales.doctype.sales_shipment.sales_shipment_serials_form import SERIALS
+
+DOCTYPE = "Sales Shipment"
+STOCK = "Stock"
+IN_WAREHOUSES = "Stock In Warehouses"
+TO_SHIP = "Stock To Ship"
+SERIAL_STOCK = "Serial Numbers Stock"
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, SERIAL_STOCK]
+MONEY = Decimal("0.01")
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+# ---------------------------------------------------------------- reading the balances
+
+
+def _own_filter(doc, conditions, values):
+    if doc.get("name"):
+        conditions.append("(`registrar` IS NULL OR `registrar` != %(own)s OR `registrar_type` != %(own_type)s)")
+        values.update(own=doc.name, own_type=DOCTYPE)
+
+
+def _stock_sums(doc, item, variant, batch=None, order=None, any_order=True):
+    """(qty, amount) of the register «Запаси» without the rows of this document.
+
+    `order` filters the reserve of an order; with `any_order` False and no `order` only the free balance is read.
+    """
+    conditions = [
+        "`organization` = %(organization)s",
+        "`warehouse` = %(warehouse)s",
+        "`item` = %(item)s",
+    ]
+    values = {
+        "organization": doc.get("organization"),
+        "warehouse": doc.get("warehouse"),
+        "item": item,
+    }
+    if variant:
+        conditions.append("`item_variant` = %(variant)s")
+        values["variant"] = variant
+    else:
+        conditions.append("(`item_variant` IS NULL OR `item_variant` = '')")
+    if batch:
+        conditions.append("`batch` = %(batch)s")
+        values["batch"] = batch
+    if order:
+        conditions.append("`customer_order` = %(order)s")
+        values["order"] = order
+    elif not any_order:
+        conditions.append("(`customer_order` IS NULL OR `customer_order` = '')")
+    _own_filter(doc, conditions, values)
+    rows = frappe.db.sql(
+        f"select coalesce(sum(`qty`), 0), coalesce(sum(`amount`), 0) from `tabStock` where {' and '.join(conditions)}",
+        values,
+    )
+    qty, amount = rows[0] if rows else (0, 0)
+    return Decimal(str(qty or 0)), Decimal(str(amount or 0))
+
+
+def _layers(doc, item, variant):
+    """[(batch, qty)] of the batches of the item with a positive balance, the oldest first."""
+    conditions = [
+        "`organization` = %(organization)s",
+        "`warehouse` = %(warehouse)s",
+        "`item` = %(item)s",
+        "`batch` IS NOT NULL",
+        "`batch` != ''",
+    ]
+    values = {"organization": doc.get("organization"), "warehouse": doc.get("warehouse"), "item": item}
+    if variant:
+        conditions.append("`item_variant` = %(variant)s")
+        values["variant"] = variant
+    else:
+        conditions.append("(`item_variant` IS NULL OR `item_variant` = '')")
+    _own_filter(doc, conditions, values)
+    rows = frappe.db.sql(
+        f"select `batch`, sum(`qty`) from `tabStock` where {' and '.join(conditions)} "
+        "group by `batch` having sum(`qty`) > 0",
+        values,
+    )
+    found = []
+    for batch, qty in rows:
+        meta = frappe.db.get_value("Item Batch", batch, ["manufacturing_date", "creation"], as_dict=True)
+        stamp = str((meta.manufacturing_date or meta.creation) if meta else "")
+        found.append((stamp, batch, Decimal(str(qty))))
+    found.sort(key=lambda entry: (entry[0], entry[1]))
+    return [(batch, qty) for _stamp, batch, qty in found]
+
+
+def _unit_cost(doc, fifo, item, variant, batch):
+    """Cost of a base unit before the document: of the batch layer (FIFO) or the average of the item."""
+    qty, amount = _stock_sums(doc, item, variant, batch if fifo else None)
+    return amount / qty if qty > 0 else Decimal(0)
+
+
+# ---------------------------------------------------------------- the rows of the document
+
+
+def _base_qty(row) -> Decimal:
+    return pricing._dec(row.get("qty")) * pricing._dec(row.get("conversion_factor") or 1)
+
+
+def _stock_rows(doc):
+    """[(row number, row)] of the rows with a stock item and a non-zero quantity."""
+    result = []
+    for no, row in enumerate(doc.get(TABLE) or [], start=1):
+        if not row.get("item") or _base_qty(row) == 0:
+            continue
+        if frappe.db.get_value("Item", row.item, "item_type") == "stock":
+            result.append((no, row))
+    return result
+
+
+def _is_own(row) -> bool:
+    return row.get("stock_owner") != CONSIGNED
+
+
+def _order_warehouse(doc) -> bool:
+    warehouse = doc.get("warehouse")
+    return bool(warehouse) and bool(frappe.db.get_value("Business Unit", warehouse, "use_order_scheme"))
+
+
+def _batch_parts(doc, row, qty: Decimal, fifo: bool):
+    """[(batch, qty)]: the row as is, or split by the layers of the oldest batches (a row without a batch, FIFO)."""
+    batch = row.get("batch") or None
+    if batch or not fifo or not _is_own(row):
+        return [(batch, qty)]
+    parts, left = [], qty
+    for layer_batch, layer_qty in _layers(doc, row.item, row.get("item_variant") or None):
+        if left <= 0:
+            break
+        take = min(left, layer_qty)
+        parts.append((layer_batch, take))
+        left -= take
+    if left > 0:
+        parts.append((None, left))
+    return parts
+
+
+def _parts(doc):
+    """[(row number, row, batch, qty, fifo)] of every stock row split by the batch layers (А7), the zero parts dropped."""
+    result = []
+    for no, row in _stock_rows(doc):
+        fifo = _uses_fifo(doc, row.item)
+        for batch, qty in _batch_parts(doc, row, _base_qty(row), fifo):
+            if qty > 0:
+                result.append((no, row, batch, qty, fifo))
+    return result
+
+
+def _money(value: Decimal) -> float:
+    return float(value.quantize(MONEY, rounding=ROUND_HALF_UP))
+
+
+# ---------------------------------------------------------------- the registers
+
+
+@movements(STOCK)
+def stock_movements(doc):
+    """Expense of the own rows: the reserve under `row_order` first, then the free balance (А7)."""
+    rows = []
+    used: dict = {}
+    for no, row, batch, qty, fifo in _parts(doc):
+        if not _is_own(row):
+            continue
+        variant = row.get("item_variant") or None
+        unit = _unit_cost(doc, fifo, row.item, variant, batch)
+        order = row.get("row_order") or None
+        reserve = Decimal(0)
+        if order:
+            key = (order, row.item, variant, batch)
+            have, _amount = _stock_sums(doc, row.item, variant, batch, order=order)
+            reserve = min(qty, max(have - used.get(key, Decimal(0)), Decimal(0)))
+            used[key] = used.get(key, Decimal(0)) + reserve
+        for part_order, part_qty in ((order, reserve), (None, qty - reserve)):
+            if part_qty <= 0:
+                continue
+            rows.append(
+                {
+                    "organization": doc.get("organization"),
+                    "warehouse": doc.get("warehouse"),
+                    "item": row.item,
+                    "item_variant": variant,
+                    "batch": batch,
+                    "customer_order": part_order,
+                    "qty": -float(part_qty),
+                    "amount": -_money(part_qty * unit),
+                    "direction": "expense",
+                    "line_no": no,
+                }
+            )
+    return rows
+
+
+@movements(IN_WAREHOUSES)
+def in_warehouses_movements(doc):
+    """Expense of the physical stock (own and consigned rows) of a warehouse that does not use the order scheme."""
+    if _order_warehouse(doc):
+        return []
+    return [
+        {
+            "organization": doc.get("organization"),
+            "warehouse": doc.get("warehouse"),
+            "bin": row.get("bin") or None,
+            "item": row.item,
+            "item_variant": row.get("item_variant") or None,
+            "batch": batch,
+            "qty": -float(qty),
+            "direction": "expense",
+            "line_no": no,
+        }
+        for no, row, batch, qty, _fifo in _parts(doc)
+    ]
+
+
+@movements(TO_SHIP)
+def to_ship_movements(doc):
+    """Receipt «оформлено, але не відвантажено» of an order warehouse; the outgoing order closes it."""
+    if not _order_warehouse(doc):
+        return []
+    return [
+        {
+            "organization": doc.get("organization"),
+            "warehouse": doc.get("warehouse"),
+            "basis_document_type": DOCTYPE,
+            "basis_document": doc.name,
+            "item": row.item,
+            "item_variant": row.get("item_variant") or None,
+            "batch": batch,
+            "qty": float(qty),
+            "direction": "receipt",
+            "line_no": no,
+        }
+        for no, row, batch, qty, _fifo in _parts(doc)
+    ]
+
+
+@movements(SERIAL_STOCK)
+def serial_movements(doc):
+    """Each serial number: expense «На складі» and receipt «Відвантажено» (for a commission also «Відвантажено»)."""
+    rows = []
+    inventory = doc.get(TABLE) or []
+    for number in doc.get(SERIALS) or []:
+        if not number.get("serial_number"):
+            continue
+        index = int(number.get("inventory_row") or 0)
+        bin_ = (inventory[index - 1].get("bin") if 0 < index <= len(inventory) else None) or None
+        base = {
+            "organization": doc.get("organization"),
+            "serial_number": number.serial_number,
+            "warehouse": doc.get("warehouse"),
+            "bin": bin_,
+            "line_no": index,
+        }
+        rows.append({**base, "state": "in_stock", "qty": -1, "direction": "expense"})
+        rows.append({**base, "state": "shipped", "qty": 1, "direction": "receipt"})
+    return rows
