@@ -147,12 +147,26 @@ class PayrollAccrual(HiveFirmDocument):
                     _("Структурна одиниця „{0}“ не є підрозділом (рядок {1})").format(title or row.department, n),
                     frappe.ValidationError,
                 )
+            self._check_production_order(row)
             item_kind, title = frappe.db.get_value("Income Expense Item", row.income_expense_item, ["item_kind", "title"]) or (None, None)
             if item_kind and item_kind != "expense":
                 frappe.throw(
                     _("Стаття „{0}“ (рядок {1}) не є статтею витрат").format(title or row.income_expense_item, n),
                     frappe.ValidationError,
                 )
+
+    def _check_production_order(self, row):
+        """ZAR-066: the production order of the row belongs to the organization and is «Планується»/«У виробництві»/«Виконано»."""
+        order = row.get("production_order")
+        if not order:
+            return
+        data = frappe.db.get_value("Production Order", order, ["organization", "state"], as_dict=True)
+        if not data or data.organization != self.organization or data.state not in ("planned", "in_progress", "completed"):
+            title = frappe.db.get_value("Production Order", order, "name") or order
+            frappe.throw(
+                _("Замовлення на виробництво „{0}“ недоступне (рядок {1})").format(title, row.idx),
+                frappe.ValidationError,
+            )
 
     def _check_row_amounts(self):
         """Signs and rights of qty, rate and amount of the table «Нарахування» (ZAR-050)."""
@@ -248,7 +262,8 @@ class PayrollAccrual(HiveFirmDocument):
             return
         flt = frappe.utils.flt
         pairs = {
-            (r.employee, r.department, r.business_line, r.income_expense_item) for r in self.accruals or []
+            (r.employee, r.department, r.business_line, r.income_expense_item, r.get("production_order") or None)
+            for r in self.accruals or []
         }
         old = {}
         if not self.is_new():
@@ -276,7 +291,8 @@ class PayrollAccrual(HiveFirmDocument):
                 )
             if flt(row.base_amount) < 0 or not 0 <= flt(row.rate_percent) <= 100:
                 frappe.throw(_("База/ставка поза діапазоном (рядок {0})").format(n), frappe.ValidationError)
-            if (row.employee, row.department, row.business_line, row.income_expense_item) not in pairs:
+            key = (row.employee, row.department, row.business_line, row.income_expense_item, row.get("production_order") or None)
+            if key not in pairs:
                 frappe.throw(
                     _("Аналітика внеску (рядок {0}) відсутня серед нарахувань").format(n), frappe.ValidationError
                 )

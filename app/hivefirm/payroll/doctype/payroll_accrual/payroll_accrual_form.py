@@ -179,14 +179,33 @@ def choose_item(doc, row=None):
     return {"item_kind": "expense"}
 
 
+ORDER_STATES = ("planned", "in_progress", "completed")
+
+
+@choice(DOCTYPE, "accruals.production_order", message="Замовлення на виробництво „{значення}“ недоступне")
+def choose_production_order(doc, row=None):
+    """ZAR-066: orders of the organization of the document in the states «Планується», «У виробництві», «Виконано»."""
+    return {"organization": doc.get("organization") or "", "state": ["in", list(ORDER_STATES)]}
+
+
+@on_change(DOCTYPE, "accruals.production_order")
+def on_change_row_production_order(doc, row=None):
+    """The costs of the row and the share of the contribution go to the WIP; department and business line stay."""
+    _redistribute_contributions(doc, row)
+
+
 def _method(kind):
     return frappe.db.get_value(KIND, kind, "calc_method") if kind else None
 
 
 def visible_row_fields(doc, row):
-    """Columns among {"qty", "rate"} shown for the calculation method of the kind of the row."""
+    """Columns among {"qty", "rate", "production_order"} shown for the calculation method of the kind of the row."""
     method = _method(_row_value(row, "earning_kind"))
     fields = set()
+    from hivefirm.company.settings import is_enabled
+
+    if is_enabled("use_production"):
+        fields.add("production_order")
     if method in QTY_METHODS:
         fields.add("qty")
     if method in RATE_METHODS:

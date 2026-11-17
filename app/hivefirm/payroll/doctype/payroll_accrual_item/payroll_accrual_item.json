@@ -14,6 +14,7 @@
   "department",
   "business_line",
   "income_expense_item",
+  "production_order",
   "is_manual"
  ],
  "fields": [
@@ -73,6 +74,12 @@
    "label": "Income Expense Item",
    "options": "Income Expense Item",
    "reqd": 1
+  },
+  {
+   "fieldname": "production_order",
+   "fieldtype": "Link",
+   "label": "Production Order",
+   "options": "Production Order"
   },
   {
    "fieldname": "is_manual",
