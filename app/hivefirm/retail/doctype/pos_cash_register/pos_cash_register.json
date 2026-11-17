@@ -1,0 +1,50 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "organization",
+  "pos_register",
+  "currency",
+  "shift",
+  "amount",
+  "movement_kind",
+  "registrar_type",
+  "registrar",
+  "line_no",
+  "posting_date",
+  "posting_time",
+  "direction"
+ ],
+ "fields": [
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "in_list_view": 1, "in_standard_filter": 1, "reqd": 1},
+  {"fieldname": "pos_register", "fieldtype": "Link", "label": "POS Register", "options": "POS Register", "in_list_view": 1, "in_standard_filter": 1, "reqd": 1},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "in_list_view": 1, "in_standard_filter": 1, "reqd": 1},
+  {"fieldname": "shift", "fieldtype": "Link", "label": "Shift", "options": "POS Shift", "in_standard_filter": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "precision": "2", "in_list_view": 1},
+  {"fieldname": "movement_kind", "fieldtype": "Select", "label": "Movement Kind", "options": "sale\nreturn\nservice_in\nservice_out", "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "registrar_type", "fieldtype": "Data", "label": "Registrar Type", "length": 140, "read_only": 1},
+  {"fieldname": "registrar", "fieldtype": "Data", "label": "Registrar", "length": 140, "read_only": 1, "in_standard_filter": 1},
+  {"fieldname": "line_no", "fieldtype": "Int", "label": "Line No", "read_only": 1},
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "read_only": 1},
+  {"fieldname": "direction", "fieldtype": "Select", "label": "Direction", "options": "receipt\nexpense", "read_only": 1}
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Retail",
+ "name": "POS Cash Register",
+ "naming_rule": "Random",
+ "permissions": [
+  {"read": 1, "role": "Керівник"},
+  {"read": 1, "role": "Касир"},
+  {"read": 1, "role": "Адміністратор"}
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "pos_register"
+}

@@ -137,3 +137,6 @@ Authorization Code,Код авторизації,retail
 RRN,RRN / посилання терміналу,retail
 Card Mask,Номер картки (маска),retail
 Secrets of a fiscal device are not available through the API,Секрети фіскального пристрою недоступні через API,retail
+POS Cash Register,Гроші в касах РРО,retail
+Movement Kind,Вид руху,retail
+У касі РРО недостатньо готівки: залишок {0},У касі РРО недостатньо готівки: залишок {0},retail
