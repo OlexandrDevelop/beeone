@@ -87,3 +87,75 @@ def make_supplier_settlements_row(
         day = getdate(posting_date)
         moment = Moment(day, timedelta(0), get_datetime(day), "")
     return put_record("Supplier Settlements", direction, moment=moment, **values)
+
+
+def _debt_offset_contract(counterparty, organization, contract_kind, currency):
+    from hivefirm.tests.factories.counterparties import make_counterparty_contract
+
+    return make_counterparty_contract(
+        counterparty=counterparty,
+        organization=organization,
+        contract_kind=contract_kind,
+        settlement_currency=currency,
+    ).name
+
+
+def make_debt_offset(**values):
+    """Create a valid Debt Offset (`counter_claims` by default): a new organization, a counterparty that is both a
+    customer and a supplier, one «with customer» and one «with supplier» contract in the accounting currency and
+    one row of 100 in `customer_debts` and `supplier_debts` each. `operation_kind="debt_transfer"` builds one row
+    in `debt_transfers` (customer ledger, the debt moves to a second counterparty), `"inter_organization"` a second organization with its own counterparty and mirror contracts.
+    `advance_offset` is not built: its rows need payment documents that do not exist yet.
+    Any header field can be overridden; explicit table values replace the default rows."""
+    from hivefirm.tests.factories.company import make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty
+
+    kind = values.get("operation_kind", "counter_claims")
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty(is_customer=1, is_supplier=1).name
+    currency = make_currency("UAH").name
+    customer_contract = _debt_offset_contract(counterparty, organization, "with_customer", currency)
+    defaults = {
+        "doctype": "Debt Offset",
+        "operation_kind": kind,
+        "posting_date": "2026-06-15",
+        "posting_time": "12:00:00",
+        "organization": organization,
+        "counterparty": counterparty,
+    }
+    if kind in ("counter_claims", "inter_organization"):
+        supplier_contract = _debt_offset_contract(counterparty, organization, "with_supplier", currency)
+        customer_row = {"contract": customer_contract, "settlement_type": "debt", "settlement_amount": 100, "amount": 100}
+        supplier_row = {"contract": supplier_contract, "settlement_type": "debt", "settlement_amount": 100, "amount": 100}
+        if kind == "inter_organization":
+            second_organization = values.get("second_organization") or make_organization().name
+            second_counterparty = values.get("second_counterparty") or make_counterparty(is_customer=1, is_supplier=1).name
+            defaults["second_organization"] = second_organization
+            defaults["second_counterparty"] = second_counterparty
+            customer_row["mirror_contract"] = _debt_offset_contract(
+                second_counterparty, second_organization, "with_supplier", currency
+            )
+            supplier_row["mirror_contract"] = _debt_offset_contract(
+                second_counterparty, second_organization, "with_customer", currency
+            )
+        defaults["customer_debts"] = [customer_row]
+        defaults["supplier_debts"] = [supplier_row]
+    elif kind == "debt_transfer":
+        target = values.get("target_counterparty") or make_counterparty(is_customer=1, is_supplier=1).name
+        defaults.pop("counterparty")
+        defaults["debt_transfers"] = [
+            {
+                "ledger_kind": "customer",
+                "from_counterparty": counterparty,
+                "from_contract": customer_contract,
+                "settlement_type": "debt",
+                "to_counterparty": target,
+                "to_contract": _debt_offset_contract(target, organization, "with_customer", currency),
+                "settlement_amount": 100,
+            }
+        ]
+    values.pop("target_counterparty", None)
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
