@@ -203,6 +203,15 @@ class TestPrd027CustomerOrderPostChecks(HiveFirmTestCase):
 
         return make_business_unit(unit_type="warehouse")
 
+    def _stocked(self, item, warehouse, qty):
+        """A real free balance of `qty` of the item in the warehouse; returns the organization that owns it."""
+        from hivefirm.tests.factories.company import make_organization
+        from hivefirm.tests.factories.inventory import put_stock
+
+        organization = make_organization().name
+        put_stock(organization, warehouse.name, item.name, qty)
+        return organization
+
     def test_reserve_requires_free_balance(self):
         item = _item(item_name=f"Стіл {frappe.generate_hash(length=5)}")
         warehouse = self._warehouse()
@@ -223,8 +232,10 @@ class TestPrd027CustomerOrderPostChecks(HiveFirmTestCase):
     def test_reserve_enough_free_balance(self):
         item = _item()
         warehouse = self._warehouse()
-        with patch(FREE_BALANCE, return_value=(5, 0)):
-            order = self._posted([_row(item, qty=5, price=100, reserve=5)], reserve_warehouse=warehouse.name)
+        organization = self._stocked(item, warehouse, 5)
+        order = self._posted(
+            [_row(item, qty=5, price=100, reserve=5)], reserve_warehouse=warehouse.name, organization=organization
+        )
         self.assertEqual(order.docstatus, 1)
 
     def test_reserve_ignores_services(self):
@@ -237,10 +248,12 @@ class TestPrd027CustomerOrderPostChecks(HiveFirmTestCase):
     def test_repost_counts_own_reserve(self):
         item = _item()
         warehouse = self._warehouse()
-        with patch(FREE_BALANCE, return_value=(5, 0)):
-            order = self._posted([_row(item, qty=5, price=100, reserve=5)], reserve_warehouse=warehouse.name)
-            order.comment = "in place"
-            order.save()
+        organization = self._stocked(item, warehouse, 5)
+        order = self._posted(
+            [_row(item, qty=5, price=100, reserve=5)], reserve_warehouse=warehouse.name, organization=organization
+        )
+        order.comment = "in place"
+        order.save()
         self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "docstatus"), 1)
 
     # ---------------------------------------------------------------- currency

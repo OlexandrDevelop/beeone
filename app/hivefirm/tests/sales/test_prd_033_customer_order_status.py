@@ -260,7 +260,12 @@ class TestPrd033CustomerOrderStatus(HiveFirmTestCase):
     def test_open_leaves_inventory_rows_editable(self):
         order = _make_order(order_state=self.open)
         doc = frappe.get_doc(DOCTYPE, order.name)
-        doc.inventory[0].qty = 5
+        row = doc.inventory[0]
+        rate = frappe.db.get_value("VAT Rate", row.vat_rate, "rate") or 0
+        row.qty = 5
+        row.amount = round(5 * row.price, 2)
+        row.vat_amount = round(row.amount * rate / 100, 2)
+        row.total = round(row.amount + row.vat_amount, 2)
         doc.save()
         self.assertEqual(frappe.db.get_value("Customer Order Inventory", {"parent": order.name}, "qty"), 5)
 
