@@ -10,12 +10,13 @@ BIN_MANAGER = "Bin Manager"
 STOCK_COUNT_POSTER = "Stock Count Poster"
 
 # A posted Stock Count is edited in place (П17).
-POSTED_EDITABLE = ["Stock Count"]
+POSTED_EDITABLE = ["Stock Count", "Warehouse Issue Order"]
 
 DESK = {
     "Склад": [
         {"doctype": "Storage Bin", "subsection": "Комірки"},
         {"doctype": "Stock Count", "subsection": "Документи"},
+        {"doctype": "Warehouse Issue Order", "subsection": "Документи"},
     ],
 }
 

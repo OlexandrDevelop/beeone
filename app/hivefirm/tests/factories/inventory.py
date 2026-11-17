@@ -225,3 +225,32 @@ def make_stock_count(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_warehouse_issue_order(**values):
+    """Create a valid draft Warehouse Issue Order: a new organization, a warehouse and a Sales Shipment basis of the
+    same organization and warehouse (unless given), and one `inventory` row (qty 1, base unit of a new item)."""
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.products import make_item
+    from hivefirm.tests.factories.sales import make_sales_shipment
+
+    organization = values.get("organization") or make_organization().name
+    warehouse = values.get("warehouse") or make_business_unit(unit_type="warehouse").name
+    item = make_item()
+    defaults = {
+        "doctype": "Warehouse Issue Order",
+        "posting_date": "2026-06-15",
+        "organization": organization,
+        "warehouse": warehouse,
+        "inventory": [
+            {"item": item.name, "qty": 1, "uom_doctype": "UOM", "uom": item.stock_uom, "conversion_factor": 1}
+        ],
+    }
+    defaults.update(values)
+    if "basis_document" not in defaults:
+        defaults["basis_document_type"] = "Sales Shipment"
+        defaults["basis_document"] = make_sales_shipment(organization=organization, warehouse=warehouse).name
+    defaults.setdefault("basis_document_type", "Sales Shipment")
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
