@@ -212,3 +212,52 @@ def make_income_expense_cash_entry(**values):
     with register_write():
         RecordSet("Income Expense Cash Basis", REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
     return registrar
+
+
+def make_other_expenses(**values):
+    """Create and save a draft «Other Expenses» of 15.03.2026: a new organization, a supplier with a «with supplier»
+    contract, the accounting currency (rate 1 / multiplicity 1), prices without VAT and one row of 1000 at 20 % VAT
+    on a new «Оренда» item and the business line `overhead`. Not posted; `expenses` replaces the rows."""
+    from hivefirm.tests.factories.company import make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.products import make_vat_rate
+
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty(is_supplier=1).name
+    currency = (
+        values.get("currency")
+        or frappe.db.get_single_value("HiveFirm Settings", "accounting_currency")
+        or make_currency().name
+    )
+    contract = values.get("contract") or make_counterparty_contract(
+        counterparty=counterparty, organization=organization, contract_kind="with_supplier", settlement_currency=currency
+    ).name
+    data = {
+        "doctype": "Other Expenses",
+        "posting_date": "2026-03-15",
+        "posting_time": "10:00:00",
+        "organization": organization,
+        "counterparty": counterparty,
+        "contract": contract,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "amount_includes_vat": 0,
+    }
+    data.update(values)
+    if "expenses" not in data:
+        business_line = frappe.db.get_value("Business Line", {"predefined_id": "overhead"}, "name") or (
+            make_business_line(is_overhead=1).name
+        )
+        data["expenses"] = [
+            {
+                "income_expense_item": make_income_expense_item(title=f"Оренда {make_tag(6)}").name,
+                "description": "Оренда",
+                "business_line": business_line,
+                "amount": 1000,
+                "vat_rate": make_vat_rate(rate=20.0).name,
+            }
+        ]
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
