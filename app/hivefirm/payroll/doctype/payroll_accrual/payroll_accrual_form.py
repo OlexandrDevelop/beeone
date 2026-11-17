@@ -271,19 +271,29 @@ def on_change_row_kind(doc, row=None):
             row.rate = plan.amount
 
 
+def _redistribute_contributions(doc, row):
+    """А8 (ZAR-061): the contributions of the employee follow the changed analytics; the totals are kept."""
+    _mark_recalc(doc)
+    if row is None or not row.get("employee"):
+        return
+    from hivefirm.payroll.calc.ssc_distribution import redistribute_ssc
+
+    redistribute_ssc(doc, row.employee)
+
+
 @on_change(DOCTYPE, "accruals.department")
 def on_change_row_department(doc, row=None):
-    _mark_recalc(doc)  # the contributions of the employee are redistributed (А8, ZAR-061)
+    _redistribute_contributions(doc, row)
 
 
 @on_change(DOCTYPE, "accruals.business_line")
 def on_change_row_business_line(doc, row=None):
-    _mark_recalc(doc)
+    _redistribute_contributions(doc, row)
 
 
 @on_change(DOCTYPE, "accruals.income_expense_item")
 def on_change_row_item(doc, row=None):
-    _mark_recalc(doc)
+    _redistribute_contributions(doc, row)
 
 
 # ---------------------------------------------------------------- table «Нарахування»: qty, rate, amount (ZAR-050)
