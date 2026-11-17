@@ -7,6 +7,10 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.counterparties.doctype.counterparty_contract.counterparty_contract_form import (
+    can_change_credit_limit,
+    clear_hidden_fields,
+)
 
 MAX_PAYMENT_TERM_DAYS = 999
 
@@ -35,8 +39,17 @@ class CounterpartyContract(HiveFirmCatalog):
                 frappe.PermissionError,
             )
 
+    def _keep_credit_limit(self):
+        """Only roles with the right to change the debt limit may change it; others keep the stored value."""
+        if self.flags.ignore_permissions or frappe.session.user == "Administrator" or can_change_credit_limit():
+            return
+        before = 0 if self.is_new() else frappe.db.get_value(self.doctype, self.name, "credit_limit")
+        self.credit_limit = before or 0
+
     def validate(self):
         super().validate()
+        self._keep_credit_limit()
+        clear_hidden_fields(self)
         days = self.payment_term_days
         if days is not None and not 0 <= int(days) <= MAX_PAYMENT_TERM_DAYS:
             frappe.throw(_("Payment term must be between 0 and {0} days").format(MAX_PAYMENT_TERM_DAYS))

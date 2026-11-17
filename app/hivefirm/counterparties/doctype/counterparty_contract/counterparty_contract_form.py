@@ -1,10 +1,12 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Header behavior of the Counterparty Contract: counterparty, organization, kind (KNT-017, FND-004, FND-005).
+"""Header behavior of the Counterparty Contract: counterparty, organization, kind (KNT-017),
+settlement fields and visibility by kind (KNT-019); FND-004, FND-005.
 
 Source of truth: docs/контрагенти/договори-контрагентів.md, "Поведінка полів › Шапка"
-(Контрагент, Організація, Вид договору).
+(Контрагент, Організація, Вид договору, Валюта розрахунків, Ведення взаєморозрахунків,
+Строк оплати, Ліміт заборгованості, Винагорода комісіонера).
 """
 
 import frappe
@@ -13,12 +15,27 @@ from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "Counterparty Contract"
-COPIED = ("counterparty", "organization", "contract_kind")
+COPIED = (
+    "counterparty", "organization", "contract_kind",
+    "settlement_currency", "settlement_mode", "payment_term_days", "credit_limit", "commission_percent",
+)
+CREDIT_LIMIT_ROLES = ("Адміністратор", "Керівник")
 CUSTOMER = "with_customer"
 SUPPLIER = "with_supplier"
 COMMISSION_AGENT = "with_commission_agent"
 CONSIGNOR = "with_consignor"
 KINDS = (CUSTOMER, SUPPLIER, COMMISSION_AGENT, CONSIGNOR, "other")
+
+# Fields shown only for the listed kinds; a field that is not shown for the kind is cleared.
+FIELDS_BY_KIND = {
+    CUSTOMER: ("price_type", "discount_type", "credit_limit"),
+    SUPPLIER: ("counterparty_price_type",),
+    COMMISSION_AGENT: ("price_type", "discount_type", "commission_percent"),
+    CONSIGNOR: ("counterparty_price_type", "commission_percent"),
+    "other": (),
+}
+KIND_FIELDS = tuple(sorted({f for fields in FIELDS_BY_KIND.values() for f in fields}))
+ZERO_DEFAULTS = {"credit_limit": 0, "commission_percent": 0}
 
 
 def _get(doc, field, default=None):
@@ -77,6 +94,27 @@ def on_create_contract(doc):
     doc.organization = _default_organization()
     kind = context.get("contract_kind")
     doc.contract_kind = kind if kind in KINDS else kind_for_counterparty(doc.counterparty)
+    doc.settlement_currency = _accounting_currency()
+    doc.settlement_mode = "by_contract"
+    doc.payment_term_days = 0
+    doc.credit_limit = 0
+    doc.commission_percent = 0
+
+
+def _accounting_currency():
+    from hivefirm.company.settings import get_setting
+
+    return get_setting("accounting_currency") or None
+
+
+def clear_hidden_fields(doc):
+    """Reset the fields that do not belong to the contract kind (payment_term_days stays)."""
+    shown = FIELDS_BY_KIND.get(_get(doc, "contract_kind"), ())
+    for field in KIND_FIELDS:
+        if field in shown:
+            continue
+        if _get(doc, field) not in (None, "", 0):
+            doc.set(field, ZERO_DEFAULTS.get(field))
 
 
 @on_copy(DOCTYPE)
@@ -90,6 +128,26 @@ def on_change_counterparty(doc, row=None):
     """Before the first save the kind is recomputed by the flags of the new counterparty."""
     if _is_new(doc):
         doc.contract_kind = kind_for_counterparty(_get(doc, "counterparty"))
+
+
+@on_change(DOCTYPE, "contract_kind")
+def on_change_contract_kind(doc, row=None):
+    clear_hidden_fields(doc)
+
+
+@choice(DOCTYPE, "settlement_currency", message="Валюта «{значення}» недоступна для вибору")
+def choose_settlement_currency(doc, row=None):
+    from hivefirm.company.settings import is_enabled
+
+    if not is_enabled("use_multi_currency"):
+        return {"name": _accounting_currency() or ""}
+    marked = frappe.get_all("Currency", filters={"deletion_mark": 1}, pluck="name", ignore_permissions=True) \
+        if frappe.get_meta("Currency").has_field("deletion_mark") else []
+    return {"name": ["not in", marked]} if marked else {}
+
+
+def can_change_credit_limit(user=None):
+    return bool(set(frappe.get_roles(user)) & set(CREDIT_LIMIT_ROLES))
 
 
 @choice(DOCTYPE, "counterparty", message="„{значення}“ — група контрагентів, вибрати можна лише елемент")
@@ -106,11 +164,27 @@ def choose_organization(doc, row=None):
 
 def read_only_fields(doc):
     """The owner cannot be changed after the first save."""
-    return [] if _is_new(doc) else ["counterparty"]
+    fields = [] if _is_new(doc) else ["counterparty"]
+    if not can_change_credit_limit():
+        fields.append("credit_limit")
+    return fields
 
 
 def visible_fields(doc) -> set:
-    """The organization is shown only with several organizations in the accounting."""
+    """Common fields plus the fields of the contract kind (options may hide some of them)."""
     from hivefirm.company.settings import is_enabled
 
-    return {"organization"} if is_enabled("use_multiple_organizations") else set()
+    kind = _get(doc, "contract_kind")
+    visible = {"settlement_mode", "payment_term_days"}
+    if is_enabled("use_multiple_organizations"):
+        visible.add("organization")
+    if is_enabled("use_multi_currency"):
+        visible.add("settlement_currency")
+    visible |= set(FIELDS_BY_KIND.get(kind, ()))
+    if not is_enabled("use_discounts") or kind != CUSTOMER:
+        visible.discard("discount_type")
+    if "commission_percent" in visible:
+        option = "use_commission_out" if kind == COMMISSION_AGENT else "use_commission_in"
+        if not is_enabled(option):
+            visible.discard("commission_percent")
+    return visible
