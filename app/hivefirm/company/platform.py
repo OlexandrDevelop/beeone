@@ -167,3 +167,8 @@ _ensure_numbering_setting_170 = ensure_numbering_setting
 def ensure_numbering_setting():
     _ensure_numbering_setting_170()
     _print_format_ext.ensure_behavior_properties()
+
+# KOM-166: Numbering Setting checks on save (appended to the dict above, which this module rebinds)
+DOC_EVENTS["Numbering Setting"] = {
+    "validate": "hivefirm.company.doctype.numbering_setting.numbering_setting.validate",
+}
