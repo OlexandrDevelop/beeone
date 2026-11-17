@@ -51,6 +51,24 @@ class PayrollAccrual(HiveFirmDocument):
             for fieldname in TOTALS:
                 self.set(fieldname, 0)
 
+    def before_submit(self):
+        # the deductions are calculated automatically before posting when the accruals changed (ZAR-065)
+        if self.needs_recalc:
+            from hivefirm.payroll.accrual_calc import recalc_deductions
+
+            recalc_deductions(self)
+
+    def before_update_after_submit(self):
+        """Editing a posted document in place (П17) is a repost with the recalculation of its own tables;
+        the following documents of the month are not recalculated automatically."""
+        from hivefirm.payroll.accrual_calc import following_documents, following_message, recalc_deductions
+
+        recalc_deductions(self)
+        if not self.flags.get("skip_following_notice"):
+            names = following_documents(self)
+            if names:
+                frappe.msgprint(following_message(names), indicator="orange")
+
     def _check_pay_period(self):
         from hivefirm.company.settings import get_setting
 

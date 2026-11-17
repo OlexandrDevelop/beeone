@@ -8,10 +8,11 @@ frappe.ui.form.on("Payroll Accrual", {
 		const stub = () => frappe.msgprint(__("Not implemented yet"));
 		if (frm.doc.docstatus === 0 && !frm.is_new()) {
 			frm.add_custom_button(__("Заповнити"), () => hivefirm_accrual_command(frm, "fill", {}));
-			frm.add_custom_button(__("Розрахувати утримання"), stub);
+			frm.add_custom_button(__("Розрахувати утримання"), () => hivefirm_recalc_deductions(frm));
 			frm.add_custom_button(__("Підібрати співробітників"), () => hivefirm_pick_employees(frm));
 		}
 		if (frm.doc.docstatus === 1) {
+			frm.add_custom_button(__("Перерахувати наступні"), () => hivefirm_recalc_following(frm));
 			frm.add_custom_button(__("Створити платіжну відомість"), stub);
 		}
 	},
@@ -30,6 +31,39 @@ function hivefirm_accrual_command(frm, method, args) {
 			frm.refresh_field("accruals");
 			frm.dirty();
 			(result.warnings || []).forEach((text) => frappe.show_alert({ message: text, indicator: "orange" }));
+		},
+	});
+}
+
+function hivefirm_recalc_deductions(frm) {
+	frappe.call({
+		method: "hivefirm.payroll.accrual_calc.recalc",
+		args: { doc: frm.doc },
+		callback(r) {
+			const result = r.message || {};
+			["deductions", "contributions", "employee_totals"].forEach((table) => {
+				frm.clear_table(table);
+				(result[table] || []).forEach((row) => frm.add_child(table, row));
+				frm.refresh_field(table);
+			});
+			["total_accrued", "total_withheld", "total_net", "total_ssc"].forEach((f) => frm.set_value(f, result[f]));
+			frm.doc.needs_recalc = 0;
+			frm.dirty();
+		},
+	});
+}
+
+// the first call only warns with the list; the user confirms to recalculate and repost them in chronological order
+function hivefirm_recalc_following(frm) {
+	const API = "hivefirm.payroll.accrual_calc.recalc_following";
+	frappe.call({
+		method: API,
+		args: { name: frm.doc.name },
+		callback(r) {
+			if (!(r.message || []).length) return;
+			frappe.confirm(__("Перерахувати наступні документи: {0}?", [r.message.join(", ")]), () =>
+				frappe.call({ method: API, args: { name: frm.doc.name, execute: 1 }, callback: () => frm.reload_doc() })
+			);
 		},
 	});
 }
