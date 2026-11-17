@@ -154,3 +154,16 @@ DOC_EVENTS = {
         "validate": "hivefirm.company.doctype.economic_activity.economic_activity_checks.validate",
     },
 }
+
+# KOM-170: Print Format behaviour (access rules, allowed Jinja names, hidden `standard`)
+from hivefirm.company import print_format_ext as _print_format_ext  # noqa: E402
+from hivefirm.company import print_format_form as _print_format_form  # noqa: E402,F401
+
+DOC_EVENTS = {**globals().get("DOC_EVENTS", {}), **_print_format_ext.DOC_EVENTS}
+
+_ensure_numbering_setting_170 = ensure_numbering_setting
+
+
+def ensure_numbering_setting():
+    _ensure_numbering_setting_170()
+    _print_format_ext.ensure_behavior_properties()
