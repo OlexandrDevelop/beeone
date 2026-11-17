@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Administration",
+ "name": "data_import_tool",
+ "page_name": "data_import_tool",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "All"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Data Import Tool"
+}
