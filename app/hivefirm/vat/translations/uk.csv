@@ -115,3 +115,15 @@ ERPN Registration Number,Номер у ЄРПН,vat
 Supplier Invoice Date,Дата складання,vat
 Недопустимий тип кредиту „{0}“,Недопустимий тип кредиту „{0}“,vat
 Регістр „Податковий кредит ПДВ“ змінюють лише документи проведення,Регістр „Податковий кредит ПДВ“ змінюють лише документи проведення,vat
+Incoming Tax Invoice,Вхідна податкова накладна,vat
+Incoming Tax Invoice Item,Рядок вхідної податкової накладної,vat
+Supplier Invoice Number,Номер ПН постачальника,vat
+Supplier Invoice Date,Дата складання ПН,vat
+Source Invoice Number,ПН-підстава,vat
+Purchase Document Type,Тип документа закупівлі,vat
+Purchase Document,Документ закупівлі,vat
+Purchase Document Row,Рядок документа закупівлі,vat
+Credit Kind,Тип кредиту,vat
+Credit Share,Частка кредиту,vat
+invoice,Податкова накладна,vat
+adjustment,Розрахунок коригування,vat
