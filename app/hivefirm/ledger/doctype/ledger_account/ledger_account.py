@@ -10,6 +10,12 @@ from frappe.model.document import Document
 from hivefirm.ledger import chart
 
 MAX_SUBACCOUNT_LEVELS = 3
+# flag -> label used in the «used in entries» message (docs/бухоблік/план-рахунків.md, BUH-026)
+ENTRY_LOCKED_FLAGS = {
+    "off_balance": "Забалансовий",
+    "quantity_accounting": "Кількісний облік",
+    "currency_accounting": "Валютний облік",
+}
 PREDEFINED_LOCKED_FIELDS = (
     "code",
     "account_kind",
@@ -21,7 +27,26 @@ PREDEFINED_LOCKED_FIELDS = (
 )
 
 
+def currency_accounting_enabled():
+    """True when the database keeps accounts in currencies (option «Облік у валютах», `use_multi_currency`)."""
+    from hivefirm.company.settings import is_enabled
+
+    return is_enabled("use_multi_currency")
+
+
+def refresh_is_group(account):
+    """Set `is_group` of `account` from the presence of its subaccounts (no modified-stamp change)."""
+    if not account or not frappe.db.exists("Ledger Account", account):
+        return
+    has_children = 1 if frappe.db.exists("Ledger Account", {"parent_account": account}) else 0
+    if int(frappe.db.get_value("Ledger Account", account, "is_group") or 0) != has_children:
+        frappe.db.set_value("Ledger Account", account, "is_group", has_children, update_modified=False)
+
+
 class LedgerAccount(Document):
+    def onload(self):
+        self.set_onload("currency_accounting_enabled", bool(currency_accounting_enabled()))
+
     def before_insert(self):
         code = (self.code or "").strip()
         if code and frappe.db.exists("Ledger Account", code):
@@ -36,6 +61,33 @@ class LedgerAccount(Document):
         before = None if self.is_new() else self.get_doc_before_save()
         self._check_parent(before)
         self._check_locks(before)
+        self._check_flag_changes(before)
+        self.is_group = 1 if self._has_subaccounts() else 0
+
+    def after_insert(self):
+        refresh_is_group(self.parent_account)
+
+    def on_update(self):
+        before = self.get_doc_before_save()
+        if before and before.parent_account and before.parent_account != self.parent_account:
+            refresh_is_group(before.parent_account)
+        refresh_is_group(self.parent_account)
+
+    def after_delete(self):
+        refresh_is_group(self.parent_account)
+
+    def _has_subaccounts(self):
+        own = self.name or self.code
+        return bool(own and frappe.db.exists("Ledger Account", {"parent_account": own}))
+
+    def _check_flag_changes(self, before):
+        if not before:
+            return
+        for field, label in ENTRY_LOCKED_FLAGS.items():
+            if int(before.get(field) or 0) != int(self.get(field) or 0) and chart.has_entries(before.code):
+                frappe.throw(
+                    _("Account {0} is used in entries; the flag «{1}» cannot be changed").format(before.code, _(label))
+                )
 
     def on_trash(self):
         if self.is_predefined:
@@ -81,5 +133,7 @@ class LedgerAccount(Document):
             frappe.throw(_("Account {0} is used in entries; the code cannot be changed").format(before.code))
         if before.is_predefined:
             for field in PREDEFINED_LOCKED_FIELDS:
+                if field == "is_group":  # computed by the server
+                    continue
                 if (before.get(field) or "") != (self.get(field) or ""):
                     frappe.throw(_("Field {0} of a predefined account cannot be changed").format(field))

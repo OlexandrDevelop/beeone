@@ -44,6 +44,7 @@ def new_subaccount_defaults(parent):
 def fill_new_account(doc):
     _set(doc, "code", None)
     _set(doc, "account_kind", "active_passive")
+    _set(doc, "is_predefined", 0)
     context = doc.flags.get("create_context") if getattr(doc, "flags", None) else None
     context = context or {}
     parent = context.get("parent")
