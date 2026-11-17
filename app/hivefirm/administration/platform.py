@@ -1,21 +1,13 @@
 """Platform variables for the administration subsystem."""
 
-DESK: dict[str, list[str]] = {
+DESK = {
     "administration": [
-        "Access Profile",
-        "Access Group",
-        "Exchange Rule",
-        "Change Log View",
+        {"doctype": "Access Profile", "subsection": "Права і профілі доступу"},
+        {"doctype": "Access Group", "subsection": "Права і профілі доступу"},
+        {"doctype": "Exchange Rule", "subsection": "Обмін даними"},
+        {"doctype": "Change Log View", "subsection": "Сервісні обробки"},
         "Activity Log Report",
-        "Delete Marked Items",
-    ],
-    "Адміністрування": [
-        "Access Profile",
-        "Access Group",
-        "Exchange Rule",
-        "Change Log View",
-        "Activity Log Report",
-        "Delete Marked Items",
+        {"doctype": "Delete Marked Items", "subsection": "Сервісні обробки"},
     ],
 }
 

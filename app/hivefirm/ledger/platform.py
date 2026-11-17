@@ -5,9 +5,18 @@
 
 POSTED_EDITABLE = ["Ledger Operation"]
 
-DESK: dict[str, list[str]] = {
-    "ledger": ["Subconto Kind", "Ledger Account", "Ledger Policy", "Ledger Operation", "Ledger Entry", "Tax Kind",
-               "Ledger Account Mapping", "Ledger Period Closing", "Ledger Totals"],
+DESK = {
+    "ledger": [
+        "Subconto Kind",
+        "Tax Kind",
+        "Ledger Policy",
+        "Ledger Account Mapping",
+        {"doctype": "Ledger Account", "subsection": "План рахунків"},
+        {"doctype": "Ledger Operation", "subsection": "Операції"},
+        {"doctype": "Ledger Entry", "subsection": "Операції", "column": "reps"},
+        {"doctype": "Ledger Period Closing", "subsection": "Закриття періоду"},
+        {"doctype": "Ledger Totals", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
+    ],
 }
 
 ACCOUNTING_TOTALS: dict[str, str] = {"Ledger Entry": "hivefirm.ledger.totals.accounting_totals_mapping"}

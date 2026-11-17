@@ -1,7 +1,12 @@
 """Platform variables for the manufacturing subsystem."""
 
-DESK: dict[str, list[str]] = {
-    "manufacturing": ["Operation", "Bill of Materials", "Production Order", "Work In Progress"],
+DESK = {
+    "manufacturing": [
+        "Operation",
+        {"doctype": "Bill of Materials", "subsection": "Специфікації"},
+        {"doctype": "Production Order", "subsection": "Замовлення на виробництво"},
+        {"doctype": "Work In Progress", "subsection": "Виробництво", "column": "reps"},
+    ],
 }
 
 # A posted Production Order is edited in place.

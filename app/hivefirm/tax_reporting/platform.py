@@ -3,7 +3,13 @@
 
 """Platform registration for the tax_reporting subsystem."""
 
-DESK: dict[str, list[str]] = {
-    "Звітність": ["Report Kind", "Tax Parameter", "Reporting Setting", "Tax Book Entry", "Budget Settlement", "Regulated Report"],
-    "tax_reporting": ["Report Kind", "Tax Parameter", "Reporting Setting", "Tax Book Entry", "Budget Settlement", "Regulated Report"],
+DESK = {
+    "vat": [
+        "Report Kind",
+        "Tax Parameter",
+        "Reporting Setting",
+        {"doctype": "Tax Book Entry", "subsection": "Реєстр і звіти з ПДВ", "column": "reps"},
+        "Budget Settlement",
+        {"doctype": "Regulated Report", "subsection": "Реєстр і звіти з ПДВ"},
+    ],
 }

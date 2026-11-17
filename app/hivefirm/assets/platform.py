@@ -8,10 +8,10 @@ import frappe
 import hivefirm.assets.doctype.fixed_asset.fixed_asset  # noqa: F401  (registers the parent_asset choice)
 
 DESK = {
-    "Майно": [
+    "assets": [
         {"doctype": "Fixed Asset", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
-        {"doctype": "Asset Balance", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
-        {"doctype": "Asset Depreciation Params", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
+        {"doctype": "Asset Balance", "subsection": "Необоротні активи", "column": "reps", "functional_option": "use_fixed_assets"},
+        {"doctype": "Asset Depreciation Params", "subsection": "Амортизація", "functional_option": "use_fixed_assets"},
     ],
 }
 

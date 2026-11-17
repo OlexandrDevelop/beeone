@@ -1,14 +1,24 @@
 import frappe
 
 DESK = {
-    "Компанія": ["Currency", "Currency Rate", "Economic Activity", "Bank", {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},
-                {"doctype": "Business Unit", "subsection": "Організації, підрозділи, склади"},
-                {"doctype": "Bank Account", "subsection": "Каси, банківські рахунки, валюти"},
-                {"doctype": "Cash Box", "subsection": "Каси, банківські рахунки, валюти"},
-                "Accounting Policy",
-                {"doctype": "Opening Balance Entry", "subsection": "Введення початкових залишків"},
-                "accounting-settings"],
-    "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting", "User Default", "Responsible Person"],
+    "company": [
+        "Currency",
+        "Currency Rate",
+        "Economic Activity",
+        "Bank",
+        {"doctype": "Organization", "subsection": "Організації, підрозділи, склади"},
+        {"doctype": "Business Unit", "subsection": "Організації, підрозділи, склади"},
+        {"doctype": "Bank Account", "subsection": "Каси, банківські рахунки, валюти"},
+        {"doctype": "Cash Box", "subsection": "Каси, банківські рахунки, валюти"},
+        {"doctype": "Responsible Person", "subsection": "Користувачі"},
+        {"doctype": "User Default", "subsection": "Користувачі"},
+        {"doctype": "Accounting Policy", "subsection": "Налаштування обліку"},
+        {"doctype": "Numbering Setting", "subsection": "Налаштування обліку"},
+        {"doctype": "Additional Attribute Kind", "subsection": "Налаштування обліку"},
+        {"doctype": "Additional Attribute", "subsection": "Налаштування обліку"},
+        {"doctype": "Opening Balance Entry", "subsection": "Введення початкових залишків"},
+        {"doctype": "accounting-settings", "subsection": "Налаштування обліку", "label": "Налаштування обліку"},
+    ],
 }
 
 EXTEND_CLASSES = {

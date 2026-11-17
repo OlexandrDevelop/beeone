@@ -1,2 +1,20 @@
 POSTED_EDITABLE = ["Cash Payment", "Cash Receipt", "Bank Payment", "Bank Receipt", "Card Payment", "Payment Request"]
-DESK = {"money": ["Cash Flow Item", "Cash Payment", "Cash Receipt", "Cash Limit", "Acquiring Terminal", "Cash Balance", {"doctype": "Advance Holder Settlements", "functional_option": "use_advance_holders"}, "Bank Statement Line", "Payment Calendar", "Bank Payment", "Bank Receipt", "Payment Order", {"doctype": "Card Payment", "subsection": "Платіжні картки", "functional_option": "use_acquiring"}, {"doctype": "Bank Exchange", "type": "page", "target": "bank_exchange", "functional_option": "use_bank_exchange", "subsection": "Банк"}, {"doctype": "Payment Request", "subsection": "Платіжний календар"}]}
+DESK = {
+    "money": [
+        "Cash Flow Item",
+        {"doctype": "Cash Payment", "subsection": "Каса"},
+        {"doctype": "Cash Receipt", "subsection": "Каса"},
+        {"doctype": "Cash Limit", "subsection": "Каса"},
+        {"doctype": "Acquiring Terminal", "subsection": "Платіжні картки"},
+        {"doctype": "Cash Balance", "subsection": "Каса", "column": "reps"},
+        {"doctype": "Advance Holder Settlements", "subsection": "Підзвітні особи", "column": "reps", "functional_option": "use_advance_holders"},
+        {"doctype": "Bank Statement Line", "subsection": "Банк"},
+        {"doctype": "Payment Calendar", "subsection": "Платіжний календар"},
+        {"doctype": "Bank Payment", "subsection": "Банк"},
+        {"doctype": "Bank Receipt", "subsection": "Банк"},
+        {"doctype": "Payment Order", "subsection": "Банк"},
+        {"doctype": "Card Payment", "subsection": "Платіжні картки", "functional_option": "use_acquiring"},
+        {"doctype": "Bank Exchange", "type": "page", "target": "bank_exchange", "functional_option": "use_bank_exchange", "subsection": "Банк"},
+        {"doctype": "Payment Request", "subsection": "Платіжний календар"},
+    ],
+}

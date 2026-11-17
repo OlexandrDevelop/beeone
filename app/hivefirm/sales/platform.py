@@ -45,7 +45,14 @@ BASIS = [
 ]
 
 DESK = {
-    "Продажі": ["Customer Order State", "Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act", "Customer Return"],
+    "sales": [
+        "Customer Order State",
+        {"doctype": "Customer Order", "subsection": "Замовлення покупців"},
+        {"doctype": "Sales Invoice for Payment", "subsection": "Рахунки на оплату"},
+        {"doctype": "Sales Shipment", "subsection": "Відвантаження і акти"},
+        {"doctype": "Service Act", "subsection": "Відвантаження і акти"},
+        {"doctype": "Customer Return", "subsection": "Повернення від покупців"},
+    ],
 }
 
 # The right «Зміна цін у документах продажу» is a role of its own (PRD-006).

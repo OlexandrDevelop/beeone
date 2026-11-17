@@ -1,7 +1,23 @@
 DESK = {
-    "Sales": ["Counterparty", "Counterparty Access Group", "Counterparty Contract", "Contact Person", "Counterparty Segment"],
-    "Purchases": ["Counterparty", "Counterparty Access Group", "Counterparty Contract", "Contact Person"],
-    "CRM": ["Counterparty", "Counterparty Access Group", "Contact Person", "Counterparty Segment"],
+    "sales": [
+        "Counterparty",
+        "Counterparty Access Group",
+        "Counterparty Contract",
+        "Contact Person",
+        "Counterparty Segment",
+    ],
+    "purchases": [
+        "Counterparty",
+        "Counterparty Access Group",
+        "Counterparty Contract",
+        "Contact Person",
+    ],
+    "crm": [
+        "Counterparty",
+        "Counterparty Access Group",
+        "Contact Person",
+        "Counterparty Segment",
+    ],
 }
 
 CHANGE_LOG: list[str] = ["Counterparty", "Counterparty Contract"]

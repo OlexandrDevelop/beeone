@@ -10,7 +10,19 @@ POSTED_EDITABLE: list[str] = ["Payroll Accrual"]
 STATUS_MACHINES: dict = {}
 BASIS: list[dict] = []
 CHANGE_LOG: list[str] = []
-DESK: dict[str, list[str]] = {"Payroll": ["Position", "Employee History", "Work Schedule", "Earning Deduction Kind", "Individual", "Employee", "Payroll Accrual", "Payroll Statement", "Planned Earnings"]}
+DESK = {
+    "payroll": [
+        "Earning Deduction Kind",
+        {"doctype": "Position", "subsection": "Співробітники і кадрові документи"},
+        {"doctype": "Employee History", "subsection": "Співробітники і кадрові документи"},
+        {"doctype": "Individual", "subsection": "Співробітники і кадрові документи"},
+        {"doctype": "Employee", "subsection": "Співробітники і кадрові документи"},
+        {"doctype": "Work Schedule", "subsection": "Табель"},
+        {"doctype": "Payroll Accrual", "subsection": "Нарахування і виплата"},
+        {"doctype": "Payroll Statement", "subsection": "Нарахування і виплата"},
+        {"doctype": "Planned Earnings", "subsection": "Нарахування і виплата"},
+    ],
+}
 ROLE_DESKS: dict[str, list[str]] = {}
 ACCOUNTING_TOTALS: dict[str, str] = {}
 DOC_EVENTS: dict = {}

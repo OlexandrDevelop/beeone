@@ -3,5 +3,7 @@ POSTED_EDITABLE = ["Debt Offset"]
 CHANGE_LOG = ["Debt Offset"]
 
 DESK = {
-    "Взаєморозрахунки": ["Debt Offset"],
+    "settlements": [
+        {"doctype": "Debt Offset", "subsection": "Взаємозалік і коригування боргу"},
+    ],
 }

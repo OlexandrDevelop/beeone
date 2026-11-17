@@ -141,6 +141,14 @@ SUBSECTIONS: dict[str, list[str]] = {
     ],
 }
 
+# Групи команд поза підрозділами docs/01 і колонки команд за контрактом beeone
+REFERENCES_GROUP = "Довідники"
+REPORTS_GROUP = "Звіти"
+SERVICE_GROUP = "Сервіс"
+COLUMN_ORDER = {"docs": 0, "refs": 1, "reps": 2, "svc": 3}
+HOME_SECTION = "home"
+DESKTOP_PAGE = "beeone-desktop"
+
 # Список 7 стандартних ролей з docs/01-підсистеми.md
 ROLES: list[str] = [
     "Керівник",
@@ -166,23 +174,23 @@ ROLE_DESKS: dict[str, dict[str, Any]] = {
         "tiles": [{"section": "home"}],
     },
     "Менеджер з продажу": {
-        "sections": ["crm", "sales", "inventory", "money"],
+        "sections": ["home", "crm", "sales", "inventory", "money"],
         "tiles": [{"section": "sales"}],
     },
     "Закупівельник": {
-        "sections": ["purchases", "inventory"],
+        "sections": ["home", "purchases", "inventory"],
         "tiles": [{"section": "purchases"}],
     },
     "Комірник": {
-        "sections": ["inventory", "sales", "purchases"],
+        "sections": ["home", "inventory", "sales", "purchases"],
         "tiles": [{"section": "inventory"}],
     },
     "Касир": {
-        "sections": ["retail", "money"],
+        "sections": ["home", "retail", "money"],
         "tiles": [{"section": "retail"}],
     },
     "Бухгалтер-обліковець": {
-        "sections": ["money", "settlements", "payroll", "assets", "finance", "vat", "ledger"],
+        "sections": ["home", "money", "settlements", "payroll", "assets", "finance", "vat", "ledger"],
         "tiles": [{"section": "ledger"}],
     },
     "Адміністратор": {
@@ -248,7 +256,8 @@ def get_desk_sections(user: str | None = None) -> dict[str, list[dict[str, Any]]
 
         for sec_name, sec_items in mod_desk.items():
             if sec_name not in sections:
-                sections[sec_name] = []
+                # Ключ DESK поза SECTIONS_DEF — дефект модуля, а не новий розділ.
+                continue
 
             if isinstance(sec_items, dict):
                 # Словник {підрозділ: [елементи]}
@@ -263,24 +272,77 @@ def get_desk_sections(user: str | None = None) -> dict[str, list[dict[str, Any]]
                     _process_item(item, None, sections[sec_name], user)
 
     # Розділ «Головне» не має власних об'єктів
-    sections["home"] = []
+    sections[HOME_SECTION] = []
 
     return sections
+
+
+def _object_info(target: str) -> tuple[str, bool] | None:
+    """(тип команди, чи це документ) за метаданими об'єкта; None, якщо метаданих немає."""
+    f = _get_frappe()
+    try:
+        if f.db.exists("DocType", target):
+            meta = f.get_meta(target)
+            if meta.issingle:
+                return "single", False
+            return "doctype", bool(meta.is_submittable)
+        if f.db.exists("Report", target):
+            return "report", False
+        if f.db.exists("Page", target):
+            return "page", False
+    except Exception:
+        pass
+    return None
+
+
+def _object_label(target: str) -> str:
+    """Українська назва об'єкта: переклад без контексту, далі переклад у контексті його модуля."""
+    label = _(target)
+    if label != target:
+        return label
+    f = _get_frappe()
+    try:
+        module = f.db.get_value("DocType", target, "module")
+    except Exception:
+        module = None
+    if module:
+        return _(target, context=str(module).lower().replace(" ", "_"))
+    return label
+
+
+def _classify(data: dict[str, Any]) -> None:
+    """Визначає тип, колонку (docs | refs | reps | svc) і групу команди з метаданих об'єкта.
+
+    Явні `type`, `column`, `group` в елементі DESK мають пріоритет.
+    """
+    info = _object_info(data["target"])
+    if "type" not in data:
+        data["type"] = info[0] if info else "doctype"
+    if "column" not in data:
+        if data["type"] in ("report", "page"):
+            data["column"] = "reps"
+        elif data["type"] == "single":
+            data["column"] = "svc"
+        elif info and info[1]:
+            data["column"] = "docs"
+        else:
+            data["column"] = "refs"
+    if not data.get("group"):
+        data["group"] = {
+            "refs": REFERENCES_GROUP,
+            "reps": REPORTS_GROUP,
+            "svc": SERVICE_GROUP,
+        }.get(data["column"], "")
+    data["subsection"] = data["group"]
 
 
 def _process_item(item: Any, default_subsection: str | None, dest_list: list[dict[str, Any]], user: str | None = None):
     """Обробляє окремий desk item та додає до dest_list, якщо користувач має право на читання."""
     if isinstance(item, str):
         doctype = item
-        data = {
-            "doctype": doctype,
-            "target": doctype,
-            "type": "doctype",
-            "column": "docs",
-            "label": _(doctype),
-            "group": default_subsection or "",
-            "subsection": default_subsection or "",
-        }
+        data = {"doctype": doctype, "target": doctype, "label": _object_label(doctype)}
+        if default_subsection:
+            data["group"] = default_subsection
     elif isinstance(item, dict):
         doctype = item.get("doctype") or item.get("target")
         data = dict(item)
@@ -288,16 +350,12 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
             data["doctype"] = doctype
         if doctype and "target" not in data:
             data["target"] = doctype
-        if "type" not in data:
-            data["type"] = "doctype"
-        if default_subsection and not data.get("subsection") and not data.get("group"):
-            data["subsection"] = default_subsection
-            data["group"] = default_subsection
-        elif data.get("subsection") and not data.get("group"):
-            data["group"] = data["subsection"]
-        elif data.get("group") and not data.get("subsection"):
-            data["subsection"] = data["group"]
+        if not data.get("group") and (data.get("subsection") or default_subsection):
+            data["group"] = data.get("subsection") or default_subsection
+        data.setdefault("label", _object_label(data["target"]) if data.get("target") else "")
     else:
+        return
+    if not data.get("target"):
         return
 
     # Перевірка прав читання
@@ -310,37 +368,55 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
     if target_dt and not _has_read_permission(target_dt, user=user):
         return
 
-    if data not in dest_list:
-        dest_list.append(data)
+    _classify(data)
+    # Той самий об'єкт у розділі — одна команда
+    if any(d.get("target") == data["target"] and d.get("type") == data["type"] for d in dest_list):
+        return
+    dest_list.append(data)
 
 
 get_sections = get_desk_sections
 
 
+def _home_commands() -> list[dict[str, Any]]:
+    """«Головне» не має власних об'єктів: єдина команда відкриває робочий стіл оболонки."""
+    return [
+        {
+            "column": "reps",
+            "label": _("Робочий стіл"),
+            "type": "page",
+            "target": DESKTOP_PAGE,
+            "main": True,
+            "group": "",
+        }
+    ]
+
+
+def _command_sort_key(sec_id: str, cmd: dict[str, Any]) -> tuple[int, int]:
+    subs = SUBSECTIONS.get(sec_id) or []
+    group = cmd.get("group")
+    return (
+        COLUMN_ORDER.get(cmd["column"], len(COLUMN_ORDER)),
+        subs.index(group) if group in subs else len(subs),
+    )
+
+
 def beeone_sections(user: str | None = None) -> list[dict[str, Any]]:
     """Адаптер до контракту beeone: список розділів {id, label, order, commands}."""
     desk = get_desk_sections(user=user)
-    known = {s["id"]: s for s in SECTIONS}
-    last_order = max((s["order"] for s in SECTIONS), default=0)
+    known = {sec_id: (label, (idx + 1) * 10) for idx, (sec_id, label) in enumerate(SECTIONS_DEF)}
     result: list[dict[str, Any]] = []
     for sec_id, items in desk.items():
-        commands = []
-        for item in items or []:
-            if not isinstance(item, dict):
-                continue
-            cmd = dict(item)
-            cmd.setdefault("column", "docs")
-            if not cmd.get("target"):
-                continue
-            commands.append(cmd)
+        label, order = known[sec_id]
+        if sec_id == HOME_SECTION:
+            commands = _home_commands()
+        else:
+            commands = [dict(item) for item in items or [] if isinstance(item, dict) and item.get("target")]
+            for cmd in commands:
+                cmd.setdefault("column", "docs")
+            commands.sort(key=lambda cmd: _command_sort_key(sec_id, cmd))
         if not commands:
             continue
-        base = known.get(sec_id)
-        if base:
-            label, order = base["label"], base["order"]
-        else:
-            last_order += 10
-            label, order = _(str(sec_id)), last_order
         result.append({"id": sec_id, "label": label, "order": order, "commands": commands})
     result.sort(key=lambda s: s["order"])
     return result

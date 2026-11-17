@@ -13,10 +13,10 @@ STOCK_COUNT_POSTER = "Stock Count Poster"
 POSTED_EDITABLE = ["Stock Count", "Warehouse Issue Order"]
 
 DESK = {
-    "Склад": [
-        {"doctype": "Storage Bin", "subsection": "Комірки"},
-        {"doctype": "Stock Count", "subsection": "Документи"},
-        {"doctype": "Warehouse Issue Order", "subsection": "Документи"},
+    "inventory": [
+        {"doctype": "Stock Count", "subsection": "Інвентаризація, оприбуткування, списання"},
+        {"doctype": "Warehouse Issue Order", "subsection": "Інвентаризація, оприбуткування, списання"},
+        {"doctype": "Storage Bin", "subsection": "Комірки і серійні номери"},
     ],
 }
 

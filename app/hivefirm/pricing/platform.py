@@ -3,6 +3,15 @@
 
 """Платформні змінні підсистеми «ціноутворення» (pricing)."""
 
-DESK: dict[str, list[str]] = {
-    "pricing": ["Discount Type", "Price Type", "Discount Card Type", "Discount Card", "Automatic Discount", "Item Price", "Counterparty Price Type", "Counterparty Item Price"],
+DESK = {
+    "sales": [
+        "Price Type",
+        "Discount Type",
+        "Discount Card Type",
+        "Counterparty Price Type",
+        "Discount Card",
+        "Automatic Discount",
+        "Item Price",
+        "Counterparty Item Price",
+    ],
 }

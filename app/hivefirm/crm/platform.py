@@ -3,6 +3,13 @@
 
 """Платформні змінні підсистеми «CRM» (crm)."""
 
-DESK: dict[str, list[str]] = {
-    "crm": ["Lead Stage", "Lead Source", "Mailing Opt Out", "Task Entry", "CRM Event", "Lead"],
+DESK = {
+    "crm": [
+        "Lead Stage",
+        "Lead Source",
+        {"doctype": "Lead", "subsection": "Ліди і воронка"},
+        {"doctype": "Task Entry", "subsection": "Події і завдання"},
+        {"doctype": "CRM Event", "subsection": "Події і завдання"},
+        {"doctype": "Mailing Opt Out", "subsection": "Розсилки"},
+    ],
 }

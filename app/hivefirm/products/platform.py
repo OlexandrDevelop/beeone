@@ -1,12 +1,29 @@
 import hivefirm.products.doctype.serial_number.serial_number_form  # noqa: F401
 
 DESK = {
-    "Sales": ["UOM", "VAT Rate", "Item Category"],
-    "Purchases": ["UOM", "VAT Rate", "Item Category"],
-    "Inventory": ["UOM", "Item Category"],
-    "Номенклатура": ["Item", "Item UOM", "Item Variant", "Item Barcode", "Item Category", "Customs Code", "Item Bundle", {
-        "doctype": "Serial Number", "functional_option": "use_serial_numbers",
-    }],
+    "sales": [
+        "Item",
+        "UOM",
+        "VAT Rate",
+        "Item Category",
+    ],
+    "purchases": [
+        "Item",
+        "UOM",
+        "VAT Rate",
+        "Item Category",
+    ],
+    "inventory": [
+        "Item",
+        "UOM",
+        "Item Category",
+        "Item UOM",
+        "Item Variant",
+        "Item Barcode",
+        "Customs Code",
+        "Item Bundle",
+        {"doctype": "Serial Number", "subsection": "Комірки і серійні номери", "functional_option": "use_serial_numbers"},
+    ],
 }
 
 
