@@ -71,6 +71,29 @@ def make_individual_document(**values):
     return data
 
 
+def make_tax_id(birth_date="1990-05-15", gender="male"):
+    """Return a valid RNOKPP no Individual holds yet: days since 1899-12-31, 3 random digits, sex digit, check digit."""
+    import datetime
+    import random
+
+    born = frappe.utils.getdate(birth_date)
+    days = (born - datetime.date(1899, 12, 31)).days
+    weights = (-1, 5, 7, 9, 4, 6, 10, 5, 7)
+    while True:
+        sex = random.choice((1, 3, 5, 7, 9) if gender == "male" else (0, 2, 4, 6, 8))
+        body = f"{days:05d}{random.randint(0, 999):03d}{sex}"
+        code = body + str((sum(int(d) * w for d, w in zip(body, weights)) % 11) % 10)
+        if not frappe.db.exists("Individual", {"tax_id": code}):
+            return code
+
+
+def _default_tax_id():
+    """The classic 3300712310 while free on this stack, otherwise a unique valid one."""
+    if not frappe.db.exists("Individual", {"tax_id": "3300712310"}):
+        return "3300712310"
+    return make_tax_id()
+
+
 def make_individual(**values):
     """Create and save an Individual (Іваненко Петро Олексійович) with one passport row."""
     data = {
@@ -80,7 +103,7 @@ def make_individual(**values):
         "middle_name": "Олексійович",
         "birth_date": "1990-05-15",
         "gender": "male",
-        "tax_id": "3300712310",
+        "tax_id": _default_tax_id(),
         "documents": [make_individual_document()],
     }
     data.update(values)
