@@ -8,7 +8,7 @@ DESK = {
                 "Accounting Policy",
                 {"doctype": "Opening Balance Entry", "subsection": "Введення початкових залишків"},
                 "accounting-settings"],
-    "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting", "User Default"],
+    "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting", "User Default", "Responsible Person"],
 }
 
 EXTEND_CLASSES = {

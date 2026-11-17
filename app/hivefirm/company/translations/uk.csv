@@ -353,3 +353,7 @@ Opening Balance Entry,Введення початкових залишків,com
 debt,Борг,company
 advance,Аванс,company
 bank,Банківський рахунок,company
+Responsible Person,Відповідальна особа організації,company
+Responsible Kind,Вид відповідальної особи,company
+Person Name,ПІБ,company
+Position Name,Посада (для друку),company
