@@ -415,3 +415,39 @@ def make_bank_payment(**values):
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_payment_order(**values):
+    """Create and save a Payment Order of kind «other» of 15.03.2026 for 100 UAH.
+
+    A new organization with a UAH payer account and a new counterparty with a UAH account unless given; the currency
+    is taken from the payer account.
+    """
+    from hivefirm.tests.factories.company import make_bank_account, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty
+
+    organization = values.get("organization") or make_organization().name
+    account = values.get("bank_account") or make_bank_account(owner=organization).name
+    counterparty = values.get("counterparty") or make_counterparty().name
+    recipient = values.get("counterparty_bank_account") or make_bank_account(
+        owner=counterparty, owner_type="counterparty"
+    ).name
+    data = {
+        "doctype": "Payment Order",
+        "posting_date": "2026-03-15",
+        "operation_kind": "other",
+        "organization": organization,
+        "bank_account": account,
+        "currency": frappe.db.get_value("Bank Account", account, "currency"),
+        "counterparty": counterparty,
+        "counterparty_bank_account": recipient,
+        "cash_flow_item": values.get("cash_flow_item") or make_cash_flow_item(direction="payment").name,
+        "document_amount": 100,
+        "payment_purpose": "Тест",
+        "payment_priority": "5",
+        "order_state": "prepared",
+    }
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
