@@ -180,3 +180,22 @@ Position,Посада,crm
 Stage,Етап,crm
 Status,Статус,crm
 Lead Name is required,Потрібно вказати найменування ліда,crm
+Lead Source Analysis,Аналіз джерел залучення,crm
+Period From,Період з,crm
+Period To,Період по,crm
+Organization,Організація,crm
+Sales Period,Період продажів,crm
+For report period,За період звіту,crm
+Since conversion,З моменту перетворення,crm
+Leads,Ліди,crm
+Converted,Перетворено,crm
+"Conversion, %","Конверсія, %",crm
+Lost,Втрачено,crm
+New Customers,Нових покупців,crm
+Buyers With Sales,Покупців з продажами,crm
+Sales,Продажі,crm
+Gross Profit,Валовий прибуток,crm
+Average Check,Середній чек,crm
+Acquisition Cost,Витрати на залучення,crm
+Cost Per Customer,Вартість покупця,crm
+"ROI, %","Окупність, %",crm
