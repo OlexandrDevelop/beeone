@@ -4,20 +4,22 @@
 """POS Shift commands that call the fiscal provider (ROZ-053: opening, A1).
 
 Single source of truth: docs/роздріб/зміна.md (Алгоритми › А1. Відкриття).
-X-report and closing are ROZ-054, ROZ-055.
+X-report (ROZ-054, А2) is here too; closing is ROZ-055.
 """
 
 import frappe
 from frappe import _
-from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
-from frappe.utils import get_datetime, now_datetime
+from frappe.beeone.providers.fiscal import COUNT_KEYS, MONEY_KEYS, Z_KEYS, FiscalError, FiscalOffline
+from frappe.utils import flt, get_datetime, now_datetime
 
-from hivefirm.retail.doctype.pos_shift.pos_shift_form import fill_from_register
+from hivefirm.retail.doctype.pos_shift.pos_shift_form import calculate_totals, fill_from_register
+from hivefirm.retail.fiscal.mapping import from_minor
 from hivefirm.retail.fiscal.registry import resolve_device
 from hivefirm.retail.fiscal.secrets import strip_secrets
 
 DOCTYPE = "POS Shift"
 OFFLINE = "Немає зв'язку з сервером ПРРО"
+NOT_OPEN = "Зміна не відкрита"
 NO_DEVICE = "Для каси „{0}“ не вказано фіскальний пристрій"
 
 
@@ -79,3 +81,46 @@ def open_shift(pos_register):
 
     shift.insert()
     return {"name": shift.name, "shift_id": shift.shift_id}
+
+
+def _keep_message(shift, message):
+    """Store the provider message only; the totals stay as they were. Committed: the caller raises next."""
+    frappe.db.set_value(DOCTYPE, shift.name, "provider_message", message, update_modified=False)
+    frappe.db.commit()
+
+
+@frappe.whitelist()
+def x_report(shift):
+    """X-report (А2): refresh the totals snapshot of an open shift from the device, the shift stays open.
+
+    The snapshot is written straight to the database: it is the provider answer, not a user edit.
+    """
+    doc = frappe.get_doc(DOCTYPE, shift)
+    doc.check_permission("write")
+    if doc.shift_state != "open":
+        frappe.throw(_(NOT_OPEN))
+
+    device_name = frappe.db.get_value("POS Register", doc.pos_register, "fiscal_device")
+    if not device_name:
+        frappe.throw(_(NO_DEVICE).format(doc.pos_register))
+    device = resolve_device(device_name)
+    try:
+        answer = device.x_report() or {}
+    except FiscalOffline:
+        _keep_message(doc, _(OFFLINE))
+        frappe.throw(_(OFFLINE))
+    except FiscalError as exc:
+        message = strip_secrets(str(exc), device_name)
+        _keep_message(doc, message)
+        raise FiscalError(message) from None
+
+    values = {key: from_minor(answer.get(key) or 0) for key in MONEY_KEYS}
+    values.update({key: int(answer.get(key) or 0) for key in COUNT_KEYS})
+    for key in Z_KEYS:
+        doc.set(key, values[key])
+    calculate_totals(doc)
+    values["expected_cash"] = doc.expected_cash
+    values["cash_difference"] = doc.cash_difference
+    values["provider_message"] = None
+    frappe.db.set_value(DOCTYPE, doc.name, {k: flt(v) if k in MONEY_KEYS else v for k, v in values.items()})
+    return {key: values[key] for key in (*Z_KEYS, "expected_cash")}
