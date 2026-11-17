@@ -6,10 +6,16 @@
 import frappe
 
 BIN_MANAGER = "Bin Manager"
+# The right «Проведення інвентаризацій» is a role of its own (SKL-020).
+STOCK_COUNT_POSTER = "Stock Count Poster"
+
+# A posted Stock Count is edited in place (П17).
+POSTED_EDITABLE = ["Stock Count"]
 
 DESK = {
     "Склад": [
         {"doctype": "Storage Bin", "subsection": "Комірки"},
+        {"doctype": "Stock Count", "subsection": "Документи"},
     ],
 }
 
@@ -18,6 +24,14 @@ def ensure_bin_manager_role():
     """The right «Керування комірками» is the role Bin Manager (SKL-002)."""
     if not frappe.db.exists("Role", BIN_MANAGER):
         frappe.get_doc({"doctype": "Role", "role_name": BIN_MANAGER, "desk_access": 1}).insert(
+            ignore_permissions=True
+        )
+
+
+def ensure_stock_count_poster_role():
+    """The right «Проведення інвентаризацій» is the role Stock Count Poster (SKL-020)."""
+    if not frappe.db.exists("Role", STOCK_COUNT_POSTER):
+        frappe.get_doc({"doctype": "Role", "role_name": STOCK_COUNT_POSTER, "desk_access": 1}).insert(
             ignore_permissions=True
         )
 

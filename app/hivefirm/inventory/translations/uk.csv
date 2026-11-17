@@ -61,3 +61,21 @@ Counterparty,Контрагент,inventory
 Contract,Договір,inventory
 "Недостатньо залишку „{0}“ на складі „{1}“: потрібно {2}, вільно {3}","Недостатньо залишку „{0}“ на складі „{1}“: потрібно {2}, вільно {3}",inventory
 "Недостатньо залишку „{0}“ на складі „{1}“, резерв під „{2}“: потрібно {3}, зарезервовано {4}","Недостатньо залишку „{0}“ на складі „{1}“, резерв під „{2}“: потрібно {3}, зарезервовано {4}",inventory
+Stock Count,Інвентаризація запасів,inventory
+Stock Count Item,Інвентаризація запасів: запаси,inventory
+Count Start,Початок інвентаризації,inventory
+Count End,Закінчення інвентаризації,inventory
+Responsible,Відповідальний,inventory
+Owner,Автор,inventory
+Department,Підрозділ,inventory
+Surplus Amount,"Надлишок, сума",inventory
+Shortage Amount,"Нестача, сума",inventory
+UOM Type,Тип одиниці виміру,inventory
+Uom,Одиниця виміру,inventory
+Conversion Factor,Коефіцієнт,inventory
+Accounting Qty,За обліком,inventory
+Actual Qty,Фактично,inventory
+Deviation Qty,Відхилення,inventory
+Unit Cost,Вартість одиниці,inventory
+Deviation Amount,Сума відхилення,inventory
+Inventory,Запаси,inventory

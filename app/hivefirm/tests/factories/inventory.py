@@ -193,3 +193,35 @@ def put_consignment(organization, kind, state, counterparty, contract, item, qty
         amount=amount,
         **dims,
     )
+
+
+def make_stock_count(**values):
+    """Create a valid unsubmitted Stock Count: a new organization, a warehouse and a department (unless given)
+    and one `inventory` row (accounting_qty = actual_qty = 1, unit_cost 10, base unit of a new item)."""
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.products import make_item
+
+    item = make_item()
+    row = {
+        "item": item.name,
+        "uom_doctype": "UOM",
+        "uom": item.stock_uom,
+        "conversion_factor": 1,
+        "accounting_qty": 1,
+        "actual_qty": 1,
+        "deviation_qty": 0,
+        "unit_cost": 10,
+        "deviation_amount": 0,
+    }
+    defaults = {
+        "doctype": "Stock Count",
+        "posting_date": "2026-06-15",
+        "organization": values.get("organization") or make_organization().name,
+        "warehouse": values.get("warehouse") or make_business_unit(unit_type="warehouse").name,
+        "department": values.get("department") or make_business_unit(unit_type="department").name,
+        "inventory": [row],
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
