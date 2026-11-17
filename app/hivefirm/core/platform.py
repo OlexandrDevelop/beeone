@@ -352,9 +352,10 @@ def after_migrate():
 
     ensure_currency_metadata()
     from hivefirm.ledger.chart import ensure_chart_of_accounts
-    from hivefirm.ledger.install import install_subconto_kinds
+    from hivefirm.ledger.install import install_accounts_class56, install_subconto_kinds
 
     install_subconto_kinds()
+    install_accounts_class56()
     ensure_chart_of_accounts()
 
     from hivefirm.company.setup.user_fields import ensure_user_fields

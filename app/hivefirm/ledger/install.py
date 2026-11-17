@@ -31,3 +31,32 @@ def install_subconto_kinds():
         doc.flags.ignore_mandatory = True
         doc.insert(ignore_permissions=True)
 
+
+
+def install_accounts_class56():
+    """Create missing predefined accounts of classes 5-6; never touch existing ones."""
+    from hivefirm.ledger.data.accounts_class56 import ACCOUNTS_CLASS56
+
+    codes = [row[0] for row in ACCOUNTS_CLASS56]
+    for code, account_name, kind, flags, subconto in ACCOUNTS_CLASS56:
+        if frappe.db.exists("Ledger Account", code):
+            continue
+        parent = next((p for p in codes if p != code and code.startswith(p) and len(p) < len(code)), None)
+        doc = frappe.get_doc(
+            {
+                "doctype": "Ledger Account",
+                "code": code,
+                "account_name": account_name,
+                "account_kind": kind,
+                "parent_account": parent,
+                "is_group": 1 if "Г" in flags else 0,
+                "currency_accounting": 1 if "В" in flags else 0,
+                "quantity_accounting": 0,
+                "off_balance": 0,
+                "is_predefined": 1,
+                "description": account_name,
+                "subconto": [{"subconto_kind": s, "turnover_only": 0} for s in subconto],
+            }
+        )
+        doc.flags.ignore_links = True
+        doc.insert(ignore_permissions=True)

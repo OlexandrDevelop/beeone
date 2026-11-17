@@ -192,3 +192,27 @@ Quantity Debit,Кількість Дт,ledger
 Quantity Credit,Кількість Кт,ledger
 Currency Debit,Сума у валюті Дт,ledger
 Currency Credit,Сума у валюті Кт,ledger
+Long-term loans,Довгострокові позики,ledger
+Long-term bank loans in national currency,Довгострокові кредити банків у національній валюті,ledger
+Long-term bank loans in foreign currency,Довгострокові кредити банків в іноземній валюті,ledger
+Other long-term liabilities,Інші довгострокові зобов'язання,ledger
+Short-term loans,Короткострокові позики,ledger
+Short-term bank loans in national currency,Короткострокові кредити банків у національній валюті,ledger
+Short-term bank loans in foreign currency,Короткострокові кредити банків в іноземній валюті,ledger
+Settlements with suppliers and contractors,Розрахунки з постачальниками та підрядниками,ledger
+Settlements with domestic suppliers,Розрахунки з вітчизняними постачальниками,ledger
+Settlements with foreign suppliers,Розрахунки з іноземними постачальниками,ledger
+Settlements for taxes and payments,Розрахунки за податками й платежами,ledger
+Settlements for taxes,Розрахунки за податками,ledger
+Settlements for mandatory payments,Розрахунки за обов'язковими платежами,ledger
+Tax liabilities,Податкові зобов'язання,ledger
+Tax credit,Податковий кредит,ledger
+Settlements for insurance,Розрахунки за страхуванням,ledger
+Settlements for compulsory state social insurance,За розрахунками із загальнообов'язкового державного соціального страхування,ledger
+Settlements for payments to employees,Розрахунки за виплатами працівникам,ledger
+Settlements for wages,Розрахунки за заробітною платою,ledger
+Settlements for other payments,Розрахунки за іншими виплатами,ledger
+Settlements for other operations,Розрахунки за іншими операціями,ledger
+Settlements for advances received,Розрахунки за авансами одержаними,ledger
+Settlements with other creditors,Розрахунки з іншими кредиторами,ledger
+Deferred income,Доходи майбутніх періодів,ledger
