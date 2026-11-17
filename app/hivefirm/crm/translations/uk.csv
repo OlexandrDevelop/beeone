@@ -164,3 +164,19 @@ organizer,Організатор,crm
 participant,Учасник,crm
 optional,Необов'язковий,crm
 Sales Invoice For Payment,Рахунок на оплату,crm
+Lead Name,Найменування ліда,crm
+Is Company,Компанія,crm
+Contact Name,Контактна особа,crm
+Main Phone,Основний телефон,crm
+Main Email,Основний e-mail,crm
+Expected Amount,Очікувана сума,crm
+Expected Close Date,Очікувана дата закриття,crm
+Interest,Інтерес,crm
+Lost Reason,Причина втрати,crm
+Converted On,Дата перетворення,crm
+Created On,Створено,crm
+Last Activity,Остання активність,crm
+Position,Посада,crm
+Stage,Етап,crm
+Status,Статус,crm
+Lead Name is required,Потрібно вказати найменування ліда,crm

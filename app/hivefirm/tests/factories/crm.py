@@ -197,3 +197,23 @@ def make_crm_event(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_lead(**values):
+    """Factory for a Lead: a new source, stage and employee, a unique name (not unique by contract)."""
+    from hivefirm.tests.factories.payroll import make_employee
+
+    defaults = {
+        "doctype": "Lead",
+        "lead_name": f"Lead {make_tag(8)}",
+    }
+    defaults.update(values)
+    if not defaults.get("source"):
+        defaults["source"] = make_lead_source().name
+    if not defaults.get("stage"):
+        defaults["stage"] = make_lead_stage().name
+    if not defaults.get("responsible"):
+        defaults["responsible"] = make_employee().name
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
