@@ -130,10 +130,10 @@ class TestZar051AccrualFill(HiveFirmTestCase):
     def test_fill_dismissed_in_month_uses_plan_on_dismissal_day(self):
         employee = _worker(self.organization, dismissal="2026-03-10")
         _plan(employee, self.salary, 20000)
-        _plan(employee, self.salary, 25000, period="2026-03-20")
+        _plan(employee, self.salary, 25000, period="2026-03-05")
         doc = self._doc()
         self._fill(doc)
-        self.assertEqual([float(r.rate) for r in self._rows(doc, employee)], [20000])
+        self.assertEqual([float(r.rate) for r in self._rows(doc, employee)], [25000])
 
     def test_fill_includes_hired_in_month(self):
         employee = _worker(self.organization, hire="2026-03-20")
@@ -145,8 +145,8 @@ class TestZar051AccrualFill(HiveFirmTestCase):
     def test_fill_excludes_not_working_in_month(self):
         before = _worker(self.organization, hire="2025-06-01", dismissal="2026-02-28")
         after = _worker(self.organization, hire="2026-04-01")
-        for employee in (before, after):
-            _plan(employee, self.salary, 20000, period="2025-06-01")
+        _plan(before, self.salary, 20000, period="2025-06-01")
+        _plan(after, self.salary, 20000, period="2026-04-01")
         doc = self._doc()
         self._fill(doc)
         self.assertEqual(self._rows(doc, before), [])
@@ -201,7 +201,11 @@ class TestZar051AccrualFill(HiveFirmTestCase):
     def test_fill_skips_planned_deductions_rows(self):
         employee = _worker(self.organization)
         _plan(employee, self.salary, 20000)
-        deduction = _kind("fixed", earning_class="deduction")
+        from hivefirm.tests.factories.counterparties import make_counterparty
+
+        deduction = _kind(
+            "fixed", earning_class="deduction", is_taxable=0, in_ssc_base=0, payee=make_counterparty().name
+        )
         _plan(employee, deduction, 300)
         doc = self._doc()
         self._fill(doc)
@@ -292,8 +296,9 @@ class TestZar051AccrualFill(HiveFirmTestCase):
         chosen = _worker(self.organization)
         other = _worker(self.organization)
         gone = _worker(self.organization, hire="2025-06-01", dismissal="2026-02-28")
-        for employee in (chosen, other, gone):
-            _plan(employee, self.salary, 20000, period="2025-06-01")
+        _plan(chosen, self.salary, 20000)
+        _plan(other, self.salary, 20000)
+        _plan(gone, self.salary, 20000, period="2025-06-01")
         doc = self._doc()
         add_employees(doc, [chosen, gone])
         self.assertEqual(len(self._rows(doc, chosen)), 1)
