@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Administration",
+ "name": "duplicate_resolver",
+ "page_name": "duplicate_resolver",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "Заміна дублів контрагентів"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Duplicate Resolver"
+}
