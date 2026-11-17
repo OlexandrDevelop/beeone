@@ -99,3 +99,8 @@ class HiveFirmTestCase(FrappeTestCase):
                 f"expected error containing '{text}' (or '{translated_text}'), but got: '{err_msg}'"
             )
         raise AssertionError(f"expected an error with '{text}', but the call succeeded")
+
+
+def desk_names(items):
+    """DocType/page names of the items of one DESK section (an item is a name or a dict with doctype/target)."""
+    return [i if isinstance(i, str) else (i.get("doctype") or i.get("target")) for i in items]

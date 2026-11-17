@@ -4,7 +4,7 @@
 import importlib
 
 import frappe
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 
 TEST_DOCTYPE = "HF Test Numbered Doc"
 
@@ -133,7 +133,7 @@ class TestKom017NumberingSetting(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.company import platform
 
-        self.assertIn("Numbering Setting", platform.DESK.get("Адміністрування", []))
+        self.assertIn("Numbering Setting", desk_names(platform.DESK.get("company", [])))
 
     def test_factory(self):
         try:

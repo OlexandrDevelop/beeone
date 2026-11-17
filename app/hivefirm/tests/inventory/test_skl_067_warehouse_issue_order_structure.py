@@ -355,7 +355,7 @@ class TestSkl067WarehouseIssueOrderStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.inventory.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         self.assertIn("Stock Count", platform.POSTED_EDITABLE, "existing entries are preserved")
-        entries = [entry["doctype"] for entry in platform.DESK["Склад"]]
+        entries = [entry["doctype"] for entry in platform.DESK["inventory"]]
         self.assertIn(DOCTYPE, entries)
         self.assertIn("Storage Bin", entries, "existing DESK entries are preserved")
 

@@ -19,6 +19,7 @@ Deferred (the objects they depend on do not exist yet; no stubs are created):
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 import re
@@ -298,7 +299,7 @@ class TestCin005CounterpartyItemPriceStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.pricing.platform import DESK
 
-        flat = [v for values in DESK.values() for v in values]
+        flat = desk_names(v for values in DESK.values() for v in values)
         self.assertIn(DOCTYPE, flat)
         for kept in ("Price Type", "Item Price", "Counterparty Price Type", "Automatic Discount"):
             self.assertIn(kept, flat, "existing entries must be kept")

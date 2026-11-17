@@ -1,6 +1,7 @@
 """Structural coverage for the Position catalog (ZAR-006)."""
 
 import frappe
+from hivefirm.tests.base import desk_names
 from frappe.tests.utils import FrappeTestCase
 
 
@@ -71,7 +72,7 @@ class TestPositionStructure(FrappeTestCase):
     def test_in_desk(self):
         from hivefirm.payroll.platform import DESK
 
-        self.assertIn("Position", DESK["Payroll"])
+        self.assertIn("Position", desk_names(DESK["payroll"]))
 
     def test_list_view_fields(self):
         fields = {field.fieldname: field for field in _meta().fields}

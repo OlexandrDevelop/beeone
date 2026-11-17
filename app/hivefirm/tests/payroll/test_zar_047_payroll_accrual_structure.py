@@ -19,6 +19,7 @@ the movements, the print forms and the command logic of the form buttons.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from contextlib import contextmanager
 from pathlib import Path
@@ -160,10 +161,10 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
                 self.assertEqual(frappe.db.get_value("DocType", doctype, "module"), "Payroll")
         platform = importlib.import_module("hivefirm.payroll.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
-        self.assertIn(DOCTYPE, platform.DESK["Payroll"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["payroll"]))
         for earlier in ("Position", "Work Schedule", "Earning Deduction Kind", "Individual", "Employee"):
             with self.subTest(earlier=earlier):
-                self.assertIn(earlier, platform.DESK["Payroll"])
+                self.assertIn(earlier, desk_names(platform.DESK["payroll"]))
 
     def test_header_fields(self):
         fields = _fields()

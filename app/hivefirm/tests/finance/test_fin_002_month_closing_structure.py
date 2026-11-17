@@ -9,6 +9,7 @@ step, step_state, severity, document, message).
 """
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -174,9 +175,9 @@ class TestFin002MonthClosingStructure(HiveFirmTestCase):
         from hivefirm.finance.platform import DESK, POSTED_EDITABLE
 
         self.assertIn("Month Closing", POSTED_EDITABLE)
-        self.assertIn("Month Closing", DESK["Фінанси"])
+        self.assertIn("Month Closing", desk_names(DESK["finance"]))
         for existing in ("Business Line", "Income Expense Item", "Management Account"):
-            self.assertIn(existing, DESK["Фінанси"])
+            self.assertIn(existing, desk_names(DESK["finance"]))
 
     def test_translations(self):
         path = Path(__file__).resolve().parents[2] / "finance" / "translations" / "uk.csv"

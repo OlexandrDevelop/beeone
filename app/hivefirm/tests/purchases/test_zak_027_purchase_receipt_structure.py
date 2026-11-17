@@ -26,6 +26,7 @@ RLS by organizations/warehouses/counterparty access groups, the right «Змін
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -344,9 +345,9 @@ class TestZak027PurchaseReceiptStructure(HiveFirmTestCase):
     def test_platform_registration(self):
         platform = importlib.import_module("hivefirm.purchases.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
-        self.assertIn(DOCTYPE, platform.DESK["purchases"])
-        self.assertIn("Supplier Order State", platform.DESK["purchases"], "existing DESK entries must be preserved")
-        self.assertIn("Supplier Order", platform.DESK["purchases"], "existing DESK entries must be preserved")
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["purchases"]))
+        self.assertIn("Supplier Order State", desk_names(platform.DESK["purchases"]), "existing DESK entries must be preserved")
+        self.assertIn("Supplier Order", desk_names(platform.DESK["purchases"]), "existing DESK entries must be preserved")
         self.assertIn("Supplier Order", platform.POSTED_EDITABLE, "existing registrations must be preserved")
 
     def test_permissions_json(self):

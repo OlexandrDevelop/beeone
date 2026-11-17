@@ -14,6 +14,7 @@ form behaviour and checks of the fields (ZAR-035, ZAR-036), slices (ZAR-036).
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -282,7 +283,7 @@ class TestZar034PlannedEarningsStructure(HiveFirmTestCase):
         """DESK['Payroll'] містить Planned Earnings."""
         from hivefirm.payroll import platform
 
-        self.assertIn(DOCTYPE, platform.DESK["Payroll"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["payroll"]))
 
     def test_translations(self):
         """Переклади DocType і міток полів у payroll/translations/uk.csv."""

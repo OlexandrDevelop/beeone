@@ -452,7 +452,7 @@ class TestZar030EarningKindStructure(HiveFirmTestCase):
         except (ImportError, AttributeError):
             self.fail("hivefirm.payroll.platform.DESK not found")
 
-        desk_items = DESK.get("Payroll") or DESK.get("Зарплата") or []
+        desk_items = DESK.get("payroll") or DESK.get("payroll") or []
         self.assertIn(
             DOCTYPE,
             desk_items,

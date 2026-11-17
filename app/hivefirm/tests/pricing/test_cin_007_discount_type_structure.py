@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -143,7 +144,7 @@ class TestCin007DiscountTypeStructure(HiveFirmTestCase):
         self.assertEqual(data['title_field'], 'title')
         self.assertIn('title', data['search_fields'])
         from hivefirm.pricing.platform import DESK
-        self.assertTrue(any('Discount Type' in values for values in DESK.values()))
+        self.assertTrue(any('Discount Type' in desk_names(values) for values in DESK.values()))
         path = self._get_app_root() / 'pricing/translations/uk.csv'
         with path.open() as stream:
             translations = {row[0]: row[1] for row in csv.reader(stream) if len(row) >= 2}

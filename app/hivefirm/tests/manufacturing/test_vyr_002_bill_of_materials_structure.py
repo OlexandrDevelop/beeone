@@ -25,6 +25,7 @@ Team Lead decision: tests follow the docs. Deferred (no tests or stubs):
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -218,8 +219,8 @@ class TestVyr002BillOfMaterialsStructure(HiveFirmTestCase):
         """DocType зареєстрований у DESK підсистеми виробництва."""
         from hivefirm.manufacturing.platform import DESK
 
-        self.assertIn("Bill of Materials", DESK["manufacturing"])
-        self.assertIn("Operation", DESK["manufacturing"], "існуючу реєстрацію не видаляти")
+        self.assertIn("Bill of Materials", desk_names(DESK["manufacturing"]))
+        self.assertIn("Operation", desk_names(DESK["manufacturing"]), "існуючу реєстрацію не видаляти")
 
     # ---------- permissions ----------
 

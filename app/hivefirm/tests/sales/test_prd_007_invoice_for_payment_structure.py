@@ -15,6 +15,7 @@ Where the task text differs from the docs, the tests follow the docs:
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 import shutil
@@ -301,10 +302,10 @@ class TestPrd007InvoiceForPaymentStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.sales.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         self.assertIn(DOCTYPE, platform.CHANGE_LOG)
-        self.assertIn(DOCTYPE, platform.DESK["Продажі"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["sales"]))
         # the earlier registrations stay
         self.assertIn("Customer Order", platform.POSTED_EDITABLE)
-        self.assertIn("Customer Order", platform.DESK["Продажі"])
+        self.assertIn("Customer Order", desk_names(platform.DESK["sales"]))
 
     def test_registry_collects_parts(self):
         """Code added in sales_invoice_for_payment_*_checks.py / *_movements.py is picked up without edits elsewhere."""

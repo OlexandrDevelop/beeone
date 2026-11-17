@@ -238,7 +238,7 @@ class TestKom006BusinessUnitStructure(HiveFirmTestCase):
         from hivefirm.company.platform import DESK
 
         found = False
-        for item in DESK["Компанія"]:
+        for item in DESK["company"]:
             if item == DOCTYPE:
                 self.fail("Business Unit must be placed in the subsection, not directly in the section")
             if isinstance(item, dict) and (item.get("doctype") or item.get("target")) == DOCTYPE:
@@ -248,7 +248,7 @@ class TestKom006BusinessUnitStructure(HiveFirmTestCase):
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user(["Касир"]):
-            items = get_desk_sections(user=frappe.session.user).get("Компанія", [])
+            items = get_desk_sections(user=frappe.session.user).get("company", [])
         mine = [i for i in items if i.get("doctype") == DOCTYPE]
         self.assertTrue(mine, "Business Unit is not visible to a user with read permission")
         self.assertEqual(mine[0].get("subsection"), SUBSECTION)

@@ -25,6 +25,7 @@ registers and the payment documents are absent: ``payroll_sheet`` links of the m
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from contextlib import contextmanager
 from pathlib import Path
@@ -132,10 +133,10 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
         self.assertEqual(frappe.db.get_value("DocType", CHILD, "istable"), 1)
         self.assertEqual(frappe.db.get_value("DocType", CHILD, "module"), "Payroll")
         platform = importlib.import_module("hivefirm.payroll.platform")
-        self.assertIn(DOCTYPE, platform.DESK["Payroll"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["payroll"]))
         for earlier in ("Employee", "Payroll Accrual"):
             with self.subTest(earlier=earlier):
-                self.assertIn(earlier, platform.DESK["Payroll"])
+                self.assertIn(earlier, desk_names(platform.DESK["payroll"]))
         # editable only until the approval: not in the list of editable posted documents
         self.assertNotIn(DOCTYPE, platform.POSTED_EDITABLE)
         # no movements and no postings

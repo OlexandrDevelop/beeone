@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -121,7 +122,7 @@ class TestNom014VatRateStructure(HiveFirmTestCase):
         self.assertEqual(data['title_field'], 'vat_name')
         self.assertIn('vat_name', data['search_fields'])
         from hivefirm.products.platform import DESK
-        self.assertTrue(any('VAT Rate' in values for values in DESK.values()))
+        self.assertTrue(any('VAT Rate' in desk_names(values) for values in DESK.values()))
         translations = self._load_uk_translations()
         for key in ['VAT Rate', 'VAT Code', 'VAT Name', 'VAT Kind', 'Rate', 'Disabled']:
             self.assertIn(key, translations)

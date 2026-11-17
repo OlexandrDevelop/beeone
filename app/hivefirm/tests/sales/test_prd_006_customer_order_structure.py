@@ -11,6 +11,7 @@ Where the task text differs from the docs, the tests follow the docs:
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 import shutil
@@ -374,8 +375,8 @@ class TestPrd006CustomerOrderStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.sales.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         self.assertIn(DOCTYPE, platform.CHANGE_LOG)
-        self.assertIn(DOCTYPE, platform.DESK["Продажі"])
-        self.assertIn("Customer Order State", platform.DESK["Продажі"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["sales"]))
+        self.assertIn("Customer Order State", desk_names(platform.DESK["sales"]))
 
     def test_registry_collects_parts(self):
         """Code added in customer_order_*_checks.py / *_movements.py is picked up without edits elsewhere."""

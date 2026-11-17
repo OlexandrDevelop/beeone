@@ -367,12 +367,12 @@ class TestSkl002StorageBinStructure(HiveFirmTestCase):
     # ------------------------------------------------------------------ platform
 
     def test_in_desk_inventory(self):
-        """Storage Bin є в DESK['Склад'] модуля inventory, видимий комірнику; відсутній у POSTED_EDITABLE."""
+        """Storage Bin є в DESK['inventory'] модуля inventory, видимий комірнику; відсутній у POSTED_EDITABLE."""
         self._installed()
         platform = importlib.import_module("hivefirm.inventory.platform")
-        items = getattr(platform, "DESK", {}).get("Склад", [])
+        items = getattr(platform, "DESK", {}).get("inventory", [])
         names = [i if isinstance(i, str) else (i.get("doctype") or i.get("target")) for i in items]
-        self.assertIn(DOCTYPE, names, "Storage Bin is not registered in DESK['Склад']")
+        self.assertIn(DOCTYPE, names, "Storage Bin is not registered in DESK['inventory']")
         self.assertNotIn(DOCTYPE, getattr(platform, "POSTED_EDITABLE", []))
 
         from hivefirm.core.platform import get_posted_editable
@@ -382,7 +382,7 @@ class TestSkl002StorageBinStructure(HiveFirmTestCase):
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user(["Комірник"]):
-            mine = [i for i in get_desk_sections(user=frappe.session.user).get("Склад", []) if i.get("doctype") == DOCTYPE]
+            mine = [i for i in get_desk_sections(user=frappe.session.user).get("inventory", []) if i.get("doctype") == DOCTYPE]
         self.assertTrue(mine, "Storage Bin is not visible in the desk section «Склад»")
 
     # ------------------------------------------------------------------ factory

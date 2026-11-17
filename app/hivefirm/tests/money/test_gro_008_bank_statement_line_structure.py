@@ -8,6 +8,7 @@ Behaviour (GRO-267), checks (GRO-268), forms (GRO-269) and archiving (GRO-270) b
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from contextlib import contextmanager
@@ -336,10 +337,10 @@ class TestGro008BankStatementLineStructure(HiveFirmTestCase):
 
     def test_desk_registration(self):
         platform = importlib.import_module("hivefirm.money.platform")
-        self.assertIn(DOCTYPE, platform.DESK["money"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["money"]))
         self.assertNotIn(DOCTYPE, platform.POSTED_EDITABLE)
         for existing in ("Cash Flow Item", "Cash Payment"):
-            self.assertIn(existing, platform.DESK["money"])
+            self.assertIn(existing, desk_names(platform.DESK["money"]))
 
     # ------------------------------------------------------------------ factory
 

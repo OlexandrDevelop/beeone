@@ -234,10 +234,10 @@ class TestKom004KvedStructure(HiveFirmTestCase):
         """DESK['Компанія'] містить 'Economic Activity'."""
         from hivefirm.company.platform import DESK
 
-        self.assertIn("Компанія", DESK, "DESK must contain 'Компанія'")
+        self.assertIn("company", DESK, "DESK must contain 'Компанія'")
         self.assertIn(
             "Economic Activity",
-            DESK["Компанія"],
+            DESK["company"],
             "Economic Activity must be registered in DESK['Компанія']",
         )
 

@@ -23,6 +23,7 @@ They belong to the tasks of the price register and the constants (KOM-010).
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -148,8 +149,8 @@ class TestCin002PriceTypeStructure(HiveFirmTestCase):
     def test_desk_and_translations(self):
         from hivefirm.pricing.platform import DESK
 
-        self.assertTrue(any("Price Type" in values for values in DESK.values()))
-        self.assertIn("Discount Type", [v for values in DESK.values() for v in values], "existing entries must be kept")
+        self.assertTrue(any("Price Type" in desk_names(values) for values in DESK.values()))
+        self.assertIn("Discount Type", desk_names(v for values in DESK.values() for v in values), "existing entries must be kept")
         path = self._app_root() / "pricing" / "translations" / "uk.csv"
         with path.open(encoding="utf-8") as stream:
             translations = {row[0]: row[1] for row in csv.reader(stream) if len(row) >= 2}

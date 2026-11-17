@@ -15,6 +15,7 @@ and choice forms, hire / transfer / dismiss actions.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import re
 from contextlib import contextmanager
@@ -483,9 +484,9 @@ class TestZar008EmployeeStructure(HiveFirmTestCase):
         """Employee is in DESK['Payroll']; existing entries are kept."""
         from hivefirm.payroll.platform import DESK
 
-        self.assertIn(DOCTYPE, DESK["Payroll"])
+        self.assertIn(DOCTYPE, desk_names(DESK["payroll"]))
         for existing in ("Position", "Work Schedule", "Earning Deduction Kind", "Individual"):
-            self.assertIn(existing, DESK["Payroll"], "existing DESK entries must be kept")
+            self.assertIn(existing, desk_names(DESK["payroll"]), "existing DESK entries must be kept")
 
     def test_ukrainian_translations(self):
         """uk.csv translates the DocType, every field label and the buttons; existing rows stay."""

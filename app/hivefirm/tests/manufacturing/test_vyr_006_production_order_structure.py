@@ -25,6 +25,7 @@ Role mapping used here: «менеджер виробництва» = existing r
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -293,10 +294,10 @@ class TestVyr006ProductionOrderStructure(HiveFirmTestCase):
     def test_platform_registration(self):
         platform = importlib.import_module("hivefirm.manufacturing.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
-        self.assertIn(DOCTYPE, platform.DESK["manufacturing"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["manufacturing"]))
         for existing in ("Operation", "Bill of Materials"):
             with self.subTest(existing=existing):
-                self.assertIn(existing, platform.DESK["manufacturing"], "existing DESK entries must be preserved")
+                self.assertIn(existing, desk_names(platform.DESK["manufacturing"]), "existing DESK entries must be preserved")
 
     # ---------- permissions ----------
 

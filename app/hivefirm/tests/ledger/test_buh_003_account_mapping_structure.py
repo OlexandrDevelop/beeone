@@ -9,6 +9,7 @@ and the list (BUH-047) are out of scope: the tests here do not depend on them.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -344,9 +345,9 @@ class TestBuh003AccountMappingStructure(HiveFirmTestCase):
     def test_desk_registration(self):
         from hivefirm.ledger.platform import DESK
 
-        self.assertIn(DOCTYPE, DESK["ledger"])
+        self.assertIn(DOCTYPE, desk_names(DESK["ledger"]))
         for name in ("Subconto Kind", "Ledger Account"):
-            self.assertIn(name, DESK["ledger"], "existing registrations must stay")
+            self.assertIn(name, desk_names(DESK["ledger"]), "existing registrations must stay")
 
     def test_controller_class(self):
         from frappe.model.document import Document

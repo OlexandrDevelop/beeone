@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -166,9 +167,9 @@ class TestFin016IncomeExpenseItemStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.finance.platform import DESK
 
-        self.assertIn("Income Expense Item", DESK["Фінанси"])
-        self.assertIn("Business Line", DESK["Фінанси"])
-        self.assertIn("Management Account", DESK["Фінанси"])
+        self.assertIn("Income Expense Item", desk_names(DESK["finance"]))
+        self.assertIn("Business Line", desk_names(DESK["finance"]))
+        self.assertIn("Management Account", desk_names(DESK["finance"]))
 
     def test_search_fields(self):
         raw = self._meta().get("search_fields") or ""

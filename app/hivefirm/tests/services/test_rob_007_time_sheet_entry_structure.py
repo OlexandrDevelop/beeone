@@ -12,6 +12,7 @@ the docs win, see the handoff.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 from pathlib import Path
 
 import frappe
@@ -190,7 +191,7 @@ class TestTimeSheetEntryStructure(HiveFirmTestCase):
     def test_translations_and_desk(self):
         """Переклади нових рядків в uk.csv і реєстрація: POSTED_EDITABLE, DESK['Роботи']."""
         from hivefirm.services import platform
-        self.assertIn("Time Sheet Entry", platform.DESK["Роботи"])
+        self.assertIn("Time Sheet Entry", desk_names(platform.DESK["services"]))
         self.assertIn("Time Sheet Entry", getattr(platform, "POSTED_EDITABLE", []))
         path = Path(frappe.get_app_path("hivefirm", "services", "translations", "uk.csv"))
         with path.open(encoding="utf-8", newline="") as handle:

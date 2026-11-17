@@ -316,7 +316,7 @@ class TestKom016UserDefault(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.company.platform import DESK
 
-        entries = [(i if isinstance(i, str) else (i.get("doctype") or i.get("target"))) for i in DESK["Адміністрування"]]
+        entries = [(i if isinstance(i, str) else (i.get("doctype") or i.get("target"))) for i in DESK["company"]]
         self.assertIn(DOCTYPE, entries)
         for existing in ("Additional Attribute Kind", "Additional Attribute", "Numbering Setting"):
             self.assertIn(existing, entries)
@@ -326,7 +326,7 @@ class TestKom016UserDefault(HiveFirmTestCase):
         self._installed()
         user = self._make_user(["Касир"])
         with self._session(user.name):
-            items = get_desk_sections(user=frappe.session.user).get("Адміністрування", [])
+            items = get_desk_sections(user=frappe.session.user).get("company", [])
         self.assertTrue([i for i in items if i.get("doctype") == DOCTYPE], "User Default is not visible to a user")
 
     # ------------------------------------------------------------------ factory

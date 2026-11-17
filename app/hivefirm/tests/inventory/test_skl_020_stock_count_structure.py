@@ -360,9 +360,9 @@ class TestSkl020StockCountStructure(HiveFirmTestCase):
     def test_in_posted_editable_and_desk(self):
         platform = importlib.import_module("hivefirm.inventory.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
-        self.assertIn(DOCTYPE, [entry["doctype"] for entry in platform.DESK["Склад"]])
+        self.assertIn(DOCTYPE, [entry["doctype"] for entry in platform.DESK["inventory"]])
         self.assertIn(
-            "Storage Bin", [entry["doctype"] for entry in platform.DESK["Склад"]], "existing DESK entries are preserved"
+            "Storage Bin", [entry["doctype"] for entry in platform.DESK["inventory"]], "existing DESK entries are preserved"
         )
         self.assertNotIn(DOCTYPE, getattr(platform, "CHANGE_LOG", {}), "the change log is not required")
 

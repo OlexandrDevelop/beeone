@@ -535,7 +535,7 @@ class TestMai002FixedAssetStructure(HiveFirmTestCase):
         from hivefirm.assets.platform import DESK
 
         found = None
-        for item in DESK["Майно"]:
+        for item in DESK["assets"]:
             if item == DOCTYPE:
                 self.fail("Fixed Asset must be placed in the subsection, not directly in the section")
             if isinstance(item, dict) and (item.get("doctype") or item.get("target")) == DOCTYPE:
@@ -547,13 +547,13 @@ class TestMai002FixedAssetStructure(HiveFirmTestCase):
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user(["Бухгалтер-обліковець"]):
-            mine = [i for i in get_desk_sections(user=frappe.session.user).get("Майно", []) if i.get("doctype") == DOCTYPE]
+            mine = [i for i in get_desk_sections(user=frappe.session.user).get("assets", []) if i.get("doctype") == DOCTYPE]
         self.assertTrue(mine, "Fixed Asset is not visible in the desk with the option on")
         self.assertEqual(mine[0].get("subsection"), SUBSECTION)
 
         self.set_option(0)
         with self.as_user(["Керівник"]):
-            hidden = [i for i in get_desk_sections(user=frappe.session.user).get("Майно", []) if i.get("doctype") == DOCTYPE]
+            hidden = [i for i in get_desk_sections(user=frappe.session.user).get("assets", []) if i.get("doctype") == DOCTYPE]
         self.assertFalse(hidden, "Fixed Asset must be hidden when use_fixed_assets is off")
 
     # ------------------------------------------------------------------ factory

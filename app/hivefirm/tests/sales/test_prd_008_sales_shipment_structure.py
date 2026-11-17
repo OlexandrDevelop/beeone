@@ -21,6 +21,7 @@ a stock balance behind the factory row, posting with movements, the credit limit
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 import shutil
@@ -412,13 +413,13 @@ class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.sales.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         self.assertIn(DOCTYPE, platform.CHANGE_LOG)
-        self.assertIn(DOCTYPE, platform.DESK["Продажі"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["sales"]))
         # the earlier registrations stay
         for earlier in ("Customer Order", "Sales Invoice for Payment"):
             with self.subTest(earlier=earlier):
                 self.assertIn(earlier, platform.POSTED_EDITABLE)
                 self.assertIn(earlier, platform.CHANGE_LOG)
-                self.assertIn(earlier, platform.DESK["Продажі"])
+                self.assertIn(earlier, desk_names(platform.DESK["sales"]))
 
     def test_registry_collects_parts(self):
         """Code added in sales_shipment_*_checks.py / *_movements.py is picked up without edits elsewhere."""

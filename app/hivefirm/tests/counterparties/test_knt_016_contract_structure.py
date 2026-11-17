@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -253,8 +254,8 @@ class TestKnt016ContractStructure(HiveFirmTestCase):
 
     def test_desk_and_change_log(self):
         platform = importlib.import_module("hivefirm.counterparties.platform")
-        self.assertIn(DOCTYPE, platform.DESK["Sales"])
-        self.assertIn(DOCTYPE, platform.DESK["Purchases"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["sales"]))
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["purchases"]))
         self.assertIn(DOCTYPE, platform.CHANGE_LOG)
 
     def test_owner_is_not_group(self):

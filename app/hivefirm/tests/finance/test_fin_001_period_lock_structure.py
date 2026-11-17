@@ -9,6 +9,7 @@ of them (the platform reads Period Lock records itself), so the tests do not req
 """
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -151,9 +152,9 @@ class TestFin001PeriodLockStructure(HiveFirmTestCase):
     def test_platform_registration(self):
         from hivefirm.finance.platform import DESK
 
-        self.assertIn("Period Lock", DESK["Фінанси"])
+        self.assertIn("Period Lock", desk_names(DESK["finance"]))
         for existing in ("Business Line", "Income Expense Item", "Management Account", "Month Closing"):
-            self.assertIn(existing, DESK["Фінанси"])
+            self.assertIn(existing, desk_names(DESK["finance"]))
 
     def test_translations(self):
         path = FINANCE / "translations" / "uk.csv"

@@ -10,6 +10,7 @@ payment_document (composite); resources income, expense. The movements of the mo
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -279,7 +280,7 @@ class TestFin012IncomeExpenseCashBasisStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.finance.platform import DESK
 
-        self.assertIn(REGISTER, DESK["Фінанси"])
+        self.assertIn(REGISTER, desk_names(DESK["finance"]))
 
     def test_permission_hooks(self):
         base = "hivefirm.finance.doctype.income_expense_cash_basis.income_expense_cash_basis."

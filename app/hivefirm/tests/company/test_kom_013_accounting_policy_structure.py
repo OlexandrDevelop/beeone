@@ -293,7 +293,7 @@ class TestKom013AccountingPolicyStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.company.platform import DESK
 
-        names = [i if isinstance(i, str) else (i.get("doctype") or i.get("target")) for i in DESK["Компанія"]]
+        names = [i if isinstance(i, str) else (i.get("doctype") or i.get("target")) for i in DESK["company"]]
         self.assertIn(DOCTYPE, names)
         for existing in ("Currency", "Organization", "Cash Box"):
             self.assertIn(existing, names)
@@ -301,7 +301,7 @@ class TestKom013AccountingPolicyStructure(HiveFirmTestCase):
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user([READ_ONLY_ROLE]):
-            items = get_desk_sections(user=frappe.session.user).get("Компанія", [])
+            items = get_desk_sections(user=frappe.session.user).get("company", [])
         self.assertTrue([i for i in items if i.get("doctype") == DOCTYPE], "Accounting Policy is not visible in the desk")
 
     # ------------------------------------------------------------------ factory

@@ -10,6 +10,7 @@ The movements of documents and the service-class rule of the item (FIN-016/FIN-3
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -301,7 +302,7 @@ class TestFin011IncomeExpenseRegisterStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.finance.platform import DESK
 
-        self.assertIn(REGISTER, DESK["Фінанси"])
+        self.assertIn(REGISTER, desk_names(DESK["finance"]))
 
     def test_permission_hooks(self):
         hooks = frappe.get_hooks()

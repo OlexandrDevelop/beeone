@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -207,10 +208,10 @@ class TestKnt006CounterpartyStructure(HiveFirmTestCase):
 
     def test_desk_and_change_log(self):
         platform = importlib.import_module("hivefirm.counterparties.platform")
-        for section in ("Sales", "Purchases", "CRM"):
+        for section in ("sales", "purchases", "crm"):
             with self.subTest(section=section):
-                self.assertIn("Counterparty", platform.DESK[section])
-        self.assertIn("Counterparty Access Group", platform.DESK["Sales"])
+                self.assertIn("Counterparty", desk_names(platform.DESK[section]))
+        self.assertIn("Counterparty Access Group", desk_names(platform.DESK["sales"]))
         self.assertIn("Counterparty", platform.CHANGE_LOG)
 
     def test_translations(self):

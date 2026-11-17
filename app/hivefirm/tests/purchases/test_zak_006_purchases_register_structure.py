@@ -13,6 +13,7 @@ Not checked here (the objects do not exist yet, no stubs): the composite type of
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -343,7 +344,7 @@ class TestZak006PurchasesRegisterStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.purchases.platform import DESK
 
-        self.assertIn(REGISTER, DESK["purchases"])
+        self.assertIn(REGISTER, desk_names(DESK["purchases"]))
 
     def test_permission_hooks(self):
         module = "hivefirm.purchases.doctype.purchases_register.purchases_register"

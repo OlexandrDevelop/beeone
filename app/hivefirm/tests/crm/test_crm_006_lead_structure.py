@@ -18,6 +18,7 @@ Differences between tasks/crm/CRM-006 and docs (docs win, see handoff):
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -176,7 +177,7 @@ class TestCrm006LeadStructure(HiveFirmTestCase):
     # 8
     def test_lead_factory_and_desk(self):
         from hivefirm.crm.platform import DESK
-        self.assertIn("Lead", DESK["crm"])
+        self.assertIn("Lead", desk_names(DESK["crm"]))
         try:
             from hivefirm.tests.factories.crm import make_lead
         except ImportError as exc:

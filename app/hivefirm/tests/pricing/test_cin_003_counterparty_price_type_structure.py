@@ -22,6 +22,7 @@ Deferred (the DocTypes they depend on do not exist yet; no stubs are created):
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -128,7 +129,7 @@ class TestCin003CounterpartyPriceTypeStructure(HiveFirmTestCase):
     def test_desk_and_translations(self):
         from hivefirm.pricing.platform import DESK
 
-        entries = [v for values in DESK.values() for v in values]
+        entries = desk_names(v for values in DESK.values() for v in values)
         self.assertIn(DOCTYPE, entries)
         for existing in ("Price Type", "Discount Type", "Item Price"):
             self.assertIn(existing, entries, "existing entries must be kept")

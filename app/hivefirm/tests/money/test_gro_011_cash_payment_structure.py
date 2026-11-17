@@ -32,6 +32,7 @@ Supplier Invoice for Payment); the link fields are checked by their types and op
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from contextlib import contextmanager
 from pathlib import Path
@@ -501,8 +502,8 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
 
     def test_in_desk(self):
         platform = importlib.import_module("hivefirm.money.platform")
-        self.assertIn(DOCTYPE, platform.DESK["money"])
-        self.assertIn("Cash Flow Item", platform.DESK["money"], "the earlier registration stays")
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["money"]))
+        self.assertIn("Cash Flow Item", desk_names(platform.DESK["money"]), "the earlier registration stays")
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user([CASHIER]):

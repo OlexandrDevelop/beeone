@@ -20,6 +20,7 @@ Not covered here (behaviour belongs to FIN-400…FIN-414): defaults, the checks 
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from pathlib import Path
 
@@ -331,8 +332,8 @@ class TestFin007OtherExpensesStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.finance.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         self.assertIn("Month Closing", platform.POSTED_EDITABLE, "the earlier registration stays")
-        self.assertIn(DOCTYPE, platform.DESK["Фінанси"])
-        self.assertIn("Income Expense Item", platform.DESK["Фінанси"], "the earlier registration stays")
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["finance"]))
+        self.assertIn("Income Expense Item", desk_names(platform.DESK["finance"]), "the earlier registration stays")
         from hivefirm.core.platform import get_posted_editable
 
         self.assertIn(DOCTYPE, get_posted_editable())

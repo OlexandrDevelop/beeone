@@ -21,6 +21,7 @@ the sales «Commission Agent Report» and the retail sales report as allowed bas
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -386,7 +387,7 @@ class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
         importlib.import_module("hivefirm.vat.doctype.tax_invoice_base.tax_invoice_base")
         platform = importlib.import_module("hivefirm.vat.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
-        self.assertIn(DOCTYPE, platform.DESK["vat"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["vat"]))
         from hivefirm.core import platform as core_platform
 
         self.assertIn(DOCTYPE, core_platform.get_posted_editable())

@@ -195,15 +195,15 @@ class TestKom014ResponsiblePerson(HiveFirmTestCase):
         def name(item):
             return item.get("doctype") if isinstance(item, dict) else item
 
-        self.assertIn(DOCTYPE, [name(i) for i in DESK["Адміністрування"]])
+        self.assertIn(DOCTYPE, [name(i) for i in DESK["company"]])
         self.assertNotIn(DOCTYPE, CHANGE_LOG)
         for existing in ("Additional Attribute Kind", "Numbering Setting", "User Default"):
-            self.assertIn(existing, [name(i) for i in DESK["Адміністрування"]])
+            self.assertIn(existing, [name(i) for i in DESK["company"]])
 
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user(["Адміністратор"]):
-            items = get_desk_sections(user=frappe.session.user).get("Адміністрування", [])
+            items = get_desk_sections(user=frappe.session.user).get("company", [])
         self.assertIn(DOCTYPE, [i.get("doctype") for i in items])
 
     # ------------------------------------------------------------------ factory

@@ -8,6 +8,7 @@ The negative-balance control (GRO-300), balance queries (GRO-301) and the moveme
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -280,7 +281,7 @@ class TestGro004CashBalanceStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.money.platform import DESK
 
-        self.assertIn(REGISTER, DESK["money"])
+        self.assertIn(REGISTER, desk_names(DESK["money"]))
 
     # ------------------------------------------------------------------ factory and translations
 

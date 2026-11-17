@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from uuid import uuid4
 
 import frappe
+from hivefirm.tests.base import desk_names
 from frappe.tests.utils import FrappeTestCase
 
 class TestKOM002CurrencyStructure(FrappeTestCase):
@@ -179,7 +180,7 @@ class TestKOM002CurrencyStructure(FrappeTestCase):
     def test_desk_registration(self):
         from hivefirm.company.platform import DESK
 
-        self.assertIn("Currency", DESK["Компанія"])
+        self.assertIn("Currency", desk_names(DESK["company"]))
 
     def test_factory_make_currency_unique(self):
         first = self._make_currency()

@@ -300,7 +300,7 @@ class TestKom009CurrencyRateStructure(HiveFirmTestCase):
         """DESK['Компанія'] містить Currency Rate; користувач із правом читання бачить пункт."""
         from hivefirm.company.platform import DESK
 
-        names = [item if isinstance(item, str) else (item.get("doctype") or item.get("target")) for item in DESK["Компанія"]]
+        names = [item if isinstance(item, str) else (item.get("doctype") or item.get("target")) for item in DESK["company"]]
         self.assertIn(DOCTYPE, names)
         for existing in ("Currency", "Economic Activity", "Bank", "Organization", "Business Unit", "Bank Account", "Cash Box"):
             self.assertIn(existing, names)
@@ -308,7 +308,7 @@ class TestKom009CurrencyRateStructure(HiveFirmTestCase):
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user(["Касир"]):
-            items = get_desk_sections(user=frappe.session.user).get("Компанія", [])
+            items = get_desk_sections(user=frappe.session.user).get("company", [])
         self.assertTrue([i for i in items if i.get("doctype") == DOCTYPE], "Currency Rate is not visible on the desk")
 
     def test_no_change_log(self):

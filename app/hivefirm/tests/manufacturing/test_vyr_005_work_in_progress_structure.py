@@ -10,6 +10,7 @@ organization, department, production_order (Link), product, product_variant, cos
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -236,7 +237,7 @@ class TestVyr005WorkInProgressStructure(HiveFirmTestCase):
     def test_registered_on_desk(self):
         from hivefirm.manufacturing.platform import DESK
 
-        self.assertIn(REGISTER, DESK["manufacturing"])
+        self.assertIn(REGISTER, desk_names(DESK["manufacturing"]))
 
     def test_uk_translations(self):
         with UK_CSV.open(encoding="utf-8", newline="") as stream:

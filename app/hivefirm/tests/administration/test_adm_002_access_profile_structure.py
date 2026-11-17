@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -148,7 +149,7 @@ class TestAdm002AccessProfileStructure(HiveFirmTestCase):
         import frappe
         self.assertTrue(frappe.db.exists("Access Profile", profile.name))
         platform = importlib.import_module("hivefirm.administration.platform")
-        self.assertIn("Access Profile", platform.DESK["administration"])
+        self.assertIn("Access Profile", desk_names(platform.DESK["administration"]))
         translations = self._translations()
         self.assertTrue(translations.get("Access Profile"))
         self.assertTrue(translations.get("Profile Name") or translations.get("profile_name"))

@@ -25,6 +25,7 @@ Deferred (the DocTypes/registers they depend on do not exist yet; no stubs are c
 """
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -220,7 +221,7 @@ class TestCin008AutomaticDiscountStructure(HiveFirmTestCase):
     def test_desk_and_translations(self):
         from hivefirm.pricing.platform import DESK
 
-        flat = [v for values in DESK.values() for v in values]
+        flat = desk_names(v for values in DESK.values() for v in values)
         self.assertIn(DOCTYPE, flat)
         for kept in ("Discount Type", "Price Type", "Discount Card Type", "Discount Card"):
             self.assertIn(kept, flat, "existing entries must be kept")

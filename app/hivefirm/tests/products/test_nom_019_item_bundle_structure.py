@@ -310,7 +310,7 @@ class TestNom019ItemBundleStructure(HiveFirmTestCase):
         """Item Bundle зареєстровано в робочому місці «Номенклатура»."""
         from hivefirm.products.platform import DESK
 
-        flat = [e["doctype"] if isinstance(e, dict) else e for e in DESK["Номенклатура"]]
+        flat = [e["doctype"] if isinstance(e, dict) else e for e in DESK["inventory"]]
         self.assertIn("Item Bundle", flat)
 
     # ---------- translations ----------

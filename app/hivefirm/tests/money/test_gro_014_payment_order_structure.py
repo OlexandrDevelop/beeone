@@ -19,6 +19,7 @@ The fields ``payroll_sheet`` and ``bank_payment`` are tested as absent (added by
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from contextlib import contextmanager
 from pathlib import Path
@@ -368,9 +369,9 @@ class TestGro014PaymentOrderStructure(HiveFirmTestCase):
 
     def test_desk_entry(self):
         platform = importlib.import_module("hivefirm.money.platform")
-        self.assertIn(DOCTYPE, platform.DESK["money"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["money"]))
         for earlier in ("Cash Flow Item", "Cash Payment", "Bank Payment"):
-            self.assertIn(earlier, platform.DESK["money"], "the earlier registrations stay")
+            self.assertIn(earlier, desk_names(platform.DESK["money"]), "the earlier registrations stay")
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user([ACCOUNTANT]):

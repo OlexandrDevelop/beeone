@@ -204,7 +204,7 @@ class TestKom012AttributeSet(HiveFirmTestCase):
         """Additional Attribute є в DESK['Адміністрування']."""
         from hivefirm.company import platform
 
-        items = platform.DESK.get("Адміністрування", [])
+        items = platform.DESK.get("company", [])
         names = [i["doctype"] if isinstance(i, dict) else i for i in items]
         self.assertIn("Additional Attribute", names)
         self.assertIn("Additional Attribute Kind", names, "existing KOM-011 entry must stay")

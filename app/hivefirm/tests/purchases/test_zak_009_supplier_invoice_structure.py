@@ -21,6 +21,7 @@ movements, RLS by organizations and counterparty access groups, the payment stat
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -272,10 +273,10 @@ class TestZak009SupplierInvoiceStructure(HiveFirmTestCase):
     def test_platform_registration(self):
         platform = importlib.import_module("hivefirm.purchases.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
-        self.assertIn(DOCTYPE, platform.DESK["purchases"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["purchases"]))
         for existing in ("Supplier Order State", "Supplier Order", "Purchase Receipt"):
             with self.subTest(existing=existing):
-                self.assertIn(existing, platform.DESK["purchases"], "existing DESK entries must be preserved")
+                self.assertIn(existing, desk_names(platform.DESK["purchases"]), "existing DESK entries must be preserved")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         for existing in ("Supplier Order", "Purchase Receipt"):
             self.assertIn(existing, platform.POSTED_EDITABLE)

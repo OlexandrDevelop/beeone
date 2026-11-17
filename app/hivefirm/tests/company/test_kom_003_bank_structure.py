@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -187,8 +188,8 @@ class TestKom003BankStructure(HiveFirmTestCase):
         """DESK['Компанія'] містить Bank."""
         from hivefirm.company.platform import DESK
 
-        self.assertIn("Компанія", DESK)
-        self.assertIn("Bank", DESK["Компанія"])
+        self.assertIn("company", DESK)
+        self.assertIn("Bank", desk_names(DESK["company"]))
 
     def test_factory_make_bank_unique(self):
         """Два make_bank() дають різні МФО (6 цифр) і назви; is_manual=1, is_active=1."""

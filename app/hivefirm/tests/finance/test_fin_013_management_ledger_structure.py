@@ -14,6 +14,7 @@ Not covered here (other tasks): the rules «document → entries», the single-e
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from contextlib import contextmanager
@@ -412,8 +413,8 @@ class TestFin013ManagementLedgerStructure(HiveFirmTestCase):
     def test_desk_entries(self):
         from hivefirm.finance.platform import DESK
 
-        self.assertIn(ENTRY, DESK["Фінанси"])
-        self.assertIn(TOTALS, DESK["Фінанси"])
+        self.assertIn(ENTRY, desk_names(DESK["finance"]))
+        self.assertIn(TOTALS, desk_names(DESK["finance"]))
 
     def test_platform_hooks(self):
         hooks = frappe.get_hooks("has_permission")

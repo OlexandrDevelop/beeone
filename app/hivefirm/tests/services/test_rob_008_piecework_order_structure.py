@@ -11,6 +11,7 @@ the docs win, see the handoff.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 from pathlib import Path
 
 import frappe
@@ -163,7 +164,7 @@ class TestPieceworkOrderStructure(HiveFirmTestCase):
     def test_translations_and_desk(self):
         """Переклади нових рядків в uk.csv і реєстрація на робочому столі."""
         from hivefirm.services.platform import DESK
-        self.assertIn("Piecework Order", DESK["services"])
+        self.assertIn("Piecework Order", desk_names(DESK["services"]))
         path = Path(frappe.get_app_path("hivefirm", "services", "translations", "uk.csv"))
         with path.open(encoding="utf-8", newline="") as handle:
             sources = {row[0] for row in csv.reader(handle) if row}

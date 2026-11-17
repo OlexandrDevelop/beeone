@@ -33,6 +33,7 @@ Links to DocTypes absent in main (UKTZED, exemption signs, BOM) are intentionall
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -421,9 +422,9 @@ class TestNom011ItemStructure(HiveFirmTestCase):
         """Item зареєстровано в DESK['Номенклатура'], Item Category збережено."""
         from hivefirm.products.platform import DESK
 
-        self.assertIn("Item", DESK.get("Номенклатура", []))
-        self.assertIn("Item Category", DESK["Номенклатура"], "existing DESK entries must be preserved")
-        self.assertIn("UOM", DESK.get("Sales", []))
+        self.assertIn("Item", DESK.get("inventory", []))
+        self.assertIn("Item Category", desk_names(DESK["inventory"]), "existing DESK entries must be preserved")
+        self.assertIn("UOM", DESK.get("sales", []))
 
     def test_translations_uk(self):
         """Назва DocType і підписи всіх полів Item присутні в uk.csv; чинні переклади збережені."""

@@ -28,6 +28,7 @@ so no test inserts an event with a lead; only the JSON link target «Lead» is c
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -221,8 +222,8 @@ class TestCrm007EventStructure(HiveFirmTestCase):
     def test_desk_registration(self):
         from hivefirm.crm.platform import DESK
 
-        self.assertIn(DOCTYPE, DESK["crm"])
-        self.assertIn("Task Entry", DESK["crm"], "append-only: earlier entries stay")
+        self.assertIn(DOCTYPE, desk_names(DESK["crm"]))
+        self.assertIn("Task Entry", desk_names(DESK["crm"]), "append-only: earlier entries stay")
 
     def test_translations_uk(self):
         tr = self._csv()

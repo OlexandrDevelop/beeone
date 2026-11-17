@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -101,7 +102,7 @@ class TestFin008BusinessLineStructure(HiveFirmTestCase):
 
     def test_desk_entry(self):
         platform = importlib.import_module("hivefirm.finance.platform")
-        self.assertIn("Business Line", platform.DESK["Фінанси"])
+        self.assertIn("Business Line", desk_names(platform.DESK["finance"]))
 
     def test_search_fields(self):
         fields = [

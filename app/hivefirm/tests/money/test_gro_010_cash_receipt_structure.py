@@ -22,6 +22,7 @@ and the command «Змінити номер» of the head (their objects do not 
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from pathlib import Path
 
@@ -371,8 +372,8 @@ class TestGro010CashReceiptStructure(HiveFirmTestCase):
         from hivefirm.core.platform import get_posted_editable
 
         self.assertIn(DOCTYPE, get_posted_editable())
-        self.assertIn(DOCTYPE, platform.DESK["money"])
-        self.assertIn("Cash Payment", platform.DESK["money"], "the earlier registration stays")
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["money"]))
+        self.assertIn("Cash Payment", desk_names(platform.DESK["money"]), "the earlier registration stays")
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user([CASHIER]):

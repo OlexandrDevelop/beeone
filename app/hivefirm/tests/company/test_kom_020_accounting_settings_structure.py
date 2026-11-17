@@ -4,7 +4,7 @@
 import importlib
 
 import frappe
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 
 PAGE = "accounting-settings"
 PAGE_MODULE = "hivefirm.company.page.accounting_settings.accounting_settings"
@@ -177,12 +177,9 @@ class TestKom020AccountingSettingsStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.company import platform
 
-        items = platform.DESK["Компанія"]
+        items = desk_names(platform.DESK["company"])
         self.assertIn(PAGE, items)
         self.assertNotIn(SETTINGS, items)
-        for item in items:
-            if isinstance(item, dict):
-                self.assertNotEqual(item.get("doctype"), SETTINGS)
         self.assertIn("Currency", items)  # existing entries are kept
 
     def test_layout_has_no_write_side_effects(self):

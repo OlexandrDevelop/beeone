@@ -22,6 +22,7 @@ period, the movements of the register. The editing of a posted document is check
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from pathlib import Path
 
@@ -311,9 +312,9 @@ class TestBuh009PeriodClosingStructure(HiveFirmTestCase):
 
     def test_in_desk(self):
         platform = importlib.import_module("hivefirm.ledger.platform")
-        self.assertIn(DOCTYPE, platform.DESK["ledger"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["ledger"]))
         for existing in ("Ledger Policy", "Ledger Operation", "Ledger Entry"):
-            self.assertIn(existing, platform.DESK["ledger"], "the earlier registrations stay")
+            self.assertIn(existing, desk_names(platform.DESK["ledger"]), "the earlier registrations stay")
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user([ACCOUNTANT]):

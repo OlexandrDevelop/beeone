@@ -306,7 +306,7 @@ class TestMai004AssetBalanceStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.assets.platform import DESK
 
-        names = [item if isinstance(item, str) else item.get("doctype") for item in DESK["Майно"]]
+        names = [item if isinstance(item, str) else item.get("doctype") for item in DESK["assets"]]
         self.assertIn(REGISTER, names)
 
     def test_permission_hooks(self):

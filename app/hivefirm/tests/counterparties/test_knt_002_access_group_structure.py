@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -102,4 +103,4 @@ class TestKnt002AccessGroupStructure(HiveFirmTestCase):
 
     def test_desk_registered(self):
         platform = importlib.import_module("hivefirm.counterparties.platform")
-        self.assertIn("Counterparty Access Group", platform.DESK["Sales"])
+        self.assertIn("Counterparty Access Group", desk_names(platform.DESK["sales"]))

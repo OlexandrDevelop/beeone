@@ -9,6 +9,7 @@ belong to other tasks: not tested here.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -258,7 +259,7 @@ class TestGro005PaymentCalendarStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         from hivefirm.money.platform import DESK
 
-        self.assertIn(REGISTER, DESK["money"])
+        self.assertIn(REGISTER, desk_names(DESK["money"]))
 
     # ------------------------------------------------------------------ factory and translations
 

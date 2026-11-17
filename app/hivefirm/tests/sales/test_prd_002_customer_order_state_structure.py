@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -118,7 +119,7 @@ class TestPrd002CustomerOrderStateStructure(HiveFirmTestCase):
 
     def test_desk_entry(self):
         platform = importlib.import_module("hivefirm.sales.platform")
-        self.assertIn("Customer Order State", platform.DESK["Продажі"])
+        self.assertIn("Customer Order State", desk_names(platform.DESK["sales"]))
 
     def test_factory_creates_record(self):
         state = make_customer_order_state()

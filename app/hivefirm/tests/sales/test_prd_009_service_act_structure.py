@@ -18,6 +18,7 @@ Not covered here (belongs to PRD-090…099): behaviour of fields, save/post chec
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 import shutil
@@ -317,12 +318,12 @@ class TestPrd009ServiceActStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.sales.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         self.assertIn(DOCTYPE, platform.CHANGE_LOG)
-        self.assertIn(DOCTYPE, platform.DESK["Продажі"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["sales"]))
         for earlier in ("Customer Order", "Sales Invoice for Payment", "Sales Shipment"):
             with self.subTest(earlier=earlier):
                 self.assertIn(earlier, platform.POSTED_EDITABLE)
                 self.assertIn(earlier, platform.CHANGE_LOG)
-                self.assertIn(earlier, platform.DESK["Продажі"])
+                self.assertIn(earlier, desk_names(platform.DESK["sales"]))
 
     def test_registry_collects_parts(self):
         """Code added in service_act_*_checks.py / *_movements.py is picked up without edits elsewhere."""

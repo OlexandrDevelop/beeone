@@ -20,6 +20,7 @@ composite-link target documents (absent).
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from contextlib import contextmanager
 from pathlib import Path
@@ -366,8 +367,8 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
         from hivefirm.core.platform import get_posted_editable
 
         self.assertIn(DOCTYPE, get_posted_editable())
-        self.assertIn(DOCTYPE, platform.DESK["money"])
-        self.assertIn("Cash Payment", platform.DESK["money"], "the earlier registration stays")
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["money"]))
+        self.assertIn("Cash Payment", desk_names(platform.DESK["money"]), "the earlier registration stays")
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user([ACCOUNTANT]):

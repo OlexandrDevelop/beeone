@@ -25,7 +25,7 @@ from pathlib import Path
 import frappe
 
 from hivefirm.tax_reporting import enums
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 
 DOCTYPE = "Regulated Report"
 APP = Path(__file__).resolve().parents[2]
@@ -404,7 +404,7 @@ class TestZvt009RegulatedReportStructure(HiveFirmTestCase):
     def test_desk_entry(self):
         """Regulated Report додано в DESK['Звітність'] (чинні записи збережено)."""
         platform = importlib.import_module("hivefirm.tax_reporting.platform")
-        items = [i if isinstance(i, str) else i.get("target", "") for i in platform.DESK.get("Звітність", [])]
+        items = desk_names(platform.DESK.get("vat", []))
         self.assertIn(DOCTYPE, items)
         for existing in ("Report Kind", "Tax Parameter", "Reporting Setting", "Tax Book Entry", "Budget Settlement"):
             self.assertIn(existing, items, f"existing entry '{existing}' lost")

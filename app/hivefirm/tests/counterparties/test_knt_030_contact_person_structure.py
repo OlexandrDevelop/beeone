@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import importlib
+from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
 
@@ -217,6 +218,6 @@ class TestKnt030ContactPersonStructure(HiveFirmTestCase):
 
     def test_desk(self):
         platform = importlib.import_module("hivefirm.counterparties.platform")
-        for section in ("Sales", "Purchases", "CRM"):
-            self.assertIn(DOCTYPE, platform.DESK[section], section)
-        self.assertIn("Counterparty Access Group", platform.DESK["Sales"])
+        for section in ("sales", "purchases", "crm"):
+            self.assertIn(DOCTYPE, desk_names(platform.DESK[section]), section)
+        self.assertIn("Counterparty Access Group", desk_names(platform.DESK["sales"]))

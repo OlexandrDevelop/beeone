@@ -18,6 +18,7 @@ tax invoice DocType yet), А11з/А12з, totals recalculation, posting checks an
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -266,8 +267,8 @@ class TestZak012ConsignorReportStructure(HiveFirmTestCase):
     def test_platform_registration(self):
         platform = importlib.import_module("hivefirm.purchases.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
-        self.assertIn(DOCTYPE, platform.DESK["purchases"])
-        self.assertIn("Supplier Order", platform.DESK["purchases"], "existing DESK entries must be preserved")
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["purchases"]))
+        self.assertIn("Supplier Order", desk_names(platform.DESK["purchases"]), "existing DESK entries must be preserved")
         self.assertIn("Purchase Receipt", platform.POSTED_EDITABLE, "existing entries must be preserved")
 
     def test_permissions_json(self):

@@ -8,7 +8,7 @@ from pathlib import Path
 import frappe
 
 from hivefirm.counterparties import enums
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 
 DOCTYPE = "Counterparty Segment"
 CONDITION = "Counterparty Segment Condition"
@@ -261,4 +261,4 @@ class TestKnt040SegmentStructure(HiveFirmTestCase):
     def test_desk(self):
         platform = importlib.import_module("hivefirm.counterparties.platform")
         for section in ("CRM", "Sales"):
-            self.assertIn(DOCTYPE, platform.DESK[section], section)
+            self.assertIn(DOCTYPE, desk_names(platform.DESK[section]), section)

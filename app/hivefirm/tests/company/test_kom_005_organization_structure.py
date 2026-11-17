@@ -315,8 +315,8 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
         """Organization у підрозділі «Організації, підрозділи, склади» розділу «Компанія»; без права читання не видно."""
         from hivefirm.company.platform import DESK
 
-        self.assertIn("Компанія", DESK)
-        section = DESK["Компанія"]
+        self.assertIn("company", DESK)
+        section = DESK["company"]
         found = False
         if isinstance(section, dict):
             found = "Organization" in (section.get(SUBSECTION) or [])
@@ -331,13 +331,13 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user(["Касир"]):
-            items = get_desk_sections(user=frappe.session.user).get("Компанія", [])
+            items = get_desk_sections(user=frappe.session.user).get("company", [])
         mine = [i for i in items if i.get("doctype") == "Organization"]
         self.assertTrue(mine, "Organization is not visible to a user with read permission")
         self.assertEqual(mine[0].get("subsection"), SUBSECTION)
 
         with self.as_user([]):
-            items = get_desk_sections(user=frappe.session.user).get("Компанія", [])
+            items = get_desk_sections(user=frappe.session.user).get("company", [])
         self.assertFalse(
             [i for i in items if i.get("doctype") == "Organization"],
             "Organization must be hidden from a user without read permission",

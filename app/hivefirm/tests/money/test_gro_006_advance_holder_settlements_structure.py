@@ -10,6 +10,7 @@ are deferred: the documents of the issue are Cash Payments of the kind «advance
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -215,7 +216,7 @@ class TestGro006AdvanceHolderSettlementsStructure(HiveFirmTestCase):
                 self.fail("Advance Holder Settlements must carry the functional option in DESK")
         self.assertIsNotNone(found, "Advance Holder Settlements is not registered in DESK['money']")
         self.assertEqual(found.get("functional_option"), OPTION)
-        self.assertIn("Cash Balance", DESK["money"])
+        self.assertIn("Cash Balance", desk_names(DESK["money"]))
 
     def test_hidden_when_option_off(self):
         from hivefirm.core.desk import get_desk_sections

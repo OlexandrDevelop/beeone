@@ -9,6 +9,7 @@ the docs say `group_name` Data(150) with name = group_name; the docs win.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 import random
@@ -175,8 +176,8 @@ class TestAdm003AccessGroupStructure(HiveFirmTestCase):
 
     def test_platform_and_translations(self):
         platform = importlib.import_module("hivefirm.administration.platform")
-        self.assertIn("Access Group", platform.DESK["administration"])
-        self.assertIn("Access Group", platform.DESK["Адміністрування"])
+        self.assertIn("Access Group", desk_names(platform.DESK["administration"]))
+        self.assertIn("Access Group", desk_names(platform.DESK["administration"]))
         rows = {}
         with (APP / "administration" / "translations" / "uk.csv").open(encoding="utf-8", newline="") as s:
             for row in csv.reader(s):

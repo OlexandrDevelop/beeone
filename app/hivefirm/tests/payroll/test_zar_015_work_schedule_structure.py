@@ -17,7 +17,7 @@ import importlib
 from pathlib import Path
 
 import frappe
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 from hivefirm.tests.factories import make_tag
 
 DOCTYPE = "Work Schedule"
@@ -292,8 +292,8 @@ class TestZar015WorkScheduleStructure(HiveFirmTestCase):
         """DocType Work Schedule is registered in platform DESK."""
         from hivefirm.payroll.platform import DESK
 
-        desk_items = DESK.get("Payroll") or DESK.get("Зарплата") or []
-        self.assertIn(DOCTYPE, desk_items, f"{DOCTYPE} must be registered in DESK['Payroll'] or DESK['Зарплата']")
+        desk_items = desk_names(DESK.get("payroll", []))
+        self.assertIn(DOCTYPE, desk_items, f"{DOCTYPE} must be registered in DESK['payroll']")
 
     def test_list_view_and_title_field(self):
         """Title and schedule_type appear in list view; title_field is 'title'."""

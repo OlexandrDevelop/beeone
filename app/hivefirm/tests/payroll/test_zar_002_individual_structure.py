@@ -10,6 +10,7 @@ belongs to ZAR-003..ZAR-005 and is not tested here.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import random
 from pathlib import Path
@@ -380,9 +381,9 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
         """Individual is in DESK['Payroll'], and the CHANGE_LOG has no entry for it."""
         from hivefirm.payroll.platform import CHANGE_LOG, DESK
 
-        self.assertIn(DOCTYPE, DESK["Payroll"])
+        self.assertIn(DOCTYPE, desk_names(DESK["payroll"]))
         for existing in ("Position", "Work Schedule", "Earning Deduction Kind"):
-            self.assertIn(existing, DESK["Payroll"], "existing DESK entries must be kept")
+            self.assertIn(existing, desk_names(DESK["payroll"]), "existing DESK entries must be kept")
         self.assertNotIn(DOCTYPE, CHANGE_LOG)
 
     def test_ukrainian_translations(self):

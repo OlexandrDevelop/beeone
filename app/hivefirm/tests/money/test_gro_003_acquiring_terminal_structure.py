@@ -7,6 +7,7 @@ Source of truth: docs/гроші/еквайрингові-договори.md.
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 import json
 from pathlib import Path
@@ -219,11 +220,11 @@ class TestGro003AcquiringTerminalStructure(HiveFirmTestCase):
 
     def test_desk_registration(self):
         platform = importlib.import_module("hivefirm.money.platform")
-        self.assertIn(DOCTYPE, platform.DESK["money"])
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["money"]))
         self.assertNotIn(DOCTYPE, platform.POSTED_EDITABLE)
         # existing registrations are kept
-        self.assertIn("Cash Flow Item", platform.DESK["money"])
-        self.assertIn("Cash Payment", platform.DESK["money"])
+        self.assertIn("Cash Flow Item", desk_names(platform.DESK["money"]))
+        self.assertIn("Cash Payment", desk_names(platform.DESK["money"]))
 
     def test_factory(self):
         make = _factory()

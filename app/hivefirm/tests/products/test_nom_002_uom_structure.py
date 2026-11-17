@@ -1,4 +1,5 @@
 import frappe
+from hivefirm.tests.base import desk_names
 from frappe.tests.utils import FrappeTestCase
 
 
@@ -143,7 +144,7 @@ class TestUOMStructure(FrappeTestCase):
     def test_desk_registered(self):
         from hivefirm.products import platform
 
-        self.assertIn("UOM", platform.DESK["Inventory"])
+        self.assertIn("UOM", desk_names(platform.DESK["inventory"]))
 
     def test_factory_makes_unique_uom(self):
         from hivefirm.tests.factories.products import make_uom

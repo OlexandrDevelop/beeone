@@ -21,6 +21,7 @@ editing of a posted document is checked by the registration in POSTED_EDITABLE o
 """
 
 import csv
+from hivefirm.tests.base import desk_names
 import importlib
 from pathlib import Path
 
@@ -304,8 +305,8 @@ class TestBuh008LedgerOperationStructure(HiveFirmTestCase):
 
     def test_in_desk(self):
         platform = importlib.import_module("hivefirm.ledger.platform")
-        self.assertIn(DOCTYPE, platform.DESK["ledger"])
-        self.assertIn("Ledger Policy", platform.DESK["ledger"], "the earlier registrations stay")
+        self.assertIn(DOCTYPE, desk_names(platform.DESK["ledger"]))
+        self.assertIn("Ledger Policy", desk_names(platform.DESK["ledger"]), "the earlier registrations stay")
         from hivefirm.core.desk import get_desk_sections
 
         with self.as_user([ACCOUNTANT]):
