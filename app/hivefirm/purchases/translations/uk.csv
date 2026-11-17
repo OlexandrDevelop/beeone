@@ -43,3 +43,9 @@ Supplier Date,Дата постачальника,purchases
 Supplier Invoice for Payment,Рахунок постачальника,purchases
 Supplier Invoice for Payment Item,Рахунок постачальника: запаси,purchases
 Counterparty Bank Account,Банківський рахунок контрагента,purchases
+Consignor Report,Звіт комітенту,purchases
+Consignor Report Item,Звіт комітенту: товари,purchases
+Commission Amount,Сума комісійної винагороди,purchases
+Payable Amount,Сума до виплати,purchases
+Row Commission Amount,Сума комісійної винагороди рядка,purchases
+Row Commission Percent,Відсоток комісійної винагороди рядка,purchases
