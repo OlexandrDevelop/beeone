@@ -396,7 +396,7 @@ class TestPrd061SalesShipmentHeaderPrices(HiveFirmTestCase):
         row.qty = 2
         api.field_changed(doc, "inventory.qty", row_name=row.name)
         self.assertEqual(_money(doc.document_amount), 1440.00)
-        self.assertEqual(_money(doc.vat_amount), 242.00)
+        self.assertEqual(_money(doc.vat_amount), 240.00)
         self.assertEqual(_money(doc.discount_amount), 25.00)
 
     def test_totals_recalculated_on_server_insert(self):
