@@ -13,6 +13,7 @@ from frappe.utils import add_days, getdate
 
 from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import (
     recalc_document_amount,
+    recalc_inventory_row,
     reread_rates,
 )
 from hivefirm.company.doctype.opening_balance_entry.opening_balance_pick import (
@@ -306,3 +307,60 @@ def batch_choice(doc, row=None):
 @choice(DOCTYPE, "inventory.bin")
 def bin_choice(doc, row=None):
     return {"warehouse": doc.get("business_unit") or "", "deletion_mark": 0}
+
+
+# ---------------------------------------------------------------- «Запаси»: qty, price, amount, uom, factor (KOM-194)
+
+
+def _recalc_changed(doc, row, changed):
+    if row is None:
+        return
+    recalc_inventory_row(row, changed)
+    recalc_document_amount(doc)
+
+
+@on_change(DOCTYPE, "inventory.qty")
+def on_qty_change(doc, row=None):
+    _recalc_changed(doc, row, "qty")
+
+
+@on_change(DOCTYPE, "inventory.price")
+def on_price_change(doc, row=None):
+    _recalc_changed(doc, row, "price")
+
+
+@on_change(DOCTYPE, "inventory.amount")
+def on_amount_change(doc, row=None):
+    _recalc_changed(doc, row, "amount")
+
+
+@on_change(DOCTYPE, "inventory.uom")
+def on_uom_change(doc, row=None):
+    if row is None:
+        return
+    item = _get(row, "item")
+    if item and _get(row, "uom"):
+        doctype, uom, factor = unit_of(item, _get(row, "uom"))
+        _set(row, "uom_doctype", doctype)
+        _set(row, "uom", uom)
+        _set(row, "conversion_factor", factor)
+    _recalc_changed(doc, row, "uom")
+
+
+@on_change(DOCTYPE, "inventory.conversion_factor")
+def on_factor_change(doc, row=None):
+    """The factor is a service column: it is restored from the unit of the row."""
+    if row is None or not _get(row, "item") or not _get(row, "uom"):
+        return
+    _set(row, "conversion_factor", unit_of(_get(row, "item"), _get(row, "uom"))[2])
+
+
+@choice(DOCTYPE, "inventory.uom")
+def uom_choice(doc, row=None):
+    """The main unit of the item (UOM) or its enabled Item UOM; nothing while the item is empty."""
+    item = _get(row, "item") if row is not None else None
+    if not item:
+        return {"name": ["in", [""]]}
+    if _get(row, "uom_doctype") == "Item UOM":
+        return {"item": item, "disabled": 0}
+    return {"name": frappe.db.get_value("Item", item, "stock_uom") or ""}

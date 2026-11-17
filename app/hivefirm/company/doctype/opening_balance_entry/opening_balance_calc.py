@@ -1,10 +1,12 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Opening Balance Entry: shared algorithms А2–А5 (KOM-191).
+"""Opening Balance Entry: shared algorithms А1–А5 (KOM-191, KOM-194).
 
 Source: docs/компанія/введення-початкових-залишків.md (Підсумки документа, Алгоритми А2–А5).
 """
+
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe.utils import flt
@@ -76,6 +78,33 @@ def main_contract(counterparty, organization, kind):
         "settlement_currency": _accounting_currency(),
     }
     return frappe.db.get_value("Counterparty Contract", filters, "name", order_by="creation asc, name asc")
+
+
+def _round2(value) -> float:
+    """Half-up rounding to 0.01 (3 × 0.335 = 1.005 -> 1.01)."""
+    return float(Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def _get(row, key):
+    return row.get(key) if isinstance(row, dict) else getattr(row, key, None)
+
+
+def _set(row, key, value):
+    if isinstance(row, dict):
+        row[key] = value
+    else:
+        setattr(row, key, value)
+
+
+def recalc_inventory_row(row, changed):
+    """А1: recalculate a row of «Запаси» (and «Запаси на комісії») after a change of qty, price, amount or uom."""
+    qty = Decimal(str(flt(_get(row, "qty"))))
+    if changed in ("qty", "price"):
+        _set(row, "amount", _round2(qty * Decimal(str(flt(_get(row, "price"))))))
+    elif changed in ("amount", "uom"):
+        if qty:
+            _set(row, "price", _round2(Decimal(str(flt(_get(row, "amount")))) / qty))
+    return row
 
 
 def recalc_document_amount(doc):
