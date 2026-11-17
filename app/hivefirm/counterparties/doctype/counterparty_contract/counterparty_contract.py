@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.counterparties import usage
 from hivefirm.counterparties.doctype.counterparty_contract.counterparty_contract_form import (
     COMMISSION_AGENT,
     CONSIGNOR,
@@ -26,6 +27,12 @@ REQUIRED = (
 )
 COMMISSION_OPTIONS = {COMMISSION_AGENT: "use_commission_out", CONSIGNOR: "use_commission_in"}
 PURCHASER = "Закупівельник"
+LIMITED_MARK_ROLES = {"Менеджер з продажу", PURCHASER}
+LOCKED_BY_DOCUMENTS = (
+    ("counterparty", "контрагента"),
+    ("organization", "організацію"),
+    ("contract_kind", "вид"),
+)
 WIDER_ROLES = {"Адміністратор", "Керівник", "Менеджер з продажу", "System Manager"}
 
 
@@ -35,23 +42,39 @@ class CounterpartyContract(HiveFirmCatalog):
     def validate_higher_perm_levels(self):
         # Runs before validate(), while the submitted value is still present:
         # the base implementation would silently reset it.
-        self._check_deletion_mark_permission()
+        mark = self.deletion_mark
+        allowed = self._check_deletion_mark_permission()
         super().validate_higher_perm_levels()
+        if allowed:
+            self.deletion_mark = mark
 
     def _check_deletion_mark_permission(self):
-        """Only roles with permlevel-1 write access may change deletion_mark."""
+        """Only roles with permlevel-1 write access may change deletion_mark.
+
+        Sales managers and purchasers may do it for a contract without documents.
+        Returns True when the change is allowed by that exception (the base class would reset it).
+        """
         if self.flags.ignore_permissions or frappe.session.user == "Administrator":
-            return
+            return False
         before = 0 if self.is_new() else int(
             frappe.db.get_value(self.doctype, self.name, "deletion_mark") or 0
         )
         if int(self.deletion_mark or 0) == before:
-            return
-        if 1 not in self.meta.get_permlevel_access("write"):
+            return False
+        if 1 in self.meta.get_permlevel_access("write"):
+            return False
+        if LIMITED_MARK_ROLES & set(frappe.get_roles()):
+            if self.is_new() or not usage.has_documents(self.name):
+                return True
+            frappe.throw(
+                _("Немає права позначати на видалення договір, за яким є документи"), frappe.PermissionError
+            )
+        else:
             frappe.throw(
                 _("No permission to set the deletion mark of a contract"),
                 frappe.PermissionError,
             )
+        return False
 
     def _keep_credit_limit(self):
         """Only roles with the right to change the debt limit may change it; others keep the stored value."""
@@ -70,6 +93,7 @@ class CounterpartyContract(HiveFirmCatalog):
         self._check_non_negative()
         self._check_commission()
         self._check_currency()
+        self._check_usage_locks()
         clear_hidden_fields(self)
         days = self.payment_term_days
         if days is not None and not 0 <= int(days) <= MAX_PAYMENT_TERM_DAYS:
@@ -121,3 +145,34 @@ class CounterpartyContract(HiveFirmCatalog):
 
         if not is_enabled("use_multi_currency") and self.settlement_currency != get_setting("accounting_currency"):
             frappe.throw(_("Облік у валютах не ввімкнено"))
+
+    def _check_usage_locks(self):
+        """After the first save the owner, organization, kind and currency are locked by documents and movements."""
+        if self.is_new():
+            return
+        before = frappe.db.get_value(
+            self.doctype,
+            self.name,
+            ["counterparty", "organization", "contract_kind", "settlement_currency", "settlement_mode"],
+            as_dict=True,
+        )
+        if not before:
+            return
+        changed = [(f, w) for f, w in LOCKED_BY_DOCUMENTS if self.get(f) != before[f]]
+        if changed and usage.has_documents(self.name):
+            frappe.throw(_("За договором є документи — змінити {0} неможливо").format(changed[0][1]))
+        if self.settlement_currency != before.settlement_currency and usage.has_settlement_movements(self.name):
+            frappe.throw(_("За договором є розрахунки — змінити валюту неможливо"))
+        if self.settlement_mode != before.settlement_mode and usage.has_settlement_movements(self.name):
+            frappe.msgprint(_("За договором уже є розрахунки; нові документи вестимуться за новим способом"))
+
+    def on_trash(self):
+        """A contract used in documents or registers cannot be deleted (main_contract: KNT-024)."""
+        used = usage.contract_usage(self.name, limit=1)
+        if used:
+            frappe.throw(
+                _("Договір „{0}“ використовується в „{1}“ — видалення неможливе").format(
+                    self.contract_name or self.name, used[0][0]
+                ),
+                frappe.LinkExistsError,
+            )
