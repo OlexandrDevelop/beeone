@@ -162,3 +162,45 @@ def make_budget_settlement_entry(**values):
         day = getdate(when)
         moment = Moment(day, timedelta(0), get_datetime(day), "")
     return put_record("Budget Settlement", "receipt", moment=moment, **row)
+
+
+def make_regulated_report(**values):
+    """Create and save a Regulated Report (draft); a new Organization, Report Kind, signer and responsible are made unless given.
+
+    Defaults: a quarterly original report for the first quarter of 2026, status draft. The signer and the responsible
+    are one new Employee of the organization.
+    """
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.payroll import make_employee
+
+    _ensure_roles()
+    if not values.get("organization"):
+        values["organization"] = make_organization().name
+    if not values.get("report_kind"):
+        values["report_kind"] = make_report_kind().name
+    if not values.get("signer") and not values.get("responsible"):
+        values["signer"] = values["responsible"] = make_employee(organization=values["organization"]).name
+    else:
+        values.setdefault("signer", values.get("responsible"))
+        values.setdefault("responsible", values.get("signer"))
+    doc_values = {
+        "doctype": "Regulated Report",
+        "posting_date": "2026-04-05",
+        "posting_time": "10:00:00",
+        "periodicity": "quarter",
+        "year": 2026,
+        "period_number": 1,
+        "period_from": "2026-01-01",
+        "period_to": "2026-03-31",
+        "report_type": "original",
+        "tax_office_code": "2600",
+        "regime": "fop_ep3",
+        "vat_payer": 0,
+        "parameters_snapshot": "{}",
+        "status": "draft",
+        "form_version": "26",
+    }
+    doc_values.update(values)
+    doc = frappe.get_doc(doc_values)
+    doc.insert(ignore_permissions=True)
+    return doc
