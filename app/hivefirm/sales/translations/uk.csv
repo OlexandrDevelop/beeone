@@ -122,3 +122,8 @@
 "Item","Номенклатура","sales"
 "Item Variant","Характеристика","sales"
 "Quantity","Кількість","sales"
+"Invoices for Payment Register","Регістр рахунків на оплату","sales"
+"Counterparty","Контрагент","sales"
+"Currency","Валюта","sales"
+"Amount To Pay","Сума до оплати","sales"
+"Payment Due By","Дата оплати до","sales"
