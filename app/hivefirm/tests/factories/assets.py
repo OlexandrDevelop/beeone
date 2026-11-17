@@ -49,3 +49,31 @@ def make_asset_balance_entry(**values):
         day = getdate(when)
         moment = Moment(day, timedelta(0), get_datetime(day), "")
     return put_record("Asset Balance", movement, moment=moment, **row)
+
+
+def make_asset_depreciation_params(**values):
+    """Create one record of the register «Asset Depreciation Params» (form entry, no registrar).
+
+    Missing `organization`, `asset`, `income_expense_item` and `business_line` get new documents, so repeated calls
+    never collide on the key (organization, asset, valid_from). Defaults: valid from 2026-01-01, straight line,
+    60 months.
+    """
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+
+    doc_values = {
+        "doctype": "Asset Depreciation Params",
+        "valid_from": "2026-01-01",
+        "depreciation_method": "straight_line",
+        "useful_life_months": 60,
+    }
+    doc_values.update(values)
+    if not doc_values.get("organization"):
+        doc_values["organization"] = make_organization().name
+    if not doc_values.get("asset"):
+        doc_values["asset"] = make_fixed_asset().name
+    if not doc_values.get("income_expense_item"):
+        doc_values["income_expense_item"] = make_income_expense_item().name
+    if not doc_values.get("business_line"):
+        doc_values["business_line"] = make_business_line().name
+    return frappe.get_doc(doc_values).insert(ignore_permissions=True)
