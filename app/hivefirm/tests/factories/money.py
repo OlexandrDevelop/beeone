@@ -451,3 +451,72 @@ def make_payment_order(**values):
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_bank_receipt(**values):
+    """Create and save a customer_payment Bank Receipt of 15.03.2026 for 100 UAH with one payment_details row; not posted.
+
+    `kind` is the operation kind (also accepted as `operation_kind`). A new organization and a UAH bank account of it
+    unless given; the currency is taken from the account. The fields of the kind are filled with new records unless
+    given; `from_acquirer` gets one acquiring_details row of 100.
+    """
+    from hivefirm.tests.factories.company import make_bank_account, make_cash_box, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+
+    values = dict(values)
+    kind = values.pop("kind", None) or values.get("operation_kind", "customer_payment")
+    organization = values.get("organization") or make_organization().name
+    account = values.get("bank_account") or make_bank_account(owner=organization).name
+    data = {
+        "doctype": "Bank Receipt",
+        "posting_date": "2026-03-15",
+        "posting_time": "10:00:00",
+        "operation_kind": kind,
+        "organization": organization,
+        "bank_account": account,
+        "currency": frappe.db.get_value("Bank Account", account, "currency"),
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "cash_flow_item": values.get("cash_flow_item") or make_cash_flow_item(direction="receipt").name,
+    }
+    if kind in ("customer_payment", "supplier_refund"):
+        if "counterparty" not in values:
+            data["counterparty"] = make_counterparty(
+                is_customer=int(kind == "customer_payment"), is_supplier=int(kind == "supplier_refund")
+            ).name
+        counterparty = values.get("counterparty") or data.get("counterparty")
+        if "payment_details" not in values and counterparty:
+            contract = make_counterparty_contract(
+                counterparty=counterparty,
+                organization=organization,
+                contract_kind="with_customer" if kind == "customer_payment" else "with_supplier",
+            ).name
+            data["payment_details"] = [make_cash_receipt_payment_detail(contract=contract)]
+    elif kind == "from_acquirer":
+        data["acquiring_terminal"] = make_acquiring_terminal(organization=organization, bank_account=account).name
+        data["acquiring_details"] = [
+            {"payments_amount": 100, "commission_amount": 0, "credited_amount": 100}
+        ]
+    elif kind == "collection":
+        data["cash_box"] = make_cash_box(organization=organization).name
+    elif kind == "loan_received":
+        counterparty = values.get("counterparty") or make_counterparty(is_supplier=1).name
+        data["counterparty"] = counterparty
+        data["loan_contract"] = make_counterparty_contract(
+            counterparty=counterparty, organization=organization, contract_kind="with_supplier"
+        ).name
+    elif kind == "currency_sale":
+        data["currency_account"] = make_bank_account(owner=organization).name
+        data["currency_amount"] = 100
+    elif kind == "other":
+        data["income_expense_item"] = make_income_expense_item().name
+        data["business_line"] = make_business_line().name
+    data.update(values)
+    data["operation_kind"] = kind
+    rows = data.get("payment_details") or []
+    if "document_amount" not in data:
+        data["document_amount"] = sum(float(row["payment_amount"]) for row in rows) or 100
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
