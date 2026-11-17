@@ -13,6 +13,28 @@ required_apps = ["frappe"]
 after_install = "hivefirm.core.install.after_install"
 
 
+def ensure_document_movements(document_type, registers):
+    """Declare the registers a document writes (Document Movements); idempotent, keeps the order of `registers`."""
+    import frappe
+    from frappe.beeone.registers import meta
+
+    if frappe.db.exists("Document Movements", document_type):
+        doc = frappe.get_doc("Document Movements", document_type)
+        if [row.register for row in doc.registers] == registers:
+            return
+        doc.set("registers", [{"register": register} for register in registers])
+        doc.save(ignore_permissions=True)
+    else:
+        frappe.get_doc(
+            {
+                "doctype": "Document Movements",
+                "document_type": document_type,
+                "registers": [{"register": register} for register in registers],
+            }
+        ).insert(ignore_permissions=True)
+    meta.clear_cache()
+
+
 def run_after_migrate():
     """Run core synchronization, then register Sales catalog metadata."""
     _hf_platform.after_migrate()
@@ -57,6 +79,9 @@ def run_after_migrate():
     from hivefirm.sales.doctype.customer_orders_register import customer_orders_register
 
     customer_orders_register.ensure_register()
+
+    # registers written by the Customer Order (PRD-031): both exist now
+    ensure_document_movements("Customer Order", ["Customer Orders Register", "Stock"])
 
     from hivefirm.sales.doctype.invoices_for_payment_register import invoices_for_payment_register
 

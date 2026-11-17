@@ -38,6 +38,7 @@ from hivefirm.sales.doctype.customer_order.customer_order_post_checks import (  
     check_period,
     check_required_columns,
 )
+from hivefirm.sales.doctype.customer_order.customer_order_orders_movements import warn_if_shipped  # noqa: E402
 from hivefirm.sales.doctype.customer_order.customer_order_status import check_state  # noqa: E402
 
 
@@ -54,6 +55,7 @@ class CustomerOrder(HiveFirmDocument):
 
     def before_cancel(self):
         check_period(self)
+        warn_if_shipped(self)
 
     def validate(self):
         check_state(self)
@@ -65,3 +67,9 @@ class CustomerOrder(HiveFirmDocument):
 
     def make_movements(self):
         return collect_movements(self)
+
+    def check_balances(self):
+        # free balance of the register «Stock» must not go negative by the reserve
+        from hivefirm.inventory.balances import check_stock
+
+        check_stock(self, self._collect_movements())

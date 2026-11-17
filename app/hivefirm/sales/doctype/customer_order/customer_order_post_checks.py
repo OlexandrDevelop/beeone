@@ -32,7 +32,14 @@ def _canceled(doc) -> bool:
     return bool(doc.get("order_state")) and frappe.db.get_value(STATE, doc.order_state, "state_group") == "canceled"
 
 
+def _is_work_order(doc):
+    return doc.get("operation_kind") == "work_order"
+
+
 def _rows(doc):
+    """Rows of the order: the table «Запаси», for a work order the works and the materials."""
+    if _is_work_order(doc):
+        return list(doc.get("works") or []) + list(doc.get("materials") or [])
     return list(doc.get(pricing.TABLE) or [])
 
 
@@ -52,7 +59,9 @@ def check_required_columns(doc):
 def _check_rows(doc):
     rows = _rows(doc)
     if not rows:
-        frappe.throw("Не заповнено список „Запаси“")
+        frappe.throw(
+            "Не заповнено списки „Роботи і послуги“ і „Матеріали“" if _is_work_order(doc) else "Не заповнено список „Запаси“"
+        )
     for no, row in enumerate(rows, start=1):
         if not row.item:
             _missing("Номенклатура", no)
@@ -69,7 +78,7 @@ def _check_rows(doc):
 def _check_reserve(doc):
     needed = {}
     for no, row in enumerate(_rows(doc), start=1):
-        reserve = pricing._dec(row.reserve)
+        reserve = pricing._dec(row.get("reserve"))
         if reserve <= 0:
             continue
         item = frappe.db.get_value("Item", row.item, ["item_name", "item_type"], as_dict=True)
@@ -77,7 +86,7 @@ def _check_reserve(doc):
             continue
         if reserve > pricing._dec(row.qty):
             frappe.throw(f"Резерв у рядку {no} перевищує кількість")
-        key = (row.item, row.item_variant or "", row.batch or "")
+        key = (row.item, row.item_variant or "", row.get("batch") or "")
         base = reserve * pricing._dec(row.conversion_factor or 1)
         needed[key] = (item.item_name, needed.get(key, (None, Decimal(0)))[1] + base)
     if not needed:
