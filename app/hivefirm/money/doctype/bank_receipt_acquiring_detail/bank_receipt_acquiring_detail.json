@@ -1,0 +1,16 @@
+{
+ "doctype": "DocType",
+ "name": "Bank Receipt Acquiring Detail",
+ "module": "Money",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["card_operation", "payments_amount", "commission_amount", "credited_amount"],
+ "fields": [
+  {"fieldname": "card_operation", "fieldtype": "Data", "label": "Card Operation", "length": 140, "in_list_view": 1},
+  {"fieldname": "payments_amount", "fieldtype": "Currency", "label": "Payments Amount", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "commission_amount", "fieldtype": "Currency", "label": "Commission Amount", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "credited_amount", "fieldtype": "Currency", "label": "Credited Amount", "read_only": 1, "in_list_view": 1}
+ ],
+ "permissions": []
+}

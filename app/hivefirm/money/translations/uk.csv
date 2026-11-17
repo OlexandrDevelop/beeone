@@ -236,3 +236,13 @@ Basis Document,Документ-підстава,money
 5,5,money
 6,6,money
 Payment Request,Запит на оплату,money
+Bank Receipt,Надходження на рахунок,money
+Bank Receipt Payment Detail,Розшифровка платежу,money
+Bank Receipt Acquiring Detail,Розшифровка еквайрингу,money
+Bank Commission,Комісія банку,money
+Currency Amount,Сума у валюті,money
+Acquiring Details,Розшифровка еквайрингу,money
+Card Operation,Операція за карткою,money
+Payments Amount,Сума оплат,money
+Commission Amount,Комісія,money
+Credited Amount,Сума зарахування,money
