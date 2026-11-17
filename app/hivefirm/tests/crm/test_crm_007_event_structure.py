@@ -347,16 +347,18 @@ class TestCrm007EventStructure(HiveFirmTestCase):
 
     def test_sales_manager_sees_and_changes_only_own(self):
         foreign = self._insert()
+        emp = self._employee()
+        own_values = self._values(responsible=emp.name)
+        invited_values = self._values(
+            participants=[
+                {"participant_doctype": "Employee", "participant": foreign.responsible, "role": "organizer"},
+                {"participant_doctype": "Employee", "participant": emp.name, "role": "participant"},
+            ]
+        )
         with self.as_user(["Менеджер з продажу"]):
-            emp = self._employee()
             frappe.db.set_value("Employee", emp.name, "user", frappe.session.user)
-            own = frappe.get_doc(self._values(responsible=emp.name)).insert()
-            invited = self._insert(
-                participants=[
-                    {"participant_doctype": "Employee", "participant": foreign.responsible, "role": "organizer"},
-                    {"participant_doctype": "Employee", "participant": emp.name, "role": "participant"},
-                ]
-            )
+            own = frappe.get_doc(own_values).insert()
+            invited = frappe.get_doc(invited_values).insert(ignore_permissions=True)
             names = [d.name for d in frappe.get_list(DOCTYPE, limit_page_length=0)]
             self.assertIn(own.name, names)
             self.assertIn(invited.name, names, "a participant sees the event")
