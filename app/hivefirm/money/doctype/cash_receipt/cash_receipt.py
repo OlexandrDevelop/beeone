@@ -39,6 +39,28 @@ SUPPLIER_PAYMENT_DOCUMENTS = ("Cash Payment", "Bank Payment", "Card Payment")
 SUPPLIER_REFUND_DOCUMENTS = ("Cash Receipt", "Bank Receipt")
 
 
+MOVEMENT_REGISTERS = ["Cash Balance", "Payment Calendar", "Invoices for Payment Register"]
+
+
+def ensure_movement_registers():
+    """GRO-109: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Cash Receipt")
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Cash Receipt", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
 def _lock_date(doc):
     from hivefirm.money.doctype.cash_payment.cash_payment import _lock_date
 
@@ -300,4 +322,6 @@ class CashReceipt(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def make_movements(self):
-        return {}
+        from hivefirm.money.doctype.cash_receipt import movements
+
+        return movements.make_movements(self)
