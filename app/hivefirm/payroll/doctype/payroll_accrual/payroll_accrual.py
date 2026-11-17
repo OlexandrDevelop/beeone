@@ -12,7 +12,7 @@ from frappe import _
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
-from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import month_start, working_employees
+from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import hr_department, month_start, working_employees
 
 DEFAULT_PREFIX = "НЗ"
 ROW_REQUIRED = (
@@ -22,6 +22,7 @@ ROW_REQUIRED = (
     ("business_line", "Напрям діяльності"),
     ("income_expense_item", "Стаття витрат"),
 )
+HEADER_REQUIRED = (("organization", "Організація"), ("pay_period", "Місяць нарахування"))
 EDIT_RIGHT = "Змінювати нарахування"
 DEDUCTION_RIGHT = "Змінювати утримання"
 RIGHT_DEDUCTION_METHODS = ("pit", "military_levy")
@@ -38,11 +39,15 @@ class PayrollAccrual(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        self._check_header_required()
+        self._check_payroll_enabled()
         self.pay_period = month_start(self.pay_period) if self.pay_period else self.pay_period
         self._check_pay_period()
         self._check_department()
         self._check_responsible()
         self._check_accrual_rows()
+        self._warn_missing_tax_id()
+        self._warn_department_mismatch()
         self._check_row_amounts()
         self._check_deduction_amounts()
         self._check_contribution_rows()
@@ -52,6 +57,7 @@ class PayrollAccrual(HiveFirmDocument):
                 self.set(fieldname, 0)
 
     def before_submit(self):
+        self._check_posting_date_not_before_period()
         # the deductions are calculated automatically before posting when the accruals changed (ZAR-065)
         if self.needs_recalc:
             from hivefirm.payroll.accrual_calc import recalc_deductions
@@ -68,6 +74,43 @@ class PayrollAccrual(HiveFirmDocument):
             names = following_documents(self)
             if names:
                 frappe.msgprint(following_message(names), indicator="orange")
+
+    def _check_header_required(self):
+        for fieldname, label in HEADER_REQUIRED:
+            if not self.get(fieldname):
+                frappe.throw(_("Не заповнено поле „{0}“").format(_(label)), frappe.ValidationError)
+
+    def _check_payroll_enabled(self):
+        from hivefirm.company.settings import is_enabled
+
+        if not is_enabled("use_payroll"):
+            frappe.throw(_("Зарплату вимкнено в налаштуваннях обліку"), frappe.ValidationError)
+
+    def _check_posting_date_not_before_period(self):
+        if self.posting_date and self.pay_period and frappe.utils.getdate(self.posting_date) < month_start(self.pay_period):
+            frappe.throw(_("Дата документа раніше за розрахунковий місяць"), frappe.ValidationError)
+
+    def _warn_missing_tax_id(self):
+        """On save only a warning; posting stops on it (ZAR-068)."""
+        for employee in dict.fromkeys(r.employee for r in self.accruals or [] if r.employee):
+            individual, title = frappe.db.get_value("Employee", employee, ["individual", "title"]) or (None, None)
+            tax_id, refusal = frappe.db.get_value("Individual", individual, ["tax_id", "tax_id_refusal"]) or (None, 0)
+            if not tax_id and not refusal:
+                frappe.msgprint(
+                    _("У співробітника „{0}“ не заповнено РНОКПП").format(title or employee), indicator="orange"
+                )
+
+    def _warn_department_mismatch(self):
+        if not self.department or not self.pay_period:
+            return
+        title = frappe.db.get_value("Business Unit", self.department, "title") or self.department
+        for employee in dict.fromkeys(r.employee for r in self.accruals or [] if r.employee):
+            if hr_department(employee, self.pay_period) != self.department:
+                name = frappe.db.get_value("Employee", employee, "title") or employee
+                frappe.msgprint(
+                    _("Співробітник „{0}“ не належить підрозділу „{1}“ на кінець місяця").format(name, title),
+                    indicator="orange",
+                )
 
     def _check_pay_period(self):
         from hivefirm.company.settings import get_setting
