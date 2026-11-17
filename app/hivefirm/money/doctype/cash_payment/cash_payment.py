@@ -61,6 +61,51 @@ class CashPayment(HiveFirmDocument):
 
     def validate(self):
         self.check_rate()
+        self.check_rows()
+
+    def check_rows(self):
+        """GRO-123: the contract of every row belongs to the counterparty, the organization and the kind; the linked
+        order, settlement document and invoice belong to the contract / counterparty."""
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import (
+            CONTRACT_KINDS,
+            TABLE_KINDS,
+            _link_contract,
+            settlement_document_debt,
+        )
+
+        from hivefirm.company.settings import get_setting
+
+        if self.get("operation_kind") not in TABLE_KINDS or not get_setting("use_contracts"):
+            return
+        for row in self.get("payment_details") or []:
+            if not row.get("contract"):
+                frappe.throw(f"У рядку {row.idx} не вибрано договір")
+            values = frappe.db.get_value(
+                "Counterparty Contract",
+                row.contract,
+                ["counterparty", "organization", "contract_kind", "deletion_mark"],
+                as_dict=True,
+            )
+            if (
+                not values
+                or values.deletion_mark
+                or values.counterparty != self.get("counterparty")
+                or values.organization != self.get("organization")
+                or values.contract_kind != CONTRACT_KINDS[self.operation_kind]
+            ):
+                frappe.throw(f"Договір „{row.contract}“ не належить контрагенту / організації / виду операції")
+            if row.get("order") and _link_contract(row.order_type, row.order) not in (None, row.contract):
+                frappe.throw(f"Замовлення „{row.order}“ не належить договору")
+            if row.get("invoice"):
+                invoice_counterparty = frappe.db.get_value(row.invoice_type, row.invoice, "counterparty")
+                if invoice_counterparty and invoice_counterparty != self.get("counterparty"):
+                    frappe.throw("Рахунок не належить контрагенту")
+            if (
+                row.get("settlement_document")
+                and row.get("settlement_type") == "debt"
+                and settlement_document_debt(self, row.settlement_document) <= 0
+            ):
+                frappe.throw("Документ розрахунків не має боргу")
 
     def check_rate(self):
         """А1: a foreign currency needs a rate on or before the document date."""

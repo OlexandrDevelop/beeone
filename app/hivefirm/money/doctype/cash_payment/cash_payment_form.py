@@ -132,6 +132,7 @@ def _recalculate_rows(doc, refresh_rate=True):
         if not contract_currency or contract_currency == doc.get("currency"):
             row.settlement_rate, row.settlement_multiplicity = rate, multiplicity
             row.settlement_amount = payment
+            settlement_type_by_contract(row)
             continue
         if refresh_rate:
             found = get_rate(contract_currency, _date(doc))
@@ -143,6 +144,7 @@ def _recalculate_rows(doc, refresh_rate=True):
             row.settlement_amount = round(
                 payment * (rate / multiplicity) / (settlement_rate / settlement_multiplicity), 2
             )
+        settlement_type_by_contract(row)
 
 
 # ---------------------------------------------------------------- creation and copy
@@ -481,3 +483,159 @@ def on_change_document_amount(doc, row=None):
         frappe.msgprint(
             f"У касі „{doc.cash_box}“ залишок {balance:.2f} — менше за суму документа", indicator="orange", alert=True
         )
+
+
+# ---------------------------------------------------------------- GRO-123: table — contract, order, settlement document, invoice, type
+
+ORDER_TYPES = {"supplier_payment": "Supplier Order", "customer_refund": "Customer Order"}
+INVOICE_TYPES = {"supplier_payment": "Supplier Invoice for Payment", "customer_refund": "Sales Invoice for Payment"}
+SETTLEMENT_REGISTERS = {"supplier_payment": "Supplier Settlements", "customer_refund": "Customer Settlements"}
+MESSAGE_LINKS_CLEARED = "Договір рядка змінено: замовлення, документ розрахунків і рахунок іншого договору очищено"
+
+
+def settlement_type_by_contract(row):
+    """А3: in the mode «за договором» the type starts as «Борг»; the server splits the debt and the advance at posting."""
+    if row.get("contract") and frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_contract":
+        row.settlement_type = "debt"
+
+
+def _link_contract(doctype, name):
+    """The contract of a linked document, None when the link or the field is missing."""
+    if not (doctype and name) or not frappe.db.exists("DocType", doctype):
+        return None
+    if not frappe.get_meta(doctype).has_field("contract"):
+        return None
+    return frappe.db.get_value(doctype, name, "contract")
+
+
+def _link_order(doctype, name):
+    """The order of a linked document (customer or supplier order), (None, None) when it has none."""
+    if not (doctype and name) or not frappe.db.exists("DocType", doctype):
+        return None, None
+    meta = frappe.get_meta(doctype)
+    for fieldname, order_type in (("customer_order", "Customer Order"), ("supplier_order", "Supplier Order")):
+        if meta.has_field(fieldname):
+            value = frappe.db.get_value(doctype, name, fieldname)
+            if value:
+                return order_type, value
+    return None, None
+
+
+def order_balance(order):
+    """А3: the balance of the plan of the order by «Payment Calendar» (planned minus paid)."""
+    return float(
+        frappe.db.sql(
+            "select coalesce(sum(amount_currency), 0) from `tabPayment Calendar` where planning_document = %s", (order,)
+        )[0][0]
+        or 0
+    )
+
+
+def settlement_document_debt(doc, document):
+    """А3: the debt by the settlement document by the register of the settlements of the document kind."""
+    register = SETTLEMENT_REGISTERS.get(doc.get("operation_kind"))
+    if not register:
+        return 0.0
+    return float(
+        frappe.db.sql(
+            f"""select coalesce(sum(amount_currency), 0) from `tab{register}`
+            where settlement_document = %s and settlement_type = 'debt'""",
+            (document,),
+        )[0][0]
+        or 0
+    )
+
+
+def invoice_balance(invoice):
+    """А3: what is left to pay by the invoice by «Invoices for Payment Register»."""
+    return float(
+        frappe.db.sql(
+            "select coalesce(sum(amount), 0) from `tabInvoices for Payment Register` where invoice = %s", (invoice,)
+        )[0][0]
+        or 0
+    )
+
+
+def _fill_amount(row, amount):
+    """A typed amount is kept; an empty one gets the balance when it is positive."""
+    if float(row.get("payment_amount") or 0) == 0 and amount > 0:
+        row.payment_amount = round(amount, 2)
+
+
+def _fill_contract(row, contract):
+    if contract and not row.get("contract"):
+        row.contract = contract
+        settlement_type_by_contract(row)
+
+
+@on_change(DOCTYPE, "payment_details.contract")
+def on_change_row_contract(doc, row=None):
+    if row is None:
+        return
+    contract = row.get("contract")
+    cleared = False
+    if contract:
+        for link_type, link in (
+            ("order_type", "order"),
+            ("settlement_document_type", "settlement_document"),
+            ("invoice_type", "invoice"),
+        ):
+            if row.get(link) and _link_contract(row.get(link_type), row.get(link)) not in (None, contract):
+                row.set(link, None)
+                cleared = True
+        if row.get("payment_request") and _link_contract("Payment Request", row.payment_request) not in (None, contract):
+            row.payment_request = None
+            cleared = True
+    if cleared:
+        frappe.msgprint(MESSAGE_LINKS_CLEARED)
+    settlement_type_by_contract(row)
+    _recalculate_rows(doc)
+
+
+@on_change(DOCTYPE, "payment_details.order")
+def on_change_row_order(doc, row=None):
+    if row is None or not row.get("order"):
+        return
+    if not row.get("order_type"):
+        row.order_type = ORDER_TYPES.get(doc.get("operation_kind"))
+    _fill_contract(row, _link_contract(row.order_type, row.order))
+    _fill_amount(row, order_balance(row.order))
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_document")
+def on_change_row_settlement_document(doc, row=None):
+    if row is None or not row.get("settlement_document"):
+        return
+    document_type, document = row.get("settlement_document_type"), row.settlement_document
+    _fill_contract(row, _link_contract(document_type, document))
+    order_type, order = _link_order(document_type, document)
+    if order and not row.get("order"):
+        row.order_type, row.order = order_type, order
+    _fill_amount(row, settlement_document_debt(doc, document))
+    row.settlement_type = "debt"
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.invoice")
+def on_change_row_invoice(doc, row=None):
+    if row is None or not row.get("invoice"):
+        return
+    if not row.get("invoice_type"):
+        row.invoice_type = INVOICE_TYPES.get(doc.get("operation_kind"))
+    _fill_contract(row, _link_contract(row.invoice_type, row.invoice))
+    order_type, order = _link_order(row.invoice_type, row.invoice)
+    if order and not row.get("order"):
+        row.order_type, row.order = order_type, order
+    _fill_amount(row, invoice_balance(row.invoice))
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_type")
+def on_change_row_settlement_type(doc, row=None):
+    """А3: «Борг» only in the mode «за договором»; «Аванс» clears the settlement document."""
+    if row is None:
+        return
+    settlement_type_by_contract(row)
+    if row.get("settlement_type") == "advance":
+        row.settlement_document = None
