@@ -63,3 +63,15 @@ Entries,Час
 Облік робочого часу вимкнено в налаштуваннях обліку,Облік робочого часу вимкнено в налаштуваннях обліку
 Години в рядку {0} мають бути більшими за нуль і не більшими за 24,Години в рядку {0} мають бути більшими за нуль і не більшими за 24
 Вид робіт „{0}“ (рядок {1}) — група,Вид робіт „{0}“ (рядок {1}) — група
+Worked Time Register,Відпрацьований час,services
+Record Kind,Вид запису,services:Worked Time Register
+Operation / Service,Операція / послуга,services:Worked Time Register
+Order Type,Тип замовлення,services:Worked Time Register
+Order,Замовлення,services:Worked Time Register
+Billable,Оплачується замовником,services:Worked Time Register
+Exclude From Payroll,Не включати в нарахування,services:Worked Time Register
+Hours,Години,services:Worked Time Register
+Piece Quantity,Кількість (відрядна),services:Worked Time Register
+Piece Amount,Сума (відрядна),services:Worked Time Register
+Недопустимий тип замовлення „{0}“,Недопустимий тип замовлення „{0}“
+Регістр „Відпрацьований час“ змінюють лише документи проведення,Регістр „Відпрацьований час“ змінюють лише документи проведення

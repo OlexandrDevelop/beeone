@@ -1,0 +1,193 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "organization",
+  "employee",
+  "record_kind",
+  "work_kind",
+  "item",
+  "order_type",
+  "order",
+  "department",
+  "is_billable",
+  "exclude_from_payroll",
+  "hours",
+  "piece_qty",
+  "piece_amount",
+  "registrar_type",
+  "registrar",
+  "line_no",
+  "posting_date",
+  "posting_time",
+  "direction"
+ ],
+ "fields": [
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "record_kind",
+   "fieldtype": "Select",
+   "label": "Record Kind",
+   "options": "hourly\npiecework",
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "work_kind",
+   "fieldtype": "Link",
+   "label": "Work Kind",
+   "options": "Work Kind",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Operation / Service",
+   "options": "Item",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "order_type",
+   "fieldtype": "Link",
+   "label": "Order Type",
+   "options": "DocType",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Dynamic Link",
+   "label": "Order",
+   "options": "order_type",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "is_billable",
+   "fieldtype": "Check",
+   "label": "Billable"
+  },
+  {
+   "fieldname": "exclude_from_payroll",
+   "fieldtype": "Check",
+   "label": "Exclude From Payroll"
+  },
+  {
+   "fieldname": "hours",
+   "fieldtype": "Float",
+   "label": "Hours",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "piece_qty",
+   "fieldtype": "Float",
+   "label": "Piece Quantity",
+   "precision": "3"
+  },
+  {
+   "fieldname": "piece_amount",
+   "fieldtype": "Currency",
+   "label": "Piece Amount",
+   "precision": "2"
+  },
+  {
+   "fieldname": "registrar_type",
+   "fieldtype": "Data",
+   "label": "Registrar Type",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "registrar",
+   "fieldtype": "Data",
+   "label": "Registrar",
+   "length": 140,
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "line_no",
+   "fieldtype": "Int",
+   "label": "Line No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "read_only": 1
+  },
+  {
+   "fieldname": "direction",
+   "fieldtype": "Select",
+   "label": "Direction",
+   "options": "receipt\nexpense",
+   "read_only": 1
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Services",
+ "name": "Worked Time Register",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Бухгалтер із зарплати"
+  },
+  {
+   "read": 1,
+   "role": "Бухгалтер-обліковець"
+  },
+  {
+   "read": 1,
+   "role": "Кадровик"
+  },
+  {
+   "read": 1,
+   "role": "Керівник"
+  },
+  {
+   "read": 1,
+   "role": "Адміністратор"
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "employee"
+}
