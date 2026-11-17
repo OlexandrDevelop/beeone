@@ -138,3 +138,7 @@ Item Barcode,Штрихкод номенклатури,products
 Barcode,Штрихкод,products
 Barcode Type,Тип штрихкоду,products
 Created On,Створено,products
+Customs Code,Коди УКТЗЕД,products
+Parent Code,Батьківська група,products
+Customs Name,Найменування,products
+"Код УКТЗЕД має містити 2, 4, 6, 8 або 10 цифр","Код УКТЗЕД має містити 2, 4, 6, 8 або 10 цифр",products

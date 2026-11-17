@@ -1,0 +1,116 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "is_group",
+  "parent_code",
+  "customs_code",
+  "customs_name",
+  "uom",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group",
+   "default": "0"
+  },
+  {
+   "fieldname": "parent_code",
+   "fieldtype": "Link",
+   "label": "Parent Code",
+   "options": "Customs Code",
+   "ignore_user_permissions": 1
+  },
+  {
+   "fieldname": "customs_code",
+   "fieldtype": "Data",
+   "label": "Customs Code",
+   "length": 10,
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customs_name",
+   "fieldtype": "Data",
+   "label": "Customs Name",
+   "length": 1000,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "is_tree": 1,
+ "links": [],
+ "modified": "2026-11-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Products",
+ "name": "Customs Code",
+ "naming_rule": "Random",
+ "nsm_parent_field": "parent_code",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Комірник",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "write": 0,
+   "create": 0
+  }
+ ],
+ "search_fields": "customs_code,customs_name",
+ "show_title_field_in_link": 1,
+ "sort_field": "customs_code",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "customs_name"
+}

@@ -123,3 +123,21 @@ def make_item_barcode(**values):
         defaults.setdefault("uom", item.stock_uom)
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def make_customs_code(**values):
+    """Create a Customs Code; a unique 10-digit item code unless the values say otherwise."""
+    import random
+
+    defaults = {"doctype": "Customs Code", "customs_name": "УКТЗЕД " + make_tag(), "is_group": 0, "disabled": 0}
+    defaults.update(values)
+    if not defaults.get("customs_code"):
+        length = 10
+        while True:
+            code = "".join(random.choice("0123456789") for _ in range(length))
+            if not frappe.db.exists("Customs Code", {"customs_code": code}):
+                break
+        defaults["customs_code"] = code
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

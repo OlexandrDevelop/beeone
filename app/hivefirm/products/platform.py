@@ -4,7 +4,7 @@ DESK = {
     "Sales": ["UOM", "VAT Rate", "Item Category"],
     "Purchases": ["UOM", "VAT Rate", "Item Category"],
     "Inventory": ["UOM", "Item Category"],
-    "Номенклатура": ["Item", "Item UOM", "Item Variant", "Item Barcode", "Item Category", {
+    "Номенклатура": ["Item", "Item UOM", "Item Variant", "Item Barcode", "Item Category", "Customs Code", {
         "doctype": "Serial Number", "functional_option": "use_serial_numbers",
     }],
 }
