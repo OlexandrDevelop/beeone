@@ -224,3 +224,21 @@ def make_payroll_settlements_row(**values):
     data.setdefault("amount", 15400)
     moment = Moment(day, timedelta(0), get_datetime(day), "")
     return put_record("Payroll Settlements", kind, moment=moment, **data)
+
+
+def make_planned_earnings(**values):
+    """Create and save a Planned Earnings record: a new employee, a new salary kind, the 1st of this month, 20000."""
+    data = {
+        "doctype": "Planned Earnings",
+        "period": frappe.utils.get_first_day(frappe.utils.today()).isoformat(),
+        "is_active": 1,
+        "amount": 20000,
+    }
+    if "employee" not in values:
+        data["employee"] = make_employee().name
+    if "earning_kind" not in values:
+        data["earning_kind"] = make_earning_deduction_kind(calc_method="salary").name
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
