@@ -1,0 +1,76 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Predefined Earning Deduction Kinds and the 2026 rates (ZAR-033)."""
+
+from unittest import mock
+
+import frappe
+
+DOCTYPE = "Earning Deduction Kind"
+CONTROLLER = "hivefirm.payroll.doctype.earning_deduction_kind.earning_deduction_kind"
+
+# code, title, class, method, calc_order, item predefined_id, tax, rates
+PREDEFINED = (
+    ("salary", "Оклад", "accrual", "salary", 10, "payroll", None, ()),
+    ("hourly_pay", "Погодинна оплата", "accrual", "hourly", 10, "payroll", None, ()),
+    ("piecework_pay", "Відрядна оплата", "accrual", "piecework", 10, "payroll", None, ()),
+    ("sales_bonus", "Відсоток з продажів", "accrual", "sales_percent", 10, "payroll", None, ()),
+    ("bonus", "Премія", "accrual", "manual", 10, "payroll", None, ()),
+    ("vacation_pay", "Відпускні", "accrual", "manual", 10, "payroll", None, ()),
+    ("sick_pay", "Лікарняні", "accrual", "manual", 10, "payroll", None, ()),
+    ("pit", "ПДФО", "deduction", "pit", 80, None, "pit", ({"valid_from": "2026-01-01", "rate_percent": 18},)),
+    (
+        "military_levy",
+        "Військовий збір",
+        "deduction",
+        "military_levy",
+        80,
+        None,
+        "military_levy",
+        ({"valid_from": "2026-01-01", "rate_percent": 5},),
+    ),
+    (
+        "ssc",
+        "ЄСВ роботодавця",
+        "employer_contribution",
+        "ssc",
+        100,
+        "social_contributions",
+        "ssc",
+        ({"valid_from": "2026-01-01", "rate_percent": 22, "min_base": 8647, "max_base": 129705},),
+    ),
+)
+
+
+def _item(predefined_id):
+    name = frappe.db.get_value("Income Expense Item", {"predefined_id": predefined_id}, "name")
+    if not name:
+        frappe.throw(f"Predefined Income Expense Item «{predefined_id}» is missing")
+    return name
+
+
+def ensure_predefined_kinds():
+    """Create the missing predefined kinds; an existing kind is never overwritten."""
+    for code, title, earning_class, method, order, item, tax, rates in PREDEFINED:
+        if frappe.db.exists(DOCTYPE, code):
+            continue
+        doc = frappe.get_doc(
+            {
+                "doctype": DOCTYPE,
+                "code": code,
+                "title": title,
+                "earning_class": earning_class,
+                "calc_method": method,
+                "calc_order": order,
+                "is_predefined": 1,
+                "is_taxable": 1 if earning_class == "accrual" else 0,
+                "in_ssc_base": 1 if earning_class == "accrual" else 0,
+                "income_expense_item": _item(item) if item else None,
+                "tax": tax,
+                "rates": [dict(row) for row in rates],
+            }
+        )
+        # hourly / piecework kinds must exist whatever the options are
+        with mock.patch(f"{CONTROLLER}.is_enabled", return_value=True):
+            doc.insert(ignore_permissions=True)

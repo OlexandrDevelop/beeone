@@ -89,6 +89,10 @@ def run_after_migrate():
 
     ensure_predefined()
 
+    from hivefirm.payroll.setup.earning_kinds import ensure_predefined_kinds
+
+    ensure_predefined_kinds()
+
 
 after_migrate = "hivefirm.hooks.run_after_migrate"
 
