@@ -11,11 +11,12 @@ belongs to ZAR-003..ZAR-005 and is not tested here.
 
 import csv
 import importlib
+import random
 from pathlib import Path
 
 import frappe
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories import make_tag
+from hivefirm.tests.factories.payroll import make_tax_id
 
 DOCTYPE = "Individual"
 DOC_DOCTYPE = "Individual Document"
@@ -35,10 +36,11 @@ def _fields(name: str = DOCTYPE) -> dict:
 def _new_individual(**values):
     data = {
         "doctype": DOCTYPE,
-        "last_name": f"Тестенко{make_tag(4)}".replace("0", "о"),
+        "last_name": "Тестенко" + "".join(random.choice("абвгдежзклмн") for _ in range(6)),
         "first_name": "Іван",
         "birth_date": "1990-05-15",
         "gender": "male",
+        "tax_id": make_tax_id("1990-05-15", "male"),
     }
     data.update(values)
     return frappe.get_doc(data)
@@ -237,6 +239,7 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
 
         copy = frappe.copy_doc(a)
         self.assertFalse(copy.code, "a copied record must not keep the code")
+        copy.tax_id = make_tax_id()  # the РНОКПП is unique among persons (ZAR-004)
         copy.insert(ignore_permissions=True)
         self.assertEqual(len(copy.code), 9)
         self.assertNotIn(copy.code, (a.code, b.code))
@@ -247,7 +250,8 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
         existing = _new_individual()
         existing.insert(ignore_permissions=True)
 
-        with self.as_user(["Кадровик"]):
+        # tax_id is required (ZAR-004) and is a personal-data field, so the creating HR user holds that role too
+        with self.as_user(["Кадровик", "Персональні дані"]):
             self.assertTrue(frappe.has_permission(DOCTYPE, "create"))
             doc = _new_individual()
             doc.insert()
@@ -295,8 +299,9 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
     def test_personal_data_hidden_without_role(self):
         """A user without 'Персональні дані' does not get tax_id and document numbers."""
         self._assert_exists()
+        code = make_tax_id()
         doc = _new_individual(
-            tax_id="3300712310",
+            tax_id=code,
             documents=[{"kind": "passport_book", "series": "КА", "number": "123456"}],
         )
         doc.insert(ignore_permissions=True)
@@ -310,12 +315,12 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
             self.assertNotIn("tax_id", frappe.get_meta(DOCTYPE).get_permitted_fieldnames())
             rows = frappe.get_list(DOCTYPE, filters={"name": doc.name}, fields=["name", "tax_id"])
             self.assertEqual(len(rows), 1)
-            self.assertNotEqual(rows[0].get("tax_id"), "3300712310", "tax_id must be hidden")
+            self.assertNotEqual(rows[0].get("tax_id"), code, "tax_id must be hidden")
 
         with self.as_user(["Кадровик", "Персональні дані"]):
             self.assertIn(1, frappe.get_meta(DOCTYPE).get_permlevel_access("read"))
             rows = frappe.get_list(DOCTYPE, filters={"name": doc.name}, fields=["tax_id"])
-            self.assertEqual(rows[0].tax_id, "3300712310")
+            self.assertEqual(rows[0].tax_id, code)
 
     def test_social_benefit_requires_hr_management_right(self):
         """social_benefit is editable only with the 'Керування кадровими даними' role."""
@@ -367,7 +372,7 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
         self.assertEqual(row_values["kind"], "passport_book")
         self.assertEqual(row_values["number"], "123456")
 
-        overridden = make_individual(last_name="Шевченко", tax_id=None, documents=[])
+        overridden = make_individual(last_name="Шевченко", tax_id=make_tax_id(), documents=[])
         self.assertEqual(overridden.last_name, "Шевченко")
         self.assertEqual(len(overridden.documents), 0)
 

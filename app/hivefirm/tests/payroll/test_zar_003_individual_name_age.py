@@ -10,6 +10,7 @@ import frappe
 
 from hivefirm.tests import forms as form_helpers
 from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.factories.payroll import make_tax_id
 
 CYRILLIC = "абвгдежзклмнопрстуфхцчшщ"
 TODAY = "2026-03-15"
@@ -40,6 +41,7 @@ def _values(**values):
         "middle_name": "Олексійович",
         "birth_date": "1990-05-15",
         "gender": "male",
+        "tax_id": make_tax_id("1990-05-15", "male"),
     }
     data.update(values)
     return data
