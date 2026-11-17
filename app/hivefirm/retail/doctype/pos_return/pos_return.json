@@ -1,0 +1,271 @@
+{
+ "doctype": "DocType",
+ "name": "POS Return",
+ "module": "Retail",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "title_field": "name",
+ "track_changes": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "receipt_uid",
+  "receipt",
+  "organization",
+  "pos_register",
+  "shift",
+  "warehouse",
+  "cashier",
+  "reason",
+  "receipt_status",
+  "counterparty",
+  "contract",
+  "currency",
+  "fiscal_code",
+  "fiscal_datetime",
+  "fiscal_qr",
+  "fiscal_mode",
+  "provider_message",
+  "document_amount",
+  "vat_amount",
+  "retail_report",
+  "inventory",
+  "serial_numbers",
+  "payments",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "receipt_uid",
+   "fieldtype": "Data",
+   "label": "Receipt UID",
+   "length": 36,
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "receipt",
+   "fieldtype": "Link",
+   "label": "Receipt",
+   "options": "POS Receipt",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pos_register",
+   "fieldtype": "Link",
+   "label": "POS Register",
+   "options": "POS Register",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "shift",
+   "fieldtype": "Link",
+   "label": "Shift",
+   "options": "POS Shift",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cashier",
+   "fieldtype": "Link",
+   "label": "Cashier",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "Return Reason",
+   "length": 250,
+   "reqd": 1
+  },
+  {
+   "fieldname": "receipt_status",
+   "fieldtype": "Select",
+   "label": "Receipt Status",
+   "options": "draft\nawaiting_payment\nfiscalized\noffline_pending\nfiscal_error\ncancelled\nreturned",
+   "default": "draft",
+   "reqd": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "fiscal_code",
+   "fieldtype": "Data",
+   "label": "Fiscal Code",
+   "length": 40,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fiscal_datetime",
+   "fieldtype": "Datetime",
+   "label": "Fiscalization Time",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fiscal_qr",
+   "fieldtype": "Data",
+   "label": "Fiscal QR Code",
+   "length": 250,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fiscal_mode",
+   "fieldtype": "Select",
+   "label": "Fiscal Mode",
+   "options": "online\noffline",
+   "default": "online",
+   "reqd": 1
+  },
+  {
+   "fieldname": "provider_message",
+   "fieldtype": "Text",
+   "label": "Provider Message",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Return Amount",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "VAT Amount",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "retail_report",
+   "fieldtype": "Data",
+   "label": "Retail Report",
+   "length": 140,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "inventory",
+   "fieldtype": "Table",
+   "label": "Inventory",
+   "options": "POS Return Item"
+  },
+  {
+   "fieldname": "serial_numbers",
+   "fieldtype": "Table",
+   "label": "Serial Numbers",
+   "options": "POS Return Serial"
+  },
+  {
+   "fieldname": "payments",
+   "fieldtype": "Table",
+   "label": "Refund Payments",
+   "options": "POS Return Payment"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1
+  }
+ ]
+}

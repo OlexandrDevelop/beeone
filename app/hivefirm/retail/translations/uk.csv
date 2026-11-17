@@ -145,3 +145,13 @@ Movement Kind,Вид руху,retail
 Помилка сервера ПРРО: HTTP {0},Помилка сервера ПРРО: HTTP {0},retail
 Провайдер {0} не зареєстровано,Провайдер {0} не зареєстровано,retail
 Фіскальний пристрій {0} не знайдено,Фіскальний пристрій {0} не знайдено,retail
+POS Return,Повернення по чеку,retail
+Receipt,Чек-підстава,retail
+Return Reason,Причина повернення,retail
+Return Amount,Сума повернення,retail
+Refund Payments,Повернення коштів,retail
+POS Return Item,Повернення: запаси,retail
+Receipt Row,Рядок чека,retail
+Return to Stock,Повернути на склад,retail
+POS Return Serial,Повернення: серійні номери,retail
+POS Return Payment,Повернення: кошти,retail
