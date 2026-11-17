@@ -10,6 +10,7 @@ import hivefirm.assets.doctype.fixed_asset.fixed_asset  # noqa: F401  (registers
 DESK = {
     "Майно": [
         {"doctype": "Fixed Asset", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
+        {"doctype": "Asset Balance", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
     ],
 }
 

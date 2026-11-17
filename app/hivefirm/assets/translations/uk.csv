@@ -49,3 +49,11 @@ State,Стан
 Passport / Technical Specifications,Паспорт / технічні характеристики
 Comment,Коментар
 Deletion Mark,Позначка на видалення,assets
+Asset Balance,Майно,assets
+Organization,Організація,assets
+Asset,Майно,assets
+Department,Підрозділ,assets
+Accountable Person,МВО,assets
+Initial Cost,Первісна вартість,assets
+Accumulated Depreciation,Накопичений знос,assets
+Quantity,Кількість,assets
