@@ -1,13 +1,15 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Expense Report: the «Запаси» columns Сума, Ставка ПДВ, ПДВ, Всього, Постачальник, Документ постачальника (GRO-183).
+"""Expense Report: the «Запаси» columns Сума, Ставка ПДВ, ПДВ, Всього, Постачальник, Документ постачальника (GRO-183);
+the «Авансові платежі» table: issue document, balance, covered amount and the command «Заповнити за авансами» (GRO-186).
 
-Source: docs/гроші/авансовий-звіт.md (Алгоритми › А2; Поведінка полів › ТЧ Запаси).
+Source: docs/гроші/авансовий-звіт.md (Алгоритми › А2, А3; Поведінка полів › ТЧ Запаси, ТЧ Авансові платежі).
 """
 
 import frappe
 
+from hivefirm.core import forms
 from hivefirm.core.forms import on_change
 from hivefirm.money.algorithms_expense_report import calc_line, price_from_amount, round_price
 
@@ -130,3 +132,154 @@ def on_includes_vat_change(doc, row=None):
     payer = _vat_payer(doc)
     for line in doc.get("inventory") or []:
         recalc_row(doc, line, payer)
+
+
+# ---------------------------------------------------------------- advance payments (GRO-186, А3)
+
+ADVANCES = "advance_payments"
+ISSUE_TYPES = ("Cash Payment", "Bank Payment", "Opening Balance Entry")
+REFILL_QUESTION = "Перезаповнити авансові платежі?"
+
+
+def _money(value) -> float:
+    return round(float(value or 0), 2)
+
+
+def _spent_total(doc) -> float:
+    """`spent_total` of the document; when it is not counted yet, the sum of the rows of the spending tables."""
+    stored = _money(doc.get("spent_total"))
+    if stored:
+        return stored
+    total = sum(_money(_get(r, "total")) for r in doc.get("inventory") or [])
+    total += sum(_money(_get(r, "total")) for r in doc.get("expenses") or [])
+    total += sum(_money(_get(r, "payment_amount")) for r in doc.get("supplier_payments") or [])
+    return round(total, 2)
+
+
+def _covered(doc, skip=None) -> float:
+    return round(sum(_money(_get(r, "covered_amount")) for r in doc.get(ADVANCES) or [] if r is not skip), 2)
+
+
+def _need(doc, skip=None) -> float:
+    """«Потрібно покрити»: what is spent minus what the other rows already close (not below zero)."""
+    return max(round(_spent_total(doc) - _covered(doc, skip), 2), 0.0)
+
+
+def issue_balances(doc) -> list[dict]:
+    """Open advances of the advance holder: balance > 0 by the settlement document on the date of `doc`, oldest first.
+
+    The key is (organization, holder, currency) of the register «Розрахунки з підзвітними особами»;
+    the movements of the report itself are left out.
+    """
+    if not (doc.get("organization") and doc.get("advance_holder") and doc.get("currency")):
+        return []
+    date = str(doc.get("posting_date") or frappe.utils.today())[:10]
+    rows = frappe.db.sql(
+        """select settlement_document_type, settlement_document,
+            sum(amount_currency) as balance, min(posting_date) as issued_on, min(posting_time) as issued_at
+        from `tabAdvance Holder Settlements`
+        where organization = %(organization)s and employee = %(holder)s and currency = %(currency)s
+            and posting_date <= %(date)s
+            and not (registrar_type = 'Expense Report' and registrar = %(own)s)
+        group by settlement_document_type, settlement_document
+        having sum(amount_currency) > 0
+        order by issued_on, issued_at, settlement_document""",
+        {
+            "organization": doc.get("organization"),
+            "holder": doc.get("advance_holder"),
+            "currency": doc.get("currency"),
+            "date": date,
+            "own": doc.get("name") or "",
+        },
+        as_dict=True,
+    )
+    return [r for r in rows if r.settlement_document]
+
+
+def _balance_of(doc, issue_document, issue_type=None):
+    for row in issue_balances(doc):
+        if row.settlement_document == issue_document and (not issue_type or row.settlement_document_type == issue_type):
+            return _money(row.balance), row.settlement_document_type
+    return 0.0, issue_type
+
+
+def recalc_advance_totals(doc):
+    """`advance_total = Σ covered_amount`, `balance_total = advance_total − spent_total`."""
+    advance_total = _covered(doc)
+    doc.advance_total = advance_total
+    doc.balance_total = round(advance_total - _spent_total(doc), 2)
+
+
+def fill_advances(doc, confirmed=None):
+    """Command «Заповнити за авансами» (А3): the open advances, oldest first, each closed by min(balance; still needed).
+
+    Without spending the whole balance is closed; rows with zero cover are not added. A non-empty table asks
+    «Перезаповнити авансові платежі?» before it is rebuilt.
+    """
+    if isinstance(doc, str):
+        doc = frappe.parse_json(doc)
+    if not isinstance(doc, frappe.model.document.Document):
+        doc = frappe.get_doc(doc)
+    if isinstance(confirmed, str):
+        confirmed = frappe.parse_json(confirmed)
+    previous = forms._CONFIRMED_CONTEXT
+    forms._CONFIRMED_CONTEXT = confirmed or []
+    try:
+        if doc.get(ADVANCES):
+            forms.confirm(REFILL_QUESTION, key="refill_advance_payments")
+    finally:
+        forms._CONFIRMED_CONTEXT = previous
+
+    balances = issue_balances(doc)
+    spent = _spent_total(doc)
+    doc.set(ADVANCES, [])
+    closed = 0.0
+    for entry in balances:
+        balance = _money(entry.balance)
+        covered = balance if not spent else min(balance, round(spent - closed, 2))
+        if covered <= 0:
+            continue
+        doc.append(
+            ADVANCES,
+            {
+                "issue_document_type": entry.settlement_document_type,
+                "issue_document": entry.settlement_document,
+                "balance_before": balance,
+                "covered_amount": covered,
+            },
+        )
+        closed = round(closed + covered, 2)
+    for number, row in enumerate(doc.get(ADVANCES), 1):
+        row.idx = number
+    recalc_advance_totals(doc)
+    return doc
+
+
+frappe.whitelist()(fill_advances)
+
+
+@on_change(DOCTYPE, "advance_payments.issue_document")
+def on_issue_document_change(doc, row=None):
+    """The balance of the issue document on the date of the report; `covered_amount = min(balance; still needed)`."""
+    if row is None:
+        return
+    balance, issue_type = _balance_of(doc, _get(row, "issue_document"), _get(row, "issue_document_type"))
+    if issue_type:
+        _set(row, "issue_document_type", issue_type)
+    _set(row, "balance_before", balance)
+    _set(row, "covered_amount", min(balance, _need(doc, skip=row)))
+    recalc_advance_totals(doc)
+
+
+@on_change(DOCTYPE, "advance_payments.balance_before")
+def on_balance_before_change(doc, row=None):
+    """Read-only: a typed value is put back to the balance of the issue document."""
+    if row is None or not _get(row, "issue_document"):
+        return
+    balance, _type = _balance_of(doc, _get(row, "issue_document"), _get(row, "issue_document_type"))
+    _set(row, "balance_before", balance)
+
+
+@on_change(DOCTYPE, "advance_payments.covered_amount")
+def on_covered_amount_change(doc, row=None):
+    recalc_advance_totals(doc)
