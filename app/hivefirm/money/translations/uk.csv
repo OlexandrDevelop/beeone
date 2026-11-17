@@ -235,7 +235,7 @@ Basis Document,Документ-підстава,money
 4,4,money
 5,5,money
 6,6,money
-Payment Request,Запит на оплату,money
+Payment Request,Заявка на витрачання коштів,money
 Bank Receipt,Надходження на рахунок,money
 Bank Receipt Payment Detail,Розшифровка платежу,money
 Bank Receipt Acquiring Detail,Розшифровка еквайрингу,money
@@ -270,3 +270,9 @@ Period Max Days,Максимальний період запиту (днів),mo
 import_statement,Завантаження виписки,money
 export_payments,Вивантаження платежів,money
 refresh_status,Оновлення статусів,money
+Requester,Ініціатор,money
+Approval State,Стан,money
+Approved By,Погодив,money
+Approved At,Дата погодження,money
+Rejection Reason,Причина відхилення,money
+Paid Amount,Оплачено,money
