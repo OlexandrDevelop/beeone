@@ -209,3 +209,57 @@ def check_to_ship(doc, movements):
         "Stock To Ship",
         "Кількість „{0}“ перевищує оформлену до відвантаження за документом „{1}“ ({2})",
     )
+
+
+SERIAL_REGISTER = "Serial Numbers Stock"
+SERIAL_KEY_DIMENSIONS = ("serial_number", "warehouse", "bin", "state")
+IN_STOCK = "in_stock"
+
+
+def check_serials(doc, movements):
+    """Control of the register «Serial Numbers Stock» (SKL-016), after the movements are written.
+
+    (a) the balance of a key (serial number, warehouse, bin, state) is not below 0;
+    (b) the sum of a serial number in the state «in stock» over all warehouses and bins is not above 1.
+    The constant `allow_negative_stock` and the right do not apply: a violation always forbids posting.
+    """
+    rows = (movements or {}).get(SERIAL_REGISTER) or []
+    keys = []
+    numbers = []
+    for row in rows:
+        key = tuple((row.get(d) or None) for d in SERIAL_KEY_DIMENSIONS)
+        if key not in keys:
+            keys.append(key)
+        if key[0] not in numbers:
+            numbers.append(key[0])
+
+    def serial_title(name):
+        return frappe.db.get_value("Serial Number", name, "serial_number") or name
+
+    for values in keys:
+        key = dict(zip(SERIAL_KEY_DIMENSIONS, values, strict=True))
+        filters = {d: v for d, v in key.items() if v}
+        balance = core_balances.current_balance(SERIAL_REGISTER, filters=filters, lock=True, resources=["qty"])
+        exact = [
+            r for r in balance if all((r.get(d) or None) == (key.get(d) or None) for d in SERIAL_KEY_DIMENSIONS)
+        ]
+        if sum(flt(r.get("qty")) for r in exact) >= 0:
+            continue
+        warehouse = frappe.db.get_value("Business Unit", key["warehouse"], "title") or key["warehouse"] or ""
+        frappe.throw(
+            _("Серійний номер „{0}“ відсутній на складі „{1}“").format(serial_title(key["serial_number"]), warehouse),
+            frappe.ValidationError,
+        )
+
+    for number in numbers:
+        if not number:
+            continue
+        balance = core_balances.current_balance(
+            SERIAL_REGISTER,
+            filters={"serial_number": number, "state": IN_STOCK},
+            lock=True,
+            resources=["qty"],
+        )
+        total = sum(flt(r.get("qty")) for r in balance if r.get("serial_number") == number and r.get("state") == IN_STOCK)
+        if total > 1:
+            frappe.throw(_("Серійний номер „{0}“ уже на складі").format(serial_title(number)), frappe.ValidationError)
