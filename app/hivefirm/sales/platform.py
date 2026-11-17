@@ -9,6 +9,23 @@ DOC_EVENTS = {
 POSTED_EDITABLE = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act"]
 CHANGE_LOG = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act"]
 
+_MANAGERS = ["Менеджер з продажу", "Керівник"]
+
+# State machine of the Customer Order by groups of `Customer Order State.state_group` (PRD-033).
+STATUS_MACHINES = {
+    "Customer Order": {
+        "field": "order_state",
+        "transitions": {
+            ("open", "in_progress"): {"command": "Взяти в роботу", "roles": _MANAGERS},
+            ("in_progress", "completed"): {"command": "Завершити", "roles": _MANAGERS},
+            ("open", "canceled"): {"command": "Скасувати", "roles": _MANAGERS},
+            ("in_progress", "canceled"): {"command": "Скасувати", "roles": _MANAGERS},
+            ("canceled", "open"): {"command": "Відкрити знову", "roles": _MANAGERS},
+            ("completed", "in_progress"): {"command": "Повернути в роботу", "roles": ["Керівник"]},
+        },
+    },
+}
+
 DESK = {
     "Продажі": ["Customer Order State", "Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act"],
 }

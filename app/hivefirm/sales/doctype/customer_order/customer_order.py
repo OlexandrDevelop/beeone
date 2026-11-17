@@ -34,6 +34,8 @@ def _import_parts() -> None:
 
 _import_parts()
 
+from hivefirm.sales.doctype.customer_order.customer_order_status import check_state  # noqa: E402
+
 
 class CustomerOrder(HiveFirmDocument):
     def autoname(self):
@@ -44,6 +46,7 @@ class CustomerOrder(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        check_state(self)
         recalculate_totals(self)
         run_save_checks(self)
 
