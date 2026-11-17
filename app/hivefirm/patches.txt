@@ -15,6 +15,7 @@ hivefirm.patches.t1019_change_log_view_contract
 
 [post_model_sync]
 hivefirm.finance.patches.create_predefined_business_lines
+hivefirm.finance.patches.create_predefined_items
 hivefirm.money.patches.create_cash_flow_items
 
 hivefirm.company.patches.add_user_fields

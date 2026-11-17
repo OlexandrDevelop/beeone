@@ -1,0 +1,62 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Patch to create predefined Income Expense Item records (FIN-530)."""
+
+import frappe
+from hivefirm.finance.data.income_expense_items import (
+    EXPENSE_ACCOUNT,
+    INCOME_ACCOUNT,
+    PREDEFINED,
+)
+
+
+def _account(code, title):
+    """Return the name of the Management Account with the code, creating it if absent."""
+    name = frappe.db.get_value("Management Account", {"code": code})
+    if name:
+        return name
+    doc = frappe.get_doc({
+        "doctype": "Management Account",
+        "code": code,
+        "title": title,
+        "account_type": "active",
+    })
+    doc.flags.ignore_permissions = True
+    doc.insert()
+    return doc.name
+
+
+def execute():
+    """Create missing predefined items; existing ones (even renamed) are left as they are."""
+    if not frappe.db.table_exists("Income Expense Item") or not frappe.db.table_exists(
+        "Management Account"
+    ):
+        return
+
+    accounts = {}
+    for predefined_id, title, kind, expense_class, element in PREDEFINED:
+        if frappe.db.exists("Income Expense Item", {"predefined_id": predefined_id}):
+            continue
+
+        if kind not in accounts:
+            if kind == "income":
+                accounts[kind] = _account(INCOME_ACCOUNT, "Доходи")
+            else:
+                accounts[kind] = _account(EXPENSE_ACCOUNT, "Витрати")
+
+        doc = frappe.get_doc({
+            "doctype": "Income Expense Item",
+            "title": title,
+            "is_group": 0,
+            "item_kind": kind,
+            "expense_class": expense_class or "",
+            "distribution_method": "by_revenue" if expense_class == "indirect" else "",
+            "management_account": accounts[kind],
+            "expense_element": element or "",
+            "predefined_id": predefined_id,
+        })
+        doc.flags.ignore_permissions = True
+        doc.insert()
+
+    frappe.db.commit()
