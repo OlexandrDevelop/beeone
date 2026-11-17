@@ -26,6 +26,24 @@ STATUS_MACHINES = {
     },
 }
 
+# Create on the basis of a posted Customer Order (PRD-034).
+_BASIS_MODULE = "hivefirm.sales.doctype.customer_order.customer_order_basis"
+BASIS = [
+    {
+        "source": "Customer Order",
+        "target": target,
+        "label": label,
+        "method": f"{_BASIS_MODULE}.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    }
+    for target, label, method in (
+        ("Sales Invoice for Payment", "Рахунок на оплату", "make_sales_invoice"),
+        ("Sales Shipment", "Видаткова накладна", "make_sales_shipment"),
+        ("Service Act", "Акт виконаних робіт", "make_service_act"),
+    )
+]
+
 DESK = {
     "Продажі": ["Customer Order State", "Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act"],
 }
