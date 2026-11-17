@@ -260,5 +260,5 @@ class TestKnt040SegmentStructure(HiveFirmTestCase):
 
     def test_desk(self):
         platform = importlib.import_module("hivefirm.counterparties.platform")
-        for section in ("CRM", "Sales"):
+        for section in ("crm", "sales"):
             self.assertIn(DOCTYPE, desk_names(platform.DESK[section]), section)
