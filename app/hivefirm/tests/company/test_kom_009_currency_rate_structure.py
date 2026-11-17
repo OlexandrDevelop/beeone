@@ -58,7 +58,7 @@ class TestKom009CurrencyRateStructure(HiveFirmTestCase):
         self._installed()
         values = {
             "doctype": DOCTYPE,
-            "currency": self._currency(),
+            "currency": overrides.get("currency") or self._currency(),
             "rate_date": "2026-03-10",
             "rate": 40.0,
             "multiplicity": 1,
@@ -253,9 +253,11 @@ class TestKom009CurrencyRateStructure(HiveFirmTestCase):
 
     def test_permissions_write_accountant(self):
         """«Бухгалтер-обліковець», «Керівник», «Адміністратор» створюють запис; «Касир» → PermissionError."""
-        existing = self._make_rate()
-        for role in WRITE_ROLES:
-            values = self._raw_values()
+        # one currency for all rows (a currency costs seconds to make): the rows differ by date
+        currency = self._currency()
+        existing = self._make_rate(currency=currency, rate_date="2026-03-01")
+        for day, role in enumerate(WRITE_ROLES, start=2):
+            values = self._raw_values(currency=currency, rate_date=f"2026-03-{day:02d}")
             with self.subTest(role=role), self.as_user([role]):
                 doc = frappe.get_doc(values).insert()
                 self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
@@ -263,7 +265,7 @@ class TestKom009CurrencyRateStructure(HiveFirmTestCase):
                 doc.save()
                 self.assertEqual(float(frappe.db.get_value(DOCTYPE, doc.name, "rate")), 42)
 
-        values = self._raw_values()
+        values = self._raw_values(currency=currency, rate_date="2026-03-20")
         with self.as_user(["Касир"]):
             self.assertFalse(frappe.has_permission(DOCTYPE, "create"))
             self.assertFalse(frappe.has_permission(DOCTYPE, "write"))
@@ -281,15 +283,16 @@ class TestKom009CurrencyRateStructure(HiveFirmTestCase):
         deleters = {p["role"] for p in permissions if p.get("delete") and not int(p.get("permlevel") or 0)}
         self.assertEqual(deleters, {"Адміністратор"})
 
-        for role in ("Бухгалтер-обліковець", "Керівник", "Касир"):
-            doc = self._make_rate()
+        currency = self._currency()
+        for day, role in enumerate(("Бухгалтер-обліковець", "Керівник", "Касир"), start=1):
+            doc = self._make_rate(currency=currency, rate_date=f"2026-03-{day:02d}")
             with self.subTest(role=role), self.as_user([role]):
                 self.assertFalse(frappe.has_permission(DOCTYPE, "delete"))
                 with self.assertRaises(PERM_ERRORS):
                     frappe.delete_doc(DOCTYPE, doc.name)
             self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
 
-        doc = self._make_rate()
+        doc = self._make_rate(currency=currency, rate_date="2026-03-10")
         with self.as_user(["Адміністратор"]):
             frappe.delete_doc(DOCTYPE, doc.name)
         self.assertFalse(frappe.db.exists(DOCTYPE, doc.name))

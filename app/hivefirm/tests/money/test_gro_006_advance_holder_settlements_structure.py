@@ -87,7 +87,7 @@ class TestGro006AdvanceHolderSettlementsStructure(HiveFirmTestCase):
 
         settings = frappe.get_doc("HiveFirm Settings")
         if not settings.accounting_currency:
-            settings.accounting_currency = make_currency().name
+            settings.accounting_currency = make_currency("UAH").name
         if not settings.accounting_start_date:
             settings.accounting_start_date = "2026-01-01"
         settings.set(OPTION, value)
