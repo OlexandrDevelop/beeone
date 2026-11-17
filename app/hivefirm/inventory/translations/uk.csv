@@ -96,3 +96,16 @@ Date is required,Дата обов'язкова,inventory
 Row {0}: item is required,Рядок {0}: номенклатуру не вказано,inventory
 Row {0}: qty must be greater than zero,Рядок {0}: кількість має бути більшою за нуль,inventory
 Transfer to document,Перенести в документ,inventory
+Stock Transfer,Переміщення запасів,inventory
+Stock Transfer Item,Переміщення запасів: запаси,inventory
+Stock Transfer Serial Number,Переміщення запасів: серійні номери,inventory
+Operation Kind,Вид операції,inventory
+Warehouse From,Склад-відправник,inventory
+Warehouse To,Склад-отримувач,inventory
+Expense Item,Стаття витрат,inventory
+Business Line,Напрям діяльності,inventory
+Retail Total,Роздрібна сума,inventory
+Bin From,Комірка-відправник,inventory
+Bin To,Комірка-отримувач,inventory
+Retail Price,Роздрібна ціна,inventory
+Retail Amount,Роздрібна сума,inventory
