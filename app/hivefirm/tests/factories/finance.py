@@ -217,7 +217,7 @@ def make_income_expense_cash_entry(**values):
 def make_other_expenses(**values):
     """Create and save a draft «Other Expenses» of 15.03.2026: a new organization, a supplier with a «with supplier»
     contract, the accounting currency (rate 1 / multiplicity 1), prices without VAT and one row of 1000 at 20 % VAT
-    on a new «Оренда» item and the business line `overhead`. Not posted; `expenses` replaces the rows."""
+    on a new «Оренда» item and an overhead business line. Not posted; `expenses` replaces the rows."""
     from hivefirm.tests.factories.company import make_currency, make_organization
     from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
     from hivefirm.tests.factories.products import make_vat_rate
@@ -246,7 +246,7 @@ def make_other_expenses(**values):
     }
     data.update(values)
     if "expenses" not in data:
-        business_line = frappe.db.get_value("Business Line", {"predefined_id": "overhead"}, "name") or (
+        business_line = frappe.db.get_value("Business Line", {"is_overhead": 1, "deletion_mark": 0}, "name") or (
             make_business_line(is_overhead=1).name
         )
         data["expenses"] = [
@@ -255,7 +255,7 @@ def make_other_expenses(**values):
                 "description": "Оренда",
                 "business_line": business_line,
                 "amount": 1000,
-                "vat_rate": make_vat_rate(rate=20.0).name,
+                "vat_rate": make_vat_rate().name,
             }
         ]
     doc = frappe.get_doc(data)

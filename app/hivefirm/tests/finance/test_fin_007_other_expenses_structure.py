@@ -360,7 +360,7 @@ class TestFin007OtherExpensesStructure(HiveFirmTestCase):
         self.assertEqual(float(row.amount), 1000.0)
         self.assertEqual(float(frappe.db.get_value("VAT Rate", row.vat_rate, "rate")), 20.0)
         self.assertTrue(frappe.db.get_value("Income Expense Item", row.income_expense_item, "title").startswith("Оренда"))
-        self.assertEqual(frappe.db.get_value("Business Line", row.business_line, "predefined_id"), "overhead")
+        self.assertEqual(frappe.db.get_value("Business Line", row.business_line, "is_overhead"), 1)
         # idempotent: every call makes a new document and a new organization
         self.assertNotEqual(make_other_expenses().name, doc.name)
         self.assertNotEqual(make_other_expenses().organization, doc.organization)
