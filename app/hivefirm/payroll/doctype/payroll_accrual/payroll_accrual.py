@@ -22,6 +22,8 @@ from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import (
 
 DEFAULT_PREFIX = "НЗ"
 SETTLEMENTS = "Payroll Settlements"
+INCOME_EXPENSE = "Income Expense"
+WORK_IN_PROGRESS = "Work In Progress"
 ROW_REQUIRED = (
     ("employee", "Співробітник"),
     ("earning_kind", "Вид нарахування"),
@@ -502,7 +504,44 @@ class PayrollAccrual(HiveFirmDocument):
             for total in self.employee_totals or []
             if flt(total.net_pay, 2) != 0
         ]
-        return {SETTLEMENTS: rows}
+        expenses, wip = self._cost_movements()
+        return {SETTLEMENTS: rows, INCOME_EXPENSE: expenses, WORK_IN_PROGRESS: wip}
+
+    def _cost_movements(self):
+        """ZAR-071: accrual and contribution rows without a production order are expenses; with one, work in progress.
+        Deductions are not costs. A negative amount (storno) is written as is. The Tax Book is not written at accrual:
+        the expense is recognised at payment (PKU 177.4) by the payment documents."""
+        flt = frappe.utils.flt
+        expenses, wip = [], []
+        for table, cost_element in (("accruals", "labour"), ("contributions", "ssc")):
+            for row in self.get(table) or []:
+                amount = flt(row.amount, 2)
+                if amount == 0:
+                    continue
+                if row.production_order:
+                    wip.append(
+                        {
+                            "organization": self.organization,
+                            "department": row.department,
+                            "production_order": row.production_order,
+                            "cost_element": cost_element,
+                            "amount": amount,
+                            "direction": "receipt",
+                        }
+                    )
+                else:
+                    expenses.append(
+                        {
+                            "organization": self.organization,
+                            "department": row.department,
+                            "business_line": row.business_line,
+                            "income_expense_item": row.income_expense_item,
+                            "income": 0,
+                            "expense": amount,
+                            "direction": "expense",
+                        }
+                    )
+        return expenses, wip
 
 
 def check_consistency(document):
