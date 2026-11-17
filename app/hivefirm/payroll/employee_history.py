@@ -6,7 +6,7 @@ Source: docs/зарплата/кадрові-дані.md. The register is writte
 
 import frappe
 from frappe import _
-from frappe.utils import formatdate, getdate
+from frappe.utils import formatdate, getdate, nowdate
 
 DOCTYPE = "Employee History"
 STATE_FIELDS = ["is_working", "department", "position", "employment_type", "period"]
@@ -86,3 +86,45 @@ def check_chronology(employee, period, is_working, document):
             frappe.throw(
                 _("Співробітника „{0}“ уже звільнено").format(title), frappe.ValidationError
             )
+
+
+def current_fields(employee, date=None):
+    """Current personnel fields of the employee from the history on the date (ZAR-011)."""
+    date = getdate(date or nowdate())
+    rows = [r for r in _records(employee) if getdate(r["period"]) <= date] if employee else []
+    if not rows:
+        return {
+            "department": None,
+            "position": None,
+            "state": "not_hired",
+            "hire_date": None,
+            "dismissal_date": None,
+        }
+    last = rows[-1]
+    hire_date = None
+    for row in reversed(rows):
+        if not row["is_working"]:
+            break
+        hire_date = row["period"]
+    dismissed = not last["is_working"]
+    return {
+        "department": last["department"],
+        "position": last["position"],
+        "state": "dismissed" if dismissed else "working",
+        "hire_date": hire_date,
+        "dismissal_date": last["period"] if dismissed else None,
+    }
+
+
+def refresh_current_fields(employee):
+    """Write the current personnel fields into the Employee card without versioning."""
+    values = current_fields(employee)
+    if frappe.db.exists("Employee", employee):
+        frappe.db.set_value("Employee", employee, values, update_modified=False)
+    return values
+
+
+def refresh_all_current_fields():
+    """Daily job: a record dated in the future becomes current when its day comes."""
+    for employee in frappe.get_all("Employee", pluck="name", ignore_permissions=True):
+        refresh_current_fields(employee)

@@ -72,9 +72,18 @@ class Employee(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
+        self._set_current_fields()
         if not self.employee_number:
             self.employee_number = getseries("EMPLOYEE-NUMBER", 9)
         self.title = f"{self._short_name()} ({self.employee_number})"
+
+    def _set_current_fields(self):
+        """Values of the current personnel fields from the form are ignored: they come from personnel data."""
+        from hivefirm.payroll.employee_history import current_fields
+
+        values = current_fields(self.name) if self.name and not self.is_new() else current_fields(None)
+        for fieldname, value in values.items():
+            self.set(fieldname, value)
 
     def _short_name(self) -> str:
         last, first, middle = frappe.db.get_value(

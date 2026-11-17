@@ -247,3 +247,9 @@ standard_queries = {"User": "hivefirm.company.user_ext.user_query"}
 
 # BeeOne form template (groups in a grid, command bar, table parts, totals) for every DocType of the app.
 beeone_form_apps = ["hivefirm"]
+
+scheduler_events = {
+    "daily": [
+        "hivefirm.payroll.employee_history.refresh_all_current_fields",
+    ],
+}
