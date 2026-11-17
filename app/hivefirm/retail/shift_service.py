@@ -10,9 +10,10 @@ X-report (ROZ-054, А2) and closing (ROZ-055, А3) are here too.
 import frappe
 from frappe import _
 from frappe.beeone.providers.fiscal import COUNT_KEYS, MONEY_KEYS, Z_KEYS, FiscalError, FiscalOffline
-from frappe.utils import flt, get_datetime, now_datetime
+from frappe.utils import flt, get_datetime, now_datetime, time_diff_in_hours
 
 from hivefirm.retail import shift_states
+from hivefirm.retail.doctype.pos_shift.pos_shift import _shift_max_hours
 from hivefirm.retail.doctype.pos_shift.pos_shift_form import calculate_totals, fill_from_register
 from hivefirm.retail.fiscal.mapping import from_minor
 from hivefirm.retail.fiscal.registry import resolve_device
@@ -26,6 +27,7 @@ UNSENT_RECEIPTS = "Відправте офлайн-чеки або скасуй�
 COUNTED_CASH_REQUIRED = "Введіть фактичний залишок готівки"
 COUNTED_CASH_NEGATIVE = "Фактичний залишок готівки не може бути від'ємним"
 Z_MISMATCH = "Розбіжність між Z-звітом і чеками: готівка {0}, картка {1}"
+SHIFT_TOO_LONG = "Зміна триває понад 24 години: закрийте і відкрийте нову"
 UNSENT_STATUSES = ["draft", "offline_pending", "fiscal_error"]
 
 
@@ -228,3 +230,24 @@ def close_shift(shift, counted_cash=None):
         "cash_difference": doc.cash_difference,
         "z_difference": difference,
     }
+
+
+def _opened_at(shift):
+    doc = shift if hasattr(shift, "get") else frappe.get_doc(DOCTYPE, shift)
+    return get_datetime(f"{doc.get('posting_date')} {doc.get('posting_time') or '00:00:00'}")
+
+
+def shift_age_hours(shift) -> float:
+    """Hours since the shift was opened (posting date and time)."""
+    return flt(time_diff_in_hours(now_datetime(), _opened_at(shift)))
+
+
+def shift_too_long(shift) -> bool:
+    """The shift lasts longer than `shift_max_hours` of the tax parameters register (24 by default)."""
+    return shift_age_hours(shift) > _shift_max_hours()
+
+
+def check_shift_age(shift):
+    """Opening a receipt: a shift longer than `shift_max_hours` must be closed first (ROZ-079 calls this)."""
+    if shift_too_long(shift):
+        frappe.throw(_(SHIFT_TOO_LONG))

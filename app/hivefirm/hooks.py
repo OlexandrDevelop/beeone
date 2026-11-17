@@ -249,6 +249,11 @@ standard_queries = {"User": "hivefirm.company.user_ext.user_query"}
 beeone_form_apps = ["hivefirm"]
 
 scheduler_events = {
+    "cron": {
+        "* * * * *": [
+            "hivefirm.retail.tasks.auto_close_shifts",
+        ],
+    },
     "daily": [
         "hivefirm.payroll.employee_history.refresh_all_current_fields",
     ],
