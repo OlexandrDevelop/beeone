@@ -43,3 +43,85 @@ def make_vat_first_event_entry(**values):
     row.setdefault("base", 100)
     row.setdefault("vat_amount", 20)
     return put_record("VAT First Event", movement, **row)
+
+
+def make_tax_invoice(summary=False, **values):
+    """Create a valid, unposted «Tax Invoice» (PDV-005).
+
+    Ordinary (default): operation «shipment», a customer contract (organization, counterparty, contract), the buyer
+    data, a Sales Shipment as the base and first-event document and one row of 100 + 20 % VAT.
+    `summary=True`: kind «summary», operation «summary_month», no counterparty, reason «other» and one row in `bases`.
+    Any header value or the tables `items` / `bases` can be overridden. The internal name and the invoice number are
+    unique on a shared stack.
+    """
+    from hivefirm.tests.factories import make_tag
+    from hivefirm.tests.factories.company import make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty_contract
+    from hivefirm.tests.factories.products import make_vat_rate
+    from hivefirm.tests.factories.sales import make_sales_shipment
+
+    organization = values.get("organization") or make_organization().name
+    currency = values.get("currency") or make_currency("UAH").name
+    today = frappe.utils.today()
+    doc = {
+        "doctype": "Tax Invoice",
+        "posting_date": today,
+        "invoice_date": today,
+        "organization": organization,
+        "currency": currency,
+        "exchange_rate": 1,
+        "erpn_status": "not_registered",
+        "invoice_number": f"{make_tag(8)}/1",
+    }
+    vat_rate = values.get("vat_rate") or make_vat_rate().name
+    shipment = make_sales_shipment(organization=organization, currency=currency)
+    if summary:
+        doc.update(tax_invoice_kind="summary", operation_kind="summary_month", no_invoice_reason="other")
+        doc["items"] = [_tax_invoice_row(vat_rate, shipment.name)]
+        doc["bases"] = [
+            {
+                "document_type": "Sales Shipment",
+                "document": shipment.name,
+                "document_date": today,
+                "document_amount": 120,
+                "document_vat": 20,
+            }
+        ]
+        doc.update(total_base=100, total_vat=20, total_amount=120)
+    else:
+        contract = values.get("contract") or make_counterparty_contract(
+            organization=organization, contract_kind="with_customer", settlement_currency=currency
+        ).name
+        counterparty = values.get("counterparty") or frappe.db.get_value(
+            "Counterparty Contract", contract, "counterparty"
+        )
+        doc.update(
+            tax_invoice_kind="ordinary",
+            operation_kind="shipment",
+            counterparty=counterparty,
+            contract=contract,
+            first_event_kind="goods_shipment",
+            base_document_type="Sales Shipment",
+            base_document=shipment.name,
+            buyer_tin="".join(str(ord(c) % 10) for c in make_tag(10)),
+            buyer_name="Покупець " + make_tag(),
+        )
+        doc["items"] = [_tax_invoice_row(vat_rate, shipment.name)]
+        doc.update(total_base=100, total_vat=20, total_amount=120)
+    doc.update({k: v for k, v in values.items() if k not in ("vat_rate",)})
+    return frappe.get_doc(doc).insert(ignore_permissions=True)
+
+
+def _tax_invoice_row(vat_rate, event_document):
+    return {
+        "item_description": "Товар для ПН",
+        "uktzed_code": "8471",
+        "qty": 1,
+        "price": 100,
+        "vat_rate": vat_rate,
+        "base": 100,
+        "vat_amount": 20,
+        "total": 120,
+        "event_document_type": "Sales Shipment",
+        "event_document": event_document,
+    }
