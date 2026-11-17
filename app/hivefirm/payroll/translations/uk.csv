@@ -253,3 +253,9 @@ Amount,Сума,payroll
 У базу можна включати лише нарахування,У базу можна включати лише нарахування,payroll
 Цикл у базі розрахунку,Цикл у базі розрахунку,payroll
 Для виду „{0}“ немає ставки на {1},Для виду „{0}“ немає ставки на {1},payroll
+Planned Earnings,Планові нарахування,payroll
+Earning Kind,Вид нарахування,payroll
+Is Active,Діє,payroll
+Percent,Відсоток,payroll
+Cost Department,Підрозділ витрат,payroll
+Business Line,Напрям діяльності,payroll

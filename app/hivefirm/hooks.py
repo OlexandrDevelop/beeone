@@ -73,6 +73,10 @@ def run_after_migrate():
 
     ensure_payroll_roles()
 
+    from hivefirm.payroll.doctype.planned_earnings import planned_earnings
+
+    planned_earnings.ensure_register()
+
     from hivefirm.counterparties.platform import ensure_counterparty_contract_catalog
 
     ensure_counterparty_contract_catalog()

@@ -1,0 +1,100 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "earning_kind",
+  "period",
+  "is_active",
+  "amount",
+  "percent",
+  "cost_department",
+  "business_line",
+  "income_expense_item"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fieldname": "earning_kind",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Earning Kind",
+   "options": "Earning Deduction Kind",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Period",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Is Active"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount",
+   "permlevel": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "percent",
+   "fieldtype": "Float",
+   "label": "Percent",
+   "precision": "4"
+  },
+  {
+   "fieldname": "cost_department",
+   "fieldtype": "Link",
+   "label": "Cost Department",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "business_line",
+   "fieldtype": "Link",
+   "label": "Business Line",
+   "options": "Business Line"
+  },
+  {
+   "fieldname": "income_expense_item",
+   "fieldtype": "Link",
+   "label": "Income Expense Item",
+   "options": "Income Expense Item"
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Payroll",
+ "name": "Planned Earnings",
+ "naming_rule": "Random",
+ "permissions": [
+  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
+  {"create": 1, "read": 1, "role": "Кадровик", "write": 1},
+  {"create": 1, "read": 1, "role": "Бухгалтер-обліковець", "write": 1},
+  {"permlevel": 1, "read": 1, "role": "System Manager", "write": 1},
+  {"permlevel": 1, "read": 1, "role": "Бачити розцінки", "write": 1}
+ ],
+ "sort_field": "period",
+ "sort_order": "DESC",
+ "title_field": "employee"
+}
