@@ -179,3 +179,20 @@ def make_fiscalized_pos_receipt(**values):
     doc = make_pos_receipt(**data)
     doc.submit()
     return doc
+
+
+def make_pos_cash_balance(pos_register, amount, shift=None):
+    """Add `amount` to the register «POS Cash Register» of a POS Register (name or document) by a helper registrar."""
+    from hivefirm.tests.factories.inventory import put_record
+
+    register = frappe.get_doc("POS Register", getattr(pos_register, "name", pos_register))
+    return put_record(
+        "POS Cash Register",
+        "receipt",
+        organization=register.organization,
+        pos_register=register.name,
+        currency=register.currency,
+        shift=getattr(shift, "name", shift),
+        amount=amount,
+        movement_kind="service_in",
+    )
