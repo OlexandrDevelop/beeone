@@ -31,6 +31,10 @@ EXTEND_CLASSES = {
     "Currency": "hivefirm.company.doctype.currency.Currency",
 }
 
+DOC_EVENTS = {
+    "Currency": {"validate": "hivefirm.company.doctype.currency.currency_checks.validate"},
+}
+
 POSTED_EDITABLE = ["Opening Balance Entry"]
 
 CHANGE_LOG = ["Organization", "HiveFirm Settings", "Bank Account", "Cash Box"]
