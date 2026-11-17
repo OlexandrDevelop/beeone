@@ -1,0 +1,299 @@
+{
+ "doctype": "DocType",
+ "name": "Tax Invoice",
+ "module": "VAT",
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "tax_invoice_kind",
+  "organization",
+  "counterparty",
+  "contract",
+  "invoice_number",
+  "invoice_date",
+  "first_event_kind",
+  "base_document_type",
+  "base_document",
+  "buyer_tin",
+  "buyer_name",
+  "buyer_branch",
+  "currency",
+  "exchange_rate",
+  "no_invoice_reason",
+  "erpn_status",
+  "erpn_reg_number",
+  "erpn_reg_date",
+  "register_deadline",
+  "signed_document",
+  "items",
+  "bases",
+  "total_base",
+  "total_vat",
+  "total_amount",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1,
+   "default": "Now"
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "shipment\nprepayment\nsummary_month",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tax_invoice_kind",
+   "fieldtype": "Select",
+   "label": "Tax Invoice Kind",
+   "options": "ordinary\nsummary",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "mandatory_depends_on": "eval:doc.tax_invoice_kind=='ordinary'",
+   "depends_on": "eval:doc.tax_invoice_kind=='ordinary'",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "mandatory_depends_on": "eval:doc.tax_invoice_kind=='ordinary'",
+   "depends_on": "eval:doc.tax_invoice_kind=='ordinary'"
+  },
+  {
+   "fieldname": "invoice_number",
+   "fieldtype": "Data",
+   "label": "Invoice Number",
+   "length": 20,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "invoice_date",
+   "fieldtype": "Date",
+   "label": "Invoice Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "first_event_kind",
+   "fieldtype": "Select",
+   "label": "First Event Kind",
+   "options": "\ngoods_shipment\nservice_document\npayment\nreturn",
+   "mandatory_depends_on": "eval:doc.tax_invoice_kind=='ordinary'",
+   "depends_on": "eval:doc.tax_invoice_kind=='ordinary'"
+  },
+  {
+   "fieldname": "base_document_type",
+   "fieldtype": "Link",
+   "label": "Base Document Type",
+   "options": "DocType",
+   "depends_on": "eval:doc.tax_invoice_kind=='ordinary'"
+  },
+  {
+   "fieldname": "base_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Base Document",
+   "options": "base_document_type",
+   "mandatory_depends_on": "eval:doc.tax_invoice_kind=='ordinary'",
+   "depends_on": "eval:doc.tax_invoice_kind=='ordinary'"
+  },
+  {
+   "fieldname": "buyer_tin",
+   "fieldtype": "Data",
+   "label": "Buyer TIN",
+   "length": 12,
+   "mandatory_depends_on": "eval:doc.tax_invoice_kind=='ordinary'",
+   "depends_on": "eval:doc.tax_invoice_kind=='ordinary'"
+  },
+  {
+   "fieldname": "buyer_name",
+   "fieldtype": "Data",
+   "label": "Buyer Name",
+   "length": 250,
+   "mandatory_depends_on": "eval:doc.tax_invoice_kind=='ordinary'",
+   "depends_on": "eval:doc.tax_invoice_kind=='ordinary'"
+  },
+  {
+   "fieldname": "buyer_branch",
+   "fieldtype": "Data",
+   "label": "Buyer Branch",
+   "length": 4,
+   "depends_on": "eval:doc.tax_invoice_kind=='ordinary'"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "exchange_rate",
+   "fieldtype": "Float",
+   "label": "Exchange Rate",
+   "precision": "4",
+   "reqd": 1,
+   "default": "1"
+  },
+  {
+   "fieldname": "no_invoice_reason",
+   "fieldtype": "Select",
+   "label": "No Invoice Reason",
+   "options": "\nnone\nbuyer_not_payer\nbelow_threshold\nretail_fiscal\nother",
+   "mandatory_depends_on": "eval:doc.tax_invoice_kind=='summary'"
+  },
+  {
+   "fieldname": "erpn_status",
+   "fieldtype": "Select",
+   "label": "ERPN Status",
+   "options": "not_registered\nsigned\nsent\nregistered\nrejected\nsuspended",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "erpn_reg_number",
+   "fieldtype": "Data",
+   "label": "ERPN Registration Number",
+   "length": 20,
+   "read_only": 1
+  },
+  {
+   "fieldname": "erpn_reg_date",
+   "fieldtype": "Datetime",
+   "label": "ERPN Registration Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "register_deadline",
+   "fieldtype": "Date",
+   "label": "Registration Deadline",
+   "read_only": 1
+  },
+  {
+   "fieldname": "signed_document",
+   "fieldtype": "Link",
+   "label": "Signed Document",
+   "options": "Signed Document",
+   "read_only": 1
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Tax Invoice Item"
+  },
+  {
+   "fieldname": "bases",
+   "fieldtype": "Table",
+   "label": "Invoice Bases",
+   "options": "Tax Invoice Base",
+   "depends_on": "eval:doc.tax_invoice_kind=='summary'"
+  },
+  {
+   "fieldname": "total_base",
+   "fieldtype": "Currency",
+   "label": "Invoice Total Base",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_vat",
+   "fieldtype": "Currency",
+   "label": "Invoice Total VAT",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Invoice Total Amount",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark"
+  }
+ ],
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "title_field": "invoice_number",
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "delete": 1
+  }
+ ]
+}

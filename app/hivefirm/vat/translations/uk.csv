@@ -59,3 +59,49 @@ Posting Date,Дата проведення,vat
 Posting Time,Час проведення,vat
 Movement,Напрям руху,vat
 VAT,ПДВ
+Tax Invoice,Податкова накладна,vat
+Tax Invoice Item,Рядок податкової накладної,vat
+Tax Invoice Base,Основа податкової накладної,vat
+Operation Kind,Вид операції,vat
+Tax Invoice Kind,Вид ПН,vat
+Invoice Number,Номер ПН,vat
+Invoice Date,Дата складання ПН,vat
+First Event Kind,Вид першої події,vat
+Base Document Type,Тип документа-основи,vat
+Base Document,Документ-основа,vat
+Buyer TIN,ІПН покупця,vat
+Buyer Name,Назва покупця,vat
+Buyer Branch,Номер філії покупця,vat
+Currency,Валюта,vat
+Exchange Rate,Курс,vat
+No Invoice Reason,Причина відсутності ПН,vat
+ERPN Status,Статус ЄРПН,vat
+ERPN Registration Number,Реєстраційний номер ЄРПН,vat
+ERPN Registration Date,Дата реєстрації в ЄРПН,vat
+Registration Deadline,Граничний строк реєстрації,vat
+Signed Document,Підписаний документ,vat
+Items,Рядки,vat
+Invoice Bases,Основи,vat
+Invoice Total Base,Загальна база,vat
+Invoice Total VAT,Загальна сума ПДВ,vat
+Invoice Total Amount,Загальна сума,vat
+Comment,Коментар,vat
+Deletion Mark,Позначка на видалення,vat
+Item,Номенклатура,vat
+Supply Description,Опис (номенклатура постачання),vat
+Supply Goods Code,Код УКТЗЕД / послуги,vat
+UOM,Одиниця виміру,vat
+Quantity,Кількість,vat
+Price,Ціна,vat
+Supply Base,База оподаткування,vat
+Supply VAT Amount,Сума ПДВ,vat
+Supply Total,Усього з ПДВ,vat
+Exemption Code,Код пільги,vat
+Source Row,Рядок-джерело,vat
+Document Type,Тип документа,vat
+Document,Документ,vat
+Document Date,Дата документа,vat
+Document Amount,Сума документа,vat
+Document VAT,ПДВ документа,vat
+Тип документа „{0}“ недопустимий для поля „{1}“,Тип документа „{0}“ недопустимий для поля „{1}“,vat
+Не заповнено обов'язкові поля: {0},Не заповнено обов'язкові поля: {0},vat
