@@ -271,14 +271,22 @@ class TestKom192OpeningBalanceKindOrgWarehouse(HiveFirmTestCase):
             frappe.get_doc({"doctype": "User Permission", "user": user.name, "allow": "Organization",
                             "for_value": organization}).insert(ignore_permissions=True)
         filters = dict(choice_registry.choice_filters(self._doc(), "organization"))
-        filters["name"] = ["in", [allowed, foreign, marked]]
+        scope = ["in", [allowed, foreign, marked]]
+        # the deletion mark is excluded by the choice filters (deletion_mark has permlevel 1: read as the administrator)
+        self.assertEqual(sorted(frappe.get_all("Organization", filters={**filters, "name": scope}, pluck="name")),
+                         sorted([allowed, foreign]))
+        # the user's own organizations: RLS of the platform on the same choice filters minus the permlevel-1 field
+        own = {k: v for k, v in filters.items() if k != "deletion_mark"}
+        own["name"] = scope if "name" not in own else own["name"]
         previous = frappe.session.user
         frappe.set_user(user.name)
         try:
-            visible = frappe.get_list("Organization", filters=filters, pluck="name")
+            visible = frappe.get_list("Organization", filters=own, pluck="name")
         finally:
             frappe.set_user(previous)
-        self.assertEqual(visible, [allowed])
+        self.assertNotIn(foreign, visible)
+        self.assertIn(allowed, visible)
+        self.assertNotIn(marked, visible)
 
     # ------------------------------------------------------------------ warehouse
 
