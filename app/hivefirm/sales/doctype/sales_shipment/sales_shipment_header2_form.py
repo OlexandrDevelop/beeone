@@ -136,12 +136,6 @@ def on_change_currency(doc, row=None):
         _refill_prices(doc)
 
 
-@on_change(DOCTYPE, "inventory.qty")
-def on_change_qty(doc, row=None):
-    if row is not None:
-        pricing.recalc_row(doc, row)
-
-
 @on_change(DOCTYPE, "exchange_rate")
 def on_change_exchange_rate(doc, row=None):
     """A change of the rate does not change the amounts of the rows."""
