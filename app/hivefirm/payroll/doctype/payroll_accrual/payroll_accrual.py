@@ -22,6 +22,8 @@ ROW_REQUIRED = (
     ("business_line", "Напрям діяльності"),
     ("income_expense_item", "Стаття витрат"),
 )
+EDIT_RIGHT = "Змінювати нарахування"
+FREE_AMOUNT_METHODS = ("manual", "fixed")
 TOTALS = ("total_accrued", "total_withheld", "total_net", "total_ssc")
 
 
@@ -39,6 +41,7 @@ class PayrollAccrual(HiveFirmDocument):
         self._check_department()
         self._check_responsible()
         self._check_accrual_rows()
+        self._check_row_amounts()
         # the totals are counted by the system (ZAR-064), never taken from the form
         if self.is_new():
             for fieldname in TOTALS:
@@ -128,6 +131,38 @@ class PayrollAccrual(HiveFirmDocument):
                     _("Стаття „{0}“ (рядок {1}) не є статтею витрат").format(title or row.income_expense_item, n),
                     frappe.ValidationError,
                 )
+
+    def _check_row_amounts(self):
+        """Signs and rights of qty, rate and amount of the table «Нарахування» (ZAR-050)."""
+        flt = frappe.utils.flt
+        can_edit = EDIT_RIGHT in frappe.get_roles()
+        old = {}
+        if not self.is_new():
+            old = {
+                r.name: flt(r.amount)
+                for r in frappe.get_all(
+                    "Payroll Accrual Item", filters={"parent": self.name, "parenttype": self.doctype}, fields=["name", "amount"]
+                )
+            }
+        for row in self.accruals or []:
+            n = row.idx
+            if flt(row.qty) < 0:
+                frappe.throw(_("Кількість не може бути від'ємною (рядок {0})").format(n), frappe.ValidationError)
+            if flt(row.rate) < 0:
+                frappe.throw(_("Ставка не може бути від'ємною"), frappe.ValidationError)
+            amount = flt(row.amount, 2)
+            if not amount:
+                frappe.throw(_("Нульова сума в рядку {0}").format(n), frappe.ValidationError)
+            if amount < 0 and not can_edit:
+                frappe.throw(_("Від'ємна сума в рядку {0}").format(n), frappe.ValidationError)
+            if row.name in old and flt(old[row.name], 2) != amount:
+                method = frappe.db.get_value("Earning Deduction Kind", row.earning_kind, "calc_method")
+                if method not in FREE_AMOUNT_METHODS and not can_edit:
+                    frappe.throw(
+                        _("Змінювати суму в рядку {0} може лише користувач з правом „{1}“").format(n, _(EDIT_RIGHT)),
+                        frappe.PermissionError,
+                    )
+                row.is_manual = 1
 
     def make_movements(self):
         return {}

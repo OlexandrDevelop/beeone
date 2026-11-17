@@ -9,7 +9,7 @@ Source: docs/зарплата/нарахування-зарплати.md (Пов
 import frappe
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 
 DOCTYPE = "Payroll Accrual"
 TABLES = ("accruals", "deductions", "contributions", "employee_totals")
@@ -256,6 +256,12 @@ def on_change_row_kind(doc, row=None):
         row.qty = 0
     if "rate" not in visible:
         row.rate = 0
+    method = _method(kind)
+    if method == "manual":
+        row.amount = 0
+        row.is_manual = 1
+    else:
+        _recalculate_amount(row, method)
     item = frappe.db.get_value(KIND, kind, "income_expense_item") if kind else None
     if item:
         row.income_expense_item = item
@@ -278,3 +284,45 @@ def on_change_row_business_line(doc, row=None):
 @on_change(DOCTYPE, "accruals.income_expense_item")
 def on_change_row_item(doc, row=None):
     _mark_recalc(doc)
+
+
+# ---------------------------------------------------------------- table «Нарахування»: qty, rate, amount (ZAR-050)
+def _recalculate_amount(row, method):
+    """Amount of the row for the methods whose formula needs only the row itself.
+
+    «Оклад», «Продажі %», «% від бази» and «Відрядна» are counted by their own algorithms (ZAR-052…ZAR-056)."""
+    if method == "hourly":
+        row.amount = frappe.utils.flt(frappe.utils.flt(row.get("qty")) * frappe.utils.flt(row.get("rate")), 2)
+    elif method == "fixed":
+        row.amount = frappe.utils.flt(row.get("rate"), 2)
+
+
+@on_change(DOCTYPE, "accruals.qty")
+def on_change_row_qty(doc, row=None):
+    if row is None:
+        return
+    _recalculate_amount(row, _method(row.get("earning_kind")))
+    row.is_manual = 1
+    _mark_recalc(doc)
+
+
+@on_change(DOCTYPE, "accruals.rate")
+def on_change_row_rate(doc, row=None):
+    if row is None:
+        return
+    _recalculate_amount(row, _method(row.get("earning_kind")))
+    row.is_manual = 1
+    _mark_recalc(doc)
+
+
+@on_change(DOCTYPE, "accruals.amount")
+def on_change_row_amount(doc, row=None):
+    if row is None:
+        return
+    row.is_manual = 1
+    _mark_recalc(doc)
+
+
+@totals(DOCTYPE)
+def calc_payroll_accrual_totals(doc):
+    doc.total_accrued = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("accruals") or [])

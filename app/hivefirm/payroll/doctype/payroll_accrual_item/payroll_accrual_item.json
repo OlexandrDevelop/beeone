@@ -42,7 +42,8 @@
   {
    "fieldname": "rate",
    "fieldtype": "Currency",
-   "label": "Rate"
+   "label": "Rate",
+   "permlevel": 1
   },
   {
    "fieldname": "amount",
