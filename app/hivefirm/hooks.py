@@ -195,6 +195,7 @@ has_permission = {
     "Access Group": "hivefirm.administration.doctype.access_group.access_group.has_permission",
     "Counterparty Item Price": "hivefirm.pricing.doctype.counterparty_item_price.counterparty_item_price.has_permission",
     "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.has_permission",
+    "Lead": "hivefirm.crm.doctype.lead.lead.has_permission",
     "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.has_permission",
     "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.has_permission",
     "Page": "hivefirm.money.page.bank_exchange.bank_exchange.has_permission",
@@ -242,6 +243,7 @@ permission_query_conditions = {
     "POS Return": "hivefirm.retail.doctype.pos_return.pos_return.permission_query_conditions",
     "Access Group": "hivefirm.administration.doctype.access_group.access_group.permission_query_conditions",
     "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.permission_query_conditions",
+    "Lead": "hivefirm.crm.doctype.lead.lead.permission_query_conditions",
     "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.permission_query_conditions",
     "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.permission_query_conditions",
 }
