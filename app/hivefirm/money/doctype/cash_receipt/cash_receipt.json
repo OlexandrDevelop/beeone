@@ -154,6 +154,7 @@
    "fieldname": "document_amount",
    "fieldtype": "Currency",
    "label": "Document Amount",
+   "read_only_depends_on": "eval:doc.operation_kind==='customer_payment' || doc.operation_kind==='supplier_refund'",
    "precision": "2",
    "reqd": 1,
    "in_list_view": 1

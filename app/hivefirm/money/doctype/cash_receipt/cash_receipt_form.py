@@ -1,14 +1,15 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Cash Receipt: behaviour of the header — creation, copy, date, kind, organization, cash box, currency, rate (GRO-102).
+"""Cash Receipt: behaviour of the header — creation, copy, date, kind, organization, cash box, currency, rate (GRO-102);
+fields that depend on the kind, totals (GRO-103).
 
 Source: docs/гроші/надходження-в-касу.md (Поведінка полів › Шапка; алгоритми А1, А2, А4).
 """
 
 import frappe
 
-from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 
 DOCTYPE = "Cash Receipt"
 TABLE = "payment_details"
@@ -36,6 +37,7 @@ CONFIRM_DATE = "Перерахувати курси за новою датою?"
 CONFIRM_DETAILS = "Розшифровка платежу буде очищена"
 CONFIRM_CURRENCY = "Валюта каси інша; суми буде перераховано"
 CONFIRM_CONTRACTS = "Договори іншої організації буде очищено"
+CONFIRM_COUNTERPARTY = "Розшифровка платежу буде очищена"
 
 
 # ---------------------------------------------------------------- А4
@@ -214,6 +216,98 @@ def on_change_operation_kind(doc, row=None):
         doc.document_amount = sum(float(row.get("payment_amount") or 0) for row in _rows(doc))
 
 
+# ---------------------------------------------------------------- counterparty
+
+
+CONTRACT_KINDS = {"customer_payment": "with_customer", "supplier_refund": "with_supplier"}
+
+
+def _single_contract(doc):
+    """The only contract of the counterparty with the organization of the kind of the document, else None."""
+    contract_kind = CONTRACT_KINDS.get(doc.get("operation_kind"))
+    if not (doc.get("counterparty") and doc.get("organization") and contract_kind):
+        return None
+    found = frappe.get_all(
+        "Counterparty Contract",
+        filters={
+            "counterparty": doc.counterparty,
+            "organization": doc.organization,
+            "contract_kind": contract_kind,
+            "deletion_mark": 0,
+        },
+        pluck="name",
+        limit=2,
+    )
+    return found[0] if len(found) == 1 else None
+
+
+@on_change(DOCTYPE, "counterparty")
+def on_change_counterparty(doc, row=None):
+    if _rows(doc):
+        confirm(CONFIRM_COUNTERPARTY, key="clear_payment_details")
+        doc.set(TABLE, [])
+    counterparty = doc.get("counterparty")
+    if not counterparty:
+        return
+    contract = _single_contract(doc)
+    if contract:
+        doc.append(TABLE, {"contract": contract})
+        _recalculate_rows(doc)
+    if not doc.get("accepted_from"):
+        name = frappe.db.get_value("Counterparty", counterparty, "counterparty_name")
+        if name:
+            doc.accepted_from = name
+
+
+# ---------------------------------------------------------------- advance holder
+
+
+def advance_holder_debt(doc):
+    """The balance of the advance holder by the register «Розрахунки з підзвітними» in the document currency."""
+    return float(
+        frappe.db.sql(
+            """select coalesce(sum(amount_currency), 0) from `tabAdvance Holder Settlements`
+            where organization = %s and employee = %s and currency = %s""",
+            (doc.get("organization"), doc.get("advance_holder"), doc.get("currency")),
+        )[0][0]
+        or 0
+    )
+
+
+@on_change(DOCTYPE, "advance_holder")
+def on_change_advance_holder(doc, row=None):
+    employee = doc.get("advance_holder")
+    if not employee:
+        return
+    doc.accepted_from = frappe.get_doc("Employee", employee)._short_name()
+    if float(doc.get("document_amount") or 0) == 0:
+        debt = advance_holder_debt(doc)
+        if debt > 0:
+            doc.document_amount = round(debt, 2)
+
+
+# ---------------------------------------------------------------- document amount, totals
+
+
+@on_change(DOCTYPE, "document_amount")
+def on_change_document_amount(doc, row=None):
+    """A kind with the table: the amount is the sum of the rows; a typed amount makes the only row when there is none."""
+    if doc.get("operation_kind") not in TABLE_KINDS or _rows(doc):
+        return
+    amount = float(doc.get("document_amount") or 0)
+    if amount > 0:
+        doc.append(TABLE, {"payment_amount": amount})
+        _recalculate_rows(doc)
+
+
+@totals(DOCTYPE)
+def calculate_totals(doc):
+    rows = _rows(doc)
+    doc.total_vat = round(sum(float(row.get("vat_amount") or 0) for row in rows), 2)
+    if doc.get("operation_kind") in TABLE_KINDS:
+        doc.document_amount = round(sum(float(row.get("payment_amount") or 0) for row in rows), 2)
+
+
 # ---------------------------------------------------------------- organization
 
 
@@ -267,6 +361,10 @@ def on_change_cash_box(doc, row=None):
     if currency and currency != doc.get("currency") and _has_amounts(doc):
         confirm(CONFIRM_CURRENCY, key="cash_box_currency")
     _apply_cash_box(doc)
+    if not doc.get("cashier"):
+        cashier = frappe.db.get_value("Cash Box", doc.cash_box, "cashier")
+        if cashier:
+            doc.cashier = cashier
 
 
 @on_change(DOCTYPE, "currency")
