@@ -10,13 +10,14 @@ The algorithms А1, А2 are the shared ones of the money documents (cash_payment
 import frappe
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.money.doctype.cash_payment.cash_payment_form import (
     _recalculate_rows,
     _user_organization,
     get_rate,
     main_bank_account,
     main_business_line,
+    main_cash_box,
 )
 
 DOCTYPE = "Bank Receipt"
@@ -256,13 +257,13 @@ on_change(DOCTYPE, "exchange_multiplicity")(_on_change_rate)
 # checks of the document (GRO-146).
 
 
-def _choice(fieldname):
+def _choice(fieldname, **kwargs):
     def decorator(fn):
         def wrapper(doc, row=None):
             return {} if getattr(doc, "_action", None) else fn(doc, row)
 
         wrapper.__name__ = fn.__name__
-        choice(DOCTYPE, fieldname)(wrapper)
+        choice(DOCTYPE, fieldname, **kwargs)(wrapper)
         return fn
 
     return decorator
@@ -284,3 +285,237 @@ def bank_account_choice(doc, row=None):
 def currency_choice(doc, row=None):
     currency = frappe.db.get_value("Bank Account", doc.get("bank_account"), "currency") if doc.get("bank_account") else None
     return {"name": currency} if currency else {}
+
+
+# ---------------------------------------------------------------- GRO-141: counterparty, acquiring, cash box, loan
+#
+# Source: docs/гроші/надходження-на-рахунок.md (Поведінка полів › Шапка › Контрагент … Договір кредиту).
+
+COUNTERPARTY_FLAGS = {"customer_payment": "is_customer", "supplier_refund": "is_supplier"}
+CONTRACT_KINDS = {"customer_payment": "with_customer", "supplier_refund": "with_supplier"}
+# the catalog of contract kinds has no «Кредитний»: the loan contract is a contract of the kind «Інший» (docs, Контрагент)
+LOAN_CONTRACT_KIND = "other"
+
+MESSAGE_CP_ACCOUNT = "Рахунок не належить контрагенту"
+MESSAGE_ACQUIRING = "Договір еквайрингу не відповідає рахунку"
+MESSAGE_CASH_BOX_CURRENCY = "Валюта документа має збігатися з валютою каси"
+MESSAGE_CURRENCY_ACCOUNT = "Рахунок продажу має бути у валюті, відмінній від валюти зарахування"
+MESSAGE_LOAN_CONTRACT = "Договір не належить контрагенту / організації"
+CONFIRM_ACQUIRING = "Очистити розшифровку еквайрингу?"
+
+
+def _contracts(doc, kind=None):
+    """Not deleted contracts of the counterparty with the organization (of the kind, when given)."""
+    if not (doc.get("counterparty") and doc.get("organization")):
+        return []
+    filters = {"counterparty": doc.counterparty, "organization": doc.organization, "deletion_mark": 0}
+    if kind:
+        filters["contract_kind"] = kind
+    return frappe.get_all("Counterparty Contract", filters=filters, pluck="name", limit=2)
+
+
+def _single_contract(doc):
+    kind = CONTRACT_KINDS.get(doc.get("operation_kind"))
+    found = _contracts(doc, kind) if kind else []
+    return found[0] if len(found) == 1 else None
+
+
+def _open_accounts(counterparty):
+    return frappe.get_all(
+        "Bank Account",
+        filters={"owner_type": "counterparty", "owner": counterparty, "is_closed": 0, "deletion_mark": 0},
+        pluck="name",
+    )
+
+
+def _fill_counterparty_account(doc, contract=None):
+    """The account of the contract, else the only open account of the counterparty."""
+    account = None
+    if contract and frappe.get_meta("Counterparty Contract").has_field("bank_account"):
+        account = frappe.db.get_value("Counterparty Contract", contract, "bank_account")
+    if not account:
+        accounts = _open_accounts(doc.get("counterparty"))
+        account = accounts[0] if len(accounts) == 1 else None
+    if account:
+        doc.counterparty_bank_account = account
+
+
+def _fill_loan_contract(doc):
+    if doc.get("operation_kind") == "loan_received" and doc.get("counterparty") and not doc.get("loan_contract"):
+        found = _contracts(doc, LOAN_CONTRACT_KIND)
+        if len(found) == 1:
+            doc.loan_contract = found[0]
+            if not doc.get("counterparty_bank_account"):
+                _fill_counterparty_account(doc, doc.loan_contract)
+
+
+@on_change(DOCTYPE, "counterparty")
+def on_change_counterparty(doc, row=None):
+    for detail in _rows(doc):
+        detail.contract = None
+    if not doc.get("counterparty"):
+        return
+    contract = _single_contract(doc)
+    if contract:
+        for detail in _rows(doc):
+            detail.contract = contract
+    account = doc.get("counterparty_bank_account")
+    if account and frappe.db.get_value("Bank Account", account, "owner") != doc.counterparty:
+        doc.counterparty_bank_account = None
+    if not doc.get("counterparty_bank_account"):
+        _fill_counterparty_account(doc, contract)
+    _fill_loan_contract(doc)
+
+
+def _active_terminals(doc):
+    """Active acquiring contracts of the organization that settle on the account of the document."""
+    if not (doc.get("organization") and doc.get("bank_account")):
+        return []
+    return frappe.get_all(
+        "Acquiring Terminal",
+        filters={"organization": doc.organization, "bank_account": doc.bank_account, "is_inactive": 0, "deletion_mark": 0},
+        pluck="name",
+        limit=2,
+    )
+
+
+def _fill_acquiring_terminal(doc):
+    if doc.get("operation_kind") != "from_acquirer" or doc.get("acquiring_terminal"):
+        return
+    found = _active_terminals(doc)
+    if len(found) == 1:
+        doc.acquiring_terminal = found[0]
+        doc.counterparty = frappe.db.get_value("Acquiring Terminal", found[0], "acquirer")
+
+
+@on_change(DOCTYPE, "acquiring_terminal")
+def on_change_acquiring_terminal(doc, row=None):
+    terminal = doc.get("acquiring_terminal")
+    if terminal:
+        doc.counterparty = frappe.db.get_value("Acquiring Terminal", terminal, "acquirer")
+    if _rows(doc, "acquiring_details"):
+        confirm(CONFIRM_ACQUIRING, key="clear_acquiring_details")
+        doc.set("acquiring_details", [])
+    doc.bank_commission = round(sum(float(r.get("commission_amount") or 0) for r in _rows(doc, "acquiring_details")), 2)
+
+
+def _check_cash_box_currency(doc):
+    box = doc.get("cash_box")
+    currency = frappe.db.get_value("Cash Box", box, "currency") if box else None
+    if currency and doc.get("currency") and currency != doc.currency:
+        frappe.throw(MESSAGE_CASH_BOX_CURRENCY)
+
+
+@on_change(DOCTYPE, "cash_box")
+def on_change_cash_box(doc, row=None):
+    _check_cash_box_currency(doc)
+
+
+@on_change(DOCTYPE, "operation_kind")
+def on_change_operation_kind_parties(doc, row=None):
+    kind = doc.get("operation_kind")
+    if kind == "collection" and not doc.get("cash_box"):
+        box = main_cash_box(doc.get("organization"))
+        currency = frappe.db.get_value("Cash Box", box, "currency") if box else None
+        if box and (not currency or currency == doc.get("currency")):
+            doc.cash_box = box
+    _fill_acquiring_terminal(doc)
+    _fill_loan_contract(doc)
+
+
+@on_change(DOCTYPE, "bank_account")
+def on_change_bank_account_parties(doc, row=None):
+    _fill_acquiring_terminal(doc)
+
+
+def _sale_rate(doc):
+    """Sale rate of the currency of «currency_account»: the rate of the document (bank rate of the statement) or the NBU
+    rate on the document date; None when unknown."""
+    if _rate_from_statement(doc):
+        return float(doc.exchange_rate) / float(doc.get("exchange_multiplicity") or 1)
+    currency = frappe.db.get_value("Bank Account", doc.currency_account, "currency")
+    found = get_rate(currency, _date(doc))
+    return found[0] / found[1] if found else None
+
+
+@on_change(DOCTYPE, "currency_account")
+def on_change_currency_account(doc, row=None):
+    if not doc.get("currency_account"):
+        return
+    rate = _sale_rate(doc)
+    if rate:
+        doc.currency_amount = round(float(doc.get("document_amount") or 0) / rate, 2)
+
+
+@_choice("counterparty")
+def counterparty_choice(doc, row=None):
+    kind = doc.get("operation_kind")
+    filters = {"deletion_mark": 0}
+    if kind in COUNTERPARTY_FLAGS:
+        filters[COUNTERPARTY_FLAGS[kind]] = 1
+    elif kind == "loan_received":
+        owners = frappe.get_all(
+            "Counterparty Contract", filters={"contract_kind": LOAN_CONTRACT_KIND, "deletion_mark": 0}, pluck="counterparty"
+        )
+        filters["name"] = ["in", list(set(owners)) or [""]]
+    return filters
+
+
+@_choice("counterparty_bank_account", message=MESSAGE_CP_ACCOUNT)
+def counterparty_bank_account_choice(doc, row=None):
+    return {"owner_type": "counterparty", "owner": doc.get("counterparty") or "", "is_closed": 0, "deletion_mark": 0}
+
+
+@_choice("acquiring_terminal", message=MESSAGE_ACQUIRING)
+def acquiring_terminal_choice(doc, row=None):
+    return {
+        "organization": doc.get("organization") or "",
+        "bank_account": doc.get("bank_account") or "",
+        "is_inactive": 0,
+        "deletion_mark": 0,
+    }
+
+
+@_choice("cash_box", message=MESSAGE_CASH_BOX_CURRENCY)
+def cash_box_choice(doc, row=None):
+    filters = {"organization": doc.get("organization") or "", "deletion_mark": 0}
+    if doc.get("currency"):
+        filters["currency"] = doc.currency
+    return filters
+
+
+@_choice("currency_account", message=MESSAGE_CURRENCY_ACCOUNT)
+def currency_account_choice(doc, row=None):
+    filters = {"owner": doc.get("organization") or "", "is_closed": 0, "deletion_mark": 0}
+    if doc.get("currency"):
+        filters["currency"] = ["!=", doc.currency]
+    return filters
+
+
+@_choice("loan_contract", message=MESSAGE_LOAN_CONTRACT)
+def loan_contract_choice(doc, row=None):
+    return {"counterparty": doc.get("counterparty") or "", "organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+@totals(DOCTYPE)
+def check_parties_header(doc):
+    """Server messages of GRO-141 (the obligation by kind is GRO-146)."""
+    account = doc.get("counterparty_bank_account")
+    if account:
+        values = frappe.db.get_value("Bank Account", account, ["owner", "owner_type"], as_dict=True)
+        if values and (values.owner_type != "counterparty" or values.owner != doc.get("counterparty")):
+            frappe.throw(MESSAGE_CP_ACCOUNT)
+    terminal = doc.get("acquiring_terminal")
+    if terminal:
+        values = frappe.db.get_value("Acquiring Terminal", terminal, ["organization", "bank_account"], as_dict=True)
+        if values and (values.organization != doc.get("organization") or values.bank_account != doc.get("bank_account")):
+            frappe.throw(MESSAGE_ACQUIRING)
+    _check_cash_box_currency(doc)
+    if doc.get("currency_account"):
+        currency = frappe.db.get_value("Bank Account", doc.currency_account, "currency")
+        if currency == doc.get("currency"):
+            frappe.throw(MESSAGE_CURRENCY_ACCOUNT)
+    if doc.get("loan_contract"):
+        values = frappe.db.get_value("Counterparty Contract", doc.loan_contract, ["counterparty", "organization"], as_dict=True)
+        if values and (values.counterparty != doc.get("counterparty") or values.organization != doc.get("organization")):
+            frappe.throw(MESSAGE_LOAN_CONTRACT)
