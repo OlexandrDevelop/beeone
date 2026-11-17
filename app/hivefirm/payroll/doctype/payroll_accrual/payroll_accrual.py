@@ -3,7 +3,7 @@
 
 """Controller for the Payroll Accrual document (ZAR-047): structure and numbering only.
 
-Calculations, checks and movements are added by ZAR-048…ZAR-069.
+Calculations, checks and movements are added by ZAR-048…ZAR-071; the checks on posting are ZAR-068.
 """
 
 import frappe
@@ -12,7 +12,13 @@ from frappe import _
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
-from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import hr_department, month_start, working_employees
+from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import (
+    calc_payroll_accrual_totals,
+    hr_department,
+    month_end,
+    month_start,
+    working_employees,
+)
 
 DEFAULT_PREFIX = "НЗ"
 ROW_REQUIRED = (
@@ -28,6 +34,13 @@ DEDUCTION_RIGHT = "Змінювати утримання"
 RIGHT_DEDUCTION_METHODS = ("pit", "military_levy")
 FREE_AMOUNT_METHODS = ("manual", "fixed")
 TOTALS = ("total_accrued", "total_withheld", "total_net", "total_ssc")
+PERIOD_MESSAGE = "Дата документа в закритому періоді"
+RECALC_MESSAGE = "Утримання/внески не відповідають розрахунку; виконайте „Розрахувати утримання“"
+
+
+def _format_amount(value):
+    """`# ###,##`: space-grouped thousands, comma as the decimal separator."""
+    return f"{frappe.utils.flt(value, 2):,.2f}".replace(",", " ").replace(".", ",")
 
 
 class PayrollAccrual(HiveFirmDocument):
@@ -57,12 +70,23 @@ class PayrollAccrual(HiveFirmDocument):
                 self.set(fieldname, 0)
 
     def before_submit(self):
+        self._check_period_open()
         self._check_posting_date_not_before_period()
+        self._check_has_accruals()
+        self._check_tax_ids()
+        self._check_social_benefit()
         # the deductions are calculated automatically before posting when the accruals changed (ZAR-065)
         if self.needs_recalc:
             from hivefirm.payroll.accrual_calc import recalc_deductions
 
             recalc_deductions(self)
+        calc_payroll_accrual_totals(self)
+        self._check_matches_calculation()
+        self._check_net_pay()
+        self._warn_duplicate_kinds()
+
+    def before_cancel(self):
+        self._check_period_open()
 
     def before_update_after_submit(self):
         """Editing a posted document in place (П17) is a repost with the recalculation of its own tables;
@@ -89,6 +113,120 @@ class PayrollAccrual(HiveFirmDocument):
     def _check_posting_date_not_before_period(self):
         if self.posting_date and self.pay_period and frappe.utils.getdate(self.posting_date) < month_start(self.pay_period):
             frappe.throw(_("Дата документа раніше за розрахунковий місяць"), frappe.ValidationError)
+
+    def _check_period_open(self):
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(self):
+            frappe.throw(_(PERIOD_MESSAGE), frappe.ValidationError)
+
+    def _check_has_accruals(self):
+        if not self.accruals:
+            frappe.throw(_("Не заповнено список „Нарахування“"), frappe.ValidationError)
+
+    def _accrual_employees(self):
+        return list(dict.fromkeys(r.employee for r in self.accruals or [] if r.employee))
+
+    def _check_tax_ids(self):
+        for employee in self._accrual_employees():
+            individual, title = frappe.db.get_value("Employee", employee, ["individual", "title"]) or (None, None)
+            tax_id, refusal = frappe.db.get_value("Individual", individual, ["tax_id", "tax_id_refusal"]) or (None, 0)
+            if not tax_id and not refusal:
+                frappe.throw(
+                    _("У співробітника „{0}“ не заповнено РНОКПП").format(title or employee), frappe.ValidationError
+                )
+
+    def _check_social_benefit(self):
+        """The social benefit is applied only at the main place of work of the organization."""
+        from hivefirm.payroll.employee_history import state_on
+
+        if not self.pay_period:
+            return
+        for employee in self._accrual_employees():
+            individual, title = frappe.db.get_value("Employee", employee, ["individual", "title"]) or (None, None)
+            if not frappe.db.get_value("Individual", individual, "social_benefit"):
+                continue
+            state = state_on(employee, month_end(self.pay_period))
+            if not state or state.get("employment_type") != "main":
+                frappe.throw(
+                    _("Пільгу ПСП застосовано, але „{0}“ не має основного місця роботи").format(title or employee),
+                    frappe.ValidationError,
+                )
+
+    def _check_matches_calculation(self):
+        """«Утримання» and «Внески» equal what `recalc_deductions` gives for the same accruals."""
+        from hivefirm.payroll.accrual_calc import recalc_deductions
+
+        flt = frappe.utils.flt
+
+        def amounts(doc, table):
+            result = {}
+            for row in doc.get(table) or []:
+                key = (row.employee, row.earning_kind)
+                result[key] = flt(result.get(key, 0) + flt(row.amount), 2)
+            return result
+
+        expected = frappe.get_doc(self.as_dict())
+        recalc_deductions(expected)
+        if amounts(self, "deductions") == amounts(expected, "deductions") and amounts(self, "contributions") == amounts(
+            expected, "contributions"
+        ):
+            return
+        lines = [_(RECALC_MESSAGE)]
+        current, planned = amounts(self, "contributions"), amounts(expected, "contributions")
+        mismatched = dict.fromkeys(key[0] for key in {*current, *planned} if current.get(key, 0) != planned.get(key, 0))
+        for employee in mismatched:
+            title = frappe.db.get_value("Employee", employee, "title") or employee
+            lines.append(_("Сума внесків співробітника „{0}“ не відповідає розрахунку").format(title))
+        frappe.throw("<br>".join(lines), frappe.ValidationError)
+
+    def _check_net_pay(self):
+        flt = frappe.utils.flt
+        lines = []
+        for total in self.employee_totals or []:
+            if flt(total.net_pay, 2) >= 0:
+                continue
+            title = frappe.db.get_value("Employee", total.employee, "title") or total.employee
+            lines.append(_("Сума до виплати співробітника „{0}“ від'ємна").format(title))
+            lines.append(
+                _("Утримання „{0}“ перевищують нарахування ({1} > {2})").format(
+                    title, _format_amount(total.withheld), _format_amount(total.accrued)
+                )
+            )
+        if lines:
+            frappe.throw("<br>".join(lines), frappe.ValidationError)
+
+    def _warn_duplicate_kinds(self):
+        """A kind (except «Вручну») accrued to the employee for the month in another posted document without a storno."""
+        flt = frappe.utils.flt
+        month = frappe.utils.getdate(self.pay_period).strftime("%m.%Y")
+        warned = set()
+        for row in self.accruals or []:
+            key = (row.employee, row.earning_kind)
+            if key in warned or flt(row.amount) <= 0:
+                continue
+            kind = frappe.db.get_value("Earning Deduction Kind", row.earning_kind, ["calc_method", "title"], as_dict=True)
+            if not kind or kind.calc_method == "manual":
+                continue
+            others = frappe.db.sql(
+                """select item.parent, sum(item.amount) from `tabPayroll Accrual Item` item
+                join `tabPayroll Accrual` doc on doc.name = item.parent
+                where item.parenttype = %s and doc.docstatus = 1 and doc.name != %s and doc.organization = %s
+                and doc.pay_period = %s and item.employee = %s and item.earning_kind = %s
+                group by item.parent order by doc.posting_date, doc.posting_time, doc.name""",
+                (self.doctype, self.name, self.organization, self.pay_period, row.employee, row.earning_kind),
+            )
+            if sum(flt(amount) for _parent, amount in others) <= 0:
+                continue  # a storno document cancels the earlier accrual
+            first = next(parent for parent, amount in others if flt(amount) > 0)
+            warned.add(key)
+            title = frappe.db.get_value("Employee", row.employee, "title") or row.employee
+            frappe.msgprint(
+                _("Співробітник „{0}“: вид „{1}“ уже нараховано за {2} документом {3}").format(
+                    title, kind.title or row.earning_kind, month, first
+                ),
+                indicator="orange",
+            )
 
     def _warn_missing_tax_id(self):
         """On save only a warning; posting stops on it (ZAR-068)."""
