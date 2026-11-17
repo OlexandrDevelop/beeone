@@ -26,6 +26,9 @@ DOC_EVENTS = {
     "Counterparty": {
         "before_validate": "hivefirm.counterparties.doctype.counterparty.counterparty_form.clear_group_fields",
     },
+    "Counterparty Contract": {
+        "before_validate": "hivefirm.counterparties.doctype.counterparty_contract.counterparty_contract_form.fill_name_on_save",
+    },
 }
 
 

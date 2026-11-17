@@ -2,22 +2,25 @@
 # License: MIT. See LICENSE
 
 """Header behavior of the Counterparty Contract: counterparty, organization, kind (KNT-017),
-settlement fields and visibility by kind (KNT-019); FND-004, FND-005.
+settlement fields and visibility by kind (KNT-019), number, date, valid until, name, comment and
+deletion mark (KNT-018); FND-004, FND-005.
 
 Source of truth: docs/контрагенти/договори-контрагентів.md, "Поведінка полів › Шапка"
-(Контрагент, Організація, Вид договору, Валюта розрахунків, Ведення взаєморозрахунків,
-Строк оплати, Ліміт заборгованості, Винагорода комісіонера).
+(Контрагент, Організація, Вид договору, Номер, Дата, Дійсний до, Найменування, Коментар, Валюта
+розрахунків, Ведення взаєморозрахунків, Строк оплати, Ліміт заборгованості, Винагорода комісіонера).
 """
 
 import frappe
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
+from hivefirm.counterparties.contract_name import build_name, looks_automatic
 
 DOCTYPE = "Counterparty Contract"
 COPIED = (
     "counterparty", "organization", "contract_kind",
     "settlement_currency", "settlement_mode", "payment_term_days", "credit_limit", "commission_percent",
+    "contract_name", "comment",
 )
 CREDIT_LIMIT_ROLES = ("Адміністратор", "Керівник")
 CUSTOMER = "with_customer"
@@ -99,6 +102,12 @@ def on_create_contract(doc):
     doc.payment_term_days = 0
     doc.credit_limit = 0
     doc.commission_percent = 0
+    doc.contract_name = None
+    doc.contract_number = None
+    doc.contract_date = frappe.utils.today()
+    doc.valid_until = None
+    doc.comment = None
+    doc.deletion_mark = 0
 
 
 def _accounting_currency():
@@ -121,6 +130,69 @@ def clear_hidden_fields(doc):
 def on_copy_contract(doc, source):
     for field in COPIED:
         doc.set(field, _get(source, field))
+    doc.contract_number = None
+    doc.contract_date = frappe.utils.today()
+    doc.valid_until = None
+    doc.deletion_mark = 0
+    # the name of the original, if it is the A1 name, follows the new number and date
+    doc.flags.source_auto_name = _auto_name(source)
+    refresh_auto_name(doc)
+
+
+def _auto_name(doc):
+    """A1 name for the values of the document."""
+    if not _get(doc, "contract_date"):
+        return None
+    return build_name(_get(doc, "contract_kind"), _get(doc, "contract_number"), _get(doc, "contract_date"))
+
+
+def _stored_auto_name(doc):
+    """A1 name for the stored (previous) values of a saved contract."""
+    if _is_new(doc) or not _get(doc, "name"):
+        return None
+    row = frappe.db.get_value(
+        DOCTYPE, doc.name, ["contract_kind", "contract_number", "contract_date"], as_dict=True
+    )
+    if not row or not row.contract_date:
+        return None
+    return build_name(row.contract_kind, row.contract_number, row.contract_date)
+
+
+def is_automatic_name(doc):
+    """The name is empty or equals A1 for the previous values (stored values, the copy source, or the A1 shape, which
+    covers repeated changes before the save)."""
+    name = _get(doc, "contract_name")
+    if not name:
+        return True
+    flags = getattr(doc, "flags", None)
+    source = (flags or {}).get("source_auto_name") if flags is not None else None
+    return name in (_stored_auto_name(doc), source) or looks_automatic(name)
+
+
+def refresh_auto_name(doc):
+    """Recompute the name by A1 when it is empty or automatic and the date is known."""
+    if not _get(doc, "contract_date") or not is_automatic_name(doc):
+        return
+    doc.contract_name = _auto_name(doc)
+
+
+def fill_name_on_save(doc, method=None):
+    """Write: an empty name is formed by A1 (a manual name is kept); not longer than 150 characters."""
+    if _get(doc, "contract_date") and not _get(doc, "contract_name"):
+        doc.contract_name = _auto_name(doc)
+    name = _get(doc, "contract_name")
+    if name and len(name) > 150:
+        doc.contract_name = name[:150]
+
+
+@on_change(DOCTYPE, "contract_number")
+def on_change_contract_number(doc, row=None):
+    refresh_auto_name(doc)
+
+
+@on_change(DOCTYPE, "contract_date")
+def on_change_contract_date(doc, row=None):
+    refresh_auto_name(doc)
 
 
 @on_change(DOCTYPE, "counterparty")
@@ -133,6 +205,7 @@ def on_change_counterparty(doc, row=None):
 @on_change(DOCTYPE, "contract_kind")
 def on_change_contract_kind(doc, row=None):
     clear_hidden_fields(doc)
+    refresh_auto_name(doc)
 
 
 @choice(DOCTYPE, "settlement_currency", message="Валюта «{значення}» недоступна для вибору")
