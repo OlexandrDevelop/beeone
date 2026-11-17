@@ -23,6 +23,7 @@ DESK = {
         "Customs Code",
         "Item Bundle",
         "Item Catalog",
+        {"doctype": "Item Bulk Edit", "subsection": "Сервісні обробки"},
         {"doctype": "Serial Number", "subsection": "Комірки і серійні номери", "functional_option": "use_serial_numbers"},
     ],
 }

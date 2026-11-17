@@ -1,0 +1,22 @@
+{
+ "doctype": "Page",
+ "module": "Products",
+ "name": "item_bulk_edit",
+ "page_name": "item_bulk_edit",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Закупівельник"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Item Bulk Edit"
+}
