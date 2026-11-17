@@ -6,6 +6,7 @@
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
+from frappe.utils import getdate, to_timedelta
 
 from hivefirm.core.catalog import HiveFirmCatalog
 
@@ -25,6 +26,8 @@ class WorkSchedule(HiveFirmCatalog):
         super().validate()
         self._check_title()
         self._fill_default_weekdays()
+        self._check_weekday_rows()
+        self._check_exception_rows()
         self._check_weekdays_match_type()
         self._check_custom_month_hours()
         self._check_deletion_mark()
@@ -43,6 +46,44 @@ class WorkSchedule(HiveFirmCatalog):
             from hivefirm.payroll.doctype.work_schedule.work_schedule_form import typical_weekdays
 
             self.set("weekdays", typical_weekdays(self.schedule_type))
+
+    def _check_weekday_rows(self):
+        from hivefirm.payroll.doctype.work_schedule.work_schedule_form import fill_work_times
+
+        seen = set()
+        for row in self.weekdays or []:
+            n = row.idx
+            if not row.name:
+                fill_work_times(row)
+            if not 1 <= (row.weekday or 0) <= 7:
+                frappe.throw(_("День тижня у рядку {0} має бути від 1 до 7").format(n))
+            if row.weekday in seen:
+                frappe.throw(_("День тижня {0} повторюється").format(row.weekday))
+            seen.add(row.weekday)
+            hours = row.hours or 0
+            if not 0 <= hours <= 24:
+                frappe.throw(_("Годин у рядку {0} має бути від 0 до 24").format(n))
+            if row.start_time and row.end_time:
+                start = to_timedelta(row.start_time)
+                end = to_timedelta(row.end_time)
+                if end <= start:
+                    frappe.throw(_("Закінчення раніше за початок у рядку {0}").format(n))
+                if hours > (end - start).total_seconds() / 3600:
+                    frappe.throw(_("Годин у рядку {0} має бути від 0 до 24").format(n))
+
+    def _check_exception_rows(self):
+        seen = set()
+        for row in self.exceptions or []:
+            if row.hours is None:
+                row.hours = 0
+            if not row.exception_date:
+                frappe.throw(_("Дата у рядку {0} обов'язкова").format(row.idx))
+            date = getdate(row.exception_date)
+            if date in seen:
+                frappe.throw(_("Дата {0} повторюється").format(date.strftime("%d.%m.%Y")))
+            seen.add(date)
+            if not 0 <= row.hours <= 24:
+                frappe.throw(_("Годин у рядку {0} має бути від 0 до 24").format(row.idx))
 
     def _check_weekdays_match_type(self):
         rows = len(self.weekdays or [])

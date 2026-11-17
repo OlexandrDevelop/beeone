@@ -36,6 +36,36 @@ def typical_weekdays(schedule_type):
     ]
 
 
+def visible_fields(doc):
+    """Fields shown by the schedule type: `weekdays` for the five-day and six-day types only."""
+    visible = {"exceptions"}
+    if doc.get("schedule_type") in TYPICAL_HOURS:
+        visible.add("weekdays")
+    if doc.get("schedule_type") == "custom":
+        visible.add("custom_month_hours")
+    return visible
+
+
+def fill_work_times(row):
+    """A working row without a time interval gets 09:00-18:00; the hours are never recalculated from it."""
+    if (row.get("hours") or 0) > 0 and not row.get("start_time") and not row.get("end_time"):
+        row.start_time = WORK_START
+        row.end_time = WORK_END
+
+
+@on_change(DOCTYPE, "weekdays.hours")
+def on_weekday_hours_change(doc, row=None):
+    # the "Норма за місяць" panel is recalculated from the saved rows (ZAR-018)
+    if row is not None:
+        fill_work_times(row)
+
+
+@on_change(DOCTYPE, "exceptions.exception_date")
+def on_exception_date_change(doc, row=None):
+    if row is not None and row.get("hours") is None:
+        row.hours = 0
+
+
 @on_create(DOCTYPE)
 def fill_new_schedule(doc):
     doc.code = ""
