@@ -44,6 +44,18 @@ BASIS = [
     )
 ]
 
+# Create on the basis of an Event (PRD-071): the counterparty and its main contract «З покупцем».
+BASIS.append(
+    {
+        "source": "CRM Event",
+        "target": "Sales Shipment",
+        "label": "Видаткова накладна",
+        "method": "hivefirm.sales.doctype.sales_shipment.sales_shipment_basis.make_sales_shipment_from_event",
+        "args": {"source_name": "{name}"},
+        "submitted": False,
+    }
+)
+
 DESK = {
     "sales": [
         "Customer Order State",
