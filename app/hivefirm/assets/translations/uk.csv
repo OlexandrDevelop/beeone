@@ -57,3 +57,11 @@ Accountable Person,МВО,assets
 Initial Cost,Первісна вартість,assets
 Accumulated Depreciation,Накопичений знос,assets
 Quantity,Кількість,assets
+Asset Depreciation Params,Параметри амортизації,assets
+Valid From,Діє з,assets
+Depreciation Method,Метод амортизації,assets
+Liquidation Value,Ліквідаційна вартість,assets
+Total Production Volume,Загальний обсяг продукції,assets
+Cost Department,Підрозділ витрат,assets
+Expense Item,Стаття витрат,assets
+Business Line,Напрям діяльності,assets

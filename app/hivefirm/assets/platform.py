@@ -11,6 +11,7 @@ DESK = {
     "Майно": [
         {"doctype": "Fixed Asset", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
         {"doctype": "Asset Balance", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
+        {"doctype": "Asset Depreciation Params", "subsection": "Необоротні активи", "functional_option": "use_fixed_assets"},
     ],
 }
 
