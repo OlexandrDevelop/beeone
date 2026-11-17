@@ -49,3 +49,9 @@ Commission Amount,Сума комісійної винагороди,purchases
 Payable Amount,Сума до виплати,purchases
 Row Commission Amount,Сума комісійної винагороди рядка,purchases
 Row Commission Percent,Відсоток комісійної винагороди рядка,purchases
+Supplier Return,Повернення постачальнику,purchases
+Supplier Return Item,Повернення постачальнику: запаси,purchases
+Base Receipt,Документ-підстава (надходження),purchases
+Receipt Row,Рядок надходження,purchases
+Restore Order Balance,Відновити залишок замовлення,purchases
+Return Reason,Причина повернення,purchases
