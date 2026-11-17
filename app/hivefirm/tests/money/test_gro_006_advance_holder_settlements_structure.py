@@ -86,8 +86,8 @@ class TestGro006AdvanceHolderSettlementsStructure(HiveFirmTestCase):
         from hivefirm.tests.factories.company import make_currency
 
         settings = frappe.get_doc("HiveFirm Settings")
-        if not settings.accounting_currency:
-            settings.accounting_currency = make_currency("UAH").name
+        # the factory cash box is UAH: the accounting currency must be UAH whatever an earlier test left in the settings
+        settings.accounting_currency = make_currency("UAH").name
         if not settings.accounting_start_date:
             settings.accounting_start_date = "2026-01-01"
         settings.set(OPTION, value)
