@@ -357,3 +357,18 @@ Responsible Person,Відповідальна особа організації,
 Responsible Kind,Вид відповідальної особи,company
 Person Name,ПІБ,company
 Position Name,Посада (для друку),company
+Print Form Setting,Налаштування друкованих форм,company
+Print Form Setting Format,Форма пакетного друку,company
+Default Print Format,Форма за замовчуванням,company
+With Signature and Stamp,З підписом і печаткою,company
+Copies,Примірників,company
+Print Language,Мова друку,company
+Batch Print Formats,Форми в пакетному друку,company
+Print Format,Форма,company
+General settings are changed only by the administrator,Загальні налаштування змінює лише адміністратор,company
+Settings of another user cannot be changed,Налаштування іншого користувача змінити не можна,company
+Setting already exists,Налаштування вже існує,company
+Copies must be from 1 to {0},Кількість примірників має бути від 1 до {0},company
+Row {0}: copies must be from 1 to {1},Рядок {0}: кількість примірників має бути від 1 до {1},company
+Print form '{0}' does not belong to document '{1}',Форма „{0}“ не належить документу „{1}“,company
+Print form '{0}' is specified twice,Форма „{0}“ вказана двічі,company

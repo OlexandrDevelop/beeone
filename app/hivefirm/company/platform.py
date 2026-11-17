@@ -1,5 +1,7 @@
 import frappe
 
+ADMIN_ROLE = "Адміністратор"
+
 DESK = {
     "company": [
         "Currency",
@@ -18,6 +20,10 @@ DESK = {
         {"doctype": "Additional Attribute", "subsection": "Налаштування обліку"},
         {"doctype": "Opening Balance Entry", "subsection": "Введення початкових залишків"},
         {"doctype": "accounting-settings", "subsection": "Налаштування обліку", "label": "Налаштування обліку"},
+    ],
+    "administration": [
+        {"doctype": "Print Format", "subsection": "Друковані форми"},
+        {"doctype": "Print Form Setting", "subsection": "Друковані форми"},
     ],
 }
 
@@ -48,6 +54,55 @@ def ensure_numbering_setting():
 
     ensure_fields()
     ensure_business_unit_catalog()
+    ensure_print_format_fields()
+
+
+def ensure_print_format_fields():
+    """Make platform Print Format fit KOM-018: fields exist, defaults, permissions (idempotent)."""
+    from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+    from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+    required = {
+        "doc_type": {"fieldtype": "Link", "options": "DocType", "label": "Document Type"},
+        "html": {"fieldtype": "Code", "options": "Jinja", "label": "HTML"},
+        "css": {"fieldtype": "Code", "options": "CSS", "label": "CSS"},
+        "disabled": {"fieldtype": "Check", "label": "Disabled"},
+        "default_print_language": {"fieldtype": "Link", "options": "Language", "label": "Default Print Language"},
+        "margin_top": {"fieldtype": "Float", "label": "Top Margin (mm)"},
+        "margin_bottom": {"fieldtype": "Float", "label": "Bottom Margin (mm)"},
+        "margin_left": {"fieldtype": "Float", "label": "Left Margin (mm)"},
+        "margin_right": {"fieldtype": "Float", "label": "Right Margin (mm)"},
+        "font": {"fieldtype": "Data", "label": "Font"},
+        "font_size": {"fieldtype": "Float", "label": "Font Size"},
+        "pdf_generator": {"fieldtype": "Select", "options": "wkhtmltopdf\nchrome", "label": "PDF Generator"},
+        "print_format_type": {"fieldtype": "Select", "options": "Jinja\nJS", "label": "Print Format Type"},
+        "standard": {"fieldtype": "Select", "options": "No\nYes", "label": "Standard"},
+    }
+    meta = frappe.get_meta("Print Format")
+    for fieldname, spec in required.items():
+        if not meta.has_field(fieldname):
+            create_custom_field("Print Format", {"fieldname": fieldname, **spec})
+
+    make_property_setter("Print Format", "print_format_type", "default", "Jinja", "Text", validate_fields_for_doctype=False)
+    make_property_setter("Print Format", "pdf_generator", "default", "chrome", "Text", validate_fields_for_doctype=False)
+
+    wanted = [
+        {"role": "All", "read": 1},
+        {"role": ADMIN_ROLE, "read": 1, "write": 1, "create": 1, "delete": 1},
+    ]
+    for perm in wanted:
+        if not frappe.db.exists("Role", perm["role"]):
+            continue
+        filters = {"parent": "Print Format", "role": perm["role"], "permlevel": 0}
+        name = frappe.db.get_value("Custom DocPerm", filters)
+        values = {k: v for k, v in perm.items() if k != "role"}
+        if name:
+            frappe.db.set_value("Custom DocPerm", name, values)
+        else:
+            frappe.get_doc({"doctype": "Custom DocPerm", "parent": "Print Format", "role": perm["role"], "permlevel": 0, **values}).insert(
+                ignore_permissions=True
+            )
+    frappe.clear_cache(doctype="Print Format")
 
 
 def ensure_currency_rate_register():
