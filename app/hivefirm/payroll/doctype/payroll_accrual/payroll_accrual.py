@@ -21,6 +21,7 @@ from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import (
 )
 
 DEFAULT_PREFIX = "НЗ"
+SETTLEMENTS = "Payroll Settlements"
 ROW_REQUIRED = (
     ("employee", "Співробітник"),
     ("earning_kind", "Вид нарахування"),
@@ -487,4 +488,49 @@ class PayrollAccrual(HiveFirmDocument):
                 )
 
     def make_movements(self):
-        return {}
+        """ZAR-070: the debt to each employee grows by `net_pay` for the accrual month; the employer SSC is not included."""
+        flt = frappe.utils.flt
+        pay_period = month_start(self.pay_period)
+        rows = [
+            {
+                "organization": self.organization,
+                "employee": total.employee,
+                "pay_period": pay_period,
+                "amount": flt(total.net_pay, 2),
+                "direction": "receipt",
+            }
+            for total in self.employee_totals or []
+            if flt(total.net_pay, 2) != 0
+        ]
+        return {SETTLEMENTS: rows}
+
+
+def check_consistency(document):
+    """Control ratio of the report «Перевірка регістрів» (ZAR-070): Σ accrued − Σ withheld of the document by employee
+    equals the receipt of «Розрахунки з персоналом» by the same document and month. Returns the list of mismatches
+    as dicts {employee, pay_period, expected, actual}; an empty list means consistent."""
+    flt = frappe.utils.flt
+    doc = frappe.get_doc("Payroll Accrual", document) if isinstance(document, str) else document
+    expected = {}
+    for table, sign in (("accruals", 1), ("deductions", -1)):
+        for row in doc.get(table) or []:
+            if row.get("employee"):
+                expected[row.employee] = expected.get(row.employee, 0) + sign * flt(row.get("amount"))
+    pay_period = month_start(doc.pay_period)
+    actual = {}
+    for employee, period, amount in frappe.db.sql(
+        """select employee, pay_period, amount from `tabPayroll Settlements`
+        where registrar_type = %s and registrar = %s and direction = 'receipt'""",
+        (doc.doctype, doc.name),
+    ):
+        key = (employee, frappe.utils.getdate(period))
+        actual[key] = flt(actual.get(key, 0) + flt(amount), 2)
+    mismatches = []
+    for employee in dict.fromkeys([*expected, *(key[0] for key in actual)]):
+        want = flt(expected.get(employee, 0), 2)
+        for period in dict.fromkeys([pay_period, *(key[1] for key in actual if key[0] == employee)]):
+            have = flt(actual.get((employee, period), 0), 2)
+            target = want if period == pay_period else 0
+            if have != target:
+                mismatches.append({"employee": employee, "pay_period": period, "expected": target, "actual": have})
+    return mismatches
