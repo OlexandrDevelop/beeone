@@ -383,3 +383,13 @@ def after_migrate():
     from hivefirm.company.setup.user_fields import ensure_user_fields
 
     ensure_user_fields()
+
+
+def get_movement_extenders() -> list:
+    """Collect MOVEMENT_EXTENDERS (dotted paths of functions ``f(doc, unpost=False)``) from all modules."""
+    extenders = []
+    for mod in _get_platform_modules():
+        for path in getattr(mod, "MOVEMENT_EXTENDERS", None) or []:
+            if path not in extenders:
+                extenders.append(path)
+    return extenders

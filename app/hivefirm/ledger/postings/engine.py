@@ -1,0 +1,85 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""A1 «Формування проводок документа» (docs/бухоблік/проводки-документів.md)."""
+
+import frappe
+from frappe.beeone.registers import posting
+from frappe.beeone.registers.record_set import RecordSet, register_write
+
+from hivefirm.ledger.chart import LEDGER_ENTRY
+from hivefirm.ledger.entry_writer import write_entries
+from hivefirm.ledger.policy import ledger_enabled_on
+from hivefirm.ledger.postings import PostingContext, rules_for
+
+# keys of a rule result -> keys of write_entries
+_KEYS = {
+    "dr": "account_dr",
+    "cr": "account_cr",
+    "dr_subconto": "subconto_dr",
+    "cr_subconto": "subconto_cr",
+}
+
+
+def _operation(doc):
+    return doc.get("operation") or doc.get("operation_type") or doc.get("kind")
+
+
+def _source_rows(doc, source: str) -> list:
+    if source == "header":
+        return [None]
+    kind, _sep, name = source.partition(":")
+    if kind == "table":
+        return list(doc.get(name) or [])
+    return RecordSet(name, doc.doctype, doc.name).read()
+
+
+def _entry(rule, raw: dict) -> dict:
+    entry = {_KEYS.get(key, key): value for key, value in raw.items()}
+    entry["rule_code"] = rule.code
+    return entry
+
+
+def ledger_entries(doc) -> list[dict]:
+    """A1: the entries of the document, ready for ``write_entries``; empty when the organization keeps no ledger."""
+    moment = posting.document_moment(doc)
+    if not ledger_enabled_on(doc.organization, moment.date):
+        return []
+    entries = []
+    for rule in rules_for(doc.doctype, _operation(doc)):
+        for row in _source_rows(doc, rule.source):
+            ctx = PostingContext(doc, row, rule.source)
+            if rule.when and not rule.when(ctx):
+                continue
+            entries.extend(_entry(rule, raw) for raw in (rule.func(ctx) or []))
+    return entries
+
+
+def _ensure_movements(doctype: str) -> None:
+    """Show the register in «Рухи документа» and let the cancellation delete its rows."""
+    from frappe.beeone.registers import meta
+
+    registers = meta.movement_registers(doctype)
+    if LEDGER_ENTRY in registers:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(doctype, [*registers, LEDGER_ENTRY])
+
+
+def extend_movements(doc, unpost: bool = False) -> None:
+    """Movement extender: write the entries of the document in the transaction of its posting, or delete them."""
+    if not _has_any_rules(doc.doctype):
+        return
+    if unpost:
+        with register_write():
+            RecordSet(LEDGER_ENTRY, doc.doctype, doc.name).delete()
+        return
+    _ensure_movements(doc.doctype)
+    write_entries(doc, ledger_entries(doc))
+
+
+def _has_any_rules(doctype: str) -> bool:
+    from hivefirm.ledger import postings
+
+    return any(r.doctype == doctype for r in postings._RULES)

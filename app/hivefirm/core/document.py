@@ -137,7 +137,18 @@ class HiveFirmDocument(Document):
 
         return cleaned_movements
 
+    def _run_extenders(self, unpost: bool = False) -> None:
+        """Movement extenders of the subsystems (MOVEMENT_EXTENDERS of platform.py), e.g. the ledger entries."""
+        from hivefirm.core.platform import get_movement_extenders
+
+        for path in get_movement_extenders():
+            frappe.get_attr(path)(self, unpost=unpost)
+
     def _post_movements(self) -> None:
+        self._post_management_movements()
+        self._run_extenders()
+
+    def _post_management_movements(self) -> None:
         registers = reg_meta.movement_registers(self.doctype)
         if not registers:
             return
@@ -151,4 +162,5 @@ class HiveFirmDocument(Document):
                 RecordSet(reg_name, self.doctype, self.name, moment).replace(rows)
 
     def _unpost_movements(self) -> None:
+        self._run_extenders(unpost=True)
         posting.unpost(self, _check_period=False)
