@@ -44,6 +44,7 @@ class PayrollAccrual(HiveFirmDocument):
         self._check_accrual_rows()
         self._check_row_amounts()
         self._check_deduction_amounts()
+        self._check_contribution_rows()
         # the totals are counted by the system (ZAR-064), never taken from the form
         if self.is_new():
             for fieldname in TOTALS:
@@ -184,6 +185,53 @@ class PayrollAccrual(HiveFirmDocument):
                 frappe.throw(
                     _("Змінювати суму утримання в рядку {0} може лише користувач з правом „{1}“").format(
                         row.idx, _(DEDUCTION_RIGHT)
+                    ),
+                    frappe.PermissionError,
+                )
+
+    def _check_contribution_rows(self):
+        """Checks of the table «Внески» (ZAR-063); the rows are named by their numbers."""
+        if not self.contributions:
+            return
+        flt = frappe.utils.flt
+        pairs = {
+            (r.employee, r.department, r.business_line, r.income_expense_item) for r in self.accruals or []
+        }
+        old = {}
+        if not self.is_new():
+            old = {
+                r.name: (flt(r.base_amount, 2), flt(r.rate_percent, 4), flt(r.amount, 2))
+                for r in frappe.get_all(
+                    "Payroll Accrual Contribution",
+                    filters={"parent": self.name, "parenttype": self.doctype},
+                    fields=["name", "base_amount", "rate_percent", "amount"],
+                )
+            }
+        can_edit = DEDUCTION_RIGHT in frappe.get_roles()
+        employees = {key[0] for key in pairs}
+        for row in self.contributions:
+            n = row.idx
+            if row.employee not in employees:
+                frappe.throw(_("Співробітника (рядок {0}) немає серед нарахувань").format(n), frappe.ValidationError)
+            kind = frappe.db.get_value(
+                "Earning Deduction Kind", row.earning_kind, ["earning_class", "title"], as_dict=True
+            )
+            if kind and kind.earning_class != "employer_contribution":
+                frappe.throw(
+                    _("Вид „{0}“ не є внеском роботодавця").format(kind.title or row.earning_kind),
+                    frappe.ValidationError,
+                )
+            if flt(row.base_amount) < 0 or not 0 <= flt(row.rate_percent) <= 100:
+                frappe.throw(_("База/ставка поза діапазоном (рядок {0})").format(n), frappe.ValidationError)
+            if (row.employee, row.department, row.business_line, row.income_expense_item) not in pairs:
+                frappe.throw(
+                    _("Аналітика внеску (рядок {0}) відсутня серед нарахувань").format(n), frappe.ValidationError
+                )
+            current = (flt(row.base_amount, 2), flt(row.rate_percent, 4), flt(row.amount, 2))
+            if row.name in old and old[row.name] != current and not can_edit:
+                frappe.throw(
+                    _("Змінювати внесок у рядку {0} може лише користувач з правом „{1}“").format(
+                        n, _(DEDUCTION_RIGHT)
                     ),
                     frappe.PermissionError,
                 )

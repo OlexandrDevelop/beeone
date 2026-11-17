@@ -336,6 +336,7 @@ def on_change_row_amount(doc, row=None):
 @totals(DOCTYPE)
 def calc_payroll_accrual_totals(doc):
     doc.total_accrued = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("accruals") or [])
+    doc.total_ssc = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("contributions") or [])
 
 
 # ---------------------------------------------------------------- table «Утримання»: base, rate (ZAR-057)
@@ -355,3 +356,33 @@ def on_change_deduction_base(doc, row=None):
 @on_change(DOCTYPE, "deductions.rate_percent")
 def on_change_deduction_rate(doc, row=None):
     _recalculate_deduction(doc, row)
+
+
+# ---------------------------------------------------------------- table «Внески» (ZAR-063)
+@choice(DOCTYPE, "contributions.employee", message="Співробітника „{значення}“ немає серед нарахувань")
+def choose_contribution_employee(doc, row=None):
+    names = sorted({r.get("employee") for r in doc.get("accruals") or [] if r.get("employee")})
+    return {"name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "contributions.earning_kind", message="Вид „{значення}“ не є внеском роботодавця")
+def choose_contribution_kind(doc, row=None):
+    return {"earning_class": "employer_contribution", "deletion_mark": 0}
+
+
+def _recalculate_contribution(doc, row=None):
+    """The distributed part follows its base proportionally: amount = base × rate / 100, to kopecks."""
+    if row is None:
+        return
+    flt = frappe.utils.flt
+    row.amount = flt(flt(row.get("base_amount")) * flt(row.get("rate_percent")) / 100, 2)
+
+
+@on_change(DOCTYPE, "contributions.base_amount")
+def on_change_contribution_base(doc, row=None):
+    _recalculate_contribution(doc, row)
+
+
+@on_change(DOCTYPE, "contributions.rate_percent")
+def on_change_contribution_rate(doc, row=None):
+    _recalculate_contribution(doc, row)
