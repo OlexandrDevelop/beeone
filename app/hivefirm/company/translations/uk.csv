@@ -299,3 +299,4 @@ Minimum,Мінімальний внесок,company
 Chosen,Обрана база,company
 Exempt,Звільнено,company
 Accounting Policy {0} already exists for this organization and date,Облікова політика {0} для цієї організації і дати вже існує,company
+Недостатньо прав для зміни налаштувань обліку,Недостатньо прав для зміни налаштувань обліку,company

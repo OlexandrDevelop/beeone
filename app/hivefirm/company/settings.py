@@ -4,6 +4,7 @@ import frappe
 
 DOCTYPE = "HiveFirm Settings"
 CACHE_KEY = "hivefirm_settings"
+ADMIN_ROLE = "Адміністратор"
 
 # tab id -> fieldnames in the order of docs/компанія/константи.md (used by the settings page, KOM-020)
 SECTIONS = {

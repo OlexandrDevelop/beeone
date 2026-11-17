@@ -3,6 +3,7 @@
  "name": "HiveFirm Settings",
  "module": "Company",
  "issingle": 1,
+ "track_changes": 1,
  "editable_grid": 0,
  "field_order": [
   "general",
