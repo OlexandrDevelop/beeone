@@ -1,0 +1,120 @@
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      BEEONE_REF: ${BEEONE_REF:-beeone-16}
+  image: hivefirm-app:local
+  restart: unless-stopped
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+  environment: &environment
+    PYTHONPATH: /home/frappe/frappe-bench
+    SITE_NAME: ${SITE_NAME:?Set SITE_NAME to your domain}
+  depends_on:
+    init:
+      condition: service_completed_successfully
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  redis-cache:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis-queue:
+    image: redis:7.4-alpine
+    command: [redis-server, --appendonly, 'yes']
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - redis-queue:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  init:
+    <<: *app
+    restart: 'no'
+    logging: *logging
+    command: [bash, /home/frappe/bootstrap.sh]
+    environment:
+      <<: *environment
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      SITE_LANGUAGE: ${SITE_LANGUAGE:-uk}
+      SITE_COUNTRY: ${SITE_COUNTRY:-Ukraine}
+      SITE_TIME_ZONE: ${SITE_TIME_ZONE:-Europe/Kyiv}
+      SITE_CURRENCY: ${SITE_CURRENCY:-UAH}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+  backend:
+    <<: *app
+    logging: *logging
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS -H "X-Frappe-Site-Name: $$SITE_NAME" http://localhost:8000/api/method/ping >/dev/null']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+  websocket:
+    <<: *app
+    logging: *logging
+    command: [node, apps/frappe/socketio.js]
+  worker:
+    <<: *app
+    logging: *logging
+    command: [bench, worker, --queue, "short,default,long"]
+  scheduler:
+    <<: *app
+    logging: *logging
+    command: [bench, schedule]
+  frontend:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SITE_NAME: ${SITE_NAME:?Set SITE_NAME to your domain}
+      NGINX_ENVSUBST_FILTER: SITE_NAME
+    volumes:
+      - sites:/sites:ro
+      - ./deploy/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+    expose: ['8080']
+    depends_on:
+      backend:
+        condition: service_healthy
+      websocket:
+        condition: service_started
+volumes:
+  sites:
+  logs:
+  pg-data:
+  redis-queue:
