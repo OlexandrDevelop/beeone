@@ -98,10 +98,10 @@ class TestTimeSheetEntryStructure(HiveFirmTestCase):
         self.assertEqual(doc.total_hours, 2)
 
     def test_numbering_prefix(self):
-        """Нумерація за docs: префікс «ОЧ», рік у номері."""
+        """Нумерація за docs: префікс «ОЧ», дві цифри року (YY) у номері."""
         doc = _factory()()
         self.assertTrue(doc.name.startswith("ОЧ"), doc.name)
-        self.assertIn(str(frappe.utils.getdate(doc.posting_date).year), doc.name)
+        self.assertIn(f"-{frappe.utils.getdate(doc.posting_date):%y}-", doc.name)
 
     def test_total_hours_server_calculated(self):
         """total_hours = Σ hours; значення з форми ігнорується, перерахунок при зміні рядків."""
