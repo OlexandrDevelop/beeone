@@ -124,6 +124,7 @@ has_permission = {
     "Income Expense Cash Basis": "hivefirm.finance.doctype.income_expense_cash_basis.income_expense_cash_basis.has_permission",
     "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.has_permission",
     "Item Price": "hivefirm.pricing.doctype.item_price.item_price.has_permission",
+    "POS Receipt": "hivefirm.retail.doctype.pos_receipt.pos_receipt.has_permission",
 }
 permission_query_conditions = {
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
@@ -148,6 +149,7 @@ permission_query_conditions = {
     "Income Expense": "hivefirm.finance.doctype.income_expense.income_expense.permission_query_conditions",
     "Income Expense Cash Basis": "hivefirm.finance.doctype.income_expense_cash_basis.income_expense_cash_basis.permission_query_conditions",
     "Tax Book Entry": "hivefirm.tax_reporting.doctype.tax_book_entry.tax_book_entry.permission_query_conditions",
+    "POS Receipt": "hivefirm.retail.doctype.pos_receipt.pos_receipt.permission_query_conditions",
 }
 
 # User selection must use application privacy and system-account filters.

@@ -97,3 +97,85 @@ def make_closed_pos_shift(**values):
     }
     data.update(values)
     return make_pos_shift(**data)
+
+
+def make_pos_receipt(**values):
+    """Create a draft POS Receipt in a new open shift: data of the register, one stock item, one cash payment."""
+    from hivefirm.tests.factories.company import make_user
+    from hivefirm.tests.factories.products import make_item, make_vat_rate
+
+    shift = values.get("shift")
+    if shift is None:
+        # a register made earlier lends its organization, customer, contract, store, price type, business line,
+        # currency and cashier: making them anew is the slowest part of a register
+        borrowed = {}
+        user = None
+        previous = frappe.get_all(
+            "POS Register",
+            fields=["name", "organization", "store", "retail_customer", "retail_contract", "price_type", "business_line", "currency"],
+            order_by="creation desc",
+            limit=1,
+            ignore_permissions=True,
+        )
+        if previous:
+            lender = previous[0].pop("name")
+            borrowed = {key: value for key, value in previous[0].items() if value}
+            user = frappe.db.get_value("POS Register Cashier", {"parent": lender, "parenttype": "POS Register"}, "user")
+        user = user or make_user().name
+        register = make_pos_register(cashiers=[{"user": user, "can_close_shift": 1}], **borrowed)
+        shift = make_pos_shift(pos_register=register.name, cashier=user).name
+    elif hasattr(shift, "name"):
+        shift = shift.name
+    shift_doc = frappe.get_doc("POS Shift", shift)
+    register = frappe.get_doc("POS Register", shift_doc.pos_register)
+    no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or make_vat_rate(vat_kind="not_object", rate=0).name
+    item = make_item(vat_rate=no_vat)
+    data = {
+        "doctype": "POS Receipt",
+        "posting_date": frappe.utils.today(),
+        "posting_time": "09:00:00",
+        "organization": register.organization,
+        "pos_register": register.name,
+        "shift": shift,
+        "store": register.store,
+        "warehouse": register.warehouse,
+        "cashier": shift_doc.cashier,
+        "counterparty": register.retail_customer,
+        "contract": register.retail_contract,
+        "price_type": register.price_type,
+        "currency": register.currency,
+        "vat_taxation": "taxable",
+        "business_line": register.business_line,
+        "inventory": [
+            {
+                "item": item.name,
+                "qty": 1,
+                "uom": item.stock_uom,
+                "conversion_factor": 1,
+                "price": 100,
+                "amount": 100,
+                "vat_rate": no_vat,
+                "vat_amount": 0,
+                "total": 100,
+            }
+        ],
+        "payments": [{"payment_kind": "cash", "amount": 100}],
+    }
+    data.update(values)
+    data["shift"] = shift
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
+
+
+def make_fiscalized_pos_receipt(**values):
+    """Create a posted POS Receipt fiscalized by the emulator (fiscal code EMU-0001-1-00001)."""
+    data = {
+        "receipt_status": "fiscalized",
+        "fiscal_code": "EMU-0001-1-00001",
+        "fiscal_datetime": frappe.utils.now_datetime(),
+    }
+    data.update(values)
+    doc = make_pos_receipt(**data)
+    doc.submit()
+    return doc

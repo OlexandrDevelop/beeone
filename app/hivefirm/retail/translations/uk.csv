@@ -93,3 +93,46 @@ Fiscal Mode,Режим мережі
 Retail Report,Звіт про роздрібні продажі
 Provider Message,Повідомлення провайдера
 Comment,Коментар
+POS Receipt,Чек,retail
+Receipt UID,Ідентифікатор чека,retail
+Shift,Зміна,retail
+Receipt Status,Статус чека,retail
+Counterparty,Контрагент,retail
+Contract,Договір,retail
+Discount Card,Дисконтна картка,retail
+VAT Taxation,Оподаткування ПДВ,retail
+Amount Includes VAT,Ціна включає ПДВ,retail
+Fiscal Code,Фіскальний код,retail
+Fiscalization Time,Час фіскалізації,retail
+Fiscal QR Code,QR-код,retail
+Receipt Email,Електронний чек на,retail
+Cash Received,Отримано готівкою від покупця,retail
+Change,Решта,retail
+Document Amount,Сума документа,retail
+VAT Amount,Сума ПДВ,retail
+Discount Amount,Сума знижки,retail
+Inventory,Запаси,retail
+Serial Numbers,Серійні номери,retail
+Payments,Оплата,retail
+POS Receipt Item,Чек: запаси,retail
+Item,Номенклатура,retail
+Item Variant,Характеристика,retail
+Batch,Партія,retail
+Barcode,Штрихкод,retail
+Quantity,Кількість,retail
+UOM,Одиниця виміру,retail
+Conversion Factor,Коефіцієнт,retail
+Price,Ціна,retail
+Discount Percent,% знижки,retail
+Amount,Сума,retail
+VAT Rate,Ставка ПДВ,retail
+Total,Всього,retail
+Automatic Discount,Автоматична знижка,retail
+POS Receipt Serial,Чек: серійні номери,retail
+Inventory Row,Рядок запасів,retail
+Serial Number,Серійний номер,retail
+POS Receipt Payment,Чек: оплата,retail
+Payment Kind,Вид оплати,retail
+Authorization Code,Код авторизації,retail
+RRN,RRN / посилання терміналу,retail
+Card Mask,Номер картки (маска),retail
