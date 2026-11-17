@@ -143,8 +143,13 @@ class TestPrd034CustomerOrderBasisSales(HiveFirmTestCase):
         from hivefirm.tests.factories.pricing import make_price_type
 
         price_type = make_price_type().name
+        item = _item()
+        # VAT inside the amount (А2 for `amount_includes_vat`): vat = amount * rate / (100 + rate), total = amount.
+        rate = frappe.db.get_value("VAT Rate", item.vat_rate, "rate") or 0
+        line = _line(item, qty=1, price=120)
+        line.update(amount=120, vat_amount=round(120 * rate / (100 + rate), 2), total=120)
         order = self._order(
-            [_line(_item())],
+            [line],
             price_type=price_type,
             amount_includes_vat=1,
             vat_taxation="taxable",
