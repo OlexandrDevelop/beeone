@@ -141,3 +141,17 @@ def make_customs_code(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_item_bundle(**values):
+    """Create an Item Bundle for a new bundle item with one component of a new stock item."""
+    defaults = {"doctype": "Item Bundle"}
+    if "bundle_item" not in values:
+        defaults["bundle_item"] = make_item(item_type="bundle").name
+    if "components" not in values:
+        component = make_item()
+        defaults["components"] = [
+            {"component": component.name, "qty": 2, "uom": component.stock_uom, "conversion_factor": 1}
+        ]
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

@@ -1,0 +1,65 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:bundle_item",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "bundle_item",
+  "comment",
+  "disabled",
+  "components"
+ ],
+ "fields": [
+  {
+   "fieldname": "bundle_item",
+   "fieldtype": "Link",
+   "label": "Bundle Item",
+   "options": "Item",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "components",
+   "fieldtype": "Table",
+   "label": "Components",
+   "options": "Item Bundle Item"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "module": "Products",
+ "name": "Item Bundle",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "Керівник", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Менеджер з продажу", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Закупівельник", "read": 1, "write": 1, "create": 1, "delete": 0},
+  {"role": "Комірник", "read": 1, "write": 0, "create": 0, "delete": 0},
+  {"role": "Касир", "read": 1, "write": 0, "create": 0, "delete": 0},
+  {"role": "Бухгалтер", "read": 1, "write": 0, "create": 0, "delete": 0},
+  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1},
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1}
+ ],
+ "search_fields": "bundle_item",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "bundle_item"
+}

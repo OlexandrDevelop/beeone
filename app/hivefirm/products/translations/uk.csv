@@ -142,3 +142,12 @@ Customs Code,Коди УКТЗЕД,products
 Parent Code,Батьківська група,products
 Customs Name,Найменування,products
 "Код УКТЗЕД має містити 2, 4, 6, 8 або 10 цифр","Код УКТЗЕД має містити 2, 4, 6, 8 або 10 цифр",products
+Item Bundle,Набір номенклатури,products
+Item Bundle Item,Склад набору,products
+bundle_item,Набір,products
+components,Склад набору,products
+cost_share,Частка вартості,products
+Bundle Item,Набір,products
+Components,Склад набору,products
+Cost Share,"Частка вартості, %",products
+Component,Компонент,products
