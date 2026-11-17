@@ -4,7 +4,7 @@
 """POS Shift (ROZ-004, ROZ-051): cash register shift; not posted, no movements.
 
 Single source of truth: docs/роздріб/зміна.md.
-Totals (ROZ-050); states and provider calls (ROZ-052…ROZ-059) belong to later tasks.
+Totals (ROZ-050); states (ROZ-052, hivefirm.retail.shift_states) and provider calls (ROZ-053…ROZ-059) belong to later tasks.
 """
 
 from datetime import timedelta
@@ -17,6 +17,7 @@ from frappe.utils import flt, get_datetime, getdate, now_datetime, today
 from hivefirm.core.choice import choice
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.retail import shift_states
 
 DEFAULT_PREFIX = "ЗМ"
 DEFAULT_SHIFT_MAX_HOURS = 24
@@ -91,6 +92,7 @@ class POSShift(HiveFirmDocument):
 
     def validate(self):
         super().validate()
+        shift_states.check_manual_change(self)
         if not self.is_new():
             self.check_editable()
         self.check_cashier()

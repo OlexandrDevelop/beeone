@@ -16,3 +16,26 @@ DESK = {
         {"doctype": "POS Return", "subsection": "Чеки"},
     ],
 }
+
+_HEAD = "Керівник"
+
+# State machine of the POS Shift (ROZ-052), format of `beeone_status_machines`.
+# «Повторити закриття» is also allowed from `closing` (closing → closing); «X-звіт» changes no state.
+STATUS_MACHINES = {
+    "POS Shift": {
+        "field": "shift_state",
+        "transitions": {
+            ("open", "closing"): {"command": "Закрити зміну", "roles": [_HEAD]},
+            ("closing", "closed"): {"command": "Закрити зміну", "roles": [_HEAD]},
+            ("closing", "close_error"): {"command": "Закрити зміну", "roles": [_HEAD]},
+            ("close_error", "closing"): {"command": "Повторити закриття", "roles": [_HEAD]},
+            ("closing", "closing"): {"command": "Повторити закриття", "roles": [_HEAD]},
+        },
+        "commands": {
+            "open": ["X-звіт", "Закрити зміну"],
+            "closing": ["Повторити закриття"],
+            "close_error": ["Повторити закриття"],
+            "closed": [],
+        },
+    },
+}
