@@ -34,6 +34,10 @@ def _import_parts() -> None:
 
 _import_parts()
 
+from hivefirm.sales.doctype.customer_order.customer_order_post_checks import (  # noqa: E402
+    check_period,
+    check_required_columns,
+)
 from hivefirm.sales.doctype.customer_order.customer_order_status import check_state  # noqa: E402
 
 
@@ -44,6 +48,12 @@ class CustomerOrder(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def before_validate(self):
+        check_required_columns(self)
+
+    def before_cancel(self):
+        check_period(self)
 
     def validate(self):
         check_state(self)
