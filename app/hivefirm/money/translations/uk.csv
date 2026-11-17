@@ -222,3 +222,17 @@ Interest Amount,Сума відсотків,money
 Loan Contract,Договір кредиту,money
 Statement Line,Рядок виписки,money
 Taxes,Податки,money
+Payment Order,Платіжне доручення,money
+Payment Order Detail,Розшифровка платежу,money
+Payment Order Tax,Податки,money
+Payment Priority,Черговість платежу,money
+Order State,Стан,money
+Basis Document Type,Тип документа-підстави,money
+Basis Document,Документ-підстава,money
+1,1,money
+2,2,money
+3,3,money
+4,4,money
+5,5,money
+6,6,money
+Payment Request,Запит на оплату,money
