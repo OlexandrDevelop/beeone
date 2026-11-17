@@ -21,6 +21,7 @@ DESK = {
         {"doctype": "Additional Attribute", "subsection": "Налаштування обліку"},
         {"doctype": "Opening Balance Entry", "subsection": "Введення початкових залишків"},
         {"doctype": "accounting-settings", "subsection": "Налаштування обліку", "label": "Налаштування обліку"},
+        {"doctype": "opening-balance-wizard", "subsection": "Введення початкових залишків", "label": "Помічник введення початкових залишків"},
     ],
     "administration": [
         {"doctype": "Print Format", "subsection": "Друковані форми"},

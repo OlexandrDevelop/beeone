@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Company",
+ "name": "opening-balance-wizard",
+ "page_name": "opening-balance-wizard",
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Бухгалтер-обліковець"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Помічник введення початкових залишків"
+}
