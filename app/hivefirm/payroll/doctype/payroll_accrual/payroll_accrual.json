@@ -198,6 +198,18 @@
    "permlevel": 1,
    "read": 1,
    "write": 1
+  },
+  {
+   "role": "Бачити зарплату",
+   "permlevel": 2,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Змінювати утримання",
+   "permlevel": 2,
+   "read": 1,
+   "write": 1
   }
  ]
 }

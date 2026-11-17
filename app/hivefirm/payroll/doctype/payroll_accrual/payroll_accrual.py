@@ -24,6 +24,7 @@ ROW_REQUIRED = (
 )
 EDIT_RIGHT = "Змінювати нарахування"
 DEDUCTION_RIGHT = "Змінювати утримання"
+RIGHT_DEDUCTION_METHODS = ("pit", "military_levy")
 FREE_AMOUNT_METHODS = ("manual", "fixed")
 TOTALS = ("total_accrued", "total_withheld", "total_net", "total_ssc")
 
@@ -168,23 +169,57 @@ class PayrollAccrual(HiveFirmDocument):
                 row.is_manual = 1
 
     def _check_deduction_amounts(self):
-        """Changing the amount of a saved deduction row needs the right «Змінювати утримання» (ZAR-057)."""
-        if self.is_new() or not self.deductions:
+        """Checks of the table «Утримання» (ZAR-062); the rows are named by their numbers."""
+        if not self.deductions:
             return
         flt = frappe.utils.flt
-        old = {
-            r.name: flt(r.amount, 2)
-            for r in frappe.get_all(
-                "Payroll Accrual Deduction",
-                filters={"parent": self.name, "parenttype": self.doctype},
-                fields=["name", "amount"],
-            )
-        }
+        employees = {r.employee: None for r in self.accruals or [] if r.employee}
+        old = {}
+        if not self.is_new():
+            old = {
+                r.name: flt(r.amount, 2)
+                for r in frappe.get_all(
+                    "Payroll Accrual Deduction",
+                    filters={"parent": self.name, "parenttype": self.doctype},
+                    fields=["name", "amount"],
+                )
+            }
+        can_edit = DEDUCTION_RIGHT in frappe.get_roles()
+        seen = set()
         for row in self.deductions:
-            if row.name in old and old[row.name] != flt(row.amount, 2) and DEDUCTION_RIGHT not in frappe.get_roles():
+            n = row.idx
+            employee_title = frappe.db.get_value("Employee", row.employee, "title") or row.employee
+            if row.employee not in employees:
+                frappe.throw(
+                    _("Співробітника „{0}“ немає в нарахуваннях (рядок {1})").format(employee_title, n),
+                    frappe.ValidationError,
+                )
+            kind = frappe.db.get_value(
+                "Earning Deduction Kind", row.earning_kind, ["earning_class", "title", "calc_method"], as_dict=True
+            )
+            kind_title = (kind and kind.title) or row.earning_kind
+            if kind and kind.earning_class != "deduction":
+                frappe.throw(_("Вид „{0}“ не є утриманням").format(kind_title), frappe.ValidationError)
+            if (row.employee, row.earning_kind) in seen:
+                frappe.throw(
+                    _("Утримання „{0}“ співробітника „{1}“ повторюється (рядок {2})").format(
+                        kind_title, employee_title, n
+                    ),
+                    frappe.ValidationError,
+                )
+            seen.add((row.employee, row.earning_kind))
+            if flt(row.base_amount) < 0 or not 0 <= flt(row.rate_percent) <= 100:
+                frappe.throw(_("База/ставка поза діапазоном (рядок {0})").format(n), frappe.ValidationError)
+            if (
+                kind
+                and kind.calc_method in RIGHT_DEDUCTION_METHODS
+                and row.name in old
+                and old[row.name] != flt(row.amount, 2)
+                and not can_edit
+            ):
                 frappe.throw(
                     _("Змінювати суму утримання в рядку {0} може лише користувач з правом „{1}“").format(
-                        row.idx, _(DEDUCTION_RIGHT)
+                        n, _(DEDUCTION_RIGHT)
                     ),
                     frappe.PermissionError,
                 )

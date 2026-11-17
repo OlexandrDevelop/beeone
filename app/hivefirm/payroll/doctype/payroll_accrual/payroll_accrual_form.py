@@ -337,6 +337,28 @@ def on_change_row_amount(doc, row=None):
 def calc_payroll_accrual_totals(doc):
     doc.total_accrued = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("accruals") or [])
     doc.total_ssc = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("contributions") or [])
+    doc.total_withheld = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("deductions") or [])
+    doc.total_net = frappe.utils.flt(doc.total_accrued) - frappe.utils.flt(doc.total_withheld)
+    _update_employee_totals(doc)
+
+
+def _update_employee_totals(doc):
+    """accrued, withheld, net_pay (and ssc) of the rows of «Підсумки по співробітниках» follow the tables."""
+    flt = frappe.utils.flt
+    sums = {}
+    for table, key in (("accruals", "accrued"), ("deductions", "withheld"), ("contributions", "ssc")):
+        for row in doc.get(table) or []:
+            if row.get("employee"):
+                sums.setdefault(row.employee, {"accrued": 0, "withheld": 0, "ssc": 0})[key] += flt(row.get("amount"))
+    existing = {row.get("employee"): row for row in doc.get("employee_totals") or []}
+    for employee, values in sums.items():
+        row = existing.get(employee)
+        if row is None:
+            row = doc.append("employee_totals", {"employee": employee})
+        row.accrued = flt(values["accrued"], 2)
+        row.withheld = flt(values["withheld"], 2)
+        row.net_pay = flt(values["accrued"] - values["withheld"], 2)
+        row.ssc = flt(values["ssc"], 2)
 
 
 # ---------------------------------------------------------------- table «Утримання»: base, rate (ZAR-057)
@@ -346,6 +368,88 @@ def _recalculate_deduction(doc, row=None):
     from hivefirm.payroll.calc.pit import recalc_amount
 
     row.amount = recalc_amount(row.get("base_amount"), row.get("rate_percent"))
+
+
+DEDUCTION_RATE_METHODS = ("pit", "military_levy", "percent_of_base")
+
+
+@choice(DOCTYPE, "deductions.employee", message="Співробітника „{значення}“ немає в нарахуваннях")
+def choose_deduction_employee(doc, row=None):
+    names = sorted({r.get("employee") for r in doc.get("accruals") or [] if r.get("employee")})
+    return {"name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "deductions.earning_kind", message="Вид „{значення}“ не є утриманням")
+def choose_deduction_kind(doc, row=None):
+    return {"earning_class": "deduction", "deletion_mark": 0}
+
+
+def visible_deduction_fields(doc, row):
+    """Columns among {"rate"} of the table «Утримання» shown for the calculation method of the kind."""
+    return {"rate"} if _method(_row_value(row, "earning_kind")) in DEDUCTION_RATE_METHODS else set()
+
+
+def _fill_deduction(doc, row):
+    """Base, rate and amount of the row by the calculation method of its kind."""
+    if row is None:
+        return
+    from hivefirm.payroll.calc.military_levy import calc_military_levy
+    from hivefirm.payroll.calc.pit import calc_pit, money, recalc_amount
+
+    flt = frappe.utils.flt
+    employee, kind = row.get("employee"), row.get("earning_kind")
+    method = _method(kind)
+    if not (employee and kind and method):
+        return
+    if method in ("pit", "military_levy"):
+        if not doc.get("pay_period"):
+            return
+        values = (calc_pit if method == "pit" else calc_military_levy)(doc, employee)
+        values = values or {"base_amount": 0, "rate_percent": 0, "amount": 0}
+        row.base_amount, row.rate_percent, row.amount = values["base_amount"], values["rate_percent"], values["amount"]
+        return
+    plan = planned_record_any(employee, kind, doc.get("pay_period"))
+    if method == "percent_of_base":
+        base_kinds = set(frappe.get_all("Earning Deduction Base", filters={"parent": kind}, pluck="base_kind"))
+        base = sum(
+            flt(r.get("amount"))
+            for r in doc.get("accruals") or []
+            if r.get("employee") == employee and r.get("earning_kind") in base_kinds
+        )
+        row.base_amount = flt(base, 2)
+        row.rate_percent = flt(plan.percent) if plan else 0
+        row.amount = recalc_amount(row.base_amount, row.rate_percent)
+    elif method == "fixed":
+        row.base_amount, row.rate_percent = 0, 0
+        row.amount = flt(plan.amount, 2) if plan else 0
+    else:
+        row.base_amount, row.rate_percent, row.amount = 0, 0, 0
+
+
+def planned_record_any(employee, kind, period):
+    """The latest active planned record of the employee and kind valid at the end of the month (with percent)."""
+    if not (employee and kind and period):
+        return None
+    records = frappe.get_all(
+        "Planned Earnings",
+        filters={"employee": employee, "earning_kind": kind, "period": ["<=", month_end(period)]},
+        fields=["is_active", "amount", "percent"],
+        order_by="period desc, creation desc",
+        limit_page_length=1,
+    )
+    return records[0] if records and records[0].is_active else None
+
+
+@on_change(DOCTYPE, "deductions.employee")
+def on_change_deduction_employee(doc, row=None):
+    _fill_deduction(doc, row)
+    _mark_recalc(doc)
+
+
+@on_change(DOCTYPE, "deductions.earning_kind")
+def on_change_deduction_kind(doc, row=None):
+    _fill_deduction(doc, row)
+    _mark_recalc(doc)
 
 
 @on_change(DOCTYPE, "deductions.base_amount")

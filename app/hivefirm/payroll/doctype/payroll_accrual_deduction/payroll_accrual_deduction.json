@@ -34,20 +34,23 @@
    "fieldtype": "Currency",
    "label": "Base Amount",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "permlevel": 2
   },
   {
    "fieldname": "rate_percent",
    "fieldtype": "Float",
    "label": "Rate Percent",
-   "precision": "4"
+   "precision": "4",
+   "permlevel": 2
   },
   {
    "fieldname": "amount",
    "fieldtype": "Currency",
    "label": "Amount",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "permlevel": 2
   }
  ],
  "permissions": [],
