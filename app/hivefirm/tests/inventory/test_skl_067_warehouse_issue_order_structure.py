@@ -259,6 +259,7 @@ class TestSkl067WarehouseIssueOrderStructure(HiveFirmTestCase):
     def test_serial_row_required_fields_enforced_on_save(self):
         from hivefirm.tests.factories.products import make_serial_number
 
+        frappe.db.set_single_value("HiveFirm Settings", "use_serial_numbers", 1)
         template = make_warehouse_issue_order()
         for omitted in ("inventory_row", "serial_number"):
             with self.subTest(omitted=omitted):
