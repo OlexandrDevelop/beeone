@@ -1,0 +1,252 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "organization",
+  "channel",
+  "disabled",
+  "test_mode",
+  "credentials_section",
+  "email_account",
+  "gateway_provider",
+  "api_key",
+  "api_url",
+  "default_sender",
+  "limits_section",
+  "batch_size",
+  "batch_pause",
+  "window_from",
+  "window_to",
+  "unit_cost",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "label": "Channel",
+   "options": "email\nsms\nviber",
+   "default": "email",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "test_mode",
+   "fieldtype": "Check",
+   "label": "Test Mode",
+   "default": "0"
+  },
+  {
+   "fieldname": "credentials_section",
+   "fieldtype": "Section Break",
+   "label": "Credentials"
+  },
+  {
+   "fieldname": "email_account",
+   "fieldtype": "Link",
+   "label": "Email Account",
+   "options": "Email Account",
+   "depends_on": "eval:doc.channel=='email'",
+   "mandatory_depends_on": "eval:doc.channel=='email'"
+  },
+  {
+   "fieldname": "gateway_provider",
+   "fieldtype": "Data",
+   "label": "Gateway Provider",
+   "length": 50,
+   "depends_on": "eval:doc.channel!='email'",
+   "mandatory_depends_on": "eval:doc.channel!='email'"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "API Key",
+   "length": 250,
+   "permlevel": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.channel!='email'",
+   "mandatory_depends_on": "eval:doc.channel!='email'"
+  },
+  {
+   "fieldname": "api_url",
+   "fieldtype": "Data",
+   "label": "API URL",
+   "length": 250,
+   "depends_on": "eval:doc.channel!='email'"
+  },
+  {
+   "fieldname": "default_sender",
+   "fieldtype": "Data",
+   "label": "Default Sender",
+   "length": 50,
+   "depends_on": "eval:doc.channel!='email'",
+   "mandatory_depends_on": "eval:doc.channel!='email'"
+  },
+  {
+   "fieldname": "limits_section",
+   "fieldtype": "Section Break",
+   "label": "Limits"
+  },
+  {
+   "fieldname": "batch_size",
+   "fieldtype": "Int",
+   "label": "Batch Size",
+   "default": "50",
+   "reqd": 1
+  },
+  {
+   "fieldname": "batch_pause",
+   "fieldtype": "Int",
+   "label": "Batch Pause, s",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "window_from",
+   "fieldtype": "Time",
+   "label": "Allowed Time From",
+   "depends_on": "eval:doc.channel!='email'"
+  },
+  {
+   "fieldname": "window_to",
+   "fieldtype": "Time",
+   "label": "Allowed Time To",
+   "depends_on": "eval:doc.channel!='email'"
+  },
+  {
+   "fieldname": "unit_cost",
+   "fieldtype": "Currency",
+   "label": "Unit Cost",
+   "precision": "4"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "hidden": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "modified": "2026-11-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "CRM",
+ "name": "Mailing Channel Setting",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Адміністратор",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Керівник",
+   "share": 0,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Менеджер з продажу",
+   "share": 0,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "read": 1,
+   "report": 0,
+   "role": "System Manager",
+   "share": 0,
+   "write": 1,
+   "permlevel": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "print": 0,
+   "read": 1,
+   "report": 0,
+   "role": "Адміністратор",
+   "share": 0,
+   "write": 1,
+   "permlevel": 1
+  }
+ ],
+ "search_fields": "title,channel",
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title"
+}
