@@ -6,8 +6,8 @@ DOC_EVENTS = {
 }
 
 # A posted Customer Order and Sales Invoice for Payment are edited in place (П17); its changes are logged.
-POSTED_EDITABLE = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act", "Customer Return"]
-CHANGE_LOG = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act", "Customer Return"]
+POSTED_EDITABLE = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act", "Customer Return", "Commission Agent Report"]
+CHANGE_LOG = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act", "Customer Return", "Commission Agent Report"]
 
 _MANAGERS = ["Менеджер з продажу", "Керівник"]
 
@@ -64,6 +64,7 @@ DESK = {
         {"doctype": "Sales Shipment", "subsection": "Відвантаження і акти"},
         {"doctype": "Service Act", "subsection": "Відвантаження і акти"},
         {"doctype": "Customer Return", "subsection": "Повернення від покупців"},
+        {"doctype": "Commission Agent Report", "subsection": "Відвантаження і акти"},
     ],
 }
 
