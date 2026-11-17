@@ -8,7 +8,10 @@ Source: docs/гроші/списання-з-рахунку.md (Поведінк�
 
 import frappe
 
-from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
+from hivefirm.money import amounts
+from hivefirm.money.doctype.cash_payment import cash_payment_form as cash
 from hivefirm.money.doctype.cash_payment.cash_payment_form import _recalculate_rows, get_rate
 
 DOCTYPE = "Bank Payment"
@@ -379,6 +382,7 @@ def check_counterparty_fields(doc):
                 frappe.throw("Рахунок не належить контрагенту")
             if account.is_closed and (doc.is_new() or doc.has_value_changed("counterparty_bank_account")):
                 frappe.throw("Рахунок контрагента закрито")
+    check_payment_details(doc)
     _check_payment_order(doc)
     _check_bank_document_date(doc)
     if not (doc.get("payment_purpose") or "").strip():
@@ -422,3 +426,221 @@ def _check_statement_line(doc):
         )
         if used:
             frappe.throw(f"Рядок виписки вже використано документом {used}")
+
+
+# ---------------------------------------------------------------- GRO-163: table «Розшифровка платежу»
+# The columns behave as in Cash Payment (GRO-123, GRO-124): the handlers of that form are shared, the document
+# currency is the currency of the bank account. Source: docs/гроші/списання-з-рахунку.md#тч-розшифровка-платежу.
+
+ROW_HANDLERS = (
+    "contract", "order", "settlement_document", "invoice", "settlement_type", "payment_amount",
+    "settlement_rate", "settlement_multiplicity", "settlement_amount", "vat_rate", "vat_amount",
+)
+for _column in ROW_HANDLERS:
+    on_change(DOCTYPE, f"payment_details.{_column}")(getattr(cash, f"on_change_row_{_column}"))
+
+OPEN_APPROVAL_STATE = "approved"
+
+
+def payment_request_balance(request):
+    """What is left to pay by the request: its amount minus what is already paid."""
+    values = frappe.db.get_value("Payment Request", request, ["document_amount", "paid_amount"], as_dict=True)
+    return round(float(values.document_amount or 0) - float(values.paid_amount or 0), 2) if values else 0.0
+
+
+@on_change(DOCTYPE, "payment_details.payment_request")
+def on_change_row_payment_request(doc, row=None):
+    """The request gives the counterparty, the contract and the balance as the amount."""
+    if row is None or not row.get("payment_request"):
+        return
+    values = frappe.db.get_value("Payment Request", row.payment_request, ["counterparty", "contract"], as_dict=True)
+    if values:
+        if values.counterparty and not doc.get("counterparty"):
+            doc.counterparty = values.counterparty
+        if values.contract and not row.get("contract"):
+            row.contract = values.contract
+            cash.settlement_type_by_contract(row)
+    cash._fill_amount(row, payment_request_balance(row.payment_request))
+    cash._fill_vat_rate(doc, row)
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@totals(DOCTYPE)
+def calculate_totals(doc):
+    """А5: the VAT of a row follows its amount and rate; `document_amount` = Σ `payment_amount`; `idx` is 1..n."""
+    rows = _rows(doc)
+    for position, row in enumerate(rows, start=1):
+        row.idx = position
+        cash._recalculate_vat(row)
+    if doc.get("operation_kind") in TABLES["payment_details"]:
+        doc.document_amount = round(sum(float(row.get("payment_amount") or 0) for row in rows), 2)
+
+
+# ---- choices of the columns (the filters are applied by the form; at save the server checks do the work)
+
+
+def _saving(doc):
+    return bool(getattr(doc, "_action", None))
+
+
+def _row_choice(fieldname, message=None):
+    def decorator(fn):
+        def wrapper(doc, row=None):
+            return {} if _saving(doc) else fn(doc, row)
+
+        wrapper.__name__ = fn.__name__
+        choice(DOCTYPE, fieldname, message=message)(wrapper)
+        return fn
+
+    return decorator
+
+
+def _row_scope(doc, row, doctype):
+    filters = {"docstatus": 1}
+    meta = frappe.get_meta(doctype)
+    if doc.get("counterparty") and meta.has_field("counterparty"):
+        filters["counterparty"] = doc.counterparty
+    if row and row.get("contract") and meta.has_field("contract"):
+        filters["contract"] = row.contract
+    return filters
+
+
+@_row_choice("payment_details.contract", "Договір „{значення}“ не належить контрагенту / організації / виду операції")
+def row_contract_choice(doc, row=None):
+    filters = {"counterparty": doc.get("counterparty") or "", "organization": doc.get("organization") or "", "deletion_mark": 0}
+    kind = CONTRACT_KINDS.get(doc.get("operation_kind"))
+    if kind:
+        filters["contract_kind"] = kind
+    return filters
+
+
+@_row_choice("payment_details.order")
+def row_order_choice(doc, row=None):
+    doctype = (row.get("order_type") if row else None) or cash.ORDER_TYPES.get(doc.get("operation_kind"))
+    if not doctype:
+        return {}
+    filters = _row_scope(doc, row, doctype)
+    states = frappe.get_all(doctype + " State", filters={"state_group": ["!=", "canceled"]}, pluck="name")
+    filters["order_state"] = ["in", states or [""]]
+    return filters
+
+
+@_row_choice("payment_details.settlement_document")
+def row_settlement_document_choice(doc, row=None):
+    doctype = row.get("settlement_document_type") if row else None
+    if not doctype:
+        return {"docstatus": 1}
+    register = cash.SETTLEMENT_REGISTERS.get(doc.get("operation_kind"))
+    indebted = frappe.db.sql(
+        f"""select settlement_document from `tab{register}` where settlement_document_type = %s
+        and settlement_type = 'debt' group by settlement_document having abs(sum(amount_currency)) > 0.005""",
+        (doctype,),
+    ) if register else []
+    filters = _row_scope(doc, row, doctype)
+    filters["name"] = ["in", [r[0] for r in indebted] or [""]]
+    return filters
+
+
+@_row_choice("payment_details.invoice")
+def row_invoice_choice(doc, row=None):
+    doctype = (row.get("invoice_type") if row else None) or cash.INVOICE_TYPES.get(doc.get("operation_kind"))
+    if not doctype:
+        return {}
+    filters = _row_scope(doc, row, doctype)
+    unpaid = frappe.db.sql("select invoice from `tabInvoices for Payment Register` group by invoice having sum(amount) > 0.005")
+    filters["name"] = ["in", [r[0] for r in unpaid] or [""]]
+    return filters
+
+
+@_row_choice("payment_details.payment_request", "Заявка „{значення}“ не погоджена")
+def row_payment_request_choice(doc, row=None):
+    filters = {"approval_state": OPEN_APPROVAL_STATE, "organization": doc.get("organization") or ""}
+    if doc.get("counterparty"):
+        filters["counterparty"] = doc.counterparty
+    open_requests = frappe.db.sql("select name from `tabPayment Request` where document_amount - paid_amount > 0.005")
+    filters["name"] = ["in", [r[0] for r in open_requests] or [""]]
+    return filters
+
+
+@_row_choice("payment_details.vat_rate", "Ставку ПДВ вимкнено")
+def row_vat_rate_choice(doc, row=None):
+    return {"disabled": 0}
+
+
+# ---- server checks and А3
+
+
+def _posted_before(doc):
+    before = doc.get_doc_before_save() if not doc.is_new() else None
+    return before is not None and before.get("docstatus") == 1
+
+
+def split_debt_and_advance(doc):
+    """А3: in the mode «за договором» a supplier payment pays the debt of the contract first, the rest is an advance.
+
+    A row above the debt is split into a «Борг» row and an «Аванс» row right after it."""
+    if doc.get("operation_kind") != "supplier_payment" or _posted_before(doc):
+        return
+    debts = {}
+    for row in _rows(doc):
+        if row.get("settlement_type") != "debt" or row.get("settlement_document") or not row.get("contract"):
+            continue
+        if frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") != "by_contract":
+            continue
+        if row.contract not in debts:
+            debts[row.contract] = float(
+                frappe.db.sql(
+                    "select coalesce(sum(amount_currency), 0) from `tabSupplier Settlements` "
+                    "where contract = %s and settlement_type = 'debt'", (row.contract,)
+                )[0][0] or 0
+            )
+        parts = amounts.split_debt_advance(row.get("payment_amount"), debts[row.contract])
+        debts[row.contract] = max(debts[row.contract] - float(sum(a for k, a in parts if k == "debt")), 0)
+        if len(parts) != 2:
+            if parts and parts[0][0] == "advance":
+                row.settlement_type = "advance"
+            continue
+        debt_part, advance_part = float(parts[0][1]), float(parts[1][1])
+        extra = doc.append("payment_details", {
+            field: row.get(field)
+            for field in (
+                "contract", "order_type", "order", "invoice_type", "invoice", "payment_request",
+                "settlement_rate", "settlement_multiplicity", "vat_rate",
+            )
+        })
+        extra.payment_amount = advance_part
+        row.payment_amount = debt_part
+        cash._recalculate_row(doc, row, refresh_rate=False)
+        cash._recalculate_row(doc, extra, refresh_rate=False)
+        extra.settlement_type = "advance"
+        doc.payment_details.remove(extra)
+        doc.payment_details.insert(row.idx, extra)
+    calculate_totals(doc)
+
+
+def check_payment_details(doc):
+    """Server checks of the table: rows of the contract, documents, amounts, VAT, payment requests (GRO-163)."""
+    from hivefirm.money.doctype.cash_payment.cash_payment import CashPayment
+
+    if doc.get("operation_kind") not in TABLES["payment_details"]:
+        doc.set("payment_details", [])
+        return
+    CashPayment.check_rows(doc)
+    split_debt_and_advance(doc)
+    CashPayment.check_row_documents(doc)
+    CashPayment.check_amounts(doc)
+    _check_payment_requests(doc)
+
+
+def _check_payment_requests(doc):
+    asked = {}
+    for row in _rows(doc):
+        if row.get("payment_request"):
+            asked[row.payment_request] = asked.get(row.payment_request, 0) + float(row.get("payment_amount") or 0)
+    if not asked or _posted_before(doc):
+        return
+    for request, amount in asked.items():
+        if frappe.db.get_value("Payment Request", request, "approval_state") != OPEN_APPROVAL_STATE:
+            frappe.throw(f"Заявка „{request}“ не погоджена")
+        if amount > payment_request_balance(request) + 0.005:
+            frappe.throw("Сума перевищує залишок за заявкою")
