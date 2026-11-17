@@ -13,7 +13,7 @@ from hivefirm.core.catalog import HiveFirmCatalog
 
 class FiscalDeviceSetting(HiveFirmCatalog):
     def autoname(self):
-        self.code = self.code or next_code(self.doctype)
+        self.code = self.code or next_code(self.doctype, digits=9)
         self.name = self.code
 
     def validate(self):
