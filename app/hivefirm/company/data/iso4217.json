@@ -1,0 +1,582 @@
+[
+  {
+    "code": "UAH",
+    "numeric_code": "980",
+    "title": "Гривня",
+    "symbol": "₴",
+    "words_main_forms": "гривня, гривні, гривень",
+    "words_main_gender": "feminine",
+    "words_fraction_forms": "копійка, копійки, копійок",
+    "words_fraction_gender": "feminine"
+  },
+  {
+    "code": "USD",
+    "numeric_code": "840",
+    "title": "Долар США",
+    "symbol": "$",
+    "words_main_forms": "долар, долари, доларів",
+    "words_main_gender": "masculine",
+    "words_fraction_forms": "цент, центи, центів",
+    "words_fraction_gender": "masculine"
+  },
+  {
+    "code": "EUR",
+    "numeric_code": "978",
+    "title": "Євро",
+    "symbol": "€",
+    "words_main_forms": "євро, євро, євро",
+    "words_main_gender": "neuter",
+    "words_fraction_forms": "цент, центи, центів",
+    "words_fraction_gender": "masculine"
+  },
+  {
+    "code": "GBP",
+    "numeric_code": "826",
+    "title": "Фунт стерлінгів",
+    "symbol": "£",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "PLN",
+    "numeric_code": "985",
+    "title": "Злотий",
+    "symbol": "zł",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "CHF",
+    "numeric_code": "756",
+    "title": "Швейцарський франк",
+    "symbol": "Fr",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "CZK",
+    "numeric_code": "203",
+    "title": "Чеська крона",
+    "symbol": "Kč",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "CAD",
+    "numeric_code": "124",
+    "title": "Канадський долар",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "JPY",
+    "numeric_code": "392",
+    "title": "Єна",
+    "symbol": "¥",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "CNY",
+    "numeric_code": "156",
+    "title": "Юань женьміньбі",
+    "symbol": "¥",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "TRY",
+    "numeric_code": "949",
+    "title": "Турецька ліра",
+    "symbol": "₺",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "AED",
+    "numeric_code": "784",
+    "title": "Дирхам ОАЕ",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "AUD",
+    "numeric_code": "036",
+    "title": "Австралійський долар",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "AZN",
+    "numeric_code": "944",
+    "title": "Азербайджанський манат",
+    "symbol": "₼",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "BGN",
+    "numeric_code": "975",
+    "title": "Болгарський лев",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "BRL",
+    "numeric_code": "986",
+    "title": "Бразильський реал",
+    "symbol": "R$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "BYN",
+    "numeric_code": "933",
+    "title": "Білоруський рубль",
+    "symbol": "Br",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "CLP",
+    "numeric_code": "152",
+    "title": "Чилійське песо",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "DKK",
+    "numeric_code": "208",
+    "title": "Данська крона",
+    "symbol": "kr",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "EGP",
+    "numeric_code": "818",
+    "title": "Єгипетський фунт",
+    "symbol": "E£",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "GEL",
+    "numeric_code": "981",
+    "title": "Грузинський ларі",
+    "symbol": "₾",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "HKD",
+    "numeric_code": "344",
+    "title": "Гонконгський долар",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "HUF",
+    "numeric_code": "348",
+    "title": "Форинт",
+    "symbol": "Ft",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "IDR",
+    "numeric_code": "360",
+    "title": "Рупія індонезійська",
+    "symbol": "Rp",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "ILS",
+    "numeric_code": "376",
+    "title": "Новий шекель",
+    "symbol": "₪",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "INR",
+    "numeric_code": "356",
+    "title": "Індійська рупія",
+    "symbol": "₹",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "ISK",
+    "numeric_code": "352",
+    "title": "Ісландська крона",
+    "symbol": "kr",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "KGS",
+    "numeric_code": "417",
+    "title": "Сом",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "KRW",
+    "numeric_code": "410",
+    "title": "Вона",
+    "symbol": "₩",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "KZT",
+    "numeric_code": "398",
+    "title": "Теньге",
+    "symbol": "₸",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "MDL",
+    "numeric_code": "498",
+    "title": "Молдовський лей",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "MXN",
+    "numeric_code": "484",
+    "title": "Мексиканське песо",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "MYR",
+    "numeric_code": "458",
+    "title": "Малайзійський рингіт",
+    "symbol": "RM",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "NOK",
+    "numeric_code": "578",
+    "title": "Норвезька крона",
+    "symbol": "kr",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "NZD",
+    "numeric_code": "554",
+    "title": "Новозеландський долар",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "RON",
+    "numeric_code": "946",
+    "title": "Румунський лей",
+    "symbol": "lei",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "RSD",
+    "numeric_code": "941",
+    "title": "Сербський динар",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "RUB",
+    "numeric_code": "643",
+    "title": "Російський рубль",
+    "symbol": "₽",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "SAR",
+    "numeric_code": "682",
+    "title": "Саудівський ріял",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "SEK",
+    "numeric_code": "752",
+    "title": "Шведська крона",
+    "symbol": "kr",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "SGD",
+    "numeric_code": "702",
+    "title": "Сінгапурський долар",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "THB",
+    "numeric_code": "764",
+    "title": "Бат",
+    "symbol": "฿",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "UZS",
+    "numeric_code": "860",
+    "title": "Узбецький сум",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "VND",
+    "numeric_code": "704",
+    "title": "Донг",
+    "symbol": "₫",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "ZAR",
+    "numeric_code": "710",
+    "title": "Ренд",
+    "symbol": "R",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "XAU",
+    "numeric_code": "959",
+    "title": "Золото (одна тройська унція)",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "XAG",
+    "numeric_code": "961",
+    "title": "Срібло (одна тройська унція)",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "AMD",
+    "numeric_code": "051",
+    "title": "Вірменський драм",
+    "symbol": "֏",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "PKR",
+    "numeric_code": "586",
+    "title": "Пакистанська рупія",
+    "symbol": "₨",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "TWD",
+    "numeric_code": "901",
+    "title": "Новий тайванський долар",
+    "symbol": "NT$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "PHP",
+    "numeric_code": "608",
+    "title": "Філіппінське песо",
+    "symbol": "₱",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "ARS",
+    "numeric_code": "032",
+    "title": "Аргентинське песо",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "COP",
+    "numeric_code": "170",
+    "title": "Колумбійське песо",
+    "symbol": "$",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "PEN",
+    "numeric_code": "604",
+    "title": "Новий соль",
+    "symbol": "S/",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "QAR",
+    "numeric_code": "634",
+    "title": "Катарський ріял",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "KWD",
+    "numeric_code": "414",
+    "title": "Кувейтський динар",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "TJS",
+    "numeric_code": "972",
+    "title": "Сомоні",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  },
+  {
+    "code": "TMT",
+    "numeric_code": "934",
+    "title": "Туркменський манат",
+    "symbol": "",
+    "words_main_forms": "",
+    "words_main_gender": "",
+    "words_fraction_forms": "",
+    "words_fraction_gender": ""
+  }
+]
