@@ -9,7 +9,8 @@ Source: docs/гроші/видаток-з-каси.md (Поведінка пол
 
 import frappe
 
-from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
+from hivefirm.money import amounts
 
 DOCTYPE = "Cash Payment"
 TABLE = "payment_details"
@@ -120,31 +121,63 @@ def _has_amounts(doc):
     return float(doc.get("document_amount") or 0) > 0 or any(float(row.get("payment_amount") or 0) > 0 for row in _rows(doc))
 
 
-def _recalculate_rows(doc, refresh_rate=True):
-    """А2: the settlement rate of every row by its contract currency and the settlement amount."""
+def _contract_currency(row):
+    if not row.get("contract"):
+        return None
+    return frappe.db.get_value("Counterparty Contract", row.contract, "settlement_currency")
+
+
+def _same_currency(doc, row):
+    contract_currency = _contract_currency(row)
+    return not contract_currency or contract_currency == doc.get("currency")
+
+
+def _row_vat_percent(row):
+    """А5: the percent of the VAT rate of the row; exempt and not-object kinds give 0."""
+    if not row.get("vat_rate"):
+        return 0
+    kind, percent = frappe.db.get_value("VAT Rate", row.vat_rate, ["vat_kind", "rate"]) or (None, 0)
+    return percent if kind == "taxable" else 0
+
+
+def _fill_vat_rate(doc, row):
+    """The VAT rate of a new row: of the contract / order, only for a VAT payer and only when the row has none."""
+    if row.get("vat_rate") or not is_vat_payer(doc.get("organization"), _date(doc)):
+        return
+    row.vat_rate = default_vat_rate(row)
+
+
+def _recalculate_vat(row):
+    row.vat_amount = float(amounts.vat_amount(row.get("payment_amount"), _row_vat_percent(row)))
+
+
+def _recalculate_row(doc, row, refresh_rate=True):
+    """А2, А5: the settlement rate by the contract currency, the settlement amount and the VAT of the row."""
     rate = float(doc.get("exchange_rate") or 1)
     multiplicity = int(doc.get("exchange_multiplicity") or 1)
-    for row in _rows(doc):
-        contract_currency = (
-            frappe.db.get_value("Counterparty Contract", row.contract, "settlement_currency") if row.get("contract") else None
-        )
-        payment = float(row.get("payment_amount") or 0)
-        if not contract_currency or contract_currency == doc.get("currency"):
-            row.settlement_rate, row.settlement_multiplicity = rate, multiplicity
-            row.settlement_amount = payment
-            settlement_type_by_contract(row)
-            continue
+    payment = float(row.get("payment_amount") or 0)
+    contract_currency = _contract_currency(row)
+    if not contract_currency or contract_currency == doc.get("currency"):
+        row.settlement_rate, row.settlement_multiplicity = rate, multiplicity
+        row.settlement_amount = payment
+    else:
         if refresh_rate:
             found = get_rate(contract_currency, _date(doc))
             if found:
                 row.settlement_rate, row.settlement_multiplicity = found
-        settlement_rate = float(row.get("settlement_rate") or 0)
-        settlement_multiplicity = int(row.get("settlement_multiplicity") or 1)
-        if settlement_rate > 0:
-            row.settlement_amount = round(
-                payment * (rate / multiplicity) / (settlement_rate / settlement_multiplicity), 2
+        if float(row.get("settlement_rate") or 0) > 0:
+            row.settlement_amount = float(
+                amounts.settlement_amount(
+                    payment, rate, multiplicity, row.settlement_rate, row.get("settlement_multiplicity") or 1
+                )
             )
-        settlement_type_by_contract(row)
+    _recalculate_vat(row)
+    settlement_type_by_contract(row)
+
+
+def _recalculate_rows(doc, refresh_rate=True):
+    for row in _rows(doc):
+        _recalculate_row(doc, row, refresh_rate)
 
 
 # ---------------------------------------------------------------- creation and copy
@@ -229,7 +262,7 @@ def on_change_operation_kind(doc, row=None):
     if kind == "other" and not doc.get("business_line"):
         doc.business_line = main_business_line()
     if kind in TABLE_KINDS:
-        doc.document_amount = sum(float(row.get("payment_amount") or 0) for row in _rows(doc))
+        doc.document_amount = round(sum(float(row.get("payment_amount") or 0) for row in _rows(doc)), 2)
 
 
 # ---------------------------------------------------------------- organization
@@ -485,6 +518,17 @@ def on_change_document_amount(doc, row=None):
         )
 
 
+@totals(DOCTYPE)
+def calculate_totals(doc):
+    """А5: the VAT of a row follows its amount and rate; `document_amount` = Σ payment_amount for the kinds with the table."""
+    rows = _rows(doc)
+    for row in rows:
+        _recalculate_vat(row)
+    doc.total_vat = round(sum(float(row.get("vat_amount") or 0) for row in rows), 2)
+    if doc.get("operation_kind") in TABLE_KINDS:
+        doc.document_amount = round(sum(float(row.get("payment_amount") or 0) for row in rows), 2)
+
+
 # ---------------------------------------------------------------- GRO-123: table — contract, order, settlement document, invoice, type
 
 ORDER_TYPES = {"supplier_payment": "Supplier Order", "customer_refund": "Customer Order"}
@@ -589,6 +633,7 @@ def on_change_row_contract(doc, row=None):
     if cleared:
         frappe.msgprint(MESSAGE_LINKS_CLEARED)
     settlement_type_by_contract(row)
+    _fill_vat_rate(doc, row)
     _recalculate_rows(doc)
 
 
@@ -600,6 +645,7 @@ def on_change_row_order(doc, row=None):
         row.order_type = ORDER_TYPES.get(doc.get("operation_kind"))
     _fill_contract(row, _link_contract(row.order_type, row.order))
     _fill_amount(row, order_balance(row.order))
+    _fill_vat_rate(doc, row)
     _recalculate_rows(doc, refresh_rate=False)
 
 
@@ -639,3 +685,104 @@ def on_change_row_settlement_type(doc, row=None):
     settlement_type_by_contract(row)
     if row.get("settlement_type") == "advance":
         row.settlement_document = None
+
+
+# ---------------------------------------------------------------- GRO-124: table — amounts, rates, VAT
+
+
+@on_change(DOCTYPE, "payment_details.payment_amount")
+def on_change_row_payment_amount(doc, row=None):
+    if row is None:
+        return
+    _recalculate_row(doc, row, refresh_rate=False)
+    warn_refund_over_paid(doc, row)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_rate")
+def on_change_row_settlement_rate(doc, row=None):
+    if row is not None:
+        _recalculate_row(doc, row, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_multiplicity")
+def on_change_row_settlement_multiplicity(doc, row=None):
+    if row is not None:
+        _recalculate_row(doc, row, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_amount")
+def on_change_row_settlement_amount(doc, row=None):
+    """А2: editable only when the currencies differ (then the rate is found back); else the amount is put back."""
+    if row is None:
+        return
+    if _same_currency(doc, row):
+        _recalculate_row(doc, row, refresh_rate=False)
+        return
+    back = amounts.settlement_rate_back(
+        row.get("payment_amount"),
+        doc.get("exchange_rate") or 1,
+        doc.get("exchange_multiplicity") or 1,
+        row.get("settlement_amount"),
+        row.get("settlement_multiplicity") or 1,
+    )
+    if back is not None:
+        row.settlement_rate = float(back)
+
+
+@on_change(DOCTYPE, "payment_details.vat_rate")
+def on_change_row_vat_rate(doc, row=None):
+    if row is not None:
+        _recalculate_vat(row)
+
+
+@on_change(DOCTYPE, "payment_details.vat_amount")
+def on_change_row_vat_amount(doc, row=None):
+    """А5: read-only, a typed value is put back."""
+    if row is not None:
+        _recalculate_vat(row)
+
+
+def is_vat_payer(organization, date):
+    """The organization is a VAT payer by its accounting policy on the date; False without a policy."""
+    if not organization:
+        return False
+    return bool(
+        frappe.db.get_value(
+            "Accounting Policy",
+            {"organization": organization, "valid_from": ["<=", str(date)[:10]]},
+            "vat_payer",
+            order_by="valid_from desc",
+        )
+    )
+
+
+def default_vat_rate(row):
+    """The VAT rate of the contract of the row, else of its order, when the field exists there."""
+    for doctype, name in (("Counterparty Contract", row.get("contract")), (row.get("order_type"), row.get("order"))):
+        if name and frappe.db.exists("DocType", doctype) and frappe.get_meta(doctype).has_field("vat_rate"):
+            value = frappe.db.get_value(doctype, name, "vat_rate")
+            if value:
+                return value
+    return None
+
+
+def paid_by_customer(doc, row):
+    """The amount paid by the customer by the contract of the row: the settlements register, in the settlement currency."""
+    if not row.get("contract"):
+        return 0.0
+    return float(
+        frappe.db.sql(
+            """select coalesce(sum(case direction when 'receipt' then abs(amount_currency)
+            when 'expense' then -abs(amount_currency) else 0 end), 0)
+            from `tabCustomer Settlements` where contract = %s""", (row.contract,)
+        )[0][0]
+        or 0
+    )
+
+
+def warn_refund_over_paid(doc, row):
+    """A refund above what the customer paid is only a warning, it does not block the save."""
+    if doc.get("operation_kind") != "customer_refund" or not row.get("contract"):
+        return
+    if float(row.get("payment_amount") or 0) > paid_by_customer(doc, row) + 0.005:
+        frappe.msgprint("Повернення більше за сплачене покупцем", indicator="orange", alert=True)

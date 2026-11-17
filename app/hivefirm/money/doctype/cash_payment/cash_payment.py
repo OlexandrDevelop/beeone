@@ -62,6 +62,7 @@ class CashPayment(HiveFirmDocument):
     def validate(self):
         self.check_rate()
         self.check_rows()
+        self.check_amounts()
 
     def check_rows(self):
         """GRO-123: the contract of every row belongs to the counterparty, the organization and the kind; the linked
@@ -106,6 +107,30 @@ class CashPayment(HiveFirmDocument):
                 and settlement_document_debt(self, row.settlement_document) <= 0
             ):
                 frappe.throw("Документ розрахунків не має боргу")
+
+    def check_amounts(self):
+        """GRO-124: the amounts of the rows are positive, the VAT rate is active and filled for a VAT payer, the VAT is
+        inside the payment amount."""
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import TABLE_KINDS, is_vat_payer
+
+        if self.get("operation_kind") not in TABLE_KINDS:
+            return
+        payer = is_vat_payer(self.get("organization"), self.posting_date or frappe.utils.today())
+        for row in self.get("payment_details") or []:
+            if float(row.get("payment_amount") or 0) <= 0:
+                frappe.throw(f"Сума платежу в рядку {row.idx} має бути більшою за нуль")
+            if float(row.get("settlement_amount") or 0) <= 0:
+                frappe.throw(f"Сума розрахунків у рядку {row.idx} має бути більшою за нуль")
+            if float(row.get("settlement_rate") or 0) <= 0:
+                frappe.throw(f"Курс розрахунків у рядку {row.idx} має бути більшим за нуль")
+            if int(row.get("settlement_multiplicity") or 0) < 1:
+                frappe.throw(f"Кратність у рядку {row.idx} має бути не меншою за 1")
+            if payer and not row.get("vat_rate"):
+                frappe.throw(f"Не вибрано ставку ПДВ у рядку {row.idx}")
+            if row.get("vat_rate") and frappe.db.get_value("VAT Rate", row.vat_rate, "disabled"):
+                frappe.throw("Ставку ПДВ вимкнено")
+            if not 0 <= float(row.get("vat_amount") or 0) <= float(row.get("payment_amount") or 0):
+                frappe.throw(f"ПДВ у рядку {row.idx} має бути від нуля до суми платежу")
 
     def check_rate(self):
         """А1: a foreign currency needs a rate on or before the document date."""
