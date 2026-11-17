@@ -55,3 +55,22 @@ Base Receipt,Документ-підстава (надходження),purchase
 Receipt Row,Рядок надходження,purchases
 Restore Order Balance,Відновити залишок замовлення,purchases
 Return Reason,Причина повернення,purchases
+Purchases Register,Закупівлі,purchases
+Organization,Організація,purchases:Purchases Register
+Purchase Document Type,Тип документа закупівлі,purchases:Purchases Register
+Purchase Document,Документ закупівлі,purchases:Purchases Register
+Counterparty,Контрагент,purchases:Purchases Register
+Contract,Договір,purchases:Purchases Register
+Supplier Order,Замовлення постачальнику,purchases:Purchases Register
+Item,Номенклатура,purchases:Purchases Register
+Item Variant,Характеристика,purchases:Purchases Register
+Batch,Партія,purchases:Purchases Register
+Warehouse,Склад,purchases:Purchases Register
+Department,Підрозділ,purchases:Purchases Register
+Responsible,Відповідальний,purchases:Purchases Register
+Document Currency,Валюта документа,purchases:Purchases Register
+Quantity,Кількість,purchases:Purchases Register
+Amount Excl VAT,Сума без ПДВ,purchases:Purchases Register
+VAT Amount,Сума ПДВ,purchases:Purchases Register
+Amount in Document Currency,Сума у валюті документа,purchases:Purchases Register
+Additional Costs,Додаткові витрати,purchases:Purchases Register

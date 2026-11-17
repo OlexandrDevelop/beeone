@@ -301,3 +301,42 @@ def make_consignor_report(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_purchases_register_entry(**values):
+    """Post one row into the «Purchases Register» by a new registrar and return the registrar.
+
+    Missing organization, counterparty and item get new documents; `date` sets the posting date. The resources are
+    stored as given (negative values are returns).
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+    from frappe.utils import get_datetime, getdate, now_datetime
+
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty
+    from hivefirm.tests.factories.inventory import REGISTER_FIXTURE, _ensure_register_fixture
+    from hivefirm.tests.factories.products import make_item
+
+    row = dict(values)
+    when = row.pop("date", None)
+    if not row.get("organization"):
+        row["organization"] = make_organization().name
+    if not row.get("counterparty"):
+        row["counterparty"] = make_counterparty().name
+    if not row.get("item"):
+        row["item"] = make_item().name
+
+    _ensure_register_fixture()
+    now = now_datetime()
+    day = getdate(when) if when else getdate(now)
+    registrar = frappe.get_doc(
+        {"doctype": REGISTER_FIXTURE, "register": "Purchases Register", "posting_date": day, "posting_time": now.time()}
+    ).insert(ignore_permissions=True)
+    registrar.submit()
+    moment = Moment(day, timedelta(0), get_datetime(now), registrar.name)
+    with register_write():
+        RecordSet("Purchases Register", REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
+    return registrar
