@@ -143,6 +143,9 @@ Item,Номенклатура
 UOM,Одиниця виміру
 Registrar,Реєстратор
 Price Type,Вид цін
-Counterparty Price Type,Вид цін контрагента,pricing
-Counterparty,Контрагент,pricing
+Counterparty Price Type,Вид цін контрагента
+Counterparty,Контрагент
 Is Default,Основний,pricing
+Counterparty Item Price,Ціни контрагентів
+Supplier SKU,Артикул постачальника
+Price,Ціна

@@ -1,0 +1,121 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "period",
+  "counterparty_price_type",
+  "counterparty",
+  "item",
+  "item_variant",
+  "price",
+  "uom",
+  "conversion_factor",
+  "supplier_sku",
+  "registrar"
+ ],
+ "fields": [
+  {
+   "fieldname": "period",
+   "fieldtype": "Datetime",
+   "label": "Price Period",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty_price_type",
+   "fieldtype": "Link",
+   "label": "Counterparty Price Type",
+   "options": "Counterparty Price Type",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "item_variant",
+   "fieldtype": "Link",
+   "label": "Item Variant",
+   "options": "Item Variant",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "price",
+   "fieldtype": "Currency",
+   "label": "Price",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "conversion_factor",
+   "fieldtype": "Float",
+   "label": "Conversion Factor",
+   "precision": "3"
+  },
+  {
+   "fieldname": "supplier_sku",
+   "fieldtype": "Data",
+   "label": "Supplier SKU",
+   "length": 100
+  },
+  {
+   "fieldname": "registrar",
+   "fieldtype": "Data",
+   "label": "Registrar",
+   "length": 140,
+   "read_only": 1,
+   "in_standard_filter": 1
+  }
+ ],
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "module": "Pricing",
+ "name": "Counterparty Item Price",
+ "naming_rule": "Random",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Закупівельник"
+  },
+  {
+   "read": 1,
+   "role": "Керівник"
+  },
+  {
+   "read": 1,
+   "role": "Адміністратор"
+  }
+ ],
+ "sort_field": "period",
+ "sort_order": "DESC",
+ "title_field": "item"
+}

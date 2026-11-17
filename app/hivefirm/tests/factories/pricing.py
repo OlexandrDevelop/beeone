@@ -126,3 +126,24 @@ def make_counterparty_price_type(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_counterparty_item_price(**values):
+    """Фабрика запису регістра Counterparty Item Price (за замовчуванням новий вид цін контрагента й номенклатура)."""
+    from frappe.utils import now_datetime
+
+    defaults = dict(values)
+    defaults["doctype"] = "Counterparty Item Price"
+    if not defaults.get("counterparty_price_type"):
+        defaults["counterparty_price_type"] = make_counterparty_price_type().name
+    if not defaults.get("counterparty"):
+        defaults["counterparty"] = frappe.db.get_value("Counterparty Price Type", defaults["counterparty_price_type"], "counterparty")
+    if not defaults.get("item"):
+        from hivefirm.tests.factories.products import make_item
+
+        defaults["item"] = make_item().name
+    defaults.setdefault("price", 10)
+    defaults.setdefault("period", now_datetime())
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

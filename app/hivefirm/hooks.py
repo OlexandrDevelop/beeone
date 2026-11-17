@@ -137,6 +137,7 @@ has_permission = {
     "Item Price": "hivefirm.pricing.doctype.item_price.item_price.has_permission",
     "POS Receipt": "hivefirm.retail.doctype.pos_receipt.pos_receipt.has_permission",
     "Access Group": "hivefirm.administration.doctype.access_group.access_group.has_permission",
+    "Counterparty Item Price": "hivefirm.pricing.doctype.counterparty_item_price.counterparty_item_price.has_permission",
 }
 permission_query_conditions = {
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
