@@ -6,7 +6,7 @@
 Функціональна опція: use_payroll (константа — задача компанія/константи.md).
 """
 
-POSTED_EDITABLE: list[str] = ["Payroll Accrual"]
+POSTED_EDITABLE: list[str] = ["Payroll Accrual", "Timesheet"]
 STATUS_MACHINES: dict = {}
 BASIS: list[dict] = []
 CHANGE_LOG: list[str] = []
@@ -18,6 +18,7 @@ DESK = {
         {"doctype": "Individual", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Employee", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Work Schedule", "subsection": "Табель"},
+        {"doctype": "Timesheet", "subsection": "Табель"},
         {"doctype": "Payroll Accrual", "subsection": "Нарахування і виплата"},
         {"doctype": "Payroll Statement", "subsection": "Нарахування і виплата"},
         {"doctype": "Planned Earnings", "subsection": "Нарахування і виплата"},
@@ -37,6 +38,8 @@ PAYROLL_ROLES = (
     "Змінювати утримання",
     "Затвердження відомостей",
     "Бачити розцінки",
+    "Табельник",
+    "Проведення табелів",
 )
 
 

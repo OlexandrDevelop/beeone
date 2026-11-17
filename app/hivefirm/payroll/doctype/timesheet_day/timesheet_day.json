@@ -1,0 +1,57 @@
+{
+ "doctype": "DocType",
+ "name": "Timesheet Day",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "work_date",
+  "mark",
+  "hours",
+  "overtime_hours"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "work_date",
+   "fieldtype": "Date",
+   "label": "Work Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "mark",
+   "fieldtype": "Select",
+   "label": "Mark",
+   "options": "worked\nday_off\nvacation\nsick\nbusiness_trip\nabsent\nidle",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "hours",
+   "fieldtype": "Float",
+   "label": "Hours",
+   "precision": "2",
+   "length": 4,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "overtime_hours",
+   "fieldtype": "Float",
+   "label": "Overtime Hours",
+   "precision": "2",
+   "length": 4,
+   "in_list_view": 1
+  }
+ ]
+}
