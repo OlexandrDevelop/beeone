@@ -2,7 +2,8 @@
 # License: MIT. See LICENSE
 
 """Opening Balance Entry: behaviour of the «Дата» field and the totals (KOM-191);
-the header «Вид операції», «Організація», «Склад» (KOM-192).
+the header «Вид операції», «Організація», «Склад» (KOM-192);
+the «Запаси» columns №, Номенклатура, Характеристика, Партія, Комірка (KOM-193).
 
 Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата; Поведінка полів › Шапка › Дата, Вид операції, Організація, Склад; А2–А4).
 """
@@ -14,8 +15,13 @@ from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import 
     recalc_document_amount,
     reread_rates,
 )
+from hivefirm.company.doctype.opening_balance_entry.opening_balance_pick import (
+    recalc_row,
+    renumber,
+    unit_of,
+)
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import confirm, on_change, on_create, totals
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 
 DOCTYPE = "Opening Balance Entry"
 END_OF_DAY = "23:59:59"
@@ -44,6 +50,8 @@ def on_date_change(doc, row=None):
 
 @totals(DOCTYPE)
 def calc_totals(doc):
+    for table in TABLE_LABELS:
+        renumber(doc, table)
     recalc_document_amount(doc)
 
 
@@ -196,3 +204,105 @@ def on_warehouse_change(doc, row=None):
 @choice(DOCTYPE, "business_unit", message="Структурна одиниця «{значення}» не є складом або роздрібним магазином")
 def warehouse_choice(doc, row=None):
     return {"unit_type": ["in", WAREHOUSE_TYPES], "deletion_mark": 0}
+
+
+# ---------------------------------------------------------------- «Запаси»: item, variant, batch, bin (KOM-193)
+
+STOCK_TABLE = "inventory"
+
+
+def _get(row, key):
+    return row.get(key) if isinstance(row, dict) else getattr(row, key, None)
+
+
+def _set(row, key, value):
+    if isinstance(row, dict):
+        row[key] = value
+    else:
+        setattr(row, key, value)
+
+
+def _variant_names(item):
+    """Variants owned by the item or by its category."""
+    names = frappe.get_all("Item Variant", filters={"item": item}, pluck="name", ignore_permissions=True)
+    category = frappe.db.get_value("Item", item, "category")
+    if category:
+        names += frappe.get_all(
+            "Item Variant",
+            filters={"item_category": category, "item": ["is", "not set"]},
+            pluck="name",
+            ignore_permissions=True,
+        )
+    return names
+
+
+@on_create(DOCTYPE)
+def number_rows_on_create(doc):
+    renumber(doc, STOCK_TABLE)
+
+
+@on_copy(DOCTYPE)
+def number_rows_on_copy(doc, source):
+    """Columns come from the original; only `idx` is renumbered."""
+    for table in TABLE_LABELS:
+        renumber(doc, table)
+
+
+@on_change(DOCTYPE, "inventory.item")
+def on_item_change(doc, row=None):
+    if row is None:
+        return
+    item = _get(row, "item")
+    if not item:
+        for column in ("item_variant", "batch", "bin", "uom_doctype", "uom"):
+            _set(row, column, None)
+        for column in ("qty", "price", "amount", "conversion_factor"):
+            _set(row, column, 0)
+        recalc_document_amount(doc)
+        return
+    # 1. variant, batch and bin that do not belong to the new item (the bin: to the warehouse of the document)
+    if _get(row, "item_variant") and _get(row, "item_variant") not in _variant_names(item):
+        _set(row, "item_variant", None)
+    if _get(row, "batch") and frappe.db.get_value("Item Batch", _get(row, "batch"), "item") != item:
+        _set(row, "batch", None)
+    if _get(row, "bin") and frappe.db.get_value("Storage Bin", _get(row, "bin"), "warehouse") != doc.get("business_unit"):
+        _set(row, "bin", None)
+    # 2. the main unit of the item
+    doctype, uom, factor = unit_of(item, None)
+    _set(row, "uom_doctype", doctype)
+    _set(row, "uom", uom)
+    _set(row, "conversion_factor", factor)
+    # 3. qty = 1 when it was 0
+    if not _get(row, "qty"):
+        _set(row, "qty", 1)
+    # 4. the cost is not filled in
+    _set(row, "price", 0)
+    # 5. А1 and А4
+    recalc_row(doc, row)
+
+
+@choice(DOCTYPE, "inventory.item")
+def item_choice(doc, row=None):
+    # sets are added by their components (picking), so only stock items are offered
+    return {"is_group": 0, "disabled": 0, "item_type": "stock"}
+
+
+@choice(DOCTYPE, "inventory.item_variant")
+def item_variant_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    if not item:
+        return {"disabled": 0}
+    return {"disabled": 0, "name": ["in", _variant_names(item) or [""]]}
+
+
+@choice(DOCTYPE, "inventory.batch")
+def batch_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    if not item:
+        return {"disabled": 0}
+    return {"disabled": 0, "item": item}
+
+
+@choice(DOCTYPE, "inventory.bin")
+def bin_choice(doc, row=None):
+    return {"warehouse": doc.get("business_unit") or "", "deletion_mark": 0}
