@@ -174,6 +174,12 @@ collect_desk_sections = get_desk_sections
 get_sections = get_desk_sections
 
 
+def get_beeone_sections(user: str | None = None) -> list:
+    """beeone_sections hook: list of section dicts in the beeone contract."""
+    from hivefirm.core import desk as _desk
+    return _desk.beeone_sections(user=user)
+
+
 def get_role_desks() -> dict:
     """Collect ROLE_DESKS from all modules merged with standard ROLE_DESKS."""
     roles = {}
@@ -206,6 +212,21 @@ def get_role_desks() -> dict:
 
 
 collect_role_desks = get_role_desks
+
+
+def get_beeone_role_desks() -> dict:
+    """beeone_role_desks hook: {role: {"sections": [...] | "*"}} for every role."""
+    out = {}
+    for role, row in get_role_desks().items():
+        if isinstance(row, dict):
+            row = dict(row)
+            row.setdefault("sections", [])
+        elif row == "*":
+            row = {"sections": "*"}
+        else:
+            row = {"sections": list(row or [])}
+        out[role] = row
+    return out
 
 
 def get_accounting_totals() -> dict:

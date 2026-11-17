@@ -317,6 +317,35 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
 get_sections = get_desk_sections
 
 
+def beeone_sections(user: str | None = None) -> list[dict[str, Any]]:
+    """Адаптер до контракту beeone: список розділів {id, label, order, commands}."""
+    desk = get_desk_sections(user=user)
+    known = {s["id"]: s for s in SECTIONS}
+    last_order = max((s["order"] for s in SECTIONS), default=0)
+    result: list[dict[str, Any]] = []
+    for sec_id, items in desk.items():
+        commands = []
+        for item in items or []:
+            if not isinstance(item, dict):
+                continue
+            cmd = dict(item)
+            cmd.setdefault("column", "docs")
+            if not cmd.get("target"):
+                continue
+            commands.append(cmd)
+        if not commands:
+            continue
+        base = known.get(sec_id)
+        if base:
+            label, order = base["label"], base["order"]
+        else:
+            last_order += 10
+            label, order = _(str(sec_id)), last_order
+        result.append({"id": sec_id, "label": label, "order": order, "commands": commands})
+    result.sort(key=lambda s: s["order"])
+    return result
+
+
 def ensure_roles():
     """Створює ролі з docs/01-підсистеми.md при after_migrate, якщо їх немає."""
     f = _get_frappe()
