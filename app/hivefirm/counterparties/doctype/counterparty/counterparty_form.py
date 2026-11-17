@@ -2,17 +2,33 @@
 # License: MIT. See LICENSE
 
 """
-Form behavior of the Counterparty flags (KNT-011, FND-004).
+Form behavior of the Counterparty flags (KNT-011, FND-004) and of groups (KNT-009).
 
 Source of truth: docs/контрагенти/контрагенти.md, "Поведінка полів › Шапка".
 """
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_copy, on_create
 
 FLAGS = ("is_customer", "is_supplier", "is_other_party")
 _NO_DEFAULT_LISTS = ("segment", "group")
+
+GROUP_FIELDS = ("code", "counterparty_name", "parent_counterparty", "comment", "deletion_mark")
+_GROUP_CLEARED = {
+    "full_name": "",
+    "counterparty_kind": None,
+    "edrpou": "",
+    "itn": "",
+    "is_customer": 0,
+    "is_supplier": 0,
+    "is_other_party": 0,
+    "is_consignor": 0,
+    "is_commission_agent": 0,
+    "branch_code": "",
+    "access_group": None,
+}
 
 
 def _get(doc, field, default=None):
@@ -47,6 +63,10 @@ def on_create_counterparty(doc):
     _set(doc, "is_consignor", 0)
     _set(doc, "is_commission_agent", 0)
     _set(doc, "branch_code", "")
+    # A group is created only by the "Create group" command, which passes is_group=1.
+    _set(doc, "is_group", 1 if int(_get(doc, "is_group", 0) or 0) else 0)
+    context = (_get(doc, "flags") if isinstance(doc, dict) else getattr(doc, "flags", None)) or {}
+    _set(doc, "parent_counterparty", (context.get("create_context") or {}).get("parent") or None)
 
 
 @on_copy("Counterparty")
@@ -55,12 +75,49 @@ def on_copy_counterparty(doc, source):
     for field in FLAGS + ("is_consignor", "is_commission_agent"):
         _set(doc, field, int(_get(source, field, 0) or 0))
     _set(doc, "branch_code", "")
+    _set(doc, "is_group", int(_get(source, "is_group", 0) or 0))
+    _set(doc, "parent_counterparty", _get(source, "parent_counterparty") or None)
+
+
+def _subgroups(name) -> set:
+    """Names of all groups below the given one, at any depth."""
+    found, level = set(), [name]
+    while level:
+        level = [
+            child
+            for child in frappe.get_all("Counterparty", filters={"parent_counterparty": ["in", level]}, pluck="name")
+            if child not in found
+        ]
+        found.update(level)
+    return found
+
+
+@choice("Counterparty", "parent_counterparty", message="„{значення}“ не є групою контрагентів")
+def parent_counterparty_choice(doc, row=None):
+    """Only live groups; a group being edited excludes itself and its subgroups."""
+    filters = {"is_group": 1, "deletion_mark": 0}
+    name = _get(doc, "name")
+    if name and frappe.db.exists("Counterparty", name):
+        filters["name"] = ["not in", [name, *_subgroups(name)]]
+    return filters
+
+
+def clear_group_fields(doc, method=None):
+    """Server side of the group form: everything but the group fields is emptied on write."""
+    if not int(_get(doc, "is_group", 0) or 0):
+        return
+    for field, value in _GROUP_CLEARED.items():
+        _set(doc, field, value)
 
 
 def visible_fields(doc) -> set:
-    """Flag fields shown on the form; groups show none of them."""
+    """Flag fields shown on the form; groups show none of them.
+
+    For a group only the group fields are shown (GROUP_FIELDS); an element
+    shows its flag fields here and the rest of its fields always.
+    """
     if int(_get(doc, "is_group", 0) or 0):
-        return set()
+        return set(GROUP_FIELDS)
     from hivefirm.company.settings import is_enabled
 
     visible = set(FLAGS)

@@ -22,6 +22,12 @@ DESK = {
 
 CHANGE_LOG: list[str] = ["Counterparty", "Counterparty Contract"]
 
+DOC_EVENTS = {
+    "Counterparty": {
+        "before_validate": "hivefirm.counterparties.doctype.counterparty.counterparty_form.clear_group_fields",
+    },
+}
+
 
 def ensure_counterparty_contract_catalog():
     """Register the counterparty-owned catalogs: Counterparty Contract and Contact Person."""
