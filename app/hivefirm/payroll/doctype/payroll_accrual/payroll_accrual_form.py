@@ -326,3 +326,22 @@ def on_change_row_amount(doc, row=None):
 @totals(DOCTYPE)
 def calc_payroll_accrual_totals(doc):
     doc.total_accrued = sum(frappe.utils.flt(row.get("amount")) for row in doc.get("accruals") or [])
+
+
+# ---------------------------------------------------------------- table «Утримання»: base, rate (ZAR-057)
+def _recalculate_deduction(doc, row=None):
+    if row is None:
+        return
+    from hivefirm.payroll.calc.pit import recalc_amount
+
+    row.amount = recalc_amount(row.get("base_amount"), row.get("rate_percent"))
+
+
+@on_change(DOCTYPE, "deductions.base_amount")
+def on_change_deduction_base(doc, row=None):
+    _recalculate_deduction(doc, row)
+
+
+@on_change(DOCTYPE, "deductions.rate_percent")
+def on_change_deduction_rate(doc, row=None):
+    _recalculate_deduction(doc, row)

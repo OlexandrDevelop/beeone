@@ -23,6 +23,7 @@ ROW_REQUIRED = (
     ("income_expense_item", "Стаття витрат"),
 )
 EDIT_RIGHT = "Змінювати нарахування"
+DEDUCTION_RIGHT = "Змінювати утримання"
 FREE_AMOUNT_METHODS = ("manual", "fixed")
 TOTALS = ("total_accrued", "total_withheld", "total_net", "total_ssc")
 
@@ -42,6 +43,7 @@ class PayrollAccrual(HiveFirmDocument):
         self._check_responsible()
         self._check_accrual_rows()
         self._check_row_amounts()
+        self._check_deduction_amounts()
         # the totals are counted by the system (ZAR-064), never taken from the form
         if self.is_new():
             for fieldname in TOTALS:
@@ -163,6 +165,28 @@ class PayrollAccrual(HiveFirmDocument):
                         frappe.PermissionError,
                     )
                 row.is_manual = 1
+
+    def _check_deduction_amounts(self):
+        """Changing the amount of a saved deduction row needs the right «Змінювати утримання» (ZAR-057)."""
+        if self.is_new() or not self.deductions:
+            return
+        flt = frappe.utils.flt
+        old = {
+            r.name: flt(r.amount, 2)
+            for r in frappe.get_all(
+                "Payroll Accrual Deduction",
+                filters={"parent": self.name, "parenttype": self.doctype},
+                fields=["name", "amount"],
+            )
+        }
+        for row in self.deductions:
+            if row.name in old and old[row.name] != flt(row.amount, 2) and DEDUCTION_RIGHT not in frappe.get_roles():
+                frappe.throw(
+                    _("Змінювати суму утримання в рядку {0} може лише користувач з правом „{1}“").format(
+                        row.idx, _(DEDUCTION_RIGHT)
+                    ),
+                    frappe.PermissionError,
+                )
 
     def make_movements(self):
         return {}
