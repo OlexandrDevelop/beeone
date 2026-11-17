@@ -94,6 +94,7 @@ def _ensure_owned_catalog(catalog_doctype):
     ).insert(ignore_permissions=True)
 
 
+
 for _desk_section in ("sales", "purchases", "crm"):
     DESK[_desk_section].append("Counterparty Dossier")
 
