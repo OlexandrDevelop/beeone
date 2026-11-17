@@ -14,7 +14,7 @@ WRITE_OFF_POSTER = "Write-off Poster"
 SURPLUS_POSTER = "Surplus Poster"
 
 # A posted Stock Count is edited in place (П17).
-POSTED_EDITABLE = ["Stock Count", "Warehouse Issue Order", "Stock Transfer", "Stock Write-off", "Stock Surplus"]
+POSTED_EDITABLE = ["Stock Count", "Warehouse Issue Order", "Warehouse Receipt Order", "Stock Transfer", "Stock Write-off", "Stock Surplus"]
 
 DESK = {
     "inventory": [
@@ -22,6 +22,7 @@ DESK = {
         {"doctype": "Stock Write-off", "subsection": "Інвентаризація, оприбуткування, списання"},
         {"doctype": "Stock Surplus", "subsection": "Інвентаризація, оприбуткування, списання"},
         {"doctype": "Warehouse Issue Order", "subsection": "Інвентаризація, оприбуткування, списання"},
+        {"doctype": "Warehouse Receipt Order", "subsection": "Інвентаризація, оприбуткування, списання"},
         {"doctype": "Stock Transfer", "subsection": "Переміщення"},
         {"doctype": "Storage Bin", "subsection": "Комірки і серійні номери"},
     ],

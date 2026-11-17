@@ -1,0 +1,32 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Controller for the Warehouse Receipt Order document, «Прибутковий ордер на склад» (SKL-059): structure, numbering, rights.
+
+Header and row behavior, checks and posting are added by SKL-060…SKL-064.
+"""
+
+import frappe
+from frappe import _
+
+from hivefirm.core.document import HiveFirmDocument
+from hivefirm.core.numbering import name_for
+
+DEFAULT_PREFIX = "ПО"
+BASIS_DOCUMENT_TYPES = ("Purchase Receipt", "Stock Transfer", "Customer Return", "Stock Surplus")
+
+
+class WarehouseReceiptOrder(HiveFirmDocument):
+    def autoname(self):
+        self.name = name_for(self, DEFAULT_PREFIX)
+
+    def before_insert(self):
+        # the author is the current user and is never taken from the caller
+        self.owner = frappe.session.user
+
+    def validate(self):
+        if self.basis_doctype and self.basis_doctype not in BASIS_DOCUMENT_TYPES:
+            frappe.throw(
+                _("Basis document type {0} is not allowed").format(self.basis_doctype),
+                frappe.ValidationError,
+            )

@@ -82,6 +82,9 @@ Inventory,Запаси,inventory
 Warehouse Issue Order,Видатковий ордер зі складу,inventory
 Warehouse Issue Order Item,Видатковий ордер зі складу: запаси,inventory
 Warehouse Issue Order Serial Number,Видатковий ордер зі складу: серійні номери,inventory
+Warehouse Receipt Order,Прибутковий ордер на склад,inventory
+Warehouse Receipt Order Item,Прибутковий ордер на склад: запаси,inventory
+Warehouse Receipt Order Serial Number,Прибутковий ордер на склад: серійні номери,inventory
 Rows Count,Кількість рядків,inventory
 Total Base Qty,Разом у базових одиницях,inventory
 Serial Numbers,Серійні номери,inventory
