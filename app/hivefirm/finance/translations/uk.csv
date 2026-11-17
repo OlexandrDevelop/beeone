@@ -171,3 +171,10 @@ Organization,Організація,finance:Financial Result
 Business Line,Напрям діяльності,finance:Financial Result
 Income,Доходи,finance:Financial Result
 Expense,Витрати,finance:Financial Result
+Stock Cost Layer,Шари собівартості FIFO,finance:Stock Cost Layer
+Receipt Document Type,Тип документа надходження,finance:Stock Cost Layer
+Receipt Document,Документ надходження,finance:Stock Cost Layer
+Receipt Moment,Момент надходження,finance:Stock Cost Layer
+Quantity Balance,Залишок кількості,finance:Stock Cost Layer
+Amount Balance,Залишок вартості,finance:Stock Cost Layer
+Регістр „Шари собівартості FIFO“ змінюють лише документи проведення,Регістр „Шари собівартості FIFO“ змінюють лише документи проведення,finance:Stock Cost Layer
