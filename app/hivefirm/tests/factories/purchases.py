@@ -198,3 +198,61 @@ def make_supplier_invoice_for_payment(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def _consignor_row(item, qty=2, price=10, commission_percent=10):
+    """A row of the Consignor Report table `inventory`: the item's own unit and VAT rate, amounts counted by А12з."""
+    row = _order_row(item, qty=qty, price=price)
+    row["row_commission_percent"] = commission_percent
+    row["row_commission_amount"] = round(row["total"] * commission_percent / 100, 2)
+    return row
+
+
+def make_consignor_report(**values):
+    """Create a valid Consignor Report: organization, consignor with a «with consignor» contract, accounting currency,
+    a department, the period 2026-05-01…2026-05-31 and one `inventory` row (qty 2, price 10, commission 10 %)."""
+    from hivefirm.tests.factories.company import make_business_unit, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.products import make_item
+
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty().name
+    currency = values.get("currency") or make_currency("UAH").name
+    if "contract" in values:
+        contract = values["contract"]
+    else:
+        contract = make_counterparty_contract(
+            counterparty=counterparty,
+            organization=organization,
+            contract_kind="with_consignor",
+            settlement_currency=currency,
+        ).name
+    rows = values.get("inventory")
+    if rows is None:
+        rows = [_consignor_row(make_item())]
+    defaults = {
+        "doctype": "Consignor Report",
+        "posting_date": "2026-06-01",
+        "organization": organization,
+        "counterparty": counterparty,
+        "contract": contract,
+        "period_from": "2026-05-01",
+        "period_to": "2026-05-31",
+        "department": values.get("department") or make_business_unit(unit_type="department").name,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "vat_taxation": "taxable",
+        "commission_percent": 10,
+        "inventory": rows,
+    }
+    defaults.update(values)
+    document_amount = round(sum(r["total"] for r in rows), 2)
+    commission_amount = round(sum(r["row_commission_amount"] for r in rows), 2)
+    defaults["document_amount"] = values.get("document_amount", document_amount)
+    defaults["vat_amount"] = values.get("vat_amount", round(sum(r["vat_amount"] for r in rows), 2))
+    defaults["commission_amount"] = values.get("commission_amount", commission_amount)
+    defaults["payable_amount"] = values.get("payable_amount", round(document_amount - commission_amount, 2))
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
