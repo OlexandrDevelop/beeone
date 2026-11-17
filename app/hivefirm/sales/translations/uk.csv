@@ -149,3 +149,8 @@
 "Amount in Document Currency","Сума у валюті документа","sales:Sales Register"
 "Discount Given","Знижка","sales:Sales Register"
 "Cost","Собівартість","sales:Sales Register"
+"Customer Return","Повернення від покупця","sales"
+"Customer Return Inventory","Повернення від покупця: запаси","sales"
+"Customer Return Serial Number","Повернення від покупця: серійні номери","sales"
+"Base Shipment","Видаткова накладна-підстава","sales"
+"Shipment Row","Рядок накладної","sales"

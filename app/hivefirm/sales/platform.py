@@ -6,8 +6,8 @@ DOC_EVENTS = {
 }
 
 # A posted Customer Order and Sales Invoice for Payment are edited in place (П17); its changes are logged.
-POSTED_EDITABLE = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act"]
-CHANGE_LOG = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act"]
+POSTED_EDITABLE = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act", "Customer Return"]
+CHANGE_LOG = ["Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act", "Customer Return"]
 
 _MANAGERS = ["Менеджер з продажу", "Керівник"]
 
@@ -45,7 +45,7 @@ BASIS = [
 ]
 
 DESK = {
-    "Продажі": ["Customer Order State", "Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act"],
+    "Продажі": ["Customer Order State", "Customer Order", "Sales Invoice for Payment", "Sales Shipment", "Service Act", "Customer Return"],
 }
 
 # The right «Зміна цін у документах продажу» is a role of its own (PRD-006).

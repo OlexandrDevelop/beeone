@@ -320,6 +320,72 @@ def make_service_act(rows=None, submit=False, **values):
     return doc
 
 
+def make_customer_return(rows=None, submit=False, **values):
+    """Create a valid Customer Return: organization, customer with a «with customer» contract (a «with commission
+    agent» one for `operation_kind='from_commission_agent'`), accounting currency, a warehouse, a department, a
+    business line and one `inventory` row (qty 1, price 100, no VAT). `rows` replaces the table rows.
+    Not posted unless `submit`."""
+    from hivefirm.tests.factories.company import make_business_unit, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.finance import make_business_line
+    from hivefirm.tests.factories.products import make_item, make_vat_rate
+
+    operation_kind = values.get("operation_kind", "from_customer")
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty().name
+    currency = values.get("currency") or make_currency("UAH").name
+    if "contract" in values:
+        contract = values["contract"]
+    else:
+        contract = make_counterparty_contract(
+            counterparty=counterparty,
+            organization=organization,
+            contract_kind="with_commission_agent" if operation_kind == "from_commission_agent" else "with_customer",
+            settlement_currency=currency,
+        ).name
+    if rows is None:
+        no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or make_vat_rate(
+            vat_kind="not_object", rate=0
+        ).name
+        item = make_item(vat_rate=no_vat)
+        rows = [
+            {
+                "item": item.name,
+                "qty": 1,
+                "uom_doctype": "UOM",
+                "uom": item.stock_uom,
+                "conversion_factor": 1,
+                "price": 100,
+                "amount": 100,
+                "vat_rate": no_vat,
+                "vat_amount": 0,
+                "total": 100,
+            }
+        ]
+    defaults = {
+        "doctype": "Customer Return",
+        "operation_kind": operation_kind,
+        "posting_date": "2026-06-15",
+        "organization": organization,
+        "counterparty": counterparty,
+        "contract": contract,
+        "currency": currency,
+        "exchange_rate": 1,
+        "exchange_multiplicity": 1,
+        "vat_taxation": "taxable",
+        "warehouse": make_business_unit(unit_type="warehouse").name,
+        "department": make_business_unit(unit_type="department").name,
+        "business_line": make_business_line().name,
+        "inventory": rows,
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    if submit:
+        doc.submit()
+    return doc
+
+
 def make_customer_orders_register_row(
     order, item, qty, direction="receipt", item_variant=None, shipment_date=None, organization=None
 ):
