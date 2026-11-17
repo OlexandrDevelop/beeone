@@ -55,7 +55,14 @@ def register_submit_check(check):
     return check
 
 
-MOVEMENT_REGISTERS = ["Cash Balance", "Payment Calendar"]
+MOVEMENT_REGISTERS = [
+    "Cash Balance",
+    "Payment Calendar",
+    "Advance Holder Settlements",
+    "Payroll Settlements",
+    "Income Expense",
+    "Income Expense Cash Basis",
+]
 
 
 def ensure_movement_registers():
@@ -583,5 +590,119 @@ class CashPayment(HiveFirmDocument):
             )
         return rows
 
+    # ------------------------------------------------------------ GRO-129: advance holders, personnel, incomes and expenses
+
+    def advance_movements(self) -> list[dict]:
+        """«Розрахунки з підзвітними особами»: the issue is a receipt, the settlement document is this document."""
+        if self.get("operation_kind") != "advance_issue":
+            return []
+        amount = round(float(self.get("document_amount") or 0), 2)
+        return [
+            {
+                "organization": self.organization,
+                "employee": self.get("advance_holder"),
+                "currency": self.currency,
+                "settlement_document_type": "Cash Payment",
+                "settlement_document": self.name,
+                "amount_currency": amount,
+                "amount": self._base_amount(amount),
+                "direction": "receipt",
+            }
+        ]
+
+    def payroll_movements(self) -> list[dict]:
+        """«Розрахунки з персоналом»: the payment is spread over the rows of the sheet in row order, not above the row balance."""
+        if self.get("operation_kind") != "payroll" or not self.get("payroll_sheet"):
+            return []
+        pay_period = frappe.db.get_value("Payroll Statement", self.payroll_sheet, "pay_period")
+        rest = round(float(self.get("document_amount") or 0), 2)
+        rows = []
+        for line in frappe.get_doc("Payroll Statement", self.payroll_sheet).get("employees") or []:
+            if rest <= 0:
+                break
+            share = round(min(rest, float(line.amount or 0) - float(line.paid or 0)), 2)
+            if share <= 0:
+                continue
+            rest = round(rest - share, 2)
+            rows.append(
+                {
+                    "organization": self.organization,
+                    "employee": line.employee,
+                    "pay_period": pay_period,
+                    "amount": self._base_amount(share),
+                    "direction": "expense",
+                }
+            )
+        return rows
+
+    def income_expense_movements(self) -> list[dict]:
+        """«Доходи і витрати»: the kind «Інше» is an expense by the item and the business line of the document."""
+        if self.get("operation_kind") != "other":
+            return []
+        return [
+            {
+                "organization": self.organization,
+                "business_line": self.get("business_line"),
+                "income_expense_item": self.get("income_expense_item"),
+                "expense": self._base_amount(self.get("document_amount")),
+                "direction": "expense",
+            }
+        ]
+
+    def _settlement_item(self, row) -> dict | None:
+        """The item and the business line the settlement document wrote into «Доходи і витрати» (None for an advance)."""
+        if not row.get("settlement_document"):
+            return None
+        found = frappe.get_all(
+            "Income Expense",
+            filters={"registrar": row.settlement_document, "direction": "expense"},
+            fields=["income_expense_item", "business_line"],
+            order_by="line_no asc",
+            limit=1,
+        )
+        return found[0] if found else None
+
+    def cash_basis_movements(self) -> list[dict]:
+        """«Доходи і витрати касовим методом»: an expense without VAT, only when the option is on."""
+        from hivefirm.company.settings import is_enabled
+
+        kind = self.get("operation_kind")
+        if kind not in ("supplier_payment", "other") or not is_enabled("use_cash_basis_reporting"):
+            return []
+        base = {"organization": self.organization, "direction": "expense", "payment_document_type": "Cash Payment", "payment_document": self.name}
+        if kind == "other":
+            return [
+                {
+                    **base,
+                    "business_line": self.get("business_line"),
+                    "income_expense_item": self.get("income_expense_item"),
+                    "expense": self._base_amount(self.get("document_amount")),
+                }
+            ]
+        rows = []
+        for row in self.get("payment_details") or []:
+            item = self._settlement_item(row)
+            if not item:
+                continue
+            net = float(row.get("payment_amount") or 0) - float(row.get("vat_amount") or 0)
+            rows.append(
+                {
+                    **base,
+                    "business_line": item.business_line,
+                    "income_expense_item": item.income_expense_item,
+                    "settlement_document_type": row.get("settlement_document_type"),
+                    "settlement_document": row.get("settlement_document"),
+                    "expense": self._base_amount(net),
+                }
+            )
+        return rows
+
     def make_movements(self):
-        return {"Cash Balance": [self.cash_movement()], "Payment Calendar": self.calendar_movements()}
+        return {
+            "Cash Balance": [self.cash_movement()],
+            "Payment Calendar": self.calendar_movements(),
+            "Advance Holder Settlements": self.advance_movements(),
+            "Payroll Settlements": self.payroll_movements(),
+            "Income Expense": self.income_expense_movements(),
+            "Income Expense Cash Basis": self.cash_basis_movements(),
+        }
