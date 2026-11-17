@@ -130,3 +130,35 @@ def make_tax_book_entry(**values):
     with register_write():
         RecordSet("Tax Book Entry", REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
     return registrar
+
+
+def make_budget_settlement_entry(**values):
+    """Post one movement into the «Budget Settlement» register by a new registrar and return the registrar.
+
+    Missing organization gets a new Organization; defaults are charge_kind single_tax, tax_period 2026-03-01,
+    accrued 100 and paid 0. Both resources are movements of the receipt kind (docs: «Прихід»), so they are stored
+    as given in absolute value. The row goes through the Select and mandatory checks of the DocType.
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.utils import get_datetime, getdate
+
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.inventory import put_record
+
+    row = dict(values)
+    when = row.pop("date", None)
+    if not row.get("organization"):
+        row["organization"] = make_organization().name
+    row.setdefault("charge_kind", "single_tax")
+    row.setdefault("tax_period", "2026-03-01")
+    row.setdefault("accrued", 100)
+    row.setdefault("paid", 0)
+    frappe.get_doc({"doctype": "Budget Settlement", **row})._validate()
+
+    moment = None
+    if when:
+        day = getdate(when)
+        moment = Moment(day, timedelta(0), get_datetime(day), "")
+    return put_record("Budget Settlement", "receipt", moment=moment, **row)
