@@ -42,7 +42,7 @@ def _fields(data):
 def _make_user(roles):
     email = f"adm003_{_tag()}@example.com"
     user = frappe.get_doc(
-        {"doctype": "User", "email": email, "first_name": "Adm003", "send_welcome_email": 0,
+        {"doctype": "User", "email": email, "first_name": "Adm003", "last_name": "Test", "send_welcome_email": 0,
          "roles": [{"role": r} for r in roles]}
     )
     user.insert(ignore_permissions=True)
