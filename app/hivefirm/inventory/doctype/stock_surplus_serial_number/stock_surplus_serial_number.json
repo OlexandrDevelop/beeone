@@ -1,0 +1,30 @@
+{
+ "doctype": "DocType",
+ "name": "Stock Surplus Serial Number",
+ "module": "Inventory",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "inventory_row",
+  "serial_text"
+ ],
+ "fields": [
+  {
+   "fieldname": "inventory_row",
+   "fieldtype": "Int",
+   "label": "Inventory Row No",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "serial_text",
+   "fieldtype": "Data",
+   "label": "Serial Text",
+   "length": 100,
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

@@ -122,3 +122,8 @@ Reason,Причина,inventory
 без комірки,без комірки,inventory
 "Серійний номер „{0}“ відсутній на складі „{1}“","Серійний номер „{0}“ відсутній на складі „{1}“",inventory
 "Серійний номер „{0}“ уже на складі","Серійний номер „{0}“ уже на складі",inventory
+Stock Surplus,Оприбуткування запасів,inventory
+Stock Surplus Item,Оприбуткування запасів: запаси,inventory
+Stock Surplus Serial Number,Оприбуткування запасів: серійні номери,inventory
+Income Item,Стаття доходів,inventory
+Serial Text,Серійний номер (текст),inventory
