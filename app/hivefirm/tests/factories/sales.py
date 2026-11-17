@@ -340,3 +340,27 @@ def make_customer_orders_register_row(
         "shipment_date": shipment_date,
     }
     return put_record("Customer Orders Register", direction, **values)
+
+
+def make_invoices_register_row(invoice, amount, direction="receipt", organization=None):
+    """Post one movement into «Invoices for Payment Register» by a test registrar and return the registrar.
+
+    `invoice` is a Sales Invoice for Payment (name or document), made by `make_invoice_for_payment`; `direction` is
+    'receipt' (invoiced) or 'expense' (paid; the amount is stored with a minus sign). The organization, counterparty,
+    currency and due date are the ones of the invoice.
+    """
+    from hivefirm.tests.factories.inventory import put_record
+
+    invoice_name = getattr(invoice, "name", invoice)
+    organization_value, counterparty, currency, due_date = frappe.db.get_value(
+        "Sales Invoice for Payment", invoice_name, ["organization", "counterparty", "currency", "due_date"]
+    )
+    values = {
+        "organization": organization or organization_value,
+        "invoice": invoice_name,
+        "counterparty": counterparty,
+        "currency": currency,
+        "amount": amount,
+        "due_date": due_date,
+    }
+    return put_record("Invoices for Payment Register", direction, **values)
