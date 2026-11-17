@@ -2,7 +2,7 @@
 # License: MIT. See LICENSE
 
 """
-Form behavior of the Counterparty flags (KNT-011, FND-004) and of groups (KNT-009).
+Form behavior of the Counterparty kind and codes (KNT-010), flags (KNT-011, FND-004) and groups (KNT-009).
 
 Source of truth: docs/контрагенти/контрагенти.md, "Поведінка полів › Шапка".
 """
@@ -10,7 +10,14 @@ Source of truth: docs/контрагенти/контрагенти.md, "Пов�
 import frappe
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import on_copy, on_create
+from hivefirm.core.forms import on_change, on_copy, on_create
+
+LEGAL_ENTITY = "legal_entity"
+RETAIL_CUSTOMER = "retail_customer"
+KIND_CODE_LABELS = {LEGAL_ENTITY: "Код ЄДРПОУ"}
+OTHER_KIND_CODE_LABEL = "РНОКПП"
+EDRPOU_MAX_LENGTH = {LEGAL_ENTITY: 8}
+OTHER_KIND_MAX_LENGTH = 10
 
 FLAGS = ("is_customer", "is_supplier", "is_other_party")
 _NO_DEFAULT_LISTS = ("segment", "group")
@@ -63,6 +70,9 @@ def on_create_counterparty(doc):
     _set(doc, "is_consignor", 0)
     _set(doc, "is_commission_agent", 0)
     _set(doc, "branch_code", "")
+    _set(doc, "counterparty_kind", LEGAL_ENTITY)
+    _set(doc, "edrpou", "")
+    _set(doc, "itn", "")
     # A group is created only by the "Create group" command, which passes is_group=1.
     _set(doc, "is_group", 1 if int(_get(doc, "is_group", 0) or 0) else 0)
     context = (_get(doc, "flags") if isinstance(doc, dict) else getattr(doc, "flags", None)) or {}
@@ -75,6 +85,10 @@ def on_copy_counterparty(doc, source):
     for field in FLAGS + ("is_consignor", "is_commission_agent"):
         _set(doc, field, int(_get(source, field, 0) or 0))
     _set(doc, "branch_code", "")
+    # The kind is copied; the codes are not, so that a copy does not create a duplicate
+    _set(doc, "counterparty_kind", _get(source, "counterparty_kind") or LEGAL_ENTITY)
+    _set(doc, "edrpou", "")
+    _set(doc, "itn", "")
     _set(doc, "is_group", int(_get(source, "is_group", 0) or 0))
     _set(doc, "parent_counterparty", _get(source, "parent_counterparty") or None)
 
@@ -127,7 +141,93 @@ def visible_fields(doc) -> set:
         visible.add("is_commission_agent")
     if is_enabled("use_vat_accounting") and (_get(doc, "itn") or "").strip():
         visible.add("branch_code")
+    visible |= {"counterparty_kind", "edrpou", "itn"}
     return visible
+
+
+def read_only_fields(doc) -> set:
+    """The codes of the predefined "Retail customer" cannot be edited."""
+    if _is_retail_customer(doc):
+        return {"edrpou", "itn"}
+    return set()
+
+
+def _is_retail_customer(doc) -> bool:
+    return _get(doc, "predefined_id") == RETAIL_CUSTOMER
+
+
+def edrpou_label(doc) -> str:
+    """Label of the `edrpou` field by the counterparty kind."""
+    kind = _get(doc, "counterparty_kind") or LEGAL_ENTITY
+    return KIND_CODE_LABELS.get(kind, OTHER_KIND_CODE_LABEL)
+
+
+def edrpou_max_length(doc) -> int:
+    """Input filter of `edrpou`: 8 digits for a legal entity, 10 for the rest."""
+    kind = _get(doc, "counterparty_kind") or LEGAL_ENTITY
+    return EDRPOU_MAX_LENGTH.get(kind, OTHER_KIND_MAX_LENGTH)
+
+
+def _is_valid(validator, code) -> bool:
+    """Run a throwing localization validator without leaving its message in the log."""
+    log = list(getattr(frappe.local, "message_log", None) or [])
+    try:
+        validator(code)
+        return True
+    except Exception:
+        return False
+    finally:
+        frappe.local.message_log = log
+
+
+def check_codes(doc) -> list:
+    """Messages about `edrpou` and `itn` that do not fit the kind; empty values are not checked.
+
+    Values are never cleared. The server-side checks and duplicate warnings are KNT-013.
+    """
+    from hivefirm.core.localization import validate_edrpou, validate_rnokpp
+
+    messages = []
+    kind = _get(doc, "counterparty_kind") or LEGAL_ENTITY
+    code = str(_get(doc, "edrpou") or "").strip()
+    if code:
+        validator = validate_edrpou if kind == LEGAL_ENTITY else validate_rnokpp
+        if not _is_valid(validator, code):
+            messages.append(f"{edrpou_label(doc)} „{code}“ некоректний")
+    itn = str(_get(doc, "itn") or "").strip()
+    if itn and not (itn.isdigit() and len(itn) in (10, 12)):
+        messages.append(f"ІПН „{itn}“ некоректний")
+    return messages
+
+
+def _report_codes(doc):
+    for message in check_codes(doc):
+        frappe.msgprint(message, indicator="orange")
+
+
+@on_change("Counterparty", "counterparty_kind")
+def on_change_counterparty_kind(doc, row=None):
+    """The label follows the kind (edrpou_label); the codes are rechecked, never cleared; full_name stays."""
+    _report_codes(doc)
+
+
+@on_change("Counterparty", "edrpou")
+def on_change_edrpou(doc, row=None):
+    _report_codes(doc)
+
+
+@on_change("Counterparty", "itn")
+def on_change_itn(doc, row=None):
+    _report_codes(doc)
+
+
+def is_vat_payer(counterparty) -> bool:
+    """A VAT payer has an ITN; there is no separate flag. Accepts a name or a document."""
+    if isinstance(counterparty, str):
+        itn = frappe.db.get_value("Counterparty", counterparty, "itn")
+    else:
+        itn = _get(counterparty, "itn")
+    return bool((itn or "").strip())
 
 
 def invoice_number_suffix(counterparty_name) -> str:
