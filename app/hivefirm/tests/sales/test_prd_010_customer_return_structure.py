@@ -222,7 +222,7 @@ class TestPrd010CustomerReturnStructure(HiveFirmTestCase):
         self.assertEqual(columns["row_order"]["fieldtype"], "Link")
         self.assertEqual(columns["row_order"]["options"], "Customer Order")
         links = {
-            "item": "Item", "item_variant": "Item Variant", "batch": "Batch", "bin": "Bin",
+            "item": "Item", "item_variant": "Item Variant", "batch": "Item Batch", "bin": "Storage Bin",
             "vat_rate": "VAT Rate",
         }
         for fieldname, target in links.items():
