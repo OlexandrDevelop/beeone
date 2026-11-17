@@ -91,3 +91,7 @@ def _ensure_owned_catalog(catalog_doctype):
             "owner_hierarchy_field": "counterparty",
         }
     ).insert(ignore_permissions=True)
+
+
+for _desk_section in ("sales", "purchases", "crm"):
+    DESK[_desk_section].append("Counterparty Dossier")

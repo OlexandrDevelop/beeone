@@ -1,0 +1,27 @@
+{
+  "doctype": "Report",
+  "name": "Counterparty Dossier",
+  "report_name": "Counterparty Dossier",
+  "module": "Counterparties",
+  "report_type": "Script Report",
+  "ref_doctype": "Counterparty",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Менеджер з продажу"},
+    {"role": "Закупівельник"},
+    {"role": "Керівник"},
+    {"role": "Адміністратор"},
+    {"role": "Бухгалтер-обліковець"}
+  ],
+  "filters": [
+    {"fieldname": "counterparty", "label": "Counterparty", "fieldtype": "Link", "options": "Counterparty", "reqd": 1},
+    {"fieldname": "date_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period To", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "contract", "label": "Contract", "fieldtype": "Link", "options": "Counterparty Contract"},
+    {"fieldname": "currency_mode", "label": "Dossier Currency Mode", "fieldtype": "Select", "options": "accounting\ncontract", "default": "accounting", "reqd": 1},
+    {"fieldname": "sections", "label": "Dossier Sections", "fieldtype": "MultiSelect", "options": "general\nsettlements\nsales\npurchases\nopen_orders\npayments\ncrm\ncontracts\ncontacts\nsegments", "reqd": 1}
+  ],
+  "columns": []
+}
