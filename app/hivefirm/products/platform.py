@@ -22,6 +22,7 @@ DESK = {
         "Item Barcode",
         "Customs Code",
         "Item Bundle",
+        "Item Catalog",
         {"doctype": "Serial Number", "subsection": "Комірки і серійні номери", "functional_option": "use_serial_numbers"},
     ],
 }

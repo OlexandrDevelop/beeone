@@ -151,3 +151,14 @@ Bundle Item,Набір,products
 Components,Склад набору,products
 Cost Share,"Частка вартості, %",products
 Component,Компонент,products
+Item Catalog,Каталог номенклатури,products
+Item Group,Група,products
+Price Types,Види цін,products
+Default Supplier,Основний постачальник,products
+Only In Stock,Лише в наявності,products
+Days Without Movement,Показати без руху (днів),products
+Include Disabled,Включити позначені на видалення,products
+Search,Пошук,products
+Available Stock,Вільний залишок,products
+Expected,Очікується,products
+Last Purchase Price,Остання закупівельна ціна,products
