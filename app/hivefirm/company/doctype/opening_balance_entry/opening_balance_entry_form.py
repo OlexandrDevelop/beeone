@@ -1,9 +1,10 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Opening Balance Entry: behaviour of the «Дата» field and the totals (KOM-191).
+"""Opening Balance Entry: behaviour of the «Дата» field and the totals (KOM-191);
+the header «Вид операції», «Організація», «Склад» (KOM-192).
 
-Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата; Поведінка полів › Шапка › Дата; А2–А4).
+Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата; Поведінка полів › Шапка › Дата, Вид операції, Організація, Склад; А2–А4).
 """
 
 import frappe
@@ -13,7 +14,8 @@ from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import 
     recalc_document_amount,
     reread_rates,
 )
-from hivefirm.core.forms import on_change, on_create, totals
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import confirm, on_change, on_create, totals
 
 DOCTYPE = "Opening Balance Entry"
 END_OF_DAY = "23:59:59"
@@ -43,3 +45,154 @@ def on_date_change(doc, row=None):
 @totals(DOCTYPE)
 def calc_totals(doc):
     recalc_document_amount(doc)
+
+
+# ---------------------------------------------------------------- operation kind (KOM-192)
+
+WAREHOUSE_TYPES = ["warehouse", "retail_store"]
+WAREHOUSE_KINDS = ("inventory", "commission_out")
+
+# tables visible in each operation kind; the other tables are cleared after confirmation
+KIND_TABLES = {
+    "inventory": ("inventory", "inventory_serials"),
+    "cash": ("cash",),
+    "customer_settlements": ("customer_settlements",),
+    "supplier_settlements": ("supplier_settlements",),
+    "advance_holders": ("advance_holders",),
+    "payroll_settlements": ("payroll_settlements",),
+    "fixed_assets": ("fixed_assets",),
+    "commission_out": ("commission_stock",),
+    "commission_in": ("commission_stock",),
+}
+TABLE_LABELS = {
+    "inventory": "Запаси",
+    "inventory_serials": "Серійні номери запасів",
+    "cash": "Гроші",
+    "customer_settlements": "Розрахунки з покупцями",
+    "supplier_settlements": "Розрахунки з постачальниками",
+    "advance_holders": "Підзвітні особи",
+    "payroll_settlements": "Розрахунки з персоналом",
+    "fixed_assets": "Майно",
+    "commission_stock": "Запаси на комісії",
+}
+
+
+def _rows(doc, table):
+    return list(doc.get(table) or [])
+
+
+def _user_default(field):
+    return frappe.db.get_value("User Default", {"user": frappe.session.user}, field)
+
+
+@on_create(DOCTYPE)
+def fill_kind(doc):
+    """«Запаси», or the kind the list or the wizard was opened from."""
+    context = (doc.get("flags") or {}).get("create_context") or {}
+    kind = context.get("operation_kind")
+    doc.operation_kind = kind if kind in KIND_TABLES else "inventory"
+
+
+@on_change(DOCTYPE, "operation_kind")
+def on_kind_change(doc, row=None):
+    visible = KIND_TABLES.get(doc.get("operation_kind"), ())
+    hidden = [table for table in TABLE_LABELS if table not in visible and _rows(doc, table)]
+    for table in hidden:
+        confirm(f"Табличну частину «{TABLE_LABELS[table]}» буде очищено. Продовжити?", key=f"clear_{table}")
+    for table in hidden:
+        doc.set(table, [])
+    if doc.get("operation_kind") not in WAREHOUSE_KINDS:
+        doc.business_unit = None
+    recalc_document_amount(doc)
+
+
+# ---------------------------------------------------------------- organization
+
+
+@on_create(DOCTYPE)
+def fill_organization(doc):
+    """The user's organization, then default_organization, then the only organization."""
+    from hivefirm.company.settings import get_setting
+
+    organization = _user_default("organization") or get_setting("default_organization")
+    if not organization:
+        found = frappe.get_all("Organization", pluck="name", limit=2, ignore_permissions=True)
+        organization = found[0] if len(found) == 1 else None
+    doc.organization = organization
+
+
+def _foreign_organization_rows(doc):
+    """(row, column) pairs of cash boxes, bank accounts and contracts of another organization."""
+    organization = doc.get("organization")
+    found = []
+    for row in _rows(doc, "cash"):
+        if row.get("cash_box") and frappe.db.get_value("Cash Box", row.cash_box, "organization") != organization:
+            found.append((row, "cash_box"))
+        if row.get("bank_account"):
+            owner = frappe.db.get_value("Bank Account", row.bank_account, ["owner_doctype", "owner"], as_dict=True)
+            if owner and owner.owner_doctype == "Organization" and owner.owner != organization:
+                found.append((row, "bank_account"))
+    for table in ("customer_settlements", "supplier_settlements", "commission_stock"):
+        for row in _rows(doc, table):
+            if row.get("contract") and (
+                frappe.db.get_value("Counterparty Contract", row.contract, "organization") != organization
+            ):
+                found.append((row, "contract"))
+    return found
+
+
+@on_change(DOCTYPE, "organization")
+def on_organization_change(doc, row=None):
+    found = _foreign_organization_rows(doc)
+    if not found:
+        return
+    confirm("Рядки з даними іншої організації буде очищено. Продовжити?", key="clear_foreign_organization_rows")
+    for found_row, column in found:
+        found_row.set(column, None)
+
+
+@choice(DOCTYPE, "organization", message="Організація «{значення}» недоступна для вибору")
+def organization_choice(doc, row=None):
+    # deletion_mark has permlevel 1, so it cannot be a filter field for ordinary roles: exclude by name
+    marked = frappe.get_all("Organization", filters={"deletion_mark": 1}, pluck="name", ignore_permissions=True)
+    return {"name": ["not in", marked]} if marked else {}
+
+
+# ---------------------------------------------------------------- warehouse
+
+
+@on_create(DOCTYPE)
+def fill_warehouse(doc):
+    """The user's warehouse, then default_warehouse, then the only warehouse of the base."""
+    from hivefirm.company.settings import get_setting
+
+    if doc.get("operation_kind") not in WAREHOUSE_KINDS:
+        return
+    warehouse = _user_default("warehouse") or get_setting("default_warehouse")
+    if not warehouse:
+        found = frappe.get_all(
+            "Business Unit", filters={"unit_type": ["in", WAREHOUSE_TYPES], "deletion_mark": 0}, pluck="name", limit=2, ignore_permissions=True
+        )
+        warehouse = found[0] if len(found) == 1 else None
+    doc.business_unit = warehouse
+
+
+@on_change(DOCTYPE, "business_unit")
+def on_warehouse_change(doc, row=None):
+    warehouse = doc.get("business_unit")
+    foreign = [
+        bin_row
+        for table in ("inventory", "inventory_serials")
+        for bin_row in _rows(doc, table)
+        if bin_row.get("bin") and frappe.db.get_value("Storage Bin", bin_row.bin, "warehouse") != warehouse
+    ]
+    if not foreign:
+        return
+    confirm("Комірки, що не належать новому складу, буде очищено. Продовжити?", key="clear_foreign_bins")
+    for bin_row in foreign:
+        bin_row.bin = None
+
+
+@choice(DOCTYPE, "business_unit", message="Структурна одиниця «{значення}» не є складом або роздрібним магазином")
+def warehouse_choice(doc, row=None):
+    return {"unit_type": ["in", WAREHOUSE_TYPES], "deletion_mark": 0}
