@@ -1,7 +1,7 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Control of negative balances of the register «Stock» (SKL-012)."""
+"""Control of negative balances of the registers «Stock» (SKL-012) and «Stock In Warehouses» (SKL-013)."""
 
 import frappe
 from frappe import _
@@ -87,6 +87,58 @@ def check_stock(doc, movements):
             message,
             allow=_allow_negative,
             keys=[{d: v for d, v in key.items() if v}],
+        )
+
+
+BIN_REGISTER = "Stock In Warehouses"
+BIN_KEY_DIMENSIONS = ("warehouse", "bin", "item", "item_variant", "batch")
+NO_BIN = "без комірки"
+
+
+def check_bin_stock(doc, movements):
+    """Check the keys of the register «Stock In Warehouses» changed by `doc`: the balance of a bin is not below 0.
+
+    The key is warehouse / bin / item / variant / batch; an empty bin is its own key «без комірки»,
+    bins are never summed. The expense rows of a key are summed; the rule of posting with a violation
+    is the same as in `check_stock`.
+    """
+    rows = (movements or {}).get(BIN_REGISTER) or []
+    unposting = doc.docstatus == 2
+    expenses = {}
+    for row in rows:
+        key = tuple((row.get(d) or None) for d in BIN_KEY_DIMENSIONS)
+        qty = flt(row.get("qty"))
+        if unposting:
+            if qty > 0:
+                expenses[key] = expenses.get(key, 0.0) + qty
+        else:
+            expenses.setdefault(key, 0.0)
+            if qty < 0:
+                expenses[key] += -qty
+
+    for values, expense in expenses.items():
+        if not expense:
+            continue
+        key = dict(zip(BIN_KEY_DIMENSIONS, values, strict=True))
+        filters = {d: v for d, v in key.items() if v}
+        balance = core_balances.current_balance(BIN_REGISTER, filters=filters, lock=True, resources=["qty"])
+        exact = [r for r in balance if all((r.get(d) or None) == (key.get(d) or None) for d in BIN_KEY_DIMENSIONS)]
+        after = sum(flt(r.get("qty")) for r in exact)
+        if after >= 0:
+            continue
+        if _allow_negative():
+            continue
+        item = frappe.db.get_value("Item", key["item"], "item_name") or key["item"]
+        warehouse = frappe.db.get_value("Business Unit", key["warehouse"], "title") or key["warehouse"]
+        if key["bin"]:
+            bin_name = frappe.db.get_value("Storage Bin", key["bin"], "title") or key["bin"]
+        else:
+            bin_name = _(NO_BIN)
+        frappe.throw(
+            _("Недостатньо залишку „{0}“ у комірці „{1}“ складу „{2}“: потрібно {3}, є {4}").format(
+                item, bin_name, warehouse, _number(expense), _number(after + expense)
+            ),
+            frappe.ValidationError,
         )
 
 
