@@ -1,6 +1,9 @@
 # Predefined elements cannot be deleted: the platform check runs before delete.
 DOC_EVENTS = {
-    "Customer Order State": {"on_trash": "frappe.beeone.catalog.on_before_delete"},
+    "Customer Order State": {
+        "on_trash": "frappe.beeone.catalog.on_before_delete",
+        "before_insert": "hivefirm.sales.doctype.customer_order_state.customer_order_state_form.assign_code",
+    },
     # The head of the company may post with a negative balance (PRD-008); Frappe has no role inheritance.
     "User": {"validate": "hivefirm.sales.platform.grant_head_posting_roles"},
 }
