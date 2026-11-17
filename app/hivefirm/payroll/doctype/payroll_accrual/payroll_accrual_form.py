@@ -8,6 +8,7 @@ Source: docs/зарплата/нарахування-зарплати.md (Пов
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Payroll Accrual"
@@ -87,6 +88,8 @@ def on_change_pay_period(doc, row=None):
 
 @on_change(DOCTYPE, "organization")
 def on_change_organization(doc, row=None):
+    if row is not None:
+        return
     _clear_tables(doc)
     responsible = doc.get("responsible")
     if responsible and frappe.db.get_value("Employee", responsible, "organization") != doc.get("organization"):
@@ -95,4 +98,183 @@ def on_change_organization(doc, row=None):
 
 @on_change(DOCTYPE, "department")
 def on_change_department(doc, row=None):
+    if row is not None:
+        return  # the same column name of the table «Нарахування» is handled below
     _clear_tables(doc)
+
+
+# ---------------------------------------------------------------- table «Нарахування» (ZAR-049)
+TABLE = "accruals"
+KIND = "Earning Deduction Kind"
+BASE_METHODS = ("fixed", "salary", "sales_percent", "percent_of_base", "manual")
+QTY_METHODS = ("salary", "hourly", "piecework")
+RATE_METHODS = ("salary", "hourly", "piecework", "fixed", "sales_percent", "percent_of_base")
+
+
+def allowed_calc_methods():
+    """Calculation methods an accrual row may use; hourly and piecework depend on functional options."""
+    from hivefirm.company.settings import is_enabled
+
+    methods = list(BASE_METHODS)
+    if is_enabled("use_time_tracking"):
+        methods.append("hourly")
+    if is_enabled("use_piecework"):
+        methods.append("piecework")
+    return methods
+
+
+def working_employees(doc):
+    """Names of the employees of the organization who worked on at least one day of the pay period."""
+    organization = doc.get("organization")
+    if not organization:
+        return set()
+    employees = frappe.get_all("Employee", filters={"organization": organization}, pluck="name", limit_page_length=0)
+    if not employees:
+        return set()
+    if not doc.get("pay_period"):
+        return set(employees)
+    start, end = month_start(doc.pay_period), month_end(doc.pay_period)
+    records = frappe.get_all(
+        "Employee History",
+        filters={"employee": ["in", employees], "period": ["<=", end]},
+        fields=["employee", "period", "is_working"],
+        order_by="period asc, creation asc",
+        limit_page_length=0,
+    )
+    working = {}
+    for record in records:
+        if frappe.utils.getdate(record.period) <= start:
+            working[record.employee] = bool(record.is_working)
+        elif record.is_working:
+            working[record.employee] = True
+    return {name for name, state in working.items() if state}
+
+
+def _row_value(row, fieldname):
+    return row.get(fieldname) if row is not None else None
+
+
+@choice(DOCTYPE, "accruals.employee", message="Співробітник „{значення}“ не працював у цьому місяці")
+def choose_employee(doc, row=None):
+    return {"name": ["in", sorted(working_employees(doc)) or [""]]}
+
+
+@choice(DOCTYPE, "accruals.earning_kind", message="Вид „{значення}“ не є нарахуванням")
+def choose_kind(doc, row=None):
+    return {"earning_class": "accrual", "calc_method": ["in", allowed_calc_methods()], "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "accruals.department", message="Підрозділ витрат має бути підрозділом")
+def choose_department(doc, row=None):
+    return {"unit_type": "department", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "accruals.business_line", message="Напрям діяльності позначено на видалення")
+def choose_business_line(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "accruals.income_expense_item", message="Стаття „{значення}“ не є статтею витрат")
+def choose_item(doc, row=None):
+    return {"item_kind": "expense"}
+
+
+def _method(kind):
+    return frappe.db.get_value(KIND, kind, "calc_method") if kind else None
+
+
+def visible_row_fields(doc, row):
+    """Columns among {"qty", "rate"} shown for the calculation method of the kind of the row."""
+    method = _method(_row_value(row, "earning_kind"))
+    fields = set()
+    if method in QTY_METHODS:
+        fields.add("qty")
+    if method in RATE_METHODS:
+        fields.add("rate")
+    return fields
+
+
+def planned_record(employee, kind, period):
+    """The planned record of the employee and kind valid at the end of the month, or None."""
+    if not (employee and kind and period):
+        return None
+    records = frappe.get_all(
+        "Planned Earnings",
+        filters={"employee": employee, "earning_kind": kind, "period": ["<=", month_end(period)]},
+        fields=["is_active", "amount", "cost_department", "business_line", "income_expense_item"],
+        order_by="period desc, creation desc",
+        limit_page_length=1,
+    )
+    return records[0] if records and records[0].is_active else None
+
+
+def hr_department(employee, period):
+    """The unit of the employee at the end of the month from the HR data."""
+    records = frappe.get_all(
+        "Employee History",
+        filters={"employee": employee, "period": ["<=", month_end(period)], "department": ["is", "set"]},
+        pluck="department",
+        order_by="period desc, creation desc",
+        limit_page_length=1,
+    )
+    return records[0] if records else None
+
+
+def _mark_recalc(doc):
+    doc.needs_recalc = 1
+
+
+@on_change(DOCTYPE, "accruals.employee")
+def on_change_row_employee(doc, row=None):
+    if row is None:
+        return
+    employee, kind, period = row.get("employee"), row.get("earning_kind"), doc.get("pay_period")
+    if employee and period:
+        plan = planned_record(employee, kind, period)
+        department = (plan and plan.cost_department) or hr_department(employee, period)
+        item = (plan and plan.income_expense_item) or (
+            frappe.db.get_value(KIND, kind, "income_expense_item") if kind else None
+        )
+        if department:
+            row.department = department
+        if plan and plan.business_line:
+            row.business_line = plan.business_line
+        if item:
+            row.income_expense_item = item
+        if plan and "rate" in visible_row_fields(doc, row):
+            row.rate = plan.amount
+    _mark_recalc(doc)
+
+
+@on_change(DOCTYPE, "accruals.earning_kind")
+def on_change_row_kind(doc, row=None):
+    if row is None:
+        return
+    kind = row.get("earning_kind")
+    visible = visible_row_fields(doc, row)
+    if "qty" not in visible:
+        row.qty = 0
+    if "rate" not in visible:
+        row.rate = 0
+    item = frappe.db.get_value(KIND, kind, "income_expense_item") if kind else None
+    if item:
+        row.income_expense_item = item
+    if "rate" in visible and not row.get("rate") and row.get("employee") and doc.get("pay_period"):
+        plan = planned_record(row.employee, kind, doc.pay_period)
+        if plan:
+            row.rate = plan.amount
+
+
+@on_change(DOCTYPE, "accruals.department")
+def on_change_row_department(doc, row=None):
+    _mark_recalc(doc)  # the contributions of the employee are redistributed (А8, ZAR-061)
+
+
+@on_change(DOCTYPE, "accruals.business_line")
+def on_change_row_business_line(doc, row=None):
+    _mark_recalc(doc)
+
+
+@on_change(DOCTYPE, "accruals.income_expense_item")
+def on_change_row_item(doc, row=None):
+    _mark_recalc(doc)

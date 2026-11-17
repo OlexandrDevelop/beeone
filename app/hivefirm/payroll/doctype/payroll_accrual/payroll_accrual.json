@@ -20,6 +20,7 @@
   "department",
   "responsible",
   "comment",
+  "needs_recalc",
   "total_accrued",
   "total_withheld",
   "total_net",
@@ -82,6 +83,14 @@
    "fieldname": "comment",
    "fieldtype": "Text",
    "label": "Comment"
+  },
+  {
+   "fieldname": "needs_recalc",
+   "fieldtype": "Check",
+   "label": "Needs Recalc",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "total_accrued",

@@ -12,9 +12,16 @@ from frappe import _
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
-from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import month_start
+from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import month_start, working_employees
 
 DEFAULT_PREFIX = "НЗ"
+ROW_REQUIRED = (
+    ("employee", "Співробітник"),
+    ("earning_kind", "Вид нарахування"),
+    ("department", "Підрозділ витрат"),
+    ("business_line", "Напрям діяльності"),
+    ("income_expense_item", "Стаття витрат"),
+)
 TOTALS = ("total_accrued", "total_withheld", "total_net", "total_ssc")
 
 
@@ -31,6 +38,7 @@ class PayrollAccrual(HiveFirmDocument):
         self._check_pay_period()
         self._check_department()
         self._check_responsible()
+        self._check_accrual_rows()
         # the totals are counted by the system (ZAR-064), never taken from the form
         if self.is_new():
             for fieldname in TOTALS:
@@ -86,6 +94,40 @@ class PayrollAccrual(HiveFirmDocument):
                 _("Відповідальний має бути співробітником організації, діючим на дату документа"),
                 frappe.ValidationError,
             )
+
+    def _check_accrual_rows(self):
+        """Checks of the table «Нарахування» (ZAR-049); the rows are named by their numbers."""
+        if not self.accruals:
+            return
+        working = working_employees(self) if self.pay_period else None
+        month = frappe.utils.getdate(self.pay_period).strftime("%m.%Y") if self.pay_period else ""
+        for row in self.accruals:
+            n = row.idx
+            for fieldname, label in ROW_REQUIRED:
+                if not row.get(fieldname):
+                    frappe.throw(_("Не заповнено поле „{0}“ (рядок {1})").format(_(label), n), frappe.ValidationError)
+            if working is not None and row.employee not in working:
+                title = frappe.db.get_value("Employee", row.employee, "title") or row.employee
+                frappe.throw(
+                    _("Співробітник „{0}“ (рядок {1}) не працював у {2}").format(title, n, month),
+                    frappe.ValidationError,
+                )
+            earning_class = frappe.db.get_value("Earning Deduction Kind", row.earning_kind, "earning_class")
+            if earning_class and earning_class != "accrual":
+                title = frappe.db.get_value("Earning Deduction Kind", row.earning_kind, "title") or row.earning_kind
+                frappe.throw(_("Вид „{0}“ (рядок {1}) не є нарахуванням").format(title, n), frappe.ValidationError)
+            unit_type, title = frappe.db.get_value("Business Unit", row.department, ["unit_type", "title"]) or (None, None)
+            if unit_type and unit_type != "department":
+                frappe.throw(
+                    _("Структурна одиниця „{0}“ не є підрозділом (рядок {1})").format(title or row.department, n),
+                    frappe.ValidationError,
+                )
+            item_kind, title = frappe.db.get_value("Income Expense Item", row.income_expense_item, ["item_kind", "title"]) or (None, None)
+            if item_kind and item_kind != "expense":
+                frappe.throw(
+                    _("Стаття „{0}“ (рядок {1}) не є статтею витрат").format(title or row.income_expense_item, n),
+                    frappe.ValidationError,
+                )
 
     def make_movements(self):
         return {}
