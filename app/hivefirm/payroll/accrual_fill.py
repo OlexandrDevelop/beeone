@@ -98,7 +98,7 @@ def _employee_rows(doc, employee, business_line):
                 or frappe.db.get_value("Employee", employee, "department"),
                 "business_line": plan["business_line"] or business_line,
                 "income_expense_item": plan["income_expense_item"] or kind.income_expense_item,
-                "is_manual": 0,
+                "is_manual": 1 if kind.calc_method == "manual" else 0,
             }
         )
     return rows
