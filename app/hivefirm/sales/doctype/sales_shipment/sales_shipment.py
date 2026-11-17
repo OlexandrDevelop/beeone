@@ -16,6 +16,7 @@ import frappe
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.forms import recalculate_totals
 from hivefirm.core.numbering import name_for
+from hivefirm.sales.doctype.sales_shipment.sales_shipment_post_checks import check_unpost
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_registry import (
     collect_movements,
     run_post_checks,
@@ -49,6 +50,9 @@ class SalesShipment(HiveFirmDocument):
 
     def before_submit(self):
         run_post_checks(self)
+
+    def before_cancel(self):
+        check_unpost(self)
 
     def make_movements(self):
         return collect_movements(self)
