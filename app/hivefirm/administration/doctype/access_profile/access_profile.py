@@ -1,7 +1,10 @@
 """Source contract: docs/адміністрування/профілі-доступу.md.
 
-Role Profile synchronization and group recalculation remain separate ADM-013
-work; this controller must never claim to grant effective roles by itself.
+ADM-013: the platform Role Profile of the same name mirrors the roles table;
+a changed roles table recalculates the roles of users in groups of the profile.
+Effective roles are granted directly through Has Role (never through
+User.role_profiles), because the docs leave open whether the platform supports
+several Role Profiles per User: no automatic choice is made.
 """
 import json
 from pathlib import Path
@@ -62,3 +65,92 @@ class AccessProfile(HiveFirmCatalog):
                 frappe.throw(_("Склад профілю „Адміністратор“ змінювати не можна"))
         if self.supplied_id == 'administrator' and self.deletion_mark:
             frappe.throw(_("Профіль „Адміністратор“ не можна позначити на видалення"))
+
+    def on_update(self):
+        self._sync_role_profile()
+        previous = self.get_doc_before_save()
+        if previous and _role_names(previous) != _role_names(self):
+            recalculate_group_users(self.name)
+
+    def after_rename(self, old, new, merge=False):
+        if self.role_profile and frappe.db.exists('Role Profile', self.role_profile):
+            if self.role_profile != new:
+                frappe.rename_doc('Role Profile', self.role_profile, new, force=True)
+            self.db_set('role_profile', new, update_modified=False)
+
+    def _sync_role_profile(self):
+        """Create the same-named Role Profile and make its roles equal the table."""
+        roles = _role_names(self)
+        name = self.role_profile if self.role_profile and frappe.db.exists('Role Profile', self.role_profile) else None
+        if name:
+            profile = frappe.get_doc('Role Profile', name)
+        else:
+            profile = frappe.new_doc('Role Profile')
+            profile.role_profile = self.name
+        if name and _role_names(profile, 'roles') == roles:
+            return
+        profile.set('roles', [{'role': role} for role in roles])
+        profile.flags.ignore_permissions = True
+        # The platform may recalculate roles of Role Profile users here; the
+        # authoritative recalculation of managed roles is ours (see below).
+        profile.save() if name else profile.insert()
+        if self.role_profile != profile.name:
+            self.db_set('role_profile', profile.name, update_modified=False)
+            self.role_profile = profile.name
+
+
+def _role_names(doc, table='roles'):
+    return [r.get('role') if isinstance(r, dict) else r.role for r in (doc.get(table) or [])]
+
+
+def managed_roles():
+    """Roles that belong to at least one profile; all other roles are never touched."""
+    return set(frappe.get_all('Access Profile Role', filters={'parenttype': 'Access Profile'}, pluck='role'))
+
+
+def effective_roles(user):
+    """Union of the roles of the profiles of the user's active groups."""
+    roles = set()
+    groups = frappe.db.sql(
+        """select distinct g.profile from `tabAccess Group` g
+           join `tabAccess Group User` u on u.parent = g.name and u.parenttype = 'Access Group'
+           join `tabAccess Profile` p on p.name = g.profile
+           where u.user = %s and ifnull(g.deletion_mark, 0) = 0 and ifnull(p.deletion_mark, 0) = 0""", (user,))
+    for (profile,) in groups:
+        roles.update(frappe.get_all('Access Profile Role', filters={'parent': profile, 'parenttype': 'Access Profile'}, pluck='role'))
+    return roles
+
+
+def sync_user_roles(user):
+    """Set exactly the managed roles of the user, keeping foreign (system) roles."""
+    if user in ('Administrator', 'Guest') or not frappe.db.exists('User', user):
+        return
+    doc = frappe.get_doc('User', user)
+    if 'System Manager' in [r.role for r in doc.roles] and not effective_roles(user) & {'System Manager'}:
+        # System Manager users are never restricted; their roles are not managed.
+        return
+    managed = managed_roles()
+    wanted = effective_roles(user)
+    current = {r.role for r in doc.roles}
+    to_add = wanted - current
+    to_remove = (current & managed) - wanted
+    if not (to_add or to_remove):
+        return
+    doc.set('roles', [r for r in doc.roles if r.role not in to_remove])
+    for role in sorted(to_add):
+        doc.append('roles', {'role': role})
+    doc.flags.ignore_permissions = True
+    doc.save()
+
+
+def recalculate_group_users(profile):
+    """Recalculate roles of every user in groups of the profile; one failure does not stop the rest."""
+    users = frappe.db.sql_list(
+        """select distinct u.user from `tabAccess Group User` u
+           join `tabAccess Group` g on g.name = u.parent and u.parenttype = 'Access Group'
+           where g.profile = %s""", (profile,))
+    for user in users:
+        try:
+            sync_user_roles(user)
+        except Exception:
+            frappe.log_error(frappe.get_traceback(), f'Access profile sync failed for {user}')
