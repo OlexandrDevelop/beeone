@@ -1,0 +1,318 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "РЗ-.YYYY.-.#####",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "posting_date",
+  "posting_time",
+  "channel",
+  "channel_setting",
+  "organization",
+  "responsible",
+  "state",
+  "audience_section",
+  "audience_kind",
+  "segment",
+  "lead_filter",
+  "include_contacts",
+  "message_section",
+  "subject",
+  "body_html",
+  "body_text",
+  "sender_name",
+  "send_at",
+  "totals_section",
+  "total_count",
+  "sent_count",
+  "delivered_count",
+  "failed_count",
+  "skipped_count",
+  "estimated_cost",
+  "comment",
+  "deletion_mark",
+  "recipients_section",
+  "recipients"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 150,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "label": "Channel",
+   "options": "email\nsms\nviber",
+   "default": "email",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "channel_setting",
+   "fieldtype": "Link",
+   "label": "Channel Setting",
+   "options": "Mailing Channel Setting",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "draft\nscheduled\nsending\nsent\npartial\ncancelled",
+   "default": "draft",
+   "reqd": 1,
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "audience_section",
+   "fieldtype": "Section Break",
+   "label": "Audience"
+  },
+  {
+   "fieldname": "audience_kind",
+   "fieldtype": "Select",
+   "label": "Audience Kind",
+   "options": "segment\nleads\nmanual",
+   "default": "segment",
+   "reqd": 1
+  },
+  {
+   "fieldname": "segment",
+   "fieldtype": "Link",
+   "label": "Segment",
+   "options": "Counterparty Segment",
+   "depends_on": "eval:doc.audience_kind=='segment'",
+   "mandatory_depends_on": "eval:doc.audience_kind=='segment'"
+  },
+  {
+   "fieldname": "lead_filter",
+   "fieldtype": "Text",
+   "label": "Lead Filter",
+   "depends_on": "eval:doc.audience_kind=='leads'",
+   "mandatory_depends_on": "eval:doc.audience_kind=='leads'"
+  },
+  {
+   "fieldname": "include_contacts",
+   "fieldtype": "Check",
+   "label": "Include Contact Persons",
+   "default": "0"
+  },
+  {
+   "fieldname": "message_section",
+   "fieldtype": "Section Break",
+   "label": "Message"
+  },
+  {
+   "fieldname": "subject",
+   "fieldtype": "Data",
+   "label": "Subject",
+   "length": 250,
+   "depends_on": "eval:doc.channel=='email'",
+   "mandatory_depends_on": "eval:doc.channel=='email'"
+  },
+  {
+   "fieldname": "body_html",
+   "fieldtype": "Text Editor",
+   "label": "Text (HTML)",
+   "depends_on": "eval:doc.channel=='email'",
+   "mandatory_depends_on": "eval:doc.channel=='email'"
+  },
+  {
+   "fieldname": "body_text",
+   "fieldtype": "Text",
+   "label": "Text",
+   "depends_on": "eval:doc.channel!='email'",
+   "mandatory_depends_on": "eval:doc.channel!='email'"
+  },
+  {
+   "fieldname": "sender_name",
+   "fieldtype": "Data",
+   "label": "Sender",
+   "length": 50,
+   "depends_on": "eval:doc.channel!='email'",
+   "mandatory_depends_on": "eval:doc.channel!='email'"
+  },
+  {
+   "fieldname": "send_at",
+   "fieldtype": "Datetime",
+   "label": "Scheduled Send"
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "total_count",
+   "fieldtype": "Int",
+   "label": "Recipients Count",
+   "length": 7,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sent_count",
+   "fieldtype": "Int",
+   "label": "Sent",
+   "length": 7,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "delivered_count",
+   "fieldtype": "Int",
+   "label": "Delivered",
+   "length": 7,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "failed_count",
+   "fieldtype": "Int",
+   "label": "Failed",
+   "length": 7,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "skipped_count",
+   "fieldtype": "Int",
+   "label": "Skipped",
+   "length": 7,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "estimated_cost",
+   "fieldtype": "Currency",
+   "label": "Estimated Cost",
+   "precision": "2",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "hidden": 1
+  },
+  {
+   "fieldname": "recipients_section",
+   "fieldtype": "Section Break",
+   "label": "Recipients"
+  },
+  {
+   "fieldname": "recipients",
+   "fieldtype": "Table",
+   "label": "Recipients",
+   "options": "Campaign Mailing Recipient"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 0,
+ "links": [],
+ "modified": "2026-11-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "CRM",
+ "name": "Campaign Mailing",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "share": 0
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 0,
+   "share": 0
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "share": 1
+  }
+ ],
+ "search_fields": "title,channel,state",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title"
+}
