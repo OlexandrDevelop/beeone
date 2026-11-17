@@ -16,6 +16,7 @@ import uuid
 import frappe
 
 from hivefirm.core.document import HiveFirmDocument
+from hivefirm.core.forms import recalculate_totals
 from hivefirm.core.numbering import name_for
 
 DEFAULT_PREFIX = "Ч"
@@ -75,6 +76,10 @@ class POSReceipt(HiveFirmDocument):
             self.fiscal_mode = "online"
         if self.amount_includes_vat is None:
             self.amount_includes_vat = 1
+
+    def validate(self):
+        # ROZ-073: the totals are recomputed on the server at every save
+        recalculate_totals(self)
 
     def make_movements(self):
         return {}
