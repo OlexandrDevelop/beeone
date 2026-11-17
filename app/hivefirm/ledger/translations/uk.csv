@@ -216,3 +216,10 @@ Settlements for other operations,Розрахунки за іншими опер
 Settlements for advances received,Розрахунки за авансами одержаними,ledger
 Settlements with other creditors,Розрахунки з іншими кредиторами,ledger
 Deferred income,Доходи майбутніх періодів,ledger
+vat,Податок на додану вартість,ledger
+income_tax,Податок на прибуток,ledger
+pit,Податок на доходи фізичних осіб,ledger
+military_levy,Військовий збір,ledger
+ssc,Єдиний соціальний внесок,ledger
+single_tax,Єдиний податок,ledger
+Cannot change account of predefined Tax Kind,Не можна змінювати рахунок визначеного виду податку,ledger

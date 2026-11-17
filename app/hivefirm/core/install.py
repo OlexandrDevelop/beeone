@@ -41,9 +41,10 @@ def after_install():
     frappe.db.commit()
     frappe.clear_cache()
     from hivefirm.ledger.chart import ensure_chart_of_accounts
-    from hivefirm.ledger.install import install_accounts_class56, install_subconto_kinds
+    from hivefirm.ledger.install import install_accounts_class56, install_subconto_kinds, install_tax_kinds
     install_subconto_kinds()
     install_accounts_class56()
+    install_tax_kinds()
     ensure_chart_of_accounts()
     from hivefirm.sales.platform import ensure_customer_order_state_catalog
     from hivefirm.sales.setup.customer_order_states import ensure_predefined_states

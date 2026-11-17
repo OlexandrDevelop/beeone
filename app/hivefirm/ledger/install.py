@@ -60,3 +60,25 @@ def install_accounts_class56():
         )
         doc.flags.ignore_links = True
         doc.insert(ignore_permissions=True)
+
+
+def install_tax_kinds():
+    """Create missing predefined Tax Kinds; never touch existing ones (user edits stay)."""
+    from hivefirm.ledger.data.tax_kinds import PREDEFINED_TAX_KINDS
+
+    for code, tax_name, account, budget_code in PREDEFINED_TAX_KINDS:
+        if frappe.db.exists("Tax Kind", code):
+            continue
+        doc = frappe.get_doc(
+            {
+                "doctype": "Tax Kind",
+                "code": code,
+                "tax_name": tax_name,
+                "account": account,
+                "budget_code": budget_code,
+                "is_predefined": 1,
+            }
+        )
+        doc.flags.ignore_links = True
+        doc.flags.ignore_mandatory = True
+        doc.insert(ignore_permissions=True)
