@@ -8,7 +8,10 @@ Value checks (uniqueness, https, emulator ban) belong to later tasks.
 """
 
 from hivefirm.company.utils import next_code
+from frappe.utils.password import get_decrypted_password
+
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.retail.fiscal.secrets import PASSWORD_FIELDS
 
 
 class FiscalDeviceSetting(HiveFirmCatalog):
@@ -20,6 +23,21 @@ class FiscalDeviceSetting(HiveFirmCatalog):
         super().validate()
         # `disabled` is the docs identifier of the deletion mark: keep it as a mirror
         self.disabled = 1 if self.deletion_mark else 0
+        self.keep_stored_secrets()
+
+    def keep_stored_secrets(self):
+        """Empty input of a Password field keeps the stored value (ROZ-023).
+
+        Frappe removes the stored value on an empty field; here an empty field means "not changed".
+        The platform dummy value (asterisks) makes _save_passwords skip the field.
+        """
+        if self.is_new():
+            return
+        for fieldname in PASSWORD_FIELDS:
+            if not self.get(fieldname) and get_decrypted_password(
+                self.doctype, self.name, fieldname, raise_exception=False
+            ):
+                self.set(fieldname, "*****")
 
     def as_dict(self, *args, **kwargs):
         """Do not return fields removed by apply_fieldlevel_read_permissions (not even as None).
