@@ -364,3 +364,27 @@ def make_invoices_register_row(invoice, amount, direction="receipt", organizatio
         "due_date": due_date,
     }
     return put_record("Invoices for Payment Register", direction, **values)
+
+
+def make_sales_register_row(sales_document, item, qty, amount, direction="receipt", **values):
+    """Post one movement into «Sales Register» by a test registrar and return the registrar.
+
+    `sales_document` is a Sales Shipment (name or document); `direction` is 'receipt' (sale) or 'expense' (return:
+    the resources are stored with a minus sign). The organization, counterparty and currency are the ones of the
+    document; further resources (`vat_amount`, `cost`…) and dimensions are passed as `values`.
+    """
+    from hivefirm.tests.factories.inventory import put_record
+
+    doc = sales_document if hasattr(sales_document, "doctype") else frappe.get_doc("Sales Shipment", sales_document)
+    row = {
+        "organization": doc.organization,
+        "sales_document_type": doc.doctype,
+        "sales_document": doc.name,
+        "counterparty": doc.get("counterparty"),
+        "currency": doc.get("currency"),
+        "item": getattr(item, "name", item),
+        "qty": qty,
+        "amount": amount,
+    }
+    row.update(values)
+    return put_record("Sales Register", direction, **row)
