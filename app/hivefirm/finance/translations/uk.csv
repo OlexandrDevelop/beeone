@@ -178,3 +178,16 @@ Receipt Moment,Момент надходження,finance:Stock Cost Layer
 Quantity Balance,Залишок кількості,finance:Stock Cost Layer
 Amount Balance,Залишок вартості,finance:Stock Cost Layer
 Регістр „Шари собівартості FIFO“ змінюють лише документи проведення,Регістр „Шари собівартості FIFO“ змінюють лише документи проведення,finance:Stock Cost Layer
+Income Expense Cash Report,Доходи і витрати (касовий метод),finance
+Period From,Період з,finance:Income Expense Cash Report
+Period To,Період по,finance:Income Expense Cash Report
+Payment Document Type,Тип документа оплати,finance:Income Expense Cash Report
+Payment Document,Документ оплати,finance:Income Expense Cash Report
+Periodicity,Періодичність,finance:Income Expense Cash Report
+Cumulative From Year Start,Накопичувати з початку року,finance:Income Expense Cash Report
+Income,Доходи,finance:Income Expense Cash Report
+Expense,Витрати,finance:Income Expense Cash Report
+Result,Результат,finance:Income Expense Cash Report
+Total,Всього,finance:Income Expense Cash Report
+Year To Date,З початку року,finance:Income Expense Cash Report
+Limit Share,Частка ліміту,finance:Income Expense Cash Report

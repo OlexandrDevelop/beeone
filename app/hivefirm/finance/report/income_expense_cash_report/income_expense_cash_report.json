@@ -1,0 +1,129 @@
+{
+  "doctype": "Report",
+  "name": "Income Expense Cash Report",
+  "report_name": "Income Expense Cash Report",
+  "module": "Finance",
+  "report_type": "Script Report",
+  "ref_doctype": "Income Expense Cash Basis",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Бухгалтер-обліковець"
+    },
+    {
+      "role": "Адміністратор"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "period_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "period_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "business_line",
+      "label": "Business Line",
+      "fieldtype": "Link",
+      "options": "Business Line"
+    },
+    {
+      "fieldname": "income_expense_item",
+      "label": "Income Expense Item",
+      "fieldtype": "Link",
+      "options": "Income Expense Item"
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "payment_document_type",
+      "label": "Payment Document Type",
+      "fieldtype": "Link",
+      "options": "DocType"
+    },
+    {
+      "fieldname": "payment_document",
+      "label": "Payment Document",
+      "fieldtype": "Dynamic Link",
+      "options": "payment_document_type"
+    },
+    {
+      "fieldname": "periodicity",
+      "label": "Periodicity",
+      "fieldtype": "Select",
+      "options": "month\nquarter\nyear\nnone",
+      "default": "month",
+      "reqd": 1
+    },
+    {
+      "fieldname": "cumulative_ytd",
+      "label": "Cumulative From Year Start",
+      "fieldtype": "Check",
+      "default": "0"
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "income",
+      "label": "Income",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "width": 140
+    },
+    {
+      "fieldname": "expense",
+      "label": "Expense",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "width": 140
+    },
+    {
+      "fieldname": "result",
+      "label": "Result",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "width": 140
+    },
+    {
+      "fieldname": "total",
+      "label": "Total",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "width": 140
+    },
+    {
+      "fieldname": "ytd",
+      "label": "Year To Date",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "width": 140
+    },
+    {
+      "fieldname": "limit_share",
+      "label": "Limit Share",
+      "fieldtype": "Percent",
+      "precision": 1,
+      "width": 120
+    }
+  ]
+}

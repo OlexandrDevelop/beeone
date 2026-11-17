@@ -16,6 +16,7 @@ DESK = {
         {"doctype": "Management Entry", "subsection": "Фінансові звіти", "column": "reps"},
         {"doctype": "Management Totals", "subsection": "Фінансові звіти", "column": "reps"},
         {"doctype": "Management Balance Sheet", "subsection": "Фінансові звіти", "column": "reps"},
+        {"doctype": "Income Expense Cash Report", "subsection": "Фінансові звіти", "column": "reps", "functional_option": "use_cash_basis_reporting"},
     ],
 }
 ACCOUNTING_TOTALS: dict[str, str] = {"Management Entry": "hivefirm.finance.management_ledger.accounting_totals_mapping"}
