@@ -149,6 +149,35 @@ def install_accounts_class7():
         doc.insert(ignore_permissions=True)
 
 
+def install_accounts_class9():
+    """Create missing predefined accounts of class 9 (and 98); never touch existing ones."""
+    from hivefirm.ledger.data.accounts_class9 import ACCOUNTS_CLASS9
+
+    codes = [row[0] for row in ACCOUNTS_CLASS9]
+    for code, account_name, kind, flags, subconto, description in ACCOUNTS_CLASS9:
+        if frappe.db.exists("Ledger Account", code):
+            continue
+        parent = max((p for p in codes if p != code and code.startswith(p)), key=len, default=None)
+        doc = frappe.get_doc(
+            {
+                "doctype": "Ledger Account",
+                "code": code,
+                "account_name": account_name,
+                "account_kind": kind,
+                "parent_account": parent,
+                "is_group": 1 if any(p != code and p.startswith(code) for p in codes) else 0,
+                "currency_accounting": 0,
+                "quantity_accounting": 0,
+                "off_balance": 0,
+                "is_predefined": 1,
+                "description": description,
+                "subconto": [{"subconto_kind": k, "turnover_only": t} for k, t in subconto],
+            }
+        )
+        doc.flags.ignore_links = True
+        doc.insert(ignore_permissions=True)
+
+
 def install_accounts_class56():
     """Create missing predefined accounts of classes 5-6; never touch existing ones."""
     # Class order: 000 and class 0 first (the core hooks call only this entry point).
@@ -156,6 +185,7 @@ def install_accounts_class56():
     install_accounts_class12()
     install_accounts_class34()
     install_accounts_class7()
+    install_accounts_class9()
     from hivefirm.ledger.data.accounts_class56 import ACCOUNTS_CLASS56
 
     codes = [row[0] for row in ACCOUNTS_CLASS56]
