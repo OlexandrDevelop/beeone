@@ -113,3 +113,15 @@ Payment Document Type,Тип документа оплати,finance:Income Expe
 Payment Document,Документ оплати,finance:Income Expense Cash Basis
 Income,Доходи,finance:Income Expense Cash Basis
 Expense,Витрати,finance:Income Expense Cash Basis
+Other Expenses,Інші витрати,finance
+Other Expenses Item,Витрати,finance
+Contract,Договір,finance
+Supplier Document Number,Номер документа постачальника,finance
+Supplier Document Date,Дата документа постачальника,finance
+Amount Includes VAT,Сума включає ПДВ,finance
+VAT Total,Усього ПДВ,finance
+Expenses,Витрати,finance
+Description,Опис,finance
+Production Order,Замовлення на виробництво,finance
+VAT Rate,Ставка ПДВ,finance
+VAT Amount,Сума ПДВ,finance
