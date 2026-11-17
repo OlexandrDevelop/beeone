@@ -8,13 +8,16 @@ import frappe
 BIN_MANAGER = "Bin Manager"
 # The right «Проведення інвентаризацій» is a role of its own (SKL-020).
 STOCK_COUNT_POSTER = "Stock Count Poster"
+# The right «Проведення списань» is a role of its own (SKL-036).
+WRITE_OFF_POSTER = "Write-off Poster"
 
 # A posted Stock Count is edited in place (П17).
-POSTED_EDITABLE = ["Stock Count", "Warehouse Issue Order", "Stock Transfer"]
+POSTED_EDITABLE = ["Stock Count", "Warehouse Issue Order", "Stock Transfer", "Stock Write-off"]
 
 DESK = {
     "inventory": [
         {"doctype": "Stock Count", "subsection": "Інвентаризація, оприбуткування, списання"},
+        {"doctype": "Stock Write-off", "subsection": "Інвентаризація, оприбуткування, списання"},
         {"doctype": "Warehouse Issue Order", "subsection": "Інвентаризація, оприбуткування, списання"},
         {"doctype": "Stock Transfer", "subsection": "Переміщення"},
         {"doctype": "Storage Bin", "subsection": "Комірки і серійні номери"},
@@ -34,6 +37,15 @@ def ensure_stock_count_poster_role():
     """The right «Проведення інвентаризацій» is the role Stock Count Poster (SKL-020)."""
     if not frappe.db.exists("Role", STOCK_COUNT_POSTER):
         frappe.get_doc({"doctype": "Role", "role_name": STOCK_COUNT_POSTER, "desk_access": 1}).insert(
+            ignore_permissions=True
+        )
+    ensure_write_off_poster_role()
+
+
+def ensure_write_off_poster_role():
+    """The right «Проведення списань» is the role Write-off Poster (SKL-036)."""
+    if not frappe.db.exists("Role", WRITE_OFF_POSTER):
+        frappe.get_doc({"doctype": "Role", "role_name": WRITE_OFF_POSTER, "desk_access": 1}).insert(
             ignore_permissions=True
         )
 

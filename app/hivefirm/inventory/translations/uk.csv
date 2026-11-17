@@ -109,3 +109,10 @@ Bin From,Комірка-відправник,inventory
 Bin To,Комірка-отримувач,inventory
 Retail Price,Роздрібна ціна,inventory
 Retail Amount,Роздрібна сума,inventory
+Stock Write-off,Списання запасів,inventory
+Stock Write-off Item,Списання запасів: запаси,inventory
+Stock Write-off Serial Number,Списання запасів: серійні номери,inventory
+Culprit,Винна особа,inventory
+Compensation Amount,Сума відшкодування,inventory
+Total Cost,Собівартість списання,inventory
+Reason,Причина,inventory
