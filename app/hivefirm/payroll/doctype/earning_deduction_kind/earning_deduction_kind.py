@@ -7,6 +7,7 @@ import re
 
 import frappe
 from frappe import _
+from frappe.utils import flt, getdate, nowdate
 
 from hivefirm.company.settings import is_enabled
 from hivefirm.core.catalog import HiveFirmCatalog
@@ -18,6 +19,7 @@ METHODS_BY_CLASS = {
     "employer_contribution": ("ssc",),
 }
 TAX_METHODS = ("pit", "military_levy", "ssc")
+RATE_METHODS = TAX_METHODS + ("sales_percent", "percent_of_base")
 PAYEE_METHODS = ("fixed", "percent_of_base", "manual")
 USAGE_TABLES = ("Payroll Accrual Item", "Payroll Accrual Deduction", "Payroll Accrual Contribution")
 
@@ -46,6 +48,9 @@ class EarningDeductionKind(HiveFirmCatalog):
         self._validate_flags()
         self._validate_item()
         self._validate_payee()
+        self._fill_rate_dates()
+        self._validate_rates()
+        self._validate_base_kinds()
         self._validate_calc_order()
 
     def on_trash(self):
@@ -137,6 +142,69 @@ class EarningDeductionKind(HiveFirmCatalog):
             base_order = frappe.db.get_value(self.doctype, row.base_kind, "calc_order")
             if base_order is not None and order <= base_order:
                 frappe.throw(_("Вид „{0}“ розраховується раніше за вид своєї бази").format(self.title))
+
+    def _fill_rate_dates(self):
+        for row in self.get("rates") or []:
+            if not row.get("valid_from"):
+                row.valid_from = f"{getdate(nowdate()).year}-01-01"
+
+    def _validate_rates(self):
+        method = self.calc_method
+        rows = self.get("rates") or []
+        if method not in RATE_METHODS:
+            return
+        if method in TAX_METHODS and not rows:
+            frappe.throw(_("Вкажіть хоча б одну ставку"))
+        seen = set()
+        for number, row in enumerate(rows, 1):
+            day = getdate(row.valid_from)
+            if day in seen:
+                frappe.throw(_("Дата {0} повторюється").format(day.strftime("%d.%m.%Y")))
+            seen.add(day)
+            if not 0 <= flt(row.rate_percent) <= 100:
+                frappe.throw(_("Ставка в рядку {0} поза діапазоном 0…100").format(number))
+            if method in ("pit", "military_levy"):
+                # the bounds do not apply to PIT / military levy (docs); other methods keep what was saved (ZAR-030)
+                row.min_base = None
+                row.max_base = None
+                continue
+            if method != "ssc":
+                continue
+            for field in ("min_base", "max_base"):
+                if row.get(field) is not None and flt(row.get(field)) < 0:
+                    frappe.throw(_("База в рядку {0} не може бути від'ємною").format(number))
+            if row.min_base and row.max_base and flt(row.max_base) <= flt(row.min_base):
+                frappe.throw(_("Максимальна база не більша за мінімальну (рядок {0})").format(number))
+
+    def _validate_base_kinds(self):
+        rows = self.get("base_kinds") or []
+        if self.calc_method != "percent_of_base":
+            return
+        if not rows:
+            frappe.throw(_("Вкажіть хоча б один вид бази розрахунку"))
+        own = self.name or self.code
+        seen = set()
+        for row in rows:
+            name = row.base_kind
+            if name == own:
+                frappe.throw(_("Вид „{0}“ не може входити у власну базу").format(self.title))
+            if name in seen:
+                frappe.throw(_("Вид „{0}“ повторюється в базі розрахунку").format(name))
+            seen.add(name)
+            if frappe.db.get_value(self.doctype, name, "earning_class") != "accrual":
+                frappe.throw(_("У базу можна включати лише нарахування"))
+        pending = list(seen)
+        visited = set()
+        while pending:
+            name = pending.pop()
+            if name in visited:
+                continue
+            visited.add(name)
+            for base in frappe.get_all("Earning Deduction Base", filters={"parent": name, "parenttype": self.doctype},
+                                       pluck="base_kind"):
+                if base == own:
+                    frappe.throw(_("Цикл у базі розрахунку"))
+                pending.append(base)
 
     def _validate_class_supplied(self):
         if not self.is_new() or getattr(self, "_class_supplied", True):

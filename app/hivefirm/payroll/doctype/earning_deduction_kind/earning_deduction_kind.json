@@ -117,6 +117,7 @@
    "fieldname": "rates",
    "fieldtype": "Table",
    "label": "Rates",
+   "depends_on": "eval:['pit','military_levy','ssc','sales_percent','percent_of_base'].includes(doc.calc_method)",
    "options": "Earning Deduction Rate",
    "permlevel": 1
   },
@@ -124,6 +125,7 @@
    "fieldname": "base_kinds",
    "fieldtype": "Table",
    "label": "Base Kinds",
+   "depends_on": "eval:doc.calc_method=='percent_of_base'",
    "options": "Earning Deduction Base"
   }
  ],
