@@ -1,7 +1,8 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Bank Payment: behaviour of the header — creation, copy, date, kind, organization, bank account, currency, rate (GRO-160).
+"""Bank Payment: behaviour of the header — creation, copy, date, kind, organization, bank account, currency, rate (GRO-160),
+counterparty and purpose (GRO-161), fields of the kinds and the amount (GRO-162).
 
 Source: docs/гроші/списання-з-рахунку.md (Поведінка полів › Шапка), docs/гроші/надходження-в-касу.md#алгоритми (А1, А2).
 """
@@ -31,6 +32,7 @@ CASH_FLOW_ITEMS = {
 
 # fields that belong to some kinds only
 KIND_FIELDS = {
+    "payroll_sheet": ("payroll",),
     "counterparty": ("supplier_payment", "customer_refund", "loan_repayment"),
     "counterparty_bank_account": ("supplier_payment", "customer_refund", "loan_repayment"),
     "cash_box": ("cash_withdrawal",),
@@ -183,6 +185,7 @@ def on_change_operation_kind(doc, row=None):
         doc.currency_deal_kind = "buy"
     if kind in TABLES["payment_details"]:
         doc.document_amount = sum(float(r.get("payment_amount") or 0) for r in _rows(doc))
+    _fill_kind_fields(doc)
 
 
 @on_change(DOCTYPE, "organization")
@@ -192,12 +195,16 @@ def on_change_organization(doc, row=None):
         r for r in _rows(doc)
         if r.get("contract") and frappe.db.get_value("Counterparty Contract", r.contract, "organization") != organization
     ]
-    if foreign or doc.get("loan_contract") or doc.get("cash_box"):
+    if foreign or doc.get("loan_contract") or doc.get("cash_box") or doc.get("payroll_sheet"):
         confirm(CONFIRM_ORGANIZATION, key="clear_organization_fields")
     for r in foreign:
         r.contract = None
     doc.loan_contract = None
     doc.cash_box = None
+    if doc.get("payroll_sheet") and frappe.db.get_value("Payroll Statement", doc.payroll_sheet, "organization") != organization:
+        doc.payroll_sheet = None
+    if doc.get("currency_account") and frappe.db.get_value("Bank Account", doc.currency_account, "owner") != organization:
+        doc.currency_account = None
     if not (doc.get("bank_account") and frappe.db.get_value("Bank Account", doc.bank_account, "owner") == organization):
         doc.bank_account = main_bank_account(organization)
     _apply_account(doc)
@@ -318,6 +325,8 @@ def _fill_from_payment_order(doc):
 def on_change_counterparty(doc, row=None):
     for detail in _rows(doc):
         detail.contract = None
+    if doc.get("loan_contract") and frappe.db.get_value("Counterparty Contract", doc.loan_contract, "counterparty") != doc.get("counterparty"):
+        doc.loan_contract = None
     if not doc.get("counterparty"):
         return
     contract = _single_contract(doc)
@@ -330,6 +339,7 @@ def on_change_counterparty(doc, row=None):
         doc.counterparty_bank_account = None
     _fill_counterparty_account(doc, contract)
     _fill_purpose(doc)
+    _fill_loan_contract(doc)
 
 
 @on_change(DOCTYPE, "payment_order")
@@ -388,6 +398,7 @@ def check_counterparty_fields(doc):
     if not (doc.get("payment_purpose") or "").strip():
         frappe.throw("Не заповнено поле „Призначення платежу“", frappe.MandatoryError)
     _check_statement_line(doc)
+    check_kind_fields(doc)  # GRO-162
 
 
 def _check_payment_order(doc):
@@ -644,3 +655,263 @@ def _check_payment_requests(doc):
             frappe.throw(f"Заявка „{request}“ не погоджена")
         if amount > payment_request_balance(request) + 0.005:
             frappe.throw("Сума перевищує залишок за заявкою")
+
+
+# ---------------------------------------------------------------- GRO-162: fields of the kinds, items, amount
+# Source: docs/гроші/списання-з-рахунку.md (Поведінка полів › Шапка › Відомість … Сума документа).
+
+PAYROLL_STATES = ("approved", "partially_paid")
+LOAN_CONTRACT_KIND = "other"  # the contract kind «Кредитний» of the docs is the value «Інший» of Counterparty Contract
+TABLE_KINDS = ("supplier_payment", "customer_refund", "tax_payment")
+LOAN_INTEREST_PREDEFINED_ID = "loan_interest"
+
+MESSAGE_PAYROLL_SHEET = "Відомість не підходить: потрібна затверджена відомість організації з безготівковою виплатою і залишком"
+MESSAGE_CASH_BOX = "Валюта каси має збігатися з валютою рахунку"
+MESSAGE_CURRENCY_ACCOUNT = "Рахунок у валюті має бути у валюті, відмінній від валюти списання"
+MESSAGE_INTEREST = "Відсотки не можуть перевищувати суму документа"
+MESSAGE_PAYROLL_BALANCE = "Сума перевищує залишок до виплати за відомістю"
+
+LABELS = {
+    "payroll_sheet": "Відомість",
+    "cash_box": "Каса (куди знято)",
+    "currency_deal_kind": "Операція з валютою",
+    "currency_account": "Рахунок у валюті",
+    "loan_contract": "Договір кредиту",
+    "cash_flow_item": "Стаття руху грошових коштів",
+    "income_expense_item": "Стаття доходів і витрат",
+    "business_line": "Напрям діяльності",
+}
+KIND_MANDATORY = {
+    "payroll_sheet": ("payroll",),
+    "cash_box": ("cash_withdrawal",),
+    "currency_deal_kind": ("currency_exchange",),
+    "currency_account": ("currency_exchange",),
+    "loan_contract": ("loan_repayment",),
+}
+
+
+def _interest(doc):
+    return round(float(doc.get("interest_amount") or 0), 2) if doc.get("operation_kind") == "loan_repayment" else 0.0
+
+
+def items_required(doc):
+    """The income/expense item and the business line are needed for «Інше» and for a loan with interest."""
+    return doc.get("operation_kind") == "other" or _interest(doc) > 0
+
+
+def loan_body(doc):
+    """The part of a loan repayment that repays the loan itself: the amount minus the interest."""
+    return round(float(doc.get("document_amount") or 0) - _interest(doc), 2)
+
+
+def payroll_sheet_balance(sheet):
+    """What is left to pay by the sheet: the total minus the paid part."""
+    total, paid = frappe.db.get_value("Payroll Statement", sheet, ["total_amount", "paid_amount"]) or (0, 0)
+    return round(float(total or 0) - float(paid or 0), 2)
+
+
+def _fill_loan_contract(doc):
+    """The only contract of the counterparty and the organization of the loan kind."""
+    if doc.get("operation_kind") != "loan_repayment" or doc.get("loan_contract"):
+        return
+    if not (doc.get("counterparty") and doc.get("organization")):
+        return
+    found = frappe.get_all(
+        "Counterparty Contract",
+        filters={
+            "counterparty": doc.counterparty, "organization": doc.organization,
+            "contract_kind": LOAN_CONTRACT_KIND, "deletion_mark": 0,
+        },
+        pluck="name",
+        limit=2,
+    )
+    if len(found) == 1:
+        doc.loan_contract = found[0]
+
+
+def _main_cash_box(doc):
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import main_cash_box
+
+    box = main_cash_box(doc.get("organization"))
+    if box and doc.get("currency") and frappe.db.get_value("Cash Box", box, "currency") != doc.currency:
+        return None
+    return box
+
+
+def _fill_items(doc):
+    """The business line is the main one; the item of the interest is the predefined «Відсотки за кредитом»."""
+    if not items_required(doc):
+        return
+    if not doc.get("business_line"):
+        doc.business_line = cash.main_business_line()
+    if not doc.get("income_expense_item") and _interest(doc) > 0:
+        doc.income_expense_item = frappe.db.get_value(
+            "Income Expense Item", {"predefined_id": LOAN_INTEREST_PREDEFINED_ID, "deletion_mark": 0}
+        )
+
+
+def _fill_kind_fields(doc):
+    kind = doc.get("operation_kind")
+    if kind == "cash_withdrawal" and not doc.get("cash_box"):
+        doc.cash_box = _main_cash_box(doc)
+    if kind == "loan_repayment":
+        _fill_loan_contract(doc)
+    _fill_items(doc)
+
+
+@on_change(DOCTYPE, "payroll_sheet")
+def on_change_payroll_sheet(doc, row=None):
+    if doc.get("payroll_sheet"):
+        doc.document_amount = payroll_sheet_balance(doc.payroll_sheet)
+
+
+@on_change(DOCTYPE, "cash_box")
+def on_change_cash_box(doc, row=None):
+    """The currency of the cash box must be the currency of the account."""
+    if not doc.get("cash_box"):
+        return
+    currency = frappe.db.get_value("Cash Box", doc.cash_box, "currency")
+    if doc.get("currency") and currency != doc.currency:
+        frappe.throw(MESSAGE_CASH_BOX)
+
+
+@on_change(DOCTYPE, "interest_amount")
+def on_change_interest_amount(doc, row=None):
+    _fill_items(doc)
+
+
+# ---- choices (applied by the form; the same filters are checked at save by the registered choices)
+
+
+@choice(DOCTYPE, "payroll_sheet", message=MESSAGE_PAYROLL_SHEET)
+def payroll_sheet_choice(doc, row=None):
+    sheets = frappe.get_all(
+        "Payroll Statement",
+        filters={"organization": doc.get("organization") or "", "state": ["in", list(PAYROLL_STATES)], "payout_method": "card"},
+        fields=["name", "total_amount", "paid_amount"],
+    )
+    names = [s.name for s in sheets if float(s.total_amount or 0) - float(s.paid_amount or 0) > 0.005]
+    return {"name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "cash_box", message=MESSAGE_CASH_BOX)
+def cash_box_choice(doc, row=None):
+    filters = {"organization": doc.get("organization") or "", "deletion_mark": 0}
+    if doc.get("currency"):
+        filters["currency"] = doc.currency
+    return filters
+
+
+@choice(DOCTYPE, "currency_account", message=MESSAGE_CURRENCY_ACCOUNT)
+def currency_account_choice(doc, row=None):
+    filters = {"owner": doc.get("organization") or "", "deletion_mark": 0}
+    if doc.get("currency"):
+        filters["currency"] = ["!=", doc.currency]
+    return filters
+
+
+@choice(DOCTYPE, "loan_contract", message="Договір не належить контрагенту або організації")
+def loan_contract_choice(doc, row=None):
+    return {"counterparty": doc.get("counterparty") or "", "organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "cash_flow_item", message="Стаття призначена для надходжень")
+def cash_flow_item_choice(doc, row=None):
+    items = frappe.get_all(
+        "Cash Flow Item", or_filters=[["direction", "=", "payment"], ["direction", "is", "not set"]], pluck="name"
+    )
+    return {"name": ["in", items or [""]]}
+
+
+@choice(DOCTYPE, "income_expense_item", message="Стаття не є статтею витрат")
+def income_expense_item_choice(doc, row=None):
+    return {"item_kind": "expense"}
+
+
+@choice(DOCTYPE, "business_line", message="Напрям діяльності позначено на видалення")
+def business_line_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+# ---- server checks
+
+
+def _missing(label):
+    frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+
+
+def _clear_irrelevant(doc):
+    """The fields of other kinds are cleared at save; the items stay only where they are required."""
+    kind = doc.get("operation_kind")
+    for fieldname, kinds in KIND_FIELDS.items():
+        if kind not in kinds:
+            doc.set(fieldname, 0 if fieldname == "interest_amount" else None)
+    if kind != "currency_exchange":
+        doc.currency_deal_kind = None
+    if not items_required(doc):
+        doc.income_expense_item = None
+        doc.business_line = None
+
+
+def _check_payroll_sheet(doc):
+    if not doc.get("payroll_sheet"):
+        return
+    values = frappe.db.get_value("Payroll Statement", doc.payroll_sheet, ["organization", "state", "payout_method"], as_dict=True)
+    if not values or values.organization != doc.get("organization") or values.state not in PAYROLL_STATES or values.payout_method != "card":
+        frappe.throw(MESSAGE_PAYROLL_SHEET)
+    if float(doc.get("document_amount") or 0) > payroll_sheet_balance(doc.payroll_sheet) + 0.005:
+        frappe.throw(MESSAGE_PAYROLL_BALANCE)
+
+
+def _check_cash_box(doc):
+    if doc.get("cash_box"):
+        values = frappe.db.get_value("Cash Box", doc.cash_box, ["organization", "currency"], as_dict=True)
+        if values and values.organization != doc.get("organization"):
+            frappe.throw("Каса не належить організації")
+        if values and doc.get("currency") and values.currency != doc.currency:
+            frappe.throw(MESSAGE_CASH_BOX)
+
+
+def _check_currency_account(doc):
+    if doc.get("currency_account"):
+        values = frappe.db.get_value("Bank Account", doc.currency_account, ["owner", "currency"], as_dict=True)
+        if values and values.owner != doc.get("organization"):
+            frappe.throw("Рахунок не належить організації")
+        if values and values.currency == doc.get("currency"):
+            frappe.throw(MESSAGE_CURRENCY_ACCOUNT)
+
+
+def _check_amounts(doc):
+    kind = doc.get("operation_kind")
+    if kind in TABLE_KINDS:
+        # read-only for the kinds with a table: the amount is the sum of the rows, a manual value is ignored
+        if kind in TABLES["payment_details"]:
+            doc.document_amount = round(sum(float(r.get("payment_amount") or 0) for r in _rows(doc)), 2)
+        elif kind == "tax_payment":
+            doc.document_amount = round(sum(float(r.get("amount") or 0) for r in _rows(doc, "taxes")), 2)
+    amount = round(float(doc.get("document_amount") or 0), 2)
+    if amount <= 0:
+        frappe.throw("Сума документа має бути більшою за нуль")
+    interest = _interest(doc)
+    if interest < 0 or interest > amount:
+        frappe.throw(MESSAGE_INTEREST)
+
+
+def check_kind_fields(doc):
+    """Server checks of GRO-162: the fields of the kind, the items, the interest and the amount."""
+    kind = doc.get("operation_kind")
+    _clear_irrelevant(doc)
+    for fieldname, kinds in KIND_MANDATORY.items():
+        if kind in kinds and not doc.get(fieldname):
+            _missing(LABELS[fieldname])
+    if not doc.get("cash_flow_item"):
+        _missing(LABELS["cash_flow_item"])
+    _check_amounts(doc)
+    _check_payroll_sheet(doc)
+    _check_cash_box(doc)
+    _check_currency_account(doc)
+    if items_required(doc):
+        if not doc.get("income_expense_item"):
+            _missing(LABELS["income_expense_item"])
+        if not doc.get("business_line"):
+            _missing(LABELS["business_line"])
