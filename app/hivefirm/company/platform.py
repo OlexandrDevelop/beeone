@@ -144,3 +144,11 @@ except Exception:
 
 
 EXTEND_CLASSES["User"] = "hivefirm.company.user_ext.User"
+
+# KOM-043: Economic Activity checks on save
+DOC_EVENTS = {
+    "Economic Activity": {
+        "before_insert": "hivefirm.company.doctype.economic_activity.economic_activity_checks.check_required",
+        "validate": "hivefirm.company.doctype.economic_activity.economic_activity_checks.validate",
+    },
+}
