@@ -193,6 +193,7 @@ has_permission = {
     "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.has_permission",
     "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.has_permission",
     "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.has_permission",
+    "Page": "hivefirm.money.page.bank_exchange.bank_exchange.has_permission",
 }
 permission_query_conditions = {
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",

@@ -251,3 +251,22 @@ Card Payment Detail,Розшифровка платежу,money
 Card Mask,Номер картки (маска),money
 Authorization Code,Код авторизації,money
 Slip Number,Номер чека/слипа,money
+Bank Exchange,Обмін з банком,money
+Bank Exchange Run,Запуск обміну з банком,money
+Bank Exchange Format,Формат обміну з банком,money
+Mode,Режим,money
+Exchange Bank Account,Банківський рахунок,money
+Statement Format,Формат,money
+Exchange Rule,Правило обміну,money
+Exchange Log,Журнал обміну,money
+Statement File,Файл виписки,money
+Period From,Період з,money
+Period To,Період по,money
+Auto Post,Проводити автоматично,money
+Create Counterparties,Створювати контрагентів,money
+Matched Only,Лише розпізнані,money
+Purpose Max Length,Максимальна довжина призначення платежу,money
+Period Max Days,Максимальний період запиту (днів),money
+import_statement,Завантаження виписки,money
+export_payments,Вивантаження платежів,money
+refresh_status,Оновлення статусів,money
