@@ -244,3 +244,6 @@ permission_query_conditions = {
 
 # User selection must use application privacy and system-account filters.
 standard_queries = {"User": "hivefirm.company.user_ext.user_query"}
+
+# BeeOne form template (groups in a grid, command bar, table parts, totals) for every DocType of the app.
+beeone_form_apps = ["hivefirm"]
