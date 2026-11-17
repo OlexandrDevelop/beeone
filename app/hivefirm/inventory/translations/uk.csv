@@ -89,3 +89,10 @@ Qty,Кількість,inventory
 Expected Qty,За підставою,inventory
 Inventory Row No,№ рядка запасів,inventory
 Basis document type {0} is not allowed,Тип документа-підстави {0} не дозволено,inventory
+Item Picker,Підбір запасів,inventory
+Item Picker cannot be called from {0},Підбір запасів не можна викликати з {0},inventory
+No permission to read {0},Немає права на читання {0},inventory
+Date is required,Дата обов'язкова,inventory
+Row {0}: item is required,Рядок {0}: номенклатуру не вказано,inventory
+Row {0}: qty must be greater than zero,Рядок {0}: кількість має бути більшою за нуль,inventory
+Transfer to document,Перенести в документ,inventory

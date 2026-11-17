@@ -1,0 +1,31 @@
+{
+ "doctype": "Page",
+ "module": "Inventory",
+ "name": "item_picker",
+ "page_name": "item_picker",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Administrator"
+  },
+  {
+   "role": "Комірник"
+  },
+  {
+   "role": "Менеджер з продажу"
+  },
+  {
+   "role": "Закупівельник"
+  },
+  {
+   "role": "Бухгалтер-обліковець"
+  },
+  {
+   "role": "Керівник"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Item Picker"
+}

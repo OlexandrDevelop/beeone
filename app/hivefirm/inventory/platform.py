@@ -63,3 +63,31 @@ def ensure_storage_bin_catalog():
             "owner_hierarchy_field": "warehouse",
         }
     ).insert(ignore_permissions=True)
+
+
+# DocTypes with a picking table part: only they may call the Item Picker dialog (SKL-075).
+PICKER_DOCTYPES = [
+    "Customer Order",
+    "Sales Shipment",
+    "Customer Return",
+    "Supplier Order",
+    "Supplier Invoice for Payment",
+    "Purchase Receipt",
+    "Supplier Return",
+    "Stock Transfer",
+    "Stock Write-off",
+    "Stock Surplus",
+    "Stock Count",
+    "Stock Reservation",
+    "Retail Receipt",
+]
+
+# Purchasing callers: the price column needs the right «Бачити ціни закупівлі».
+PURCHASE_PICKER_DOCTYPES = [
+    "Supplier Order",
+    "Supplier Invoice for Payment",
+    "Purchase Receipt",
+    "Supplier Return",
+]
+PURCHASE_PRICE_RIGHT = "Бачити ціни закупівлі"
+COST_RIGHT = "Бачити собівартість"
