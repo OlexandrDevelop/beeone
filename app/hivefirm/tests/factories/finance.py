@@ -261,3 +261,44 @@ def make_other_expenses(**values):
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_management_entry(**values):
+    """Post one entry into the register «Management Entry» by a new registrar and return the stored entry.
+
+    Missing organization and accounts get new documents (two non-group management accounts); `date` sets the
+    posting date, the amount is 100 unless given. Other values (subconto, quantity, currency) are stored as given.
+    """
+    from datetime import timedelta
+
+    from frappe.beeone.registers.posting import Moment
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+    from frappe.utils import get_datetime, getdate, now_datetime
+
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.inventory import REGISTER_FIXTURE, _ensure_register_fixture
+
+    row = dict(values)
+    when = row.pop("date", None)
+    if not row.get("organization"):
+        row["organization"] = make_organization().name
+    if "debit_account" not in row:
+        row["debit_account"] = make_management_account().name
+    if "credit_account" not in row:
+        row["credit_account"] = make_management_account().name
+    row.setdefault("amount", 100)
+
+    _ensure_register_fixture()
+    now = now_datetime()
+    day = getdate(when) if when else getdate(now)
+    registrar = frappe.get_doc(
+        {"doctype": REGISTER_FIXTURE, "register": "Management Entry", "posting_date": day, "posting_time": now.time()}
+    ).insert(ignore_permissions=True)
+    registrar.submit()
+    moment = Moment(day, timedelta(0), get_datetime(now), registrar.name)
+    with register_write():
+        RecordSet("Management Entry", REGISTER_FIXTURE, registrar.name, moment=moment).replace([row])
+    name = frappe.db.get_value(
+        "Management Entry", {"registrar_type": REGISTER_FIXTURE, "registrar": registrar.name}, "name"
+    )
+    return frappe.get_doc("Management Entry", name)
