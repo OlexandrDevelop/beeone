@@ -8,6 +8,7 @@ Numbering, behaviour, checks, movements and print are added by later tasks (KOM-
 
 import frappe
 
+from hivefirm.company.doctype.opening_balance_entry.opening_balance_checks import check_inventory_on_save
 from hivefirm.core.document import HiveFirmDocument
 
 # kind -> (title, option of HiveFirm Settings that enables the section)
@@ -24,6 +25,7 @@ class OpeningBalanceEntry(HiveFirmDocument):
     def validate(self):
         self.check_kind_not_changed()
         self.check_kind_available()
+        check_inventory_on_save(self)
 
     def check_kind_available(self):
         """KOM-192: the kind is available only when the option of its section is on (server check)."""
