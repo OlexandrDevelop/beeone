@@ -232,18 +232,23 @@ class TestPdv002VatFirstEventStructure(HiveFirmTestCase):
         )
 
     def test_negative_base_is_blocked(self):
+        """The control runs at posting of the consuming documents (docs «Контроль»): they call check_negative."""
+        from hivefirm.core.balances import check_negative
         from hivefirm.tests.factories.vat import make_vat_first_event_entry
 
         first = make_vat_first_event_entry()
         row = frappe.get_all(REGISTER, filters={"registrar": first.name}, fields=["*"])[0]
         keep = {k: row[k] for k in ("organization", "counterparty", "contract", "event_document_type",
                                     "event_document", "vat_rate", "event_kind", "direction")}
-        with self.assertRaises(frappe.ValidationError):
-            make_vat_first_event_entry(movement="expense", base=150, vat_amount=30, **keep)
-        self.assertEqual(
-            _balance(event_document_type=row.event_document_type, event_document=row.event_document),
-            {"base": 100, "vat_amount": 20},
-        )
+        dims = ["organization", "direction", "event_document_type", "event_document", "vat_rate"]
+        key = {d: row[d] for d in dims}
+        message = "За документом першої події податкову накладну вже виписано (отримано) повністю"
+        for resource in ("base", "vat_amount"):
+            check_negative(REGISTER, dims, resource, message, keys=[key])
+        make_vat_first_event_entry(movement="expense", base=150, vat_amount=30, **keep)
+        for resource in ("base", "vat_amount"):
+            with self.subTest(resource=resource), self.assertRaises(frappe.ValidationError):
+                check_negative(REGISTER, dims, resource, message, keys=[key])
 
     def test_received_direction_is_separate(self):
         from hivefirm.tests.factories.vat import make_vat_first_event_entry
