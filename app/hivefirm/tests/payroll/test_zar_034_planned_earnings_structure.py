@@ -194,23 +194,28 @@ class TestZar034PlannedEarningsStructure(HiveFirmTestCase):
 
         self._installed()
         record = _make()
+        # everything the restricted users need is made before the session switches
+        cases = [
+            (self._as([role]), make_employee().name, make_earning_deduction_kind(calc_method="salary").name)
+            for role in WRITERS
+        ]
+        outsider = self._as(["Касир"])
         employee, kind = make_employee().name, make_earning_deduction_kind(calc_method="salary").name
         previous = frappe.session.user
         try:
-            for role in WRITERS:
-                frappe.set_user(self._as([role]))
-                self.assertTrue(frappe.has_permission(DOCTYPE, "read"), role)
+            for user, emp, knd in cases:
+                frappe.set_user(user)
+                self.assertTrue(frappe.has_permission(DOCTYPE, "read"), user)
                 self.assertEqual(frappe.get_doc(DOCTYPE, record.name).name, record.name)
                 self.assertIn(record.name, frappe.get_list(DOCTYPE, pluck="name", filters={"name": record.name}))
                 created = frappe.get_doc(
-                    {"doctype": DOCTYPE, "employee": employee, "earning_kind": kind, "period": f"20{40 + len(role) % 9}-01-01"}
+                    {"doctype": DOCTYPE, "employee": emp, "earning_kind": knd, "period": "2040-01-01"}
                 ).insert()
                 created.is_active = 0
                 created.save()
                 self.assertEqual(frappe.db.get_value(DOCTYPE, created.name, "is_active"), 0)
-                employee, kind = make_employee().name, make_earning_deduction_kind(calc_method="salary").name
             # a role without the right
-            frappe.set_user(self._as(["Касир"]))
+            frappe.set_user(outsider)
             with self.assertRaises(frappe.PermissionError):
                 frappe.get_list(DOCTYPE, pluck="name")
             with self.assertRaises(frappe.PermissionError):
@@ -232,9 +237,11 @@ class TestZar034PlannedEarningsStructure(HiveFirmTestCase):
         self.assertIn(SEE_RATES, {p["role"] for p in level_one}, "permlevel 1 is given to «Бачити розцінки»")
 
         record = _make(amount=20000)
+        without_right = self._as(["Кадровик"])
+        with_right = self._as(["Кадровик", SEE_RATES])
         previous = frappe.session.user
         try:
-            frappe.set_user(self._as(["Кадровик"]))
+            frappe.set_user(without_right)
             doc = frappe.get_doc(DOCTYPE, record.name)
             doc.apply_fieldlevel_read_permissions()
             self.assertFalse(doc.get("amount"), "amount is hidden without the right")
@@ -244,7 +251,7 @@ class TestZar034PlannedEarningsStructure(HiveFirmTestCase):
             doc.save()
             self.assertEqual(frappe.db.get_value(DOCTYPE, record.name, "amount"), 20000, "amount is not editable")
 
-            frappe.set_user(self._as(["Кадровик", SEE_RATES]))
+            frappe.set_user(with_right)
             doc = frappe.get_doc(DOCTYPE, record.name)
             doc.apply_fieldlevel_read_permissions()
             self.assertEqual(doc.get("amount"), 20000)
