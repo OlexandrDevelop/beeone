@@ -1,0 +1,200 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Payroll Accrual: algorithm А1 «Заповнення» and «Підібрати співробітників» (ZAR-051).
+
+Source: docs/зарплата/нарахування-зарплати.md (Алгоритми › А1). The functions change ``doc.accruals`` in place and
+never save; they return the warning texts of the employees without planned earnings.
+"""
+
+import json
+
+import frappe
+from frappe.utils import flt, getdate
+
+from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import (
+    hr_department,
+    month_end,
+    month_start,
+    working_employees,
+)
+from hivefirm.payroll.planned import planned_on, warning_text
+
+KIND = "Earning Deduction Kind"
+ROW_FIELDS = ("employee", "earning_kind", "qty", "rate", "amount", "department", "business_line", "income_expense_item", "is_manual")
+
+
+def _worked_in_department(employee, department, start, end):
+    """True when the employee was working in the unit on at least one day of the month."""
+    state = None
+    for record in frappe.get_all(
+        "Employee History",
+        filters={"employee": employee, "period": ["<=", end]},
+        fields=["period", "is_working", "department"],
+        order_by="period asc, creation asc",
+        limit_page_length=0,
+    ):
+        if getdate(record.period) <= start:
+            state = record
+        elif record.is_working and record.department == department:
+            return True
+    return bool(state and state.is_working and state.department == department)
+
+
+def candidates(doc):
+    """Employees of the organization (and the unit, when set) who worked on at least one day of the pay period."""
+    employees = sorted(working_employees(doc))
+    if doc.get("department") and doc.get("pay_period"):
+        start, end = month_start(doc.pay_period), month_end(doc.pay_period)
+        employees = [e for e in employees if _worked_in_department(e, doc.department, start, end)]
+    return employees
+
+
+def _default_business_line():
+    """The main business line: the setting when HiveFirm Settings has it, otherwise the oldest live line."""
+    from hivefirm.company.settings import DOCTYPE as SETTINGS
+
+    if frappe.get_meta(SETTINGS).has_field("default_business_line"):
+        from hivefirm.company.settings import get_setting
+
+        value = get_setting("default_business_line")
+        if value:
+            return value
+    lines = frappe.get_all(
+        "Business Line", filters={"deletion_mark": 0}, pluck="name", order_by="creation asc", limit_page_length=1
+    )
+    return lines[0] if lines else None
+
+
+def _plan_date(doc, employee):
+    end = month_end(doc.pay_period)
+    dismissal = frappe.db.get_value("Employee", employee, "dismissal_date")
+    if dismissal and month_start(doc.pay_period) <= getdate(dismissal) <= end:
+        return getdate(dismissal)
+    return end
+
+
+def _employee_rows(doc, employee, business_line):
+    """Rows of the employee by its planned earnings; None when it has no planned earnings at all."""
+    on_date = _plan_date(doc, employee)
+    plans = planned_on(employee, on_date)
+    if not plans:
+        return None
+    rows = []
+    for plan in plans:
+        kind = frappe.db.get_value(KIND, plan["earning_kind"], ["earning_class", "calc_method", "income_expense_item"], as_dict=True)
+        if kind.earning_class != "accrual":
+            continue  # planned deductions are handled by ZAR-062
+        rate = flt(plan["amount"])
+        rows.append(
+            {
+                "employee": employee,
+                "earning_kind": plan["earning_kind"],
+                "qty": 0,
+                "rate": rate,
+                "amount": flt(rate, 2) if kind.calc_method == "fixed" else 0,
+                "department": plan["cost_department"]
+                or hr_department(employee, doc.pay_period)
+                or frappe.db.get_value("Employee", employee, "department"),
+                "business_line": plan["business_line"] or business_line,
+                "income_expense_item": plan["income_expense_item"] or kind.income_expense_item,
+                "is_manual": 0,
+            }
+        )
+    return rows
+
+
+def _sort_key(titles, orders):
+    def key(row):
+        return (titles.get(row["employee"]) or "", orders.get(row["earning_kind"]) or 0)
+
+    return key
+
+
+def _store(doc, rows):
+    titles = {e: frappe.db.get_value("Employee", e, "title") for e in {r["employee"] for r in rows}}
+    orders = {k: frappe.db.get_value(KIND, k, "calc_order") for k in {r["earning_kind"] for r in rows}}
+    rows = sorted(rows, key=_sort_key(titles, orders))
+    doc.set("accruals", [])
+    for row in rows:
+        doc.append("accruals", row)
+    doc.needs_recalc = 1  # «Розрахувати утримання» (ZAR-065) is run on the flag
+
+
+def _existing(doc, keep):
+    return [{f: row.get(f) for f in (*ROW_FIELDS, "name")} for row in doc.get("accruals") or [] if keep(row)]
+
+
+def _warnings(missing):
+    return [warning_text(employee) for employee in missing]
+
+
+def fill_accruals(doc):
+    """А1: replace the rows that were not changed by hand with the rows by planned earnings of the employees."""
+    manual = _existing(doc, lambda row: row.get("is_manual"))
+    taken = {(r["employee"], r["earning_kind"]) for r in manual}
+    business_line = _default_business_line()
+    rows, missing = list(manual), []
+    for employee in candidates(doc):
+        planned = _employee_rows(doc, employee, business_line)
+        if planned is None:
+            missing.append(employee)
+            continue
+        rows.extend(r for r in planned if (r["employee"], r["earning_kind"]) not in taken)
+    _store(doc, rows)
+    return _warnings(missing)
+
+
+def add_employees(doc, employees):
+    """«Підібрати співробітників»: add the rows of the chosen employees who worked in the month and have none yet."""
+    allowed = set(candidates(doc))
+    rows = _existing(doc, lambda row: True)
+    present = {r["employee"] for r in rows}
+    business_line = _default_business_line()
+    missing = []
+    for employee in dict.fromkeys(employees or []):
+        if employee not in allowed or employee in present:
+            continue
+        planned = _employee_rows(doc, employee, business_line)
+        if planned is None:
+            missing.append(employee)
+            continue
+        rows.extend(planned)
+    _store(doc, rows)
+    return _warnings(missing)
+
+
+def _load(doc):
+    doc = json.loads(doc) if isinstance(doc, str) else doc
+    return frappe.get_doc(doc)
+
+
+def _result(doc, warnings):
+    return {"accruals": [row.as_dict() for row in doc.accruals], "warnings": warnings, "needs_recalc": doc.needs_recalc}
+
+
+@frappe.whitelist()
+def fill(doc):
+    """Command «Заповнити» of the form."""
+    doc = _load(doc)
+    doc.check_permission("write")
+    return _result(doc, fill_accruals(doc))
+
+
+@frappe.whitelist()
+def pickable_employees(doc):
+    """Employees offered by the dialog «Підібрати співробітників»."""
+    doc = _load(doc)
+    doc.check_permission("write")
+    return [
+        {"name": e, "title": frappe.db.get_value("Employee", e, "title")} for e in candidates(doc)
+    ]
+
+
+@frappe.whitelist()
+def pick(doc, employees):
+    """Command «Підібрати співробітників» of the form."""
+    doc = _load(doc)
+    doc.check_permission("write")
+    employees = json.loads(employees) if isinstance(employees, str) else employees
+    return _result(doc, add_employees(doc, employees))
