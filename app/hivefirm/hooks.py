@@ -123,6 +123,10 @@ def run_after_migrate():
 
     ensure_predefined_kinds()
 
+    from hivefirm.finance.management_ledger import ensure_management_ledger
+
+    ensure_management_ledger()
+
 
 after_migrate = "hivefirm.hooks.run_after_migrate"
 
@@ -185,6 +189,8 @@ has_permission = {
     "Access Group": "hivefirm.administration.doctype.access_group.access_group.has_permission",
     "Counterparty Item Price": "hivefirm.pricing.doctype.counterparty_item_price.counterparty_item_price.has_permission",
     "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.has_permission",
+    "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.has_permission",
+    "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.has_permission",
 }
 permission_query_conditions = {
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
@@ -223,6 +229,8 @@ permission_query_conditions = {
     "POS Receipt": "hivefirm.retail.doctype.pos_receipt.pos_receipt.permission_query_conditions",
     "Access Group": "hivefirm.administration.doctype.access_group.access_group.permission_query_conditions",
     "CRM Event": "hivefirm.crm.doctype.crm_event.crm_event.permission_query_conditions",
+    "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.permission_query_conditions",
+    "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.permission_query_conditions",
 }
 
 # User selection must use application privacy and system-account filters.

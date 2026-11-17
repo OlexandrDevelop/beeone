@@ -1,0 +1,236 @@
+{
+ "doctype": "DocType",
+ "name": "Management Entry",
+ "module": "Finance",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "field_order": [
+  "registrar_type",
+  "registrar",
+  "posting_date",
+  "organization",
+  "debit_account",
+  "credit_account",
+  "subconto_debit_type_1",
+  "subconto_debit_1",
+  "subconto_debit_type_2",
+  "subconto_debit_2",
+  "subconto_debit_type_3",
+  "subconto_debit_3",
+  "subconto_credit_type_1",
+  "subconto_credit_1",
+  "subconto_credit_type_2",
+  "subconto_credit_2",
+  "subconto_credit_type_3",
+  "subconto_credit_3",
+  "amount",
+  "quantity_debit",
+  "quantity_credit",
+  "currency",
+  "currency_amount_debit",
+  "currency_amount_credit",
+  "content"
+ ],
+ "fields": [
+  {
+   "fieldname": "registrar_type",
+   "fieldtype": "Link",
+   "label": "Registrar Type",
+   "read_only": 1,
+   "options": "DocType"
+  },
+  {
+   "fieldname": "registrar",
+   "fieldtype": "Dynamic Link",
+   "label": "Registrar",
+   "read_only": 1,
+   "options": "registrar_type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Datetime",
+   "label": "Posting Date",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "read_only": 1,
+   "options": "Organization",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "debit_account",
+   "fieldtype": "Link",
+   "label": "Debit Account",
+   "read_only": 1,
+   "options": "Management Account",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "credit_account",
+   "fieldtype": "Link",
+   "label": "Credit Account",
+   "read_only": 1,
+   "options": "Management Account",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "subconto_debit_type_1",
+   "fieldtype": "Link",
+   "label": "Subconto Debit Type 1",
+   "read_only": 1,
+   "options": "DocType"
+  },
+  {
+   "fieldname": "subconto_debit_1",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Debit 1",
+   "read_only": 1,
+   "options": "subconto_debit_type_1"
+  },
+  {
+   "fieldname": "subconto_debit_type_2",
+   "fieldtype": "Link",
+   "label": "Subconto Debit Type 2",
+   "read_only": 1,
+   "options": "DocType"
+  },
+  {
+   "fieldname": "subconto_debit_2",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Debit 2",
+   "read_only": 1,
+   "options": "subconto_debit_type_2"
+  },
+  {
+   "fieldname": "subconto_debit_type_3",
+   "fieldtype": "Link",
+   "label": "Subconto Debit Type 3",
+   "read_only": 1,
+   "options": "DocType"
+  },
+  {
+   "fieldname": "subconto_debit_3",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Debit 3",
+   "read_only": 1,
+   "options": "subconto_debit_type_3"
+  },
+  {
+   "fieldname": "subconto_credit_type_1",
+   "fieldtype": "Link",
+   "label": "Subconto Credit Type 1",
+   "read_only": 1,
+   "options": "DocType"
+  },
+  {
+   "fieldname": "subconto_credit_1",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Credit 1",
+   "read_only": 1,
+   "options": "subconto_credit_type_1"
+  },
+  {
+   "fieldname": "subconto_credit_type_2",
+   "fieldtype": "Link",
+   "label": "Subconto Credit Type 2",
+   "read_only": 1,
+   "options": "DocType"
+  },
+  {
+   "fieldname": "subconto_credit_2",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Credit 2",
+   "read_only": 1,
+   "options": "subconto_credit_type_2"
+  },
+  {
+   "fieldname": "subconto_credit_type_3",
+   "fieldtype": "Link",
+   "label": "Subconto Credit Type 3",
+   "read_only": 1,
+   "options": "DocType"
+  },
+  {
+   "fieldname": "subconto_credit_3",
+   "fieldtype": "Dynamic Link",
+   "label": "Subconto Credit 3",
+   "read_only": 1,
+   "options": "subconto_credit_type_3"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "read_only": 1,
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "quantity_debit",
+   "fieldtype": "Float",
+   "label": "Quantity Debit",
+   "read_only": 1,
+   "precision": "3"
+  },
+  {
+   "fieldname": "quantity_credit",
+   "fieldtype": "Float",
+   "label": "Quantity Credit",
+   "read_only": 1,
+   "precision": "3"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "read_only": 1,
+   "options": "Currency"
+  },
+  {
+   "fieldname": "currency_amount_debit",
+   "fieldtype": "Currency",
+   "label": "Currency Amount Debit",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "currency_amount_credit",
+   "fieldtype": "Currency",
+   "label": "Currency Amount Credit",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "content",
+   "fieldtype": "Data",
+   "label": "Content",
+   "read_only": 1,
+   "length": 250
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1
+  },
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC"
+}

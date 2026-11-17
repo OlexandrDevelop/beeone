@@ -125,3 +125,43 @@ Description,Опис,finance
 Production Order,Замовлення на виробництво,finance
 VAT Rate,Ставка ПДВ,finance
 VAT Amount,Сума ПДВ,finance
+Management Entry,Управлінська проводка,finance
+Registrar Type,Тип реєстратора,finance:Management Entry
+Registrar,Реєстратор,finance:Management Entry
+Posting Date,Дата і час,finance:Management Entry
+Organization,Організація,finance:Management Entry
+Debit Account,Рахунок дебету,finance:Management Entry
+Credit Account,Рахунок кредиту,finance:Management Entry
+Subconto Debit Type 1,Вид субконто дебету 1,finance:Management Entry
+Subconto Debit 1,Субконто дебету 1,finance:Management Entry
+Subconto Debit Type 2,Вид субконто дебету 2,finance:Management Entry
+Subconto Debit 2,Субконто дебету 2,finance:Management Entry
+Subconto Debit Type 3,Вид субконто дебету 3,finance:Management Entry
+Subconto Debit 3,Субконто дебету 3,finance:Management Entry
+Subconto Credit Type 1,Вид субконто кредиту 1,finance:Management Entry
+Subconto Credit 1,Субконто кредиту 1,finance:Management Entry
+Subconto Credit Type 2,Вид субконто кредиту 2,finance:Management Entry
+Subconto Credit 2,Субконто кредиту 2,finance:Management Entry
+Subconto Credit Type 3,Вид субконто кредиту 3,finance:Management Entry
+Subconto Credit 3,Субконто кредиту 3,finance:Management Entry
+Amount,Сума,finance:Management Entry
+Quantity Debit,Кількість Дт,finance:Management Entry
+Quantity Credit,Кількість Кт,finance:Management Entry
+Currency,Валюта,finance:Management Entry
+Currency Amount Debit,Валютна сума Дт,finance:Management Entry
+Currency Amount Credit,Валютна сума Кт,finance:Management Entry
+Content,Зміст,finance:Management Entry
+Management Totals,Управлінські підсумки,finance
+Period,Період,finance:Management Totals
+Organization,Організація,finance:Management Totals
+Account,Рахунок,finance:Management Totals
+Subconto 1,Субконто 1,finance:Management Totals
+Subconto 2,Субконто 2,finance:Management Totals
+Subconto 3,Субконто 3,finance:Management Totals
+Currency,Валюта,finance:Management Totals
+Debit,Дебет,finance:Management Totals
+Credit,Кредит,finance:Management Totals
+Quantity Debit,Кількість Дт,finance:Management Totals
+Quantity Credit,Кількість Кт,finance:Management Totals
+Currency Debit,Валюта Дт,finance:Management Totals
+Currency Credit,Валюта Кт,finance:Management Totals
