@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import frappe
 
-ALLOWED_ROLES = {"Administrator", "Адміністратор", "Керівник", "Бухгалтер-обліковець"}
+ALLOWED_ROLES = {"Administrator", "Адміністратор", "Бухгалтер-обліковець"}
 
 # Steps of the wizard in the order of docs/компанія/помічник-введення-залишків.md.
 STEPS = [
