@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 from frappe.query_builder.functions import Lower
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.products import uom_usage
 
 
 class UOM(HiveFirmCatalog):
@@ -76,10 +77,22 @@ class UOM(HiveFirmCatalog):
             .select(table.name)
             .where(Lower(table.uom_name) == self.uom_name.lower())
             .where(table.name != (self.name or ""))
+            .where(table.disabled == 0)
             .run()
         )
-        if dup_name:
+        if dup_name and not self.disabled:
             frappe.throw(_("Одиниця „{0}“ уже існує").format(self.uom_name))
+
+        self._check_integer_switch()
+
+    def _check_integer_switch(self):
+        if not self.is_integer:
+            return
+        was_integer = 0
+        if not self.is_new():
+            was_integer = frappe.db.get_value("UOM", self.name, "is_integer") or 0
+        if not was_integer and uom_usage.fractional_quantity_exists(self.name):
+            frappe.throw(_("Одиницю не можна зробити цілою: є дробові кількості"))
 
     def before_delete(self):
         if hasattr(super(), "before_delete"):
@@ -100,6 +113,24 @@ class UOM(HiveFirmCatalog):
                     self.uom_name or self.name
                 )
             )
+        if uom_usage.is_used(self.name):
+            frappe.throw(
+                _("Одиницю „{0}“ не можна видалити: на неї є посилання").format(
+                    self.uom_name or self.name
+                )
+            )
 
     def after_insert(self):
         self.flags.ignore_permissions = False
+
+
+def integer_quantity_error(uom: str, qty, row_idx) -> str | None:
+    """Message for documents: fractional `qty` in a row with an integer-only unit."""
+    values = frappe.db.get_value("UOM", uom, ["is_integer", "symbol"], as_dict=True)
+    if not values or not values.is_integer:
+        return None
+    if float(qty or 0) == int(float(qty or 0)):
+        return None
+    return _("Кількість у рядку {0} має бути цілою для одиниці „{1}“").format(
+        row_idx, values.symbol
+    )
