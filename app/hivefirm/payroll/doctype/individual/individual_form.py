@@ -6,8 +6,14 @@
 Source of truth: docs/зарплата/фізичні-особи.md, «Поведінка полів › Шапка».
 """
 
+import frappe
+
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy
-from hivefirm.payroll.doctype.individual.individual import compose_full_name
+from hivefirm.payroll.doctype.individual.individual import (
+    compose_full_name,
+    tax_id_birth_date_and_gender,
+)
 
 MALE_ENDINGS = ("ович", "евич", "йович")
 FEMALE_ENDINGS = ("івна", "ївна")
@@ -37,6 +43,34 @@ def on_change_middle_name(doc, row=None):
         doc.gender = "male"
     elif middle.endswith(FEMALE_ENDINGS):
         doc.gender = "female"
+
+
+@on_change("Individual", "tax_id")
+def on_change_tax_id(doc, row=None):
+    born, gender = tax_id_birth_date_and_gender(doc.get("tax_id"))
+    if born and not doc.get("birth_date"):
+        doc.birth_date = born
+    if gender and not (doc.get("gender") or "").strip():
+        doc.gender = gender
+
+
+@on_change("Individual", "tax_id_refusal")
+def on_change_tax_id_refusal(doc, row=None):
+    if doc.get("tax_id_refusal"):
+        doc.tax_id = None
+
+
+@choice("Individual", "counterparty", message="Контрагент „{значення}“ не є фізичною особою")
+def counterparty_choice(doc, row=None):
+    taken = frappe.get_all(
+        "Individual",
+        filters={"counterparty": ("is", "set"), "name": ("!=", doc.get("name") or "")},
+        pluck="counterparty",
+    )
+    filters = {"counterparty_kind": "individual", "deletion_mark": 0}
+    if taken:
+        filters["name"] = ("not in", taken)
+    return filters
 
 
 @on_copy("Individual")

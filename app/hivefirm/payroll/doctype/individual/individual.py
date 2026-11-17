@@ -3,8 +3,11 @@
 
 """Controller for the Individual catalog (ZAR-002).
 
-Name, birth date and gender checks are ZAR-003; tax id checks belong to ZAR-004.
+Name, birth date and gender checks are ZAR-003; tax id, refusal, counterparty and
+deletion mark are ZAR-004.
 """
+
+import datetime
 
 import re
 
@@ -17,6 +20,33 @@ from hivefirm.core.catalog import HiveFirmCatalog
 
 
 NAME_RE = re.compile(r"^(?:[^\W\d_]|['’ʼ`\-]|\s)+$")
+
+
+TAX_ID_WEIGHTS = (-1, 5, 7, 9, 4, 6, 10, 5, 7)
+TAX_ID_EPOCH = datetime.date(1899, 12, 31)
+
+
+def tax_id_format_error(code):
+    """Return the docs message for a malformed or wrongly checksummed RNOKPP, else None."""
+    code = (code or "").strip()
+    if not (code.isascii() and code.isdigit() and len(code) == 10):
+        return "РНОКПП має містити 10 цифр"
+    total = sum(int(d) * w for d, w in zip(code, TAX_ID_WEIGHTS))
+    if (total % 11) % 10 != int(code[9]):
+        return "Невірна контрольна цифра РНОКПП"
+    return None
+
+
+def tax_id_birth_date_and_gender(code):
+    """Decode (birth date, gender) from a valid RNOKPP; (None, None) when it is invalid."""
+    if tax_id_format_error(code):
+        return None, None
+    code = code.strip()
+    try:
+        born = TAX_ID_EPOCH + datetime.timedelta(days=int(code[:5]))
+    except OverflowError:
+        born = None
+    return born, "male" if int(code[8]) % 2 else "female"
 
 
 def compose_full_name(*parts):
@@ -33,10 +63,13 @@ class Individual(HiveFirmCatalog):
     def validate(self):
         super().validate()
         self._check_required()
+        self._check_tax_id()
         self._check_name_symbols()
         self.full_name = compose_full_name(self.last_name, self.first_name, self.middle_name)
         self._check_birth_date()
         self._warn_duplicate()
+        self._check_counterparty()
+        self._check_deletion_mark()
 
     def _check_required(self):
         for field, message in (
@@ -46,6 +79,57 @@ class Individual(HiveFirmCatalog):
         ):
             if not (self.get(field) or "").strip():
                 frappe.throw(_(message))
+
+    def _check_tax_id(self):
+        if self.tax_id_refusal:
+            self.tax_id = None
+            if not any((r.get("series") or "").strip() and (r.get("number") or "").strip()
+                       for r in self.get("documents") or []):
+                frappe.throw(_("Для відмови від РНОКПП вкажіть паспорт"))
+            return
+        code = (self.tax_id or "").strip()
+        if not code:
+            frappe.throw(_("Не заповнено РНОКПП"))
+        error = tax_id_format_error(code)
+        if error:
+            frappe.throw(_(error))
+        self.tax_id = code
+        owner = frappe.db.get_value(
+            "Individual",
+            {"tax_id": code, "deletion_mark": 0, "name": ("!=", self.name or "")},
+            "full_name",
+        )
+        if owner is not None:
+            frappe.throw(_("РНОКПП {0} належить фізичній особі „{1}“").format(code, owner))
+
+    def _check_counterparty(self):
+        # The choice filter excludes counterparties of other persons for search, but the
+        # server-side check overrides its `name` condition, so the link is checked here.
+        if not self.counterparty:
+            return
+        if frappe.db.exists("Individual", {"counterparty": self.counterparty, "name": ("!=", self.name or "")}):
+            frappe.throw(_("Контрагент „{0}“ не є фізичною особою").format(self.counterparty))
+
+    def _check_deletion_mark(self):
+        if not self.deletion_mark or not (self.is_new() or self.has_value_changed("deletion_mark")):
+            return
+        if frappe.db.exists("Employee", {"individual": self.name, "state": "working"}):
+            frappe.throw(_("Фізична особа має діючих співробітників"))
+
+    @frappe.whitelist()
+    def create_counterparty(self):
+        """Create an individual-type counterparty with the same RNOKPP and full name and link it."""
+        counterparty = frappe.get_doc({
+            "doctype": "Counterparty",
+            "counterparty_name": self.full_name,
+            "full_name": self.full_name,
+            "counterparty_kind": "individual",
+            "edrpou": self.tax_id,
+        }).insert()
+        self.counterparty = counterparty.name
+        if not self.is_new():
+            self.db_set("counterparty", counterparty.name)
+        return counterparty.name
 
     def _check_name_symbols(self):
         for field in ("last_name", "first_name", "middle_name"):
