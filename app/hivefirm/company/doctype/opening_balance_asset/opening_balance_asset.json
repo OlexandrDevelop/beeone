@@ -1,0 +1,76 @@
+{
+ "doctype": "DocType",
+ "name": "Opening Balance Asset",
+ "module": "Company",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "asset",
+  "department",
+  "acceptance_date",
+  "initial_cost",
+  "accumulated_depreciation",
+  "residual_value",
+  "depreciation_method",
+  "useful_life_months",
+  "remaining_life_months"
+ ],
+ "fields": [
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Fixed Asset",
+   "options": "Fixed Asset"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "acceptance_date",
+   "fieldtype": "Date",
+   "label": "Acceptance Date"
+  },
+  {
+   "fieldname": "initial_cost",
+   "fieldtype": "Currency",
+   "label": "Initial Cost",
+   "precision": "2"
+  },
+  {
+   "fieldname": "accumulated_depreciation",
+   "fieldtype": "Currency",
+   "label": "Accumulated Depreciation",
+   "precision": "2"
+  },
+  {
+   "fieldname": "residual_value",
+   "fieldtype": "Currency",
+   "label": "Residual Value",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "depreciation_method",
+   "fieldtype": "Select",
+   "label": "Depreciation Method",
+   "options": "straight_line\nreducing_balance\naccelerated_reducing\ncumulative\nproduction"
+  },
+  {
+   "fieldname": "useful_life_months",
+   "fieldtype": "Int",
+   "label": "Useful Life (Months)"
+  },
+  {
+   "fieldname": "remaining_life_months",
+   "fieldtype": "Int",
+   "label": "Remaining Life (Months)"
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

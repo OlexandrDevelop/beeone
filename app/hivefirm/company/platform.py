@@ -6,6 +6,7 @@ DESK = {
                 {"doctype": "Bank Account", "subsection": "Каси, банківські рахунки, валюти"},
                 {"doctype": "Cash Box", "subsection": "Каси, банківські рахунки, валюти"},
                 "Accounting Policy",
+                {"doctype": "Opening Balance Entry", "subsection": "Введення початкових залишків"},
                 "accounting-settings"],
     "Адміністрування": ["Additional Attribute Kind", "Additional Attribute", "Numbering Setting", "User Default"],
 }
@@ -13,6 +14,8 @@ DESK = {
 EXTEND_CLASSES = {
     "Currency": "hivefirm.company.doctype.currency.Currency",
 }
+
+POSTED_EDITABLE = ["Opening Balance Entry"]
 
 CHANGE_LOG = ["Organization", "HiveFirm Settings", "Bank Account", "Cash Box"]
 

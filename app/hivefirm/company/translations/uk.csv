@@ -301,3 +301,55 @@ Exempt,Звільнено,company
 Accounting Policy {0} already exists for this organization and date,Облікова політика {0} для цієї організації і дати вже існує,company
 Недостатньо прав для зміни налаштувань обліку,Недостатньо прав для зміни налаштувань обліку,company
 "Поля, що не стосуються вибраного виду особи, буде очищено. Продовжити?","Поля, що не стосуються вибраного виду особи, буде очищено. Продовжити?",company
+Batch,Партія,company
+Bin,Комірка,company
+Quantity,Кількість,company
+UOM Doctype,Тип одиниці виміру,company
+Unit of Measure,Одиниця виміру,company
+Conversion Factor,Коефіцієнт,company
+Price,Ціна,company
+Amount,Сума,company
+Cash Type,Вид грошових коштів,company
+Exchange Rate,Курс,company
+Exchange Multiplicity,Кратність,company
+Amount in Accounting Currency,Сума в обліковій валюті,company
+Settlement Type,Тип розрахунку,company
+Settlement Document Is This Document,Розрахунковий документ — цей документ,company
+Settlement Document Type,Тип розрахункового документа,company
+Settlement Document,Розрахунковий документ,company
+Order,Замовлення,company
+Payment Due Date,Строк оплати,company
+Overdue,Прострочено,company
+Amount in Currency,Сума у валюті,company
+Employee,Співробітник,company
+Pay Period,Період виплати,company
+Fixed Asset,Основний засіб,company
+Acceptance Date,Дата прийняття,company
+Initial Cost,Первісна вартість,company
+Accumulated Depreciation,Накопичена амортизація,company
+Residual Value,Залишкова вартість,company
+Depreciation Method,Метод амортизації,company
+Useful Life (Months),Строк корисного використання (міс.),company
+Remaining Life (Months),Залишок строку використання (міс.),company
+Inventory Row No,№ рядка запасів,company
+Serial Number,Серійний номер,company
+Opening Balance Inventory,Введення залишків: запаси,company
+Opening Balance Cash,Введення залишків: гроші,company
+Opening Balance Customer Settlement,Введення залишків: розрахунки з покупцями,company
+Opening Balance Supplier Settlement,Введення залишків: розрахунки з постачальниками,company
+Opening Balance Advance Holder,Введення залишків: підзвітні особи,company
+Opening Balance Payroll,Введення залишків: розрахунки з персоналом,company
+Opening Balance Asset,Введення залишків: майно,company
+Opening Balance Serial,Введення залишків: серійні номери,company
+Opening Balance Commission,Введення залишків: запаси на комісії,company
+Date,Дата,company
+Time,Час,company
+Operation Kind,Вид операції,company
+Responsible,Відповідальний,company
+Document Amount,Сума документа,company
+Inventory Serials,Серійні номери,company
+Commission Stock,Запаси на комісії,company
+Opening Balance Entry,Введення початкових залишків,company
+debt,Борг,company
+advance,Аванс,company
+bank,Банківський рахунок,company

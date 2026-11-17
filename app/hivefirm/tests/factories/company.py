@@ -435,3 +435,28 @@ def make_currency_rate(**values):
     }
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+def opening_context():
+    """Organization, warehouse and accounting currency for the opening balance documents (KOM-021)."""
+    make_hivefirm_settings(accounting_start_date="2026-02-01", accounting_currency=make_currency("UAH").name)
+    organization = make_organization()
+    business_unit = make_business_unit(unit_type="warehouse")
+    return {"organization": organization.name, "business_unit": business_unit.name, "currency": "UAH"}
+
+
+def make_opening_balance_entry(**values):
+    """Create an Opening Balance Entry of kind inventory without rows; saved, not submitted."""
+    if not frappe.has_permission("Opening Balance Entry", "create"):
+        raise builtins.PermissionError("Not permitted to create Opening Balance Entry")
+    context = opening_context()
+    defaults = {
+        "doctype": "Opening Balance Entry",
+        "operation_kind": "inventory",
+        "posting_date": "2026-01-31",
+        "posting_time": "23:59:59",
+        "organization": context["organization"],
+        "business_unit": context["business_unit"],
+    }
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert()
