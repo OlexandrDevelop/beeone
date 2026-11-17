@@ -380,12 +380,7 @@ class TestZvt009RegulatedReportStructure(HiveFirmTestCase):
         """RLS за організаціями підключено через hooks.py (has_permission і permission_query_conditions)."""
         for hook in ("has_permission", "permission_query_conditions"):
             with self.subTest(hook=hook):
-                path = (frappe.get_hooks(hook, app_name="hivefirm") or [{}])
-                registered = {}
-                for item in path:
-                    if isinstance(item, dict):
-                        registered.update(item)
-                target = registered.get(DOCTYPE)
+                target = frappe.get_hooks(hook, app_name="hivefirm").get(DOCTYPE, [])
                 self.assertTrue(target, f"{hook} for '{DOCTYPE}' is not registered in hooks.py")
                 target = target[-1] if isinstance(target, list) else target
                 module, _, function = target.rpartition(".")
