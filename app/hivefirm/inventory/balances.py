@@ -1,0 +1,83 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Control of negative balances of the register «Stock» (SKL-012)."""
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+from hivefirm.core import balances as core_balances
+from hivefirm.core.balances import check_negative
+
+REGISTER = "Stock"
+KEY_DIMENSIONS = (
+    "organization",
+    "warehouse",
+    "item",
+    "item_variant",
+    "batch",
+    "customer_order",
+    "production_order",
+)
+NEGATIVE_STOCK_POSTER_ROLE = "Negative Stock Poster"
+CONSTANT = "allow_negative_stock"
+
+
+def _number(value):
+    """A quantity without extra zeros and with a decimal comma: 12, 2,5."""
+    text = f"{flt(value, 6):f}".rstrip("0").rstrip(".")
+    return (text or "0").replace(".", ",")
+
+
+def _allow_negative():
+    """Negative balances are allowed only when the constant is on and the user has the right."""
+    from hivefirm.company.settings import is_enabled
+
+    return bool(is_enabled(CONSTANT)) and NEGATIVE_STOCK_POSTER_ROLE in frappe.get_roles()
+
+
+def _balance_before(key, expense):
+    """Balance before the document: the balance after the posting plus the expense of the document."""
+    filters = {d: v for d, v in key.items() if v}
+    rows = core_balances.current_balance(REGISTER, filters=filters, lock=True, resources=["qty"])
+    exact = [r for r in rows if all((r.get(d) or None) == (key.get(d) or None) for d in KEY_DIMENSIONS)]
+    return sum(flt(r.get("qty")) for r in exact) + expense
+
+
+def check_stock(doc, movements):
+    """Check the keys of the register «Stock» changed by `doc`: free balance and reserves are separate.
+
+    `movements` is the dict {register: rows} of the document; the expense rows of a key are summed.
+    """
+    rows = (movements or {}).get(REGISTER) or []
+    expenses = {}
+    for row in rows:
+        key = tuple((row.get(d) or None) for d in KEY_DIMENSIONS)
+        expenses.setdefault(key, 0.0)
+        if flt(row.get("qty")) < 0:
+            expenses[key] += -flt(row.get("qty"))
+
+    for values, expense in expenses.items():
+        key = dict(zip(KEY_DIMENSIONS, values, strict=True))
+        item = frappe.db.get_value("Item", key["item"], "item_name") or key["item"]
+        warehouse = frappe.db.get_value("Business Unit", key["warehouse"], "title") or key["warehouse"]
+        order = key["customer_order"] or key["production_order"]
+        have = _number(_balance_before(key, expense))
+        need = _number(expense)
+        if order:
+            message = _(
+                "Недостатньо залишку „{0}“ на складі „{1}“, резерв під „{2}“: потрібно {3}, зарезервовано {4}"
+            ).format(item, warehouse, order, need, have)
+        else:
+            message = _(
+                "Недостатньо залишку „{0}“ на складі „{1}“: потрібно {2}, вільно {3}"
+            ).format(item, warehouse, need, have)
+        check_negative(
+            REGISTER,
+            KEY_DIMENSIONS,
+            "qty",
+            message,
+            allow=_allow_negative,
+            keys=[{d: v for d, v in key.items() if v}],
+        )
