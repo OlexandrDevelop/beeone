@@ -27,13 +27,14 @@ class BankPayment(HiveFirmDocument):
             row.charge_kind = None
 
     def validate(self):
-        from hivefirm.money.doctype.bank_payment.bank_payment_form import check_kind_allowed
+        from hivefirm.money.doctype.bank_payment.bank_payment_form import check_counterparty_fields, check_kind_allowed
 
         if not self.posting_date:
             frappe.throw("Не заповнено поле „Дата“")
         check_kind_allowed(self)
         self.check_account()
         self.check_rate()
+        check_counterparty_fields(self)
 
     def check_account(self):
         """The account is of the organization, open, and the document currency is the account currency."""

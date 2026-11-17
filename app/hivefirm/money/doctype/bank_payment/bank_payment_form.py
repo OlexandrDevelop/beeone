@@ -140,7 +140,7 @@ def on_copy_bank_payment(doc, source):
     doc.posting_date = frappe.utils.today()
     doc.posting_time = frappe.utils.nowtime()
     doc.statement_line = None
-    doc.set("payment_order", None)
+    doc.set("payment_order", None)  # a copy is not tied to the order of the original (GRO-161)
     _apply_rate(doc)
     _recalculate_rows(doc)
 
@@ -223,3 +223,202 @@ def _on_change_rate(doc, row=None):
 
 on_change(DOCTYPE, "exchange_rate")(_on_change_rate)
 on_change(DOCTYPE, "exchange_multiplicity")(_on_change_rate)
+
+
+# ---------------------------------------------------------------- GRO-161: counterparty, payment order, purpose
+
+# operation kind -> flag of the counterparty (the creditor of a loan is a counterparty marked «Інше»)
+COUNTERPARTY_FLAGS = {"supplier_payment": "is_supplier", "customer_refund": "is_customer", "loan_repayment": "is_other_party"}
+CONTRACT_KINDS = {"supplier_payment": "with_supplier", "customer_refund": "with_customer"}
+PURPOSE_PREFIX = "Оплата за"
+
+
+def _single_contract(doc):
+    kind = CONTRACT_KINDS.get(doc.get("operation_kind"))
+    if not (doc.get("counterparty") and doc.get("organization") and kind):
+        return None
+    found = frappe.get_all(
+        "Counterparty Contract",
+        filters={"counterparty": doc.counterparty, "organization": doc.organization, "contract_kind": kind, "deletion_mark": 0},
+        pluck="name",
+        limit=2,
+    )
+    return found[0] if len(found) == 1 else None
+
+
+def _open_accounts(counterparty):
+    return frappe.get_all(
+        "Bank Account",
+        filters={"owner_type": "counterparty", "owner": counterparty, "is_closed": 0, "deletion_mark": 0},
+        pluck="name",
+    )
+
+
+def _fill_counterparty_account(doc, contract=None):
+    """The account of the contract, else the only open account of the counterparty."""
+    account = None
+    if contract and frappe.get_meta("Counterparty Contract").has_field("bank_account"):
+        account = frappe.db.get_value("Counterparty Contract", contract, "bank_account")
+    if not account:
+        accounts = _open_accounts(doc.get("counterparty"))
+        account = accounts[0] if len(accounts) == 1 else None
+    if account:
+        doc.counterparty_bank_account = account
+
+
+def purpose_from_template(doc):
+    """«Оплата за {документ}, у т.ч. ПДВ {сума}» from the first row with a document; else None."""
+    rows = _rows(doc)
+    for row in rows:
+        document = row.get("invoice") or row.get("settlement_document") or row.get("order")
+        if not document:
+            continue
+        label = row.get("invoice_type") or row.get("settlement_document_type") or row.get("order_type")
+        text = f"{PURPOSE_PREFIX} {frappe._(label) if label else ''} {document}".replace("  ", " ")
+        vat = sum(float(r.get("vat_amount") or 0) for r in rows)
+        return f"{text}, у т.ч. ПДВ {vat:.2f}" if vat > 0 else text
+    return None
+
+
+def _fill_purpose(doc):
+    """Fills an empty purpose: the template, then the default purpose of the account."""
+    if doc.get("payment_purpose"):
+        return
+    purpose = purpose_from_template(doc)
+    if not purpose and doc.get("bank_account"):
+        purpose = frappe.db.get_value("Bank Account", doc.bank_account, "payment_purpose_default")
+    if purpose:
+        doc.payment_purpose = purpose[:250]
+
+
+def _fill_from_payment_order(doc):
+    order = doc.get("payment_order")
+    if not order:
+        return
+    values = frappe.db.get_value(
+        "Payment Order", order, ["posting_date", "counterparty", "counterparty_bank_account", "payment_purpose"], as_dict=True
+    )
+    if not values:
+        return
+    digits = "".join(c for c in order if c.isdigit()).lstrip("0")
+    doc.bank_document_number = (digits if digits and not order.isdigit() else order)[:20]
+    doc.bank_document_date = values.posting_date
+    if values.counterparty_bank_account:
+        doc.counterparty_bank_account = values.counterparty_bank_account
+    if not doc.get("counterparty") and values.counterparty:
+        doc.counterparty = values.counterparty
+    if not doc.get("payment_purpose") and values.payment_purpose:
+        doc.payment_purpose = values.payment_purpose[:250]
+
+
+@on_change(DOCTYPE, "counterparty")
+def on_change_counterparty(doc, row=None):
+    for detail in _rows(doc):
+        detail.contract = None
+    if not doc.get("counterparty"):
+        return
+    contract = _single_contract(doc)
+    if contract:
+        for detail in _rows(doc):
+            detail.contract = contract
+    if doc.get("counterparty_bank_account") and frappe.db.get_value(
+        "Bank Account", doc.counterparty_bank_account, "owner"
+    ) != doc.counterparty:
+        doc.counterparty_bank_account = None
+    _fill_counterparty_account(doc, contract)
+    _fill_purpose(doc)
+
+
+@on_change(DOCTYPE, "payment_order")
+def on_change_payment_order(doc, row=None):
+    _fill_from_payment_order(doc)
+
+
+@on_change(DOCTYPE, "bank_account")
+def on_change_bank_account_purpose(doc, row=None):
+    _fill_purpose(doc)
+
+
+def payment_order_mismatch(doc):
+    """The warning text when the amount or the counterparty differs from the payment order; None when they agree."""
+    if not doc.get("payment_order"):
+        return None
+    order = frappe.db.get_value("Payment Order", doc.payment_order, ["document_amount", "counterparty"], as_dict=True)
+    if not order:
+        return None
+    if abs(float(order.document_amount or 0) - float(doc.get("document_amount") or 0)) > 0.005:
+        return f"Сума списання не збігається із сумою платіжного доручення {doc.payment_order}"
+    if order.counterparty and doc.get("counterparty") and order.counterparty != doc.counterparty:
+        return f"Контрагент не збігається з контрагентом платіжного доручення {doc.payment_order}"
+    return None
+
+
+def check_counterparty_fields(doc):
+    """Server checks of GRO-161: counterparty, its account, payment order, payment document, purpose, statement line."""
+    kind = doc.get("operation_kind")
+    if kind not in KIND_FIELDS["counterparty"]:
+        doc.counterparty = None
+        doc.counterparty_bank_account = None
+    elif not doc.get("counterparty"):
+        frappe.throw("Не заповнено поле „Контрагент“", frappe.MandatoryError)
+    if doc.get("counterparty"):
+        flag = COUNTERPARTY_FLAGS[kind]
+        values = frappe.db.get_value("Counterparty", doc.counterparty, ["is_group", flag], as_dict=True)
+        if values:
+            if values.is_group:
+                frappe.throw(f"„{doc.counterparty}“ — група, вибрати можна лише елемент")
+            if not values.get(flag):
+                sign = {"is_supplier": "Постачальник", "is_customer": "Покупець", "is_other_party": "Інше"}[flag]
+                frappe.throw(f"Контрагент „{doc.counterparty}“ не має ознаки „{sign}“")
+    if doc.get("counterparty_bank_account"):
+        account = frappe.db.get_value(
+            "Bank Account", doc.counterparty_bank_account, ["owner", "owner_type", "is_closed"], as_dict=True
+        )
+        if account:
+            if account.owner_type != "counterparty" or account.owner != doc.get("counterparty"):
+                frappe.throw("Рахунок не належить контрагенту")
+            if account.is_closed and (doc.is_new() or doc.has_value_changed("counterparty_bank_account")):
+                frappe.throw("Рахунок контрагента закрито")
+    _check_payment_order(doc)
+    _check_bank_document_date(doc)
+    if not (doc.get("payment_purpose") or "").strip():
+        frappe.throw("Не заповнено поле „Призначення платежу“", frappe.MandatoryError)
+    _check_statement_line(doc)
+
+
+def _check_payment_order(doc):
+    if not doc.is_new():
+        before = doc.get_doc_before_save()
+        if before is not None and before.get("payment_order") != doc.get("payment_order"):
+            doc.payment_order = before.get("payment_order")  # not changed by hand
+    order = doc.get("payment_order")
+    if not order:
+        return
+    values = frappe.db.get_value("Payment Order", order, ["organization", "bank_account"], as_dict=True)
+    if values and (values.organization != doc.get("organization") or values.bank_account != doc.get("bank_account")):
+        frappe.throw(f"Платіжне доручення {order} належить іншій організації або рахунку")
+    if frappe.db.exists("Bank Payment", {"payment_order": order, "name": ("!=", doc.name), "docstatus": ("<", 2)}):
+        frappe.throw(f"Платіжне доручення {order} вже використано")
+    warning = payment_order_mismatch(doc)
+    if warning:
+        frappe.msgprint(warning, indicator="orange")
+
+
+def _check_bank_document_date(doc):
+    date = doc.get("bank_document_date")
+    if date and str(date)[:10] > _date(doc):
+        frappe.throw("Дата платіжного документа не може бути пізніше дати списання")
+
+
+def _check_statement_line(doc):
+    line = doc.get("statement_line")
+    if not line:
+        return
+    for doctype in ("Bank Payment", "Bank Receipt"):
+        if not frappe.get_meta(doctype).has_field("statement_line"):
+            continue
+        used = frappe.db.get_value(
+            doctype, {"statement_line": line, "name": ("!=", doc.name), "docstatus": ("<", 2)}, "name"
+        )
+        if used:
+            frappe.throw(f"Рядок виписки вже використано документом {used}")
