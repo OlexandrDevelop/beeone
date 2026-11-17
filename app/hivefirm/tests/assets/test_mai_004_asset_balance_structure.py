@@ -79,6 +79,18 @@ def _rows(**filters):
 
 
 class TestMai004AssetBalanceStructure(HiveFirmTestCase):
+    def setUp(self):
+        super().setUp()
+        from hivefirm.tests.factories.company import make_currency
+
+        settings = frappe.get_doc("HiveFirm Settings")
+        if not settings.accounting_currency:
+            settings.accounting_currency = make_currency().name
+        if not settings.accounting_start_date:
+            settings.accounting_start_date = "2026-01-01"
+        settings.use_fixed_assets = 1
+        settings.save(ignore_permissions=True)
+
     @contextmanager
     def _user(self, roles):
         from hivefirm.tests.factories.company import make_user
