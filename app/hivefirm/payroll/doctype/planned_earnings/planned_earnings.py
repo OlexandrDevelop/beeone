@@ -89,6 +89,8 @@ class PlannedEarnings(Document):
         self.check_kind()
         self.check_working()
         self.check_unique()
+        self.check_values()
+        self.check_expense_attributes()
         if not self.is_active:
             self.amount = 0
             self.percent = 0
@@ -113,6 +115,43 @@ class PlannedEarnings(Document):
         state = state_on(self.employee, self.period)
         if not state or not state["is_working"]:
             frappe.throw(_("Дата запису поза періодом роботи співробітника"))
+
+    def check_values(self):
+        from hivefirm.payroll.doctype.planned_earnings.planned_earnings_form import (
+            AMOUNT_REQUIRED_METHODS,
+            PERCENT_METHODS,
+        )
+
+        if (self.amount or 0) < 0:
+            frappe.throw(_("Сума не може бути від'ємною"))
+        if not self.is_active:
+            return
+        percent = self.percent or 0
+        if percent < 0 or percent > 100:
+            frappe.throw(_("Відсоток поза діапазоном 0…100"))
+        if not self.earning_kind:
+            return
+        title, method = frappe.db.get_value("Earning Deduction Kind", self.earning_kind, ["title", "calc_method"])
+        if method in AMOUNT_REQUIRED_METHODS and not (self.amount or 0) > 0:
+            frappe.throw(_("Вкажіть суму для виду „{0}“").format(title))
+        if method in PERCENT_METHODS and not percent > 0:
+            frappe.throw(_("Вкажіть відсоток для виду „{0}“").format(title))
+
+    def check_expense_attributes(self):
+        if self.cost_department:
+            unit_type, marked = frappe.db.get_value(
+                "Business Unit", self.cost_department, ["unit_type", "deletion_mark"]
+            )
+            if unit_type != "department" or marked:
+                frappe.throw(_("Підрозділ витрат має бути підрозділом"))
+        if self.business_line and frappe.db.get_value("Business Line", self.business_line, "deletion_mark"):
+            frappe.throw(_("Напрям діяльності позначено на видалення"))
+        if self.income_expense_item:
+            title, kind = frappe.db.get_value(
+                "Income Expense Item", self.income_expense_item, ["title", "item_kind"]
+            )
+            if kind != "expense":
+                frappe.throw(_("Стаття „{0}“ не є статтею витрат").format(title or self.income_expense_item))
 
     def check_unique(self):
         existing = frappe.db.exists(

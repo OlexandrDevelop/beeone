@@ -14,6 +14,7 @@ from hivefirm.core.forms import on_change, on_create
 DOCTYPE = "Planned Earnings"
 AMOUNT_METHODS = ("salary", "fixed", "hourly", "piecework")
 PERCENT_METHODS = ("sales_percent", "percent_of_base")
+AMOUNT_REQUIRED_METHODS = ("salary", "fixed", "hourly")
 BASE_METHODS = ("fixed", "salary", "sales_percent", "percent_of_base")
 
 
@@ -54,6 +55,25 @@ def choose_kind(doc, row=None):
     }
 
 
+@choice(DOCTYPE, "cost_department", message="Підрозділ витрат має бути підрозділом")
+def choose_cost_department(doc, row=None):
+    return {"unit_type": "department", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "business_line", message="Напрям діяльності позначено на видалення")
+def choose_business_line(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "income_expense_item", message="Стаття „{значення}“ не є статтею витрат")
+def choose_item(doc, row=None):
+    return {"item_kind": "expense"}
+
+
+def _several(doctype, filters):
+    return frappe.db.count(doctype, filters) > 1
+
+
 def read_only_fields(doc):
     """The employee is fixed when the form is opened from the employee form."""
     return ["employee"] if _context(doc).get("employee") else []
@@ -63,6 +83,19 @@ def visible_fields(doc):
     """Value fields shown for the calculation method of the chosen kind; none when the record is not active."""
     if not doc.get("is_active"):
         return set()
+    return _value_fields(doc) | _expense_fields()
+
+
+def _expense_fields():
+    fields = set()
+    if _several("Business Unit", {"unit_type": "department", "deletion_mark": 0}):
+        fields.add("cost_department")
+    if _several("Business Line", {"deletion_mark": 0}):
+        fields.add("business_line")
+    return fields
+
+
+def _value_fields(doc):
     method = frappe.db.get_value("Earning Deduction Kind", doc.get("earning_kind"), "calc_method") if doc.get(
         "earning_kind"
     ) else None
