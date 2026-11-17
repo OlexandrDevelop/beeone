@@ -243,6 +243,7 @@ def on_change_row_employee(doc, row=None):
             row.income_expense_item = item
         if plan and "rate" in visible_row_fields(doc, row):
             row.rate = plan.amount
+    apply_piecework(doc, row)
     _mark_recalc(doc)
 
 
@@ -269,6 +270,49 @@ def on_change_row_kind(doc, row=None):
         plan = planned_record(row.employee, kind, doc.pay_period)
         if plan:
             row.rate = plan.amount
+    apply_piecework(doc, row)
+
+
+def _set_if_field(row, fieldname, value):
+    """Sets a service column that exists in the meta of the row (``production_order`` — ZAR-066, ``source_documents``)."""
+    if row.meta.has_field(fieldname):
+        row.set(fieldname, value)
+
+
+def apply_piecework(doc, row):
+    """А4 (ZAR-054): qty and amount of a «Відрядна» row from the posted piecework orders «Виконано» of the month.
+
+    The orders of different production orders go to separate rows: the row gets the first group, a new row is added for
+    each of the others. A row without orders is left as it is (a zero row is not created)."""
+    if row is None or _method(row.get("earning_kind")) != "piecework":
+        return
+    employee, period = row.get("employee"), doc.get("pay_period")
+    if not (employee and period and doc.get("organization")):
+        return
+    import json
+
+    from hivefirm.payroll.calc.piecework import piecework_groups
+
+    groups = piecework_groups(employee, period, doc.organization)
+    if not groups:
+        return
+    # rows of the same employee and kind that already carry a group are not duplicated
+    taken = {
+        r.get("production_order") if r.meta.has_field("production_order") else None
+        for r in doc.get(TABLE) or []
+        if r is not row and r.get("employee") == employee and r.get("earning_kind") == row.earning_kind
+    }
+    first, rest = groups[0], groups[1:]
+    row.qty, row.amount = first["qty"], first["amount"]
+    _set_if_field(row, "production_order", first["production_order"])
+    _set_if_field(row, "source_documents", json.dumps(first["orders"]))
+    for group in rest:
+        if group["production_order"] in taken:
+            continue
+        values = {f: row.get(f) for f in ("employee", "earning_kind", "rate", "department", "business_line", "income_expense_item")}
+        new = doc.append(TABLE, {**values, "qty": group["qty"], "amount": group["amount"], "is_manual": 0})
+        _set_if_field(new, "production_order", group["production_order"])
+        _set_if_field(new, "source_documents", json.dumps(group["orders"]))
 
 
 def _redistribute_contributions(doc, row):
