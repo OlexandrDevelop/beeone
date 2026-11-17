@@ -11,6 +11,7 @@ DESK = {
         {"doctype": "Income Expense Cash Basis", "subsection": "Доходи і витрати"},
         {"doctype": "Other Expenses", "subsection": "Доходи і витрати"},
         {"doctype": "Month Closing", "subsection": "Закриття місяця"},
+        {"doctype": "Financial Result", "subsection": "Закриття місяця"},
         {"doctype": "Period Lock", "subsection": "Закриття місяця"},
         {"doctype": "Management Entry", "subsection": "Фінансові звіти", "column": "reps"},
         {"doctype": "Management Totals", "subsection": "Фінансові звіти", "column": "reps"},

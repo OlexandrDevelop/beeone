@@ -165,3 +165,9 @@ Quantity Debit,Кількість Дт,finance:Management Totals
 Quantity Credit,Кількість Кт,finance:Management Totals
 Currency Debit,Валюта Дт,finance:Management Totals
 Currency Credit,Валюта Кт,finance:Management Totals
+Financial Result,Фінансовий результат,finance
+Item Group,Група статей,finance:Financial Result
+Organization,Організація,finance:Financial Result
+Business Line,Напрям діяльності,finance:Financial Result
+Income,Доходи,finance:Financial Result
+Expense,Витрати,finance:Financial Result
