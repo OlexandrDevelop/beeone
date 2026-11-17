@@ -1,7 +1,8 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Cash Payment: behaviour of the header — creation, copy, date, kind, organization, cash box, currency, rate (GRO-120).
+"""Cash Payment: behaviour of the header — creation, copy, date, kind, organization, cash box, currency, rate (GRO-120),
+counterparty, advance holder, payroll sheet, bank account, items, budget charge, amounts, text fields (GRO-121).
 
 Source: docs/гроші/видаток-з-каси.md (Поведінка полів › Шапка; алгоритми А1, А2, А4).
 """
@@ -40,6 +41,9 @@ CONFIRM_DATE = "Перерахувати курси?"
 CONFIRM_DETAILS = "Розшифровка платежу буде очищена"
 CONFIRM_CURRENCY = "Валюта каси інша; суми буде перераховано"
 CONFIRM_CONTRACTS = "Договори іншої організації буде очищено"
+
+CONTRACT_KINDS = {"supplier_payment": "with_supplier", "customer_refund": "with_customer"}
+ISSUED_BY_SHEET = "згідно з відомістю"
 
 
 # ---------------------------------------------------------------- А4
@@ -178,6 +182,9 @@ def on_create_cash_payment(doc):
         doc.cashier = values.cashier
     _apply_rate(doc)
     doc.cash_flow_item = default_cash_flow_item(doc.operation_kind)
+    # GRO-121: defaults of the kind-specific fields; they are cleared when the kind does not use them
+    doc.bank_account = main_bank_account(doc.organization)
+    doc.business_line = main_business_line()
 
 
 @on_copy(DOCTYPE)
@@ -215,6 +222,10 @@ def on_change_operation_kind(doc, row=None):
     item = default_cash_flow_item(kind)
     if item:
         doc.cash_flow_item = item
+    if kind == "to_bank" and not doc.get("bank_account"):
+        doc.bank_account = main_bank_account(doc.get("organization"))
+    if kind == "other" and not doc.get("business_line"):
+        doc.business_line = main_business_line()
     if kind in TABLE_KINDS:
         doc.document_amount = sum(float(row.get("payment_amount") or 0) for row in _rows(doc))
 
@@ -294,3 +305,179 @@ def _on_change_rate(doc, row=None):
 
 on_change(DOCTYPE, "exchange_rate")(_on_change_rate)
 on_change(DOCTYPE, "exchange_multiplicity")(_on_change_rate)
+
+
+# ---------------------------------------------------------------- GRO-121: parties
+
+
+def main_bank_account(organization):
+    """The user's own account when it is an open account of the organization, else the only open account."""
+    if not organization:
+        return None
+    accounts = frappe.get_all(
+        "Bank Account", filters={"owner": organization, "is_closed": 0, "deletion_mark": 0}, pluck="name"
+    )
+    own = frappe.db.get_value("User Default", {"user": frappe.session.user}, "bank_account")
+    if own in accounts:
+        return own
+    return accounts[0] if len(accounts) == 1 else None
+
+
+def main_business_line():
+    """The main business line: the setting when HiveFirm Settings has it, otherwise the oldest live line."""
+    from hivefirm.company.settings import DOCTYPE as SETTINGS
+
+    if frappe.get_meta(SETTINGS).has_field("default_business_line"):
+        from hivefirm.company.settings import get_setting
+
+        value = get_setting("default_business_line")
+        if value:
+            return value
+    lines = frappe.get_all(
+        "Business Line", filters={"deletion_mark": 0}, pluck="name", order_by="creation asc", limit_page_length=1
+    )
+    return lines[0] if lines else None
+
+
+def _single_contract(doc):
+    """The only contract of the counterparty with the organization of the kind of the document, else None."""
+    contract_kind = CONTRACT_KINDS.get(doc.get("operation_kind"))
+    if not (doc.get("counterparty") and doc.get("organization") and contract_kind):
+        return None
+    found = frappe.get_all(
+        "Counterparty Contract",
+        filters={
+            "counterparty": doc.counterparty,
+            "organization": doc.organization,
+            "contract_kind": contract_kind,
+            "deletion_mark": 0,
+        },
+        pluck="name",
+        limit=2,
+    )
+    return found[0] if len(found) == 1 else None
+
+
+@on_change(DOCTYPE, "counterparty")
+def on_change_counterparty(doc, row=None):
+    counterparty = doc.get("counterparty")
+    for detail in _rows(doc):
+        if detail.get("contract") and frappe.db.get_value("Counterparty Contract", detail.contract, "counterparty") != counterparty:
+            detail.contract = None
+    if not counterparty:
+        return
+    contract = _single_contract(doc)
+    if contract:
+        filled = False
+        for detail in _rows(doc):
+            if not detail.get("contract"):
+                detail.contract = contract
+                filled = True
+        if filled:
+            _recalculate_rows(doc)
+    name = frappe.db.get_value("Counterparty", counterparty, "counterparty_name")
+    if name:
+        doc.issued_to = name
+
+
+def _employee_full_name(employee):
+    individual = frappe.db.get_value("Employee", employee, "individual")
+    full_name = frappe.db.get_value("Individual", individual, "full_name") if individual else None
+    return full_name or frappe.db.get_value("Employee", employee, "title") or employee
+
+
+def advance_holder_debt(doc):
+    """The balance of the advance holder by the register «Розрахунки з підзвітними» in the document currency."""
+    from hivefirm.core import balances
+
+    rows = balances.current_balance(
+        "Advance Holder Settlements",
+        filters={"organization": doc.get("organization"), "employee": doc.get("advance_holder"), "currency": doc.get("currency")},
+        resources=["amount_currency"],
+    )
+    return round(sum(float(r.get("amount_currency") or 0) for r in rows or []), 2)
+
+
+@on_change(DOCTYPE, "advance_holder")
+def on_change_advance_holder(doc, row=None):
+    employee = doc.get("advance_holder")
+    if not employee:
+        return
+    full_name = _employee_full_name(employee)
+    doc.issued_to = full_name
+    debt = advance_holder_debt(doc)
+    if debt > 0:
+        frappe.msgprint(f"У {full_name} є не підтверджений аванс {debt:.2f}", indicator="orange", alert=True)
+
+
+@on_change(DOCTYPE, "payroll_sheet")
+def on_change_payroll_sheet(doc, row=None):
+    sheet = doc.get("payroll_sheet")
+    if not sheet:
+        return
+    total, paid = frappe.db.get_value("Payroll Statement", sheet, ["total_amount", "paid_amount"]) or (0, 0)
+    doc.document_amount = round(float(total or 0) - float(paid or 0), 2)
+    doc.issued_to = ISSUED_BY_SHEET
+
+
+# ---------------------------------------------------------------- GRO-121: budget charge
+
+
+def _previous_month_start(doc):
+    first = frappe.utils.get_first_day(_date(doc))
+    return frappe.utils.add_months(first, -1)
+
+
+@on_change(DOCTYPE, "charge_kind")
+def on_change_charge_kind(doc, row=None):
+    kind = doc.get("charge_kind")
+    if doc.get("operation_kind") != "other" or not kind:
+        doc.charge_kind = None
+        doc.tax_period = None
+        return
+    doc.tax_period = _previous_month_start(doc)
+    if kind == "ssc_self":
+        name = frappe.db.get_value("Income Expense Item", {"predefined_id": "social_contributions"}, "name")
+        if name:
+            doc.income_expense_item = name
+
+
+@on_change(DOCTYPE, "tax_period")
+def on_change_tax_period(doc, row=None):
+    if doc.get("operation_kind") != "other":
+        doc.tax_period = None
+    elif doc.get("tax_period"):
+        doc.tax_period = frappe.utils.get_first_day(doc.tax_period)
+
+
+# ---------------------------------------------------------------- GRO-121: amount
+
+
+def cash_box_balance(doc):
+    """The balance of the cash box by the register «Грошові кошти» in the document currency."""
+    from hivefirm.core import balances
+
+    rows = balances.current_balance(
+        "Cash Balance",
+        filters={
+            "organization": doc.get("organization"),
+            "cash_kind": "cash",
+            "cash_account": doc.get("cash_box"),
+            "currency": doc.get("currency"),
+        },
+        resources=["amount_currency"],
+    )
+    return round(sum(float(r.get("amount_currency") or 0) for r in rows or []), 2)
+
+
+@on_change(DOCTYPE, "document_amount")
+def on_change_document_amount(doc, row=None):
+    """A kind with the table: the amount is the sum of the rows (GRO-124); others check the cash box balance."""
+    if doc.get("operation_kind") in TABLE_KINDS or not doc.get("cash_box"):
+        return
+    amount = float(doc.get("document_amount") or 0)
+    balance = cash_box_balance(doc)
+    if amount > balance:
+        frappe.msgprint(
+            f"У касі „{doc.cash_box}“ залишок {balance:.2f} — менше за суму документа", indicator="orange", alert=True
+        )
