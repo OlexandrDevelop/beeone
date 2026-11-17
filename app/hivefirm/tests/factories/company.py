@@ -460,3 +460,19 @@ def make_opening_balance_entry(**values):
     }
     defaults.update(values)
     return frappe.get_doc(defaults).insert()
+
+
+def make_responsible_person(**values):
+    """Create a head of a freshly made organization from 2026-01-01."""
+    if not frappe.has_permission("Responsible Person", "create"):
+        raise builtins.PermissionError("Not permitted to create Responsible Person")
+    defaults = {
+        "doctype": "Responsible Person",
+        "organization": values["organization"] if "organization" in values else make_organization().name,
+        "responsible_kind": "head",
+        "valid_from": "2026-01-01",
+        "person_name": "Іваненко Іван Іванович",
+        "position_name": "Керівник",
+    }
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)
