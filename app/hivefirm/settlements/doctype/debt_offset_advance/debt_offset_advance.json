@@ -1,0 +1,75 @@
+{
+ "doctype": "DocType",
+ "name": "Debt Offset Advance",
+ "module": "Settlements",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "ledger_kind",
+  "contract",
+  "advance_document_type",
+  "advance_document",
+  "debt_document_type",
+  "debt_document",
+  "settlement_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "ledger_kind",
+   "fieldtype": "Select",
+   "label": "Ledger Kind",
+   "options": "customer\nsupplier",
+   "default": "customer",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "advance_document_type",
+   "fieldtype": "Link",
+   "label": "Advance Document Type",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "advance_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Advance Document",
+   "options": "advance_document_type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "debt_document_type",
+   "fieldtype": "Link",
+   "label": "Debt Document Type",
+   "options": "DocType",
+   "hidden": 1
+  },
+  {
+   "fieldname": "debt_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Debt Document",
+   "options": "debt_document_type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "settlement_amount",
+   "fieldtype": "Currency",
+   "label": "Settlement Amount",
+   "reqd": 1,
+   "in_list_view": 1,
+   "precision": "2"
+  }
+ ],
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}
