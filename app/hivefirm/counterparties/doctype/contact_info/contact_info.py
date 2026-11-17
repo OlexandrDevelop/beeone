@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from hivefirm.counterparties.contact_info import renumber
 from hivefirm.counterparties.contact_info_meta import INDEXES
 
 
@@ -28,6 +29,9 @@ class ContactInfo(Document):
     def before_insert(self):
         if getattr(self, "_target_owner", None):
             self.owner = self._target_owner
+
+    def after_delete(self):
+        renumber(self.owner_type, self.owner)
 
     def on_doctype_update(self):
         for fields in INDEXES:
