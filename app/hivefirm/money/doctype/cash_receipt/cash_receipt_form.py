@@ -2,13 +2,14 @@
 # License: MIT. See LICENSE
 
 """Cash Receipt: behaviour of the header — creation, copy, date, kind, organization, cash box, currency, rate (GRO-102);
-fields that depend on the kind, totals (GRO-103).
+fields that depend on the kind, totals (GRO-103); choices of the fields and the server checks (GRO-106).
 
 Source: docs/гроші/надходження-в-касу.md (Поведінка полів › Шапка; алгоритми А1, А2, А4).
 """
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.money import amounts
 
@@ -622,3 +623,382 @@ def on_change_row_settlement_type(doc, row=None):
     _settlement_type_by_contract(row)
     if row.get("settlement_type") == "advance":
         row.settlement_document = None
+
+
+# ---------------------------------------------------------------- choices and server checks (GRO-106)
+#
+# Every @choice gives the filter of the form. At save the platform applies the same filter with the name of the value,
+# which cannot carry the verbatim messages of the document; so the filters answer «no restriction» while a document is
+# being saved (_action is set by Frappe only in save/submit) and `check_choices` throws the messages of the document.
+
+CONTRACT_KINDS_BY_KIND = {
+    "customer_payment": ("with_customer", "with_commission_agent"),
+    "supplier_refund": ("with_supplier", "with_consignor"),
+}
+COUNTERPARTY_FLAGS = {"customer_payment": "is_customer", "supplier_refund": "is_supplier"}
+OPEN_STATE_GROUPS = ("open", "in_progress")
+
+
+def _saving(doc):
+    """True while Frappe saves the document; the filters of the form are not applied then (see above)."""
+    return bool(getattr(doc, "_action", None))
+
+
+def _choice(fieldname):
+    """@choice whose filter is empty at save: `check_choices` does the check with the message of the document."""
+
+    def decorator(fn):
+        def wrapper(doc, row=None):
+            return {} if _saving(doc) else fn(doc, row)
+
+        wrapper.__name__ = fn.__name__
+        choice(DOCTYPE, fieldname, allow_groups=fieldname == "counterparty")(wrapper)
+        return fn
+
+    return decorator
+
+
+def _allowed_organizations():
+    """The organizations the session user may use (RLS, User Permission); None when the user is not restricted."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return None
+    from frappe.permissions import get_user_permissions
+
+    entries = (get_user_permissions(user) or {}).get("Organization")
+    return [entry.get("doc") for entry in entries] if entries else None
+
+
+def _short_name(employee):
+    try:
+        return frappe.get_doc("Employee", employee)._short_name()
+    except Exception:
+        return employee
+
+
+def _title(doctype, name, field):
+    return frappe.db.get_value(doctype, name, field) or name
+
+
+def _employees_at(organization, date=None):
+    rows = frappe.get_all(
+        "Employee", filters={"organization": organization or "", "deletion_mark": 0}, fields=["name", "dismissal_date"]
+    )
+    day = frappe.utils.getdate(date) if date else None
+    return [r.name for r in rows if not (day and r.dismissal_date and frappe.utils.getdate(r.dismissal_date) < day)]
+
+
+def _kind_option_enabled(kind):
+    from hivefirm.company.settings import get_setting
+
+    return kind != "advance_holder_return" or bool(get_setting("use_advance_holders"))
+
+
+@_choice("organization")
+def organization_choice(doc, row=None):
+    allowed = _allowed_organizations()
+    return {} if allowed is None else {"name": ["in", allowed or [""]]}
+
+
+@_choice("cash_box")
+def cash_box_choice(doc, row=None):
+    return {"organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+@_choice("currency")
+def currency_choice(doc, row=None):
+    currency = frappe.db.get_value("Cash Box", doc.get("cash_box"), "currency") if doc.get("cash_box") else None
+    return {"name": currency} if currency else {}
+
+
+@_choice("counterparty")
+def counterparty_choice(doc, row=None):
+    filters = {"is_group": 0, "deletion_mark": 0}
+    flag = COUNTERPARTY_FLAGS.get(doc.get("operation_kind"))
+    if flag:
+        filters[flag] = 1
+    return filters
+
+
+@_choice("advance_holder")
+def advance_holder_choice(doc, row=None):
+    return {"name": ["in", _employees_at(doc.get("organization"), _date(doc)) or [""]]}
+
+
+@_choice("cashier")
+def cashier_choice(doc, row=None):
+    return {"organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+@_choice("bank_account")
+def bank_account_choice(doc, row=None):
+    filters = {"owner": doc.get("organization") or "", "is_closed": 0, "deletion_mark": 0}
+    if doc.get("currency"):
+        filters["currency"] = doc.currency
+    return filters
+
+
+@_choice("cash_flow_item")
+def cash_flow_item_choice(doc, row=None):
+    filters = {"direction": ["!=", "payment"], "is_group": 0, "deletion_mark": 0}
+    if doc.get("operation_kind") != "from_bank":
+        filters["predefined_id"] = ["!=", "transfer"]
+    return filters
+
+
+@_choice("income_expense_item")
+def income_expense_item_choice(doc, row=None):
+    return {"item_kind": "income", "is_group": 0, "deletion_mark": 0}
+
+
+@_choice("business_line")
+def business_line_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+def _row_order_type(doc, row):
+    return (row.get("order_type") if row else None) or ORDER_TYPES.get(doc.get("operation_kind"))
+
+
+def _row_scope(doc, row, doctype):
+    """The filters of counterparty and contract of the row for the linked documents that have such fields."""
+    filters = {"docstatus": 1}
+    meta = frappe.get_meta(doctype)
+    if doc.get("counterparty") and meta.has_field("counterparty"):
+        filters["counterparty"] = doc.counterparty
+    if row and row.get("contract") and meta.has_field("contract"):
+        filters["contract"] = row.contract
+    return filters
+
+
+@_choice("payment_details.contract")
+def row_contract_choice(doc, row=None):
+    kinds = CONTRACT_KINDS_BY_KIND.get(doc.get("operation_kind"))
+    filters = {
+        "counterparty": doc.get("counterparty") or "",
+        "organization": doc.get("organization") or "",
+        "deletion_mark": 0,
+    }
+    if kinds:
+        filters["contract_kind"] = ["in", list(kinds)]
+    return filters
+
+
+@_choice("payment_details.order")
+def row_order_choice(doc, row=None):
+    doctype = _row_order_type(doc, row)
+    if not doctype:
+        return {}
+    filters = _row_scope(doc, row, doctype)
+    states = frappe.get_all(
+        doctype.replace("Order", "Order State"), filters={"state_group": ["in", list(OPEN_STATE_GROUPS)]}, pluck="name"
+    )
+    filters["order_state"] = ["in", states or [""]]
+    return filters
+
+
+def _settlement_document_names(doc, doctype):
+    register = SETTLEMENT_REGISTERS.get(doc.get("operation_kind"))
+    if not register:
+        return []
+    rows = frappe.db.sql(
+        f"""select settlement_document from `tab{register}` where settlement_document_type = %s
+        and settlement_type = 'debt' group by settlement_document having abs(sum(amount_currency)) > 0.005""",
+        (doctype,),
+    )
+    return [r[0] for r in rows]
+
+
+@_choice("payment_details.settlement_document")
+def row_settlement_document_choice(doc, row=None):
+    doctype = row.get("settlement_document_type") if row else None
+    if not doctype:
+        return {"docstatus": 1}
+    filters = _row_scope(doc, row, doctype)
+    filters["name"] = ["in", _settlement_document_names(doc, doctype) or [""]]
+    return filters
+
+
+@_choice("payment_details.invoice")
+def row_invoice_choice(doc, row=None):
+    doctype = (row.get("invoice_type") if row else None) or INVOICE_TYPES.get(doc.get("operation_kind"))
+    if not doctype:
+        return {}
+    filters = _row_scope(doc, row, doctype)
+    unpaid = frappe.db.sql(
+        "select invoice from `tabInvoices for Payment Register` group by invoice having sum(amount) > 0.005"
+    )
+    filters["name"] = ["in", [r[0] for r in unpaid] or [""]]
+    return filters
+
+
+@_choice("payment_details.vat_rate")
+def row_vat_rate_choice(doc, row=None):
+    return {"disabled": 0}
+
+
+# ---------------------------------------------------------------- server checks
+
+
+def _check_header(doc):
+    kind = doc.get("operation_kind")
+    if not _kind_option_enabled(kind):
+        frappe.throw("Вид операції „Від підзвітної особи“ недоступний: облік підзвітних осіб не ввімкнено")
+    organization = doc.get("organization")
+    allowed = _allowed_organizations()
+    if organization and allowed is not None and organization not in allowed:
+        frappe.throw("Немає доступу до організації", frappe.PermissionError)
+    box = None
+    if doc.get("cash_box"):
+        box = frappe.db.get_value("Cash Box", doc.cash_box, ["organization", "currency"], as_dict=True)
+        if box and box.organization != organization:
+            frappe.throw(f"Каса „{doc.cash_box}“ не належить організації „{organization}“")
+    if box and doc.get("currency") and doc.currency != box.currency:
+        frappe.throw("Валюта документа має збігатися з валютою каси")
+    _check_counterparty(doc)
+    _check_advance_holder(doc)
+    _check_cashier(doc)
+    _check_bank_account(doc, box)
+    _check_items(doc)
+
+
+def _check_counterparty(doc):
+    counterparty = doc.get("counterparty")
+    if not counterparty:
+        return
+    values = frappe.db.get_value("Counterparty", counterparty, ["is_group", "is_customer", "is_supplier"], as_dict=True)
+    if not values:
+        return
+    if values.is_group:
+        frappe.throw(f"Контрагент „{counterparty}“ — група, вибрати можна лише елемент")
+    flag = COUNTERPARTY_FLAGS.get(doc.get("operation_kind"))
+    if flag and not values.get(flag):
+        frappe.throw("Контрагент не є покупцем/постачальником")
+
+
+def _check_advance_holder(doc):
+    employee = doc.get("advance_holder")
+    if employee and employee not in _employees_at(doc.get("organization"), _date(doc)):
+        frappe.throw(f"Співробітник „{_short_name(employee)}“ не працює в організації на дату документа")
+
+
+def _check_cashier(doc):
+    cashier = doc.get("cashier")
+    if cashier and frappe.db.get_value("Employee", cashier, "organization") != doc.get("organization"):
+        frappe.throw("Касир не працює в організації")
+
+
+def _check_bank_account(doc, box):
+    account = doc.get("bank_account")
+    if not account:
+        return
+    values = frappe.db.get_value("Bank Account", account, ["owner", "is_closed", "currency"], as_dict=True)
+    if not values:
+        return
+    if values.owner != doc.get("organization") or values.is_closed:
+        frappe.throw("Рахунок не належить організації або закритий")
+    if box and values.currency != box.currency:
+        frappe.throw("Валюта рахунку має збігатися з валютою каси")
+
+
+def _check_items(doc):
+    item = doc.get("cash_flow_item")
+    if item:
+        direction, predefined_id, title = frappe.db.get_value(
+            "Cash Flow Item", item, ["direction", "predefined_id", "title"]
+        ) or (None, None, item)
+        if direction == "payment":
+            frappe.throw(f"Стаття „{title or item}“ призначена для виплат")
+        if predefined_id == "transfer" and doc.get("operation_kind") != "from_bank":
+            frappe.throw(f"Стаття „{title or item}“ службова і недоступна для вибору")
+    income = doc.get("income_expense_item")
+    if income:
+        item_kind, title = frappe.db.get_value("Income Expense Item", income, ["item_kind", "title"]) or (None, income)
+        if item_kind != "income":
+            frappe.throw(f"Стаття „{title or income}“ не є статтею доходів")
+
+
+def _check_rows(doc):
+    if doc.get("operation_kind") not in TABLE_KINDS:
+        return
+    kinds = CONTRACT_KINDS_BY_KIND[doc.operation_kind]
+    for row in _rows(doc):
+        _check_row_contract(doc, row, kinds)
+        _check_row_order(doc, row)
+        _check_row_settlement_document(doc, row)
+        _check_row_invoice(doc, row)
+        if row.get("vat_rate") and frappe.db.get_value("VAT Rate", row.vat_rate, "disabled"):
+            frappe.throw(f"Ставку ПДВ „{_title('VAT Rate', row.vat_rate, 'vat_name')}“ вимкнено")
+
+
+def _check_row_contract(doc, row, kinds):
+    if not row.get("contract"):
+        return
+    values = frappe.db.get_value(
+        "Counterparty Contract", row.contract, ["counterparty", "organization", "contract_kind"], as_dict=True
+    )
+    if (
+        values
+        and values.counterparty == doc.get("counterparty")
+        and values.organization == doc.get("organization")
+        and values.contract_kind in kinds
+    ):
+        return
+    frappe.throw(f"Договір „{row.contract}“ не належить контрагенту / організації / виду операції")
+
+
+def _belongs(doc, row, doctype, name):
+    """The linked document has the counterparty and the contract of the row (when it has such fields)."""
+    if not (doctype and frappe.db.exists("DocType", doctype)):
+        return True
+    meta = frappe.get_meta(doctype)
+    values = frappe.db.get_value(doctype, name, [f for f in ("counterparty", "contract") if meta.has_field(f)], as_dict=True)
+    if not values:
+        return False
+    if values.get("counterparty") and doc.get("counterparty") and values.counterparty != doc.counterparty:
+        return False
+    return not (values.get("contract") and row.get("contract") and values.contract != row.contract)
+
+
+def _check_row_order(doc, row):
+    order = row.get("order")
+    if not order:
+        return
+    doctype = _row_order_type(doc, row)
+    values = frappe.db.get_value(doctype, order, ["docstatus", "order_state"], as_dict=True) if doctype else None
+    group = (
+        frappe.db.get_value(doctype.replace("Order", "Order State"), values.order_state, "state_group") if values else None
+    )
+    if not values or values.docstatus != 1 or group not in OPEN_STATE_GROUPS or not _belongs(doc, row, doctype, order):
+        frappe.throw(f"Замовлення „{order}“ не належить договору / стан завершено")
+
+
+def _check_row_settlement_document(doc, row):
+    document = row.get("settlement_document")
+    if not document:
+        return
+    doctype = row.get("settlement_document_type")
+    debt = settlement_document_debt(doc, document)
+    # a refund of the supplier reduces his (negative) debt, so the balance of its register may be below zero
+    has_debt = debt > 0.005 if doc.operation_kind == "customer_payment" else abs(debt) > 0.005
+    if not has_debt or not _belongs(doc, row, doctype, document):
+        frappe.throw(f"Документ розрахунків „{document}“ не належить договору або не має боргу")
+
+
+def _check_row_invoice(doc, row):
+    invoice = row.get("invoice")
+    if not invoice:
+        return
+    doctype = row.get("invoice_type") or INVOICE_TYPES.get(doc.get("operation_kind"))
+    docstatus = frappe.db.get_value(doctype, invoice, "docstatus") if doctype else None
+    if docstatus != 1 or invoice_balance(invoice) <= 0.005 or not _belongs(doc, row, doctype, invoice):
+        frappe.throw(f"Рахунок „{invoice}“ не належить контрагенту / вже оплачений")
+
+
+@totals(DOCTYPE)
+def check_choices(doc):
+    """The server checks of the choices; they run at save only, not when the form recalculates the totals."""
+    if getattr(doc, "_action", None) in (None, "cancel"):
+        return
+    _check_header(doc)
+    _check_rows(doc)
