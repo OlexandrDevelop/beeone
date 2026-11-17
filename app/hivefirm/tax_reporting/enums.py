@@ -39,11 +39,11 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
     # 2. Види бюджетних платежів
     "budget_charge_kind": [
         ("single_tax", "Єдиний податок"),
-        ("vat", "ПДВ"),
         ("pit", "ПДФО"),
         ("military_levy", "Військовий збір"),
         ("ssc_self", "ЄСВ"),
         ("income_tax", "Податок на прибуток"),
+        ("vat", "ПДВ"),
     ],
     # 3. Статуси квитанцій
     "receipt_status": [

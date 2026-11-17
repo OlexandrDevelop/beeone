@@ -123,3 +123,12 @@ Proof Document,Підтвердний документ,tax_reporting
 Line No,Номер рядка,tax_reporting
 Entry Time,Час запису,tax_reporting
 Direction,Напрям,tax_reporting
+Budget Settlement,Розрахунки з бюджетом,tax_reporting
+Charge Kind,Вид розрахунку,tax_reporting
+Tax Period,Податковий період,tax_reporting
+Basis Document,Документ-підстава,tax_reporting
+Accrued,Нараховано,tax_reporting
+Paid,Сплачено,tax_reporting
+Payment Deadline,Граничний строк сплати,tax_reporting
+Posting Date,Дата проведення,tax_reporting
+Posting Time,Час проведення,tax_reporting
