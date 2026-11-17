@@ -11,13 +11,13 @@ from decimal import Decimal
 import frappe
 
 REGISTER = "Payroll Register"
-KEYS = ("taxable", "ssc_base", "pit", "military_levy", "ssc")
+KEYS = ("taxable", "ssc_base", "pit", "military_levy", "ssc", "ssc_base_effective")
 WITHHELD_KINDS = {"pit": "pit", "military_levy": "military_levy"}
 CONTRIBUTION_KINDS = {"ssc": "ssc"}
 
 
 def posted_month_totals(organization, employee, pay_period, exclude_document=None):
-    """Decimal totals of the month by the register: taxable / ssc_base accruals, withheld pit and military_levy, ssc.
+    """Decimal totals of the month by the register: taxable / ssc_base accruals, withheld pit and military_levy, ssc and its effective base (ssc_base_effective).
 
     Storno movements are stored with a minus sign and are summed with it; the movements of
     `exclude_document` (the registrar) are left out."""
@@ -29,7 +29,7 @@ def posted_month_totals(organization, employee, pay_period, exclude_document=Non
         values["exclude"] = exclude_document
     rows = frappe.db.sql(
         f"""
-        select r.record_kind, r.earning_kind, k.is_taxable, k.in_ssc_base, sum(r.amount) as amount
+        select r.record_kind, r.earning_kind, k.is_taxable, k.in_ssc_base, sum(r.amount) as amount, sum(r.base_amount) as base_amount
         from `tab{REGISTER}` r
         left join `tabEarning Deduction Kind` k on k.name = r.earning_kind
         where {" and ".join(conditions)}
@@ -50,4 +50,6 @@ def posted_month_totals(organization, employee, pay_period, exclude_document=Non
             totals[WITHHELD_KINDS[row.earning_kind]] += amount
         elif row.record_kind == "employer_contribution" and row.earning_kind in CONTRIBUTION_KINDS:
             totals[CONTRIBUTION_KINDS[row.earning_kind]] += amount
+            if row.earning_kind == "ssc":
+                totals["ssc_base_effective"] += Decimal(str(row.base_amount or 0))
     return totals
