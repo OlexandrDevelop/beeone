@@ -43,16 +43,19 @@ class AccessProfile(HiveFirmCatalog):
         if self.supplied_id == 'administrator':
             allowed.add('System Manager')
         seen = set()
-        for row in (self.roles or []):
+        for number, row in enumerate(self.roles or [], 1):
             role_name = row.get('role') if isinstance(row, dict) else row.role
             if role_name in seen:
-                frappe.throw(_("Роль „{0}“ уже є в профілі").format(role_name))
+                frappe.throw(_("Роль „{0}“ уже є в профілі (рядок {1})").format(role_name, number))
             if role_name not in allowed or frappe.db.get_value('Role', role_name, 'disabled'):
                 frappe.throw(_("Роль „{0}“ не можна включити до профілю").format(role_name))
             seen.add(role_name)
-        kinds = [(row.get('access_kind') if isinstance(row, dict) else row.access_kind) for row in (self.access_kinds or [])]
-        if len(kinds) != len(set(kinds)):
-            frappe.throw(_("Вид доступу вже вказано"))
+        seen_kinds = set()
+        for number, row in enumerate(self.access_kinds or [], 1):
+            kind = row.get('access_kind') if isinstance(row, dict) else row.access_kind
+            if kind in seen_kinds:
+                frappe.throw(_("Вид доступу „{0}“ уже вказано (рядок {1})").format(kind, number))
+            seen_kinds.add(kind)
         previous = self.get_doc_before_save()
         if previous and previous.is_supplied and previous.profile_name != self.profile_name:
             frappe.throw(_("Найменування постачуваного профілю змінювати не можна"))
