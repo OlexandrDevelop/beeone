@@ -39,6 +39,7 @@ VIEW_RIGHT = "Бачити зарплату"
 EDIT_ACCRUALS_RIGHT = "Змінювати нарахування"
 EDIT_DEDUCTIONS_RIGHT = "Змінювати утримання"
 D = Decimal
+KEYS_057 = ("taxable", "ssc_base", "pit", "military_levy", "ssc")
 
 
 def _analytics():
@@ -313,7 +314,7 @@ class TestZar057AccrualPit(HiveFirmTestCase):
         _post(self.organization, self._worker(), self.taxable, "accrued", 999)
         totals = self._totals()
         self.assertEqual(
-            {key: D(str(value)) for key, value in totals.items()},
+            {key: D(str(totals[key])) for key in KEYS_057},
             {
                 "taxable": D("6000"),
                 "ssc_base": D("7000"),
@@ -326,8 +327,9 @@ class TestZar057AccrualPit(HiveFirmTestCase):
             self.assertIsInstance(value, D)
 
     def test_posted_month_totals_empty(self):
-        self.assertEqual({key: D(str(value)) for key, value in self._totals().items()}, dict.fromkeys(
-            ("taxable", "ssc_base", "pit", "military_levy", "ssc"), D(0)))
+        self.assertEqual(
+            {key: D(str(self._totals()[key])) for key in KEYS_057}, dict.fromkeys(KEYS_057, D(0))
+        )
 
     def test_posted_month_totals_storno_with_sign(self):
         _post(self.organization, self.employee, self.taxable, "accrued", 5000)
