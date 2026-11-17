@@ -1,0 +1,89 @@
+{
+ "doctype": "DocType",
+ "name": "Expense Report Expense",
+ "module": "Money",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "description",
+  "income_expense_item",
+  "business_line",
+  "amount",
+  "vat_rate",
+  "vat_amount",
+  "total",
+  "supplier",
+  "supplier_document"
+ ],
+ "fields": [
+  {
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "label": "Description",
+   "length": 250,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "income_expense_item",
+   "fieldtype": "Link",
+   "label": "Income Expense Item",
+   "options": "Income Expense Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "business_line",
+   "fieldtype": "Link",
+   "label": "Business Line",
+   "options": "Business Line",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "VAT Rate",
+   "options": "VAT Rate",
+   "mandatory_depends_on": "eval:parent.__onload && parent.__onload.vat_payer"
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "VAT Amount",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "total",
+   "fieldtype": "Currency",
+   "label": "Total",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Supplier",
+   "options": "Counterparty"
+  },
+  {
+   "fieldname": "supplier_document",
+   "fieldtype": "Data",
+   "label": "Supplier Document",
+   "length": 100
+  }
+ ],
+ "permissions": []
+}

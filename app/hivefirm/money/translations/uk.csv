@@ -279,3 +279,20 @@ Paid Amount,Оплачено,money
 Acquiring Settlements,Розрахунки з еквайрерами,money
 Acquiring Agreement,Еквайрингова угода,money
 Commission in Currency,Комісія у валюті,money
+Expense Report,Авансовий звіт,money
+Expense Report Item,Запаси авансового звіту,money
+Expense Report Expense,Витрати авансового звіту,money
+Expense Report Supplier Payment,Оплата постачальнику в авансовому звіті,money
+Expense Report Advance,Авансовий платіж,money
+Advance Balance,Залишок авансу,money
+Advance Payments,Авансові платежі,money
+Advance Total,Сума виданого авансу,money
+Attachments Count,Кількість додатків,money
+Balance Total,Залишок / перевитрата,money
+Covered Amount,Закрито,money
+Expense Purpose,Мета витрат,money
+Issue Document,Документ видачі,money
+Issue Document Type,Тип документа видачі,money
+Spent Total,Сума витрачено,money
+Supplier Document,Документ постачальника,money
+Supplier Invoice,Прибуткова накладна,money

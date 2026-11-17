@@ -1,4 +1,4 @@
-POSTED_EDITABLE = ["Cash Payment", "Cash Receipt", "Bank Payment", "Bank Receipt", "Card Payment", "Payment Request"]
+POSTED_EDITABLE = ["Cash Payment", "Cash Receipt", "Bank Payment", "Bank Receipt", "Card Payment", "Payment Request", "Expense Report"]
 DESK = {
     "money": [
         "Cash Flow Item",
@@ -7,6 +7,7 @@ DESK = {
         {"doctype": "Cash Limit", "subsection": "Каса"},
         {"doctype": "Acquiring Terminal", "subsection": "Платіжні картки"},
         {"doctype": "Cash Balance", "subsection": "Каса", "column": "reps"},
+        {"doctype": "Expense Report", "subsection": "Підзвітні особи", "functional_option": "use_advance_holders"},
         {"doctype": "Advance Holder Settlements", "subsection": "Підзвітні особи", "column": "reps", "functional_option": "use_advance_holders"},
         {"doctype": "Acquiring Settlements", "subsection": "Платіжні картки", "column": "reps", "functional_option": "use_acquiring"},
         {"doctype": "Bank Statement Line", "subsection": "Банк"},
