@@ -55,6 +55,28 @@ def register_submit_check(check):
     return check
 
 
+MOVEMENT_REGISTERS = ["Cash Balance", "Payment Calendar"]
+
+
+def ensure_movement_registers():
+    """GRO-127: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Cash Payment")
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Cash Payment", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
 def _is_accountant(user=None):
     roles = set(frappe.get_roles(user or frappe.session.user))
     return bool(roles & {"Бухгалтер-обліковець", "System Manager"})
@@ -118,6 +140,7 @@ class CashPayment(HiveFirmDocument):
     # ------------------------------------------------------------ GRO-125: checks of the posting
 
     def before_submit(self):
+        ensure_movement_registers()
         self.check_not_deleted()
         self.check_period_open()
         self.check_details_sum()
@@ -503,5 +526,62 @@ class CashPayment(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    # ------------------------------------------------------------ GRO-127: cash and payment calendar movements
+
+    def _base_amount(self, amount) -> float:
+        """The amount in the accounting currency at the rate of the document."""
+        rate = float(self.get("exchange_rate") or 1)
+        multiplicity = int(self.get("exchange_multiplicity") or 1)
+        return round(float(amount or 0) * rate / multiplicity, 2)
+
+    def cash_movement(self) -> dict:
+        """One expense row of «Грошові кошти» from the header (always)."""
+        amount = round(float(self.get("document_amount") or 0), 2)
+        return {
+            "organization": self.organization,
+            "cash_kind": "cash",
+            "cash_account_type": "Cash Box",
+            "cash_account": self.cash_box,
+            "currency": self.currency,
+            "amount_currency": amount,
+            "amount": self._base_amount(amount),
+            "cash_flow_item": self.get("cash_flow_item"),
+            "counterparty": self.get("counterparty"),
+            "direction": "expense",
+        }
+
+    def calendar_movements(self) -> list[dict]:
+        """«Платіжний календар»: a payment to a supplier clears the plan of the request, else the invoice, else the order."""
+        if self.get("operation_kind") != "supplier_payment":
+            return []
+        rows = []
+        for row in self.get("payment_details") or []:
+            if row.get("payment_request"):
+                planning = ("Payment Request", row.payment_request)
+            elif row.get("invoice"):
+                planning = (row.get("invoice_type"), row.invoice)
+            elif row.get("order"):
+                planning = (row.get("order_type"), row.order)
+            else:
+                continue
+            amount = round(float(row.get("payment_amount") or 0), 2)
+            rows.append(
+                {
+                    "payment_date": self.posting_date,
+                    "organization": self.organization,
+                    "direction": "payment",
+                    "cash_flow_item": self.get("cash_flow_item"),
+                    "counterparty": self.get("counterparty"),
+                    "contract": row.get("contract"),
+                    "planning_document_type": planning[0],
+                    "planning_document": planning[1],
+                    "currency": self.currency,
+                    "amount_currency": amount,
+                    "amount": self._base_amount(amount),
+                    "movement": "expense",
+                }
+            )
+        return rows
+
     def make_movements(self):
-        return {}
+        return {"Cash Balance": [self.cash_movement()], "Payment Calendar": self.calendar_movements()}
