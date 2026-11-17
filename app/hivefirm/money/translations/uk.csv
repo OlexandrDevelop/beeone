@@ -246,3 +246,8 @@ Card Operation,Операція за карткою,money
 Payments Amount,Сума оплат,money
 Commission Amount,Комісія,money
 Credited Amount,Сума зарахування,money
+Card Payment,Операція з платіжною карткою,money
+Card Payment Detail,Розшифровка платежу,money
+Card Mask,Номер картки (маска),money
+Authorization Code,Код авторизації,money
+Slip Number,Номер чека/слипа,money
