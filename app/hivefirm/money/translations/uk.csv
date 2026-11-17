@@ -276,3 +276,6 @@ Approved By,Погодив,money
 Approved At,Дата погодження,money
 Rejection Reason,Причина відхилення,money
 Paid Amount,Оплачено,money
+Acquiring Settlements,Розрахунки з еквайрерами,money
+Acquiring Agreement,Еквайрингова угода,money
+Commission in Currency,Комісія у валюті,money
