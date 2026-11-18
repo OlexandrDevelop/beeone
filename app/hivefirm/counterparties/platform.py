@@ -173,7 +173,7 @@ SCHEDULED_JOBS = [
 ]
 
 # Create a segment from the selection of the counterparty list (KNT-048).
-BASIS = [
+BASIS += [
     {
         "source": "Counterparty",
         "target": "Counterparty Segment",
