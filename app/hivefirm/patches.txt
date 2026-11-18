@@ -17,6 +17,7 @@ hivefirm.patches.t1019_change_log_view_contract
 hivefirm.finance.patches.create_predefined_business_lines
 hivefirm.finance.patches.create_predefined_items
 hivefirm.money.patches.create_cash_flow_items
+hivefirm.money.patches.seed_bank_exchange_formats
 hivefirm.company.patches.create_uah
 
 hivefirm.company.patches.add_user_fields
