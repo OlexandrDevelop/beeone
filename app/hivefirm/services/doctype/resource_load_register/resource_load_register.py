@@ -1,7 +1,7 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Resource Load Register: accumulation (turnover) register of worked hours and piecework volumes (ROB-005). Rows are written only by posting documents."""
+"""Resource Load Register: accumulation (turnover) register of planned resource load (ROB-006). Rows are written only by posting documents."""
 
 import frappe
 from frappe import _
@@ -9,8 +9,6 @@ from frappe.model.document import Document
 
 REGISTER = "Resource Load Register"
 WRITE_RIGHTS = {"write", "create", "delete", "submit", "cancel", "amend"}
-# The documents that may stand in the composite dimension «Order» (docs: «Структура»)
-ORDER_TYPES = ("Customer Order", "Production Order")
 
 
 def ensure_register():
@@ -31,21 +29,19 @@ def ensure_register():
         "date_field": "posting_date",
         "time_field": "posting_time",
         "direction_field": "direction",
+        # the platform has no daily totals: monthly turnovers are the closest option
         "totals": "Monthly turnovers",
     }
     fields = [
         dimension("organization", 1),
+        dimension("enterprise_resource"),
         dimension("employee"),
-        dimension("record_kind"),
-        dimension("work_kind"),
-        dimension("item"),
-        dimension("order"),
-        dimension("department"),
-        {"doctype": "Register Field", "fieldname": "is_billable", "role": "Attribute"},
-        {"doctype": "Register Field", "fieldname": "exclude_from_payroll", "role": "Attribute"},
+        dimension("load_kind"),
+        dimension("customer_order"),
+        dimension("start"),
+        dimension("end"),
         {"doctype": "Register Field", "fieldname": "hours", "role": "Resource"},
-        {"doctype": "Register Field", "fieldname": "piece_qty", "role": "Resource"},
-        {"doctype": "Register Field", "fieldname": "piece_amount", "role": "Resource"},
+        {"doctype": "Register Field", "fieldname": "slots", "role": "Resource"},
     ]
 
     if frappe.db.exists("Register", REGISTER):
@@ -65,9 +61,9 @@ def ensure_register():
         ensure_register_indexes(reg)
         table = "tab" + REGISTER
         if db.table_exists(table):
-            db.ensure_columns_index(table, "worked_time_employee_period", ["employee", "posting_date"])
-            db.ensure_columns_index(table, "worked_time_order", ["order"])
-            db.ensure_columns_index(table, "worked_time_work_kind", ["work_kind"])
+            db.ensure_columns_index(table, "resource_load_resource_period", ["enterprise_resource", "start", "end"])
+            db.ensure_columns_index(table, "resource_load_employee_start", ["employee", "start"])
+            db.ensure_columns_index(table, "resource_load_customer_order", ["customer_order"])
     except Exception:
         frappe.log_error(f"{REGISTER}: indexes were not created")
     try:
@@ -101,17 +97,6 @@ def permission_query_conditions(user=None):
 
 
 class ResourceLoadRegister(Document):
-    def before_naming(self):
-        # record sets (posting) do not run validate, but they name every row: the whitelist is checked here too
-        self.check_order_type()
-
-    def validate(self):
-        self.check_order_type()
-
-    def check_order_type(self):
-        if self.order_type and self.order_type not in ORDER_TYPES:
-            frappe.throw(_("Недопустимий тип замовлення „{0}“").format(self.order_type))
-
     def before_insert(self):
         # the register is written by posting (record sets), which does not go through the document insert
-        frappe.throw(_("Регістр „Відпрацьований час“ змінюють лише документи проведення"), frappe.PermissionError)
+        frappe.throw(_("Регістр „Завантаження ресурсів“ змінюють лише документи проведення"), frappe.PermissionError)
