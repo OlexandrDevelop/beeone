@@ -3,9 +3,11 @@
 
 """Controller for the Employee catalog (ZAR-008).
 
-Numbering and identity checks are ZAR-009 (employee_form.py has the form handlers), IBAN checks to
-ZAR-010, current personnel fields to ZAR-011.
+Numbering and identity checks are ZAR-009 (employee_form.py has the form handlers), IBAN, user and deletion checks
+are ZAR-010, current personnel fields to ZAR-011.
 """
+
+import re
 
 import frappe
 from frappe import _
@@ -77,6 +79,9 @@ class Employee(HiveFirmCatalog):
         self._check_identity()
         self._check_employment_type()
         self._check_number()
+        self._check_payout()
+        self._check_user()
+        self._check_deletion_mark()
         self.title = f"{self._short_name()} ({self.employee_number})"
 
     def _stored(self, *fields):
@@ -137,6 +142,53 @@ class Employee(HiveFirmCatalog):
             },
         ):
             frappe.throw(_("Табельний номер {0} уже використано").format(self.employee_number))
+
+    def _check_payout(self):
+        if not self.payout_method:
+            frappe.throw(_("Не заповнено спосіб виплати"))
+        if self.payout_method != "card":
+            self.iban = None
+            return
+        if not self.iban:
+            frappe.throw(_("Не заповнено IBAN для виплати на картку"))
+        self.iban = re.sub(r"\s+", "", self.iban).upper()
+        if not re.fullmatch(r"UA\d{27}", self.iban):
+            frappe.throw(_("Невірний формат IBAN"))
+        if int("".join(str(int(c, 36)) for c in self.iban[4:] + self.iban[:4])) % 97 != 1:
+            frappe.throw(_("Невірна контрольна сума IBAN"))
+
+    def _check_user(self):
+        if not self.user:
+            return
+        other = frappe.db.get_value(
+            "Employee", {"user": self.user, "name": ("!=", self.name or "")}, "title"
+        )
+        if other:
+            frappe.throw(_("Користувач „{0}“ уже зв'язаний із співробітником „{1}“").format(self.user, other))
+
+    def _check_deletion_mark(self):
+        from hivefirm.payroll.doctype.employee.employee_form import DELETION_RIGHT, has_right
+
+        stored = self._stored("deletion_mark")
+        if int(self.deletion_mark or 0) == int((stored.deletion_mark if stored else 0) or 0):
+            return
+        if not has_right(DELETION_RIGHT):
+            frappe.throw(_("Недостатньо прав для позначки на видалення"), frappe.PermissionError)
+        if self.deletion_mark and self.state == "working":
+            frappe.throw(_("Співробітник працює; спочатку оформіть звільнення"))
+
+    def on_trash(self):
+        if self._has_references():
+            frappe.throw(_("Співробітника „{0}“ не можна видалити: на нього є посилання").format(self.title))
+
+    def _has_references(self) -> bool:
+        from frappe.model.delete_doc import check_if_doc_is_linked
+
+        try:
+            check_if_doc_is_linked(self, method="Delete")
+        except frappe.LinkExistsError:
+            return True
+        return False
 
     def _next_number(self) -> str:
         """Next number in the organization: 9 digits, starting from 000000001."""
