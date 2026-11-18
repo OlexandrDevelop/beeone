@@ -164,3 +164,9 @@ BASIS += [
         ("Lead", "make_customer_order_from_lead", False, {"when": "counterparty"}),
     )
 ]
+
+# unposting of a Service Act with a tax invoice is refused (PRD-096); the platform merges only between modules
+DOC_EVENTS["Service Act"]["before_cancel"] = [
+    DOC_EVENTS["Service Act"]["before_cancel"],
+    "hivefirm.sales.doctype.service_act.service_act_vat_checks.check_unpost",
+]
