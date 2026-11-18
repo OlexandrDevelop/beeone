@@ -95,6 +95,7 @@ class CounterpartyContract(HiveFirmCatalog):
         self._check_currency()
         self._check_usage_locks()
         clear_hidden_fields(self)
+        self._check_prices_and_account()
         days = self.payment_term_days
         if days is not None and not 0 <= int(days) <= MAX_PAYMENT_TERM_DAYS:
             frappe.throw(_("Payment term must be between 0 and {0} days").format(MAX_PAYMENT_TERM_DAYS))
@@ -139,6 +140,40 @@ class CounterpartyContract(HiveFirmCatalog):
             frappe.throw(_("Комісійна торгівля не ввімкнена"))
         if not 0 <= (self.commission_percent or 0) <= 100:
             frappe.throw(_("Винагорода має бути від 0 до 100 %"))
+
+    def _check_prices_and_account(self):
+        """Price types and the bank account must be usable and belong to the counterparty of the contract."""
+        if self.price_type:
+            row = frappe.db.get_value("Price Type", self.price_type, ["disabled", "for_sale"], as_dict=True)
+            if not row or row.disabled or not row.for_sale:
+                frappe.throw(_("Вид цін „{0}“ не призначений для продажу").format(self.price_type))
+        if self.counterparty_price_type:
+            row = frappe.db.get_value(
+                "Counterparty Price Type", self.counterparty_price_type, ["counterparty", "disabled"], as_dict=True
+            )
+            if not row or row.counterparty != self.counterparty:
+                frappe.throw(
+                    _("Вид цін „{0}“ не належить контрагенту „{1}“").format(
+                        self.counterparty_price_type, self.counterparty
+                    )
+                )
+        if self.discount_type and frappe.db.get_value("Discount Type", self.discount_type, "disabled"):
+            frappe.throw(_("Вид знижки „{0}“ позначений на видалення").format(self.discount_type))
+        if self.counterparty_bank_account:
+            account = frappe.db.get_value(
+                "Bank Account",
+                self.counterparty_bank_account,
+                ["owner_type", "owner", "currency", "title"],
+                as_dict=True,
+            )
+            if not account or account.owner_type != "counterparty" or account.owner != self.counterparty:
+                frappe.throw(
+                    _("Банківський рахунок „{0}“ не належить контрагенту „{1}“").format(
+                        (account and account.title) or self.counterparty_bank_account, self.counterparty
+                    )
+                )
+            if account.currency != self.settlement_currency:
+                frappe.msgprint(_("Валюта рахунку відрізняється від валюти розрахунків договору"))
 
     def _check_currency(self):
         from hivefirm.company.settings import get_setting, is_enabled

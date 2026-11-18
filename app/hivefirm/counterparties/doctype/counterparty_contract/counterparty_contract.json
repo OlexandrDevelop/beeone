@@ -17,6 +17,10 @@
   "payment_term_days",
   "credit_limit",
   "commission_percent",
+  "price_type",
+  "counterparty_price_type",
+  "discount_type",
+  "counterparty_bank_account",
   "comment",
   "deletion_mark"
  ],
@@ -106,6 +110,30 @@
    "fieldtype": "Percent",
    "label": "Commission Percent",
    "precision": "2"
+  },
+  {
+   "fieldname": "price_type",
+   "fieldtype": "Link",
+   "label": "Price Type",
+   "options": "Price Type"
+  },
+  {
+   "fieldname": "counterparty_price_type",
+   "fieldtype": "Link",
+   "label": "Counterparty Price Type",
+   "options": "Counterparty Price Type"
+  },
+  {
+   "fieldname": "discount_type",
+   "fieldtype": "Link",
+   "label": "Discount Type",
+   "options": "Discount Type"
+  },
+  {
+   "fieldname": "counterparty_bank_account",
+   "fieldtype": "Link",
+   "label": "Counterparty Bank Account",
+   "options": "Bank Account"
   },
   {
    "fieldname": "comment",
