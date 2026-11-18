@@ -4,12 +4,13 @@
 """SKL-082 report structure: Warehouse Stock Report (1C: «Запаси на складах»).
 
 Source of truth: docs/склад/звіт-запаси-на-складах.md. Defines the parameters, their defaults and
-behaviour (form handlers, FND-004), the grouping dimensions and the server checks. The measures
-(columns, rows) and the variants are SKL-083. The report shows quantities only, no cost.
+behaviour (form handlers, FND-004), the grouping dimensions and the server checks (SKL-082); the
+measures, variants, drill-down, layout and self-check are SKL-083. The report shows quantities only, no cost.
 """
 
 import frappe
-from frappe.utils import getdate, today
+from frappe import _
+from frappe.utils import flt, getdate, today
 
 from hivefirm.core.forms import on_change, on_create
 
@@ -191,11 +192,379 @@ def validate_filters(filters):
     return filters
 
 
+# ---- SKL-083: measures, variants, drill-down, layout, self-check ----
+
+PRECISION = 3
+BIN_REGISTER = "Stock In Warehouses"
+RECEIVE_REGISTER = "Stock To Receive"
+SHIP_REGISTER = "Stock To Ship"
+NO_VALUE = "—"
+NO_BASIS = "Без документа-підстави"
+
+# Report variants (docs "Варіанти звіту"): name → grouping, whether the parameter «Показувати очікуване» is needed.
+VARIANTS = {
+    "За складами": {"grouping": ("warehouse", "item"), "needs_pending": 0},
+    "За комірками": {"grouping": ("warehouse", "bin", "item"), "needs_pending": 0},
+    "Де лежить товар": {"grouping": ("item", "warehouse", "bin"), "needs_pending": 0},
+    "Очікуване": {"grouping": ("warehouse", "basis_document"), "needs_pending": 1},
+}
+DEFAULT_VARIANT = "За комірками"
+LEAF_DIMENSIONS = ("organization", "warehouse", "bin", "category", "item", "item_variant", "batch", "basis_document")
+MEASURES = ("qty", "pending_receipt", "pending_issue")
+
+MESSAGE_VARIANT = "Невідомий варіант звіту"
+MESSAGE_VARIANT_PENDING = "Варіант «Очікуване» доступний при «Показувати очікуване» та ордерній схемі"
+MESSAGE_SELF_BINS = "Склад {0}: Σ залишків за комірками ({1}) не дорівнює залишку регістру «Запаси на складах» ({2})"
+MESSAGE_SELF_BALANCE = "Позиція {0}: Σ залишків за складами ({1}) не дорівнює кінцевому залишку у звіті «Залишки запасів» ({2})"
+
+
+def get_variants():
+    return [
+        {"name": name, "grouping": list(v["grouping"]), "needs_pending": v["needs_pending"]}
+        for name, v in VARIANTS.items()
+    ]
+
+
+@frappe.whitelist()
+def get_variant_list():
+    return get_variants()
+
+
+def apply_variant(filters):
+    """A chosen variant sets the grouping; «Очікуване» is not available without `show_pending`."""
+    variant = filters.get("variant")
+    if not variant:
+        return filters
+    if variant not in VARIANTS:
+        frappe.throw(MESSAGE_VARIANT)
+    spec = VARIANTS[variant]
+    if spec["needs_pending"] and not filters.show_pending:
+        frappe.throw(MESSAGE_VARIANT_PENDING)
+    filters.grouping = list(spec["grouping"])
+    return filters
+
+
+def _grouping(filters):
+    """The effective levels: the bin level only with `show_bins`, the basis level only with `show_pending`."""
+    levels = [d for d in filters.grouping if (filters.show_bins or d != "bin") and (filters.show_pending or d != "basis_document")]
+    return levels or ["warehouse"]
+
+
 def get_columns(filters=None):
-    return []
+    filters = frappe._dict(filters or {})
+
+    def number(fieldname, label):
+        return {"fieldname": fieldname, "label": _(label), "fieldtype": "Float", "precision": PRECISION, "width": 120}
+
+    columns = [
+        {"fieldname": "group", "label": _("Group"), "fieldtype": "Data", "width": 260},
+        number("qty", "Balance"),
+    ]
+    if filters.get("show_pending"):
+        columns += [number("pending_receipt", "To Receive"), number("pending_issue", "To Ship")]
+    columns.append(number("expected_qty", "Expected Balance"))
+    columns.append({"fieldname": "uom", "label": _("Unit"), "fieldtype": "Data", "width": 100})
+    return columns
+
+
+def _scope(filters, register, alias, values, with_bin):
+    """WHERE over a register: date, parameters and the row rights of the user."""
+    from frappe.beeone.registers.rights import query_conditions
+
+    values["date"] = getdate(filters.date)
+    conditions = [f"{alias}.`posting_date` <= %(date)s"]
+    keys = ["organization", "warehouse", "item"] + (["bin"] if with_bin else [])
+    for key in keys:
+        selected = _as_list(filters.get(key))
+        if selected:
+            values[key] = tuple(selected)
+            conditions.append(f"{alias}.`{key}` in %({key})s")
+    if filters.get("batch"):
+        values["batch"] = filters.batch
+        conditions.append(f"{alias}.`batch` = %(batch)s")
+    if filters.get("category"):
+        values["category"] = filters.category
+        conditions.append("i.`category` = %(category)s")
+    rights = query_conditions(register)
+    if rights:
+        conditions.append(rights.replace(f"`tab{register}`.", f"{alias}."))
+    return " and ".join(conditions)
+
+
+def _query(filters, register, bin_level):
+    values = {"receipt": "receipt"}
+    where = _scope(filters, register, "s", values, bin_level)
+    bin_field = "s.`bin`" if bin_level else "null"
+    basis = "" if bin_level else ", s.`basis_document_type`, s.`basis_document`"
+    sql = f"""
+        select s.`organization`, s.`warehouse`, {bin_field} as bin, s.`item`, s.`item_variant`, s.`batch`,
+            i.`category` as category, i.`item_name` as item_name{basis},
+            coalesce(sum(case when s.`direction` = %(receipt)s then s.`qty` else -s.`qty` end), 0) as qty
+        from `tab{register}` s left join `tabItem` i on i.`name` = s.`item`
+        where {where}
+        group by s.`organization`, s.`warehouse`, {bin_field}, s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`{basis}
+    """
+    return frappe.db.sql(sql, values, as_dict=True)
+
+
+def _storage_units(items):
+    """Base units in one storage unit and its name (the first enabled «Одиниця виміру» of the item)."""
+    units = {}
+    if not items:
+        return units
+    for row in frappe.get_all(
+        "Item UOM",
+        filters={"item": ["in", list(items)], "disabled": 0},
+        fields=["item", "conversion_factor", "uom_name", "uom"],
+        order_by="creation asc, name asc",
+        limit_page_length=0,
+    ):
+        if row.item not in units and row.conversion_factor:
+            units[row.item] = (float(row.conversion_factor), row.uom_name or row.uom)
+    return units
+
+
+def build_records(filters):
+    """Leaf records: warehouse / bin / item / variant / batch (stock) and warehouse / basis document (pending)."""
+    records = {}
+
+    def record(row, basis_type=None, basis=None):
+        key = (row.organization, row.warehouse, row.get("bin"), row.item, row.item_variant, row.batch, basis_type, basis)
+        if key not in records:
+            records[key] = {
+                "organization": row.organization, "warehouse": row.warehouse, "bin": row.get("bin"),
+                "category": row.category, "item": row.item, "item_name": row.item_name,
+                "item_variant": row.item_variant, "batch": row.batch,
+                "basis_document_type": basis_type, "basis_document": basis,
+                "qty": 0.0, "pending_receipt": 0.0, "pending_issue": 0.0,
+            }
+        return records[key]
+
+    for row in _query(filters, BIN_REGISTER, bool(filters.show_bins)):
+        record(row)["qty"] += flt(row.qty)
+    if filters.show_pending:
+        for register, measure in ((RECEIVE_REGISTER, "pending_receipt"), (SHIP_REGISTER, "pending_issue")):
+            for row in _query(filters, register, False):
+                record(row, row.basis_document_type, row.basis_document)[measure] += flt(row.qty)
+
+    units = _storage_units({r["item"] for r in records.values()}) if filters.display_uom == DISPLAY_UOM_STORAGE else {}
+    result = []
+    for rec in records.values():
+        factor, uom = units.get(rec["item"], (1.0, None))
+        if filters.display_uom != DISPLAY_UOM_STORAGE or not uom:
+            factor, uom = 1.0, frappe.db.get_value("Item", rec["item"], "stock_uom")
+        for name in MEASURES:
+            rec[name] = flt(rec[name] / factor, PRECISION)
+        rec["uom"] = uom
+        empty = not any(rec[name] for name in MEASURES)
+        # a bin with a zero balance is never shown; other zero rows go with «Тільки з залишком»
+        if empty and (rec["bin"] or filters.only_nonzero):
+            continue
+        result.append(rec)
+    return result
+
+
+def _basis_label(rec):
+    if not rec.get("basis_document"):
+        return _(NO_BASIS)
+    return f"{_(rec['basis_document_type'])} {rec['basis_document']}"
+
+
+def _sort_key(dimension, names):
+    def key(rec):
+        value = rec.get(dimension)
+        if dimension == "basis_document":
+            return (value is None, str(rec.get("basis_document_type") or ""), str(value or ""))
+        return (value is None, (names.get((dimension, value)) or str(value or "")).lower())
+
+    return key
+
+
+def _display_names(records, levels):
+    names = {}
+    for dimension, doctype in (("item", "Item"), ("warehouse", "Business Unit"), ("organization", "Organization"),
+                               ("category", "Item Category"), ("bin", "Storage Bin")):
+        if dimension not in levels:
+            continue
+        values = {r[dimension] for r in records if r.get(dimension)}
+        if not values:
+            continue
+        title = frappe.get_meta(doctype).title_field or "name"
+        for row in frappe.get_all(doctype, filters={"name": ["in", list(values)]}, fields=["name", title], limit_page_length=0):
+            names[(dimension, row.name)] = row.get(title) or row.name
+    return names
+
+
+def _summarise(recs):
+    row = {name: flt(sum(r[name] for r in recs), PRECISION) for name in MEASURES}
+    row["expected_qty"] = flt(row["qty"] + row["pending_receipt"] - row["pending_issue"], PRECISION)
+    uoms = {r["uom"] for r in recs}
+    row["uom"] = uoms.pop() if len(uoms) == 1 else None
+    row["tone"] = "tone-danger" if row["qty"] < 0 else None
+    return row
+
+
+def build_rows(filters, records):
+    """The tree of groups by the effective grouping: a group row carries the sums of its children."""
+    levels = _grouping(filters)
+    names = _display_names(records, levels)
+    rows = []
+
+    def label(dimension, rec):
+        if dimension == "basis_document":
+            return _basis_label(rec)
+        value = rec.get(dimension)
+        return names.get((dimension, value)) or value or NO_VALUE
+
+    def walk(recs, depth, path):
+        dimension = levels[depth]
+        groups = {}
+        for rec in sorted(recs, key=_sort_key(dimension, names)):
+            groups.setdefault(rec.get(dimension), []).append(rec)
+        for members in groups.values():
+            row = _summarise(members)
+            row.update({"group": label(dimension, members[0]), "indent": depth, "has_value": 1})
+            current = {**path, dimension: members[0].get(dimension)}
+            if dimension == "basis_document":
+                current["basis_document_type"] = members[0].get("basis_document_type")
+            row.update({f"drill_{k}": v for k, v in current.items() if v})
+            row["drill_date"] = str(getdate(filters.date))
+            rows.append(row)
+            if depth + 1 < len(levels):
+                walk(members, depth + 1, current)
+
+    if records:
+        walk(records, 0, {})
+    return rows
+
+
+def _report_message(filters):
+    """Header of the report: the date, the warehouses and the selections."""
+    parts = [_("Date") + f": {getdate(filters.date).strftime('%d.%m.%Y')}"]
+    for key, label in (("warehouse", "Warehouse"), ("bin", "Storage Bin"), ("item", "Item")):
+        if filters.get(key):
+            parts.append(_(label) + ": " + ", ".join(_as_list(filters.get(key))))
+    for key, label in (("category", "Item Category"), ("batch", "Batch")):
+        if filters.get(key):
+            parts.append(_(label) + f": {filters.get(key)}")
+    return "; ".join(parts)
+
+
+# ---- drill-down (docs "Розшифровка") ----
+
+def _drill_conditions(values, **params):
+    conditions = ["s.`posting_date` <= %(date)s"]
+    values["date"] = getdate(params.get("date") or today())
+    for key in ("organization", "warehouse", "bin", "item", "item_variant", "batch"):
+        if params.get(key):
+            values[key] = params[key]
+            conditions.append(f"s.`{key}` = %({key})s")
+    return conditions
+
+
+@frappe.whitelist()
+def get_turnovers(warehouse=None, bin=None, item=None, item_variant=None, batch=None, date=None, organization=None):
+    """Drill-down of «Залишок»: the movements of the position in the bin with their registrar documents."""
+    filters = {"warehouse": warehouse, "bin": bin, "item": item, "item_variant": item_variant, "batch": batch, "organization": organization}
+    filters = {k: v for k, v in filters.items() if v}
+    if date:
+        filters["posting_date"] = ["<=", getdate(date)]
+    return frappe.get_list(
+        BIN_REGISTER,
+        filters=filters,
+        fields=["registrar_type", "registrar", "posting_date", "warehouse", "bin", "item", "item_variant", "direction", "qty"],
+        order_by="posting_date asc, posting_time asc",
+        limit_page_length=0,
+    )
+
+
+@frappe.whitelist()
+def get_pending_basis(kind, warehouse=None, item=None, item_variant=None, batch=None, date=None,
+                      organization=None, basis_document_type=None, basis_document=None):
+    """Drill-down of «До отримання» (kind receipt) / «До відвантаження» (kind issue): the basis documents with
+    their open balance; the order created on a basis is `Warehouse Receipt Order` / `Warehouse Issue Order`."""
+    register, order = (RECEIVE_REGISTER, "Warehouse Receipt Order") if kind == "receipt" else (SHIP_REGISTER, "Warehouse Issue Order")
+    if kind not in ("receipt", "issue"):
+        frappe.throw(_(MESSAGE_VARIANT))
+    values = {"receipt": "receipt"}
+    conditions = _drill_conditions(values, warehouse=warehouse, item=item, item_variant=item_variant, batch=batch,
+                                   date=date, organization=organization)
+    for key, value in (("basis_document_type", basis_document_type), ("basis_document", basis_document)):
+        if value:
+            values[key] = value
+            conditions.append(f"s.`{key}` = %({key})s")
+    rows = frappe.db.sql(
+        f"""
+        select s.`basis_document_type`, s.`basis_document`, s.`warehouse`,
+            coalesce(sum(case when s.`direction` = %(receipt)s then s.`qty` else -s.`qty` end), 0) as qty
+        from `tab{register}` s where {" and ".join(conditions)}
+        group by s.`basis_document_type`, s.`basis_document`, s.`warehouse`
+        """,
+        values,
+        as_dict=True,
+    )
+    return [{**row, "order_doctype": order} for row in rows if flt(row.qty, PRECISION)]
+
+
+# ---- self-check (docs "Перевірка правильності") ----
+
+def self_check(filters):
+    """Violations of the report against the registers; an empty list is a pass."""
+    filters = frappe._dict(filters or {})
+    if "grouping" not in filters:
+        filters = validate_filters(filters)
+    base = frappe._dict({**filters, "show_pending": 0, "show_bins": 1 if storage_bins_enabled() else 0,
+                         "display_uom": DISPLAY_UOM_BASE, "only_nonzero": 0})
+    records = build_records(base)
+    violations = []
+
+    # Σ qty by the bins of a warehouse = the balance of the register by the warehouse
+    by_warehouse = {}
+    for rec in records:
+        by_warehouse[rec["warehouse"]] = by_warehouse.get(rec["warehouse"], 0.0) + rec["qty"]
+    values = {"receipt": "receipt"}
+    where = _scope(base, BIN_REGISTER, "s", values, bool(base.show_bins))
+    register = frappe.db.sql(
+        f"""select s.`warehouse`, coalesce(sum(case when s.`direction` = %(receipt)s then s.`qty` else -s.`qty` end), 0) as qty
+        from `tab{BIN_REGISTER}` s left join `tabItem` i on i.`name` = s.`item` where {where} group by s.`warehouse`""",
+        values, as_dict=True,
+    )
+    totals = {row.warehouse: flt(row.qty, PRECISION) for row in register}
+    for warehouse in sorted(set(by_warehouse) | set(totals)):
+        shown, expected = flt(by_warehouse.get(warehouse, 0.0), PRECISION), totals.get(warehouse, 0.0)
+        if shown != expected:
+            violations.append(_(MESSAGE_SELF_BINS).format(warehouse, shown, expected))
+
+    # Σ qty by the warehouses of an item = the closing balance of the item in «Залишки запасів»
+    from hivefirm.inventory.report.stock_balance_report import stock_balance_report
+
+    by_item = {}
+    for rec in records:
+        by_item[rec["item"]] = by_item.get(rec["item"], 0.0) + rec["qty"]
+    balance_filters = {"date_from": getdate(base.date), "date_to": getdate(base.date), "grouping": ["item"],
+                       "show_cost": 0, "show_reserve": 0, "only_nonzero": 0}
+    for key in ("organization", "warehouse", "item", "category", "batch"):
+        if base.get(key):
+            balance_filters[key] = base.get(key)
+    closing = {}
+    for row in stock_balance_report.get_data(stock_balance_report.validate_filters(balance_filters)):
+        closing[row["group"]] = flt(row["closing_qty"], PRECISION)
+    item_names = {r["item"]: r["item_name"] or r["item"] for r in records}
+    for item, qty in sorted(by_item.items()):
+        name = item_names.get(item, item)
+        if name in closing and flt(qty, PRECISION) != closing[name]:
+            violations.append(_(MESSAGE_SELF_BALANCE).format(name, flt(qty, PRECISION), closing[name]))
+    return violations
 
 
 def execute(filters=None):
-    """Return the validated empty set; columns and rows are produced by SKL-083."""
+    """Columns and rows of the chosen variant; the self-check violations go to the message of the report."""
     filters = validate_filters(filters)
-    return get_columns(filters), []
+    filters = apply_variant(filters)
+    records = build_records(filters)
+    rows = build_rows(filters, records)
+    violations = self_check(filters)
+    message = _report_message(filters)
+    if violations:
+        message += "<br>" + "<br>".join(violations)
+    return get_columns(filters), rows, message

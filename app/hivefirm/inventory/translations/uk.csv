@@ -212,3 +212,10 @@ Current State,Поточний стан,inventory
 Відвантаження,Відвантаження,inventory
 Повернення,Повернення,inventory
 Списання,Списання,inventory
+Balance,Залишок,inventory
+To Receive,До отримання,inventory
+To Ship,До відвантаження,inventory
+Expected Balance,Очікуваний залишок,inventory
+Unit,Одиниця,inventory
+Create Warehouse Receipt Order,Створити прибутковий ордер,inventory
+Create Warehouse Issue Order,Створити видатковий ордер,inventory
