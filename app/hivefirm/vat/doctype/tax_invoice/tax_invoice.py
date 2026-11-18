@@ -4,9 +4,11 @@
 """Controller for the Tax Invoice document (PDV-005): structure and numbering; the invoice number, the dates, the
 rate and the filling by the base (PDV-010: «Нумерація і дата», A1, A2, A5).
 
-Calculation of rows and totals (PDV-011: A3, A4, A4a, «Підсумки документа»). Checks (PDV-012), movements and ERPN exchange are added by later tasks.
+Calculation of rows and totals (PDV-011: A3, A4, A4a, «Підсумки документа»). Checks on write and posting (PDV-012: «Перевірки при записі і проведенні»);
+movements and ERPN exchange are added by later tasks.
 """
 
+import re
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
@@ -29,6 +31,23 @@ def _check(document_type, allowed, label):
         frappe.throw(_("Тип документа „{0}“ недопустимий для поля „{1}“").format(document_type, _(label)))
 
 
+DKPP_RE = re.compile(r"^\d{2}\.\d{2}\.\d{2}$")
+TIN_RE = re.compile(r"^(\d{10}|\d{12})$")
+# `first_event_kind` allowed by the operation kind; «Повернення» is never allowed (docs: Перша подія)
+FIRST_EVENT_BY_OPERATION = {
+    "shipment": ("goods_shipment", "service_document"),
+    "prepayment": ("payment",),
+}
+# «Статуси»: the allowed transitions of `erpn_status`
+ERPN_TRANSITIONS = {
+    "not_registered": ("signed", "sent"),
+    "signed": ("sent", "not_registered"),
+    "sent": ("registered", "rejected", "suspended"),
+    "rejected": ("not_registered",),
+    "suspended": ("registered", "rejected"),
+    "registered": (),
+}
+
 ORDINARY_REQUIRED = (
     "counterparty", "contract", "first_event_kind", "base_document", "buyer_tin", "buyer_name",
 )
@@ -43,9 +62,16 @@ class TaxInvoice(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        self.check_registered_unchanged()
         self.check_conditional_mandatory()
         self.fill_dates()
+        self.check_organization()
+        self.check_counterparty()
+        self.check_first_event_kind()
         self.check_dates()
+        self.check_rows_input()
+        self.check_bases()
+        self.check_erpn_fields()
         self.fill_exchange_rate()
         self.calculate()
         self.check_invoice_number_unchanged()
@@ -56,6 +82,7 @@ class TaxInvoice(HiveFirmDocument):
             _check(row.get("document_type"), SUMMARY_DOCUMENT_TYPES, "Document Type")
 
     def before_submit(self):
+        self.check_before_posting()
         self.assign_invoice_number()
 
     # ------------------------------------------------------------------ dates (docs: «Нумерація і дата»)
@@ -200,15 +227,221 @@ class TaxInvoice(HiveFirmDocument):
             required = ORDINARY_REQUIRED
         elif self.tax_invoice_kind == "summary":
             required = ("no_invoice_reason",)
-        missing = [self.meta.get_label(name) for name in required if not self.get(name)]
-        if missing:
+        for name in required:
+            if not self.get(name):
+                if name == "no_invoice_reason":
+                    frappe.throw(_("Вкажіть тип причини"), frappe.MandatoryError)
+                frappe.throw(_("Не заповнено поле „{0}“").format(_(self.meta.get_label(name))), frappe.MandatoryError)
+
+    # ------------------------------------------------------------------ PDV-012: checks on write
+
+    def check_registered_unchanged(self):
+        """«Зареєстровану ПН не змінювати»: once registered in the ERPN no field or row may change, whatever the
+        caller (a form or a direct API call)."""
+        if self.is_new():
+            return
+        before = self.get_doc_before_save()
+        if not before or before.get("erpn_status") != "registered":
+            return
+        if self.get("erpn_status") != "registered":
+            frappe.throw(_("ПН зареєстровано в ЄРПН: статус змінити не можна"))
+        if _snapshot(before) != _snapshot(self):
+            frappe.throw(_("ПН зареєстровано в ЄРПН: зміни заборонено"))
+
+    def check_organization(self):
+        """The organization is a VAT payer on `invoice_date` (the accounting policy) and has a TIN."""
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import is_vat_payer
+
+        if not is_vat_payer(self.organization, self.invoice_date):
             frappe.throw(
-                _("Не заповнено обов'язкові поля: {0}").format(", ".join(_(label) for label in missing)),
-                frappe.MandatoryError,
+                _("Організація „{0}“ не є платником ПДВ на {1}: податкову накладну складати не потрібно").format(
+                    self.organization, self.invoice_date
+                )
+            )
+        if not frappe.db.get_value("Organization", self.organization, "vat_number"):
+            frappe.throw(_("Не заповнено ІПН організації"))
+
+    def check_counterparty(self):
+        """The buyer: has a TIN of a VAT payer, is a buyer; the contract belongs to it and to the organization and
+        agrees with the contract of the base document."""
+        if self.tax_invoice_kind != "ordinary":
+            return
+        values = frappe.db.get_value(
+            "Counterparty", self.counterparty, ["itn", "is_customer", "is_commission_agent"], as_dict=True
+        )
+        if not values:
+            return
+        if not TIN_RE.match((values.itn or "").strip()):
+            frappe.throw(
+                _("У контрагента „{0}“ не заповнено ІПН платника ПДВ: складіть зведену ПН або вкажіть ІПН").format(
+                    self.counterparty
+                )
+            )
+        if not (values.is_customer or values.is_commission_agent):
+            frappe.throw(_("Контрагент „{0}“ не є покупцем").format(self.counterparty))
+        contract = frappe.db.get_value(
+            "Counterparty Contract", self.contract, ["counterparty", "organization", "contract_kind"], as_dict=True
+        )
+        if contract:
+            if (
+                contract.counterparty != self.counterparty
+                or contract.organization != self.organization
+                or contract.contract_kind not in ("with_customer", "with_commission_agent")
+            ):
+                frappe.throw(_("Договір „{0}“ не належить контрагенту „{1}“").format(self.contract, self.counterparty))
+            if self.get("base_document_type") and self.get("base_document"):
+                meta = frappe.get_meta(self.base_document_type)
+                if meta.has_field("contract"):
+                    base_contract = frappe.db.get_value(self.base_document_type, self.base_document, "contract")
+                    if base_contract and base_contract != self.contract:
+                        frappe.throw(_("Договір ПН не збігається з договором документа-основи"))
+
+    def check_first_event_kind(self):
+        allowed = FIRST_EVENT_BY_OPERATION.get(self.get("operation_kind"))
+        kind = self.get("first_event_kind")
+        if self.tax_invoice_kind == "summary" or not kind:
+            return
+        if kind == "return" or (allowed and kind not in allowed):
+            frappe.throw(_("Перша подія не відповідає виду операції ПН"))
+
+    def check_rows_input(self):
+        """Checks of the rows that do not depend on the calculation: the description, the price, the rate, the codes."""
+        for row in self.get("items") or []:
+            n = row.idx
+            if not (row.get("item_description") or "").strip():
+                frappe.throw(_("У рядку {0} не заповнено опис").format(n))
+            if flt(row.get("price")) < 0:
+                frappe.throw(_("Ціна не може бути від'ємною"))
+            kind = vat_kind_and_percent(row.get("vat_rate"))[0]
+            if kind == "not_object":
+                frappe.throw(_("Операції поза об'єктом оподаткування не відображаються в ПН"))
+            self.check_row_codes(row, kind)
+
+    def check_row_codes(self, row, kind):
+        """UKTZED (goods) / DKPP (service) code and the exemption code of a row."""
+        n, code = row.idx, (row.get("uktzed_code") or "").strip()
+        is_service = bool(row.get("item")) and frappe.db.get_value("Item", row.item, "item_type") == "service"
+        zero_rate = kind == "taxable" and vat_kind_and_percent(row.get("vat_rate"))[1] == 0
+        if not code:
+            if is_service:
+                frappe.throw(_("У рядку {0}: не заповнено код ДКПП послуги").format(n))
+            if row.get("item") or kind == "exempt" or zero_rate:
+                frappe.throw(_("У рядку {0}: не заповнено код УКТЗЕД").format(n))
+        elif is_service:
+            if not DKPP_RE.match(code):
+                frappe.throw(_("Код ДКПП має формат NN.NN.NN"))
+        elif row.get("item") and not re.match(r"^(\d{4}|\d{10})$", code):
+            frappe.throw(_("Код УКТЗЕД у ПН має містити 4 цифри (10 для експорту/імпорту)"))
+        if kind == "exempt" and not (row.get("exemption_code") or "").strip():
+            frappe.throw(_("У рядку {0} вкажіть код пільги").format(n))
+
+    def check_bases(self):
+        """A document is included in one summary invoice only."""
+        if self.tax_invoice_kind != "summary":
+            return
+        for entry in self.get("bases") or []:
+            other = frappe.db.sql(
+                """select b.parent from `tabTax Invoice Base` b join `tabTax Invoice` t on t.name = b.parent
+                   where b.document_type = %s and b.document = %s and b.parent != %s and t.docstatus < 2 limit 1""",
+                (entry.get("document_type"), entry.get("document"), self.name or ""),
+            )
+            if other:
+                frappe.throw(_("Документ „{0}“ уже включено у зведену ПН {1}").format(entry.document, other[0][0]))
+
+    def check_erpn_fields(self):
+        """The status graph, the registration number and the registration date."""
+        status, number = self.get("erpn_status") or "not_registered", self.get("erpn_reg_number")
+        if not self.is_new():
+            before = self.get_doc_before_save()
+            old = (before.get("erpn_status") or "not_registered") if before else status
+            if old != status and status not in ERPN_TRANSITIONS.get(old, ()):
+                frappe.throw(_("Недопустимий перехід статусу ЄРПН"))
+        if (status == "registered") != bool(number):
+            frappe.throw(_("Реєстраційний номер ЄРПН має бути заповнений тоді й лише тоді, коли статус «Зареєстровано»"))
+        if number and frappe.db.exists(
+            "Tax Invoice",
+            {"organization": self.organization, "erpn_reg_number": number, "name": ["!=", self.name or ""], "docstatus": ["<", 2]},
+        ):
+            frappe.throw(_("ПН з реєстраційним номером {0} уже існує").format(number))
+        if self.get("erpn_reg_date") and getdate(self.erpn_reg_date) < getdate(self.invoice_date):
+            frappe.throw(_("Дата реєстрації не може бути раніше дати складання ПН"))
+
+    # ------------------------------------------------------------------ PDV-012: checks on posting
+
+    def check_before_posting(self):
+        if not self.get("items"):
+            frappe.throw(_("Заповніть рядки податкової накладної"))
+        if self.tax_invoice_kind == "summary" or self.get("operation_kind") == "summary_month":
+            if not self.get("no_invoice_reason"):
+                frappe.throw(_("Вкажіть тип причини"))
+            if not self.get("bases"):
+                frappe.throw(_("Включіть документи"))
+        if self.get("no_invoice_reason") == "other" and not (self.get("comment") or "").strip():
+            frappe.throw(_("Для причини «Інше» вкажіть коментар"))
+        tolerance = max(len(self.get("bases") or []), 1) if self.get("operation_kind") == "summary_month" else 1
+        rest = {}
+        for row in self.get("items"):
+            self.check_row_amounts(row, tolerance)
+            if self.get("operation_kind") == "shipment":
+                self.check_row_event(row, rest)
+
+    def check_row_amounts(self, row, tolerance):
+        n = row.idx
+        if self.get("operation_kind") != "summary_month" and flt(row.base) <= 0:
+            frappe.throw(_("Обсяг постачання у рядку {0} має бути більше нуля").format(n))
+        if self.get("operation_kind") == "shipment" and flt(row.qty) <= 0:
+            frappe.throw(_("У рядку {0} кількість має бути більше нуля").format(n))
+        expected = line_vat(row.base, row.vat_rate)
+        if abs(dec(row.vat_amount) - expected) > CENT * tolerance:
+            frappe.throw(_("Сума ПДВ у рядку {0} не відповідає базі та ставці").format(n))
+        if abs(dec(row.total) - (dec(row.base) + dec(row.vat_amount))) > CENT:
+            frappe.throw(_("Сума ПДВ у рядку {0} не відповідає базі та ставці").format(n))
+
+    def check_row_event(self, row, rest):
+        """The row belongs to the organization's event document and its quantity is not above the part of the base
+        row not yet written in other invoices (the register of the first event)."""
+        document_type = row.get("event_document_type") or self.get("base_document_type")
+        document = row.get("event_document") or self.get("base_document")
+        if not (document_type and document and row.get("source_row")):
+            return
+        n = row.idx
+        meta = frappe.get_meta(document_type)
+        table = next((t for t in ("inventory", "services") if meta.has_field(t)), None)
+        source = next(
+            (r for r in frappe.get_doc(document_type, document).get(table) or [] if cint(r.idx) == cint(row.source_row)),
+            None,
+        ) if table else None
+        if not source:
+            frappe.throw(_("У рядку {0} не знайдено рядок документа-основи").format(n))
+        if (document_type, document) not in rest:
+            rest[(document_type, document)] = _register_rest(self.organization, document_type, document)
+        entry = rest[(document_type, document)].get((cint(source.idx), source.vat_rate))
+        full = flt(source.total) - flt(source.vat_amount)
+        available = full
+        if entry and entry[0] > 0:
+            available = min(full, max(entry[0] - entry[1], 0))
+        left = round(flt(source.qty) * (available / full if full else 0), 3)
+        if flt(row.qty) > left + 0.0005:
+            frappe.throw(
+                _("У рядку {0} кількість перевищує невиписану за документом ({1})").format(n, left)
             )
 
 
 # ---------------------------------------------------------------------- helpers shared with the form
+
+
+def _snapshot(doc):
+    """The content of a document without the service fields, to see whether it was changed."""
+    skip = {"modified", "modified_by", "creation", "owner", "idx", "docstatus"}
+
+    def values(d):
+        return {k: v for k, v in d.as_dict().items() if k not in skip and not isinstance(v, (list, dict))}
+
+    return (
+        values(doc),
+        [values(r) for r in doc.get("items") or []],
+        [values(r) for r in doc.get("bases") or []],
+    )
 
 
 def accounting_currency():
