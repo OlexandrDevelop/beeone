@@ -89,6 +89,7 @@ class TaxInvoice(HiveFirmDocument):
 
     def validate(self):
         self.check_registered_unchanged()
+        self.check_signature_valid()
         self.check_conditional_mandatory()
         self.fill_dates()
         self.check_organization()
@@ -274,6 +275,26 @@ class TaxInvoice(HiveFirmDocument):
             frappe.throw(_("ПН зареєстровано в ЄРПН: статус змінити не можна"))
         if _snapshot(before) != _snapshot(self):
             frappe.throw(_("ПН зареєстровано в ЄРПН: зміни заборонено"))
+
+    # ------------------------------------------------------------------ PDV-014: ERPN exchange
+
+    def check_signature_valid(self):
+        """«Підписаний документ»: a change after signing voids the signature: the journal entry becomes outdated and
+        `erpn_status` returns to «Не зареєстровано» (only while the invoice is not registered and not sent)."""
+        if self.is_new() or not self.get("signed_document"):
+            return
+        before = self.get_doc_before_save()
+        if not before or before.get("erpn_status") not in ("signed", "rejected"):
+            return
+        if _snapshot(before, content=True) == _snapshot(self, content=True):
+            return
+        self._outdate_signed_document = self.signed_document
+        self.erpn_status = "not_registered"
+
+    def on_update(self):
+        name = self.pop("_outdate_signed_document", None)
+        if name:
+            frappe.db.set_value("Signed Document", name, "status", "outdated", update_modified=False)
 
     def check_organization(self):
         """The organization is a VAT payer on `invoice_date` (the accounting policy) and has a TIN."""
@@ -661,9 +682,12 @@ class TaxInvoice(HiveFirmDocument):
 # ---------------------------------------------------------------------- helpers shared with the form
 
 
-def _snapshot(doc):
-    """The content of a document without the service fields, to see whether it was changed."""
+def _snapshot(doc, content=False):
+    """The content of a document without the service fields, to see whether it was changed; `content=True` also
+    leaves out the ERPN exchange fields (what a signature covers is the invoice, not its status)."""
     skip = {"modified", "modified_by", "creation", "owner", "idx", "docstatus"}
+    if content:
+        skip |= {"erpn_status", "erpn_reg_number", "erpn_reg_date", "signed_document", "register_deadline"}
 
     def values(d):
         return {k: v for k, v in d.as_dict().items() if k not in skip and not isinstance(v, (list, dict))}
