@@ -1,6 +1,8 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
+const BASIS_MODULE = "hivefirm.ledger.doctype.ledger_operation.ledger_operation_basis";
+
 frappe.ui.form.on("Ledger Operation", {
 	refresh(frm) {
 		frm.set_df_property("document_amount", "read_only", 1);
@@ -12,6 +14,56 @@ frappe.ui.form.on("Ledger Operation", {
 		});
 		frm.trigger("suggest_contents");
 		frm.trigger("arrange_sections");
+		frm.trigger("add_commands");
+	},
+	// «Сторнувати» on a posted document, «Заповнити за шаблоном» on a draft
+	add_commands(frm) {
+		if (frm.doc.docstatus === 1) {
+			frm.add_custom_button(__("Сторнувати"), () => {
+				frappe
+					.call({ method: `${BASIS_MODULE}.storno`, args: { name: frm.doc.name } })
+					.then((r) => r.message && frappe.set_route("Form", "Ledger Operation", r.message.name));
+			});
+		} else if (frm.doc.docstatus === 0) {
+			frm.add_custom_button(__("Заповнити за шаблоном"), () => frm.trigger("fill_from_template"));
+		}
+	},
+	fill_from_template(frm) {
+		if (!frm.doc.organization) {
+			frappe.msgprint(__("Не заповнено поле «Організація»"));
+			return;
+		}
+		frappe.call({ method: `${BASIS_MODULE}.template_sources`, args: { organization: frm.doc.organization } }).then((r) => {
+			const sources = r.message || [];
+			const dialog = new frappe.ui.Dialog({
+				title: __("Заповнити за шаблоном"),
+				fields: [
+					{
+						fieldname: "source",
+						fieldtype: "Select",
+						label: __("Шаблон: операція"),
+						reqd: 1,
+						options: sources.map((s) => ({ value: s.name, label: `${s.name} — ${s.operation_content}` })),
+					},
+				],
+				primary_action(values) {
+					dialog.hide();
+					frappe
+						.call({
+							method: `${BASIS_MODULE}.fill_from_template_command`,
+							args: { doc: frm.doc, source: values.source },
+						})
+						.then((res) => {
+							if (!res.message) return;
+							frm.set_value("operation_content", res.message.operation_content);
+							frm.clear_table("entries");
+							(res.message.entries || []).forEach((row) => frm.add_child("entries", row));
+							frm.refresh_field("entries");
+						});
+				},
+			});
+			dialog.show();
+		});
 	},
 	// header, "Entries" (Dr/Cr column groups in one row, the platform has no two-row grid), "Additional" tab
 	arrange_sections(frm) {
