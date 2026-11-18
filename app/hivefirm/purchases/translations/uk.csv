@@ -74,3 +74,17 @@ Amount Excl VAT,Сума без ПДВ,purchases:Purchases Register
 VAT Amount,Сума ПДВ,purchases:Purchases Register
 Amount in Document Currency,Сума у валюті документа,purchases:Purchases Register
 Additional Costs,Додаткові витрати,purchases:Purchases Register
+Landed Cost,Додаткові витрати,purchases
+Landed Cost Expense,Додаткові витрати: витрати,purchases
+Landed Cost Receipt,Додаткові витрати: накладні та розподіл,purchases
+Service Provider,Постачальник послуг,purchases
+Supplier Document Number,Номер документа постачальника,purchases
+Supplier Document Date,Дата документа постачальника,purchases
+Costs,Витрати,purchases
+Receipts and Allocation,Накладні та розподіл,purchases
+Base Amount,Сума рядка накладної,purchases
+Allocated Amount,Розподілені витрати,purchases
+Receipt Row,Рядок накладної,purchases
+Cost Kind,Вид витрат,purchases
+Distribution Method,Спосіб розподілу,purchases
+Incoming Tax Invoice,Вхідна податкова накладна,purchases
