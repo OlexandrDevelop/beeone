@@ -2,7 +2,7 @@
 # License: MIT. See LICENSE
 
 """Bank Payment: behaviour of the header — creation, copy, date, kind, organization, bank account, currency, rate (GRO-160),
-counterparty and purpose (GRO-161), fields of the kinds and the amount (GRO-162).
+counterparty and purpose (GRO-161), fields of the kinds and the amount (GRO-162), the tax rows (GRO-164).
 
 Source: docs/гроші/списання-з-рахунку.md (Поведінка полів › Шапка), docs/гроші/надходження-в-касу.md#алгоритми (А1, А2).
 """
@@ -485,6 +485,11 @@ def calculate_totals(doc):
         cash._recalculate_vat(row)
     if doc.get("operation_kind") in TABLES["payment_details"]:
         doc.document_amount = round(sum(float(row.get("payment_amount") or 0) for row in rows), 2)
+    if doc.get("operation_kind") in TABLES["taxes"]:
+        tax_rows = _rows(doc, "taxes")
+        for position, row in enumerate(tax_rows, start=1):
+            row.idx = position
+        doc.document_amount = round(sum(float(row.get("amount") or 0) for row in tax_rows), 2)
 
 
 # ---- choices of the columns (the filters are applied by the form; at save the server checks do the work)
@@ -848,6 +853,8 @@ def _clear_irrelevant(doc):
             doc.set(fieldname, 0 if fieldname == "interest_amount" else None)
     if kind != "currency_exchange":
         doc.currency_deal_kind = None
+    if kind not in TABLES["taxes"]:
+        doc.set("taxes", [])
     if not items_required(doc):
         doc.income_expense_item = None
         doc.business_line = None
@@ -901,6 +908,7 @@ def check_kind_fields(doc):
     """Server checks of GRO-162: the fields of the kind, the items, the interest and the amount."""
     kind = doc.get("operation_kind")
     _clear_irrelevant(doc)
+    check_tax_rows(doc)  # GRO-164
     for fieldname, kinds in KIND_MANDATORY.items():
         if kind in kinds and not doc.get(fieldname):
             _missing(LABELS[fieldname])
@@ -915,3 +923,109 @@ def check_kind_fields(doc):
             _missing(LABELS["income_expense_item"])
         if not doc.get("business_line"):
             _missing(LABELS["business_line"])
+
+
+# ---- tax rows (GRO-164)
+
+# code of Tax Kind -> budget charge kind; a tax without a code here is chosen by hand
+CHARGE_KINDS = {
+    "vat": "vat",
+    "income_tax": "income_tax",
+    "pit": "pit",
+    "military_levy": "military_levy",
+    "ssc": "ssc_self",
+    "single_tax": "single_tax",
+}
+BUDGET_CHARGE_KINDS = ("single_tax", "pit", "military_levy", "ssc_self", "income_tax", "vat")
+
+
+def default_tax_period(doc):
+    """The first day of the month before the document date."""
+    day = frappe.utils.getdate(_date(doc))
+    return frappe.utils.get_first_day(frappe.utils.add_months(day, -1))
+
+
+def _tax_in_force(tax):
+    """Tax Kind has no groups, activity flag or validity dates: a tax is in force while it is not marked for deletion."""
+    return bool(tax) and frappe.db.get_value("Tax Kind", tax, "deletion_mark") in (0, None, False)
+
+
+def _active_taxes(doc):
+    return frappe.get_all("Tax Kind", filters={"deletion_mark": 0}, pluck="name", order_by="code asc")
+
+
+def _fill_tax_row(doc, row):
+    """The charge kind follows the tax when the mapping is unambiguous; the period defaults to the previous month."""
+    mapped = CHARGE_KINDS.get(row.get("tax") or "")
+    if mapped:
+        row.charge_kind = mapped
+    if not row.get("tax_period"):
+        row.tax_period = default_tax_period(doc)
+    if row.get("amount") is None:
+        row.amount = 0
+
+
+@on_change(DOCTYPE, "taxes.tax")
+def on_change_row_tax(doc, row=None):
+    """The tax gives the charge kind (the budget account for the order print comes from the tax itself)."""
+    if row is None:
+        return
+    if not row.get("tax"):
+        return
+    if row.get("tax") not in CHARGE_KINDS:
+        row.charge_kind = row.get("charge_kind") if row.get("charge_kind") in BUDGET_CHARGE_KINDS else None
+    _fill_tax_row(doc, row)
+
+
+@on_change(DOCTYPE, "taxes.amount")
+def on_change_row_tax_amount(doc, row=None):
+    doc.document_amount = round(sum(float(r.get("amount") or 0) for r in _rows(doc, "taxes")), 2)
+
+
+@_row_choice("taxes.tax", "Податок „{значення}“ не діє на дату документа")
+def row_tax_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+@frappe.whitelist()
+def fill_by_taxes(doc):
+    """Command «Заповнити за податками»: a row for each active tax that is in force on the document date, none twice."""
+    if isinstance(doc, str):
+        doc = frappe.get_doc(frappe.parse_json(doc))
+    present = {row.get("tax") for row in _rows(doc, "taxes")}
+    period = default_tax_period(doc)
+    for tax in _active_taxes(doc):
+        if tax in present:
+            continue
+        row = doc.append("taxes", {"tax": tax, "tax_period": period, "amount": 0})
+        _fill_tax_row(doc, row)
+    for position, row in enumerate(_rows(doc, "taxes"), start=1):
+        row.idx = position
+    return doc
+
+
+def check_tax_rows(doc):
+    """Server checks of GRO-164: tax in force, charge kind, period normalized and not after the date, amount > 0."""
+    if doc.get("operation_kind") not in TABLES["taxes"]:
+        return
+    date = frappe.utils.getdate(_date(doc))
+    for number, row in enumerate(_rows(doc, "taxes"), start=1):
+        row.idx = number
+        if not row.get("tax"):
+            frappe.throw(f"У рядку {number} не вказано податок")
+        if not _tax_in_force(row.tax):
+            frappe.throw(f"Податок „{row.tax}“ не діє на дату документа")
+        mapped = CHARGE_KINDS.get(row.tax)
+        if mapped:
+            row.charge_kind = mapped
+        if not row.get("charge_kind"):
+            frappe.throw(f"У рядку {number} не вказано вид розрахунку з бюджетом")
+        if row.charge_kind not in BUDGET_CHARGE_KINDS:
+            frappe.throw(f"У рядку {number} недопустимий вид розрахунку з бюджетом „{row.charge_kind}“")
+        if not row.get("tax_period"):
+            row.tax_period = default_tax_period(doc)
+        row.tax_period = frappe.utils.get_first_day(frappe.utils.getdate(row.tax_period))
+        if row.tax_period > date:
+            frappe.throw(f"Період у рядку {number} не може бути пізніше дати документа")
+        if float(row.get("amount") or 0) <= 0:
+            frappe.throw(f"Сума в рядку {number} має бути більшою за нуль")

@@ -13,9 +13,9 @@
  ],
  "fields": [
   {"fieldname": "tax", "fieldtype": "Link", "label": "Tax", "options": "Tax Kind", "reqd": 1, "in_list_view": 1},
-  {"fieldname": "charge_kind", "fieldtype": "Select", "label": "Budget Charge Kind", "options": "single_tax\npit\nmilitary_levy\nssc_self\nincome_tax\nvat", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "charge_kind", "fieldtype": "Select", "label": "Budget Charge Kind", "options": "single_tax\npit\nmilitary_levy\nssc_self\nincome_tax\nvat", "reqd": 1, "read_only_depends_on": "eval:['vat','income_tax','pit','military_levy','ssc','single_tax'].includes(doc.tax)", "in_list_view": 1},
   {"fieldname": "tax_period", "fieldtype": "Date", "label": "Tax Period", "reqd": 1, "in_list_view": 1},
-  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "reqd": 1, "in_list_view": 1}
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "default": "0", "reqd": 1, "in_list_view": 1}
  ],
  "permissions": []
 }
