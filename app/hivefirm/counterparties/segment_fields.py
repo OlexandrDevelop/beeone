@@ -79,3 +79,93 @@ def deserialize(text):
         return json.loads(text)
     except (TypeError, ValueError):
         return None
+
+
+# condition_field -> label of the selection field as in the docs table "Поля відбору"
+FIELD_LABELS = {
+    "counterparty_kind": "Вид контрагента",
+    "parent_counterparty": "Група контрагентів",
+    "is_customer": "Покупець",
+    "is_supplier": "Постачальник",
+    "is_other_party": "Інша сторона",
+    "responsible": "Відповідальний",
+    "access_group": "Група доступу",
+    "lead_source": "Джерело залучення",
+    "city": "Місто",
+    "counterparty_name": "Найменування",
+    "comment": "Коментар",
+}
+
+
+def field_label(field):
+    return FIELD_LABELS.get(field, field)
+
+
+# --- server checks of the conditions (KNT-043) ---
+
+_MISSING = object()
+
+
+def _parse(text):
+    try:
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return _MISSING
+
+
+def _is_text(value):
+    return isinstance(value, str) and value != ""
+
+
+def _scalar_ok(field, value):
+    """One value recognised by the type of the selection field."""
+    import frappe
+
+    kind, target = SEGMENT_FIELDS[field][0], SEGMENT_FIELDS[field][1]
+    if kind == BOOL:
+        return not isinstance(value, bool) and value in (0, 1, "0", "1")
+    if not _is_text(value):
+        return False
+    if kind == ENUM:
+        from hivefirm.counterparties.enums import ids
+
+        return value in ids(target)
+    if kind in (LINK, GROUP):
+        values = frappe.db.get_value(target, value, ["deletion_mark", "is_group"] if kind == GROUP else ["deletion_mark"], as_dict=True)
+        if not values or values.get("deletion_mark"):
+            return False
+        return kind != GROUP or bool(values.get("is_group"))
+    return True
+
+
+def value_is_valid(field, comparison, text):
+    value = _parse(text)
+    if value is _MISSING or value is None:
+        return False
+    if is_list_comparison(comparison):
+        return isinstance(value, list) and bool(value) and all(_scalar_ok(field, item) for item in value)
+    return not isinstance(value, list) and _scalar_ok(field, value)
+
+
+def check_condition(row):
+    """Return the error text of a condition row, or None; clear the value of `filled`/`not_filled`."""
+    from hivefirm.counterparties.enums import ids, label
+
+    n = row.idx
+    field = row.condition_field
+    if not field:
+        return f"Не заповнено колонку „Поле відбору“ в рядку {n} списку „Умови“"
+    if field not in SEGMENT_FIELDS:
+        return f"Поле „{field}“ не можна використовувати в умовах сегмента (рядок {n})"
+    comparison = row.comparison
+    if comparison not in SEGMENT_FIELDS[field][2]:
+        shown = label("segment_comparison", comparison) if comparison in ids("segment_comparison") else (comparison or "")
+        return f"Порівняння „{shown}“ недоступне для поля „{field_label(field)}“ (рядок {n})"
+    if not needs_value(comparison):
+        row.value = None
+        return None
+    if not row.value:
+        return f"Не заповнено колонку „Значення“ в рядку {n} списку „Умови“"
+    if not value_is_valid(field, comparison, row.value):
+        return f"Некоректне значення умови в рядку {n}"
+    return None
