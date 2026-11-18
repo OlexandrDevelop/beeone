@@ -16,6 +16,7 @@ MESSAGE_PERIOD_REQUIRED = "Вкажіть період звіту"
 MESSAGE_PERIOD_ORDER = "Дата початку періоду пізніша за дату кінця"
 MESSAGE_ORGANIZATION = "Організація недоступна"
 MESSAGE_CASH_KIND = "Невірний тип грошових коштів"
+IN_TRANSIT_VARIANT = "Гроші в дорозі"  # variants.IN_TRANSIT
 MESSAGE_AMOUNT_IN = "Невірне значення «Показувати в валюті»"
 
 
@@ -92,7 +93,7 @@ def get_columns(filters=None):
 def _grouping_fields(filters):
     """Group fields outermost first: the user's `group_by` order or the default; currency only for «Валюта каси»."""
     fields = list(filters.get("group_by") or LEVELS)
-    fields = [f for f in fields if f in LEVELS or f == "cash_flow_item"]
+    fields = [f for f in fields if f in LEVELS or f in ("cash_flow_item", "acquiring_terminal")]
     if filters.get("add_cash_flow_item") and "cash_flow_item" not in fields:
         fields.append("cash_flow_item")
     if filters.amount_in != "cash_currency":
@@ -163,6 +164,7 @@ def _transit(filters, amount_field):
             "organization": org,
             "cash_kind": "transit",
             "cash_account": terminal,
+            "acquiring_terminal": terminal,
             "currency": currency,
             "cash_flow_item": None,
             "opening": 0,
@@ -188,6 +190,8 @@ def _build_rows(filters):
         row["in_transit"] = 0
         if any(flt(row[m], 2) for m in ("opening", "receipt", "expense", "closing")):
             rows.append(row)
+    if filters.get("variant") == IN_TRANSIT_VARIANT:
+        rows = []  # the source of this variant is Acquiring Settlements only
     if filters.get("show_in_transit"):
         rows.extend(_transit(filters, amount_field))
     rows.sort(
@@ -228,9 +232,12 @@ def execute(filters=None):
     """Validated filters -> (columns, rows): the tree with totals; `indent` is the nesting level."""
     from hivefirm.money.report.cash_balance_report.cash_balance_report_form import validate_account
 
-    filters = validate_filters(filters)
+    from hivefirm.money.report.cash_balance_report.variants import apply as apply_variant, hidden_measures
+
+    filters = validate_filters(apply_variant(frappe._dict(filters or {})))
     validate_account(filters)
-    columns = get_columns(filters)
+    hidden = hidden_measures(filters)
+    columns = [c for c in get_columns(filters) if c["fieldname"] not in hidden]
     fields = _grouping_fields(filters)
     rows = _build_rows(filters)
 
@@ -239,7 +246,7 @@ def execute(filters=None):
     composed = compose(
         rows,
         groupings=[{"field": f, "label": _label(f), "order": "none"} for f in fields],
-        measures=[{"field": m, "precision": 2} for m in MEASURES],
+        measures=[{"field": m, "precision": 2} for m in MEASURES if m not in hidden],
         detail=False,
         total_label="Разом",
     )
@@ -250,8 +257,9 @@ def execute(filters=None):
     data = []
     for item in composed:
         row = {"label": item["label"], "indent": item["level"], "is_group": item["kind"] != "item"}
+        row["row_key"] = (item["drill"] or {}).get("filters") or {}
         if item["id"] not in mixed:
-            for key in MEASURES:
+            for key in (m for m in MEASURES if m not in hidden):
                 if key != "in_transit" or show_transit:
                     row[key] = item["values"][key]
         data.append(row)
