@@ -233,3 +233,36 @@ def install_tax_kinds():
         doc.flags.ignore_links = True
         doc.flags.ignore_mandatory = True
         doc.insert(ignore_permissions=True)
+
+
+def install_default_mappings():
+    """Write the «Рахунки обліку» rows of predefined income/expense items; idempotent, never touches existing rows."""
+    from hivefirm.ledger.data.default_accounts import DEFAULT_EXPENSE_MAPPINGS, DEFAULT_INCOME_MAPPINGS
+
+    rows = {pid: (account, None) for pid, account in DEFAULT_INCOME_MAPPINGS.items()}
+    rows.update(DEFAULT_EXPENSE_MAPPINGS)
+    for predefined_id, (account, element) in rows.items():
+        item = frappe.db.get_value("Income Expense Item", {"predefined_id": predefined_id}, "name")
+        if not item:
+            continue
+        key = {
+            "account_purpose": "income_expense",
+            "organization": ["is", "not set"],
+            "object_type": "Income Expense Item",
+            "object": item,
+            "warehouse": ["is", "not set"],
+        }
+        if frappe.db.exists("Ledger Account Mapping", key):
+            continue
+        doc = frappe.get_doc(
+            {
+                "doctype": "Ledger Account Mapping",
+                "account_purpose": "income_expense",
+                "object_type": "Income Expense Item",
+                "object": item,
+                "account": account,
+                "expense_element": element,
+            }
+        )
+        doc.flags.ignore_links = True
+        doc.insert(ignore_permissions=True)
