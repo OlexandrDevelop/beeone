@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import today
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Fiscal Device Setting"
@@ -109,3 +110,12 @@ def change_allow_offline(doc, row=None):
         doc.offline_limit_hours = _offline_limit_hours()
     else:
         doc.offline_limit_hours = None
+
+
+@choice(DOCTYPE, "provider")
+def provider_choice(doc, row=None):
+    """The emulator is offered only in a test database (developer mode)."""
+    allowed = list(PROVIDER_LABELS)
+    if not frappe.conf.developer_mode:
+        allowed.remove("emulator")
+    return {"provider": allowed}
