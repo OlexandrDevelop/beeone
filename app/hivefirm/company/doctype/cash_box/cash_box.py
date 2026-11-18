@@ -6,8 +6,9 @@
 import frappe
 from frappe import _
 from hivefirm.company.settings import get_setting, is_enabled
-from hivefirm.company.utils import has_cash_movements, next_code
+from hivefirm.company.utils import cash_balance, has_cash_movements, next_code, used_in
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.core.localization import format_number
 
 
 class CashBox(HiveFirmCatalog):
@@ -39,6 +40,7 @@ class CashBox(HiveFirmCatalog):
         self._check_currency()
         self._check_cashier()
         self._check_cash_limit()
+        self._check_deletion_mark()
         super().validate()
 
     def _check_code(self):
@@ -95,6 +97,25 @@ class CashBox(HiveFirmCatalog):
     def _check_cash_limit(self):
         if (self.cash_limit or 0) < 0:
             frappe.throw(_("Ліміт каси не може бути від'ємним"))
+
+    def _check_deletion_mark(self):
+        """Marking (0 -> 1) is refused for a non-zero balance and for a cash box named as main; unmarking is free."""
+        if not self.deletion_mark:
+            return
+        if not self.is_new() and frappe.db.get_value(self.doctype, self.name, "deletion_mark"):
+            return
+        title = self.title or self.name
+        balance = cash_balance("cash", self.name)["amount_currency"] if self.name else 0
+        if balance:
+            frappe.throw(_("У касі „{0}“ є залишок {1} {2}").format(title, format_number(balance), self.currency))
+        holders = frappe.get_all("Organization", filters={"main_cash_box": self.name}, pluck="title", order_by="title")
+        holders += frappe.get_all("User Default", filters={"cash_box": self.name}, pluck="user", order_by="user")
+        if holders:
+            frappe.throw(_("Каса „{0}“ вказана як основна в: {1}").format(title, ", ".join(holders)))
+
+    def on_trash(self):
+        if used_in(self.doctype, self.name) or has_cash_movements("cash", self.name):
+            frappe.throw(_("Касу „{0}“ не можна видалити: на неї є посилання").format(self.title or self.name))
 
     def validate_higher_perm_levels(self):
         """A change of deletion_mark by a user without permlevel 1 write access is a permission error."""
