@@ -104,9 +104,39 @@ class OtherExpenses(HiveFirmDocument):
 
     def before_cancel(self):
         self.check_period()
+        self.check_no_payment()
 
     def before_update_after_submit(self):
+        """Editing a posted document in place (П17): the base class reposts it in the same transaction, the set of
+        movements is replaced; a change of the counterparty or contract must not break the debt that is paid."""
+        ensure_movement_registers()
         self.check_period()
+        old = self.get_doc_before_save()
+        if old is None or any(old.get(field) != self.get(field) for field in ("counterparty", "contract")):
+            self.check_no_payment(old)
+
+    def check_no_payment(self, old=None):
+        """FIN-411: under «by documents» a payment counted against this document blocks cancelling and re-pointing it
+        (the text is not in the docs; it is taken from 1С:УНФ). `by_contract` has no such ban."""
+        doc = old or self
+        mode = (
+            frappe.db.get_value("Counterparty Contract", doc.get("contract"), "settlement_mode")
+            if doc.get("contract")
+            else None
+        )
+        if mode != BY_DOCUMENTS:
+            return
+        if frappe.db.exists(
+            SUPPLIER_SETTLEMENTS,
+            {
+                "settlement_document_type": DOCTYPE,
+                "settlement_document": self.name,
+                "settlement_type": "debt",
+                "direction": "expense",
+                "registrar": ["!=", self.name],
+            },
+        ):
+            frappe.throw("За документом є оплата, скасувати проведення не можна")
 
     # ------------------------------------------------------------ FIN-405: rows of «Витрати»
 
