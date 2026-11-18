@@ -209,3 +209,79 @@ def average_cost(organization, warehouse, item, item_variant="", batch="", date=
     """Average cost of a unit of the free stock; 0 when the free balance is not positive."""
     qty, amount = free_balance(organization, warehouse, item, item_variant, batch, date)
     return amount / qty if qty > 0 else 0
+
+
+# ---------------------------------------------------------------- stock count (SKL-022)
+
+
+def _position_filters(organization, warehouse, item, item_variant, batch, bin):
+    """Filters of a position; an empty variant, batch or bin (None or '') is not filtered, the item may be None."""
+    filters = [("organization", organization), ("warehouse", warehouse)]
+    if item:
+        filters.append(("item", item))
+    for column, value in (("item_variant", item_variant), ("batch", batch), ("bin", bin)):
+        if value:
+            filters.append((column, value))
+    return filters
+
+
+def item_balance(organization, warehouse, item, item_variant=None, batch=None, bin=None, date=None):
+    """Physical balance of an item in a warehouse over all bins; a given variant, batch or bin narrows it.
+
+    Unlike `bin_balance`, an empty `bin` here does not filter (it is «all bins»).
+    """
+    where, values = _conditions(_position_filters(organization, warehouse, item, item_variant, batch, bin))
+    if date:
+        where.append(f"{db.quote('posting_date')} <= %s")
+        values.append(date)
+    rows = _sum_by("Stock In Warehouses", [], where, values)
+    return float(rows[0][0] or 0) if rows else 0
+
+
+def balances_by_position(organization, warehouse, date=None):
+    """[(bin, item, item_variant, batch, qty)] of the register «Stock In Warehouses» with a non-zero balance."""
+    where, values = _conditions([("organization", organization), ("warehouse", warehouse)])
+    if date:
+        where.append(f"{db.quote('posting_date')} <= %s")
+        values.append(date)
+    rows = _sum_by("Stock In Warehouses", ["bin", "item", "item_variant", "batch"], where, values)
+    merged = {}
+    for bin, item, variant, batch, qty in rows:
+        key = (bin or "", item, variant or "", batch or "")
+        merged[key] = merged.get(key, 0) + float(qty or 0)
+    return sorted((*key, qty) for key, qty in merged.items() if abs(qty) > 1e-9)
+
+
+def position_average_cost(organization, warehouse, item, item_variant=None, batch=None, date=None):
+    """Average cost of a base unit of the register «Stock» (free and reserved together): amount / qty; 0 without a balance."""
+    where, values = _conditions(_position_filters(organization, warehouse, item, item_variant, batch, None))
+    if date:
+        where.append(f"{db.quote('posting_date')} <= %s")
+        values.append(date)
+    table = db.quote("tabStock")
+    rows = frappe.db.sql(
+        f"SELECT SUM({db.quote('qty')}), SUM({db.quote('amount')}) FROM {table} WHERE {' AND '.join(where)}",  # noqa: S608
+        values,
+    )
+    qty, amount = rows[0] if rows else (0, 0)
+    qty, amount = float(qty or 0), float(amount or 0)
+    return amount / qty if qty > 1e-9 else 0
+
+
+def last_purchase_cost(item, date=None):
+    """Price of a base unit by the latest receipt of the register «Purchases Register» (amount / qty); 0 if there is none."""
+    where, values = _conditions([("item", item)])
+    where.append(f"{db.quote('qty')} > 0")
+    if date:
+        where.append(f"{db.quote('posting_date')} <= %s")
+        values.append(date)
+    table = db.quote("tabPurchases Register")
+    rows = frappe.db.sql(
+        f"SELECT {db.quote('qty')}, {db.quote('amount')} FROM {table} WHERE {' AND '.join(where)} "  # noqa: S608
+        f"ORDER BY {db.quote('posting_date')} DESC, {db.quote('posting_time')} DESC, {db.quote('creation')} DESC LIMIT 1",
+        values,
+    )
+    if not rows:
+        return 0
+    qty, amount = float(rows[0][0] or 0), float(rows[0][1] or 0)
+    return amount / qty if qty > 0 else 0
