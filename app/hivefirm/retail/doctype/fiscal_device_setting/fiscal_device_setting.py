@@ -14,7 +14,8 @@ from urllib.parse import urlsplit
 import frappe
 from frappe import _
 from hivefirm.company.utils import next_code
-from frappe.utils import getdate, today
+from frappe.beeone.providers.fiscal import Z_KEYS, FiscalError, FiscalOffline
+from frappe.utils import getdate, now_datetime, today
 from frappe.utils.password import get_decrypted_password
 
 from hivefirm.core.catalog import HiveFirmCatalog
@@ -22,7 +23,8 @@ from hivefirm.core.choice import choice
 from hivefirm.retail.doctype.fiscal_device_setting.fiscal_device_setting_form import _offline_limit_hours
 from hivefirm.retail.doctype.pos_shift.pos_shift import _shift_max_hours
 from hivefirm.retail.fiscal.hosts import ALLOWED_HOSTS
-from hivefirm.retail.fiscal.secrets import PASSWORD_FIELDS
+from hivefirm.retail.fiscal.registry import resolve_device
+from hivefirm.retail.fiscal.secrets import PASSWORD_FIELDS, strip_secrets
 
 DIGITS_ONLY = re.compile(r"^[0-9]{1,10}$")
 LETTERS_DIGITS_DASH = re.compile(r"^[0-9A-Za-zА-Яа-яІіЇїЄєҐґ-]{1,20}$")
@@ -231,3 +233,62 @@ class FiscalDeviceSetting(HiveFirmCatalog):
             if df.permlevel and df.fieldname not in self.__dict__:
                 data.pop(df.fieldname, None)
         return data
+
+
+MANAGER_ROLES = ("Адміністратор", "Керівник")
+OFFLINE_MESSAGE = "Немає зв'язку з сервером ПРРО"
+
+
+def _check_manager():
+    frappe.only_for(MANAGER_ROLES)
+
+
+@frappe.whitelist()
+def check_connection(name):
+    """Ping the provider (no shift is opened): connection state, last check, empty numbers from the answer."""
+    _check_manager()
+    device = resolve_device(name)
+    values = {"last_check": now_datetime()}
+    result = {}
+    try:
+        ping = getattr(device, "ping", None)
+        answer = (ping() if ping else {}) or {}
+    except FiscalOffline:
+        values["connection_state"] = "offline"
+        result = {"ok": False, "message": _(OFFLINE_MESSAGE)}
+    except FiscalError as exc:
+        result = {"ok": False, "message": strip_secrets(str(exc), name)}
+    else:
+        values["connection_state"] = "online"
+        current = frappe.db.get_value("Fiscal Device Setting", name, ["fiscal_number", "serial_number"], as_dict=True)
+        for fieldname in ("fiscal_number", "serial_number"):
+            if answer.get(fieldname) and not (current.get(fieldname) or "").strip():
+                values[fieldname] = answer[fieldname]
+        result = {"ok": True, "connection_state": "online"}
+    frappe.db.set_value("Fiscal Device Setting", name, values, update_modified=False)
+    return result
+
+
+def _has_open_shift(name, device):
+    if getattr(device, "shift_open", False):
+        return True
+    registers = frappe.get_all("POS Register", filters={"fiscal_device": name}, pluck="name")
+    return bool(registers) and bool(
+        frappe.db.exists("POS Shift", {"pos_register": ["in", registers], "shift_state": "open"})
+    )
+
+
+@frappe.whitelist()
+def x_report(name):
+    """X-report of the device with an open shift: the `Z_KEYS` of the provider answer."""
+    _check_manager()
+    device = resolve_device(name)
+    if not _has_open_shift(name, device):
+        frappe.throw(_("Спершу відкрийте зміну"))
+    try:
+        answer = device.x_report() or {}
+    except FiscalOffline:
+        frappe.throw(_(OFFLINE_MESSAGE))
+    except FiscalError as exc:
+        raise FiscalError(strip_secrets(str(exc), name)) from None
+    return {key: answer.get(key) or 0 for key in Z_KEYS}
