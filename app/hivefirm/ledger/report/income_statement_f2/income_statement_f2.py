@@ -1,4 +1,4 @@
-"""Script Report «Income Statement F2» (BUH-015): skeleton; lines belong to BUH-161, BUH-162, calculation to BUH-163…168."""
+"""Script Report «Income Statement F2» (BUH-015): skeleton; section I values BUH-164; sections II–III BUH-165, rounding BUH-166."""
 
 import frappe
 from frappe import _
@@ -78,9 +78,36 @@ def validate_filters(filters):
     return report_date
 
 
+def section1_rows(organization, report_date):
+    """Rows of section I: ``current`` is 01.01–report date, ``previous`` the same period of the previous year.
+
+    The values are the net turnovers combined by the catalog formulas (rounded to 2 decimals, results from their
+    components); expense and loss lines keep the positive value and are flagged ``brackets`` for presentation.
+    """
+    from hivefirm.ledger.data.f2_lines_section1 import F2_SECTION1_LINES
+    from hivefirm.ledger.report.income_statement_f2.formulas import evaluate
+
+    current_from, current_to, previous_from, previous_to = period_range(report_date)
+    current = evaluate(F2_SECTION1_LINES, organization, current_from, current_to)
+    previous = evaluate(F2_SECTION1_LINES, organization, previous_from, previous_to)
+    return [
+        {
+            "line_name": _(name),
+            "line_code": code,
+            "current": current[code],
+            "previous": previous[code],
+            "brackets": 1 if brackets else 0,
+        }
+        for code, name, _formula, _section, brackets, _item in F2_SECTION1_LINES
+    ]
+
+
 def execute(filters=None):
     frappe.only_for(ROLES)
     filters = frappe._dict(filters or {})
-    validate_filters(filters)
-    # the lines belong to BUH-161, BUH-162; section IV (2600–2650) is never filled
-    return get_columns(), []
+    report_date = validate_filters(filters)
+    data = []
+    # small and micro forms (BUH-167), sections II–III (BUH-165); section IV (2600–2650) is never filled
+    if filters.statement_form == "full":
+        data = section1_rows(filters.organization, report_date)
+    return get_columns(), data
