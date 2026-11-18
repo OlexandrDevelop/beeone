@@ -139,3 +139,22 @@ def ensure_customer_order_state_catalog():
 
 # Sales analysis report (PRD-013).
 DESK["sales"].append("Sales Report")
+
+# Create a Customer Order on the basis of an invoice, an event and a converted lead (PRD-036).
+_FROM_BASIS_MODULE = "hivefirm.sales.doctype.customer_order.customer_order_from_basis"
+BASIS += [
+    {
+        "source": source,
+        "target": "Customer Order",
+        "label": "Замовлення покупця",
+        "method": f"{_FROM_BASIS_MODULE}.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": submitted,
+        **extra,
+    }
+    for source, method, submitted, extra in (
+        ("Sales Invoice for Payment", "make_customer_order_from_invoice", True, {}),
+        ("CRM Event", "make_customer_order_from_event", False, {}),
+        ("Lead", "make_customer_order_from_lead", False, {"when": "counterparty"}),
+    )
+]
