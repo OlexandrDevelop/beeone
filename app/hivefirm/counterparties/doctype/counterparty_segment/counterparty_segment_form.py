@@ -254,3 +254,114 @@ def condition_visible_columns(doc, row=None) -> set:
     if row is None or (_get(row, "condition_field") and segment_fields.needs_value(_get(row, "comparison"))):
         columns.add("value")
     return columns
+
+
+# ---------------------------------------------------------------- members (KNT-044)
+
+MEMBERS = "members"
+
+
+@on_create(DOCTYPE)
+def number_members_on_create(doc):
+    renumber(doc, MEMBERS)
+
+
+@on_copy(DOCTYPE)
+def number_members_on_copy(doc, source):
+    """The members are not copied (see `on_copy_segment`): a static copy is empty."""
+    renumber(doc, MEMBERS)
+
+
+@totals(DOCTYPE)
+def renumber_members(doc):
+    """`idx` follows the order of rows; `added_on` of a new row is the moment of the write, old rows keep theirs."""
+    renumber(doc, MEMBERS)
+    for row in _get(doc, MEMBERS, []) or []:
+        if not _get(row, "added_on"):
+            _set(row, "added_on", now_datetime())
+
+
+@on_change(DOCTYPE, "members.counterparty")
+def on_change_member_counterparty(doc, row=None):
+    """A new or replaced counterparty is added now; the counter follows the rows."""
+    if row is None:
+        return
+    _set(row, "added_on", now_datetime() if _get(row, "counterparty") else None)
+    renumber(doc, MEMBERS)
+    doc.members_count = len(_get(doc, MEMBERS, []) or [])
+
+
+def member_read_only_fields(row=None) -> list:
+    """`idx` and `added_on` are system columns."""
+    return ["idx", "added_on"]
+
+
+def member_visible_columns(doc, row=None) -> set:
+    return {"idx", "counterparty", "added_on"}
+
+
+@choice(DOCTYPE, "members.counterparty", message="Контрагента «{значення}» не можна додати до складу сегмента")
+def member_counterparty_choice(doc, row=None):
+    """Elements only, not marked, visible to the user, not yet in the segment."""
+    filters = {"is_group": 0, "deletion_mark": 0}
+    own = _get(row, "counterparty") if row is not None else None
+    present = {
+        _get(r, "counterparty")
+        for r in _get(doc, MEMBERS, []) or []
+        if _get(r, "counterparty") and _get(r, "counterparty") != own
+    }
+    visible = _visible_counterparty_names()
+    if visible is not None:
+        filters["name"] = ["in", [n for n in visible if n not in present] or [""]]
+    elif present:
+        filters["name"] = ["not in", sorted(present)]
+    return filters
+
+
+def _visible_counterparty_names(user=None):
+    """Names of the counterparties visible to the user; None when the user is not restricted."""
+    from hivefirm.counterparties.access import visible_counterparties_condition
+
+    condition = visible_counterparties_condition(user)
+    if condition is None:
+        return None
+    return [row[0] for row in frappe.db.sql(f"SELECT name FROM `tabCounterparty` WHERE {condition}")]  # noqa: S608
+
+
+def add_members(doc, counterparties) -> int:
+    """Append the counterparties that are not in the segment yet; returns the number added."""
+    present = {_get(r, "counterparty") for r in _get(doc, MEMBERS, []) or []}
+    added = 0
+    for name in counterparties:
+        if name in present:
+            continue
+        doc.append(MEMBERS, {"counterparty": name, "added_on": now_datetime()})
+        present.add(name)
+        added += 1
+    renumber(doc, MEMBERS)
+    doc.members_count = len(_get(doc, MEMBERS, []) or [])
+    return added
+
+
+@frappe.whitelist()
+def segment_pick(segment, filters=None):
+    """Add to a static segment all counterparties of the selection that are missing and visible to the user.
+
+    Returns the number added.
+    """
+    filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
+    doc = frappe.get_doc(DOCTYPE, segment)
+    if _get(doc, "segment_kind") != STATIC:
+        frappe.throw("Підбір доступний лише для статичного сегмента")
+    doc.check_permission("write")
+    selection = dict(filters)
+    selection.update({"is_group": 0, "deletion_mark": 0})
+    names = frappe.get_list("Counterparty", filters=selection, pluck="name", order_by="name asc")
+    visible = _visible_counterparty_names()
+    if visible is not None:
+        allowed = set(visible)
+        names = [n for n in names if n in allowed]
+    added = add_members(doc, names)
+    if added:
+        doc.save()
+    return added
