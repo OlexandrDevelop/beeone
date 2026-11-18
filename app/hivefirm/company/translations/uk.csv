@@ -413,3 +413,9 @@ Currency Rates,Курси валюти,company
 Pick from Classifier,Підібрати з класифікатора,company
 Currency not found in the classifier,Валюту не знайдено в класифікаторі,company
 "Code, title or numeric code","Код, найменування або цифровий код",company
+Inactive,Недіючий,company
+Load Classifier,Завантажити класифікатор,company
+Classifier file,Файл класифікатора,company
+Replace edition,Замінити редакцію,company
+Load,Завантажити,company
+Tree,Дерево,company
