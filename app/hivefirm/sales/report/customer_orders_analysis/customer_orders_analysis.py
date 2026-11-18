@@ -1,7 +1,7 @@
 """PRD-014 report structure: Customer Orders Analysis.
 
-Data selection, grouping and totals belong to the behavior tasks (PRD-175..177);
-this module defines the shared filter and column contract only.
+PRD-175: parameters, selection and grouping of orders live in filters.py; indicators (PRD-176)
+and variants, drill-down, checks (PRD-177) are not part of this module yet.
 """
 
 from copy import deepcopy
@@ -197,5 +197,9 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by the behavior tasks."""
-    return get_columns(), []
+    """Columns and the grouped orders; `grouping` of the filters picks the dimensions (default Counterparty → Order)."""
+    from hivefirm.sales.report.customer_orders_analysis import filters as order_filters
+
+    params = order_filters.normalize(filters)
+    orders = order_filters.select_orders(params)
+    return get_columns(), order_filters.group_orders(orders, (filters or {}).get("grouping"))
