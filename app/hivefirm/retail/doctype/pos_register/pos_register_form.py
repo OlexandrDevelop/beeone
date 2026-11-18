@@ -4,7 +4,7 @@
 """Header field behaviour of the POS Register form (ROZ-040, FND-004).
 
 Source of truth: docs/роздріб/каси-рро.md, "Поведінка полів › Шапка".
-Choice restrictions and their server checks are ROZ-041 (below), checks on save are ROZ-042, the cashiers table is ROZ-043.
+Choice restrictions and their server checks are ROZ-041 (below), checks on save are ROZ-042, the cashiers table is ROZ-043 (the end of the file).
 """
 
 import frappe
@@ -410,3 +410,77 @@ def check_choices(doc):
     _check_acquiring(doc)
     _check_customer(doc)
     _check_business_line(doc)
+    _check_cashiers(doc)
+
+
+# ---------------------------------------------------------------- cashiers table (ROZ-043)
+#
+# Source of truth: docs/роздріб/каси-рро.md, "Поведінка полів › ТЧ Касири". The structure default of
+# `can_close_shift` is 0 (the DocType JSON is outside this task), so the docs defaults are set here when the user of
+# a new row is chosen.
+
+CASHIER_ROLE = "Касир"
+CASHIERS = "cashiers"
+
+
+def _row_users(doc, row=None):
+    """The users already in the table, except the row being edited."""
+    skip = _get(row, "name") if row is not None else None
+    return [
+        _get(r, "user")
+        for r in (_get(doc, CASHIERS) or [])
+        if _get(r, "user") and (skip is None or _get(r, "name") != skip)
+    ]
+
+
+def _cashier_users():
+    return frappe.get_all("Has Role", filters={"role": CASHIER_ROLE, "parenttype": "User"}, pluck="parent")
+
+
+@on_change(DOCTYPE, "cashiers.user")
+def on_change_cashier_user(doc, row=None):
+    if row is None:
+        return
+    if not _get(row, "creation"):  # a row not saved yet: the docs defaults of the checkboxes
+        if not _get(row, "can_refund"):
+            row.can_close_shift = 1
+        row.can_refund = _get(row, "can_refund", 0) or 0
+    user = _get(row, "user")
+    row.employee = frappe.db.get_value("Employee", {"user": user}, "name") if user else None
+
+
+@choice(DOCTYPE, "cashiers.user")
+def cashier_user_choice(doc, row=None):
+    if _saving(doc):
+        return {}
+    names = [u for u in _cashier_users() if u not in _row_users(doc, row)]
+    return {"enabled": 1, "name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "cashiers.employee")
+def cashier_employee_choice(doc, row=None):
+    if _saving(doc):
+        return {}
+    return _org_filter("Employee", doc)
+
+
+def _check_cashiers(doc):
+    roles = None
+    seen = set()
+    for row in _get(doc, CASHIERS) or []:
+        user = _get(row, "user")
+        if user:
+            if roles is None:
+                roles = set(_cashier_users())
+            if user not in roles:
+                frappe.throw(f"Користувач „{user}“ не має ролі „{CASHIER_ROLE}“")
+            if user in seen:
+                frappe.throw("Касир уже доданий")
+            seen.add(user)
+        employee = _get(row, "employee")
+        if employee and _has("Employee", "organization"):
+            values = frappe.db.get_value("Employee", employee, ["organization", "title"], as_dict=True) if _has("Employee", "title") else None
+            organization = values.organization if values else frappe.db.get_value("Employee", employee, "organization")
+            if organization != _get(doc, "organization"):
+                name = (values.title if values and values.title else None) or employee
+                frappe.throw(f"Співробітник „{name}“ не належить організації каси")
