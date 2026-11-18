@@ -78,15 +78,81 @@ SECTIONS = {
 }
 
 
+# constants that get a database-dependent initial value (KOM-100)
+DEFAULTED = ("accounting_currency", "accounting_start_date", "default_organization", "default_department", "default_warehouse")
+WAREHOUSE_TYPES = ("warehouse", "retail_store")
+
+
 def get_setting(name):
-    """Value of a constant, read from the cache; the database is queried on a miss."""
+    """Value of a constant, read from the cache; the database is queried on a miss.
+
+    An empty value of a constant with a database-dependent default is first completed by ensure_defaults().
+    """
     cache = frappe.cache()
     value = cache.hget(CACHE_KEY, name)
     if value is None:
         value = frappe.db.get_single_value(DOCTYPE, name)
         cache.hset(CACHE_KEY, name, value if value is not None else "")
-        return value
-    return None if value == "" else value
+    elif value == "":
+        value = None
+    if not value and name in DEFAULTED and not frappe.flags.in_ensure_settings_defaults:
+        ensure_defaults()
+        value = frappe.db.get_single_value(DOCTYPE, name)
+        cache.hset(CACHE_KEY, name, value if value is not None else "")
+    return (value or None) if name in DEFAULTED else value
+
+
+def _first_unit(unit_types):
+    """The first created ordinary (not group, not marked for deletion) Business Unit of the given types."""
+    return frappe.db.get_value(
+        "Business Unit",
+        {"unit_type": ("in", unit_types), "is_group": 0, "deletion_mark": 0},
+        "name",
+        order_by="creation asc, name asc",
+    )
+
+
+def _single_organization():
+    organizations = frappe.get_all("Organization", filters={"deletion_mark": 0}, pluck="name", limit=2)
+    return organizations[0] if len(organizations) == 1 else None
+
+
+def ensure_defaults():
+    """Fill the empty constants that depend on database data (KOM-100); idempotent, never overwrites a value.
+
+    Written as a system record, without the Administrator role check; saved only when something changes.
+    """
+    if frappe.flags.in_ensure_settings_defaults or not frappe.db.table_exists(DOCTYPE):
+        return
+    frappe.flags.in_ensure_settings_defaults = True
+    try:
+        current = {name: frappe.db.get_single_value(DOCTYPE, name) for name in DEFAULTED}
+        values = {}
+        if not current["accounting_currency"] and frappe.db.exists("Currency", "UAH"):
+            values["accounting_currency"] = "UAH"
+        if not current["accounting_start_date"]:
+            values["accounting_start_date"] = frappe.utils.get_first_day(frappe.utils.nowdate())
+        if not current["default_organization"] and frappe.db.table_exists("Organization"):
+            values["default_organization"] = _single_organization()
+        if frappe.db.table_exists("Business Unit"):
+            if not current["default_department"]:
+                values["default_department"] = _first_unit(["department"])
+            if not current["default_warehouse"]:
+                values["default_warehouse"] = _first_unit(list(WAREHOUSE_TYPES))
+        values = {key: value for key, value in values.items() if value}
+        if not values:
+            return
+        doc = frappe.get_doc(DOCTYPE)
+        doc.update(values)
+        # system write: the role check of HiveFirmSettings.validate is skipped like during install
+        in_patch = frappe.flags.in_patch
+        frappe.flags.in_patch = True
+        try:
+            doc.save(ignore_permissions=True, ignore_mandatory=True)
+        finally:
+            frappe.flags.in_patch = in_patch
+    finally:
+        frappe.flags.in_ensure_settings_defaults = False
 
 
 def is_enabled(name):
