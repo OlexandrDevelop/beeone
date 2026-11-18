@@ -117,6 +117,20 @@ PAGE_LAYOUT = [
 ]
 
 
+# "Налаштувати" links next to the flags that switch on whole sections (as in 1С:УНФ): flag -> workspace of the section.
+CONFIGURE_LABEL = "Налаштувати"
+CONFIGURE_LINKS = {
+    "use_production": "/app/manufacturing",
+    "use_retail": "/app/retail",
+    "use_payroll": "/app/payroll",
+    "use_vat_accounting": "/app/vat",
+    "use_budgeting": "/app/budgeting",
+    "use_crm": "/app/crm",
+    "use_work_orders": "/app/services",
+    "use_fixed_assets": "/app/assets",
+}
+
+
 def _check_access() -> None:
     if frappe.session.user != "Administrator" and not ALLOWED_ROLES.intersection(frappe.get_roles()):
         frappe.throw("Недостатньо прав для відкриття сторінки", frappe.PermissionError)
@@ -139,11 +153,21 @@ def _normalize(kind: str, value):
 
 @frappe.whitelist()
 def get_layout() -> dict:
-    """Return the static structure of the page; reads and writes nothing."""
+    """Return the structure of the page; writes nothing (reads the saved flags for the "Налаштувати" links)."""
     _check_access()
     sections = [
         {"id": s["id"], "label": s["label"], "elements": [dict(e) for e in s["elements"]]} for s in PAGE_LAYOUT
     ]
+    # the link is active only while the option is on in the saved settings
+    saved = _saved_values()
+    for element in (e for s in sections for e in s["elements"]):
+        route = CONFIGURE_LINKS.get(element["fieldname"])
+        if route:
+            element["configure"] = {
+                "label": CONFIGURE_LABEL,
+                "route": route,
+                "enabled": bool(saved.get(element["fieldname"])),
+            }
     return {
         "sections": sections,
         "buttons": list(BUTTONS),
@@ -174,6 +198,27 @@ def _states() -> dict:
             "hint": state.get("hint"),
         }
     return states
+
+
+def _fold(text: str) -> str:
+    """Case-insensitive form with the apostrophe variants unified."""
+    for mark in ("’", "ʼ", "‘", "`", "´"):
+        text = text.replace(mark, "'")
+    return text.casefold()
+
+
+@frappe.whitelist()
+def search(query=None) -> dict:
+    """Elements whose Ukrainian label contains `query` and the sections that have such elements; empty query = all."""
+    _check_access()
+    needle = _fold((query or "").strip())
+    matches, sections = [], []
+    for section in PAGE_LAYOUT:
+        found = [e["fieldname"] for e in section["elements"] if needle in _fold(e["label"])]
+        if found:
+            matches.extend(found)
+            sections.append(section["id"])
+    return {"matches": matches, "sections": sections}
 
 
 @frappe.whitelist()

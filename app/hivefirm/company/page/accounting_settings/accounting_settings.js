@@ -4,7 +4,8 @@
 // Tabs by sections, search on top, buttons at the bottom.
 // KOM-120: opening (current values), dot on changed sections, "Скасувати зміни".
 // KOM-121: changing an element recalculates dependents and the cascade on the server, nothing is saved.
-// Saving, search and access rules are added by KOM-122…KOM-126.
+// KOM-124: search by option name, "Налаштувати" links next to the section flags.
+// Saving and access rules are added by KOM-122…KOM-126.
 const AS_API = "hivefirm.company.page.accounting_settings.accounting_settings.";
 
 frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
@@ -86,6 +87,22 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 		show_dirty(res.dirty_sections || []);
 	}
 
+	// filter visible elements by the label, highlight matches, hide sections without matches
+	function run_search() {
+		frappe.call(AS_API + "search", { query: search.val() }).then((r) => {
+			const res = r.message || { matches: [], sections: [] };
+			const empty = !search.val().trim();
+			tabs.find(".accounting-settings-element").each(function () {
+				const hit = res.matches.includes($(this).attr("data-fieldname"));
+				$(this).toggle(hit).toggleClass("search-match", hit && !empty);
+			});
+			ctrl.layout.sections.forEach((section) => {
+				tabs.find(`[data-section="${section.id}"]`).toggle(res.sections.includes(section.id));
+			});
+		});
+	}
+	search.on("input", frappe.utils.debounce(run_search, 200));
+
 	function render(state) {
 		ctrl.values = state.values;
 		ctrl.current = state.values;
@@ -117,6 +134,15 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 				const control = frappe.ui.form.make_control({ df, parent: holder, render_input: true });
 				control.$input && control.$input.on("change", () => on_change(el.fieldname, false));
 				ctrl.controls[el.fieldname] = control;
+				if (el.configure) {
+					const link = $('<a class="accounting-settings-configure"></a>')
+						.text(__(el.configure.label))
+						.attr("href", el.configure.route)
+						.appendTo(holder);
+					if (!el.configure.enabled) {
+						link.addClass("disabled").attr("aria-disabled", "true").removeAttr("href");
+					}
+				}
 			});
 		});
 		layout.buttons.forEach((label) => {
