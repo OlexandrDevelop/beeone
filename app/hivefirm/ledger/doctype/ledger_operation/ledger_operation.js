@@ -11,6 +11,19 @@ frappe.ui.form.on("Ledger Operation", {
 			frm.toggle_display("organization", count > 1);
 		});
 		frm.trigger("suggest_contents");
+		frm.trigger("arrange_sections");
+	},
+	// header, "Entries" (Dr/Cr column groups in one row, the platform has no two-row grid), "Additional" tab
+	arrange_sections(frm) {
+		const grid = frm.fields_dict.entries && frm.fields_dict.entries.grid;
+		if (grid) {
+			grid.update_docfield_property("account_dr", "columns", 3);
+			grid.update_docfield_property("account_cr", "columns", 3);
+			grid.update_docfield_property("amount", "columns", 2);
+		}
+		// responsible, author and comment live together in the "Additional" block
+		frm.set_df_property("responsible", "read_only", frm.doc.docstatus === 1 ? 1 : 0);
+		frm.toggle_display(["responsible", "owner", "comment"], true);
 	},
 	suggest_contents(frm) {
 		const field = frm.get_field("operation_content");
