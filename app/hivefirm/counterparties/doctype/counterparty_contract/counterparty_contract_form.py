@@ -134,9 +134,9 @@ def on_copy_contract(doc, source):
     doc.contract_date = frappe.utils.today()
     doc.valid_until = None
     doc.deletion_mark = 0
-    # the name of the original, if it is the A1 name, follows the new number and date
+    # the name stays as in the original; if it is the A1 name of the original, it is recomputed
+    # only after the user changes the number, date or kind
     doc.flags.source_auto_name = _auto_name(source)
-    refresh_auto_name(doc)
 
 
 def _auto_name(doc):
