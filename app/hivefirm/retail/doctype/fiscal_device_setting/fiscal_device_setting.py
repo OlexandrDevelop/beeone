@@ -20,7 +20,7 @@ from frappe.utils.password import get_decrypted_password
 
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.core.choice import choice
-from hivefirm.retail.doctype.fiscal_device_setting.fiscal_device_setting_form import _offline_limit_hours
+from hivefirm.retail.doctype.fiscal_device_setting.fiscal_device_setting_form import PROVIDER_LABELS, _offline_limit_hours
 from hivefirm.retail.doctype.pos_shift.pos_shift import _shift_max_hours
 from hivefirm.retail.fiscal.hosts import ALLOWED_HOSTS
 from hivefirm.retail.fiscal.registry import resolve_device
@@ -59,6 +59,58 @@ def cert_info(kep_setting):
 def kep_setting_choice(doc, row=None):
     """Only the reporting settings of the organization of the device."""
     return {"organization": doc.get("organization") or ""}
+
+
+DOCTYPE = "Fiscal Device Setting"
+# list columns (ROZ-025): fieldname, label
+LIST_COLUMNS = (
+    ("title", "Найменування"),
+    ("provider", "Провайдер"),
+    ("fiscal_number", "Фіскальний номер"),
+    ("organization", "Організація"),
+    ("connection_state", "Стан зв'язку"),
+)
+LIST_FILTERS = ("organization", "provider")
+CHOICE_COLUMNS = LIST_COLUMNS[:2]
+SEARCH_FIELDS = ("title", "fiscal_number")
+
+
+def _mentions_deletion_mark():
+    """True when the request itself filters by the deletion mark (marked devices are asked for)."""
+    return "deletion_mark" in str(frappe.form_dict.get("filters") or "") or bool(
+        frappe.flags.get("include_marked_fiscal_devices")
+    )
+
+
+def permission_query_conditions(user=None):
+    """Devices marked for deletion are hidden from lists unless the request filters by the mark."""
+    if _mentions_deletion_mark():
+        return ""
+    return "`tabFiscal Device Setting`.`deletion_mark` = 0"
+
+
+@frappe.whitelist()
+def get_list_settings():
+    """Columns, filters, search fields and default filter of the list and picker forms."""
+    return {
+        "columns": [{"fieldname": f, "label": _(label)} for f, label in LIST_COLUMNS],
+        "filters": list(LIST_FILTERS),
+        "default_filters": {"deletion_mark": 0},
+        "choice_columns": [{"fieldname": f, "label": _(label)} for f, label in CHOICE_COLUMNS],
+        "search_fields": list(SEARCH_FIELDS),
+    }
+
+
+@frappe.whitelist()
+def get_link_title(doctype, name=None):
+    """Link presentation: "{title} ({provider name})"."""
+    if name is None:  # called as get_link_title(name)
+        doctype, name = DOCTYPE, doctype
+    row = frappe.db.get_value(DOCTYPE, name, ["title", "provider"], as_dict=True)
+    if not row:
+        return None
+    label = PROVIDER_LABELS.get(row.provider) or row.provider or ""
+    return f"{row.title} ({label})" if label else row.title
 
 
 class FiscalDeviceSetting(HiveFirmCatalog):

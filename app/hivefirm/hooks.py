@@ -236,6 +236,7 @@ has_permission = {
 }
 permission_query_conditions = {
     "POS Register": "hivefirm.retail.doctype.pos_register.pos_register.permission_query_conditions",
+    "Fiscal Device Setting": "hivefirm.retail.doctype.fiscal_device_setting.fiscal_device_setting.permission_query_conditions",
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.permission_query_conditions",
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.permission_query_conditions",
     "Employee": "hivefirm.payroll.doctype.employee.employee.permission_query_conditions",
