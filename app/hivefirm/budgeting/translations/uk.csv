@@ -36,3 +36,15 @@ Registrar Type,Тип реєстратора,budgeting:Budget Register
 Недопустимий напрям показника „{0}“,Недопустимий напрям показника „{0}“
 Регістр „Бюджети“ змінюють лише документи проведення,Регістр „Бюджети“ змінюють лише документи проведення
 Показники за {0} сценарію „{1}“ вже є в бюджеті {2},Показники за {0} сценарію „{1}“ вже є в бюджеті {2}
+Budget vs Actual Cash,План-факт руху грошей,budgeting
+Plan,План,budgeting:Budget vs Actual Cash
+Actual,Факт,budgeting:Budget vs Actual Cash
+Deviation,Відхилення,budgeting:Budget vs Actual Cash
+"Fulfillment, %","Виконання, %",budgeting:Budget vs Actual Cash
+Opening Balance,Залишок на початок,budgeting:Budget vs Actual Cash
+Closing Balance,Залишок на кінець,budgeting:Budget vs Actual Cash
+Cumulative Net Flow,Накопичений чистий потік,budgeting:Budget vs Actual Cash
+scenario_step,За кроком сценарію,budgeting:Budget vs Actual Cash
+none,Без розбивки,budgeting:Budget vs Actual Cash
+Вкажіть сценарій планування,Вкажіть сценарій планування,budgeting
+Невірна періодичність,Невірна періодичність,budgeting
