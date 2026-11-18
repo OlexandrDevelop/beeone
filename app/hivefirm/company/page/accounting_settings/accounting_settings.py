@@ -347,7 +347,7 @@ def save(values=None, confirmed=None) -> dict:
     Order: role -> dependencies -> disable blockers (all in one list) -> references and limits (the settings
     validation) -> confirmation for options that affect the forms -> write. The write clears the settings cache,
     logs the change (Version) and publishes `hivefirm_settings_changed` (HiveFirm Settings on_update).
-    Returns {saved, confirm, errors, changed}.
+    Returns {saved, confirm, errors, summary, changed, log_error}; errors is [{fieldname, message}].
     """
     from hivefirm.company.settings import (
         ADMIN_ROLE,
@@ -356,14 +356,13 @@ def save(values=None, confirmed=None) -> dict:
         DOCTYPE,
         OPTION_LABELS,
         confirmation_text,
+        DISABLE_BLOCKERS,
         dependents,
-        disable_blockers,
     )
 
-    result = {"saved": False, "confirm": None, "errors": [], "changed": []}
+    result = {"saved": False, "confirm": None, "errors": [], "summary": "", "changed": [], "log_error": False}
     if frappe.session.user != "Administrator" and ADMIN_ROLE not in frappe.get_roles():
-        result["errors"] = [frappe._("Недостатньо прав для зміни налаштувань обліку")]
-        return result
+        return _rejected(result, [{"fieldname": None, "message": frappe._("Недостатньо прав для зміни налаштувань обліку")}])
 
     values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
     kinds = {e["fieldname"]: e["kind"] for e in _elements()}
@@ -384,37 +383,30 @@ def save(values=None, confirmed=None) -> dict:
         result["saved"] = True
         return result
 
+    # every violation is one {fieldname, message}; nothing is written while the list is not empty
     errors = []
     for option, main in DEPENDENCIES.items():
         if new.get(option) and not new.get(main):
             if option == "block_expired_batch_sale":
-                errors.append(frappe._("Опція потребує увімкненого обліку партій"))
+                message = frappe._("Опція потребує увімкненого обліку партій")
             else:
-                errors.append(
-                    frappe._("Опція «{0}» потребує увімкненої опції «{1}»").format(
-                        frappe._(OPTION_LABELS[option]), frappe._(OPTION_LABELS[main])
-                    )
+                message = frappe._("Опція «{0}» потребує увімкненої опції «{1}»").format(
+                    frappe._(OPTION_LABELS[option]), frappe._(OPTION_LABELS[main])
                 )
-    if errors:
-        result["errors"] = errors
-        return result
+            errors.append({"fieldname": option, "message": message})
 
     doc = frappe.get_doc(DOCTYPE)
-    errors = disable_blockers(doc, new)
+    for option in DISABLE_BLOCKERS:
+        if saved.get(option) and not new.get(option):
+            errors.extend({"fieldname": option, "message": message} for message in _blocker_messages(option, new))
     if errors:
-        result["errors"] = errors
-        return result
+        return _rejected(result, errors)
 
     for name in changed:
         doc.set(name, new.get(name))
-    try:
-        # references, limits and the rest of the settings validation; nothing is written yet
-        doc.load_doc_before_save()
-        doc.run_method("validate")
-    except frappe.ValidationError as exc:
-        frappe.clear_last_message()
-        result["errors"] = [str(exc)]
-        return result
+    errors = _validation_errors(doc, saved, changed)
+    if errors:
+        return _rejected(result, errors)
 
     question = confirmation_text(changed)
     if question and not _flag(confirmed):
@@ -422,10 +414,115 @@ def save(values=None, confirmed=None) -> dict:
         return result
 
     frappe.db.savepoint("accounting_settings_save")
+    log_failed = []
+    original = doc.save_version
+
+    def save_version():
+        # a failure of the change log (Version) does not cancel the save: it goes to the Error Log
+        frappe.db.savepoint("accounting_settings_version")
+        try:
+            original()
+        except Exception:
+            frappe.db.rollback(save_point="accounting_settings_version")
+            log_failed.append(True)
+            frappe.log_error(title=frappe._(LOG_ERROR_TITLE), message=frappe.get_traceback())
+
+    doc.save_version = save_version
     try:
         doc.save()
     except Exception:
         frappe.db.rollback(save_point="accounting_settings_save")
         raise
-    result.update(saved=True, changed=changed)
+    result.update(saved=True, changed=changed, log_error=bool(log_failed))
+    return result
+
+
+LOG_ERROR_TITLE = "Налаштування обліку: помилка журналу змін"
+
+# Settings validation stops at the first violation; to report all of them the failing element is
+# identified by its message and put back to the saved value, then the validation runs again.
+_MESSAGE_FIELDS = (
+    ("Не вказано валюту обліку", "accounting_currency"),
+    ("Валюту обліку не можна змінити", "accounting_currency"),
+    ("Вкажіть дату початку ведення обліку", "accounting_start_date"),
+    ("Дата початку обліку не може бути пізнішою", "accounting_start_date"),
+    ("Вкажіть найранішу дату курсу", "rate_min_date"),
+    ("Найраніша дата курсу не може бути пізнішою", "rate_min_date"),
+    ("Є курси раніше за", "rate_min_date"),
+    ("Кількість днів наперед", "rate_max_days_ahead"),
+    ("Поріг відхилення курсу", "rate_deviation_percent"),
+    ("Ліміт готівкових розрахунків", "cash_settlement_limit"),
+    ("Час кешу", "dashboard_cache_minutes"),
+    ("Вкажіть режим контролю ліміту", "credit_limit_control"),
+    ("Тривалість запису", "default_slot_minutes"),
+    ("Строк має бути", "production_default_days"),
+    ("Вкажіть основну організацію", "default_organization"),
+    ("Організацію «", "default_organization"),
+    ("Основний підрозділ має бути", "default_department"),
+    ("Основний склад має бути", "default_warehouse"),
+    ("Вид цін «", None),
+    ("Ставку ПДВ «", "default_vat_rate"),
+    ("Вкажіть стан нового замовлення покупця", "new_customer_order_state"),
+    ("Вкажіть стан нового замовлення постачальнику", "new_supplier_order_state"),
+    ("Вкажіть статтю надходжень", "cash_flow_item_customer_receipts"),
+    ("Вкажіть статтю виплат", "cash_flow_item_supplier_payments"),
+    ("Вкажіть основний напрям", "default_business_line"),
+)
+
+
+def _blocker_messages(option, new):
+    from hivefirm.company.settings import DISABLE_BLOCKERS
+
+    return [m for m in (blocker(new) for blocker in DISABLE_BLOCKERS.get(option, [])) if m]
+
+
+def _field_of(message: str, doc, changed: list[str]):
+    plain = frappe.safe_decode(message) if isinstance(message, bytes) else str(message)
+    for prefix, fieldname in _MESSAGE_FIELDS:
+        if plain.startswith(frappe._(prefix)) or plain.startswith(prefix):
+            if fieldname:
+                return fieldname
+            for name in ("default_sales_price_type", "default_purchase_price_type"):
+                if doc.get(name) and f"«{doc.get(name)}»" in plain:
+                    return name
+            return None
+    if "«" in plain and "позначено на видалення" in plain:
+        for name in ("default_organization", "default_department", "default_warehouse"):
+            if doc.get(name) and f"«{doc.get(name)}»" in plain:
+                return name
+    if plain.startswith(frappe._("Початковий стан має належати")):
+        for name in ("new_customer_order_state", "new_supplier_order_state"):
+            if name in changed:
+                return name
+    return None
+
+
+def _validation_errors(doc, saved: dict, changed: list[str]) -> list[dict]:
+    """Violations of the settings validation as [{fieldname, message}] (references, limits, required values)."""
+    errors, reset = [], set()
+    while True:
+        try:
+            # nothing is written yet
+            doc.load_doc_before_save()
+            doc.run_method("validate")
+            return errors
+        except frappe.ValidationError as exc:
+            frappe.clear_last_message()
+            message = str(exc)
+            fieldname = _field_of(message, doc, changed)
+            if fieldname in reset:
+                # the saved value is invalid too: the message is already in the list
+                return errors
+            errors.append({"fieldname": fieldname, "message": message})
+            if not fieldname:
+                return errors
+            reset.add(fieldname)
+            doc.set(fieldname, saved.get(fieldname))
+
+
+def _rejected(result: dict, errors: list[dict]) -> dict:
+    """Nothing is written: the transaction is rolled back, the page gets the list and one text of all messages."""
+    frappe.db.rollback()
+    result["errors"] = errors
+    result["summary"] = "\n".join(e["message"] for e in errors)
     return result

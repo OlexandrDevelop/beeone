@@ -6,7 +6,8 @@
 // KOM-121: changing an element recalculates dependents and the cascade on the server, nothing is saved.
 // KOM-124: search by option name, "Налаштувати" links next to the section flags.
 // KOM-122: "Зберегти" calls save (confirmation, retry with confirmed), then reloads the state.
-// Access rules are added by KOM-123…KOM-126.
+// KOM-123: errors of save: list over the buttons, highlighted elements with a hint; nothing is written.
+// Access rules are added by KOM-126.
 const AS_API = "hivefirm.company.page.accounting_settings.accounting_settings.";
 
 frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
@@ -20,8 +21,9 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 		.attr("placeholder", __("Пошук за назвою опції"))
 		.appendTo(body);
 	const tabs = $('<div class="accounting-settings-tabs"></div>').appendTo(body);
+	const errorBox = $('<div class="accounting-settings-errors alert alert-danger" style="display:none"></div>').appendTo(body);
 	const footer = $('<div class="accounting-settings-buttons"></div>').appendTo(body);
-	const ctrl = { search, tabs, footer, layout: null, values: {}, controls: {} };
+	const ctrl = { search, tabs, footer, errorBox, layout: null, values: {}, controls: {} };
 	wrapper.accounting_settings = ctrl;
 
 	const kinds = { check: "Check", link: "Link", date: "Date", int: "Int", float: "Float", currency: "Currency", select: "Data" };
@@ -118,8 +120,27 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 		mark_changed();
 	}
 
+	function clear_errors() {
+		errorBox.hide().empty();
+		tabs.find(".accounting-settings-element.has-error").removeClass("has-error").removeAttr("title");
+	}
+
+	// the summary as a list over the buttons; elements with errors are highlighted and get the text as a hint
+	function show_errors(res) {
+		clear_errors();
+		const list = $("<ul>").appendTo(errorBox);
+		res.errors.forEach((e) => {
+			$("<li>").text(__(e.message)).appendTo(list);
+			if (e.fieldname) {
+				tabs.find(`[data-fieldname="${e.fieldname}"]`).addClass("has-error").attr("title", __(e.message));
+			}
+		});
+		errorBox.show();
+	}
+
 	// "Зберегти": the server checks and writes in one transaction; a question is repeated with confirmed
 	function save(confirmed) {
+		clear_errors();
 		frappe.call(AS_API + "save", { values: collect(), confirmed: confirmed ? 1 : 0 }).then((r) => {
 			const res = r.message || {};
 			if (res.confirm) {
@@ -127,10 +148,14 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 				return;
 			}
 			if (res.errors && res.errors.length) {
-				frappe.msgprint({ message: res.errors.map((e) => __(e)).join("<br>"), indicator: "red" });
+				show_errors(res);
 				return;
 			}
 			if (res.saved) {
+				clear_errors();
+				if (res.log_error) {
+					frappe.show_alert({ message: __("Налаштування обліку: помилка журналу змін"), indicator: "orange" });
+				}
 				frappe.show_alert({ message: __("Збережено"), indicator: "green" });
 				frappe.call(AS_API + "get_state").then((s) => {
 					render(s.message);
