@@ -21,3 +21,8 @@ DESK = {
         {"doctype": "Payment Request", "subsection": "Платіжний календар"},
     ],
 }
+
+# GRO-266: Acquiring Terminal is accessible only when use_acquiring is enabled.
+for _item in DESK.get("money", []):
+    if isinstance(_item, dict) and _item.get("doctype") == "Acquiring Terminal":
+        _item["functional_option"] = "use_acquiring"

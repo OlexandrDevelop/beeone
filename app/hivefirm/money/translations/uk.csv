@@ -353,3 +353,5 @@ Cash Box / Account,Каса / рахунок,money
 Show Money In Transit,Показувати гроші в дорозі,money
 Show In Currency,Показувати в валюті,money
 Змінити валюту заявки на валюту договору?,Змінити валюту заявки на валюту договору?,money
+Inactive,Недіючий,money
+Deleted,Позначений на видалення,money
