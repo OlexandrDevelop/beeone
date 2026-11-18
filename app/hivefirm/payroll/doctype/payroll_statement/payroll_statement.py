@@ -3,17 +3,31 @@
 
 """Controller for the Payroll Statement document (ZAR-077): structure and numbering only.
 
-The document is not submittable and writes no registers. Field behaviour, filling, the state machine
-and the totals are added by ZAR-078…ZAR-086.
+The document is not submittable and writes no registers. Header checks on save are ZAR-078 (docs/зарплата/платіжна-відомість.md,
+«Поведінка полів › Шапка»); the rows, the state machine and the totals are added by ZAR-079…ZAR-086.
 """
 
 import frappe
+from frappe import _
 from frappe.utils import formatdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.payroll.doctype.payroll_statement.payroll_statement_form import (
+    ACCOUNT_TYPE,
+    CASH,
+    _organization_accounts,
+    _organization_boxes,
+    month_start,
+)
 
 DEFAULT_PREFIX = "ПВ"
+REQUIRED = (
+    ("organization", "Організація"),
+    ("pay_period", "Місяць нарахування"),
+    ("payout_method", "Спосіб виплати"),
+    ("cash_account", "Каса / рахунок"),
+)
 # Selects that the user must choose consciously: Frappe would otherwise fill the first option
 CHOSEN_SELECTS = ("payout_method", "cash_account_type")
 
@@ -28,6 +42,74 @@ class PayrollStatement(HiveFirmDocument):
         for fieldname, value in chosen.items():
             if not value:
                 self.set(fieldname, None)
+
+    def validate(self):
+        self.check_header()
+
+    def check_header(self):
+        """Header checks: required fields, month, cash box / account, department, basis, payout method of the rows."""
+        for fieldname, label in REQUIRED:
+            if not self.get(fieldname):
+                frappe.throw(_("Не заповнено поле „{0}“").format(label), frappe.ValidationError)
+        self.pay_period = month_start(self.pay_period)
+        if self.pay_period > month_start(frappe.utils.today()):
+            frappe.throw(_("Місяць нарахування не може бути пізніше за поточний"), frappe.ValidationError)
+        self.check_locked_fields()
+        self.check_cash_account()
+        self.check_department()
+        self.check_basis()
+        self.check_row_methods()
+
+    def check_locked_fields(self):
+        before = self.get_doc_before_save()
+        if not before:
+            return
+        locked = []
+        if before.state != "draft":
+            locked.append("pay_period")
+        if before.state == "paid":
+            locked += ["posting_date", "posting_time"]
+        for fieldname in locked:
+            if str(self.get(fieldname)) != str(before.get(fieldname)):
+                frappe.throw(_("Відомість затверджена; поверніть її в чернетку"), frappe.ValidationError)
+
+    def check_cash_account(self):
+        expected = ACCOUNT_TYPE.get(self.payout_method)
+        allowed = []
+        if self.cash_account_type == expected:
+            allowed = _organization_boxes(self.organization) if self.payout_method == CASH else _organization_accounts(self.organization)
+        if self.cash_account not in allowed:
+            frappe.throw(_("Каса / рахунок „{0}“ не підходить способу виплати").format(self._title("cash_account")), frappe.ValidationError)
+
+    def check_department(self):
+        if self.department and frappe.db.get_value("Business Unit", self.department, "unit_type") != "department":
+            frappe.throw(_("Структурна одиниця „{0}“ не є підрозділом").format(self._title("department")), frappe.ValidationError)
+
+    def check_basis(self):
+        if not self.payroll_accrual:
+            return
+        values = frappe.db.get_value("Payroll Accrual", self.payroll_accrual, ["docstatus", "organization", "pay_period"], as_dict=True)
+        if not values or values.docstatus != 1:
+            frappe.throw(_("Нарахування „{0}“ не проведено").format(self.payroll_accrual), frappe.ValidationError)
+        if values.organization != self.organization or month_start(values.pay_period) != self.pay_period:
+            frappe.throw(_("Організація й місяць відомості мають збігатися з нарахуванням"), frappe.ValidationError)
+
+    def check_row_methods(self):
+        for row in self.get("employees") or []:
+            employee = frappe.db.get_value("Employee", row.employee, ["payout_method", "title"], as_dict=True)
+            if employee and employee.payout_method != self.payout_method:
+                frappe.throw(
+                    _("Співробітник „{0}“ отримує зарплату іншим способом (рядок {1})").format(employee.title or row.employee, row.idx),
+                    frappe.ValidationError,
+                )
+
+    def _title(self, fieldname):
+        """The readable name of the linked value: the title when the target has one."""
+        value = self.get(fieldname)
+        doctype = self.get("cash_account_type") if fieldname == "cash_account" else "Business Unit"
+        if value and doctype and frappe.get_meta(doctype).has_field("title"):
+            return frappe.db.get_value(doctype, value, "title") or value
+        return value
 
     def before_insert(self):
         # the author is the current user and is never taken from the caller
