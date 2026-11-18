@@ -1,0 +1,28 @@
+{
+  "doctype": "Report",
+  "name": "Retail Sales Report",
+  "report_name": "Retail Sales Report",
+  "module": "Retail",
+  "report_type": "Script Report",
+  "ref_doctype": "POS Receipt",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Керівник"},
+    {"role": "Касир"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "date_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period To", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "store", "label": "Store", "fieldtype": "Link", "options": "Business Unit"},
+    {"fieldname": "pos_register", "label": "POS Register", "fieldtype": "Link", "options": "POS Register"},
+    {"fieldname": "cashier", "label": "Cashier", "fieldtype": "Link", "options": "User"},
+    {"fieldname": "shift", "label": "Shift", "fieldtype": "Link", "options": "POS Shift"},
+    {"fieldname": "payment_kind", "label": "Payment Kind", "fieldtype": "Select", "options": "\ncash\ncard"},
+    {"fieldname": "item", "label": "Item", "fieldtype": "Link", "options": "Item"},
+    {"fieldname": "show_returns", "label": "Show Returns", "fieldtype": "Check", "default": "1"}
+  ],
+  "columns": []
+}

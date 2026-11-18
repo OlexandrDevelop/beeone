@@ -17,6 +17,7 @@ DESK = {
         {"doctype": "POS Return", "subsection": "Чеки"},
         {"doctype": "POS Cash Movement", "subsection": "Робоче місце касира"},
         {"doctype": "Retail Sales Report Doc", "subsection": "Звіти"},
+        {"doctype": "Retail Sales Report", "subsection": "Звіти"},
     ],
 }
 
