@@ -542,6 +542,26 @@ for _column in ("amount", "exchange_rate", "exchange_multiplicity"):
     on_change(DOCTYPE, f"cash.{_column}")(_on_cash_amount_columns)
 
 
+# ---------------------------------------------------------------- «Гроші»: choice restrictions (KOM-199)
+
+
+@choice(DOCTYPE, "cash.cash_box", message="Каса «{значення}» недоступна для вибору")
+def cash_box_choice(doc, row=None):
+    return {"organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "cash.bank_account", message="Рахунок «{значення}» недоступний для вибору")
+def bank_account_choice(doc, row=None):
+    organization = doc.get("organization") or ""
+    return {"owner_type": "organization", "owner": organization, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "cash.currency", message="Валюта визначається касою (рахунком) і не вибирається")
+def cash_currency_choice(doc, row=None):
+    """Only the currency of the cash box or the bank account of the row; an empty filter is forbidden."""
+    currency = _cash_row_currency(row) if row is not None else None
+    return {"name": currency or ""}
+
 
 # ---------------------------------------------------------------- «Підзвітні особи» (KOM-204)
 

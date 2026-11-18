@@ -196,10 +196,77 @@ def warn_repeated_inventory(doc):
         )
 
 
+def _row_source(row):
+    """(doctype, name) of the cash box or the bank account the row is about; None while it is not chosen."""
+    if row.cash_type == "bank":
+        return ("Bank Account", row.bank_account) if row.bank_account else None
+    return ("Cash Box", row.cash_box) if row.cash_box else None
+
+
+def check_cash_on_save(doc):
+    """Save: cash box and bank account of the organization, currency of the source, rate and amount (KOM-199)."""
+    if doc.get("operation_kind") != "cash":
+        return
+    organization = doc.get("organization")
+    organization_title = _title("Organization", organization, "title")
+    date = _doc_date(doc)
+    for row in doc.get("cash") or []:
+        n = row.idx
+        if row.cash_box and frappe.db.get_value("Cash Box", row.cash_box, "organization") != organization:
+            frappe.throw(
+                f"Каса «{_title('Cash Box', row.cash_box, 'title')}» не належить організації «{organization_title}» (рядок {n})"
+            )
+        if row.bank_account:
+            owner = frappe.db.get_value("Bank Account", row.bank_account, ["owner_type", "owner"], as_dict=True)
+            if not owner or owner.owner_type != "organization" or owner.owner != organization:
+                name = _title("Bank Account", row.bank_account, "title")
+                frappe.throw(f"Рахунок «{name}» не належить організації «{organization_title}» (рядок {n})")
+        source = _row_source(row)
+        if source:
+            currency = frappe.db.get_value(source[0], source[1], "currency")
+            if currency and row.currency != currency:
+                row.currency = currency
+                frappe.msgprint(f"Валюта рядка {n} не збігається з валютою каси (рахунку)", indicator="orange")
+        if row.exchange_rate in (None, "") and rate_on(row.currency, date) is None:
+            continue  # a rate not found yet is reported on posting
+        if flt(row.exchange_rate) <= 0:
+            frappe.throw(f"Курс у рядку {n} має бути більше нуля")
+        if flt(row.exchange_multiplicity) <= 0:
+            frappe.throw(f"Кратність у рядку {n} має бути більше нуля")
+        expected = accounting_amount(row.amount, row.exchange_rate, row.exchange_multiplicity)
+        if abs(flt(row.amount_accounting) - expected) > AMOUNT_TOLERANCE + 1e-9:
+            frappe.throw(f"Сума у валюті обліку в рядку {n} не відповідає курсу")
+
+
+def check_cash_on_submit(doc):
+    """Posting: type, cash box or account and amount filled, rate known, no repeated rows (KOM-199)."""
+    if doc.get("operation_kind") != "cash":
+        return
+    date = _doc_date(doc)
+    seen = {}
+    for row in doc.get("cash") or []:
+        n = row.idx
+        if not row.cash_type:
+            frappe.throw(f"Не заповнено колонку «Тип грошових коштів» у рядку {n} списку «Гроші»")
+        if row.cash_type == "cash" and not row.cash_box:
+            frappe.throw(f"Не заповнено колонку «Каса» у рядку {n} списку «Гроші»")
+        if row.cash_type == "bank" and not row.bank_account:
+            frappe.throw(f"Не заповнено колонку «Банківський рахунок» у рядку {n} списку «Гроші»")
+        if flt(row.amount) <= 0:
+            frappe.throw(f"Не заповнено колонку «Сума» у рядку {n} списку «Гроші»")
+        if not flt(row.exchange_rate) or rate_on(row.currency, date) is None:
+            frappe.throw(f"Не встановлено курс валюти «{row.currency}» на {_format_date(date)}")
+        key = (row.cash_type, row.cash_box if row.cash_type == "cash" else row.bank_account, row.currency)
+        if key in seen:
+            frappe.throw(f"У рядках {seen[key]} і {n} повторюються дані")
+        seen[key] = n
+
+
 def check_on_validate(doc):
     """Save: required fields, date against the start of accounting, totals from the rows."""
     check_required_fields(doc)
     check_date_before_start(doc)
+    check_cash_on_save(doc)
     check_advance_on_save(doc)
     check_assets_on_save(doc)
     recalc_document_amount(doc)
@@ -212,6 +279,7 @@ def check_before_submit(doc):
     check_required_fields(doc)
     check_period_open(doc)
     check_table_not_empty(doc)
+    check_cash_on_submit(doc)
     check_advance_on_submit(doc)
     check_payroll_on_submit(doc)
     check_assets_on_submit(doc)
