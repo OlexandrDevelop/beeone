@@ -158,3 +158,42 @@ def contact_person_pick_list(counterparty=None, txt=None):
         {"name": r.name, "contact_name": r.contact_name, "position": r.position, "main_phone": r.main_phone}
         for r in rows
     ]
+
+
+# --- Контактна інформація: пошук контрагентів (KNT-039) ---
+
+
+@frappe.whitelist()
+def search_counterparties(text):
+    """Швидкий пошук контрагентів: назва, код, ЄДРПОУ, ІПН, телефон, e-mail.
+
+    Для списку й форми вибору (KNT-050); повертає імена (коди) контрагентів.
+    """
+    from hivefirm.counterparties import contact_info_search as search
+
+    text = (text or "").strip()
+    if not text:
+        return []
+    like = f"%{text}%"
+    names = set(
+        frappe.db.sql_list(
+            """
+            SELECT name FROM `tabCounterparty`
+            WHERE IFNULL(deletion_mark, 0) = 0
+              AND (counterparty_name LIKE %s OR full_name LIKE %s OR code LIKE %s
+                   OR edrpou LIKE %s OR itn LIKE %s)
+            """,
+            (like, like, like, like, like),
+        )
+    )
+    found = search.find_by_phone(text, "counterparty") + search.find_by_email(text, "counterparty")
+    names.update(owner for _owner_type, owner in found)
+    if not names:
+        return []
+    return frappe.get_all(
+        "Counterparty",
+        filters={"name": ["in", list(names)], "deletion_mark": 0},
+        pluck="name",
+        order_by="counterparty_name asc",
+        limit_page_length=0,
+    )
