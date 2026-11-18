@@ -49,3 +49,112 @@ def access_group_list_data():
 def counterparties_of_group(access_group):
     """Відбір списку контрагентів для команди «Контрагенти групи»."""
     return {"access_group": access_group}
+
+
+# --- Контактні особи: списки (KNT-034) ---
+# Джерело істини: docs/контрагенти/контактні-особи.md, «Форми».
+
+CONTACT_PERSON = "Contact Person"
+CONTACT_PERSON_COLUMNS = (
+    ("contact_name", "ПІБ"),
+    ("counterparty", "Контрагент"),
+    ("position", "Посада"),
+    ("contact_role", "Роль"),
+    ("main_phone", "Телефон"),
+    ("main_email", "E-mail"),
+    ("is_main", "Основна"),
+)
+CONTACT_PERSON_PICK_COLUMNS = (
+    ("contact_name", "ПІБ"),
+    ("position", "Посада"),
+    ("main_phone", "Телефон"),
+)
+
+
+def _column_defs(columns, skip=()):
+    return [
+        {"fieldname": field, "label": frappe._(label)}
+        for field, label in columns
+        if field not in skip
+    ]
+
+
+@frappe.whitelist()
+def contact_person_columns(embedded=False):
+    """Колонки списку; на вкладці контрагента (embedded) без «Контрагент»."""
+    skip = ("counterparty",) if frappe.parse_json(embedded) else ()
+    return _column_defs(CONTACT_PERSON_COLUMNS, skip)
+
+
+@frappe.whitelist()
+def contact_person_pick_columns():
+    return _column_defs(CONTACT_PERSON_PICK_COLUMNS)
+
+
+@frappe.whitelist()
+def contact_person_list(counterparty=None, contact_role=None, only_main=False):
+    """Рядки списку контактних осіб; сортування за ПІБ; позначені на видалення приховані."""
+    filters = {"deletion_mark": 0}
+    if counterparty:
+        filters["counterparty"] = counterparty
+    if contact_role:
+        filters["contact_role"] = contact_role
+    if frappe.parse_json(only_main):
+        filters["is_main"] = 1
+    rows = frappe.get_all(
+        CONTACT_PERSON,
+        filters=filters,
+        fields=["name"] + [field for field, _label in CONTACT_PERSON_COLUMNS],
+        limit_page_length=0,
+    )
+    for row in rows:
+        row["is_main"] = bool(row.is_main)
+    return sorted(rows, key=lambda r: (r.contact_name or "").casefold())
+
+
+def _search_names(txt):
+    """Особи, у яких ПІБ, посада, телефон або e-mail містять текст пошуку."""
+    txt = (txt or "").strip()
+    if not txt:
+        return None
+    like = f"%{txt}%"
+    names = set(
+        frappe.db.sql_list(
+            f"""
+            SELECT name FROM `tab{CONTACT_PERSON}`
+            WHERE contact_name LIKE %s OR position LIKE %s
+               OR main_phone LIKE %s OR main_email LIKE %s
+            """,
+            (like, like, like, like),
+        )
+    )
+    digits = "".join(ch for ch in txt if ch.isdigit())
+    clauses, params = ["presentation LIKE %s"], [like]
+    if digits:
+        clauses.append("phone_digits LIKE %s")
+        params.append(f"%{digits}%")
+    names.update(
+        frappe.db.sql_list(
+            f"""
+            SELECT owner FROM `tabContact Info`
+            WHERE owner_type = 'contact_person' AND ({' OR '.join(clauses)})
+            """,
+            params,
+        )
+    )
+    return names
+
+
+@frappe.whitelist()
+def contact_person_pick_list(counterparty=None, txt=None):
+    """Форма вибору: ПІБ, посада, телефон; відбір за контрагентом документа; швидкий пошук."""
+    names = _search_names(txt)
+    if names is not None and not names:
+        return []
+    rows = contact_person_list(counterparty=counterparty)
+    if names is not None:
+        rows = [r for r in rows if r.name in names]
+    return [
+        {"name": r.name, "contact_name": r.contact_name, "position": r.position, "main_phone": r.main_phone}
+        for r in rows
+    ]
