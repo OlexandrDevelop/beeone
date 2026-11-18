@@ -1,15 +1,21 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Opening Balance Entry: server checks of the «Запаси» table on save (KOM-195).
+"""Opening Balance Entry: server checks of the «Запаси» table on save (KOM-195); header checks (KOM-207).
 
-Source: docs/компанія/введення-початкових-залишків.md (ТЧ «Запаси» › Перевірки при записі).
+Source: docs/компанія/введення-початкових-залишків.md (ТЧ «Запаси» › Перевірки при записі;
+Поведінка полів › Шапка; Перевірки при записі і проведенні).
 """
 
 import frappe
 from frappe.utils import flt
 
-from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import _round2
+from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import (
+    TOTAL_COLUMNS,
+    _format_date,
+    _round2,
+    recalc_document_amount,
+)
 
 AMOUNT_TOLERANCE = 0.01
 
@@ -101,3 +107,109 @@ def _check_amounts(row, n):
     if qty and price == _round2(amount / qty):
         return  # the amount was changed by hand: the price follows from it (А1)
     frappe.throw(f"Сума в рядку {n} не відповідає кількості й ціні")
+
+
+# operation kind -> title of the table that must not be empty on posting
+TABLE_TITLES = {
+    "inventory": "Запаси",
+    "cash": "Гроші",
+    "customer_settlements": "Розрахунки з покупцями",
+    "supplier_settlements": "Розрахунки з постачальниками",
+    "advance_holders": "Підзвітні особи",
+    "payroll_settlements": "Розрахунки з персоналом",
+    "fixed_assets": "Майно",
+    "commission_out": "Запаси на комісії",
+    "commission_in": "Запаси на комісії",
+}
+
+
+def check_required_fields(doc):
+    """Save and posting: organization and kind; posting: the warehouse for «Запаси» (KOM-207)."""
+    if not doc.get("organization"):
+        frappe.throw("Не заповнено поле «Організація»")
+    if not doc.get("operation_kind"):
+        frappe.throw("Не заповнено поле «Вид операції»")
+    if doc.docstatus == 1 or doc.get("_action") == "submit":
+        if doc.operation_kind == "inventory" and not doc.get("business_unit"):
+            frappe.throw("Не заповнено поле «Склад»")
+
+
+def check_date_before_start(doc):
+    """Save: the date is earlier than accounting_start_date; the check is off when the start date is not set."""
+    from hivefirm.company.settings import get_setting
+
+    start = get_setting("accounting_start_date")
+    if not start or not doc.get("posting_date"):
+        return
+    if frappe.utils.getdate(doc.posting_date) >= frappe.utils.getdate(start):
+        frappe.throw(f"Дата введення залишків має бути раніше за дату початку обліку ({_format_date(start)})")
+
+
+def check_period_open(doc):
+    """Posting and unposting: the date is not in a closed period; before any register is written."""
+    from frappe.beeone.registers.posting import period_locked
+
+    from hivefirm.company.policy import lock_date
+
+    if not period_locked(doc):
+        return
+    until = lock_date(doc.organization, doc.posting_date or frappe.utils.today())
+    if until:
+        frappe.throw(f"Дата документа в закритому періоді (до {_format_date(until)})")
+    frappe.throw("Дата документа в закритому періоді")
+
+
+def check_table_not_empty(doc):
+    """Posting: the table of the chosen kind has rows."""
+    spec = TOTAL_COLUMNS.get(doc.operation_kind)
+    if spec and not doc.get(spec[0]):
+        frappe.throw(f"Не заповнено список «{TABLE_TITLES[doc.operation_kind]}»")
+
+
+def warn_repeated_inventory(doc):
+    """Posting of «Запаси»: another posted entry of the organization for the warehouse only warns."""
+    if doc.operation_kind != "inventory" or not doc.get("business_unit"):
+        return
+    other = frappe.get_all(
+        doc.doctype,
+        filters={
+            "docstatus": 1,
+            "operation_kind": "inventory",
+            "organization": doc.organization,
+            "business_unit": doc.business_unit,
+            "name": ["!=", doc.name],
+        },
+        fields=["posting_date"],
+        order_by="posting_date desc, creation desc",
+        limit=1,
+        ignore_permissions=True,
+    )
+    if other:
+        warehouse = _title("Business Unit", doc.business_unit, "title")
+        frappe.msgprint(
+            f"Для складу «{warehouse}» уже є введення залишків від {_format_date(other[0].posting_date)}",
+            indicator="orange",
+        )
+
+
+def check_on_validate(doc):
+    """Save: required fields, date against the start of accounting, totals from the rows."""
+    check_required_fields(doc)
+    check_date_before_start(doc)
+    recalc_document_amount(doc)
+
+
+def check_before_submit(doc):
+    """Posting: header, closed period, tables, then the repeat warning (the table checks of KOM-196… run between)."""
+    if doc.get("deletion_mark"):
+        frappe.throw("Документ позначено на видалення")
+    check_required_fields(doc)
+    check_period_open(doc)
+    check_table_not_empty(doc)
+    recalc_document_amount(doc)
+    warn_repeated_inventory(doc)
+
+
+def check_before_cancel(doc):
+    """Unposting: the date is not in a closed period."""
+    check_period_open(doc)

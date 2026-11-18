@@ -9,7 +9,12 @@ Source: docs/компанія/введення-початкових-залишк
 
 import frappe
 
-from hivefirm.company.doctype.opening_balance_entry.opening_balance_checks import check_inventory_on_save
+from hivefirm.company.doctype.opening_balance_entry.opening_balance_checks import (
+    check_before_cancel,
+    check_before_submit,
+    check_inventory_on_save,
+    check_on_validate,
+)
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
@@ -90,10 +95,17 @@ class OpeningBalanceEntry(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        check_on_validate(self)
         self.check_number_unique()
         self.check_kind_not_changed()
         self.check_kind_available()
         check_inventory_on_save(self)
+
+    def before_submit(self):
+        check_before_submit(self)
+
+    def before_cancel(self):
+        check_before_cancel(self)
 
     def check_kind_available(self):
         """KOM-192: the kind is available only when the option of its section is on (server check)."""
