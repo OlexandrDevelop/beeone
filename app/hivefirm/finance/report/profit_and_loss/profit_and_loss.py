@@ -1,4 +1,4 @@
-"""Script Report «Profit And Loss» (FIN-006): skeleton; calculation belongs to FIN-361…FIN-367."""
+"""Script Report «Profit And Loss» (FIN-006): skeleton; rows from the Income Expense register are FIN-361."""
 
 import frappe
 from frappe import _
@@ -116,5 +116,11 @@ def execute(filters=None):
     message = "<br>".join(warnings) if warnings else None
     for warning in warnings:
         frappe.msgprint(warning, indicator="orange", alert=True)
-    # the calculation belongs to FIN-361…FIN-367; open months give no data for the financial result
-    return get_columns(filters), [], message
+    data = []
+    if filters.get("source", SOURCES[0]) == SOURCES[0]:
+        from hivefirm.finance.report.profit_and_loss.calc import calculate
+        from hivefirm.finance.report.profit_and_loss.layout import build_rows
+
+        data = build_rows(calculate(filters))
+    # allocation of indirect expenses is FIN-362/363, «Фінансовий результат» FIN-364
+    return get_columns(filters), data, message
