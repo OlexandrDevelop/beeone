@@ -32,3 +32,5 @@ def ensure_fixed_asset_catalog():
     frappe.get_doc(
         {"doctype": "Catalog", "catalog_doctype": "Fixed Asset", "has_groups": 1, "has_owner_hierarchy": 0}
     ).insert(ignore_permissions=True)
+
+POSTED_EDITABLE: list[str] = ["Depreciation"]

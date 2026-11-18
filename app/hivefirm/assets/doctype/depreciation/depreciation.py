@@ -5,7 +5,9 @@
 
 MAI-011 adds the monthly algorithms of docs/майно/нарахування-амортизації.md (А1 which assets are depreciated,
 А2 the amount of the month) and the register reads they need. MAI-012 adds the checks on writing, posting and
-cancelling («Перевірки при записі і проведенні», «Скасування проведення»). Movements are not implemented here.
+cancelling («Перевірки при записі і проведенні», «Скасування проведення»). MAI-013 adds the movements of
+«Рухи по регістрах» (Asset Balance, Income Expense, Management Entry, Tax Book Entry) and the accounting rule НА-1;
+the cancellation and the repost of the base class remove and rewrite all of them in one transaction.
 """
 
 import math
@@ -26,6 +28,36 @@ ZERO = Decimal("0")
 TERM_METHODS = ("straight_line", "reducing_balance", "accelerated_reducing", "cumulative")
 HEADER_REQUIRED = (("organization", "Організація"), ("period_month", "Місяць нарахування"))
 PERIOD_MESSAGE = "Дата документа в закритому періоді"
+DOCTYPE = "Depreciation"
+ASSET_BALANCE = "Asset Balance"
+INCOME_EXPENSE = "Income Expense"
+MANAGEMENT_ENTRY = "Management Entry"
+TAX_BOOK = "Tax Book Entry"
+REGISTERS = (ASSET_BALANCE, INCOME_EXPENSE, MANAGEMENT_ENTRY, TAX_BOOK)
+MANAGEMENT_DEBIT = "70"
+MANAGEMENT_CREDIT = "41"
+# accumulated depreciation account by the group of the asset (docs: 131 fixed assets, 132 low-value, 133 intangible)
+DEPRECIATION_ACCOUNTS = {"low_value": "132", "intangible": "133"}
+DEFAULT_DEPRECIATION_ACCOUNT = "131"
+
+
+def ensure_movement_registers():
+    """MAI-013: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = list(REGISTERS) + [name for name in current if name not in REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 class Depreciation(HiveFirmDocument):
@@ -62,6 +94,151 @@ class Depreciation(HiveFirmDocument):
         self._check_period_open()
         self._check_rows_on_post()
         super().repost()
+
+    # ------------------------------------------------------------ movements (MAI-013)
+
+    def make_movements(self):
+        """«Рухи по регістрах»: rows with amount > 0 only; every register is rebuilt from the table on each posting."""
+        rows = [row for row in self.get(TABLE) or [] if money(row.amount) > ZERO]
+        return {
+            ASSET_BALANCE: self._asset_rows(rows),
+            INCOME_EXPENSE: self._expense_rows(rows),
+            MANAGEMENT_ENTRY: self._management_rows(rows),
+            TAX_BOOK: self._tax_book_rows(rows),
+        }
+
+    def check_balances(self):
+        """Control of «Майно»: depreciation ≤ cost for every asset of the document."""
+        for asset in sorted({row.asset for row in self.get(TABLE) or [] if money(row.amount) > ZERO}):
+            cost, accumulated = register_totals(self.organization, asset)
+            if accumulated > cost:
+                frappe.throw(
+                    _("Накопичений знос активу „{0}“ перевищує первісну вартість").format(asset),
+                    frappe.ValidationError,
+                )
+
+    def _asset_rows(self, rows) -> list[dict]:
+        result = []
+        for row in rows:
+            department, responsible = asset_dimensions(self.organization, row.asset, self.posting_date, self.name)
+            result.append(
+                {
+                    "organization": self.organization,
+                    "asset": row.asset,
+                    "department": department,
+                    "responsible": responsible,
+                    "cost": 0,
+                    "depreciation": float(money(row.amount)),
+                    "qty": 0,
+                    "direction": "receipt",
+                }
+            )
+        return result
+
+    def _groups(self, rows) -> dict[tuple, Decimal]:
+        """The amounts grouped by department, expense item and business line."""
+        groups: dict[tuple, Decimal] = {}
+        for row in rows:
+            key = (row.department or None, row.income_expense_item, row.business_line)
+            groups[key] = groups.get(key, ZERO) + money(row.amount)
+        return groups
+
+    def _expense_rows(self, rows) -> list[dict]:
+        return [
+            {
+                "organization": self.organization,
+                "department": department,
+                "business_line": business_line,
+                "income_expense_item": item,
+                "income": 0,
+                "expense": float(amount),
+                "direction": "expense",
+            }
+            for (department, item, business_line), amount in self._groups(rows).items()
+        ]
+
+    def _management_rows(self, rows) -> list[dict]:
+        """УП-НА-1: Дт 70 (стаття, напрям, підрозділ) — Кт 41; the sums are those of «Доходи і витрати» of this
+        document (not calculated twice). A normalization error cancels the posting."""
+        from frappe.beeone.accounting_meta import normalize_accounting_entry
+
+        chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+        result = []
+        for (department, item, business_line), amount in self._groups(rows).items():
+            debit = {"Income Expense Item": item, "Business Line": business_line}
+            if department:
+                debit["Business Unit"] = department
+            try:
+                normalized = normalize_accounting_entry(
+                    chart, MANAGEMENT_DEBIT, MANAGEMENT_CREDIT, float(amount), subconto_debit=debit, subconto_credit={}
+                )
+            except frappe.ValidationError as error:
+                frappe.clear_messages()
+                reason = str(error.args[0]) if error.args else str(error)
+                frappe.throw(
+                    _("Не вдалося сформувати управлінську проводку {0} — {1}: {2}").format(
+                        MANAGEMENT_DEBIT, MANAGEMENT_CREDIT, reason
+                    )
+                )
+            entry = {
+                "organization": self.organization,
+                "debit_account": normalized["debit"]["account"],
+                "credit_account": normalized["credit"]["account"],
+                "amount": normalized["amount"],
+                "content": "Нараховано амортизацію",
+            }
+            for side in ("debit", "credit"):
+                for number, sub in enumerate(normalized[side]["subconto"], 1):
+                    entry[f"subconto_{side}_type_{number}"] = sub["doctype"] or None
+                    entry[f"subconto_{side}_{number}"] = str(sub["value"]) if sub["value"] != "" else None
+            result.append(entry)
+        return result
+
+    def _tax_book_rows(self, rows) -> list[dict]:
+        """Book of income and expenses: an individual entrepreneur on the general system only, the date of the
+        accrual (ПКУ ст. 177.4). When the regime of an entrepreneur cannot be determined nothing is guessed: error."""
+        kind = frappe.db.get_value("Organization", self.organization, "legal_entity_kind")
+        if kind != "individual_entrepreneur":
+            return []
+        system = frappe.db.get_value(
+            "Accounting Policy",
+            {"organization": self.organization, "valid_from": ("<=", getdate(self.posting_date))},
+            "tax_system",
+            order_by="valid_from desc, creation desc",
+        )
+        if not system:
+            frappe.throw(
+                _("Не визначено систему оподаткування ФОП „{0}“: задайте облікову політику на дату {1}").format(
+                    self.organization, getdate(self.posting_date).strftime("%d.%m.%Y")
+                ),
+                frappe.ValidationError,
+            )
+        if system != "general":
+            return []
+        total = sum((money(row.amount) for row in rows), ZERO)
+        if total <= ZERO:
+            return []
+        return [
+            {
+                "organization": self.organization,
+                "entry_kind": "expense",
+                "source_document": self.name,
+                "item": item,
+                "amount": float(amount),
+                "vat_amount": 0,
+                "entry_date": getdate(self.posting_date),
+                "description": "Амортизація",
+                "is_manual": 0,
+                "direction": "receipt",
+            }
+            for item, amount in self._item_totals(rows).items()
+        ]
+
+    def _item_totals(self, rows) -> dict:
+        totals: dict = {}
+        for row in rows:
+            totals[row.income_expense_item] = totals.get(row.income_expense_item, ZERO) + money(row.amount)
+        return totals
 
     # ------------------------------------------------------------ checks on writing
 
@@ -249,6 +426,31 @@ def calculate_amount(
 # ---------------------------------------------------------------- register and parameters at the beginning of the month
 
 
+def register_totals(organization, asset) -> tuple[Decimal, Decimal]:
+    """(cost, accumulated depreciation) of the register «Майно» for the asset on the whole register."""
+    row = frappe.db.sql(
+        """select
+            coalesce(sum(case when direction = 'expense' then -cost else cost end), 0),
+            coalesce(sum(case when direction = 'expense' then -depreciation else depreciation end), 0)
+        from "tabAsset Balance" where organization = %s and asset = %s""",
+        (organization, asset),
+    )[0]
+    return money(row[0]), money(row[1])
+
+
+def asset_dimensions(organization, asset, posting_date, registrar):
+    """(department, responsible) of the asset in the register «Майно» at the moment of the document: the latest
+    record of other documents up to the date."""
+    found = frappe.db.sql(
+        """select department, responsible from "tabAsset Balance"
+        where organization = %s and asset = %s and posting_date <= %s
+            and not (registrar_type = %s and registrar = %s)
+        order by posting_date desc, posting_time desc limit 1""",
+        (organization, asset, getdate(posting_date), DOCTYPE, registrar),
+    )
+    return (found[0][0], found[0][1]) if found else (None, None)
+
+
 def asset_balance(organization, asset, before) -> tuple[Decimal, Decimal]:
     """(cost, accumulated depreciation) of the register «Майно» before the date `before`."""
     row = frappe.db.sql(
@@ -396,3 +598,33 @@ def candidate_assets(organization, period_month) -> list[str]:
             (organization, month_start(period_month)),
         )
     ]
+
+
+# ---------------------------------------------------------------- accounting rule НА-1
+
+def _register_rule():
+    from hivefirm.ledger.postings import rule
+    from hivefirm.ledger.postings.subconto import build
+
+    @rule("НА-1", DOCTYPE, source="table:assets", when=lambda ctx: money(ctx.row.amount) > ZERO)
+    def depreciation_accrued(ctx):
+        """Дт витрат (23 / 91 / 92 / 93 за статтею; СДВ, П) — Кт 131 / 132 / 133 (НА), the amount of the row."""
+        from hivefirm.ledger.resolver import account_for
+
+        row, doc = ctx.row, ctx.doc
+        debit = account_for("income_expense", doc.organization, row.income_expense_item).account
+        group = frappe.db.get_value("Fixed Asset", row.asset, "asset_group")
+        credit = DEPRECIATION_ACCOUNTS.get(group, DEFAULT_DEPRECIATION_ACCOUNT)
+        return [
+            {
+                "dr": debit,
+                "cr": credit,
+                "dr_subconto": build(debit, income_expense_item=row.income_expense_item, department=row.department),
+                "cr_subconto": build(credit, fixed_asset=row.asset),
+                "amount": float(money(row.amount)),
+                "content": "Нараховано амортизацію",
+            }
+        ]
+
+
+_register_rule()
