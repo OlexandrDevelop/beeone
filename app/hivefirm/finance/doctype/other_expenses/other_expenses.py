@@ -16,8 +16,10 @@ from hivefirm.core.numbering import name_for
 DEFAULT_PREFIX = "ІВ"
 DOCTYPE = "Other Expenses"
 SUPPLIER_SETTLEMENTS = "Supplier Settlements"
+INCOME_EXPENSE = "Income Expense"
 BY_DOCUMENTS = "by_documents"
 CENT = Decimal("0.01")
+REGISTERS = (SUPPLIER_SETTLEMENTS, INCOME_EXPENSE)
 
 
 def _d(value):
@@ -29,14 +31,14 @@ def _round(value):
 
 
 def ensure_movement_registers():
-    """FIN-407: declare the registers the document writes (idempotent; the registers must exist)."""
+    """FIN-407/408: declare the registers the document writes (idempotent; the registers must exist)."""
     if not frappe.db.exists("DocType", "Document Movements"):
         return
     from frappe.beeone.registers import meta
 
     current = meta.movement_registers(DOCTYPE)
-    wanted = current + [name for name in (SUPPLIER_SETTLEMENTS,) if name not in current]
-    if current == wanted or not all(frappe.db.exists("Register", name) for name in (SUPPLIER_SETTLEMENTS,)):
+    wanted = current + [name for name in REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in REGISTERS):
         return
     from hivefirm.hooks import ensure_document_movements
 
@@ -62,7 +64,33 @@ class OtherExpenses(HiveFirmDocument):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def make_movements(self):
-        return {SUPPLIER_SETTLEMENTS: self.supplier_settlements_rows()}
+        return {
+            SUPPLIER_SETTLEMENTS: self.supplier_settlements_rows(),
+            INCOME_EXPENSE: self.income_expense_rows(),
+        }
+
+    def income_expense_rows(self) -> list[dict]:
+        """FIN-408: one expense turnover per department/business line/item of the lines, the net amount (without VAT)
+        in the accounting currency; lines with the same dimensions are summed. `order` stays empty (FIN-409 writes the WIP)."""
+        from .other_expenses_form import row_net_amount
+
+        factor = _d(self.get("exchange_rate") or 1) / _d(self.get("exchange_multiplicity") or 1)
+        merged: dict[tuple, Decimal] = {}
+        for row in self.get("expenses") or []:
+            key = (row.get("department") or None, row.get("business_line"), row.get("income_expense_item"))
+            merged[key] = merged.get(key, Decimal(0)) + _round(_d(row_net_amount(row, self)) * factor)
+        return [
+            {
+                "organization": self.organization,
+                "department": department,
+                "business_line": business_line,
+                "income_expense_item": item,
+                "income": 0,
+                "expense": float(amount),
+                "direction": "expense",
+            }
+            for (department, business_line, item), amount in merged.items()
+        ]
 
     def supplier_settlements_rows(self) -> list[dict]:
         """One receipt «Борг» for the document: the amount with VAT in the settlement currency of the contract (А8)
