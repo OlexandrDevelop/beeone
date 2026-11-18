@@ -10,6 +10,7 @@ from copy import deepcopy
 from pathlib import Path
 
 import frappe
+from frappe import _
 from frappe.utils import getdate, get_first_day, get_last_day, nowdate
 
 SHOW_TURNOVER = "Обороти"
@@ -73,6 +74,92 @@ def get_columns(filters=None):
     return columns
 
 
+def _leaf_accounts(account):
+    """Sub-accounts (non-group, not marked for deletion) of a group; the account itself when it is not a group."""
+    row = frappe.db.get_value("Management Account", account, ["is_group", "lft", "rgt"], as_dict=True)
+    if not row:
+        frappe.throw(_("Account {0} not found").format(account))
+    if not row.is_group:
+        return [account]
+    return frappe.get_all(
+        "Management Account",
+        filters={"lft": [">", row.lft], "rgt": ["<", row.rgt], "is_group": 0, "deletion_mark": 0},
+        order_by="code",
+        pluck="name",
+    )
+
+
+@frappe.whitelist()
+def get_subconto_types(account):
+    """Subconto types (reference_doctype by row order) of an account, or the shared ones of a group's sub-accounts.
+
+    Different sets in a group: no types, the subconto filters are unavailable.
+    """
+    if not account:
+        return []
+    accounts = _leaf_accounts(account)
+    sets = []
+    for name in accounts:
+        rows = frappe.get_all(
+            "Management Account Subconto",
+            filters={"parent": name, "parenttype": "Management Account"},
+            fields=["reference_doctype"],
+            order_by="idx",
+        )
+        sets.append([r.reference_doctype for r in rows])
+    if not sets:
+        return []
+    return sets[0] if all(s == sets[0] for s in sets) else []
+
+
+def validate_filters(filters):
+    """Server checks of the parameters (FIN-340). Fills subconto_type_1…3 and `accounts` (expanded group)."""
+    filters = frappe._dict(filters or {})
+
+    if filters.get("period_from") and filters.get("period_to") and getdate(filters.period_from) > getdate(filters.period_to):
+        frappe.throw(_("Дата початку періоду не може бути пізніше дати закінчення"))
+
+    organization = filters.get("organization")
+    if organization:
+        frappe.has_permission("Organization", "read", doc=organization, throw=True)
+
+    account = filters.get("account")
+    levels = int(filters.get("subconto_levels") or 0)
+    # Docs ask for an account/group for any level > 0, but the default level is 1 with no account: only 2 and 3 require it.
+    if levels >= 2 and not account:
+        frappe.throw(_("Для розгортання за субконто вкажіть рахунок або групу рахунків"))
+
+    types = []
+    filters.accounts = []
+    if account:
+        if frappe.db.get_value("Management Account", account, "deletion_mark"):
+            frappe.throw(_("Рахунок {0} позначений на видалення").format(account))
+        filters.accounts = _leaf_accounts(account)
+        types = get_subconto_types(account)
+    for i in (1, 2, 3):
+        filters[f"subconto_type_{i}"] = types[i - 1] if i <= len(types) else None
+
+    for i in (1, 2, 3):
+        value = filters.get(f"subconto_{i}")
+        if not value:
+            continue
+        expected = filters.get(f"subconto_type_{i}")
+        if not expected:
+            frappe.throw(_("Відбір за субконто {0} недоступний").format(i))
+        if not frappe.db.exists(expected, value):
+            frappe.throw(_("Субконто „{0}“ має бути типу {1}").format(_(expected), expected))
+
+    currency = filters.get("currency")
+    if currency and account:
+        non_currency = [
+            a for a in filters.accounts if not frappe.db.get_value("Management Account", a, "currency_accounting")
+        ]
+        if non_currency and len(non_currency) == len(filters.accounts):
+            frappe.throw(_("Рахунок {0} не ведеться у валюті").format(account))
+    return filters
+
+
 def execute(filters=None):
     """Return the column contract; rows are produced by FIN-341…FIN-344."""
+    filters = validate_filters(filters)
     return get_columns(filters), []

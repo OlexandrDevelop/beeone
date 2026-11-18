@@ -3,7 +3,11 @@ frappe.query_reports["Trial Balance"] = {
 		{ fieldname: "period_from", label: __("Period From"), fieldtype: "Date", reqd: 1, default: frappe.datetime.month_start() },
 		{ fieldname: "period_to", label: __("Period To"), fieldtype: "Date", reqd: 1, default: frappe.datetime.month_end() },
 		{ fieldname: "organization", label: __("Organization"), fieldtype: "Link", options: "Organization" },
-		{ fieldname: "account", label: __("Account"), fieldtype: "Link", options: "Management Account" },
+		{
+			fieldname: "account", label: __("Account"), fieldtype: "Link", options: "Management Account",
+			get_query: () => ({ filters: { deletion_mark: 0 } }),
+			on_change: () => frappe.query_reports["Trial Balance"].apply_subconto_types(),
+		},
 		{ fieldname: "subconto_type_1", label: __("Subconto Type 1"), fieldtype: "Link", options: "DocType", hidden: 1 },
 		{ fieldname: "subconto_1", label: __("Subconto 1"), fieldtype: "Dynamic Link", get_options: () => frappe.query_report.get_filter_value("subconto_type_1") },
 		{ fieldname: "subconto_type_2", label: __("Subconto Type 2"), fieldtype: "Link", options: "DocType", hidden: 1 },
@@ -22,6 +26,24 @@ frappe.query_reports["Trial Balance"] = {
 		"З субконто": { subconto_levels: "1" },
 		"По одному рахунку": { subconto_levels: "3" },
 		"Розрахунки з контрагентами": { subconto_levels: "2" },
+	},
+	// Subconto types come from the account's subconto table (shared ones for a group); filters of unavailable ones are hidden.
+	apply_subconto_types() {
+		const report = frappe.query_report;
+		const account = report.get_filter_value("account");
+		const set = (types) => [1, 2, 3].forEach((i) => {
+			const type = types[i - 1] || "";
+			report.set_filter_value(`subconto_type_${i}`, type);
+			report.set_filter_value(`subconto_${i}`, "");
+			const field = report.get_filter(`subconto_${i}`);
+			if (field) field.toggle(!!type);
+		});
+		if (!account) return set([]);
+		frappe.call({
+			method: "hivefirm.finance.report.trial_balance.trial_balance.get_subconto_types",
+			args: { account },
+			callback: (r) => set(r.message || []),
+		});
 	},
 	onload(report) {
 		Object.entries(this.variants).forEach(([label, values]) => {
