@@ -134,3 +134,27 @@ def ensure_counterparty_catalog():
             }
         ).insert(ignore_permissions=True)
     catalog_meta.clear_cache()
+
+
+# Visibility of counterparties by access groups (KNT-053).
+PERMISSIONS = {
+    "has_permission": {
+        "Counterparty": "hivefirm.counterparties.permissions.has_permission_counterparty",
+        "Counterparty Contract": "hivefirm.counterparties.permissions.has_permission_contract",
+        "Contact Person": "hivefirm.counterparties.permissions.has_permission_contact_person",
+        "Contact Info": "hivefirm.counterparties.permissions.has_permission_contact_info",
+        "Counterparty Access Group": "hivefirm.counterparties.permissions.has_permission_access_group",
+    },
+    "permission_query_conditions": {
+        "Counterparty": "hivefirm.counterparties.permissions.query_counterparty",
+        "Counterparty Contract": "hivefirm.counterparties.permissions.query_contract",
+        "Contact Person": "hivefirm.counterparties.permissions.query_contact_person",
+        "Contact Info": "hivefirm.counterparties.permissions.query_contact_info",
+        "Counterparty Access Group": "hivefirm.counterparties.permissions.query_access_group",
+    },
+}
+
+DOC_EVENTS["Counterparty Segment"] = {
+    "onload": "hivefirm.counterparties.permissions.segment_members_onload",
+    "before_validate": "hivefirm.counterparties.permissions.segment_members_before_validate",
+}

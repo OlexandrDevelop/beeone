@@ -293,6 +293,16 @@ def get_doc_events() -> dict:
 collect_doc_events = get_doc_events
 
 
+def get_permissions(kind: str) -> dict:
+    """Collect PERMISSIONS[kind] ("has_permission" or "permission_query_conditions") from all modules."""
+    merged = {}
+    for mod in _get_platform_modules():
+        items = getattr(mod, "PERMISSIONS", None)
+        if isinstance(items, dict) and isinstance(items.get(kind), dict):
+            merged.update(items[kind])
+    return merged
+
+
 def get_extend_classes() -> dict:
     """Collect EXTEND_CLASSES from all modules."""
     classes = {}

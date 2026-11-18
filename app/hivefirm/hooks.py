@@ -268,3 +268,11 @@ scheduler_events = {
         "hivefirm.payroll.employee_history.refresh_all_current_fields",
     ],
 }
+
+# Permission hooks declared by the modules in PERMISSIONS (platform.py); an explicit entry above wins.
+for _kind, _hooks in (
+    ("has_permission", has_permission),
+    ("permission_query_conditions", permission_query_conditions),
+):
+    for _doctype, _handler in _hf_platform.get_permissions(_kind).items():
+        _hooks.setdefault(_doctype, _handler)

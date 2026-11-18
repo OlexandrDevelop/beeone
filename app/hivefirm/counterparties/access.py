@@ -26,19 +26,51 @@ def allowed_access_groups(user=None):
     return [entry.get("doc") for entry in entries]
 
 
-def visible_counterparties_condition(user=None):
+def visible_counterparties_condition(user=None, column="access_group"):
     """SQL condition of the counterparty visibility; None when the user is not restricted.
 
     An empty group is visible to everyone ("strict" User Permissions are not enabled).
+    `column` is the (qualified) access group column of the counterparty table.
     """
     allowed = allowed_access_groups(user)
     if allowed is None:
         return None
-    condition = "access_group IS NULL OR access_group = ''"
+    condition = f"{column} IS NULL OR {column} = ''"
     if allowed:
-        values = ", ".join(frappe.db.escape(group) for group in allowed)
-        condition += f" OR access_group IN ({values})"
+        values = ", ".join(frappe.db.escape(group, percent=False) for group in allowed)
+        condition += f" OR {column} IN ({values})"
     return f"({condition})"
+
+
+def restrict_counterparty_rows(user=None, column="counterparty"):
+    """Row condition for registers (settlements, sales, purchases) by the dimension "Counterparty".
+
+    Returns `<column> IN (SELECT name FROM tabCounterparty WHERE <visibility>)`; "" when the user is
+    not restricted. A register row without a counterparty is not restricted.
+    """
+    visible = visible_counterparties_condition(user)
+    if visible is None:
+        return ""
+    return (
+        f"(coalesce({column}, '') = '' or {column} IN "
+        f"(SELECT name FROM `tabCounterparty` WHERE {visible}))"
+    )
+
+
+def is_counterparty_visible(counterparty, user=None) -> bool:
+    """True when the counterparty is visible to the user (unknown or empty reference: not restricted)."""
+    if not counterparty:
+        return True
+    condition = visible_counterparties_condition(user)
+    if condition is None:
+        return True
+    if not frappe.db.exists("Counterparty", counterparty):
+        return True
+    return bool(
+        frappe.db.sql(
+            f"SELECT name FROM `tabCounterparty` WHERE name = %s AND {condition}", (counterparty,)
+        )
+    )
 
 
 def can_change_access_group(user=None) -> bool:
