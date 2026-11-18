@@ -298,3 +298,98 @@ def on_change(values=None, fieldname=None, value=None, confirmed=None) -> dict:
 def cancel_changes() -> dict:
     """The "Скасувати зміни" button: the saved values again, nothing is written."""
     return get_state()
+
+
+def _flag(value) -> bool:
+    return value in (True, 1, "1", "true", "True")
+
+
+@frappe.whitelist()
+def save(values=None, confirmed=None) -> dict:
+    """The "Зберегти" button: validates `values` and writes HiveFirm Settings in one transaction.
+
+    Order: role -> dependencies -> disable blockers (all in one list) -> references and limits (the settings
+    validation) -> confirmation for options that affect the forms -> write. The write clears the settings cache,
+    logs the change (Version) and publishes `hivefirm_settings_changed` (HiveFirm Settings on_update).
+    Returns {saved, confirm, errors, changed}.
+    """
+    from hivefirm.company.settings import (
+        ADMIN_ROLE,
+        CONFIRM_OPTIONS,
+        DEPENDENCIES,
+        DOCTYPE,
+        OPTION_LABELS,
+        confirmation_text,
+        dependents,
+        disable_blockers,
+    )
+
+    result = {"saved": False, "confirm": None, "errors": [], "changed": []}
+    if frappe.session.user != "Administrator" and ADMIN_ROLE not in frappe.get_roles():
+        result["errors"] = [frappe._("Недостатньо прав для зміни налаштувань обліку")]
+        return result
+
+    values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
+    kinds = {e["fieldname"]: e["kind"] for e in _elements()}
+    saved = _saved_values()
+    new = dict(saved)
+    new.update({name: value for name, value in values.items() if name in kinds})
+
+    # a main flag switched off in this save switches its dependents off too (as the cascade of the page)
+    for name, kind in kinds.items():
+        if kind == "check" and saved.get(name) and not new.get(name):
+            for child in dependents(name):
+                new[child] = 0
+
+    changed = [
+        name for name, kind in kinds.items() if _normalize(kind, new.get(name)) != _normalize(kind, saved.get(name))
+    ]
+    if not changed:
+        result["saved"] = True
+        return result
+
+    errors = []
+    for option, main in DEPENDENCIES.items():
+        if new.get(option) and not new.get(main):
+            if option == "block_expired_batch_sale":
+                errors.append(frappe._("Опція потребує увімкненого обліку партій"))
+            else:
+                errors.append(
+                    frappe._("Опція «{0}» потребує увімкненої опції «{1}»").format(
+                        frappe._(OPTION_LABELS[option]), frappe._(OPTION_LABELS[main])
+                    )
+                )
+    if errors:
+        result["errors"] = errors
+        return result
+
+    doc = frappe.get_doc(DOCTYPE)
+    errors = disable_blockers(doc, new)
+    if errors:
+        result["errors"] = errors
+        return result
+
+    for name in changed:
+        doc.set(name, new.get(name))
+    try:
+        # references, limits and the rest of the settings validation; nothing is written yet
+        doc.load_doc_before_save()
+        doc.run_method("validate")
+    except frappe.ValidationError as exc:
+        frappe.clear_last_message()
+        result["errors"] = [str(exc)]
+        return result
+
+    question = confirmation_text(changed)
+    if question and not _flag(confirmed):
+        result["confirm"] = frappe._(question)
+        return result
+
+    frappe.db.savepoint("accounting_settings_save")
+    try:
+        doc.save()
+    except Exception:
+        frappe.db.rollback(save_point="accounting_settings_save")
+        raise
+    result.update(saved=True, changed=changed)
+    return result

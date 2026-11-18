@@ -5,7 +5,8 @@
 // KOM-120: opening (current values), dot on changed sections, "Скасувати зміни".
 // KOM-121: changing an element recalculates dependents and the cascade on the server, nothing is saved.
 // KOM-124: search by option name, "Налаштувати" links next to the section flags.
-// Saving and access rules are added by KOM-122…KOM-126.
+// KOM-122: "Зберегти" calls save (confirmation, retry with confirmed), then reloads the state.
+// Access rules are added by KOM-123…KOM-126.
 const AS_API = "hivefirm.company.page.accounting_settings.accounting_settings.";
 
 frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
@@ -117,6 +118,28 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 		mark_changed();
 	}
 
+	// "Зберегти": the server checks and writes in one transaction; a question is repeated with confirmed
+	function save(confirmed) {
+		frappe.call(AS_API + "save", { values: collect(), confirmed: confirmed ? 1 : 0 }).then((r) => {
+			const res = r.message || {};
+			if (res.confirm) {
+				frappe.confirm(__(res.confirm), () => save(true));
+				return;
+			}
+			if (res.errors && res.errors.length) {
+				frappe.msgprint({ message: res.errors.map((e) => __(e)).join("<br>"), indicator: "red" });
+				return;
+			}
+			if (res.saved) {
+				frappe.show_alert({ message: __("Збережено"), indicator: "green" });
+				frappe.call(AS_API + "get_state").then((s) => {
+					render(s.message);
+					show_dirty([]);
+				});
+			}
+		});
+	}
+
 	function build(layout) {
 		ctrl.layout = layout;
 		layout.sections.forEach((section) => {
@@ -147,6 +170,9 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 		});
 		layout.buttons.forEach((label) => {
 			const button = $('<button class="btn btn-default btn-sm">').text(__(label)).appendTo(footer);
+			if (label === "Зберегти") {
+				button.removeClass("btn-default").addClass("btn-primary").on("click", () => save(false));
+			}
 			if (label === "Скасувати зміни") {
 				button.on("click", () => frappe.call(AS_API + "cancel_changes").then((r) => render(r.message)));
 			}
