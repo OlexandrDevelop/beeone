@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "module": "Purchases",
+ "name": "supplier-order-planning",
+ "page_name": "supplier-order-planning",
+ "roles": [
+  {
+   "role": "Закупівельник"
+  },
+  {
+   "role": "Керівник"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Формування замовлень постачальникам"
+}
