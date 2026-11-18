@@ -1,16 +1,16 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Manual Operation: behaviour of the «Проводки» columns №, Рахунок Дт/Кт, Субконто Дт/Кт 1–3, Зміст (FIN-471).
+"""Manual Operation: behaviour of the header (FIN-470) and of the «Проводки» columns №, Рахунок Дт/Кт, Субконто Дт/Кт 1–3, Зміст (FIN-471).
 
-Source: docs/фінанси/операція.md (Поведінка полів › ТЧ Проводки › №, Рахунок Дт і Рахунок Кт, Субконто, Зміст).
+Source: docs/фінанси/операція.md (Підсумки документа; Поведінка полів › Шапка; ТЧ Проводки › №, Рахунок Дт і Рахунок Кт, Субконто, Зміст).
 Amounts, quantity, currency and the document total are FIN-472; server-side checks of the choice are FIN-473.
 """
 
 import frappe
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import on_change, on_create, totals
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 
 DOCTYPE = "Manual Operation"
 TABLE = "entries"
@@ -40,6 +40,115 @@ def _setting(key):
     from hivefirm.company.settings import get_setting
 
     return bool(int(get_setting(key) or 0))
+
+
+# ---------------------------------------------------------------- header (FIN-470)
+
+
+def _user_default(field):
+    return frappe.db.get_value("User Default", {"user": frappe.session.user}, field)
+
+
+def default_organization():
+    """The user's organization, then the setting, then the only organization of the base."""
+    from hivefirm.company.settings import get_setting
+
+    organization = _user_default("organization") or get_setting("default_organization")
+    if organization:
+        return organization
+    found = frappe.get_all("Organization", filters={"deletion_mark": 0}, pluck="name", limit=2, ignore_permissions=True)
+    return found[0] if len(found) == 1 else None
+
+
+@on_create(DOCTYPE)
+def fill_header_on_create(doc):
+    """Current date and time, the main organization; content and comment empty, total 0."""
+    _set(doc, "posting_date", frappe.utils.nowdate())
+    _set(doc, "posting_time", frappe.utils.nowtime())
+    _set(doc, "organization", default_organization())
+    _set(doc, "content", None)
+    _set(doc, "total_amount", 0)
+    _set(doc, "comment", None)
+
+
+@on_copy(DOCTYPE)
+def fill_header_on_copy(doc, source):
+    """New number and current date and time; content and comment stay as in the original."""
+    _set(doc, "name", None)
+    _set(doc, "posting_date", frappe.utils.nowdate())
+    _set(doc, "posting_time", frappe.utils.nowtime())
+
+
+def _organization_dependent(doctype):
+    """A DocType of subconto that belongs to an organization: it has the field `organization`."""
+    if not doctype:
+        return False
+    try:
+        return bool(frappe.get_meta(doctype).has_field("organization"))
+    except Exception:
+        # bank accounts are owned through `owner_doctype` / `owner`
+        return doctype == "Bank Account"
+
+
+def _dependent_subconto(doc):
+    """[(row, field)] of the filled subconto, Дт and Кт, whose type depends on the organization."""
+    found = []
+    for row in _rows(doc):
+        for side in SIDES:
+            for number in range(1, MAX_SUBCONTO + 1):
+                if _get(row, f"subconto_{side}_{number}") and _organization_dependent(
+                    _get(row, f"subconto_{side}_type_{number}")
+                ):
+                    found.append((row, f"subconto_{side}_{number}"))
+    return found
+
+
+@on_change(DOCTYPE, "organization")
+def on_organization_change(doc, row=None):
+    """With the confirmation the dependent subconto are cleared; a refusal leaves the organization as it was."""
+    found = _dependent_subconto(doc)
+    if not found:
+        return
+    confirm("Очистити субконто, що залежать від організації?", key="clear_organization_subconto")
+    for found_row, field in found:
+        _set(found_row, field, None)
+
+
+@on_change(DOCTYPE, "content")
+def on_content_change(doc, row=None):
+    """The content goes to the rows whose «Зміст» is empty; filled ones are not touched."""
+    for entry in _rows(doc):
+        if not _get(entry, "entry_content"):
+            _set(entry, "entry_content", _get(doc, "content"))
+
+
+@on_change(DOCTYPE, "entries")
+def on_entries_change(doc, row=None):
+    _set(doc, "total_amount", _total_amount(doc))
+
+
+def _period_locked(doc):
+    """The day of the document is closed by a Period Lock of its organization (or a general one)."""
+    day = frappe.utils.getdate(_get(doc, "posting_date") or frappe.utils.today())
+    organization = _get(doc, "organization")
+    filters = [["organization", "=", organization]] if organization else [["organization", "is", "not set"]]
+    records = frappe.get_all("Period Lock", filters=filters, pluck="lock_date", ignore_permissions=True)
+    if not records:
+        records = frappe.get_all("Period Lock", filters=[["organization", "is", "not set"]], pluck="lock_date", ignore_permissions=True)
+    return any(frappe.utils.getdate(d) >= day for d in records if d)
+
+
+def read_only_fields(doc):
+    """`name` and `total_amount` always; the date and time in a closed period."""
+    fields = ["name", "total_amount"]
+    if _period_locked(doc):
+        fields += ["posting_date", "posting_time"]
+    return fields
+
+
+def visible_fields(doc):
+    """`organization` is shown when `use_multiple_organizations` is on."""
+    return {"organization"} if _setting("use_multiple_organizations") else set()
 
 
 # ---------------------------------------------------------------- account definition
