@@ -4,7 +4,13 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from hivefirm.company.settings import ADMIN_ROLE, WAREHOUSE_TYPES, clear_settings_cache
+from hivefirm.company.settings import (
+    ADMIN_ROLE,
+    DEPENDENCIES,
+    OPTION_LABELS,
+    WAREHOUSE_TYPES,
+    clear_settings_cache,
+)
 
 CHANGED_EVENT = "hivefirm_settings_changed"
 
@@ -17,9 +23,30 @@ class HiveFirmSettings(Document):
             return
         if not (frappe.session.user == "Administrator" or ADMIN_ROLE in frappe.get_roles()):
             frappe.throw(_("Недостатньо прав для зміни налаштувань обліку"), frappe.ValidationError)
+        self._check_dependent_options()
         self._check_default_organization()
         self._check_default_unit("default_department", ("department",), _("Основний підрозділ має бути структурною одиницею типу «Підрозділ»"))
         self._check_default_unit("default_warehouse", WAREHOUSE_TYPES, _("Основний склад має бути складом або роздрібним магазином"))
+
+    def _check_dependent_options(self):
+        """KOM-105: a dependent option needs its main option.
+
+        Switching the main option off in the same save as it was on (API, import) switches the dependent
+        option off too; a dependent option that is newly switched on without its main option is rejected.
+        """
+        before = self.get_doc_before_save()
+        for option, main in DEPENDENCIES.items():
+            if not self.get(option) or self.get(main):
+                continue
+            if before is not None and before.get(main) and before.get(option):
+                self.set(option, 0)
+                continue
+            if option == "block_expired_batch_sale":
+                frappe.throw(_("Опція потребує увімкненого обліку партій"), frappe.ValidationError)
+            frappe.throw(
+                _("Опція «{0}» потребує увімкненої опції «{1}»").format(_(OPTION_LABELS[option]), _(OPTION_LABELS[main])),
+                frappe.ValidationError,
+            )
 
     def _check_default_organization(self):
         """KOM-103: required while the accounting is not kept by several organizations; must exist and not be marked."""

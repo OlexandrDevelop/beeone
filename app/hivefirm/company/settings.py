@@ -177,3 +177,57 @@ def is_enabled(name):
 
 def clear_settings_cache():
     frappe.cache().delete_value(CACHE_KEY)
+
+
+# KOM-105: dependent option -> main option
+DEPENDENCIES = {
+    "auto_reserve": "use_reservation",
+    "use_automatic_discounts": "use_discounts",
+    "use_discount_cards": "use_discounts",
+    "use_piecework": "use_payroll",
+    "use_mailings": "use_crm",
+    "use_segments": "use_crm",
+    "block_expired_batch_sale": "use_batches",
+}
+
+# Ukrainian names of the options that take part in a dependency (messages of KOM-105)
+OPTION_LABELS = {
+    "auto_reserve": "Резервувати автоматично",
+    "use_reservation": "Резервування запасів",
+    "use_automatic_discounts": "Автоматичні знижки",
+    "use_discount_cards": "Дисконтні картки",
+    "use_discounts": "Знижки і націнки",
+    "use_piecework": "Відрядні наряди",
+    "use_payroll": "Зарплата і персонал",
+    "use_mailings": "Розсилки",
+    "use_segments": "Сегменти контрагентів",
+    "use_crm": "CRM і маркетинг",
+    "use_batches": "Партії номенклатури",
+    "block_expired_batch_sale": "Забороняти продаж прострочених партій",
+}
+
+# the 39 boolean options of the sections (all but block_expired_batch_sale, which only limits a choice)
+_NON_BOOLEAN = {
+    "accounting_currency", "accounting_start_date", "default_organization", "default_department", "default_warehouse",
+    "rate_min_date", "rate_max_days_ahead", "rate_deviation_percent", "cash_settlement_limit", "dashboard_cache_minutes",
+    "credit_limit_control", "default_slot_minutes", "production_default_days", "block_expired_batch_sale",
+}
+CONFIRM_OPTIONS = tuple(name for names in SECTIONS.values() for name in names if name not in _NON_BOOLEAN)
+CONFIRMATION_TEXT = "Зміна налаштування вплине на форми документів. Продовжити?"
+
+
+def dependents(option):
+    """Options that depend on the main option."""
+    return [name for name, main in DEPENDENCIES.items() if main == option]
+
+
+def parent(option):
+    """The main option of a dependent option, or None."""
+    return DEPENDENCIES.get(option)
+
+
+def confirmation_text(changed_fields):
+    """The question for a change of options that affect the forms, or None."""
+    if any(name in CONFIRM_OPTIONS for name in changed_fields or ()):
+        return CONFIRMATION_TEXT
+    return None
