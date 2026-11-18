@@ -19,6 +19,8 @@ DIRECTIONS = ("receipt", "payment")
 MAX_DAYS = 366
 DEFAULT_DAYS = 30
 
+VARIANT_NAMES = ("Прогноз залишку", "За контрагентами", "Прострочені платежі")
+
 FILTERS = [
     {"fieldname": "period_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
     {"fieldname": "period_to", "label": "Period To", "fieldtype": "Date", "reqd": 1},
@@ -29,6 +31,7 @@ FILTERS = [
     {"fieldname": "cash_flow_item", "label": "Cash Flow Item", "fieldtype": "Link", "options": "Cash Flow Item"},
     {"fieldname": "include_overdue", "label": "Include Overdue", "fieldtype": "Check", "default": "1"},
     {"fieldname": "direction", "label": "Direction", "fieldtype": "Select", "options": "\n" + "\n".join(DIRECTIONS)},
+    {"fieldname": "variant", "label": "Report Variant", "fieldtype": "Select", "options": "\n" + "\n".join(VARIANT_NAMES)},
 ]
 
 
@@ -64,7 +67,9 @@ def validate_filters(filters):
     from hivefirm.company.settings import get_setting, is_enabled
 
     _check_access()
-    filters = frappe._dict(filters or {})
+    from hivefirm.money.report.payment_calendar_report import variants
+
+    filters = variants.apply(frappe._dict(filters or {}))
 
     if not filters.period_from or not filters.period_to:
         frappe.throw(_("Вкажіть період звіту"))
@@ -257,18 +262,73 @@ def _bucket(row, periods, period_from, today, include_overdue):
     return None
 
 
+def _level_label(level, key):
+    if level == "direction":
+        return _(DIRECTION_LABELS[key])
+    if level == "cash_flow_item":
+        return _label_of("Cash Flow Item", key, "title") or _(NO_ITEM)
+    if level == "counterparty":
+        return _label_of("Counterparty", key, "name") or _(NO_COUNTERPARTY)
+    return key
+
+
+def _overdue_execute(filters, organizations, convert):
+    """«Прострочені платежі»: documents with a positive overdue rest; no period columns."""
+    today = getdate(nowdate())
+    documents = {}
+    for row in _plan_rows(filters, organizations):
+        if row["payment_date"] >= today or row["amount"] <= 0:
+            continue
+        node = documents.setdefault(
+            row.get("planning_document"),
+            {"payment_date": row["payment_date"], "amount": 0.0, "direction": row.get("direction")},
+        )
+        node["payment_date"] = min(node["payment_date"], row["payment_date"])
+        node["amount"] += row["amount"]
+    columns = [
+        {"fieldname": "label", "label": _("Документ планування"), "fieldtype": "Data", "width": 300},
+        {"fieldname": "payment_date", "label": _("Дата платежу"), "fieldtype": "Date", "width": 110},
+        {"fieldname": "overdue_days", "label": _("Прострочено, днів"), "fieldtype": "Int", "width": 120},
+        {"fieldname": "amount", "label": _("Залишок"), "fieldtype": "Currency", "precision": 2, "width": 130},
+    ]
+    rows = []
+    for document in sorted(documents, key=lambda d: (documents[d]["payment_date"], d or "")):
+        node = documents[document]
+        rows.append(
+            {
+                "label": document,
+                "indent": 0,
+                "row_type": "document",
+                "planning_document": document,
+                "direction": node["direction"],
+                "overdue": 1,
+                "payment_date": node["payment_date"],
+                "overdue_days": date_diff(today, node["payment_date"]),
+                "amount": round(convert(node["amount"]), 2),
+            }
+        )
+    return columns, rows
+
+
 def execute(filters=None):
+    from hivefirm.money.report.payment_calendar_report import variants
+
     filters = validate_filters(filters)
     filters.periodicity = filters.periodicity or "day"
-    periods = _periods(filters)
-    columns = get_columns(filters, periods)
     organizations = _allowed_organizations(filters)
     convert = _converter(filters)
+    settings = variants.get_variant(filters.get("variant"))
+    if settings["overdue_only"]:
+        return _overdue_execute(filters, organizations, convert)
+
+    levels = settings["levels"]
+    periods = _periods(filters)
+    columns = get_columns(filters, periods)
     today, period_from = getdate(nowdate()), getdate(filters.period_from)
     include_overdue = cint(filters.include_overdue)
     size = len(periods)
 
-    tree = {}  # direction -> item -> counterparty -> document -> row
+    tree = {}  # nested by `levels`; the last level holds {"values", "overdue"}
     overpayments = {}
     totals = {"receipt": [0.0] * size, "payment": [0.0] * size}
 
@@ -288,12 +348,10 @@ def execute(filters=None):
         if not found:
             continue
         index, overdue = found
-        node = (
-            tree.setdefault(direction, {})
-            .setdefault(row.get("cash_flow_item"), {})
-            .setdefault(row.get("counterparty"), {})
-            .setdefault(row.get("planning_document"), {"values": [0.0] * size, "overdue": 0})
-        )
+        node = tree
+        for level in levels[:-1]:
+            node = node.setdefault(row.get(level), {})
+        node = node.setdefault(row.get(levels[-1]), {"values": [0.0] * size, "overdue": 0})
         node["values"][index] += amount
         node["overdue"] = node["overdue"] or int(overdue)
         totals.get(direction, [0.0] * size)[index] += amount
@@ -304,62 +362,41 @@ def execute(filters=None):
     def add(a, b):
         return [x + y for x, y in zip(a, b, strict=True)]
 
-    rows = []
-    for direction in DIRECTIONS:
-        items = tree.get(direction)
-        if not items:
-            continue
-        direction_rows = []
-        direction_total = [0.0] * size
-        for item in sorted(items, key=lambda x: x or ""):
-            item_rows, item_total = [], [0.0] * size
-            for counterparty in sorted(items[item], key=lambda x: x or ""):
-                cp_rows, cp_total = [], [0.0] * size
-                for document in sorted(items[item][counterparty], key=lambda x: x or ""):
-                    node = items[item][counterparty][document]
-                    cp_total = add(cp_total, node["values"])
-                    cp_rows.append(
-                        {
-                            "label": document,
-                            "indent": 3,
-                            "row_type": "document",
-                            "planning_document": document,
-                            "overdue": node["overdue"],
-                            **cells(node["values"]),
-                        }
-                    )
-                item_total = add(item_total, cp_total)
-                item_rows.append(
-                    {
-                        "label": _label_of("Counterparty", counterparty, "name") or _(NO_COUNTERPARTY),
-                        "indent": 2,
-                        "row_type": "counterparty",
-                        "counterparty": counterparty,
-                        **cells(cp_total),
-                    }
-                )
-                item_rows.extend(cp_rows)
-            direction_total = add(direction_total, item_total)
-            direction_rows.append(
+    def build(node, depth, path):
+        """Rows of one level with their totals; the totals of a level are the sums of its children."""
+        level = levels[depth]
+        rows, total = [], [0.0] * size
+        order = list(node)
+        if level == "direction":
+            order = [d for d in DIRECTIONS if d in node]
+        else:
+            order.sort(key=lambda x: x or "")
+        for key in order:
+            child = node[key]
+            keys = {**path, level: key}
+            if depth == len(levels) - 1:
+                values = child["values"]
+                extra = {"overdue": child["overdue"]}
+                children = []
+            else:
+                children, values = build(child, depth + 1, keys)
+                extra = {}
+            total = add(total, values)
+            label = _level_label(level, key)
+            rows.append(
                 {
-                    "label": _label_of("Cash Flow Item", item, "title") or _(NO_ITEM),
-                    "indent": 1,
-                    "row_type": "item",
-                    "cash_flow_item": item,
-                    **cells(item_total),
+                    "label": label,
+                    "indent": depth,
+                    "row_type": "document" if level == "planning_document" else level if level != "cash_flow_item" else "item",
+                    **keys,
+                    **extra,
+                    **cells(values),
                 }
             )
-            direction_rows.extend(item_rows)
-        rows.append(
-            {
-                "label": _(DIRECTION_LABELS[direction]),
-                "indent": 0,
-                "row_type": "direction",
-                "direction": direction,
-                **cells(direction_total),
-            }
-        )
-        rows.extend(direction_rows)
+            rows.extend(children)
+        return rows, total
+
+    rows = build(tree, 0, {})[0] if tree else []
 
     for key in sorted(overpayments, key=lambda k: tuple(x or "" for x in k)):
         direction, item, counterparty, document = key
@@ -398,3 +435,95 @@ def execute(filters=None):
             }
         )
     return columns, rows
+
+
+def _resolve_period(periods, column):
+    """Period of a column: by its fieldname («p_YYYYMMDD») or by a date inside it."""
+    for period in periods:
+        if column == period["fieldname"]:
+            return period
+    try:
+        date = getdate(column)
+    except Exception:
+        frappe.throw(_("Невідома колонка: {0}").format(column))
+    for period in periods:
+        if period["from"] <= date <= period["to"]:
+            return period
+    frappe.throw(_("Колонка поза періодом звіту: {0}").format(column))
+
+
+@frappe.whitelist()
+def drilldown(row_key, column=None, filters=None):
+    """Amount -> planning documents (customer order, supplier order, invoice, expense request) with the
+    rest of the plan in the column; a document is opened by ``{"doctype", "name"}``.
+
+    `row_key`: the keys of the report row (`direction`, `cash_flow_item`, `counterparty`,
+    `planning_document`) or `metric` (`receipt_plan` / `payment_plan`); a metric name alone is accepted.
+    Without `column` (or on a row of the «Прострочені платежі» variant) the whole row is taken."""
+    import json
+
+    if isinstance(row_key, str):
+        try:
+            row_key = json.loads(row_key)
+        except ValueError:
+            row_key = {"metric": row_key}
+    if isinstance(filters, str):
+        filters = json.loads(filters)
+    row_key = frappe._dict(row_key or {})
+    filters = validate_filters(filters)
+    filters.periodicity = filters.periodicity or "day"
+
+    metric = row_key.get("metric") or row_key.get("row_type")
+    if metric in ("opening", "closing"):
+        return []
+    direction = row_key.get("direction")
+    if metric in ("receipt_plan", "payment_plan"):
+        direction = metric.split("_")[0]
+    overdue_only = (filters.get("variant") == "Прострочені платежі")
+
+    organizations = _allowed_organizations(filters)
+    convert = _converter(filters)
+    periods = _periods(filters)
+    period = _resolve_period(periods, column) if column and not overdue_only else None
+    today, period_from = getdate(nowdate()), getdate(filters.period_from)
+    include_overdue = cint(filters.include_overdue)
+    overpayment = row_key.get("row_type") == "overpayment"
+
+    documents = {}
+    for row in _plan_rows(filters, organizations):
+        if direction and row.get("direction") != direction:
+            continue
+        if any(
+            row_key.get(field) is not None and (row.get(field) or None) != (row_key.get(field) or None)
+            for field in ("cash_flow_item", "counterparty", "planning_document")
+        ):
+            continue
+        if overdue_only:
+            if row["payment_date"] >= today or row["amount"] <= 0:
+                continue
+        elif overpayment:
+            if row["amount"] >= 0 or not (period and period["from"] <= row["payment_date"] <= period["to"]):
+                continue
+        else:
+            if row["amount"] < 0:
+                continue
+            found = _bucket(row, periods, period_from, today, include_overdue)
+            if not found or (period and periods[found[0]] is not period):
+                continue
+        key = (row.get("planning_document_type"), row.get("planning_document"))
+        node = documents.setdefault(key, {"payment_date": row["payment_date"], "remainder": 0.0})
+        node["payment_date"] = min(node["payment_date"], row["payment_date"])
+        node["remainder"] += abs(row["amount"]) if overpayment else row["amount"]
+
+    result = []
+    for (doctype, name), node in sorted(documents.items(), key=lambda i: (i[1]["payment_date"], i[0][1] or "")):
+        result.append(
+            {
+                "doctype": doctype,
+                "name": name,
+                "document": name,
+                "payment_date": node["payment_date"],
+                "remainder": round(convert(node["remainder"]), 2),
+            }
+        )
+    return result
