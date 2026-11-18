@@ -239,3 +239,8 @@ Cannot change code of predefined Tax Kind,Не можна змінювати к�
 Предвизначений елемент «{0}» не можна видалити,Предвизначений елемент «{0}» не можна видалити,ledger
 Рахунок «{значення}» не підходить: дозволені 641, 642, 651 та їхні субрахунки,Рахунок «{значення}» не підходить: дозволені 641, 642, 651 та їхні субрахунки,ledger
 Account {0} is used in entries; the flag «{1}» cannot be changed,Рахунок {0} використовується в проводках; ознаку «{1}» змінити не можна
+A ledger account can have at most three subconto,Рахунок може мати не більше трьох субконто,ledger
+Subconto kind is not filled in row {0},Не заповнено вид субконто в рядку {0},ledger
+Subconto kind «{0}» is specified twice,Вид субконто «{0}» указано двічі,ledger
+Account {0} is used in entries; the subconto composition cannot be changed,Рахунок {0} використовується в проводках; склад субконто змінити не можна,ledger
+Rebuild the register totals (processing «Register check») after changing «Turnover only»,Після зміни «Лише обороти» перебудуйте підсумки регістру (обробка «Перевірка регістрів»),ledger

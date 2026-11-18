@@ -61,6 +61,30 @@ def fill_new_account(doc):
 def clear_copied_code(doc, source):
     _set(doc, "code", None)
     _set(doc, "is_predefined", 0)
+    _set_subconto(
+        doc,
+        [
+            {"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only}
+            for r in getattr(source, "subconto", None) or []
+        ],
+    )
+
+
+@on_change(DOCTYPE, "subconto.subconto_kind")
+def reset_turnover_only(doc, row=None):
+    if row is not None:
+        _set(row, "turnover_only", 0)
+
+
+@choice(DOCTYPE, "subconto.subconto_kind")
+def subconto_kind_choice(doc, row=None):
+    own = _get(row, "name") if row is not None else None
+    used = [
+        _get(r, "subconto_kind")
+        for r in _subconto_rows(doc)
+        if _get(r, "subconto_kind") and (own is None or _get(r, "name") != own)
+    ]
+    return {"name": ["not in", used]} if used else {}
 
 
 @on_change(DOCTYPE, "code")

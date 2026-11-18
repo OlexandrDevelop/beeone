@@ -1,6 +1,7 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
+import json
 import re
 
 import frappe
@@ -10,6 +11,8 @@ from frappe.model.document import Document
 from hivefirm.ledger import chart
 
 MAX_SUBACCOUNT_LEVELS = 3
+MAX_SUBCONTO = 3
+REBUILD_FLAG = "hf_ledger_totals_rebuild_accounts"
 # flag -> label used in the «used in entries» message (docs/бухоблік/план-рахунків.md, BUH-026)
 ENTRY_LOCKED_FLAGS = {
     "off_balance": "Забалансовий",
@@ -43,6 +46,25 @@ def refresh_is_group(account):
         frappe.db.set_value("Ledger Account", account, "is_group", has_children, update_modified=False)
 
 
+def _subconto_title(kind):
+    return frappe.db.get_value("Subconto Kind", kind, "kind_name") or kind
+
+
+def _subconto_signature(doc):
+    return [(r.subconto_kind, int(r.turnover_only or 0)) for r in doc.get("subconto") or []]
+
+
+def rebuild_needed(account):
+    """Flag that the register totals must be rebuilt after `turnover_only` of `account` changed.
+
+    The flag is read by the «Перевірка регістрів» page (administration/перевірка-регістрів.md).
+    """
+    accounts = set(json.loads(frappe.db.get_default(REBUILD_FLAG) or "[]"))
+    accounts.add(account)
+    frappe.db.set_default(REBUILD_FLAG, json.dumps(sorted(accounts)))
+    frappe.msgprint(_("Rebuild the register totals (processing «Register check») after changing «Turnover only»"))
+
+
 class LedgerAccount(Document):
     def onload(self):
         self.set_onload("currency_accounting_enabled", bool(currency_accounting_enabled()))
@@ -55,14 +77,38 @@ class LedgerAccount(Document):
     def validate(self):
         self.code = (self.code or "").strip()
         self.display_title = f"{self.code} {self.account_name}".strip()
-        if len(self.get("subconto") or []) > 3:
-            frappe.throw("A ledger account can have at most three subconto kinds")
         self._check_code_and_name()
         before = None if self.is_new() else self.get_doc_before_save()
+        self._check_subconto(before)
         self._check_parent(before)
         self._check_locks(before)
         self._check_flag_changes(before)
         self.is_group = 1 if self._has_subaccounts() else 0
+
+    def _check_subconto(self, before):
+        """BUH-027: up to three distinct kinds, numbered 1-3; frozen for predefined accounts and accounts with entries."""
+        rows = self.get("subconto") or []
+        if len(rows) > MAX_SUBCONTO:
+            frappe.throw(_("A ledger account can have at most three subconto"))
+        for number, row in enumerate(rows, 1):
+            row.idx = number
+            if not row.subconto_kind:
+                frappe.throw(_("Subconto kind is not filled in row {0}").format(number))
+        seen = set()
+        for row in rows:
+            if row.subconto_kind in seen:
+                frappe.throw(_("Subconto kind «{0}» is specified twice").format(_subconto_title(row.subconto_kind)))
+            seen.add(row.subconto_kind)
+        if not before:
+            return
+        if _subconto_signature(before) == _subconto_signature(self):
+            return
+        if before.is_predefined:
+            frappe.throw(_("Field {0} of a predefined account cannot be changed").format("subconto"))
+        if chart.has_entries(before.code):
+            frappe.throw(_("Account {0} is used in entries; the subconto composition cannot be changed").format(before.code))
+        if [t for _k, t in _subconto_signature(before)] != [t for _k, t in _subconto_signature(self)]:
+            rebuild_needed(self.code)
 
     def after_insert(self):
         refresh_is_group(self.parent_account)
