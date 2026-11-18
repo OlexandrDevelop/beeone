@@ -8,6 +8,7 @@ and returns an empty data set.
 from copy import deepcopy
 
 import frappe
+from frappe import _
 from frappe.utils import getdate, today
 
 AMOUNT_IN = ["Валюта обліку", "Валюта розрахунків"]
@@ -81,12 +82,62 @@ def get_columns(filters=None):
     return columns
 
 
-def execute(filters=None):
-    filters = frappe._dict(filters or {})
+FUTURE_DATE = "Дата балансу не може бути в майбутньому"
+COMPARE_DATE = "Дата порівняння має бути раніше за дату балансу"
+MIXED_CURRENCY = "Для показу у валюті розрахунків залишки мають бути в одній валюті"
+
+
+def _allowed_organizations():
+    """The organizations the session user may use (User Permission); None when not restricted."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return None
+    from frappe.permissions import get_user_permissions
+
+    entries = (get_user_permissions(user) or {}).get("Organization")
+    return [entry.get("doc") for entry in entries] if entries else None
+
+
+def _balance_currencies(filters, organizations):
+    """Distinct currencies of the currency-accounted entries up to the balance date."""
+    conditions = {"posting_date": ["<=", getdate(filters.as_of_date)], "currency": ["is", "set"]}
+    if filters.get("organization"):
+        conditions["organization"] = filters.organization
+    elif organizations is not None:
+        conditions["organization"] = ["in", organizations or [""]]
+    return frappe.get_all("Management Entry", filters=conditions, pluck="currency", distinct=True)
+
+
+def validate_filters(filters):
+    """Apply defaults and check the parameters; returns the message for a cleared compare date or None."""
     filters.setdefault("as_of_date", today())
-    filters.setdefault("amount_in", AMOUNT_IN[0])
-    filters.setdefault("expand_by", EXPAND_BY[0])
-    filters.setdefault("include_current_result", 1)
+    for key, default in (("amount_in", AMOUNT_IN[0]), ("expand_by", EXPAND_BY[0]), ("include_current_result", 1)):
+        if not filters.get(key):
+            filters[key] = default
+    if getdate(filters.as_of_date) > getdate(today()):
+        frappe.throw(_(FUTURE_DATE))
+
+    message = None
     if filters.get("compare_date") and getdate(filters.compare_date) >= getdate(filters.as_of_date):
         filters.compare_date = None
-    return get_columns(filters), []
+        message = _(COMPARE_DATE)
+
+    organizations = _allowed_organizations()
+    if filters.get("organization"):
+        if organizations is not None and filters.organization not in organizations:
+            frappe.throw(_("Немає доступу до організації {0}").format(filters.organization), frappe.PermissionError)
+    elif organizations is not None:
+        filters.organizations = organizations
+
+    if filters.amount_in == AMOUNT_IN[1] and len(_balance_currencies(filters, organizations)) > 1:
+        frappe.throw(_(MIXED_CURRENCY))
+    return message
+
+
+def execute(filters=None):
+    filters = frappe._dict(filters or {})
+    message = validate_filters(filters)
+    result = [get_columns(filters), []]
+    if message:
+        result.append(message)
+    return tuple(result)
