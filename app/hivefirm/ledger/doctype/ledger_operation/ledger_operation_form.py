@@ -504,3 +504,115 @@ def check_subconto(doc):
     for row in _rows(doc):
         for side in SIDES:
             _check_subconto_side(doc, row, side)
+
+
+# ---------------------------------------------------------------- «Проводки»: quantity, currency, amount, content, total (BUH-103)
+# `content` is empty in a new row and copied with the row: no handler. A negative `amount` (reversal) is allowed and
+# shown red by the field metadata.
+
+CURRENCY_COLUMNS = ("currency_dr", "currency_amount_dr", "currency_cr", "currency_amount_cr")
+
+
+def _copy_quantity(row, side):
+    """The other side takes the quantity when its account is a quantity one and its quantity is still empty."""
+    from frappe.utils import flt
+
+    if row is None:
+        return
+    other = "cr" if side == "dr" else "dr"
+    if (
+        flt(_get(row, f"qty_{side}"))
+        and not flt(_get(row, f"qty_{other}"))
+        and account_flags(_get(row, f"account_{other}"))["quantity_accounting"]
+    ):
+        _set(row, f"qty_{other}", _get(row, f"qty_{side}"))
+
+
+@on_change(DOCTYPE, "entries.qty_dr")
+def on_qty_dr_change(doc, row=None):
+    _copy_quantity(row, "dr")
+
+
+@on_change(DOCTYPE, "entries.qty_cr")
+def on_qty_cr_change(doc, row=None):
+    _copy_quantity(row, "cr")
+
+
+def _amount_from_currency(doc, row, side):
+    """`amount` = round(currency amount × rate / multiplicity, 2) on the document date; only while `amount` is 0."""
+    from frappe.utils import flt
+
+    from hivefirm.company.currency_rates import get_rate
+
+    if row is None or flt(_get(row, "amount")):
+        return
+    currency, value = _get(row, f"currency_{side}"), flt(_get(row, f"currency_amount_{side}"))
+    if not currency or not value:
+        return
+    found = get_rate(currency, _date(doc))
+    if not found or not flt(found["rate"]):
+        return
+    multiplicity = int(found["multiplicity"] or 1) or 1
+    _set(row, "amount", round(value * flt(found["rate"]) / multiplicity, 2))
+    _set(doc, "document_amount", _total(doc))
+
+
+def _register_currency():
+    for side in SIDES:
+        for field in (f"currency_amount_{side}", f"currency_{side}"):
+
+            def handler(doc, row=None, _side=side):
+                _amount_from_currency(doc, row, _side)
+
+            on_change(DOCTYPE, f"entries.{field}")(handler)
+
+
+_register_currency()
+
+
+def _total(doc):
+    from frappe.utils import flt
+
+    return flt(sum(flt(_get(row, "amount")) for row in _rows(doc)), 2)
+
+
+@on_change(DOCTYPE, "entries.amount")
+def on_amount_change(doc, row=None):
+    _set(doc, "document_amount", _total(doc))
+
+
+@on_change(DOCTYPE, TABLE)
+def on_rows_total(doc, row=None):
+    _set(doc, "document_amount", _total(doc))
+
+
+@totals(DOCTYPE)
+def document_amount_totals(doc):
+    _set(doc, "document_amount", _total(doc))
+
+
+def _currency_filters(doc, row=None):
+    """Not the accounting currency, not marked for deletion."""
+    from hivefirm.company.settings import get_setting
+
+    filters = {"deletion_mark": 0}
+    base = get_setting("accounting_currency")
+    if base:
+        filters["name"] = ["!=", base]
+    return filters
+
+
+for _side in SIDES:
+    choice(DOCTYPE, f"entries.currency_{_side}", message="Валюта «{значення}» не підходить для вибору")(_currency_filters)
+
+
+_visible_without_currency = visible_fields
+
+
+def visible_fields(doc) -> set:  # noqa: F811 - extends the header rule with the currency columns
+    from hivefirm.ledger.doctype.ledger_account.ledger_account import currency_accounting_enabled
+
+    shown = set(_visible_without_currency(doc))
+    if currency_accounting_enabled():
+        shown |= {f"entries.{name}" for name in CURRENCY_COLUMNS}
+    return shown
