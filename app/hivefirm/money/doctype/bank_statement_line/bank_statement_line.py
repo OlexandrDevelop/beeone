@@ -3,7 +3,7 @@
 
 """Bank Statement Line: technical DocType of the bank exchange (GRO-008). Lines are created only by the exchange processing.
 
-Behaviour (GRO-267), checks (GRO-268), forms (GRO-269) and archiving (GRO-270) belong to other tasks.
+Behaviour (GRO-267), checks on write (GRO-268, in bank_statement_line_form.py), forms (GRO-269) and archiving (GRO-270) belong to other tasks.
 """
 
 import frappe
@@ -83,13 +83,20 @@ class BankStatementLine(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
-        self._check_unique_external_id()
         from hivefirm.money.doctype.bank_statement_line import bank_statement_line_form as form
 
+        form.check_write(self)
+        self._check_unique_external_id()
         form.check_protected_fields(self)
         form.check_state_change(self)
+        form.check_document(self)
         if self.document_type and self.document_type not in DOCUMENT_TYPES:
             frappe.throw(_("Створений документ може бути лише „Bank Receipt“ або „Bank Payment“"))
+
+    def on_trash(self):
+        from hivefirm.money.doctype.bank_statement_line import bank_statement_line_form as form
+
+        form.check_delete(self)
 
     def _check_unique_external_id(self):
         """The unique index (bank_account, external_id) guards the table; this gives the caller the duplicate error."""

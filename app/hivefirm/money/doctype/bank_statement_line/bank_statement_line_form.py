@@ -4,12 +4,14 @@
 """Header field behaviour of the Bank Statement Line form (GRO-267, FND-004).
 
 Source of truth: docs/гроші/рядок-банківської-виписки.md, "Поведінка полів › Шапка".
-Value checks are GRO-268; list commands and colours are GRO-269.
+Value checks on write are GRO-268 (check_write, check_document, check_delete); list commands and colours are GRO-269.
 """
 
 import frappe
 from frappe import _
+from frappe.utils import flt, getdate, nowdate
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "Bank Statement Line"
@@ -192,3 +194,159 @@ def clear_error(line):
     """A successful creation clears the error."""
     line = _line(line)
     _write(line, {"error_message": None})
+
+
+# ---------------------------------------------------------------- checks on write (GRO-268)
+
+DOCUMENT_BY_SIGN = {1: "Bank Receipt", -1: "Bank Payment"}
+
+
+@choice(DOCTYPE, "bank_account")
+def bank_account_choice(doc, row=None):
+    return {"owner_doctype": "Organization", "owner": ["is", "set"]}
+
+
+@choice(DOCTYPE, "counterparty")
+def counterparty_choice(doc, row=None):
+    from hivefirm.counterparties.access import allowed_access_groups
+
+    filters = {"is_group": 0}
+    groups = allowed_access_groups()
+    if groups is not None:
+        filters["access_group"] = ["in", list(groups) + [""]]
+    return filters
+
+
+@choice(DOCTYPE, "contract", message="Договір не належить контрагенту / організації")
+def contract_choice(doc, row=None):
+    filters = {"counterparty": _get(doc, "counterparty") or ""}
+    owner = _account_owner(_get(doc, "bank_account"))
+    if owner:
+        filters["organization"] = owner
+    return filters
+
+
+def _account_owner(account):
+    if not account:
+        return None
+    return frappe.db.get_value("Bank Account", account, "owner")
+
+
+def _is_valid(validator, value):
+    """A validator of beeone_validators raises on a bad value; the failure is the answer here, not an error."""
+    log = len(frappe.local.message_log or [])
+    try:
+        validator(value)
+        return True
+    except Exception:
+        return False
+    finally:
+        del frappe.local.message_log[log:]
+
+
+def _set_flag(doc, fieldname, invalid):
+    # the flag fields are part of the DocType; a site that has not got them yet is not broken by the check
+    if frappe.get_meta(DOCTYPE).has_field(fieldname):
+        doc.set(fieldname, 1 if invalid else 0)
+
+
+def check_write(doc):
+    """Value checks of the header: account, date, amount, currency, external id, IBAN/code flags, counterparty, contract."""
+    _check_account(doc)
+    _check_date(doc)
+    if doc.amount is None or flt(doc.amount, 2) == 0:
+        frappe.throw(_("Сума рядка виписки не може бути нульовою"))
+    _check_currency(doc)
+    if not (doc.external_id or "").strip():
+        frappe.throw(_("Зовнішній ідентифікатор обов'язковий"), frappe.MandatoryError)
+    _check_requisites(doc)
+    _check_counterparty(doc)
+    _check_contract(doc)
+
+
+def _check_account(doc):
+    if not doc.bank_account:
+        frappe.throw(_("Банківський рахунок обов'язковий"), frappe.MandatoryError)
+    owner_doctype, owner = frappe.db.get_value("Bank Account", doc.bank_account, ["owner_doctype", "owner"])
+    if owner_doctype != "Organization" or not owner:
+        frappe.throw(_("Рахунок не належить жодній організації"))
+    from hivefirm.money.doctype.bank_statement_line.bank_statement_line import _allowed_organizations
+
+    organizations = _allowed_organizations(frappe.session.user)
+    if organizations is not None and owner not in organizations:
+        frappe.throw(_("Немає доступу до організації {0}").format(owner), frappe.PermissionError)
+
+
+def _check_date(doc):
+    if not doc.operation_date:
+        frappe.throw(_("Дата операції обов'язкова"), frappe.MandatoryError)
+    if getdate(doc.operation_date) > getdate(nowdate()):
+        frappe.throw(_("Дата операції в майбутньому"))
+    if frappe.get_meta("Bank Account").has_field("opening_date"):
+        opening = frappe.db.get_value("Bank Account", doc.bank_account, "opening_date")
+        if opening and getdate(doc.operation_date) < getdate(opening):
+            frappe.throw(_("Дата операції раніше відкриття рахунку"))
+
+
+def _check_currency(doc):
+    account_currency = frappe.db.get_value("Bank Account", doc.bank_account, "currency")
+    if doc.currency != account_currency:
+        frappe.throw(_("Валюта виписки не збігається з валютою рахунку"))
+
+
+def _check_requisites(doc):
+    """Bad IBAN / code are kept, the flags tell the recognition (GRO-286) to skip the step."""
+    from hivefirm.core.localization import validate_edrpou, validate_iban, validate_rnokpp
+
+    iban = (doc.counterparty_iban or "").strip()
+    _set_flag(doc, "iban_invalid", bool(iban) and not _is_valid(validate_iban, iban))
+    code = (doc.counterparty_code or "").strip()
+    validator = validate_rnokpp if len(code) == 10 else validate_edrpou
+    _set_flag(doc, "code_invalid", bool(code) and not _is_valid(validator, code))
+
+
+def _check_counterparty(doc):
+    if not doc.counterparty:
+        return
+    is_group, group = frappe.db.get_value("Counterparty", doc.counterparty, ["is_group", "access_group"])
+    if is_group:
+        frappe.throw(_("Не можна вибрати групу „{0}“").format(doc.counterparty))
+    from hivefirm.counterparties.access import allowed_access_groups
+
+    allowed = allowed_access_groups()
+    if group and allowed is not None and group not in allowed:
+        frappe.throw(_("Немає доступу до контрагента {0}").format(doc.counterparty), frappe.PermissionError)
+
+
+def _check_contract(doc):
+    if not doc.contract:
+        return
+    owner, organization = frappe.db.get_value("Counterparty Contract", doc.contract, ["counterparty", "organization"])
+    if owner != doc.counterparty or organization != _account_owner(doc.bank_account):
+        frappe.throw(_("Договір не належить контрагенту / організації"))
+
+
+def check_document(doc):
+    """The created document: type by the sign of the amount, state consistency, one line per document."""
+    if doc.document_type:
+        expected = DOCUMENT_BY_SIGN[1 if flt(doc.amount) > 0 else -1]
+        if doc.document_type != expected:
+            frappe.throw(_("Документ не відповідає знаку суми рядка виписки"))
+    if doc.line_state == "posted" and not doc.document:
+        frappe.throw(_("Стан „Створено документ“ можливий лише з документом"))
+    if doc.document and doc.line_state != "posted":
+        frappe.throw(_("Створений документ можливий лише у стані „Створено документ“"))
+    if doc.document:
+        other = frappe.db.exists(
+            DOCTYPE, {"document_type": doc.document_type, "document": doc.document, "name": ["!=", doc.name or ""]}
+        )
+        if other:
+            frappe.throw(_("Рядок вже використано документом {0}").format(doc.document))
+
+
+def check_delete(doc):
+    """Deleting is allowed only to the «Скасувати завантаження» processing (bank_import) and only without a document."""
+    if not frappe.flags.get("bank_import"):
+        frappe.throw(_("Видаляти рядки виписки можна лише командою «Скасувати завантаження»"), frappe.PermissionError)
+    if doc.document:
+        frappe.throw(_("Рядок вже використано документом {0}").format(doc.document))
