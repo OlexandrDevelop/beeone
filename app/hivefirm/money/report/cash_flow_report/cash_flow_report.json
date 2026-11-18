@@ -1,0 +1,36 @@
+{
+  "doctype": "Report",
+  "name": "Cash Flow Report",
+  "report_name": "Cash Flow Report",
+  "module": "Money",
+  "report_type": "Script Report",
+  "ref_doctype": "Cash Balance",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Бухгалтер-обліковець"
+    },
+    {
+      "role": "Керівник"
+    }
+  ],
+  "filters": [
+    {"fieldname": "period_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "period_to", "label": "Period To", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "cash_kind", "label": "Cash Kind", "fieldtype": "Select", "options": "\ncash\nbank"},
+    {"fieldname": "cash_account", "label": "Cash Account", "fieldtype": "Dynamic Link", "options": "cash_kind"},
+    {"fieldname": "counterparty", "label": "Counterparty", "fieldtype": "Link", "options": "Counterparty"},
+    {"fieldname": "cash_flow_item", "label": "Cash Flow Item", "fieldtype": "Link", "options": "Cash Flow Item"},
+    {"fieldname": "cash_flow_activity", "label": "Cash Flow Activity", "fieldtype": "Select", "options": "\noperating\ninvesting\nfinancing"},
+    {"fieldname": "include_transfers", "label": "Include Transfers", "fieldtype": "Check", "default": "0"}
+  ],
+  "columns": [
+    {"fieldname": "receipt", "label": "Receipt", "fieldtype": "Currency", "precision": 2, "width": 140},
+    {"fieldname": "payment", "label": "Payment", "fieldtype": "Currency", "precision": 2, "width": 140},
+    {"fieldname": "net", "label": "Net Flow", "fieldtype": "Currency", "precision": 2, "width": 140},
+    {"fieldname": "opening", "label": "Opening Balance", "fieldtype": "Currency", "precision": 2, "width": 140},
+    {"fieldname": "closing", "label": "Closing Balance", "fieldtype": "Currency", "precision": 2, "width": 140}
+  ]
+}
