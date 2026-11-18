@@ -184,3 +184,9 @@ def ensure_numbering_setting():
     fill_missing_policies()
 
 from hivefirm.company import user_form as _user_form  # noqa: E402,F401  (KOM-157)
+
+# KOM-039: Bank checks on save and delete
+DOC_EVENTS["Bank"] = {
+    "validate": "hivefirm.company.doctype.bank.bank_checks.validate",
+    "before_delete": "hivefirm.company.doctype.bank.bank_checks.before_delete",
+}
