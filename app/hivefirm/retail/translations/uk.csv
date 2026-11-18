@@ -271,3 +271,12 @@ Included in Summary Tax Invoice,Включено у зведену ПН,retail
 Card Payments,Оплата карткою,retail
 Acquiring Contract,Еквайрингова угода,retail
 Cost,Собівартість,retail
+Awaiting Dispatch,Очікує відправки,retail
+Error,Помилка,retail
+Quick Filters,Швидкі відбори,retail
+Commands,Команди,retail
+Fiscalize,Фіскалізувати,retail
+Retry,Повторити,retail
+Cancel Receipt,Скасувати чек,retail
+Return,Повернення,retail
+Print,Друк,retail
