@@ -108,8 +108,8 @@ def get_grid(view_mode=DEFAULT_VIEW_MODE, date=None, resource_kind=None, resourc
     if rows and frappe.db.exists("DocType", LOAD_DOCTYPE):
         filters: dict = {
             "enterprise_resource": ["in", [r["name"] for r in rows]],
-            "period_start": ["<=", f"{end} 23:59:59"],
-            "period_end": [">=", f"{start} 00:00:00"],
+            "start": ["<=", f"{end} 23:59:59"],
+            "end": [">=", f"{start} 00:00:00"],
         }
         if organization:
             filters["organization"] = organization
