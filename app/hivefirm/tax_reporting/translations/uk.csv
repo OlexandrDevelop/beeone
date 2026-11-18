@@ -137,3 +137,5 @@ Regulated Report Row,Показник регламентованого звіт�
 Regulated Report Appendix,Додаток регламентованого звіту,tax_reporting
 Regulated Report Appendix Row,Рядок додатка регламентованого звіту,tax_reporting
 Regulated Report Check,Перевірка регламентованого звіту,tax_reporting
+SSC Self Calculation,Розрахунок ЄСВ ФОП за себе,tax_reporting
+SSC Self Calculation Month,Місяць розрахунку ЄСВ ФОП за себе,tax_reporting

@@ -1,0 +1,19 @@
+{
+  "actions": [],
+  "creation": "2026-11-18 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "istable": 1,
+  "editable_grid": 1,
+  "module": "Tax Reporting",
+  "name": "SSC Self Calculation Month",
+  "field_order": ["month", "base", "rate", "amount", "exempt"],
+  "fields": [
+    {"fieldname": "month", "fieldtype": "Date", "label": "Місяць", "reqd": 1, "read_only": 1, "in_list_view": 1},
+    {"fieldname": "base", "fieldtype": "Currency", "label": "База", "precision": "2", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "rate", "fieldtype": "Float", "label": "Ставка, %", "precision": "2", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "amount", "fieldtype": "Currency", "label": "Сума ЄСВ", "precision": "2", "reqd": 1, "in_list_view": 1},
+    {"fieldname": "exempt", "fieldtype": "Check", "label": "Звільнений місяць"}
+  ],
+  "permissions": []
+}
