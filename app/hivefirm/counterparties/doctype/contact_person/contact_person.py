@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.counterparties.contact_info import delete_contact_info, save_owner_contact_info
 
 
 class ContactPerson(HiveFirmCatalog):
@@ -34,7 +35,8 @@ class ContactPerson(HiveFirmCatalog):
             frappe.throw(_("Контактна особа позначена на видалення"))
 
     def on_update(self):
-        """Setting is_main resets the others of the counterparty in the same transaction."""
+        """Write the contact info set; setting is_main resets the others of the counterparty."""
+        save_owner_contact_info(self, "contact_person")
         if not self.is_main or self.deletion_mark:
             return
         others = frappe.get_all(
@@ -48,6 +50,9 @@ class ContactPerson(HiveFirmCatalog):
             frappe.msgprint(
                 _("Основною контактною особою контрагента тепер є „{0}“").format(self.contact_name)
             )
+
+    def on_trash(self):
+        delete_contact_info("contact_person", self.name)
 
     def _check_deletion_mark_permission(self):
         """Only roles with permlevel-1 write access may change deletion_mark."""

@@ -109,6 +109,21 @@ def on_copy_counterparty(doc, source):
     _set(doc, "is_group", int(_get(source, "is_group", 0) or 0))
     _set(doc, "parent_counterparty", _get(source, "parent_counterparty") or None)
     _set(doc, "access_group", _get(source, "access_group") or None)
+    # KNT-038: all rows of the source are copied; the main values are recomputed on save
+    if not int(_get(source, "is_group", 0) or 0):
+        rows = _copy_rows(_get(source, "name"))
+        if isinstance(doc, dict):
+            doc["contact_info"] = rows
+        else:
+            doc.contact_info = rows  # plain attribute: Document.set would turn a list into child rows
+
+
+def _copy_rows(source_name):
+    if not source_name:
+        return []
+    from hivefirm.counterparties.contact_info import ROW_FIELDS, get_contact_info
+
+    return [{f: row.get(f) for f in ROW_FIELDS} for row in get_contact_info("counterparty", source_name)]
 
 
 def _subgroups(name) -> set:

@@ -9,6 +9,7 @@ from frappe import _
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.counterparties.access import allowed_access_groups, can_change_access_group
 from hivefirm.counterparties.codes import check_codes, code_warnings
+from hivefirm.counterparties.contact_info import delete_contact_info, save_owner_contact_info
 
 
 class Counterparty(HiveFirmCatalog):
@@ -124,6 +125,11 @@ class Counterparty(HiveFirmCatalog):
 
     def on_trash(self):
         self._forbid_delete_predefined()
+        delete_contact_info("counterparty", self.name)
+
+    def on_update(self):
+        # `contact_info` is a transient set of rows (None keeps the stored rows)
+        save_owner_contact_info(self, "counterparty")
 
     def _stored_predefined_id(self):
         if self.is_new():

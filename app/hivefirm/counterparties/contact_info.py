@@ -131,3 +131,128 @@ def has_address_components(row):
 def has_phone_components(row):
     code = _text(row, "phone_country_code")
     return any(_text(row, f) for f in PHONE_FIELDS) or bool(code and code != DEFAULT_PHONE_CODE)
+
+
+# ---- Write of an owner's row set and main values (KNT-038) ----
+
+_OWNER_DOCTYPE = {"counterparty": "Counterparty", "contact_person": "Contact Person"}
+ROW_FIELDS = (
+    ("kind", "presentation", "country")
+    + ADDRESS_FIELDS
+    + ("phone_country_code",)
+    + PHONE_FIELDS
+    + ("comment",)
+)
+
+
+def get_contact_info(owner_type, owner):
+    """Rows of the owner ordered by line_no."""
+    return frappe.get_all(
+        "Contact Info",
+        filters={"owner_type": owner_type, "owner": owner},
+        fields=["*"],
+        order_by="line_no asc, creation asc",
+    )
+
+
+def delete_contact_info(owner_type, owner):
+    """Remove every row of the owner (called when the owner is deleted)."""
+    frappe.db.delete("Contact Info", {"owner_type": owner_type, "owner": owner})
+
+
+def main_value(owner_type, owner, what):
+    """A3: presentation of the first phone / first e-mail / legal (else actual) address, or ""."""
+    rows = get_contact_info(owner_type, owner)
+    if what in ("phone", "email"):
+        for row in rows:
+            if row.get("type") == what:
+                return row.get("presentation") or ""
+        return ""
+    if what == "address":
+        for kind in ("legal_address", "actual_address"):
+            for row in rows:
+                if row.get("kind") == kind:
+                    return row.get("presentation") or ""
+        return ""
+    frappe.throw(f"Unknown main value: {what}")
+
+
+def update_owner_fields(owner_type, owner):
+    """Recompute the calculated fields of the owner directly in the database."""
+    doctype = _OWNER_DOCTYPE.get(owner_type)
+    if not doctype or not frappe.db.exists(doctype, owner):
+        return
+    values = {
+        "main_phone": main_value(owner_type, owner, "phone"),
+        "main_email": main_value(owner_type, owner, "email"),
+    }
+    if owner_type == "counterparty":
+        legal = [
+            r for r in get_contact_info(owner_type, owner) if r.get("kind") == "legal_address"
+        ]
+        values["legal_address"] = (legal[0].get("presentation") or "") if legal else ""
+    frappe.db.set_value(doctype, owner, values, update_modified=False)
+
+
+def _build_row(owner_type, owner, row, number):
+    kind = _text(row, "kind")
+    type_ = enums.CONTACT_INFO_KIND_TYPE[kind]
+    values = {f: _text(row, f) for f in ROW_FIELDS}
+    presentation = values["presentation"]
+    if not presentation:
+        if type_ == "address" and has_address_components(row):
+            presentation = address_presentation(row)
+        elif type_ == "phone" and has_phone_components(row):
+            presentation = phone_presentation(row)
+    values["presentation"] = presentation
+    values["phone_digits"] = phone_digits({**values, "type": type_}) if type_ == "phone" else ""
+    return {
+        "doctype": "Contact Info",
+        **values,
+        "owner_type": owner_type,
+        "owner": owner,
+        "line_no": number,
+        "type": type_,
+    }
+
+
+def set_contact_info(owner_type, owner, rows):
+    """Replace the whole row set of the owner in the current transaction.
+
+    The set is checked first (KNT-037), so an error leaves the stored rows unchanged.
+    Returns the list of warnings.
+    """
+    from hivefirm.counterparties.contact_info_checks import check_rows
+
+    rows = list(rows or [])
+    warnings = check_rows(owner_type, owner, rows)
+    savepoint = "contact_info_set"
+    frappe.db.savepoint(savepoint)
+    try:
+        delete_contact_info(owner_type, owner)
+        for number, row in enumerate(rows, start=1):
+            frappe.get_doc(_build_row(owner_type, owner, row, number)).insert(ignore_permissions=True)
+    except Exception:
+        frappe.db.rollback(save_point=savepoint)
+        raise
+    update_owner_fields(owner_type, owner)
+    return warnings
+
+
+def save_owner_contact_info(doc, owner_type):
+    """on_update of an owner form: write the transient `contact_info` set when given, then recompute."""
+    rows = doc.get("contact_info") if hasattr(doc, "get") else None
+    if rows is None:
+        rows = getattr(doc, "flags", {}).get("contact_info") if hasattr(doc, "flags") else None
+    if owner_type == "counterparty" and doc.get("is_group"):
+        return
+    if rows is not None:
+        for message in set_contact_info(owner_type, doc.name, rows):
+            frappe.msgprint(message, indicator="orange", alert=False)
+        doc.contact_info = None
+    else:
+        update_owner_fields(owner_type, doc.name)
+    # keep the in-memory document in step with the database
+    for field in ("main_phone", "main_email", "legal_address"):
+        if doc.meta.has_field(field):
+            doc.set(field, frappe.db.get_value(doc.doctype, doc.name, field))
