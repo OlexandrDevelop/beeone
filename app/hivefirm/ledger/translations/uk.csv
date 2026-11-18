@@ -249,3 +249,16 @@ Cannot change ledger policy for a closed period (until {0}),Не можна зм
 Statutory ledger is not kept for an individual entrepreneur,Для ФОП регламентований бухоблік не ведеться,ledger
 The ledger cannot be disabled for a legal entity,Для юридичної особи бухоблік вимкнути не можна,ledger
 The period changes not from the start of the year; account 79 may have a balance at the end of a quarter,Періодичність змінюється не з початку року; рахунок 79 може мати сальдо на кінець кварталу,ledger
+Ledger Journal,Журнал проводок,ledger
+Period Start,Початок періоду,ledger
+Period End,Кінець періоду,ledger
+Organizations,Організації,ledger
+Debit Account,Рахунок Дт,ledger
+Credit Account,Рахунок Кт,ledger
+Document Type,Тип документа,ledger
+Document,Документ,ledger
+Manual Only,Лише ручні,ledger
+Subconto Value,Субконто (будь-яка сторона),ledger
+Row Limit,Ліміт рядків,ledger
+Початок періоду не може бути пізніше за кінець періоду,Початок періоду не може бути пізніше за кінець періоду,ledger
+Немає доступу до звіту «Журнал проводок»,Немає доступу до звіту «Журнал проводок»,ledger
