@@ -15,6 +15,10 @@ from hivefirm.company.doctype.opening_balance_entry.opening_balance_checks impor
     check_inventory_on_save,
     check_on_validate,
 )
+from hivefirm.company.doctype.opening_balance_entry.opening_balance_posting import (
+    ensure_movement_registers,
+    make_movements,
+)
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
@@ -30,6 +34,10 @@ OPTIONAL_KINDS = {
     "commission_out": ("Запаси на комісії, передані", "use_commission_out"),
     "commission_in": ("Запаси на комісії, прийняті", "use_commission_in"),
 }
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 def _rule_values(**extra):
@@ -102,7 +110,11 @@ class OpeningBalanceEntry(HiveFirmDocument):
         check_inventory_on_save(self)
 
     def before_submit(self):
+        ensure_movement_registers()
         check_before_submit(self)
+
+    def make_movements(self):
+        return make_movements(self)
 
     def before_cancel(self):
         check_before_cancel(self)

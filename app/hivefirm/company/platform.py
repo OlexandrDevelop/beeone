@@ -253,3 +253,5 @@ DOC_EVENTS["User Default"] = {
     "on_update": "hivefirm.company.user_defaults.clear_cache",
     "on_trash": "hivefirm.company.user_defaults.clear_cache",
 }
+
+MOVEMENT_EXTENDERS = ["hivefirm.company.doctype.opening_balance_entry.opening_balance_posting.extend_movements"]
