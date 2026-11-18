@@ -4,14 +4,17 @@
 """Header field behaviour of the Counterparty Segment form (KNT-041, FND-004).
 
 Source of truth: docs/контрагенти/сегменти-контрагентів.md, "Поведінка полів › Шапка".
-Conditions are KNT-042, members KNT-044, save checks KNT-045. The marked segment leaves the
+Conditions columns are at the end of this file (KNT-042), members KNT-044, save checks KNT-045. The marked segment leaves the
 choice lists through the FND-005 filter; its automatic refresh is stopped in KNT-047.
 """
 
 import frappe
 from frappe.utils import now_datetime
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
+from hivefirm.counterparties import segment_fields
+from hivefirm.counterparties.enums import ENUMS
 
 DOCTYPE = "Counterparty Segment"
 COPY_SUFFIX = " (копія)"
@@ -106,3 +109,148 @@ def visible_fields(doc) -> set:
         if len(_get(doc, "conditions", []) or []) > 1:
             visible.add("combine_mode")
     return visible
+
+
+# ---------------------------------------------------------------- conditions (KNT-042)
+
+TABLE = "conditions"
+DEFAULT_COMPARISON = "eq"
+
+
+def _set(row, field, value):
+    if isinstance(row, dict):
+        row[field] = value
+    else:
+        row.set(field, value)
+
+
+def renumber(doc, table=TABLE):
+    """`idx` is the row number in order, renumbered after deleting or moving rows."""
+    for number, row in enumerate(_get(doc, table, []) or [], start=1):
+        _set(row, "idx", number)
+
+
+@on_create(DOCTYPE)
+def number_conditions_on_create(doc):
+    renumber(doc)
+
+
+@on_copy(DOCTYPE)
+def number_conditions_on_copy(doc, source):
+    """Rows are copied with the document, column values from the original; only `idx` is renumbered."""
+    renumber(doc)
+
+
+@totals(DOCTYPE)
+def renumber_conditions(doc):
+    renumber(doc)
+
+
+@on_change(DOCTYPE, "conditions.condition_field")
+def on_change_condition_field(doc, row=None):
+    """The comparison becomes the first one allowed for the field, the value is cleared.
+
+    The composition is not recalculated: only the "Оновити склад" command does it.
+    """
+    if row is None:
+        return
+    _set(row, "comparison", segment_fields.first_comparison(_get(row, "condition_field")))
+    _set(row, "value", None)
+
+
+@on_change(DOCTYPE, "conditions.comparison")
+def on_change_comparison(doc, row=None):
+    if row is None:
+        return
+    if not segment_fields.needs_value(_get(row, "comparison")):
+        _set(row, "value", None)
+        return
+    # a single value cannot stay as a list and vice versa
+    current = segment_fields.deserialize(_get(row, "value"))
+    if segment_fields.is_list_comparison(_get(row, "comparison")):
+        if current is not None and not isinstance(current, list):
+            _set(row, "value", segment_fields.serialize([current]))
+    elif isinstance(current, list):
+        _set(row, "value", segment_fields.serialize(current[0]) if current else None)
+
+
+def value_input_kind(row) -> str:
+    """The input of the value: a list for `in`/`not_in`, else a single value."""
+    return "list" if segment_fields.is_list_comparison(_get(row, "comparison")) else "single"
+
+
+def value_input_type(row) -> str:
+    """The element of the value input by the selection field: list, flag, string, link."""
+    return segment_fields.value_type(_get(row, "condition_field")) or segment_fields.STRING
+
+
+def _enum_values(name):
+    return [code for code, _label in ENUMS[name]]
+
+
+def value_options(row) -> list:
+    """Fixed values of an enum or a flag field; empty for the other types."""
+    field = _get(row, "condition_field")
+    kind = segment_fields.value_type(field)
+    if kind == segment_fields.ENUM:
+        return _enum_values(segment_fields.value_target(field))
+    if kind == segment_fields.BOOL:
+        return list(segment_fields.BOOL_VALUES)
+    return []
+
+
+def comparison_choices(row) -> list:
+    return segment_fields.allowed_comparisons(_get(row, "condition_field"))
+
+
+def value_filters(row) -> dict:
+    """Filters of the referenced catalog: not marked for deletion; groups only for the counterparty group."""
+    field = _get(row, "condition_field")
+    kind = segment_fields.value_type(field)
+    if kind in (segment_fields.LINK, segment_fields.GROUP):
+        filters = {"deletion_mark": 0}
+        if kind == segment_fields.GROUP:
+            filters["is_group"] = 1
+        return filters
+    if kind in (segment_fields.ENUM, segment_fields.BOOL):
+        return {"name": ["in", value_options(row) or [""]]}
+    return {}
+
+
+def value_target(row):
+    return segment_fields.value_target(_get(row, "condition_field"))
+
+
+@choice(DOCTYPE, "conditions.condition_field", message="Поле «{значення}» не можна використовувати в умовах сегмента")
+def condition_field_choice(doc, row=None):
+    return {"name": ["in", list(segment_fields.SEGMENT_FIELDS)]}
+
+
+@choice(DOCTYPE, "conditions.comparison", message="Порівняння «{значення}» недоступне для поля відбору")
+def comparison_choice(doc, row=None):
+    return {"name": ["in", comparison_choices(row) or [""]]}
+
+
+@choice(DOCTYPE, "conditions.value", message="Значення «{значення}» недоступне для поля відбору")
+def value_choice(doc, row=None):
+    return value_filters(row) if row is not None else {}
+
+
+def condition_read_only_fields(row) -> list:
+    """`idx` always; the value when the comparison needs none (filled / not filled)."""
+    fields = ["idx"]
+    if not segment_fields.needs_value(_get(row, "comparison")):
+        fields.append("value")
+    return fields
+
+
+def condition_visible_columns(doc, row=None) -> set:
+    """The columns are for a dynamic segment; the comparison needs the selection field."""
+    if _get(doc, "segment_kind", DYNAMIC) != DYNAMIC:
+        return set()
+    columns = {"idx", "condition_field"}
+    if row is None or _get(row, "condition_field"):
+        columns.add("comparison")
+    if row is None or (_get(row, "condition_field") and segment_fields.needs_value(_get(row, "comparison"))):
+        columns.add("value")
+    return columns
