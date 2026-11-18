@@ -1,10 +1,12 @@
 """PRD-012 report structure: Sales Documents Journal.
 
-A list report over several sales DocTypes that stores no data of its own. The sources (PRD-160),
+A list report over several sales DocTypes that stores no data of its own. The sources are in `sources.py` (PRD-160); the
 selections (PRD-161) and commands (PRD-162) are not part of this module yet.
 """
 
 from copy import deepcopy
+
+from hivefirm.sales.report.sales_documents_journal.sources import collect_rows
 
 COLUMNS = [
     {"fieldname": "doctype", "label": "Document Type", "fieldtype": "Link", "options": "DocType", "width": 170},
@@ -29,5 +31,5 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Columns and the document rows; the sources are added by PRD-160, so the data is empty for now."""
-    return get_columns(), []
+    """Columns and the document rows of all active sources (selections and sorting are PRD-161)."""
+    return get_columns(), collect_rows()
