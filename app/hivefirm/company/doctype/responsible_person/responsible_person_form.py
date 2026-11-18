@@ -6,7 +6,7 @@
 Source of truth: docs/компанія/відповідальні-особи.md, "Поведінка полів › Шапка"
 (Код, Організація, Вид відповідальної особи, Діє з, Найменування, Коментар, Позначка на видалення).
 KOM-153 adds employee, person name, position and the calculated title.
-Employee, person name and position checks on save are the key uniqueness and the date limit are KOM-154.
+Checks on save (required, uniqueness, employee, name, VAT kind, past periods) are in responsible_person.py (KOM-154).
 """
 
 import frappe
@@ -230,6 +230,12 @@ def read_only_fields(doc):
     if _get(doc, "employee") and is_enabled("use_payroll"):
         fields.append("person_name")
     return fields
+
+
+@choice(DOCTYPE, "organization")
+def choose_organization(doc, row=None):
+    """Organizations not marked for deletion; User Permission is applied by the platform."""
+    return {"deletion_mark": 0}
 
 
 @choice(DOCTYPE, "employee", message="Співробітник „{значення}“ не належить організації або звільнений")
