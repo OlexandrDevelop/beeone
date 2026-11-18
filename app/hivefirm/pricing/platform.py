@@ -14,5 +14,6 @@ DESK = {
         "Item Price",
         "Counterparty Item Price",
         "Price Setting",
+        "Price List",
     ],
 }

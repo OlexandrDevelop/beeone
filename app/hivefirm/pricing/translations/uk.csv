@@ -162,3 +162,16 @@ Posting Time,Час,pricing
 Posting Date,Дата,pricing
 Prices,Ціни,pricing
 Additional,Додатково,pricing
+Price List,Прайс-лист,pricing
+Price Types,Види цін,pricing
+Item Group,Група номенклатури,pricing
+Only With Price,Лише з цінами,pricing
+Only In Stock,Лише в наявності,pricing
+Show Stock,Показувати залишок,pricing
+Show Images,Показувати зображення,pricing
+Show Variants,Показувати характеристики,pricing
+Report Currency,Валюта звіту,pricing
+Price With VAT,Ціна з ПДВ,pricing
+Item Code,Код,pricing
+Item,Номенклатура,pricing
+SKU,Артикул,pricing
