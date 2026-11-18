@@ -150,3 +150,21 @@ Document,Документ,tax_reporting
 Description / Counterparty,Опис / контрагент,tax_reporting
 Cumulative Income From Year Start,Нарост. дохід з початку року,tax_reporting
 Quarter / Year Total,Підсумок кварталу / року,tax_reporting
+Retail Fiscal Report,Звіт РРО,tax_reporting
+Date From,Дата з,tax_reporting
+Date To,Дата по,tax_reporting
+POS Register,Каса РРО,tax_reporting
+Show Differences Only,Показувати лише розбіжності,tax_reporting
+Z Report No,Номер Z-звіту,tax_reporting
+Sold In Cash (Z),Продано готівкою (Z),tax_reporting
+Sold By Card (Z),Продано карткою (Z),tax_reporting
+Returned (Z),Повернено (Z),tax_reporting
+Sold By Receipts,Продано за чеками,tax_reporting
+Returned By Receipts,Повернено за чеками,tax_reporting
+Z / Receipts Difference,Розбіжність Z / чеки,tax_reporting
+Offline Receipts Not Sent,Офлайн-чеків не відправлено,tax_reporting
+Cash Deposit,Внесення,tax_reporting
+Cash Collection,Інкасація,tax_reporting
+In Income Book,У книзі обліку доходів,tax_reporting
+In Summary Tax Invoice,У зведеній ПН,tax_reporting
+Book / Z Difference,Розбіжність книга / Z,tax_reporting
