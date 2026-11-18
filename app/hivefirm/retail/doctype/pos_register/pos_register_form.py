@@ -4,7 +4,7 @@
 """Header field behaviour of the POS Register form (ROZ-040, FND-004).
 
 Source of truth: docs/роздріб/каси-рро.md, "Поведінка полів › Шапка".
-Choice restrictions are ROZ-041, checks on save are ROZ-042, the cashiers table is ROZ-043.
+Choice restrictions and their server checks are ROZ-041 (below), checks on save are ROZ-042, the cashiers table is ROZ-043.
 """
 
 import frappe
@@ -12,7 +12,8 @@ import frappe
 from hivefirm.company.doctype.cash_box.cash_box_form import default_organization
 from hivefirm.company.settings import get_setting
 from hivefirm.company.utils import next_code
-from hivefirm.core.forms import on_change, on_copy, on_create
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import on_change, on_copy, on_create, totals
 
 DOCTYPE = "POS Register"
 CODE_DIGITS = 9
@@ -157,3 +158,255 @@ def on_copy_pos_register(doc, source):
     doc.fiscal_device = None  # one register - one device
     doc.deletion_mark = 0
     doc.disabled = 0
+
+
+# ---------------------------------------------------------------- choices and server checks (ROZ-041)
+#
+# Every @choice gives the filter of the form. At save the platform applies the same filter with the name of the value,
+# which cannot carry the verbatim messages of the docs; so the filters answer «no restriction» while the document is
+# being saved (_action is set by Frappe only in save) and `check_choices` throws the messages of the docs.
+# Fields the structure lacks (Business Unit.organization, Counterparty.is_retail, Business Line.is_inactive) are
+# restricted only when they exist.
+
+RETAIL_CUSTOMER = "retail_customer"
+
+
+def _saving(doc):
+    return bool(getattr(doc, "_action", None))
+
+
+def _choice(fieldname):
+    def decorator(fn):
+        def wrapper(doc, row=None):
+            return {} if _saving(doc) else fn(doc)
+
+        wrapper.__name__ = fn.__name__
+        choice(DOCTYPE, fieldname)(wrapper)
+        return fn
+
+    return decorator
+
+
+def _has(doctype, fieldname):
+    return frappe.get_meta(doctype).has_field(fieldname)
+
+
+def _org_filter(doctype, doc):
+    """The filter by the organization of the register for the catalogs that have the field."""
+    if _has(doctype, "organization"):
+        return {"organization": _get(doc, "organization") or ""}
+    return {}
+
+
+def _title(doctype, name):
+    return (frappe.db.get_value(doctype, name, "title") if _has(doctype, "title") else None) or name
+
+
+def _allowed_organizations():
+    """The organizations the session user may use (RLS, User Permission); None when the user is not restricted."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return None
+    from frappe.permissions import get_user_permissions
+
+    entries = (get_user_permissions(user) or {}).get("Organization")
+    return [entry.get("doc") for entry in entries] if entries else None
+
+
+def _busy_devices(doc):
+    return frappe.get_all(
+        "POS Register",
+        filters={"name": ["!=", _get(doc, "name") or ""], "fiscal_device": ["is", "set"]},
+        pluck="fiscal_device",
+        ignore_permissions=True,
+    )
+
+
+def _retail_customers():
+    names = frappe.get_all("Counterparty", filters={"predefined_id": RETAIL_CUSTOMER}, pluck="name")
+    if _has("Counterparty", "is_retail"):
+        names += frappe.get_all("Counterparty", filters={"is_retail": 1}, pluck="name")
+    return names
+
+
+@_choice("organization")
+def organization_choice(doc, row=None):
+    allowed = _allowed_organizations()
+    return {} if allowed is None else {"name": ["in", allowed or [""]]}
+
+
+@_choice("store")
+def store_choice(doc, row=None):
+    return {"unit_type": "retail_store", "retail_point_kind": "automated", **_org_filter("Business Unit", doc)}
+
+
+@_choice("warehouse")
+def warehouse_choice(doc, row=None):
+    return {"unit_type": ["in", ["warehouse", "retail_store"]], **_org_filter("Business Unit", doc)}
+
+
+@_choice("fiscal_device")
+def fiscal_device_choice(doc, row=None):
+    filters = {"organization": _get(doc, "organization") or "", "deletion_mark": 0}
+    busy = _busy_devices(doc)
+    if busy:
+        filters["name"] = ["not in", busy]
+    return filters
+
+
+@_choice("cash_box")
+def cash_box_choice(doc, row=None):
+    filters = {"organization": _get(doc, "organization") or "", "deletion_mark": 0}
+    if _get(doc, "currency"):
+        filters["currency"] = doc.currency
+    return filters
+
+
+@_choice("currency")
+def currency_choice(doc, row=None):
+    currency = get_setting("accounting_currency")
+    return {"name": currency} if currency else {}
+
+
+@_choice("price_type")
+def price_type_choice(doc, row=None):
+    filters = {"for_sale": 1, "amount_includes_vat": 1}
+    if _get(doc, "currency"):
+        filters["currency"] = doc.currency
+    return filters
+
+
+@_choice("acquiring_contract")
+def acquiring_contract_choice(doc, row=None):
+    return {"organization": _get(doc, "organization") or ""}
+
+
+@_choice("retail_customer")
+def retail_customer_choice(doc, row=None):
+    return {"name": ["in", _retail_customers() or [""]]}
+
+
+@_choice("retail_contract")
+def retail_contract_choice(doc, row=None):
+    return {"counterparty": _get(doc, "retail_customer") or "", "organization": _get(doc, "organization") or ""}
+
+
+@_choice("business_line")
+def business_line_choice(doc, row=None):
+    filters = {"deletion_mark": 0}
+    if _has("Business Line", "is_inactive"):
+        filters["is_inactive"] = 0
+    return filters
+
+
+def _fits(doctype, name, filters):
+    return bool(frappe.db.exists(doctype, {**filters, "name": name}))
+
+
+def _check_org(doc):
+    organization = _get(doc, "organization")
+    allowed = _allowed_organizations()
+    if organization and allowed is not None and organization not in allowed:
+        frappe.throw("Немає доступу до організації", frappe.PermissionError)
+
+
+def _check_store(doc):
+    store = _get(doc, "store")
+    if store and not _fits("Business Unit", store, store_choice(doc)):
+        if frappe.db.get_value("Business Unit", store, "unit_type") == "retail_store" and _has("Business Unit", "organization"):
+            if frappe.db.get_value("Business Unit", store, "retail_point_kind") == "automated":
+                frappe.throw(f"Магазин „{_title('Business Unit', store)}“ належить іншій організації")
+        frappe.throw(f"Магазин „{_title('Business Unit', store)}“ не автоматизована торгова точка")
+
+
+def _check_warehouse(doc):
+    warehouse = _get(doc, "warehouse")
+    if warehouse and not _fits("Business Unit", warehouse, warehouse_choice(doc)):
+        if frappe.db.get_value("Business Unit", warehouse, "unit_type") in ("warehouse", "retail_store"):
+            frappe.throw(f"Склад „{_title('Business Unit', warehouse)}“ належить іншій організації")
+        frappe.throw(f"Склад „{_title('Business Unit', warehouse)}“ має недопустимий тип")
+
+
+def _check_fiscal_device(doc):
+    device = _get(doc, "fiscal_device")
+    if not device:
+        return
+    values = frappe.db.get_value("Fiscal Device Setting", device, ["organization", "title"], as_dict=True)
+    if values and values.organization != _get(doc, "organization"):
+        frappe.throw(f"Пристрій „{values.title or device}“ належить іншій організації")
+    other = frappe.get_all(
+        "POS Register",
+        filters={"name": ["!=", _get(doc, "name") or ""], "fiscal_device": device},
+        pluck="name",
+        limit=1,
+        ignore_permissions=True,
+    )
+    if other:
+        frappe.throw(f"Пристрій „{values.title if values and values.title else device}“ використовується касою „{_title(DOCTYPE, other[0])}“")
+
+
+def _check_cash_box(doc):
+    box = _get(doc, "cash_box")
+    if not box:
+        return
+    values = frappe.db.get_value("Cash Box", box, ["organization", "currency"], as_dict=True)
+    if not values:
+        return
+    if values.organization != _get(doc, "organization"):
+        frappe.throw(f"Каса „{_title('Cash Box', box)}“ належить іншій організації")
+    if _get(doc, "currency") and values.currency != doc.currency:
+        frappe.throw(f"Каса „{_title('Cash Box', box)}“ має іншу валюту")
+
+
+def _check_currency(doc):
+    currency = get_setting("accounting_currency")
+    if _get(doc, "currency") and currency and doc.currency != currency:
+        frappe.throw("Каса РРО працює тільки в національній валюті")
+
+
+def _check_price_type(doc):
+    price_type = _get(doc, "price_type")
+    if price_type and not _fits("Price Type", price_type, price_type_choice(doc)):
+        frappe.throw(f"Вид цін „{_title('Price Type', price_type)}“ не підходить для роздрібу")
+
+
+def _check_acquiring(doc):
+    contract = _get(doc, "acquiring_contract")
+    if contract and frappe.db.get_value("Acquiring Terminal", contract, "organization") != _get(doc, "organization"):
+        frappe.throw(f"Угода „{_title('Acquiring Terminal', contract)}“ належить іншій організації")
+
+
+def _check_customer(doc):
+    customer = _get(doc, "retail_customer")
+    if customer and customer not in _retail_customers():
+        frappe.throw(f"Контрагент „{_title('Counterparty', customer)}“ не є роздрібним покупцем")
+    contract = _get(doc, "retail_contract")
+    if not contract:
+        return
+    values = frappe.db.get_value("Counterparty Contract", contract, ["counterparty", "organization"], as_dict=True)
+    if values and (values.counterparty != customer or values.organization != _get(doc, "organization")):
+        name = frappe.db.get_value("Counterparty Contract", contract, "contract_name") or contract
+        frappe.throw(f"Договір „{name}“ не належить контрагенту")
+
+
+def _check_business_line(doc):
+    line = _get(doc, "business_line")
+    if line and not _fits("Business Line", line, business_line_choice(doc)):
+        frappe.throw(f"Напрям діяльності „{_title('Business Line', line)}“ не активний")
+
+
+@totals(DOCTYPE)
+def check_choices(doc):
+    """The server checks of the choices; they run at save only."""
+    if getattr(doc, "_action", None) in (None, "cancel"):
+        return
+    _check_org(doc)
+    _check_store(doc)
+    _check_warehouse(doc)
+    _check_fiscal_device(doc)
+    _check_cash_box(doc)
+    _check_currency(doc)
+    _check_price_type(doc)
+    _check_acquiring(doc)
+    _check_customer(doc)
+    _check_business_line(doc)
