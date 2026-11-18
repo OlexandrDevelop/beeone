@@ -4,10 +4,12 @@
 """Manual Operation: behaviour of the header (FIN-470) and of the «Проводки» columns №, Рахунок Дт/Кт, Субконто Дт/Кт 1–3, Зміст (FIN-471).
 
 Source: docs/фінанси/операція.md (Підсумки документа; Поведінка полів › Шапка; ТЧ Проводки › №, Рахунок Дт і Рахунок Кт, Субконто, Зміст).
-Amounts, quantity, currency and the document total are FIN-472; server-side checks of the choice are FIN-473.
+Amounts, quantity, currency and the document total are FIN-472; the choice of accounts and subconto with the server checks is FIN-473;
+the checks of the posting are FIN-474, FIN-475.
 """
 
 import frappe
+from frappe import _
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
@@ -377,22 +379,27 @@ def _register_subconto():
 _register_subconto()
 
 
-def subconto_filters(row, side, number):
+def subconto_filters(row, side, number, saving=False):
     """Filter of the choice of subconto `number`: contracts of the counterparty of the preceding «Контрагент»."""
     if row is None:
         return {}
     doctype = _get(row, f"subconto_{side}_type_{number}")
+    filters = {}
+    if doctype and not saving:
+        # elements of the catalogs only: no groups, nothing marked for deletion
+        filters.update(_element_filters(doctype))
     if doctype == CONTRACT:
         counterparty = _counterparty_before(row, side, number)
-        return {"counterparty": counterparty} if counterparty else {}
-    return {}
+        if counterparty:
+            filters["counterparty"] = counterparty
+    return filters
 
 
 def _register_choices():
     for side in SIDES:
         for number in range(1, MAX_SUBCONTO + 1):
             def provider(doc, row=None, _side=side, _number=number):
-                return subconto_filters(row, _side, _number)
+                return subconto_filters(row, _side, _number, saving=_saving(doc))
 
             choice(DOCTYPE, f"entries.subconto_{side}_{number}")(provider)
 
@@ -482,3 +489,142 @@ def amounts_totals(doc):
         if not currency:
             _set(row, "currency", None)
             _set(row, "currency_amount", 0)
+
+
+# ---------------------------------------------------------------- choice and server checks (FIN-473)
+# At save the platform applies the filter of a @choice with the name of the value and cannot carry the messages of the
+# document; so the filters answer «no restriction» while a document is being saved and `check_choices` throws them.
+
+
+def _saving(doc):
+    """True while Frappe saves the document (`_action` is set by Frappe only in save/submit)."""
+    return bool(getattr(doc, "_action", None))
+
+
+def _element_filters(doctype):
+    """Filter that leaves the elements of a catalog: not groups, not marked for deletion."""
+    try:
+        meta = frappe.get_meta(doctype)
+    except Exception:
+        return {}
+    filters = {}
+    if meta.has_field("is_group"):
+        filters["is_group"] = 0
+    if meta.has_field("deletion_mark"):
+        filters["deletion_mark"] = 0
+    return filters
+
+
+def _account_choice(fieldname):
+    def provider(doc, row=None):
+        return {} if _saving(doc) else {"is_group": 0, "deletion_mark": 0}
+
+    choice(DOCTYPE, fieldname, allow_groups=True)(provider)
+
+
+for _side in SIDES:
+    _account_choice(f"entries.{_side}_account")
+
+
+def _allowed_organizations():
+    """The organizations the session user may use (access kind «Організації», User Permission); None when unrestricted."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return None
+    from frappe.permissions import get_user_permissions
+
+    entries = (get_user_permissions(user) or {}).get("Organization")
+    return [entry.get("doc") for entry in entries] if entries else None
+
+
+@choice(DOCTYPE, "organization")
+def organization_choice(doc, row=None):
+    allowed = _allowed_organizations()
+    return {} if _saving(doc) or allowed is None else {"name": ["in", allowed or [""]]}
+
+
+def _check_account(account):
+    if not account:
+        return
+    values = frappe.db.get_value("Management Account", account, ["is_group", "deletion_mark"], as_dict=True)
+    if not values:
+        return
+    if values.is_group:
+        frappe.throw("Груповий рахунок не проводиться")
+    if values.deletion_mark:
+        frappe.throw(f"Елемент „{account}“ позначено на видалення")
+
+
+def _check_value(title, doctype, value, previous):
+    """The value is an existing element of `doctype`: not a group, not marked for deletion (unless unchanged)."""
+    if not frappe.db.exists(doctype, value):
+        frappe.throw(f"Субконто „{title}“ має бути типу {doctype}")
+    meta = frappe.get_meta(doctype)
+    if meta.has_field("is_group") and frappe.db.get_value(doctype, value, "is_group"):
+        frappe.throw(f"Не можна вибрати групу „{value}“")
+    if (
+        value != previous
+        and meta.has_field("deletion_mark")
+        and frappe.db.get_value(doctype, value, "deletion_mark")
+    ):
+        frappe.throw(f"Елемент „{value}“ позначено на видалення")
+
+
+def _check_side(row, side, previous):
+    kinds = account_subconto(_get(row, f"{side}_account"))
+    for number in range(1, MAX_SUBCONTO + 1):
+        value_field = f"subconto_{side}_{number}"
+        type_field = f"subconto_{side}_type_{number}"
+        if number > len(kinds):
+            # not defined on the account: cleared by the server
+            _set(row, value_field, None)
+            _set(row, type_field, None)
+            continue
+        doctype, dynamic = kinds[number - 1]
+        value = _get(row, value_field)
+        given = _get(row, type_field)
+        title = _(DYNAMIC_TITLE) if dynamic or not doctype else _(doctype)
+        if not value:
+            if not dynamic:
+                _set(row, type_field, doctype)
+            continue
+        if dynamic:
+            if not given or not frappe.db.exists("DocType", given):
+                frappe.throw(f"Субконто „{title}“ має бути парою (DocType, значення)")
+            expected = given
+        else:
+            if given and given != doctype:
+                frappe.throw(f"Субконто „{title}“ має бути типу {doctype}")
+            expected = doctype
+            _set(row, type_field, doctype)
+        _check_value(title, expected, value, previous.get(value_field))
+        if expected == CONTRACT:
+            counterparty = _counterparty_before(row, side, number)
+            if counterparty and not _contract_matches(value, counterparty):
+                frappe.throw("Субконто „Договір контрагента“ має бути типу Counterparty Contract контрагента")
+
+
+def _previous_rows(doc):
+    before = doc.get_doc_before_save() if hasattr(doc, "get_doc_before_save") else None
+    return {_get(r, "name"): r for r in _rows(before)} if before else {}
+
+
+@totals(DOCTYPE)
+def check_choices(doc):
+    """Server checks of the choice; they run at save only, not when the form recalculates the totals."""
+    if getattr(doc, "_action", None) in (None, "cancel"):
+        return
+    allowed = _allowed_organizations()
+    organization = _get(doc, "organization")
+    if organization and allowed is not None and organization not in allowed:
+        frappe.throw(f"Організація „{organization}“ недоступна")
+    before = _previous_rows(doc)
+    for row in _rows(doc):
+        for side in SIDES:
+            _check_account(_get(row, f"{side}_account"))
+        old = before.get(_get(row, "name"))
+        for side in SIDES:
+            previous = {
+                f"subconto_{side}_{n}": _get(old, f"subconto_{side}_{n}") for n in range(1, MAX_SUBCONTO + 1)
+            } if old else {}
+            _check_side(row, side, previous)
