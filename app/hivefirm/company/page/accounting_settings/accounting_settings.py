@@ -183,21 +183,57 @@ def _saved_values() -> dict:
     return {e["fieldname"]: doc.get(e["fieldname"]) for e in _elements()}
 
 
-def _states() -> dict:
-    """Availability of every element from the settings cache, which is dropped first to match the database."""
+def _can_edit() -> bool:
+    from hivefirm.company.settings import ADMIN_ROLE
+
+    return frappe.session.user == "Administrator" or ADMIN_ROLE in frappe.get_roles()
+
+
+def element_states(values: dict | None = None) -> dict:
+    """KOM-125: {fieldname: {hidden, read_only, hint}} for all elements of the page.
+
+    Saved constants give the blockers and counts (`field_state`, `disable_blocker_reason`); `values` are the current,
+    maybe unsaved values of the form and drive the visibility of the limits, of the main organization and the
+    availability of the dependent flags. The settings cache is dropped first to match the database.
+    """
     from hivefirm.company.doctype.hivefirm_settings.hivefirm_settings_form import field_state
-    from hivefirm.company.settings import clear_settings_cache
+    from hivefirm.company.settings import (
+        DEPENDENCIES,
+        DISABLE_BLOCKERS,
+        LIMIT_FIELD_OPTIONS,
+        clear_settings_cache,
+        disable_blocker_reason,
+    )
 
     clear_settings_cache()
+    values = dict(values or {})
+    saved = _saved_values()
+    current = {**saved, **{name: value for name, value in values.items() if name in saved}}
+    editable = _can_edit()
+
     states = {}
     for e in _elements():
-        state = field_state(e["fieldname"])
-        states[e["fieldname"]] = {
-            "read_only": bool(state.get("read_only")),
-            "hidden": bool(state.get("hidden")),
-            "hint": state.get("hint"),
-        }
+        name = e["fieldname"]
+        state = field_state(name)
+        read_only, hidden, hint = bool(state.get("read_only")), bool(state.get("hidden")), state.get("hint")
+        if name == "accounting_currency" and read_only:
+            hint = frappe._("Валюту обліку не можна змінити: у базі є проведені документи")
+        elif name == "default_organization":
+            hidden = not current.get("use_multiple_organizations")
+        elif name in LIMIT_FIELD_OPTIONS:
+            hidden = not current.get(LIMIT_FIELD_OPTIONS[name])
+        elif name in DISABLE_BLOCKERS:
+            # the ban acts only on switching off an enabled flag
+            reason = disable_blocker_reason(name)
+            read_only, hint = bool(reason), reason
+        elif name in DEPENDENCIES:
+            read_only = not current.get(DEPENDENCIES[name])
+        states[name] = {"hidden": hidden, "read_only": read_only or not editable, "hint": hint}
     return states
+
+
+def _states(values: dict | None = None) -> dict:
+    return element_states(values)
 
 
 def _fold(text: str) -> str:
@@ -267,7 +303,7 @@ def on_change(values=None, fieldname=None, value=None, confirmed=None) -> dict:
     if fieldname not in kinds:
         frappe.throw(f"Невідомий елемент сторінки: {fieldname}")
 
-    states = _states()
+    states = _states(values)
     confirm = None
     if kinds[fieldname] == "check":
         value = 1 if value in (True, 1, "1", "true", "True") else 0
@@ -290,7 +326,7 @@ def on_change(values=None, fieldname=None, value=None, confirmed=None) -> dict:
     # availability of the dependent elements follows the main flags of the new values
     for name, main in DEPENDENCIES.items():
         if name in states and main in values:
-            states[name]["read_only"] = not values[main]
+            states[name]["read_only"] = not values[main] or not _can_edit()
     return {"values": values, "states": states, "dirty_sections": _changed(values), "confirm": confirm}
 
 
