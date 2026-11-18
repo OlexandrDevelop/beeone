@@ -26,7 +26,8 @@ HEADER_MANDATORY = (
     ("currency", "Валюта документа"),
 )
 MANAGEMENT_ENTRY = "Management Entry"
-REGISTERS = (SUPPLIER_SETTLEMENTS, INCOME_EXPENSE, MANAGEMENT_ENTRY)
+WORK_IN_PROGRESS = "Work In Progress"
+REGISTERS = (SUPPLIER_SETTLEMENTS, INCOME_EXPENSE, MANAGEMENT_ENTRY, WORK_IN_PROGRESS)
 EXPENSE_ACCOUNT = "70"
 SUPPLIER_ACCOUNT = "31.1"
 
@@ -40,7 +41,7 @@ def _round(value):
 
 
 def ensure_movement_registers():
-    """FIN-407/408/410: declare the registers the document writes (idempotent; the registers must exist)."""
+    """FIN-407/408/409/410: declare the registers the document writes (idempotent; the registers must exist)."""
     if not frappe.db.exists("DocType", "Document Movements"):
         return
     from frappe.beeone.registers import meta
@@ -266,6 +267,7 @@ class OtherExpenses(HiveFirmDocument):
             SUPPLIER_SETTLEMENTS: self.supplier_settlements_rows(),
             INCOME_EXPENSE: self.income_expense_rows(),
             MANAGEMENT_ENTRY: self.management_entry_rows(),
+            WORK_IN_PROGRESS: self.work_in_progress_rows(),
         }
 
     def management_entry_rows(self) -> list[dict]:
@@ -395,3 +397,32 @@ class OtherExpenses(HiveFirmDocument):
                 "direction": "receipt",
             }
         ]
+
+    def work_in_progress_rows(self) -> list[dict]:
+        """FIN-409: receipt «other» in «Work In Progress» for each line with a production order;
+        product and product_variant are empty; the net amount in the accounting currency; lines with
+        the same order and department are merged."""
+        from .other_expenses_form import row_net_amount
+
+        factor = _d(self.get("exchange_rate") or 1) / _d(self.get("exchange_multiplicity") or 1)
+        merged: dict[tuple, Decimal] = {}
+        for row in self.get("expenses") or []:
+            order = row.get("production_order")
+            if not order:
+                continue
+            key = (order, row.get("department") or None)
+            merged[key] = merged.get(key, Decimal(0)) + _round(_d(row_net_amount(row, self)) * factor)
+        return [
+            {
+                "organization": self.organization,
+                "department": department,
+                "production_order": order,
+                "product": None,
+                "product_variant": None,
+                "cost_element": "other",
+                "amount": float(_round(amount)),
+                "direction": "receipt",
+            }
+            for (order, department), amount in merged.items()
+        ]
+
