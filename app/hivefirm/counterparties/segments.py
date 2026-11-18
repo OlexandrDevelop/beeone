@@ -168,3 +168,31 @@ def segment_members_view(segment, user=None):
         return rows
     visible = {r[0] for r in frappe.db.sql(f"SELECT name FROM `tabCounterparty` WHERE {condition}")}  # noqa: S608
     return [r for r in rows if r.counterparty in visible]
+
+
+def prepare_for_use(segment) -> list:
+    """Bring the segment up to date right before a mailing (crm/розсилка.md); returns its member names.
+
+    A dynamic segment is refreshed first; a static one is returned as it is.
+    """
+    doc = segment if hasattr(segment, "get") and not isinstance(segment, str) else frappe.get_doc(DOCTYPE, segment)
+    if doc.segment_kind == DYNAMIC:
+        refresh_segment(doc)
+    return [row.counterparty for row in doc.get("members") or []]
+
+
+def refresh_all_dynamic(now=None) -> int:
+    """Scheduled job (03:00 by default): refresh every dynamic segment not marked for deletion.
+
+    A failure in one segment is written to the error log and does not stop the others.
+    Returns the number of segments processed successfully.
+    """
+    names = frappe.get_all(DOCTYPE, filters={"segment_kind": DYNAMIC, "deletion_mark": 0}, pluck="name")
+    processed = 0
+    for name in names:
+        try:
+            refresh_segment(name, now)
+            processed += 1
+        except Exception:
+            frappe.log_error(frappe.get_traceback(), f"Segment refresh failed: {name}")
+    return processed

@@ -308,3 +308,9 @@ jinja = {
 
 # KOM-111: option allow_posted_edit switches the platform posted_edit mechanism off
 beeone_posted_edit_checks = "hivefirm.company.settings.posted_edit_check"
+
+# FND-007: scheduled jobs declared by the modules in SCHEDULED_JOBS (platform.py)
+for _job in _hf_platform.get_scheduled_jobs():
+    _methods = scheduler_events.setdefault("cron", {}).setdefault(_job["cron"], [])
+    if _job["method"] not in _methods:
+        _methods.append(_job["method"])

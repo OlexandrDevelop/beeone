@@ -166,3 +166,8 @@ BASIS = [
         method="hivefirm.counterparties.leads.counterparty_from_lead",
     )
 ]
+
+# KNT-047: the composition of dynamic segments is refreshed once a day; the schedule is a scheduled-job setting
+SCHEDULED_JOBS = [
+    {"cron": "0 3 * * *", "method": "hivefirm.counterparties.segments.refresh_all_dynamic"},
+]

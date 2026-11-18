@@ -413,3 +413,13 @@ def get_exchange_handlers() -> dict:
         if isinstance(items, dict):
             handlers.update(items)
     return handlers
+
+
+def get_scheduled_jobs() -> list[dict]:
+    """Collect SCHEDULED_JOBS ({"cron", "method"}) from all modules."""
+    jobs = []
+    for mod in _get_platform_modules():
+        items = getattr(mod, "SCHEDULED_JOBS", None)
+        if isinstance(items, list):
+            jobs.extend(j for j in items if isinstance(j, dict) and j.get("cron") and j.get("method"))
+    return jobs
