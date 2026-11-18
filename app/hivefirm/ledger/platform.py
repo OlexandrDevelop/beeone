@@ -16,6 +16,7 @@ DESK = {
         {"doctype": "Ledger Entry", "subsection": "Операції", "column": "reps"},
         {"doctype": "Ledger Period Closing", "subsection": "Закриття періоду"},
         {"doctype": "Ledger Totals", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
+        {"doctype": "Balance Sheet F1", "subsection": "Фінансова звітність", "column": "reps"},
     ],
 }
 
