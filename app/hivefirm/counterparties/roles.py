@@ -5,7 +5,15 @@
 
 import frappe
 
-ROLE_FLAGS = {"customer": "is_customer", "supplier": "is_supplier"}
+ROLE_FLAGS = {
+    "customer": "is_customer",
+    "supplier": "is_supplier",
+    "consignor": "is_consignor",
+    "commission_agent": "is_commission_agent",
+}
+# Contract kind -> role it switches on, and the kind label for the "cannot unflag" message.
+CONTRACT_KIND_ROLES = {"with_consignor": "consignor", "with_commission_agent": "commission_agent"}
+CONTRACT_KIND_LABELS = {"with_consignor": "З комітентом", "with_commission_agent": "З комісіонером"}
 
 
 def ensure_role(counterparty, role):

@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.counterparties import roles
 from hivefirm.counterparties.access import allowed_access_groups, can_change_access_group
 from hivefirm.counterparties.codes import check_codes, code_warnings, own_organization_of
 from hivefirm.counterparties.contact_info import delete_contact_info, save_owner_contact_info
@@ -45,7 +46,25 @@ class Counterparty(HiveFirmCatalog):
         self._check_access_group()
         self._check_responsible()
         self._check_codes()
+        self._check_commission_flags()
         super().validate()
+
+    def _check_commission_flags(self):
+        """The consignor / commission agent flag cannot be cleared while a live contract of that kind exists."""
+        if self.is_new():
+            return
+        for kind, role in roles.CONTRACT_KIND_ROLES.items():
+            field = roles.ROLE_FLAGS[role]
+            if self.get(field) or not frappe.db.get_value(self.doctype, self.name, field):
+                continue
+            if frappe.db.exists(
+                "Counterparty Contract", {"counterparty": self.name, "contract_kind": kind, "deletion_mark": 0}
+            ):
+                frappe.throw(
+                    _("За контрагентом є договір „{0}“: ознаку зняти неможливо").format(
+                        _(roles.CONTRACT_KIND_LABELS[kind])
+                    )
+                )
 
     @staticmethod
     def _can_change_code() -> bool:

@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
-from hivefirm.counterparties import usage
+from hivefirm.counterparties import roles, usage
 from hivefirm.counterparties.doctype.counterparty_contract.counterparty_contract_form import (
     COMMISSION_AGENT,
     CONSIGNOR,
@@ -165,6 +165,18 @@ class CounterpartyContract(HiveFirmCatalog):
             frappe.throw(_("За договором є розрахунки — змінити валюту неможливо"))
         if self.settlement_mode != before.settlement_mode and usage.has_settlement_movements(self.name):
             frappe.msgprint(_("За договором уже є розрахунки; нові документи вестимуться за новим способом"))
+
+    def after_insert(self):
+        self._set_commission_role()
+
+    def on_update(self):
+        self._set_commission_role()
+
+    def _set_commission_role(self):
+        """The first consignor / commission agent contract switches on the flag of the counterparty."""
+        role = roles.CONTRACT_KIND_ROLES.get(self.contract_kind)
+        if role and not self.deletion_mark:
+            roles.ensure_role(self.counterparty, role)
 
     def on_trash(self):
         """A contract used in documents or registers cannot be deleted (main_contract: KNT-024)."""
