@@ -5,8 +5,8 @@
 
 Numbering, author, row numbers and the row counter (CIN-006); the current price of a row, its unit conversion and
 the price calculation (CIN-013, docs/ціноутворення/встановлення-цін.md А1, А2); write and posting checks and the
-later-records warning (CIN-014, «Перевірки при записі і проведенні», А3). The register movements (CIN-015) are a
-separate task.
+later-records warning (CIN-014, «Перевірки при записі і проведенні», А3); the register movements and their unposting
+and reposting (CIN-015, «Рухи по регістрах»).
 """
 
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
@@ -37,6 +37,26 @@ REGISTERS = {
     "own_prices": ("Item Price", "price_type"),
     "counterparty_prices": ("Counterparty Item Price", "counterparty_price_type"),
 }
+MOVEMENT_REGISTERS = ["Item Price", "Counterparty Item Price"]
+
+
+def ensure_movement_registers():
+    """CIN-015: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Price Setting")
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Price Setting", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 FIELD_LABELS = {
@@ -181,6 +201,7 @@ class PriceSetting(HiveFirmDocument):
         self.refresh_old_prices()
 
     def before_submit(self):
+        ensure_movement_registers()
         self.check_posting()
         self.warn_later_records()
 
@@ -306,7 +327,13 @@ class PriceSetting(HiveFirmDocument):
             )
 
     def refresh_old_prices(self):
-        """old_price is always calculated on the server (А1), whatever the caller sent."""
+        """old_price is always calculated on the server (А1), whatever the caller sent.
+
+        Editing a posted document (repost) does not update it: the value saved in the row stays («Рухи по регістрах»).
+        """
+        before = self.get_doc_before_save()
+        if before is not None and before.docstatus == 1:
+            return
         table = TABLES.get(self.operation_kind)
         for row in (self.get(table) or []) if table else []:
             refresh_old_price(self, row)
@@ -320,3 +347,35 @@ class PriceSetting(HiveFirmDocument):
         """rows_count = rows of the table of the operation kind."""
         table = TABLES.get(self.operation_kind)
         self.rows_count = len(self.get(table) or []) if table else 0
+
+    def _collect_movements(self):
+        """Every row is written, also a zero or an unchanged price: the history records the confirmation of the price.
+
+        The base filter of zero resource rows is not used: the unit resource is a link, not a number.
+        """
+        return self.make_movements()
+
+    def make_movements(self, movements=None):
+        """Один запис на рядок ТЧ виду операції; period = posting_date + posting_time; тільки відповідний регістр."""
+        at = moment(self.posting_date, self.get("posting_time"))
+        rows = []
+        for row in self.active_rows():
+            values = {
+                "period": at,
+                "item": row.item,
+                "item_variant": row.get("item_variant"),
+                "price": row.price,
+                "uom": row.get("uom"),
+                "conversion_factor": row.get("conversion_factor") or 1,
+            }
+            if self.operation_kind == "own_prices":
+                values["price_type"] = row.price_type
+            else:
+                values.update(
+                    counterparty=self.counterparty,
+                    counterparty_price_type=self.counterparty_price_type,
+                    supplier_sku=row.get("supplier_sku"),
+                )
+            rows.append(values)
+        register = REGISTERS[self.operation_kind][0]
+        return {name: (rows if name == register else []) for name in MOVEMENT_REGISTERS}
