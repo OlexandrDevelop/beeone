@@ -18,7 +18,7 @@ FOP = "individual_entrepreneur"
 CONFIRM_KIND = "Поля, що не стосуються вибраного виду особи, буде очищено. Продовжити?"
 FOP_FIELDS = ("rnokpp", "proprietor_name", "passport_series_number")
 COPY_CLEARED = ("code", "edrpou", "rnokpp", "proprietor_name", "vat_number", "document_prefix",
-                "logo", "stamp_image", "signature_image", "passport_series_number")
+                "logo", "stamp_image", "signature_image", "passport_series_number", "own_counterparty")
 
 
 def _fop_name(doc):
@@ -126,6 +126,23 @@ def main_bank_account_choice(doc, row=None):
 def main_cash_box_choice(doc, row=None):
     """Cash boxes of this organization, not marked for deletion."""
     return {"organization": doc.get("name"), "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "own_counterparty", message="Контрагента „{значення}“ не можна обрати: код не збігається з кодом організації або він пов'язаний з іншою організацією")
+def own_counterparty_choice(doc, row=None):
+    """Counterparties with the organization's code, not linked to another organization."""
+    code = None
+    if doc.get("legal_entity_kind") == FOP:
+        code = None if doc.get("refused_rnokpp") else doc.get("rnokpp")
+    else:
+        code = doc.get("edrpou")
+    filters = {"is_group": 0, "deletion_mark": 0, "edrpou": code or ""}
+    linked = frappe.get_all(
+        DOCTYPE, filters={"own_counterparty": ("is", "set"), "name": ("!=", doc.get("name") or "")},
+        pluck="own_counterparty")
+    if linked:
+        filters["name"] = ("not in", linked)
+    return filters
 
 
 def suggest_main_account(doc, method=None):

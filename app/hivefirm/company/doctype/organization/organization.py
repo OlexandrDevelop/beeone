@@ -140,6 +140,9 @@ class Organization(HiveFirmCatalog):
 
     def onload(self):
         self.set_onload("current_tax_system", self.get_current_tax_system())
+        from hivefirm.company.settings import is_enabled
+
+        self.set_onload("use_multiple_organizations", is_enabled("use_multiple_organizations"))
         self.set_onload("has_documents", bool(self.name) and is_used(self.doctype, self.name))
 
     def validate(self):
@@ -160,6 +163,60 @@ class Organization(HiveFirmCatalog):
         self._check_document_prefix()
         self._check_main_bank_account()
         self._check_main_cash_box()
+        self._check_own_counterparty()
+
+    def before_save(self):
+        if not self.get("own_counterparty"):
+            self.own_counterparty = self._find_own_counterparty()
+
+    def own_code(self):
+        """Code the own counterparty is matched by: ЄДРПОУ (legal entity) or РНОКПП (sole proprietor)."""
+        if self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR:
+            return None if self.refused_rnokpp else (self.rnokpp or "").strip() or None
+        return (self.edrpou or "").strip() or None
+
+    def _find_own_counterparty(self):
+        code = self.own_code()
+        if not code:
+            return None
+        found = frappe.get_all(
+            "Counterparty", filters={"edrpou": code, "is_group": 0, "deletion_mark": 0}, pluck="name", limit=2
+        )
+        return found[0] if len(found) == 1 else None
+
+    def _check_own_counterparty(self):
+        counterparty = self.get("own_counterparty")
+        if not counterparty:
+            return
+        row = frappe.db.get_value("Counterparty", counterparty, ["edrpou", "counterparty_name"], as_dict=True)
+        if not row:
+            return
+        if (row.edrpou or "").strip() != (self.own_code() or ""):
+            frappe.throw(_("Код контрагента „{0}“ не збігається з кодом організації").format(row.edrpou or ""))
+        filters = {"own_counterparty": counterparty}
+        if self.name:
+            filters["name"] = ("!=", self.name)
+        other = frappe.db.get_value(self.doctype, filters, "name")
+        if other:
+            frappe.throw(_("Контрагент „{0}“ уже пов'язаний з організацією „{1}“").format(
+                row.counterparty_name or counterparty, self._title_of(other)))
+        before = self.get_doc_before_save()
+        if before and before.get("own_counterparty") != counterparty and self._has_inter_org_offset():
+            frappe.throw(_("Контрагент організації використано у взаємозаліку"))
+
+    def _has_inter_org_offset(self):
+        if not self.name:
+            return False
+        offsets = frappe.qb.DocType("Debt Offset")
+        query = (
+            frappe.qb.from_(offsets)
+            .select(offsets.name)
+            .where(offsets.docstatus == 1)
+            .where(offsets.operation_kind == "inter_organization")
+            .where((offsets.organization == self.name) | (offsets.second_organization == self.name))
+            .limit(1)
+        )
+        return bool(query.run())
 
     def after_insert(self):
         from hivefirm.company.data import ensure_main_cash_box
@@ -361,6 +418,31 @@ class Organization(HiveFirmCatalog):
             filters["name"] = ("!=", self.name)
         if not frappe.db.exists(self.doctype, filters):
             frappe.throw(_("Не можна позначити на видалення єдину організацію"))
+
+    @frappe.whitelist()
+    def create_own_counterparty(self):
+        """Create the counterparty of the organization from its data and link it; returns its name."""
+        self.check_permission("write")
+        if self.get("own_counterparty"):
+            return self.own_counterparty
+        sole = self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR
+        code = self.own_code()
+        if not code:
+            frappe.throw(_("Не заповнено поле „РНОКПП (ІПН фізичної особи)“") if sole
+                         else _("Не заповнено поле „Код ЄДРПОУ“"))
+        counterparty = frappe.get_doc(
+            {
+                "doctype": "Counterparty",
+                "counterparty_name": self.title,
+                "full_name": self.full_name,
+                "counterparty_kind": "sole_proprietor" if sole else "legal_entity",
+                "edrpou": code,
+                "itn": self.vat_number,
+            }
+        ).insert()
+        self.own_counterparty = counterparty.name
+        self.save()
+        return counterparty.name
 
     def actual_address_for_print(self):
         return self.actual_address or self.legal_address

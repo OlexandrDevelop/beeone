@@ -36,6 +36,7 @@
   "main_kved",
   "main_bank_account",
   "main_cash_box",
+  "own_counterparty",
   "deletion_mark",
   "current_tax_system"
  ],
@@ -206,6 +207,14 @@
    "label": "Main Cash Box",
    "options": "Cash Box",
    "read_only_depends_on": "eval:doc.__islocal"
+  },
+  {
+   "fieldname": "own_counterparty",
+   "fieldtype": "Link",
+   "label": "Own Counterparty",
+   "options": "Counterparty",
+   "depends_on": "eval:doc.__onload && doc.__onload.use_multiple_organizations",
+   "no_copy": 1
   },
   {
    "fieldname": "deletion_mark",
