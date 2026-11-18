@@ -133,3 +133,6 @@ def ensure_customer_order_state_catalog():
             "predefined_field": "predefined_id",
         }
     ).insert(ignore_permissions=True)
+
+# Sales analysis report (PRD-013).
+DESK["sales"].append("Sales Report")

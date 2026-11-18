@@ -1,0 +1,117 @@
+"""PRD-013 report structure: Sales Report (1C: Отчет «Продажи»).
+
+Defines the filter and column contract only; the aggregation over the
+Sales Register (parameter behavior, grouping, variants, drill-down) belongs
+to the behavior tasks (PRD-170..173).
+"""
+
+from copy import deepcopy
+
+FILTERS = [{'fieldname': 'date_from', 'label': 'Period From', 'fieldtype': 'Date', 'reqd': 1},
+ {'fieldname': 'date_to', 'label': 'Period To', 'fieldtype': 'Date', 'reqd': 1, 'default': 'Today'},
+ {'fieldname': 'organization',
+  'label': 'Organization',
+  'fieldtype': 'MultiSelectList',
+  'options': 'Organization'},
+ {'fieldname': 'counterparty',
+  'label': 'Customer',
+  'fieldtype': 'MultiSelectList',
+  'options': 'Counterparty'},
+ {'fieldname': 'counterparty_group',
+  'label': 'Customer Group',
+  'fieldtype': 'Link',
+  'options': 'Counterparty'},
+ {'fieldname': 'item', 'label': 'Item', 'fieldtype': 'MultiSelectList', 'options': 'Item'},
+ {'fieldname': 'category',
+  'label': 'Item Category',
+  'fieldtype': 'Link',
+  'options': 'Item Category'},
+ {'fieldname': 'warehouse',
+  'label': 'Warehouse',
+  'fieldtype': 'MultiSelectList',
+  'options': 'Business Unit'},
+ {'fieldname': 'department',
+  'label': 'Department',
+  'fieldtype': 'Link',
+  'options': 'Business Unit'},
+ {'fieldname': 'responsible', 'label': 'Responsible', 'fieldtype': 'Link', 'options': 'Employee'},
+ {'fieldname': 'business_line',
+  'label': 'Business Line',
+  'fieldtype': 'Link',
+  'options': 'Business Line'},
+ {'fieldname': 'customer_order',
+  'label': 'Customer Order',
+  'fieldtype': 'Link',
+  'options': 'Customer Order'},
+ {'fieldname': 'discount_card',
+  'label': 'Discount Card',
+  'fieldtype': 'Link',
+  'options': 'Discount Card'},
+ {'fieldname': 'display_currency',
+  'label': 'Display Currency',
+  'fieldtype': 'Link',
+  'options': 'Currency'},
+ {'fieldname': 'show_vat', 'label': 'Show VAT', 'fieldtype': 'Check', 'default': '1'},
+ {'fieldname': 'show_profit',
+  'label': 'Show Cost and Profit',
+  'fieldtype': 'Check',
+  'default': '1'},
+ {'fieldname': 'include_returns', 'label': 'Include Returns', 'fieldtype': 'Check', 'default': '1'}]
+
+COLUMNS = [{'fieldname': 'qty', 'label': 'Quantity', 'fieldtype': 'Float', 'width': 110, 'precision': 3},
+ {'fieldname': 'amount',
+  'label': 'Amount Excl VAT',
+  'fieldtype': 'Currency',
+  'width': 130,
+  'precision': 2},
+ {'fieldname': 'vat_amount',
+  'label': 'VAT Amount',
+  'fieldtype': 'Currency',
+  'width': 120,
+  'precision': 2},
+ {'fieldname': 'amount_with_vat',
+  'label': 'Amount Incl VAT',
+  'fieldtype': 'Currency',
+  'width': 130,
+  'precision': 2},
+ {'fieldname': 'discount_amount',
+  'label': 'Discount',
+  'fieldtype': 'Currency',
+  'width': 120,
+  'precision': 2},
+ {'fieldname': 'cost', 'label': 'Cost', 'fieldtype': 'Currency', 'width': 130, 'precision': 2},
+ {'fieldname': 'gross_profit',
+  'label': 'Gross Profit',
+  'fieldtype': 'Currency',
+  'width': 130,
+  'precision': 2},
+ {'fieldname': 'margin_percent',
+  'label': 'Margin, %',
+  'fieldtype': 'Percent',
+  'width': 110,
+  'precision': 1},
+ {'fieldname': 'avg_price',
+  'label': 'Average Price',
+  'fieldtype': 'Currency',
+  'width': 120,
+  'precision': 2},
+ {'fieldname': 'share_percent',
+  'label': 'Share, %',
+  'fieldtype': 'Percent',
+  'width': 100,
+  'precision': 1}]
+
+
+def get_filters():
+    """Return an independent copy of the report filter definitions."""
+    return deepcopy(FILTERS)
+
+
+def get_columns():
+    """Return an independent copy of the report column definitions."""
+    return deepcopy(COLUMNS)
+
+
+def execute(filters=None):
+    """Return the column contract; rows are produced by the behavior tasks."""
+    return get_columns(), []
