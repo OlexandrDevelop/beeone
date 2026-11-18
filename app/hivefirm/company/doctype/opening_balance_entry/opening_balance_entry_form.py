@@ -3,7 +3,8 @@
 
 """Opening Balance Entry: behaviour of the «Дата» field and the totals (KOM-191);
 the header «Вид операції», «Організація», «Склад» (KOM-192);
-the «Запаси» columns №, Номенклатура, Характеристика, Партія, Комірка (KOM-193).
+the «Запаси» columns №, Номенклатура, Характеристика, Партія, Комірка (KOM-193);
+the header «Номер», «Відповідальний», «Автор», «Коментар» (KOM-190).
 
 Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата; Поведінка полів › Шапка › Дата, Вид операції, Організація, Склад; А2–А4).
 """
@@ -54,6 +55,38 @@ def calc_totals(doc):
     for table in TABLE_LABELS:
         renumber(doc, table)
     recalc_document_amount(doc)
+
+
+# ---------------------------------------------------------------- number, author, responsible, comment (KOM-190)
+
+
+def _user_employee():
+    return frappe.db.get_value("User", frappe.session.user, "employee") or None
+
+
+@on_create(DOCTYPE)
+def fill_header_person(doc):
+    """`owner` is set by Frappe at the first save; the responsible is the employee of the user; the comment is empty."""
+    doc.responsible = _user_employee()
+    doc.comment = None
+
+
+@on_copy(DOCTYPE)
+def copy_header(doc, source):
+    """New number, the current user as the author and the responsible; the comment comes from the original."""
+    doc.name = None
+    doc.owner = frappe.session.user
+    doc.responsible = _user_employee()
+    doc.comment = source.get("comment") if hasattr(source, "get") else getattr(source, "comment", None)
+
+
+@choice(
+    DOCTYPE,
+    "responsible",
+    message="Співробітник «{значення}» звільнений або не належить організації",
+)
+def responsible_choice(doc, row=None):
+    return {"organization": doc.get("organization") or "", "state": ["!=", "dismissed"], "deletion_mark": 0}
 
 
 # ---------------------------------------------------------------- operation kind (KOM-192)

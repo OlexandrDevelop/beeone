@@ -1,15 +1,21 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Opening Balance Entry (KOM-021): structure only.
+"""Opening Balance Entry (KOM-021): structure; numbering and author (KOM-190).
 
-Numbering, behaviour, checks, movements and print are added by later tasks (KOM-190…KOM-219).
+Behaviour, checks, movements and print are added by later tasks (KOM-191…KOM-219).
+Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата).
 """
 
 import frappe
 
 from hivefirm.company.doctype.opening_balance_entry.opening_balance_checks import check_inventory_on_save
 from hivefirm.core.document import HiveFirmDocument
+from hivefirm.core.numbering import name_for
+
+DOCTYPE = "Opening Balance Entry"
+DEFAULT_PREFIX = "ПЗ"
+SCOPE_FIELD = "organization"
 
 # kind -> (title, option of HiveFirm Settings that enables the section)
 OPTIONAL_KINDS = {
@@ -21,8 +27,70 @@ OPTIONAL_KINDS = {
 }
 
 
+def _rule_values(**extra):
+    return {
+        "doctype": "Numbering Setting",
+        "ref_doctype": DOCTYPE,
+        "prefix": DEFAULT_PREFIX,
+        "digits": 8,
+        "reset": "never",
+        "separator": "-",
+        "scope_chars": 0,
+        "scope_field": SCOPE_FIELD,
+        **extra,
+    }
+
+
+def ensure_numbering():
+    """The numbering rule of the document («ПЗ», per organization, never reset); idempotent, keeps an existing rule.
+
+    Called from after_install and after_migrate.
+    """
+    if not frappe.db.exists("DocType", DOCTYPE):
+        return
+    if frappe.db.get_value("DocType", DOCTYPE, "autoname") != "numbering":
+        # Numbering Setting accepts only kinds named by numbering rules
+        from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+        make_property_setter(DOCTYPE, None, "autoname", "numbering", "Data", for_doctype=True)
+        frappe.clear_cache(doctype=DOCTYPE)
+    if frappe.db.exists("Numbering Setting", {"ref_doctype": DOCTYPE}):
+        return
+    # the lowercase `reset` options of HiveFirm must be in force before the rule is validated (install order)
+    from hivefirm.company.doctype.numbering_setting.numbering_setting import ensure_fields
+
+    ensure_fields()
+    frappe.get_doc(_rule_values(scope="")).insert(ignore_permissions=True)
+
+
+def _ensure_organization_rule(organization):
+    """The counter is kept per organization: a rule scoped to the organization, copied from the general one."""
+    if not organization or frappe.db.exists("Numbering Setting", {"ref_doctype": DOCTYPE, "scope": organization}):
+        return
+    general = frappe.db.get_value(
+        "Numbering Setting",
+        {"ref_doctype": DOCTYPE, "scope": ["in", ["", None]]},
+        ["prefix", "digits", "reset", "separator"],
+        as_dict=True,
+    )
+    values = _rule_values(scope=organization)
+    if general:
+        values.update({key: value for key, value in general.items() if value is not None})
+    frappe.get_doc(values).insert(ignore_permissions=True)
+
+
 class OpeningBalanceEntry(HiveFirmDocument):
+    def autoname(self):
+        ensure_numbering()
+        _ensure_organization_rule(self.get("organization"))
+        self.name = name_for(self, DEFAULT_PREFIX)
+
+    def before_insert(self):
+        # the author is the current user and is never taken from the caller
+        self.owner = frappe.session.user
+
     def validate(self):
+        self.check_number_unique()
         self.check_kind_not_changed()
         self.check_kind_available()
         check_inventory_on_save(self)
@@ -43,3 +111,22 @@ class OpeningBalanceEntry(HiveFirmDocument):
         previous = frappe.db.get_value(self.doctype, self.name, "operation_kind")
         if previous and previous != self.operation_kind:
             frappe.throw("Вид операції не можна змінити після проведення")
+
+    def check_number_unique(self):
+        """The number is unique within the organization and the year of the document date."""
+        if self.is_new() or not self.name:
+            return
+        year = str(self.posting_date or "")[:4]
+        duplicate = frappe.get_all(
+            DOCTYPE,
+            filters={
+                "name": self.name,
+                "organization": self.organization,
+                "posting_date": ["between", [f"{year}-01-01", f"{year}-12-31"]],
+                "creation": ["!=", self.creation],
+            },
+            limit=1,
+            ignore_permissions=True,
+        )
+        if duplicate:
+            frappe.throw(f"Документ з номером «{self.name}» уже існує")
