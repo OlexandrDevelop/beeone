@@ -70,10 +70,22 @@ class PrintFormSetting(Document):
         self.name = f"{self.user or 'ALL'}:{self.ref_doctype}"
 
     def validate(self):
+        self.validate_ref_doctype()
         self.validate_owner()
         self.validate_unique_pair()
         self.validate_copies()
         self.validate_formats()
+        self.validate_language()
+
+    def validate_ref_doctype(self):
+        if not self.ref_doctype:
+            frappe.throw(_("Field is not filled: Document type"), frappe.MandatoryError)
+
+    def validate_language(self):
+        if self.print_language and not frappe.db.get_value("Language", self.print_language, "enabled"):
+            frappe.throw(
+                _("Language '{0}' is not available for printing").format(self.print_language), frappe.ValidationError
+            )
 
     def validate_owner(self):
         user = frappe.session.user
@@ -95,9 +107,7 @@ class PrintFormSetting(Document):
             frappe.throw(_("Copies must be from 1 to {0}").format(MAX_COPIES), frappe.ValidationError)
         for row in self.batch_formats or []:
             if not 1 <= (row.copies or 0) <= MAX_COPIES:
-                frappe.throw(
-                    _("Row {0}: copies must be from 1 to {1}").format(row.idx, MAX_COPIES), frappe.ValidationError
-                )
+                frappe.throw(_("Copies must be from 1 to {0}").format(MAX_COPIES), frappe.ValidationError)
 
     def _check_format(self, print_format):
         doc_type = frappe.db.get_value("Print Format", print_format, "doc_type")
@@ -112,6 +122,8 @@ class PrintFormSetting(Document):
             self._check_format(self.default_print_format)
         seen = set()
         for row in self.batch_formats or []:
+            if not row.print_format:
+                frappe.throw(_("Field is not filled: Form"), frappe.MandatoryError)
             if row.print_format in seen:
                 frappe.throw(_("Print form '{0}' is specified twice").format(row.print_format), frappe.ValidationError)
             seen.add(row.print_format)
