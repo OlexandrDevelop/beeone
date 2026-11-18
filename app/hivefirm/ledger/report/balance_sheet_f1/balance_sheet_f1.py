@@ -8,7 +8,6 @@ BUH-155 returns the liability lines with both columns.
 
 import datetime
 from copy import deepcopy
-from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe import _
@@ -19,6 +18,7 @@ from hivefirm.ledger.data.f1_lines_liability import F1_LIABILITY_LINES
 from hivefirm.ledger.enums import STATEMENT_FORM
 from hivefirm.ledger.policy import ledger_enabled_on, policy_on
 from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns
+from hivefirm.ledger.report.balance_sheet_f1.rounding import round_columns
 
 F1_LINES = F1_ASSET_LINES + F1_LIABILITY_LINES
 
@@ -155,24 +155,22 @@ def execute(filters=None):
     return get_columns(filters), get_data(filters)
 
 
-def _in_unit(value, unit):
-    """«грн» keeps the kopecks; «тис. грн» divides by 1000 and rounds each line to a whole number (half up)."""
-    if unit == UNITS[1]:
-        return float(Decimal(value).quantize(Decimal("0.01"), ROUND_HALF_UP))
-    return int((Decimal(value) / 1000).quantize(Decimal(1), ROUND_HALF_UP))
+def _number(value, unit):
+    return float(value) if unit == UNITS[1] else int(value)
 
 
 def get_data(filters):
-    """Asset (BUH-151) and liability (BUH-152) lines of the catalog with both columns."""
-    values = evaluate_columns(F1_LINES, filters.organization, filters.report_date)
+    """Asset (BUH-151) and liability (BUH-152) lines of the catalog with both columns, in the unit (BUH-156)."""
+    exact = evaluate_columns(F1_LINES, filters.organization, filters.report_date)
+    values = round_columns(F1_LINES, exact, filters.unit)
     data = []
     for code, name, _formula, _section, _brackets in F1_LINES:
         data.append(
             {
                 "line_name": _(name),
                 "line_code": code,
-                "opening": _in_unit(values[code]["opening"], filters.unit),
-                "closing": _in_unit(values[code]["closing"], filters.unit),
+                "opening": _number(values[code]["opening"], filters.unit),
+                "closing": _number(values[code]["closing"], filters.unit),
             }
         )
     return data
