@@ -166,3 +166,8 @@ From Production Order,З замовлення на виробництво,invent
 To Production Order,У замовлення на виробництво,inventory
 Free Qty,Вільно,inventory
 Reserved Qty,Зарезервовано,inventory
+Stock Reservations Report,Резерви запасів,inventory
+Date,Дата,inventory
+Customer Order,Замовлення покупця,inventory
+Only Shortage,Тільки з нестачею резерву,inventory
+Резервування запасів вимкнено,Резервування запасів вимкнено,inventory
