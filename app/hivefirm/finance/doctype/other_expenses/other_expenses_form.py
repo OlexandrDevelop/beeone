@@ -3,6 +3,7 @@
 
 """Other Expenses: behaviour of the header Номер, Дата, Організація, Підрозділ, Коментар (FIN-400);
 the header Контрагент, Договір, Валюта, Курс, Кратність, Ціна включає ПДВ (FIN-401);
+the «Витрати» columns №, Стаття витрат, Опис, Напрям діяльності, Підрозділ, Замовлення на виробництво (FIN-403);
 the «Витрати» columns Сума, Ставка ПДВ, ПДВ, Всього and the document totals (FIN-404).
 
 Source: docs/фінанси/інші-витрати.md (Підсумки документа; Алгоритми › А1; Поведінка полів › ТЧ Витрати, Шапка).
@@ -123,10 +124,115 @@ def on_includes_vat_change(doc, row=None):
 
 @totals(DOCTYPE)
 def calc_totals(doc):
-    """On every change of the rows and before saving (API and import too): rows by А1, then the sums."""
+    """On every change of the rows and before saving (API and import too): new rows are filled and numbered,
+    rows by А1, then the sums."""
+    fill_new_rows(doc)
     for line in doc.get("expenses") or []:
         recalc_row(doc, line)
     recalc_totals(doc)
+
+
+# ---------------------------------------------------------------- FIN-403: rows of «Витрати»
+
+
+def _default_item():
+    return frappe.db.get_value("Income Expense Item", {"predefined_id": "other_expenses"}, "name")
+
+
+def _is_indirect(item) -> bool:
+    """«Непрямі» статті — with a distribution method other than «Не розподіляти» (the decision of FIN-403)."""
+    if not item:
+        return False
+    method = frappe.db.get_value("Income Expense Item", item, "distribution_method")
+    return bool(method) and method != "none"
+
+
+def _main_line():
+    return _setting("default_business_line")
+
+
+def _overhead_line():
+    from hivefirm.finance.data.business_lines import get_predefined
+
+    return get_predefined("overhead")
+
+
+def _line_for(item):
+    """`overhead` for an indirect article, otherwise the main business line."""
+    return (_overhead_line() if _is_indirect(item) else None) or _main_line()
+
+
+def _item_title(item):
+    return frappe.db.get_value("Income Expense Item", item, "title") if item else None
+
+
+def _default_vat_rate(doc):
+    return _setting("default_vat_rate") if _vat_payer(doc) else None
+
+
+def fill_new_rows(doc):
+    """A new row (without an article) gets the predefined article «Інші витрати», its title as the description,
+    the business line by the article, the department of the header and the default VAT rate (for a payer);
+    `production_order` stays empty and `amount` is 0. `idx` is renumbered 1…N."""
+    rows = doc.get(TABLE) or []
+    for no, row in enumerate(rows, 1):
+        _set(row, "idx", no)
+        if _get(row, "income_expense_item"):
+            continue
+        item = _default_item()
+        if not item:
+            continue
+        _set(row, "income_expense_item", item)
+        if not _get(row, "description"):
+            _set(row, "description", _item_title(item))
+        if not _get(row, "business_line"):
+            _set(row, "business_line", _line_for(item))
+        if not _get(row, "department"):
+            _set(row, "department", doc.get("department"))
+        if _get(row, "amount") is None:
+            _set(row, "amount", 0)
+        if not _get(row, "vat_rate"):
+            _set(row, "vat_rate", _default_vat_rate(doc))
+
+
+@on_change(DOCTYPE, "expenses.income_expense_item")
+def on_item_change(doc, row=None):
+    """The title of the article goes to an empty description; the business line is recalculated only when it is
+    empty, `overhead` or the main one (a line chosen by the user stays)."""
+    if row is None:
+        return
+    item = _get(row, "income_expense_item")
+    if not item:
+        return
+    if not _get(row, "description"):
+        _set(row, "description", _item_title(item))
+    current = _get(row, "business_line")
+    if not current or current in (_overhead_line(), _main_line()):
+        _set(row, "business_line", _line_for(item))
+
+
+@on_change(DOCTYPE, "expenses.production_order")
+def on_production_order_change(doc, row=None):
+    """No effect on the columns; the work-in-progress movement is FIN-409."""
+
+
+@on_change(DOCTYPE, "expenses.idx")
+def on_idx_change(doc, row=None):
+    """Read-only: the numbering is put back to 1…N."""
+    for no, line in enumerate(doc.get(TABLE) or [], 1):
+        _set(line, "idx", no)
+
+
+def row_visible_fields(doc):
+    """The hidden columns of a row: `department` with one department, `production_order` without `use_production`."""
+    from hivefirm.company.settings import is_enabled
+
+    hidden = set()
+    if frappe.db.count("Business Unit", {"unit_type": "department", "deletion_mark": 0}) <= 1:
+        hidden.add("department")
+    if not is_enabled("use_production"):
+        hidden.add("production_order")
+    return hidden
 
 
 # ---------------------------------------------------------------- FIN-400: header
