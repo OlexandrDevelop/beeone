@@ -35,8 +35,16 @@ class BankAccount(HiveFirmCatalog):
     def onload(self):
         from hivefirm.company.settings import is_enabled
         self.set_onload("is_used", bool(self.name) and is_used(self.doctype, self.name))
+        self.set_onload("is_main", self._is_main())
         self.set_onload("use_multiple_organizations", 1 if is_enabled("use_multiple_organizations") else 0)
         self.set_onload("use_multi_currency", 1 if is_enabled("use_multi_currency") else 0)
+
+    def _is_main(self):
+        """True when the account is the main one of its owner (KOM-095)."""
+        doctype = OWNER_DOCTYPES.get(self.owner_type)
+        if not (self.name and doctype and self.owner):
+            return False
+        return frappe.db.get_value(doctype, self.owner, "main_bank_account") == self.name
 
     def before_validate(self):
         from hivefirm.company.doctype.bank_account.bank_account_form import accounting_currency
@@ -282,3 +290,30 @@ def check_account_open(bank_account, date):
 def is_open_account_filter():
     """Filter of the choice forms of new documents: closed accounts are not offered."""
     return {"is_closed": 0}
+
+
+@frappe.whitelist()
+def make_main(name):
+    """Command «Зробити основним»: write the account as the main one of its owner (KOM-095)."""
+    values = frappe.db.get_value(
+        "Bank Account", name, ["owner_type", "owner", "title", "is_closed", "closing_date", "deletion_mark"], as_dict=True
+    )
+    if not values:
+        raise frappe.DoesNotExistError(_("Рахунок „{0}“ не знайдено").format(name))
+    if int(values.deletion_mark or 0):
+        frappe.throw(_("Елемент „{0}“ позначено на видалення").format(values.title))
+    if int(values.is_closed or 0):
+        frappe.throw(_("Рахунок „{0}“ закрито {1}").format(
+            values.title, format_date(values.closing_date) if values.closing_date else ""
+        ).rstrip())
+    owner_doctype = OWNER_DOCTYPES.get(values.owner_type)
+    if not owner_doctype or not values.owner:
+        frappe.throw(_("Власник рахунку не вказано"))
+    if not frappe.has_permission(owner_doctype, "write", values.owner):
+        frappe.throw(_("Недостатньо прав для запису „{0}“").format(values.owner), frappe.PermissionError)
+    owner = frappe.get_doc(owner_doctype, values.owner)
+    previous = owner.get("main_bank_account") or None
+    if previous != name:
+        owner.main_bank_account = name
+        owner.save()
+    return {"owner": values.owner, "owner_doctype": owner_doctype, "previous": previous}
