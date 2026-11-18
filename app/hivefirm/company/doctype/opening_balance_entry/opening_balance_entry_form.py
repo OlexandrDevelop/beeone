@@ -4,7 +4,8 @@
 """Opening Balance Entry: behaviour of the «Дата» field and the totals (KOM-191);
 the header «Вид операції», «Організація», «Склад» (KOM-192);
 the «Запаси» columns №, Номенклатура, Характеристика, Партія, Комірка (KOM-193);
-the header «Номер», «Відповідальний», «Автор», «Коментар» (KOM-190).
+the header «Номер», «Відповідальний», «Автор», «Коментар» (KOM-190);
+the «Гроші» columns Тип, Каса, Рахунок, Валюта, Сума, Курс, Кратність (KOM-198).
 
 Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата; Поведінка полів › Шапка › Дата, Вид операції, Організація, Склад; А2–А4).
 """
@@ -13,6 +14,8 @@ import frappe
 from frappe.utils import add_days, getdate
 
 from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import (
+    accounting_amount,
+    rate_on,
     recalc_document_amount,
     recalc_inventory_row,
     reread_rates,
@@ -397,3 +400,142 @@ def uom_choice(doc, row=None):
     if _get(row, "uom_doctype") == "Item UOM":
         return {"item": item, "disabled": 0}
     return {"name": frappe.db.get_value("Item", item, "stock_uom") or ""}
+
+
+# ---------------------------------------------------------------- «Гроші»: type, cash box, bank account, currency, rate (KOM-198)
+
+CASH_TABLE = "cash"
+
+
+def _accounting_currency():
+    from hivefirm.company.settings import get_setting
+
+    return get_setting("accounting_currency")
+
+
+def _main_cash_box(doc):
+    """The main cash box of the user (KOM-016) when it belongs to the organization of the document."""
+    cash_box = _user_default("cash_box")
+    if cash_box and frappe.db.get_value("Cash Box", cash_box, "organization") == doc.get("organization"):
+        return cash_box
+    return None
+
+
+def _main_bank_account(doc):
+    """Organization.main_bank_account when the field exists and is filled; otherwise nothing."""
+    organization = doc.get("organization")
+    if not organization or not frappe.get_meta("Organization").has_field("main_bank_account"):
+        return None
+    return frappe.db.get_value("Organization", organization, "main_bank_account") or None
+
+
+def _cash_rate(doc, row):
+    """А3 + А2 for a «Гроші» row; a missing rate is reported and the accounting amount is 0."""
+    date = str(doc.get("posting_date") or frappe.utils.today())[:10]
+    found = rate_on(_get(row, "currency"), date)
+    if not found:
+        _set(row, "exchange_rate", None)
+        _set(row, "exchange_multiplicity", None)
+        _set(row, "amount_accounting", 0)
+        frappe.msgprint(
+            frappe._("Не встановлено курс валюти «{0}» на {1}").format(
+                _get(row, "currency"), frappe.utils.getdate(date).strftime("%d.%m.%Y")
+            ),
+            indicator="orange",
+        )
+        return
+    _set(row, "exchange_rate", found[0])
+    _set(row, "exchange_multiplicity", found[1])
+    _recalc_cash_row(doc, row)
+
+
+def _recalc_cash_row(doc, row):
+    """А2: amount_accounting = round(amount × rate / multiplicity, 2)."""
+    if not _get(row, "exchange_rate"):
+        _set(row, "amount_accounting", 0)
+    else:
+        _set(
+            row,
+            "amount_accounting",
+            accounting_amount(_get(row, "amount"), _get(row, "exchange_rate"), _get(row, "exchange_multiplicity")),
+        )
+
+
+def _cash_row_currency(row):
+    """Currency of the cash box or the bank account of the row; the accounting currency without both."""
+    if _get(row, "cash_type") == "bank" and _get(row, "bank_account"):
+        return frappe.db.get_value("Bank Account", _get(row, "bank_account"), "currency")
+    if _get(row, "cash_type") != "bank" and _get(row, "cash_box"):
+        return frappe.db.get_value("Cash Box", _get(row, "cash_box"), "currency")
+    return _accounting_currency()
+
+
+def _init_cash_row(doc, row):
+    """A new «Гроші» row: type «cash», the main cash box, its currency, the rate on the date, amount 0."""
+    _set(row, "cash_type", "cash")
+    _set(row, "cash_box", _main_cash_box(doc))
+    _set(row, "bank_account", None)
+    _set(row, "currency", _cash_row_currency(row) or _accounting_currency())
+    _set(row, "amount", 0)
+    _cash_rate(doc, row)
+
+
+@on_create(DOCTYPE)
+def init_cash_rows(doc):
+    """Rows of «Гроші» present at creation (wizard, copy of a template) get the defaults of a new row."""
+    for row in _rows(doc, CASH_TABLE):
+        if not _get(row, "cash_type"):
+            _init_cash_row(doc, row)
+    recalc_document_amount(doc)
+
+
+@on_change(DOCTYPE, "cash.cash_type")
+def on_cash_type_change(doc, row=None):
+    if row is None:
+        return
+    if _get(row, "cash_type") == "bank":
+        _set(row, "cash_box", None)
+        _set(row, "bank_account", _main_bank_account(doc))
+    else:
+        _set(row, "bank_account", None)
+        _set(row, "cash_box", _main_cash_box(doc))
+    _set(row, "currency", _cash_row_currency(row))
+    _cash_rate(doc, row)
+    recalc_document_amount(doc)
+
+
+@on_change(DOCTYPE, "cash.cash_box")
+def on_cash_box_change(doc, row=None):
+    if row is None:
+        return
+    _set(row, "currency", _cash_row_currency(row))
+    _cash_rate(doc, row)
+    recalc_document_amount(doc)
+
+
+@on_change(DOCTYPE, "cash.bank_account")
+def on_bank_account_change(doc, row=None):
+    if row is None:
+        return
+    _set(row, "currency", _cash_row_currency(row))
+    _cash_rate(doc, row)
+    recalc_document_amount(doc)
+
+
+@on_change(DOCTYPE, "cash.currency")
+def on_cash_currency_change(doc, row=None):
+    if row is None:
+        return
+    _cash_rate(doc, row)
+    recalc_document_amount(doc)
+
+
+def _on_cash_amount_columns(doc, row=None):
+    if row is None:
+        return
+    _recalc_cash_row(doc, row)
+    recalc_document_amount(doc)
+
+
+for _column in ("amount", "exchange_rate", "exchange_multiplicity"):
+    on_change(DOCTYPE, f"cash.{_column}")(_on_cash_amount_columns)
