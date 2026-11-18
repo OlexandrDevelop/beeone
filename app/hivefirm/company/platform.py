@@ -246,3 +246,10 @@ SCHEDULED_JOBS = [
     *globals().get("SCHEDULED_JOBS", []),
     {"cron": "* * * * *", "method": "hivefirm.company.doctype.currency_rate_import.scheduled_import.run_due"},
 ]
+
+# KOM-164: settings record of a new user; the reading cache is dropped on every write of User Default
+DOC_EVENTS["User"] = {"after_insert": "hivefirm.company.user_defaults.ensure_for_new_user"}
+DOC_EVENTS["User Default"] = {
+    "on_update": "hivefirm.company.user_defaults.clear_cache",
+    "on_trash": "hivefirm.company.user_defaults.clear_cache",
+}
