@@ -345,3 +345,15 @@ Unit,Одиниця виміру,ledger
 Document «{0}» cannot be the subconto «{1}»,Документ «{0}» не може бути субконто «{1}»
 Ledger Account {0} not found,Рахунок {0} не знайдено
 Subaccount {0} requires a DocType and a value,Субконто {0} потребує DocType і значення
+Показано перші {0} проводок; звузьте період або відбори,Показано перші {0} проводок; звузьте період або відбори
+Разом,Разом
+Debit Subconto,Субконто Дт,ledger
+Credit Subconto,Субконто Кт,ledger
+Debit Quantity,Кількість Дт,ledger
+Credit Quantity,Кількість Кт,ledger
+Debit Currency,Валюта Дт,ledger
+Credit Currency,Валюта Кт,ledger
+Debit Currency Amount,Валютна сума Дт,ledger
+Credit Currency Amount,Валютна сума Кт,ledger
+No.,№,ledger
+Rule,Правило,ledger
