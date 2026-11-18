@@ -197,3 +197,13 @@ def search_counterparties(text):
         order_by="counterparty_name asc",
         limit_page_length=0,
     )
+
+
+@frappe.whitelist()
+def refresh_segment_api(segment):
+    """Command "Оновити склад" (KNT-046): the right is the right to edit the segment."""
+    from hivefirm.counterparties.segments import refresh_segment
+
+    doc = frappe.get_doc("Counterparty Segment", segment)
+    doc.check_permission("write")
+    return refresh_segment(doc)
