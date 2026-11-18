@@ -6,6 +6,8 @@ DOC_EVENTS = {
     },
     # The head of the company may post with a negative balance (PRD-008); Frappe has no role inheritance.
     "User": {"validate": "hivefirm.sales.platform.grant_head_posting_roles"},
+    # unposting in a closed period is refused with the Ukrainian text (PRD-093)
+    "Service Act": {"before_cancel": "hivefirm.sales.doctype.service_act.service_act_post_checks.check_unpost"},
 }
 
 # A posted Customer Order and Sales Invoice for Payment are edited in place (П17); its changes are logged.
