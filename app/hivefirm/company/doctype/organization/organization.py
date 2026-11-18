@@ -4,7 +4,7 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import getdate, today, validate_email_address
+from frappe.utils import getdate, nowdate, today, validate_email_address
 
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.company.utils import first_document_date, is_used, next_code, used_in
@@ -65,7 +65,27 @@ class Organization(HiveFirmCatalog):
         self.code = self.code or next_code(self.doctype)
         self.name = self.code
 
+    @property
+    def current_tax_system(self):
+        return self.get_current_tax_system()
+
+    @current_tax_system.setter
+    def current_tax_system(self, value):
+        """Virtual field: a written value is ignored, it is always calculated."""
+
+    def get_current_tax_system(self, on_date=None):
+        """Tax system of the latest accounting policy record valid on the date (None if no record)."""
+        if not self.name or not frappe.db.exists(self.doctype, self.name):
+            return None
+        return frappe.db.get_value(
+            "Accounting Policy",
+            {"organization": self.name, "valid_from": ("<=", getdate(on_date or nowdate()))},
+            "tax_system",
+            order_by="valid_from desc, creation desc",
+        )
+
     def onload(self):
+        self.set_onload("current_tax_system", self.get_current_tax_system())
         self.set_onload("has_documents", bool(self.name) and is_used(self.doctype, self.name))
 
     def validate(self):

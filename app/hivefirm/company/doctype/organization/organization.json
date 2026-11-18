@@ -34,9 +34,20 @@
   "activity_start_date",
   "registration_date",
   "main_kved",
-  "deletion_mark"
+  "deletion_mark",
+  "current_tax_system"
  ],
  "fields": [
+  {
+   "fieldname": "current_tax_system",
+   "fieldtype": "Select",
+   "label": "Current Tax System",
+   "options": "\ngeneral\nsimplified_1\nsimplified_2\nsimplified_3\nsimplified_4",
+   "is_virtual": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Change accounting policy"
+  },
   {
    "fieldname": "code",
    "fieldtype": "Data",
