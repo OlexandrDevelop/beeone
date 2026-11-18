@@ -1,6 +1,6 @@
 """FIN-004 report structure: Income Expense Cash Report.
 
-Calculation of the rows belongs to FIN-321…FIN-325 and parameter checks to
+Calculation of the rows is in calc.py (FIN-321…FIN-325) and parameter checks to
 FIN-320; this module defines the filter, column and variant contract only.
 """
 
@@ -154,8 +154,10 @@ def validate_filters(filters):
 
 
 def execute(filters=None):
-    """Return columns and rows; the calculation belongs to FIN-321."""
+    """Columns and rows of the variant «За статтями» (FIN-321); other variants are FIN-322…325."""
+    from hivefirm.finance.report.income_expense_cash_report.calc import calculate, get_report_columns
+
     _check_access()
     filters = frappe._dict(filters or {})
     validate_filters(filters)
-    return get_columns(filters), []
+    return get_report_columns(filters), calculate(filters)
