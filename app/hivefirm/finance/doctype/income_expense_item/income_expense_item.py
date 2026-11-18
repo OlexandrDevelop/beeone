@@ -13,6 +13,15 @@ from hivefirm.finance.data.income_expense_items import EXPENSE_ELEMENTS
 ROOT_TITLE = "Статті доходів і витрат"
 KIND_LABELS = {"income": "Доходи", "expense": "Витрати"}
 ACCOUNT_PREFIXES = {"income": "60", "expense": "70"}
+PREDEFINED_FROZEN = (
+    "item_kind",
+    "expense_class",
+    "management_account",
+    "expense_element",
+    "predefined_id",
+    "is_group",
+    "parent_item",
+)
 
 
 def descendants(name):
@@ -55,6 +64,8 @@ class IncomeExpenseItem(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
+        self.protect_predefined()
+        self.check_deletion_mark()
         self.check_code_unique()
         self.check_title()
         self.check_parent()
@@ -65,6 +76,46 @@ class IncomeExpenseItem(HiveFirmCatalog):
             self.check_distribution()
             self.check_management_account()
             self.check_expense_element()
+
+    def protect_predefined(self):
+        """A predefined item keeps its type, class, account, element, group flag and parent; only the title changes."""
+        if self.is_new():
+            return
+        before = self.get_doc_before_save()
+        if before is None or not before.predefined_id:
+            return
+        for field in PREDEFINED_FROZEN:
+            if self.get(field) != before.get(field):
+                self.set(field, before.get(field))
+
+    def check_deletion_mark(self):
+        if not self.deletion_mark:
+            return
+        before = None if self.is_new() else self.get_doc_before_save()
+        if before is not None and before.deletion_mark:
+            return
+        if self.predefined_id or (before is not None and before.predefined_id):
+            frappe.throw(_("Предвизначену статтю видаляти не можна"))
+        if self.is_group and not self.is_new() and descendants(self.name):
+            from hivefirm.core.forms import confirm
+
+            confirm(_("Позначити також підлеглі?"), "mark_children")
+            self.flags.mark_children = True
+
+    def on_update(self):
+        if not self.flags.get("mark_children"):
+            return
+        for child in descendants(self.name):
+            if not frappe.db.get_value("Income Expense Item", child, "predefined_id"):
+                frappe.db.set_value("Income Expense Item", child, "deletion_mark", 1)
+
+    def on_trash(self):
+        if self.predefined_id:
+            frappe.throw(_("Предвизначену статтю видаляти не можна"))
+        if is_used(self.name):
+            frappe.throw(
+                _("Статтю „{0}“ використано, видалити не можна; позначте на видалення").format(self.title)
+            )
 
     def check_code_unique(self):
         if not self.code:
