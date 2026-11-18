@@ -191,3 +191,43 @@ def calculate(filters):
         lines = add_closing_allocations(lines, filters)
         lines = apply_allocations(lines, filters)
     return lines
+
+
+def period_parts(filters):
+    """[(key, label, period_from, period_to)] for the periodicity; the edge periods are cut to the range (FIN-365)."""
+    from frappe.utils import add_months, get_first_day, get_last_day, getdate
+
+    from hivefirm.finance.report.profit_and_loss.profit_and_loss import month_label
+
+    periodicity = filters.get("periodicity") or "month"
+    if periodicity == "none" or not (filters.get("period_from") and filters.get("period_to")):
+        return []
+    start, end = getdate(filters.period_from), getdate(filters.period_to)
+    step = {"month": 1, "quarter": 3, "year": 12}[periodicity]
+    cursor = get_first_day(start)
+    if periodicity == "quarter":
+        cursor = cursor.replace(month=3 * ((cursor.month - 1) // 3) + 1)
+    elif periodicity == "year":
+        cursor = cursor.replace(month=1)
+
+    parts = []
+    while cursor <= end:
+        last = get_last_day(add_months(cursor, step - 1))
+        if periodicity == "month":
+            key, label = cursor.strftime("%Y-%m"), month_label(cursor)
+        elif periodicity == "quarter":
+            quarter = (cursor.month - 1) // 3 + 1
+            key, label = f"{cursor.year}-Q{quarter}", f"{quarter} кв. {cursor.year}"
+        else:
+            key, label = str(cursor.year), str(cursor.year)
+        parts.append((key, label, str(max(cursor, start)), str(min(last, end))))
+        cursor = add_months(cursor, step)
+    return parts
+
+
+def calculate_periods(filters):
+    """{period key: lines} for every period of the periodicity plus «total» over the whole range."""
+    result = {"total": calculate(filters)}
+    for key, _label, period_from, period_to in period_parts(filters):
+        result[key] = calculate(frappe._dict(filters, period_from=period_from, period_to=period_to))
+    return result

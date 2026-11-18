@@ -42,18 +42,9 @@ def _period_labels(filters):
 
 
 def get_columns(filters):
-    columns = [{"fieldname": "row_label", "label": "Item", "fieldtype": "Data", "width": 260}]
-    for label in _period_labels(filters):
-        columns.append({"fieldname": f"period_{label}", "label": label, "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 130})
-    columns += [
-        {"fieldname": "total", "label": "Total", "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140},
-        {"fieldname": "amount", "label": "Amount", "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140},
-        {"fieldname": "share", "label": "Share Of Income, %", "fieldtype": "Percent", "precision": PERCENT_PRECISION, "width": 120},
-        {"fieldname": "gross_profit", "label": "Gross Profit", "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140},
-        {"fieldname": "net_result", "label": "Net Result", "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140},
-        {"fieldname": "margin", "label": "Margin, %", "fieldtype": "Percent", "precision": PERCENT_PRECISION, "width": 110},
-    ]
-    return columns
+    from hivefirm.finance.report.profit_and_loss.columns import get_columns as columns_of
+
+    return columns_of(filters)
 
 
 MONTHS_UK = [
@@ -118,9 +109,8 @@ def execute(filters=None):
         frappe.msgprint(warning, indicator="orange", alert=True)
     data = []
     if filters.get("source", SOURCES[0]) == SOURCES[0]:
-        from hivefirm.finance.report.profit_and_loss.calc import calculate
-        from hivefirm.finance.report.profit_and_loss.layout import build_rows
+        from hivefirm.finance.report.profit_and_loss.columns import build_data
 
-        data = build_rows(calculate(filters))
+        data = build_data(filters)
     # allocation of indirect expenses is FIN-362/363, «Фінансовий результат» FIN-364
     return get_columns(filters), data, message
