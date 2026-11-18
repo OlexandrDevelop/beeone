@@ -54,6 +54,10 @@ def run_after_migrate():
 
     ensure_currency_rate_register()
 
+    from hivefirm.company.tax_parameters import seed_single_tax_parameters
+
+    seed_single_tax_parameters()
+
     from hivefirm.assets.platform import ensure_fixed_asset_catalog
 
     ensure_fixed_asset_catalog()
