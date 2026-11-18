@@ -1,8 +1,8 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// Skeleton: parameters of the page and an empty list.
-// Behaviour of the parameters is PRD-185, the list and totals PRD-186, the commands PRD-187.
+// Page «Робоче місце менеджера»: parameters (PRD-185), list, totals and order panel (PRD-186).
+// The commands are PRD-187. The page keeps no data: everything comes from the server.
 frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({
 		parent: wrapper,
@@ -10,14 +10,102 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 		single_column: true,
 	});
 	const body = $('<div class="sales-manager-workplace"></div>').appendTo($(page.body));
-	const state = { filters: {} };
+	const totals_area = $('<div class="smw-totals"></div>').appendTo(body);
+	const list_area = $('<div class="smw-list"></div>').appendTo(body);
+	const panel_area = $('<div class="smw-panel"></div>').appendTo(body);
+	const state = { filters: {}, selected: null };
 	const method = "hivefirm.sales.page.sales_manager_workplace.sales_manager_workplace.";
+
+	const TOTALS = [
+		["open_count", "Відкритих замовлень", "Int"],
+		["open_amount", "Сума відкритих", "Currency"],
+		["to_ship_amount", "До відвантаження", "Currency"],
+		["to_pay_amount", "До оплати", "Currency"],
+		["overdue_count", "Прострочених", "Int"],
+	];
+
+	function format(value, fieldtype) {
+		return frappe.format(value, { fieldtype: fieldtype });
+	}
+
+	function render_totals(totals) {
+		totals_area.empty();
+		TOTALS.forEach(([key, label, fieldtype]) => {
+			$(`<div class="smw-total" data-total="${key}" style="display:inline-block;margin-right:24px">
+				<div class="text-muted">${__(label)}</div>
+				<div class="h4">${format((totals || {})[key] || 0, fieldtype)}</div>
+			</div>`).appendTo(totals_area);
+		});
+	}
+
+	function render_list(orders) {
+		list_area.empty();
+		const table = $(`<table class="table table-bordered"><thead><tr>
+			<th>${__("Номер")}</th><th>${__("Дата")}</th><th>${__("Контрагент")}</th><th>${__("Стан")}</th>
+			<th>${__("Сума")}</th><th>${__("% відвантаження")}</th><th>${__("% оплати")}</th>
+			<th>${__("Дата відвантаження")}</th><th>${__("Проблема")}</th><th>${__("Коментар")}</th>
+		</tr></thead><tbody></tbody></table>`).appendTo(list_area);
+		orders.forEach((o) => {
+			const reasons = (o.problem_reasons || []).map((r) => __(r)).join(", ");
+			const state_badge = o.order_state
+				? `<span class="indicator-pill" style="background:${frappe.utils.escape_html(o.state_color || "#999")};color:#fff">${frappe.utils.escape_html(o.order_state)}</span>`
+				: "";
+			const row = $(`<tr data-name="${frappe.utils.escape_html(o.name)}" style="cursor:pointer">
+				<td><a href="/app/customer-order/${encodeURIComponent(o.name)}">${frappe.utils.escape_html(o.name)}</a></td>
+				<td>${frappe.datetime.str_to_user(o.posting_date)}</td>
+				<td>${frappe.utils.escape_html(o.counterparty || "")}</td>
+				<td>${state_badge}</td>
+				<td class="text-right">${format(o.document_amount, "Currency")}</td>
+				<td class="text-right">${o.shipped_percent == null ? "" : format(o.shipped_percent, "Percent")}</td>
+				<td class="text-right">${o.paid_percent == null ? "" : format(o.paid_percent, "Percent")}</td>
+				<td>${o.shipment_date ? frappe.datetime.str_to_user(o.shipment_date) : ""}</td>
+				<td title="${frappe.utils.escape_html(reasons)}">${o.problem ? '<span class="text-danger">&#9888;</span>' : ""}</td>
+				<td>${frappe.utils.escape_html(o.comment || "")}</td>
+			</tr>`).appendTo(table.find("tbody"));
+			if (o.name === state.selected) row.addClass("active");
+			row.on("click", () => select_order(o.name));
+		});
+	}
+
+	function render_panel(data) {
+		panel_area.empty();
+		const rows = (data.rows || [])
+			.map(
+				(r) => `<tr><td>${frappe.utils.escape_html(r.item || "")}</td>
+					<td class="text-right">${format(r.qty, "Float")}</td>
+					<td class="text-right">${format(r.reserve, "Float")}</td></tr>`
+			)
+			.join("");
+		const related = (data.related || [])
+			.map(
+				(d) => `<li><a href="/app/${frappe.router.slug(d.doctype)}/${encodeURIComponent(d.name)}">${frappe.utils.escape_html(__(d.doctype))} ${frappe.utils.escape_html(d.name)}</a></li>`
+			)
+			.join("");
+		panel_area.html(`<h5>${frappe.utils.escape_html(data.name)}</h5>
+			<h6>${__("Запаси з резервом")}</h6>
+			<table class="table table-bordered"><thead><tr><th>${__("Товар")}</th><th>${__("Кількість")}</th><th>${__("Резерв")}</th></tr></thead><tbody>${rows}</tbody></table>
+			<h6>${__("Документи-наслідки")}</h6><ul>${related}</ul>`);
+	}
+
+	function select_order(name) {
+		state.selected = name;
+		list_area.find("tr").removeClass("active");
+		list_area.find(`tr[data-name="${name}"]`).addClass("active");
+		frappe.call(method + "get_order_panel", { name: name }).then((r) => render_panel(r.message || {}));
+	}
 
 	function refresh() {
 		frappe.call(method + "get_workplace", { filters: state.filters }).then((r) => {
-			body.empty();
 			const data = r.message || { orders: [], totals: {} };
+			render_totals(data.totals);
+			render_list(data.orders);
 			body.attr("data-orders", data.orders.length);
+			if (state.selected && data.orders.some((o) => o.name === state.selected)) {
+				select_order(state.selected);
+			} else {
+				state.selected = null;
+				panel_area.empty();
+			}
 		});
 	}
 
@@ -38,5 +126,5 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 		page.set_primary_action(__("Оновити"), refresh);
 		refresh();
 	});
-	wrapper.sales_manager_workplace = { state, refresh };
+	wrapper.sales_manager_workplace = { state, refresh, select_order };
 };
