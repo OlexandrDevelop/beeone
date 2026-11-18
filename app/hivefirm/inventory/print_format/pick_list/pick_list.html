@@ -1,0 +1,68 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
+{%- set resp = frappe.db.get_value("Employee", doc.responsible, "title") if doc.responsible else "" -%}
+{%- macro item_name(r) -%}
+  {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}{{ nm }}
+{%- endmacro -%}
+{%- macro variant_name(r) -%}
+  {%- if r.item_variant -%}{{ frappe.db.get_value("Item Variant", r.item_variant, "variant_name") or r.item_variant }}{%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro fmt_qty(v) -%}{{ ("%.3f" | format(v or 0)).rstrip("0").rstrip(".") }}{%- endmacro -%}
+{#- rows with the bin title, to pick = "до відвантаження" (falls back to qty when it is empty) -#}
+{%- set rows = namespace(list=[]) -%}
+{%- for r in doc.inventory -%}
+  {%- set bt = (frappe.db.get_value("Storage Bin", r.bin, "title") or r.bin) if r.bin else "" -%}
+  {%- set q = r.expected_qty if r.expected_qty else r.qty -%}
+  {%- set rows.list = rows.list + [{"bin": bt, "idx": loop.index, "row": r, "qty": q or 0}] -%}
+{%- endfor -%}
+{%- set sorted_rows = rows.list | sort(attribute="idx") | sort(attribute="bin") -%}
+{%- set bins = namespace(list=[]) -%}
+{%- for x in sorted_rows -%}{%- if x.bin not in bins.list -%}{%- set bins.list = bins.list + [x.bin] -%}{%- endif -%}{%- endfor -%}
+{%- set total = namespace(qty=0) -%}
+<div class="pick-list">
+  <h2 style="text-align:center">Лист відбору до видаткового ордера № {{ doc.name }}</h2>
+  <table class="header" style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Дата</b></td><td>{{ fmt_date(doc.posting_date) }}</td></tr>
+    <tr><td><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
+  </table>
+  <table class="items" style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Номенклатура</th><th>Характеристика</th><th>Партія</th><th>Одиниця</th><th>Кількість</th><th>Відібрано</th>
+      </tr>
+    </thead>
+    {%- for b in bins.list %}
+    {%- set sub = namespace(qty=0, n=0) %}
+    <tbody class="bin-group">
+      <tr class="bin"><td colspan="7"><b>Комірка: {{ b or "—" }}</b></td></tr>
+      {%- for x in sorted_rows if x.bin == b %}
+      {%- set sub.qty = sub.qty + x.qty %}
+      {%- set sub.n = sub.n + 1 %}
+      <tr>
+        <td>{{ sub.n }}</td>
+        <td>{{ item_name(x.row) }}</td>
+        <td>{{ variant_name(x.row) }}</td>
+        <td>{{ x.row.batch or "" }}</td>
+        <td>{{ uom_name(x.row) }}</td>
+        <td style="text-align:right">{{ fmt_qty(x.qty) }}</td>
+        <td></td>
+      </tr>
+      {%- endfor %}
+      {%- set total.qty = total.qty + sub.qty %}
+      <tr class="bin-subtotal"><td colspan="5" style="text-align:right"><b>Разом за коміркою {{ b or "—" }}</b></td><td style="text-align:right"><b>{{ fmt_qty(sub.qty) }}</b></td><td></td></tr>
+    </tbody>
+    {%- endfor %}
+  </table>
+  <p class="totals" style="margin-top:10px"><b>Комірок: {{ bins.list | length }}; рядків: {{ doc.inventory | length }}; кількість: {{ fmt_qty(total.qty) }}</b></p>
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr><td style="width:50%">Комірник: <b>{{ resp }}</b></td><td>________________</td></tr>
+  </table>
+</div>
