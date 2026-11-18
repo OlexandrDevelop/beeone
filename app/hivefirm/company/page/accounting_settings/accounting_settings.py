@@ -159,15 +159,11 @@ def _saved_values() -> dict:
     return {e["fieldname"]: doc.get(e["fieldname"]) for e in _elements()}
 
 
-@frappe.whitelist()
-def get_state() -> dict:
-    """Current values of all elements, their availability and the (empty) list of changed sections."""
+def _states() -> dict:
+    """Availability of every element from the settings cache, which is dropped first to match the database."""
     from hivefirm.company.doctype.hivefirm_settings.hivefirm_settings_form import field_state
     from hivefirm.company.settings import clear_settings_cache
 
-    _check_access()
-    values = _saved_values()
-    # availability of dependent flags is derived from the settings cache: drop it so it matches the database
     clear_settings_cache()
     states = {}
     for e in _elements():
@@ -177,14 +173,18 @@ def get_state() -> dict:
             "hidden": bool(state.get("hidden")),
             "hint": state.get("hint"),
         }
-    return {"values": values, "states": states, "dirty_sections": []}
+    return states
 
 
 @frappe.whitelist()
-def changed_sections(values=None) -> list[str]:
-    """Ids of the sections where `values` differ from the saved constants; nothing is written."""
+def get_state() -> dict:
+    """Current values of all elements, their availability and the (empty) list of changed sections."""
     _check_access()
-    values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
+    values = _saved_values()
+    return {"values": values, "states": _states(), "dirty_sections": []}
+
+
+def _changed(values: dict) -> list[str]:
     saved = _saved_values()
     changed = []
     for section in PAGE_LAYOUT:
@@ -194,6 +194,59 @@ def changed_sections(values=None) -> list[str]:
                 changed.append(section["id"])
                 break
     return changed
+
+
+@frappe.whitelist()
+def changed_sections(values=None) -> list[str]:
+    """Ids of the sections where `values` differ from the saved constants; nothing is written."""
+    _check_access()
+    values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
+    return _changed(values)
+
+
+@frappe.whitelist()
+def on_change(values=None, fieldname=None, value=None, confirmed=None) -> dict:
+    """A change of one element on the page: new values, availability, changed sections and a question to ask.
+
+    Nothing is written. Unchecking a main flag with enabled dependents returns `confirm` and leaves the values
+    as they were; with `confirmed` the dependents are unchecked too. A dependent flag cannot be checked while
+    its main flag is off.
+    """
+    from hivefirm.company.settings import DEPENDENCIES, OPTION_LABELS, dependents, parent
+
+    _check_access()
+    values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
+    values = dict(values)
+    confirmed = confirmed in (True, 1, "1", "true", "True")
+    kinds = {e["fieldname"]: e["kind"] for e in _elements()}
+    if fieldname not in kinds:
+        frappe.throw(f"Невідомий елемент сторінки: {fieldname}")
+
+    states = _states()
+    confirm = None
+    if kinds[fieldname] == "check":
+        value = 1 if value in (True, 1, "1", "true", "True") else 0
+        main = parent(fieldname)
+        if main and value and not values.get(main):
+            # a dependent flag is not available while the main one is off
+            states[fieldname]["read_only"] = True
+            value = None
+        elif not value:
+            active = [name for name in dependents(fieldname) if values.get(name)]
+            if active and not confirmed:
+                confirm = "Буде також вимкнено: " + ", ".join(OPTION_LABELS[name] for name in active)
+                value = None
+            else:
+                for name in active:
+                    values[name] = 0
+    if value is not None or kinds[fieldname] != "check":
+        values[fieldname] = value
+
+    # availability of the dependent elements follows the main flags of the new values
+    for name, main in DEPENDENCIES.items():
+        if name in states and main in values:
+            states[name]["read_only"] = not values[main]
+    return {"values": values, "states": states, "dirty_sections": _changed(values), "confirm": confirm}
 
 
 @frappe.whitelist()

@@ -3,7 +3,8 @@
 
 // Tabs by sections, search on top, buttons at the bottom.
 // KOM-120: opening (current values), dot on changed sections, "Скасувати зміни".
-// Editing, saving, search and access rules are added by KOM-121…KOM-126.
+// KOM-121: changing an element recalculates dependents and the cascade on the server, nothing is saved.
+// Saving, search and access rules are added by KOM-122…KOM-126.
 const AS_API = "hivefirm.company.page.accounting_settings.accounting_settings.";
 
 frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
@@ -39,8 +40,55 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 		});
 	}
 
+	function show_dirty(sections) {
+		ctrl.layout.sections.forEach((section) => {
+			tabs.find(`[data-section="${section.id}"] > h5`).toggleClass("changed", sections.includes(section.id));
+		});
+	}
+
+	// a change of one element: the server returns the new values, availability and, for a main flag with
+	// enabled dependents, the question; on "No" the previous values stay
+	function on_change(fieldname, confirmed) {
+		if (ctrl.busy) return;
+		const value = ctrl.controls[fieldname].get_value();
+		frappe
+			.call(AS_API + "on_change", { values: ctrl.current, fieldname, value, confirmed: confirmed ? 1 : 0 })
+			.then((r) => {
+				const res = r.message;
+				if (res.confirm) {
+					frappe.confirm(
+						__(res.confirm) + ". " + __("Продовжити?"),
+						() => on_change(fieldname, true),
+						() => apply(res)
+					);
+					return;
+				}
+				apply(res);
+			});
+	}
+
+	// put values and states into the controls (on "No" they are the previous ones)
+	function apply(res) {
+		ctrl.busy = true;
+		try {
+			ctrl.current = res.values;
+			Object.entries(ctrl.controls).forEach(([name, control]) => {
+				const st = res.states[name] || {};
+				control.df.read_only = st.read_only ? 1 : 0;
+				control.df.hidden = st.hidden ? 1 : 0;
+				control.df.description = st.hint || "";
+				control.set_value(res.values[name]);
+				control.refresh();
+			});
+		} finally {
+			ctrl.busy = false;
+		}
+		show_dirty(res.dirty_sections || []);
+	}
+
 	function render(state) {
 		ctrl.values = state.values;
+		ctrl.current = state.values;
 		Object.entries(ctrl.controls).forEach(([name, control]) => {
 			const st = state.states[name] || {};
 			control.df.read_only = st.read_only ? 1 : 0;
@@ -67,7 +115,7 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 				const df = { fieldname: el.fieldname, label: __(el.label), fieldtype: kinds[el.kind] || "Data" };
 				if (el.kind === "link") df.options = el.options || "";
 				const control = frappe.ui.form.make_control({ df, parent: holder, render_input: true });
-				control.$input && control.$input.on("change", mark_changed);
+				control.$input && control.$input.on("change", () => on_change(el.fieldname, false));
 				ctrl.controls[el.fieldname] = control;
 			});
 		});
