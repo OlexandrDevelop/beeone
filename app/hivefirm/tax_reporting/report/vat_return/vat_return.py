@@ -2,18 +2,20 @@
 
 The `vat_return` view of Regulated Report per docs/звітність/декларація-пдв.md.
 Lines 1-21 are summed from the VAT Liabilities and VAT Credit registers by
-`tax_period`; control ratios (VAT-1..VAT-7), appendices D1/D5, official XML and
-submission belong to other tasks. Line numbers are internal; the mapping to the
+`tax_period`; control ratios VAT-1..VAT-7 (ZVT-025) are `run_controls`; appendices D1/D5
+generation, official XML and submission belong to other tasks. Line numbers are internal; the mapping to the
 official form and the form code/XSD version come from the XML schema registry
 (docs/звітність/xml-формати.md), never from this module.
 """
 
 from copy import deepcopy
+import json
+import re
 from datetime import date
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import add_days, flt, getdate, today
 
 REPORT_KIND = "vat_return"
 REGULATED_DOCTYPE = "Regulated Report"
@@ -230,8 +232,8 @@ def _credit(organization, date_from, date_to):
     return sum(flt(r.credit_vat) for r in rows)
 
 
-def _manual_rows(filters):
-    """Manual lines 15 / 21 of the current Regulated Report; a line counts only with a documented source."""
+def _current_report(filters):
+    """Name of the newest usable Regulated Report of the filters' period and type, or None."""
     reports = frappe.get_all(
         "Regulated Report",
         filters={
@@ -247,6 +249,13 @@ def _manual_rows(filters):
         order_by="creation desc",
         limit=1,
     )
+    return reports[0].name if reports else None
+
+
+def _manual_rows(filters):
+    """Manual lines 15 / 21 of the current Regulated Report; a line counts only with a documented source."""
+    name = _current_report(filters)
+    reports = [frappe._dict(name=name)] if name else []
     if not reports:
         return {}
     rows = frappe.get_all(
@@ -349,3 +358,220 @@ def execute(filters=None):
                 "indent": 1,
             })
     return get_columns(), data
+
+
+# --- ZVT-025: control ratios VAT-1..VAT-7 --------------------------------------------------------------------
+
+ERROR, WARNING, PASSED = "Помилка", "Попередження", "Пройдено"  # Regulated Report Check.result
+LEDGER_TOLERANCE = 1.0  # VAT-5: allowed |ledger turnover - register| in hryvnias (rounding of documents)
+TIN_PATTERN = re.compile(r"^\d{9,12}$")
+DEFAULT_PREVIEW = "sections_only"
+
+CHECK_TEXTS = {
+    "VAT-1": "The sum of appendix D1 by liabilities equals line 10.1",
+    "VAT-2": "The sum of appendix D1 by credit equals line 16",
+    "VAT-3": "No appendix row without a TIN",
+    "VAT-4": "Lines 17 and 18 are not both non-zero",
+    "VAT-5": "Turnovers of accounts 643 and 644 equal the registers for the period",
+    "VAT-6": "Tax invoices of the period are registered by the deadline",
+    "VAT-7": "The period does not overlap another return",
+    "IDENTITY": "Line 17 - line 18 = line 10.1 - line 16",
+    "QUARTER": "The sum of three months by the register equals the quarter result",
+    "MANUAL": "Manual adjustments (lines 15, 21) have a documented source",
+}
+CHECK_LEVEL = {"VAT-5": WARNING, "VAT-6": WARNING, "MANUAL": WARNING}
+
+
+def _check(code, problems, level=None):
+    """One Regulated Report Check row; `problems` is a list of (message, row_ref)."""
+    level = level or CHECK_LEVEL.get(code, ERROR)
+    if not problems:
+        return {"check_code": code, "check_text": _(CHECK_TEXTS[code]), "result": PASSED, "message": "",
+                "row_ref": ""}
+    return {"check_code": code, "check_text": _(CHECK_TEXTS[code]), "result": level,
+            "message": "; ".join(m for m, _r in problems)[:500], "row_ref": problems[0][1] or ""}
+
+
+def _appendix_rows(report):
+    """Rows of appendices D1/D5 of the report as dicts: row data (JSON) + appendix, line, source document.
+
+    Row data keys: `section` («supply» / «purchase»), `tin`, `non_payer` (flag), `vat` (signed liability or
+    credit VAT of the row)."""
+    rows = frappe.get_all(
+        "Regulated Report Appendix Row",
+        filters={"parent": report, "parenttype": "Regulated Report", "appendix_code": ["in", ["D1", "D5"]]},
+        fields=["appendix_code", "line_no", "data", "source_document_type", "source_document"],
+        order_by="appendix_code, line_no",
+        limit_page_length=0,
+    )
+    result = []
+    for row in rows:
+        try:
+            data = json.loads(row.data or "{}")
+        except ValueError:
+            data = {}
+        data = data if isinstance(data, dict) else {}
+        data.update(appendix_code=row.appendix_code, line_no=row.line_no,
+                    source=row.source_document or "", source_type=row.source_document_type or "")
+        result.append(data)
+    return result
+
+
+def _row_ref(row):
+    return "{}/{}".format(row["appendix_code"], row["line_no"])
+
+
+def _appendix_checks(lines, rows):
+    """VAT-1 (liabilities of D1 = 10.1), VAT-2 (credit of D1 = 16), VAT-3 (TIN of every appendix row)."""
+    supply = _money(sum(flt(r.get("vat")) for r in rows
+                        if r["appendix_code"] == "D1" and r.get("section") == "supply"))
+    purchase = _money(sum(flt(r.get("vat")) for r in rows
+                          if r["appendix_code"] == "D1" and r.get("section") == "purchase"))
+    liabilities, credit = lines["10.1"]["vat_amount"], lines["16"]["vat_amount"]
+    vat1 = [(_("Appendix D1 liabilities {0} differ from line 10.1 {1}").format(supply, liabilities), "10.1")] \
+        if supply != liabilities else []
+    vat2 = [(_("Appendix D1 credit {0} differs from line 16 {1}").format(purchase, credit), "16")] \
+        if purchase != credit else []
+    vat3 = []
+    for row in rows:
+        tin = str(row.get("tin") or "").strip()
+        if row.get("non_payer") or TIN_PATTERN.match(tin):
+            continue
+        origin = " ({} {})".format(row["source_type"], row["source"]) if row["source"] else ""
+        vat3.append((_("For appendix {0} specify the TIN of the counterparty in the document {1}").format(
+            row["appendix_code"], row["source"] or "#{}".format(row["line_no"])) + origin, _row_ref(row)))
+    return [_check("VAT-1", vat1), _check("VAT-2", vat2), _check("VAT-3", vat3)]
+
+
+def _identity_checks(lines):
+    """VAT-4 (17 and 18 exclusive) and the identity 17 - 18 = 10.1 - 16."""
+    v = {k: lines[k]["vat_amount"] for k in ("10.1", "16", "17", "18")}
+    vat4 = [(_("Lines 17 ({0}) and 18 ({1}) are both non-zero").format(v["17"], v["18"]), "17")] \
+        if v["17"] and v["18"] else []
+    identity = []
+    if _money(v["17"] - v["18"]) != _money(v["10.1"] - v["16"]):
+        identity = [(_("Line 17 - line 18 = {0}, line 10.1 - line 16 = {1}").format(
+            _money(v["17"] - v["18"]), _money(v["10.1"] - v["16"])), "17")]
+    return [_check("VAT-4", vat4), _check("IDENTITY", identity)]
+
+
+def _quarter_check(filters, lines, date_from):
+    """For a quarterly return the sum of the three months by the register equals line 10.1."""
+    if (filters.get("periodicity") or "month") != "quarter":
+        return []
+    total = 0.0
+    for offset in range(3):
+        month_start = date(date_from.year, date_from.month + offset, 1)
+        next_start = date(month_start.year + (month_start.month == 12), month_start.month % 12 + 1, 1)
+        month = _liabilities(filters["organization"], month_start, add_days(next_start, -1))
+        total += sum(v["vat_amount"] for v in month.values())
+    diff = [(_("Sum of three months {0} differs from line 10.1 {1}").format(
+        _money(total), lines["10.1"]["vat_amount"]), "10.1")] if _money(total) != lines["10.1"]["vat_amount"] else []
+    return [_check("QUARTER", diff)]
+
+
+def _ledger_check(organization, date_from, date_to):
+    """VAT-5 (warning): credit turnover of 643 and debit turnover of 644 against the registers; legal entities only.
+
+    The ledger and the registers are only read; a difference never changes a form line."""
+    from hivefirm.ledger import queries
+
+    if frappe.db.get_value("Organization", organization, "legal_entity_kind") != "legal_entity":
+        return []
+    period = {"between": [date_from, date_to]}
+    liabilities = sum(flt(r.vat_amount) for r in frappe.get_all(
+        "VAT Liabilities", filters={"organization": organization, "tax_period": period},
+        fields=["vat_amount"], limit_page_length=0))
+    credit = sum(flt(r.credit_vat) for r in frappe.get_all(
+        "VAT Credit", filters={"organization": organization, "tax_period": period},
+        fields=["credit_vat"], limit_page_length=0))
+    cr_643 = sum(flt(r["credit"]) for r in queries.turnover(organization, ["643"], date_from, date_to))
+    dr_644 = sum(flt(r["debit"]) for r in queries.turnover(organization, ["644"], date_from, date_to))
+    problems = []
+    if abs(cr_643 - liabilities) > LEDGER_TOLERANCE:
+        problems.append((_("Account 643 turnover {0} differs from the liabilities register {1}").format(
+            _money(cr_643), _money(liabilities)), "643"))
+    if abs(dr_644 - credit) > LEDGER_TOLERANCE:
+        problems.append((_("Account 644 turnover {0} differs from the credit register {1}").format(
+            _money(dr_644), _money(credit)), "644"))
+    return [_check("VAT-5", problems)]
+
+
+def _unregistered_check(organization, date_from, date_to):
+    """VAT-6 (warning): tax invoices dated in the period still «Не зареєстровано» after their deadline."""
+    late = frappe.get_all(
+        "Tax Invoice",
+        filters={"organization": organization, "invoice_date": ["between", [date_from, date_to]],
+                 "erpn_status": "not_registered", "docstatus": ["!=", 2], "deletion_mark": 0,
+                 "register_deadline": ["<", getdate(today())]},
+        fields=["name"],
+        order_by="invoice_date, name",
+        limit_page_length=0,
+    )
+    problems = [(_("Tax invoice {0} is not registered after the deadline").format(r.name), r.name) for r in late]
+    return [_check("VAT-6", problems)]
+
+
+def _overlap_check(filters, date_from, date_to, current):
+    """VAT-7: the period does not overlap another return of the organization (corrections excluded)."""
+    others = frappe.get_all(
+        "Regulated Report",
+        filters={"organization": filters["organization"], "report_kind": REPORT_KIND,
+                 "report_type": ["!=", "correcting"], "status": ["not in", list(UNUSABLE_STATUSES)],
+                 "period_from": ["<=", date_to], "period_to": [">=", date_from],
+                 "name": ["!=", current or ""]},
+        fields=["name"],
+        order_by="period_from, name",
+        limit_page_length=0,
+    )
+    problems = [(_("The period overlaps the return {0}").format(r.name), r.name) for r in others]
+    return [_check("VAT-7", problems)]
+
+
+def _manual_audit(report, lines):
+    """Audit of the manual adjustments: every manual line (15, 21) must carry a documented source."""
+    if not report:
+        return []
+    rows = frappe.get_all(
+        "Regulated Report Row",
+        filters={"parent": report, "parenttype": "Regulated Report",
+                 "row_code": ["in", list(MANUAL_ROWS)], "is_manual": 1},
+        fields=["row_code", "value", "source"],
+    )
+    problems = [(_("Manual line {0} ({1}) has no documented source and is not counted").format(
+        r.row_code, _money(r.value)), r.row_code) for r in rows if flt(r.value) and not (r.source or "").strip()]
+    return [_check("MANUAL", problems)]
+
+
+def run_controls(filters):
+    """Control ratios VAT-1..VAT-7 plus the identity, quarter and manual-adjustment audits.
+
+    Returns Regulated Report Check rows (`check_code`, `check_text`, `result`, `message`, `row_ref`);
+    «Помилка» blocks submission, «Попередження» does not. Appendix controls VAT-1..3 are skipped for the
+    «Sections I-III only» preview and when the return is not stored yet."""
+    filters = frappe._dict(filters)
+    lines = calculate(filters)
+    date_from, date_to = get_period(filters)
+    report = _current_report(filters)
+    checks = []
+    if report and filters.get("variant") != DEFAULT_PREVIEW:
+        checks += _appendix_checks(lines, _appendix_rows(report))
+    checks += _identity_checks(lines)
+    checks += _ledger_check(filters.organization, date_from, date_to)
+    checks += _unregistered_check(filters.organization, date_from, date_to)
+    checks += _overlap_check(filters, date_from, date_to, report)
+    checks += _quarter_check(filters, lines, date_from)
+    checks += _manual_audit(report, lines)
+    return checks
+
+
+def blocking_errors(checks):
+    return [c for c in checks if c["result"] == ERROR]
+
+
+def ensure_submittable(filters):
+    """Throw when a blocking control fails: the return is not issued for submission (review print is separate)."""
+    errors = blocking_errors(run_controls(filters))
+    if errors:
+        frappe.throw(_("The VAT return cannot be submitted: {0}").format(
+            "; ".join("{} — {}".format(c["check_code"], c["message"]) for c in errors)))

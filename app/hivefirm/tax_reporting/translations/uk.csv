@@ -168,3 +168,25 @@ Cash Collection,Інкасація,tax_reporting
 In Income Book,У книзі обліку доходів,tax_reporting
 In Summary Tax Invoice,У зведеній ПН,tax_reporting
 Book / Z Difference,Розбіжність книга / Z,tax_reporting
+The sum of appendix D1 by liabilities equals line 10.1,Сума додатка Д1 за зобов'язаннями дорівнює рядку 10.1,tax_reporting
+The sum of appendix D1 by credit equals line 16,Сума додатка Д1 за кредитом дорівнює рядку 16,tax_reporting
+No appendix row without a TIN,Жоден рядок додатка не без ІПН,tax_reporting
+Lines 17 and 18 are not both non-zero,Рядки 17 і 18 не одночасно ненульові,tax_reporting
+Turnovers of accounts 643 and 644 equal the registers for the period,Обороти рахунків 643 і 644 дорівнюють регістрам за період,tax_reporting
+Tax invoices of the period are registered by the deadline,Податкові накладні періоду зареєстровані до граничного строку,tax_reporting
+The period does not overlap another return,Період не перекривається з іншою декларацією,tax_reporting
+Line 17 - line 18 = line 10.1 - line 16,Рядок 17 − 18 = рядок 10.1 − 16,tax_reporting
+The sum of three months by the register equals the quarter result,Сума трьох місяців за регістром дорівнює результату кварталу,tax_reporting
+"Manual adjustments (lines 15, 21) have a documented source","Ручні коригування (рядки 15, 21) мають підтверджене джерело",tax_reporting
+Appendix D1 liabilities {0} differ from line 10.1 {1},Сума додатка Д1 за зобов'язаннями {0} відрізняється від рядка 10.1 {1},tax_reporting
+Appendix D1 credit {0} differs from line 16 {1},Сума додатка Д1 за кредитом {0} відрізняється від рядка 16 {1},tax_reporting
+For appendix {0} specify the TIN of the counterparty in the document {1},Для додатка {0} вкажіть ІПН контрагента в документі {1},tax_reporting
+Lines 17 ({0}) and 18 ({1}) are both non-zero,Рядки 17 ({0}) і 18 ({1}) одночасно ненульові,tax_reporting
+"Line 17 - line 18 = {0}, line 10.1 - line 16 = {1}","Рядок 17 − 18 = {0}, рядок 10.1 − 16 = {1}",tax_reporting
+Sum of three months {0} differs from line 10.1 {1},Сума трьох місяців {0} відрізняється від рядка 10.1 {1},tax_reporting
+Account 643 turnover {0} differs from the liabilities register {1},Обороти рахунку 643 {0} відрізняються від регістра зобов'язань {1},tax_reporting
+Account 644 turnover {0} differs from the credit register {1},Обороти рахунку 644 {0} відрізняються від регістра кредиту {1},tax_reporting
+Tax invoice {0} is not registered after the deadline,ПН {0} не зареєстровано після граничного строку,tax_reporting
+The period overlaps the return {0},Період перекривається з декларацією {0},tax_reporting
+Manual line {0} ({1}) has no documented source and is not counted,Ручний рядок {0} ({1}) без підтвердженого джерела і не враховується,tax_reporting
+The VAT return cannot be submitted: {0},Декларацію з ПДВ не можна подати: {0},tax_reporting
