@@ -112,6 +112,22 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+def _data_row(row, label, level, fields, depth, kind):
+    """A report row: the figures plus the service keys of the drill-down (`drill`) and the formatting (`tones`,
+    `cost_marker`: the «⚠» mark and the hint of an uncalculated cost)."""
+    from hivefirm.sales.report.sales_report import drilldown
+
+    return {
+        "group": label,
+        "indent": level,
+        "kind": kind,
+        "drill": row.get("drill"),
+        "tones": drilldown.tones(row, depth),
+        "cost_marker": drilldown.uncosted_marker(row),
+        **{f: row["values"].get(f) for f in fields},
+    }
+
+
 def execute(filters=None):
     """The report columns and the grouped rows (PRD-171 `compose`).
 
@@ -119,6 +135,7 @@ def execute(filters=None):
     that bypassed the normalization is an error.
     """
     import frappe
+    from frappe.beeone import report_tones
     from frappe.utils import getdate
 
     from hivefirm.sales.report.sales_report import compose as report_compose
@@ -135,9 +152,11 @@ def execute(filters=None):
 
     composed = report_compose.compose(filters, filters.get("group_by"), filters.get("columns_by"))
     fields = [c["fieldname"] for c in columns]
+    depth = report_tones.depth(row["level"] for row in composed["rows"])
     data = []
     for row in composed["rows"]:
-        data.append({"group": row["label"], "indent": row["level"], **{f: row["values"].get(f) for f in fields}})
-    data.append({"group": frappe._("Total"), "indent": 0, **{f: composed["total"].get(f) for f in fields}})
+        data.append(_data_row(row, row["label"], row["level"], fields, depth, "group"))
+    total = {"values": composed["total"], "drill": None, "level": 0}
+    data.append(_data_row(total, frappe._("Total"), 0, fields, depth, "total"))
     group_column = {"fieldname": "group", "label": "Group", "fieldtype": "Data", "width": 260}
     return [group_column, *columns], data
