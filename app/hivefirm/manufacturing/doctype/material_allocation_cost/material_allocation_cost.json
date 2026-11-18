@@ -1,0 +1,43 @@
+{
+ "doctype": "DocType",
+ "name": "Material Allocation Cost",
+ "module": "Manufacturing",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "cost_element",
+  "balance",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "cost_element",
+   "fieldtype": "Select",
+   "label": "Cost Element",
+   "options": "materials\nlabour\nssc\nother",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "balance",
+   "fieldtype": "Currency",
+   "label": "Balance to Allocate",
+   "precision": "2",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Allocate",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": []
+}

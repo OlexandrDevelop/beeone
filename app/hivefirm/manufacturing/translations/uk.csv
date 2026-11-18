@@ -82,3 +82,12 @@ Registrar Type,Тип реєстратора,manufacturing
 Registrar,Реєстратор,manufacturing
 Line No,Номер рядка,manufacturing
 Direction,Напрям руху,manufacturing
+Material Allocation,Розподіл запасів,manufacturing
+Material Allocation Cost,Розподіл запасів: витрати до розподілу,manufacturing
+Material Allocation Product,Розподіл запасів: продукція,manufacturing
+Costs to Allocate,Витрати до розподілу,manufacturing
+Balance to Allocate,Залишок до розподілу,manufacturing
+Allocate,Розподілити,manufacturing
+Allocated,Розподілено,manufacturing
+Qty (base),Кількість (база),manufacturing
+"Share, %","Частка, %",manufacturing
