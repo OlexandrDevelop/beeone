@@ -3,7 +3,7 @@
 
 """Controller for the Stock Count document, «Інвентаризація запасів» (SKL-020): structure, numbering, rights.
 
-Header and row behavior (stock_count_form.py), checks and posting are added by SKL-021…SKL-024.
+Header and row behavior and the checks (stock_count_form.py) are SKL-021…SKL-023; posting is SKL-024.
 """
 
 import frappe
@@ -24,6 +24,17 @@ class StockCount(HiveFirmDocument):
 
         for row in self.get("inventory") or []:
             recalc_row(row)
+
+    def validate(self):
+        from hivefirm.inventory.doctype.stock_count import stock_count_form as form
+
+        form.check_header(self)
+        form.check_rows(self)
+
+    def before_submit(self):
+        from hivefirm.inventory.doctype.stock_count import stock_count_form as form
+
+        form.check_on_post(self)
 
     def before_insert(self):
         # the author is the current user and is never taken from the caller

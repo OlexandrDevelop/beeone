@@ -10,6 +10,7 @@ The rows and algorithms А19–А21 (SKL-022) are at the end of the file, the ch
 import frappe
 
 from hivefirm.core import forms
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.inventory import stock_queries
 
@@ -442,3 +443,165 @@ def visible_rows(doc, only_deviations=False):
     if not only_deviations:
         return rows
     return [row for row in rows if abs(_num(row, "deviation_qty")) > 1e-9]
+
+
+# ---------------------------------------------------------------- choices and checks (SKL-023)
+# Source: docs/склад/інвентаризація-запасів.md (Поведінка полів › Обмеження вибору, Перевірки).
+
+STOCK_ITEM_TYPES = ("stock",)
+WAREHOUSE_TYPES = ("warehouse", "retail_store")
+STALE_WARNING = "Облікові залишки застаріли, оновіть за обліком"
+LATE_DATE_MESSAGE = "Дата інвентаризації пізніша за завтрашню"
+PERIOD_MESSAGE = "Дата документа в закритому періоді"
+HEADER_LABELS = {"organization": "Організація", "warehouse": "Склад", "department": "Підрозділ"}
+EPSILON = 1e-9
+
+
+@choice(DOCTYPE, "warehouse", message="Структурна одиниця „{значення}“ не є складом")
+def warehouse_choice(doc, row=None):
+    return {"unit_type": ["in", list(WAREHOUSE_TYPES)], "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "department", message="Структурна одиниця „{значення}“ не є підрозділом")
+def department_choice(doc, row=None):
+    return {"unit_type": "department", "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "responsible")
+def responsible_choice(doc, row=None):
+    return {"state": ["!=", "dismissed"], "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "inventory.item")
+def item_choice(doc, row=None):
+    return {"is_group": 0, "disabled": 0, "item_type": ["in", list(STOCK_ITEM_TYPES)]}
+
+
+def _owned_by_item(row):
+    return {"item": _get(row, "item") or "", "disabled": 0}
+
+
+@choice(DOCTYPE, "inventory.item_variant")
+def item_variant_choice(doc, row=None):
+    return _owned_by_item(row)
+
+
+@choice(DOCTYPE, "inventory.batch")
+def batch_choice(doc, row=None):
+    return _owned_by_item(row)
+
+
+@choice(DOCTYPE, "inventory.bin")
+def bin_choice(doc, row=None):
+    return {"warehouse": _get(doc, "warehouse") or "", "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "inventory.uom")
+def uom_choice(doc, row=None):
+    # the base unit (doctype UOM) is not filtered; the units of the item are the records of Item UOM
+    return {"item": _get(row, "item") or "", "disabled": 0}
+
+
+def _title(doctype, name, field="title"):
+    return (frappe.db.get_value(doctype, name, field) if name else None) or name
+
+
+def _item_title(item):
+    return frappe.db.get_value("Item", item, "item_name") or item
+
+
+def check_header(doc):
+    """Checks on save of the header: required fields, the types of the units, the count period."""
+    for field, label in HEADER_LABELS.items():
+        if not _get(doc, field):
+            frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+    warehouse = _get(doc, "warehouse")
+    unit_type = frappe.db.get_value("Business Unit", warehouse, "unit_type")
+    if unit_type not in WAREHOUSE_TYPES:
+        frappe.throw(f"Структурна одиниця „{_title('Business Unit', warehouse)}“ не є складом")
+    department = _get(doc, "department")
+    if frappe.db.get_value("Business Unit", department, "unit_type") != "department":
+        frappe.throw(f"Структурна одиниця „{_title('Business Unit', department)}“ не є підрозділом")
+    start, end = _get(doc, "count_start"), _get(doc, "count_end")
+    if start and end and frappe.utils.getdate(end) < frappe.utils.getdate(start):
+        frappe.throw("Закінчення інвентаризації раніше за початок")
+
+
+def _check_row_owner(doc, row, no):
+    item = _get(row, "item")
+    if not item:
+        return
+    if frappe.db.get_value("Item", item, "item_type") not in STOCK_ITEM_TYPES:
+        frappe.throw(f"Номенклатура „{_item_title(item)}“ (рядок {no}) не є запасом")
+    name = _item_title(item)
+    variant, batch = _get(row, "item_variant"), _get(row, "batch")
+    if variant and frappe.db.get_value("Item Variant", variant, "item") != item:
+        frappe.throw(f"Характеристика „{_title('Item Variant', variant, 'variant_name')}“ не належить номенклатурі „{name}“")
+    if batch and frappe.db.get_value("Item Batch", batch, "item") != item:
+        frappe.throw(f"Партія „{_title('Item Batch', batch, 'batch_no')}“ не належить номенклатурі „{name}“ (рядок {no})")
+    bin_ = _get(row, "bin")
+    if bin_ and frappe.db.get_value("Storage Bin", bin_, "warehouse") != _get(doc, "warehouse"):
+        warehouse = _get(doc, "warehouse")
+        frappe.throw(
+            f"Комірка „{_title('Storage Bin', bin_, 'code') or bin_}“ не належить складу „{_title('Business Unit', warehouse)}“ (рядок {no})"
+        )
+    uom = _get(row, "uom")
+    if uom and _get(row, "uom_doctype") == "Item UOM":
+        if frappe.db.get_value("Item UOM", uom, "item") != item:
+            frappe.throw(f"Одиниця „{_title('Item UOM', uom, 'uom_name')}“ не належить номенклатурі „{name}“ (рядок {no})")
+    elif uom and uom != _base_uom(item):
+        frappe.throw(f"Одиниця „{uom}“ не належить номенклатурі „{name}“ (рядок {no})")
+
+
+def check_rows(doc):
+    """Checks on save of the rows: ownership of the references, no duplicates, quantities ≥ 0; the factor is rewritten."""
+    seen = {}
+    for no, row in enumerate(_rows(doc), 1):
+        _check_row_owner(doc, row, no)
+        if _get(row, "item"):
+            key = tuple(_get(row, f) or None for f in ("item", "item_variant", "batch", "bin"))
+            if key in seen:
+                frappe.throw(f"Рядок {no} дублює рядок {seen[key]}")
+            seen[key] = no
+        if _num(row, "actual_qty") < 0:
+            frappe.throw(f"Фактична кількість у рядку {no} не може бути від'ємною")
+        if _num(row, "accounting_qty") < 0:
+            frappe.throw(f"Облікова кількість у рядку {no} не може бути від'ємною")
+        if _get(row, "item"):
+            _set(row, "conversion_factor", _factor(row))
+
+
+def _missing(column, no):
+    frappe.throw(f"Не заповнено колонку „{column}“ у рядку {no} списку „Запаси“")
+
+
+def check_on_post(doc):
+    """Checks on posting: the rows, the period and the date; a stale accounting balance is only a warning."""
+    from frappe.beeone.registers import posting
+
+    rows = _rows(doc)
+    if not rows:
+        frappe.throw("Не заповнено список „Запаси“")
+    if posting.period_locked(doc):
+        frappe.throw(PERIOD_MESSAGE)
+    day = frappe.utils.getdate(_get(doc, "posting_date") or frappe.utils.today())
+    if day > frappe.utils.add_days(frappe.utils.getdate(frappe.utils.today()), 1):
+        frappe.throw(LATE_DATE_MESSAGE)
+    addressed = bool(frappe.db.get_value("Business Unit", _get(doc, "warehouse"), "use_bins"))
+    stale = False
+    for no, row in enumerate(rows, 1):
+        item = _get(row, "item")
+        if not item:
+            _missing("Номенклатура", no)
+        if addressed and not _get(row, "bin"):
+            _missing("Комірка", no)
+        flags = frappe.db.get_value("Item", item, ["use_variants", "use_batches"], as_dict=True)
+        if flags.use_variants and not _get(row, "item_variant"):
+            _missing("Характеристика", no)
+        if flags.use_batches and not _get(row, "batch"):
+            _missing("Партія", no)
+        factor = _num(row, "conversion_factor", 1.0)
+        if abs(_row_balance(doc, row) - _num(row, "accounting_qty") * factor) > EPSILON:
+            stale = True
+    if stale:
+        frappe.msgprint(STALE_WARNING, indicator="orange")
