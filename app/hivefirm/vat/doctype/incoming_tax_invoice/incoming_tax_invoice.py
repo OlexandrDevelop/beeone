@@ -3,12 +3,13 @@
 
 """Controller for the Incoming Tax Invoice document (PDV-006): structure and numbering.
 
-Server checks of registration and credit (PDV-016); the credit movements and postings (PDV-017) come later.
+Server checks of registration and credit (PDV-016); the credit movements, the first event cover and the unposting
+guard (PDV-017). The accounting entries (Дт 641 / Кт 644) belong to the accounting module and are not written here.
 """
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, flt, get_first_day, getdate
+from frappe.utils import add_days, flt, get_first_day, get_last_day, getdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -19,6 +20,32 @@ DOCTYPE = "Incoming Tax Invoice"
 # «Складений» field `purchase_document` of docs/пдв/вхідна-податкова-накладна.md; Additional Expenses is added
 # together with its DocType
 PURCHASE_DOCUMENT_TYPES = ("Purchase Receipt", "Expense Report", "Bank Payment", "Cash Payment")
+
+VAT_CREDIT = "VAT Credit"
+VAT_FIRST_EVENT = "VAT First Event"
+MOVEMENT_REGISTERS = [VAT_CREDIT, VAT_FIRST_EVENT]
+# statuses of the Regulated Report from which the return is filed (docs: «Подано»)
+FILED_STATUSES = ("sent", "accepted")
+VAT_RETURN_GENERATOR = "vat_return"
+
+
+def ensure_movement_registers():
+    """PDV-017: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 class IncomingTaxInvoice(HiveFirmDocument):
@@ -45,8 +72,146 @@ class IncomingTaxInvoice(HiveFirmDocument):
             )
 
     def before_submit(self):
+        ensure_movement_registers()
+        self.check_import_profile()
         self.check_rows()
         self.check_first_event_not_covered()
+
+    def check_import_profile(self):
+        """The credit by a customs declaration needs a separate approved tax profile, which does not exist yet."""
+        if self.operation_kind == "import":
+            frappe.throw(
+                _("Податковий кредит за митною декларацією потребує окремого затвердженого податкового профілю")
+            )
+
+    # ------------------------------------------------------------ PDV-017: posting
+
+    def _check_before_post(self):
+        super()._check_before_post()
+        # an edit in place moves the credit: neither the old nor the new period may be filed
+        before = self.get_doc_before_save()
+        if before is not None and before.docstatus == 1 and before.get("erpn_reg_date"):
+            self.check_period_not_filed(before.erpn_reg_date, before.organization)
+        self.check_period_not_filed(self.erpn_reg_date, self.organization)
+
+    def _check_before_unpost(self):
+        super()._check_before_unpost()
+        self.check_period_not_filed(self.erpn_reg_date, self.organization)
+
+    def check_period_not_filed(self, reg_date, organization):
+        """The credit period (the month of `erpn_reg_date`) is closed by a filed VAT return (docs: «Подано»)."""
+        if not reg_date:
+            return
+        start = get_first_day(reg_date)
+        end = get_last_day(reg_date)
+        filed = frappe.db.sql(
+            """select rr.name from `tabRegulated Report` rr
+               join `tabReport Kind` rk on rk.name = rr.report_kind
+               where rr.organization = %s and rk.generator = %s and rr.status in %s
+                 and rr.period_from <= %s and rr.period_to >= %s limit 1""",
+            (organization, VAT_RETURN_GENERATOR, FILED_STATUSES, end, start),
+        )
+        if filed:
+            frappe.throw(
+                _("Період податкового кредиту {0} закрито поданою декларацією з ПДВ {1}").format(start, filed[0][0])
+            )
+
+    def check_balances(self):
+        """The first event «received» of the purchase document cannot go below zero (the rows are locked, so two
+        concurrent postings do not spend one rest twice)."""
+        from hivefirm.core.balances import check_negative
+
+        keys = [
+            {
+                "organization": row["organization"],
+                "direction": row["direction"],
+                "event_document_type": row["event_document_type"],
+                "event_document": row["event_document"],
+                "vat_rate": row["vat_rate"],
+            }
+            for row in self.first_event_movements()
+        ]
+        if not keys:
+            return
+        dims = ["organization", "direction", "event_document_type", "event_document", "vat_rate"]
+        message = _("За документом „{0}“ вже отримано ПН на всю суму").format(self.purchase_document)
+        for resource in ("base", "vat_amount"):
+            check_negative(VAT_FIRST_EVENT, dims, resource, message, keys=keys)
+
+    def make_movements(self):
+        return {VAT_CREDIT: self.credit_movements(), VAT_FIRST_EVENT: self.first_event_movements()}
+
+    def credit_movements(self):
+        """Per row: base, the credit VAT and the VAT without the right, in the month of `erpn_reg_date` (A2).
+        Full: credit = VAT; pro rata: VAT × share / 100; none: credit 0. Signs of an adjustment are kept."""
+        period = self.tax_period_start()
+        rows = []
+        for row in self.get("items") or []:
+            vat = flt(row.vat_amount, 2)
+            if self.credit_kind == "full":
+                credit = vat
+            elif self.credit_kind == "pro_rata":
+                credit = flt(vat * flt(self.credit_share) / 100, 2)
+            else:
+                credit = 0.0
+            rows.append(
+                {
+                    "organization": self.organization,
+                    "tax_period": period,
+                    "counterparty": self.counterparty,
+                    "vat_rate": row.vat_rate,
+                    "credit_kind": self.credit_kind,
+                    "tax_document": self.name,
+                    "base": flt(row.base, 2),
+                    "credit_vat": credit,
+                    "non_credit_vat": flt(vat - credit, 2),
+                    "erpn_reg_number": self.erpn_reg_number,
+                    "supplier_invoice_date": self.supplier_invoice_date,
+                    "movement": "receipt",
+                }
+            )
+        return rows
+
+    def first_event_movements(self):
+        """Expense of the first event «received» of the purchase document: once, by VAT rate, with the dimensions
+        of the receipt it covers. An adjustment and a document without a purchase document do not cover it."""
+        if self.operation_kind != "invoice" or not (self.purchase_document_type and self.purchase_document):
+            return []
+        events = frappe.db.sql(
+            """select vat_rate, contract, event_kind, counterparty, event_date from `tabVAT First Event`
+               where organization = %s and direction = 'received' and movement = 'receipt'
+                 and event_document_type = %s and event_document = %s order by creation, name""",
+            (self.organization, self.purchase_document_type, self.purchase_document),
+            as_dict=True,
+        )
+        if not events:
+            # nothing was received by the document: there is no first event to cover
+            return []
+        totals = {}
+        for row in self.get("items") or []:
+            total = totals.setdefault(row.vat_rate, [0.0, 0.0])
+            total[0] += flt(row.base)
+            total[1] += flt(row.vat_amount)
+        rows = []
+        for rate, (base, vat) in totals.items():
+            event = next((e for e in events if e.vat_rate == rate), events[0])
+            rows.append(
+                {
+                    "organization": self.organization,
+                    "direction": "received",
+                    "counterparty": event.counterparty or self.counterparty,
+                    "contract": event.contract,
+                    "event_document_type": self.purchase_document_type,
+                    "event_document": self.purchase_document,
+                    "vat_rate": rate,
+                    "event_kind": event.event_kind,
+                    "base": -flt(base, 2),
+                    "vat_amount": -flt(vat, 2),
+                    "event_date": event.event_date,
+                    "movement": "expense",
+                }
+            )
+        return rows
 
     def check_organization_is_vat_payer(self):
         from hivefirm.money.doctype.cash_payment.cash_payment_form import is_vat_payer
@@ -145,17 +310,15 @@ class IncomingTaxInvoice(HiveFirmDocument):
         """The first event «received» of the purchase document must have an uncovered rest (register balance)."""
         if self.operation_kind != "invoice" or not (self.purchase_document_type and self.purchase_document):
             return
-        receipt, expense, found = frappe.db.sql(
-            """select coalesce(sum(case movement when 'receipt' then vat_amount else 0 end), 0),
-                      coalesce(sum(case movement when 'expense' then vat_amount else 0 end), 0),
-                      count(*)
+        rest, found = frappe.db.sql(
+            """select coalesce(sum(vat_amount), 0), count(*)
                from `tabVAT First Event`
                where organization = %s and direction = 'received'
                  and event_document_type = %s and event_document = %s""",
             (self.organization, self.purchase_document_type, self.purchase_document),
         )[0]
-        # a document without any first event has nothing to be covered: only a fully covered one is refused
-        if found and flt(receipt) - flt(expense) <= 0:
+        # the expense is stored with a minus sign; a document without any first event has nothing to be covered
+        if found and flt(rest) <= 0:
             frappe.throw(_("За документом „{0}“ вже отримано ПН на всю суму").format(self.purchase_document))
 
     def tax_period_start(self):
