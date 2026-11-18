@@ -303,7 +303,6 @@ An account is already specified for {0} / {1} / {2} / {3},Для {0} / {1} / {2}
 all organizations,усіх організацій,ledger
 by default,за замовчуванням,ledger
 Ledger Account Trial Balance,Оборотно-сальдова відомість по рахунку,ledger
-Account,Рахунок,ledger
 Grouping,Групування,ledger
 Subconto Filters,Відбори за субконто,ledger
 By Correspondence,Кореспонденція,ledger
