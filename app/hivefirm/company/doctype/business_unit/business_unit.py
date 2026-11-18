@@ -47,6 +47,37 @@ def _self_and_descendants(name):
     return found
 
 
+def _has_retail_documents(unit):
+    for doctype in ("POS Receipt", "Retail Sales Report Doc"):
+        for field in ("store", "warehouse"):
+            if frappe.db.exists(doctype, {field: unit}):
+                return True
+    return False
+
+
+def _has_draft_warehouse_documents(unit):
+    checks = (
+        ("Warehouse Receipt Order", "warehouse"),
+        ("Warehouse Issue Order", "warehouse"),
+        ("Purchase Receipt", "warehouse"),
+        ("Stock Transfer", "warehouse_from"),
+        ("Stock Transfer", "warehouse_to"),
+    )
+    return any(frappe.db.exists(doctype, {field: unit, "docstatus": 0}) for doctype, field in checks)
+
+
+def _has_bin_balances(unit):
+    """Non-zero balance (signed qty summed over the movements) in any bin of the warehouse."""
+    rows = frappe.db.sql(
+        """select 1 from `tabStock In Warehouses`
+        where warehouse = %s and ifnull(bin, '') != ''
+        group by bin, item, item_variant, batch
+        having round(sum(qty), 3) != 0 limit 1""",
+        (unit,),
+    )
+    return bool(rows)
+
+
 class BusinessUnit(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
@@ -67,6 +98,8 @@ class BusinessUnit(HiveFirmCatalog):
         self._check_parent()
         self._check_is_group()
         self._check_unit_type()
+        self._check_retail_store()
+        self._check_warehouse_flags()
         super().validate()
 
     def _check_code(self):
@@ -122,6 +155,53 @@ class BusinessUnit(HiveFirmCatalog):
             and is_used(self.doctype, self.name)
         ):
             frappe.throw(_("Тип структурної одиниці не можна змінити: за нею є документи або рухи"))
+
+    def _stored(self, *fields):
+        if self.is_new():
+            return frappe._dict()
+        return frappe.db.get_value(self.doctype, self.name, list(fields), as_dict=True) or frappe._dict()
+
+    def _check_retail_store(self):
+        if self.is_group or self.unit_type != "retail_store":
+            return
+        if not self.retail_point_kind:
+            frappe.throw(_("Не заповнено поле „Тип торгової точки“"))
+        if not self.retail_price_type:
+            frappe.throw(_("Не заповнено поле „Вид цін роздрібної торгівлі“"))
+        stored = self._stored("retail_price_type", "retail_point_kind", "unit_type")
+        if stored.retail_price_type != self.retail_price_type:
+            price = frappe.db.get_value(
+                "Price Type", self.retail_price_type, ["title", "for_sale", "disabled"], as_dict=True
+            )
+            if price and price.disabled:
+                frappe.throw(_("Елемент „{0}“ позначено на видалення").format(price.title or self.retail_price_type))
+            if price and not price.for_sale:
+                frappe.throw(_("Вид цін „{0}“ не призначений для продажу").format(price.title or self.retail_price_type))
+        if (
+            stored.unit_type == "retail_store"
+            and stored.retail_point_kind
+            and stored.retail_point_kind != self.retail_point_kind
+            and _has_retail_documents(self.name)
+        ):
+            frappe.throw(_("Тип торгової точки не можна змінити: за магазином є документи роздрібу"))
+
+    def _check_warehouse_flags(self):
+        if self.is_group or self.unit_type == "department":
+            for field, label in (("use_order_scheme", "Ордерна схема складу"), ("use_bins", "Адресне зберігання (комірки)")):
+                if self.get(field):
+                    frappe.throw(_("Ознака „{0}“ недоступна для підрозділу").format(_(label)))
+            return
+        stored = self._stored("use_order_scheme", "use_bins")
+        if self.use_order_scheme:
+            if not self.order_scheme_from:
+                frappe.throw(_("Не заповнено поле „Ордерна схема діє з“"))
+        if not self.is_new() and int(stored.use_order_scheme or 0) != int(self.use_order_scheme or 0):
+            if _has_draft_warehouse_documents(self.name):
+                frappe.throw(
+                    _("Ордерну схему не можна змінити: за складом є непроведені документи надходження або відвантаження")
+                )
+        if int(stored.use_bins or 0) and not int(self.use_bins or 0) and _has_bin_balances(self.name):
+            frappe.throw(_("Не можна вимкнути адресне зберігання: у комірках складу є залишки"))
 
     def _check_predefined(self):
         if self.is_new():
