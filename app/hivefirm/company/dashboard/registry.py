@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from hivefirm.company.dashboard import widgets_money
+
 BLOCKS = {
     "money": "Гроші і розрахунки",
     "sales": "Продажі",
@@ -40,9 +42,9 @@ def register_widget(
     return widget
 
 
-register_widget("cash", "money", "Гроші", "Грошові кошти", None, "Грошові кошти")
-register_widget("receivables", "money", "Нам винні (покупці)", "Розрахунки з покупцями", None, "Розрахунки з покупцями")
-register_widget("payables", "money", "Ми винні (постачальникам)", "Розрахунки з постачальниками", None, "Розрахунки з постачальниками")
+register_widget("cash", "money", "Гроші", "Грошові кошти", None, "Грошові кошти", widgets_money.compute_cash)
+register_widget("receivables", "money", "Нам винні (покупці)", "Розрахунки з покупцями", None, "Розрахунки з покупцями", widgets_money.compute_receivables)
+register_widget("payables", "money", "Ми винні (постачальникам)", "Розрахунки з постачальниками", None, "Розрахунки з постачальниками", widgets_money.compute_payables)
 register_widget("sales", "sales", "Продажі", "Продажі", None, "Продажі")
 register_widget("sales_trend", "sales", "Динаміка продажів", "Продажі", None, "Продажі")
 register_widget("orders", "sales", "Замовлення покупців", "Замовлення покупців", None, "Customer Order")
