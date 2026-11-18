@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Tax Reporting",
+ "name": "tax-system-change",
+ "page_name": "tax-system-change",
+ "roles": [
+  {
+   "role": "Головний бухгалтер"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Адміністратор"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Зміна системи оподаткування"
+}
