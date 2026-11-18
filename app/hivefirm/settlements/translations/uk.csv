@@ -99,3 +99,19 @@ Debts,Заборгованість,settlements
 Adjustment Amount,Сума коригування,settlements
 Income and Expense Item,Стаття доходів і витрат,settlements
 Doubtful Debt Reserve Created,Резерв сумнівних боргів створювався,settlements
+Customer Settlements Report,Розрахунки з покупцями,settlements
+Period From,Період з,settlements
+Period To,Період по,settlements
+Show In,Показувати в,settlements
+Settlement Currency,Валюта розрахунків,settlements
+Accounting Currency,Валюта обліку,settlements
+Opening Debt,Борг на початок,settlements
+Opening Advance,Аванс на початок,settlements
+Closing Debt,Борг на кінець,settlements
+Closing Advance,Аванс на кінець,settlements
+Receipt,Прихід,settlements
+Expense,Видаток,settlements
+Overdue,Прострочено,settlements
+Only With Debt,Лише з боргом,settlements
+Debt,Борг,settlements
+Advance,Аванс,settlements
