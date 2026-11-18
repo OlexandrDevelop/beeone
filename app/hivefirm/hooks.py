@@ -293,3 +293,12 @@ for _kind, _hooks in (
 ):
     for _doctype, _handler in _hf_platform.get_permissions(_kind).items():
         _hooks.setdefault(_doctype, _handler)
+
+# KOM-216: context builder of the print form «Відомість введених залишків» for its Jinja template
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.company.print_format.opening_balances_sheet.opening_balances_sheet.opening_balances_sheet_context",
+    ],
+}

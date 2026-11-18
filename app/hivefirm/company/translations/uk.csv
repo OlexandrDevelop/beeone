@@ -480,3 +480,18 @@ Field is not filled: Form,Не заповнено поле „Форма“,comp
 Create Rules for All Organizations,Створити правила для всіх організацій,company
 Rules created: {0},Створено правил: {0},company
 Number Example,Приклад номера,company
+Opening Balances Sheet,Відомість введених залишків,company
+Opening Balances Total,Разом,company
+Opening Balances Rows,Кількість рядків,company
+Opening Balance Row No,№,company
+Opening Balance Number,Номер,company
+Opening Balance Type,Тип,company
+Accountable Person,Підзвітна особа,company
+Cash Box / Bank Account,Каса/Рахунок,company
+Amount in Contract Currency,Сума у валюті договору,company
+Opening Balance Property,Майно,company
+Opening Balance Pay Month,Місяць розрахунку,company
+Opening Balance Accounting Amount,Сума у валюті обліку,company
+Opening Balance Unit,Одиниця,company
+Opening Balance Head,Керівник,company
+Opening Balance Chief Accountant,Головний бухгалтер,company

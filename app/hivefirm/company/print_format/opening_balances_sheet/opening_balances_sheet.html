@@ -1,0 +1,42 @@
+{%- set p = opening_balances_sheet_context(doc) -%}
+<div class="opening-balances-sheet">
+  <h2 style="text-align:center">{{ p.title }}</h2>
+  <table style="width:100%;margin-bottom:10px">
+    {%- for label, value in p.header %}
+    <tr><td style="width:25%"><b>{{ label }}</b></td><td>{{ value }}</td></tr>
+    {%- endfor %}
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        {%- for c in p.columns %}
+        <th{% if c.numeric %} style="text-align:right"{% endif %}>{{ c.label }}</th>
+        {%- endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in p.rows %}
+      <tr>
+        {%- for c in p.columns %}
+        <td{% if c.numeric %} style="text-align:right"{% endif %}>{{ r[c.key] }}</td>
+        {%- endfor %}
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        {%- for c in p.columns %}
+        <td{% if c.numeric %} style="text-align:right"{% endif %}><b>{% if loop.first %}{{ p.labels.total }}{% else %}{{ p.totals.get(c.key, "") }}{% endif %}</b></td>
+        {%- endfor %}
+      </tr>
+    </tfoot>
+  </table>
+  <p>{{ p.labels.rows_count }}: {{ p.rows_count }}</p>
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      {%- for s in p.signatures %}
+      <td style="width:50%"><b>{{ s.label }}</b>: {{ s.person }}<div style="border-bottom:1px solid #000;margin-top:24px;width:80%"></div></td>
+      {%- endfor %}
+    </tr>
+  </table>
+</div>
