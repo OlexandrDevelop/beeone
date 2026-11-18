@@ -63,7 +63,10 @@ frappe.query_reports["Ledger Journal"] = {
     },
     // account codes drill down to the account card for the period of the report
     formatter(value, row, column, data, default_formatter) {
-        const html = default_formatter(value, row, column, data);
+        let html = default_formatter(value, row, column, data);
+        if (data && column.fieldname === "amount" && flt(data.amount) < 0) {
+            html = `<span style="color: red">${html}</span>`;
+        }
         if (!data || !value || !["account_dr", "account_cr"].includes(column.fieldname)) return html;
         return `<a class="lj-account" data-account="${frappe.utils.escape_html(value)}">${html}</a>`;
     },
