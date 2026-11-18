@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "module": "Tax Reporting",
+ "name": "tax-xml-export",
+ "page_name": "tax-xml-export",
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Бухгалтер"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Експорт регламентованої звітності в XML"
+}
