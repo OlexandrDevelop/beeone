@@ -79,3 +79,8 @@ Commissioning Date,Дата введення в експлуатацію,assets
 Opening Depreciation,Накопичений знос на дату,assets
 Total Opening Depreciation,Разом накопичений знос,assets
 Useful Life (months),Строк корисного використання (міс.),assets
+Asset Disposal,Списання майна,assets
+Asset Disposal Item,Рядок списання майна,assets
+Sale Document,Видаткова накладна (продаж),assets
+Depreciation Before,Накопичений знос,assets
+Final Depreciation,Дознос при вибутті,assets

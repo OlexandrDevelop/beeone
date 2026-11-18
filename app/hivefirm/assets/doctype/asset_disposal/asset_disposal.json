@@ -1,0 +1,47 @@
+{
+ "doctype": "DocType",
+ "name": "Asset Disposal",
+ "module": "Assets",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "sale_document",
+  "asset_count",
+  "counterparty",
+  "income_expense_item",
+  "business_line",
+  "reason",
+  "comment",
+  "deletion_mark",
+  "assets"
+ ],
+ "fields": [
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "default": "Today", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
+  {"fieldname": "operation_kind", "fieldtype": "Select", "label": "Operation Kind", "options": "write_off\nsale\nshortage\nfree_transfer", "default": "write_off", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "sale_document", "fieldtype": "Link", "label": "Sale Document", "options": "Sales Shipment", "depends_on": "eval:doc.operation_kind=='sale'"},
+  {"fieldname": "asset_count", "fieldtype": "Link", "label": "Asset Count", "options": "Asset Count", "depends_on": "eval:doc.operation_kind=='shortage'"},
+  {"fieldname": "counterparty", "fieldtype": "Link", "label": "Counterparty", "options": "Counterparty", "depends_on": "eval:doc.operation_kind=='free_transfer'"},
+  {"fieldname": "income_expense_item", "fieldtype": "Link", "label": "Income Expense Item", "options": "Income Expense Item", "reqd": 1},
+  {"fieldname": "business_line", "fieldtype": "Link", "label": "Business Line", "options": "Business Line", "reqd": 1},
+  {"fieldname": "reason", "fieldtype": "Data", "label": "Reason", "length": 250, "reqd": 1},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0"},
+  {"fieldname": "assets", "fieldtype": "Table", "label": "Assets", "options": "Asset Disposal Item"}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1},
+  {"role": "Керівник", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1},
+  {"role": "System Manager", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1}
+ ]
+}

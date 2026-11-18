@@ -1,0 +1,17 @@
+{
+ "doctype": "DocType",
+ "name": "Asset Disposal Item",
+ "module": "Assets",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["asset", "department", "cost", "depreciation_before", "final_depreciation", "residual_value"],
+ "fields": [
+  {"fieldname": "asset", "fieldtype": "Link", "label": "Asset", "options": "Fixed Asset", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "department", "fieldtype": "Link", "label": "Department", "options": "Business Unit", "read_only": 1, "in_list_view": 1, "ignore_user_permissions": 1},
+  {"fieldname": "cost", "fieldtype": "Currency", "label": "Cost", "precision": "2", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "depreciation_before", "fieldtype": "Currency", "label": "Depreciation Before", "precision": "2", "read_only": 1},
+  {"fieldname": "final_depreciation", "fieldtype": "Currency", "label": "Final Depreciation", "precision": "2", "read_only": 1},
+  {"fieldname": "residual_value", "fieldtype": "Currency", "label": "Residual Value", "precision": "2", "read_only": 1, "in_list_view": 1}
+ ]
+}
