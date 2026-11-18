@@ -1,12 +1,13 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""BUH-013, BUH-144, BUH-145, BUH-146: «Ledger Account Trial Balance» (ОСВ по рахунку).
+"""BUH-013, BUH-144, BUH-145, BUH-146, BUH-147: «Ledger Account Trial Balance» (ОСВ по рахунку).
 
 BUH-013 gives the parameters, defaults and access; BUH-144 groups the account
 by the ``levels`` and calculates the opening balance, turnover and closing
 balance. BUH-145 adds the quantity and the currency amount columns. BUH-146 shows, under
-every lowest-level group, the turnover in the correspondence with other accounts (``by_corr``).
+every lowest-level group, the turnover in the correspondence with other accounts (``by_corr``). BUH-147 adds the report variants, the
+drill-down data, the header, the red marks of the opposite balance and the checks against the trial balance and the stock register.
 """
 
 import json
@@ -14,7 +15,7 @@ import json
 import frappe
 from frappe import _
 from frappe.beeone import accounting_query as aq
-from frappe.utils import add_days, flt, get_first_day, get_last_day, getdate, today
+from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day, getdate, today
 
 from hivefirm.ledger.policy import organizations_with_ledger
 from hivefirm.ledger.queries import MAX_LEVELS, REGISTER
@@ -23,9 +24,23 @@ ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
 LEVEL_SUBACCOUNTS = "Субрахунки"
 LEVEL_CURRENCY = "Валюта"
 
+VARIANT_SUBCONTO = "За субконто"
+VARIANT_COUNTERPARTIES = "Розрахунки за контрагентами"
+VARIANT_STOCK = "Запаси за складами"
+VARIANT_CORR = "З кореспонденцією"
+VARIANTS = (VARIANT_SUBCONTO, VARIANT_COUNTERPARTIES, VARIANT_STOCK, VARIANT_CORR)
+# variant -> (account code prefixes it is available for, levels); None: any account
+VARIANT_RULES = {
+    VARIANT_COUNTERPARTIES: (("36", "37", "63", "68"), ["counterparty", "contract"]),
+    VARIANT_STOCK: (("20", "22", "26", "28"), ["warehouse", "item"]),
+}
+STOCK_REGISTER = "Stock"
+
 PERIOD_ORDER = "Початок періоду не може бути пізніше за кінець періоду"
 NO_ACCOUNT = "Не вказано рахунок"
 NO_CURRENCY = "Рахунок {0} не веде валютний облік"
+NO_VARIANT = "Варіант «{0}» недоступний для рахунку {1}"
+HEADER = "Оборотно-сальдова відомість по рахунку {0} за {1} – {2}"
 NO_ACCESS = "Немає доступу до звіту «Оборотно-сальдова відомість по рахунку»"
 
 
@@ -108,7 +123,53 @@ def execute(filters=None):
         if filters.get(key) in (None, "", []):
             filters[key] = value
     validate_filters(filters)
-    return get_columns(filters), get_data(filters)
+    apply_variant(filters)
+    return get_columns(filters), get_data(filters), get_header(filters)
+
+
+def available_variants(account):
+    """Variants of the report for the account: «За субконто» and «З кореспонденцією» always, the others by the account code."""
+    code = str(account or "")
+    return [
+        variant
+        for variant in VARIANTS
+        if variant not in VARIANT_RULES or code.startswith(VARIANT_RULES[variant][0])
+    ]
+
+
+def apply_variant(filters):
+    """Set the grouping, the quantity and the correspondence of the chosen variant (the main variant keeps the parameters)."""
+    variant = filters.get("variant") or VARIANT_SUBCONTO
+    if variant not in VARIANTS:
+        frappe.throw(_(NO_VARIANT).format(variant, filters.account))
+    if variant not in available_variants(filters.account):
+        frappe.throw(_(NO_VARIANT).format(variant, filters.account))
+    if variant == VARIANT_SUBCONTO:
+        return
+    if variant == VARIANT_CORR:
+        filters.by_corr = 1
+        return
+    filters.levels = list(VARIANT_RULES[variant][1])
+    if variant == VARIANT_STOCK:
+        filters.with_quantity = 1
+
+
+def get_header(filters):
+    """Lines above the report: the title with the account and the period, the organizations."""
+    filters = frappe._dict(filters or {})
+    for key, value in defaults().items():
+        if filters.get(key) in (None, "", []):
+            filters[key] = value
+    return [
+        _(HEADER).format(filters.get("account"), formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy")),
+        "{0}: {1}".format(_("Organizations"), ", ".join(_as_list(filters.organizations))),
+    ]
+
+
+def _red_side(account):
+    """The side of the balance opposite to the kind of the account: active - «cr», passive - «dr»."""
+    kind = frappe.db.get_value("Ledger Account", account, "account_kind") if account else None
+    return "cr" if kind == "active" else "dr" if kind == "passive" else None
 
 
 def _with_currency(filters):
@@ -346,11 +407,28 @@ def get_data(filters):
                         f"closing{suffix}_cr": blank(c_cr),
                     }
                 )
+            _annotate(row, child)
             data.append(row)
             if len(child) < len(levels):
                 walk(child)
             elif by_corr:
                 data.extend(corr_rows(child, len(child)))
+
+    def _annotate(row, key):
+        """Red side, object link and the drill-down data of the card (the lowest level) of a row."""
+        depth = len(key) - 1
+        code = next((v for level, v in zip(levels, key) if level == LEVEL_SUBACCOUNTS), account)
+        row["red_side"] = _red_side(code)
+        kind = kinds_of_levels[depth]
+        if kind:
+            row["object_kind"] = kind
+            row["object_value"] = key[-1]
+        if len(key) == len(levels):
+            row["drill_account"] = code
+            row["drill_subconto"] = {
+                level_kind: key[i] for i, level_kind in enumerate(kinds_of_levels) if level_kind and key[i]
+            }
+            row["drill_currency"] = next((v for level, v in zip(levels, key) if level == LEVEL_CURRENCY), None) or currency
 
     def corr_rows(key, indent):
         """Turnover of the group in the correspondence with other accounts: Dr of the account against the Cr of the corr., and back."""
@@ -379,6 +457,7 @@ def get_data(filters):
                     "group_value": "",
                     "corr_account": f"{corr} {title}" if title else corr,
                     "corr_code": corr,
+                    "drill_account": sorted(sources.get(key, ()))[0][0] if len(sources.get(key, ())) == 1 else account,
                     "turnover_dr": dr,
                     "turnover_cr": cr,
                     "indent": indent,
@@ -407,3 +486,119 @@ def drill_corr(filters, account, corr_account, side="dr"):
         "account_dr": own,
         "account_cr": other,
     }
+
+
+@frappe.whitelist()
+def drill_card(filters, drill_account, drill_subconto=None, drill_currency=None):
+    """Filters of «Ledger Account Card» for a lowest-level row: the account, the period and every subconto value of the row."""
+    check_access()
+    filters = frappe._dict(json.loads(filters) if isinstance(filters, str) else filters)
+    for key, value in defaults().items():
+        if filters.get(key) in (None, "", []):
+            filters[key] = value
+    values = json.loads(drill_subconto) if isinstance(drill_subconto, str) else (drill_subconto or {})
+    selected = _subconto_filters(filters.get("subconto_filters"))
+    selected.update({kind: [value] for kind, value in values.items()})
+    return {
+        "date_from": str(getdate(filters.date_from)),
+        "date_to": str(getdate(filters.date_to)),
+        "organization": (_as_list(filters.organizations) or [None])[0],
+        "account": drill_account,
+        "subconto_filters": json.dumps(selected, ensure_ascii=False),
+        "currency": drill_currency or filters.get("currency") or None,
+    }
+
+
+@frappe.whitelist()
+def drill_object(kind, value):
+    """The card of a subconto value: its DocType and name."""
+    check_access()
+    doctype = frappe.db.get_value("Subconto Kind", kind, "reference_doctype")
+    if not doctype or not frappe.has_permission(doctype, "read", value):
+        frappe.throw(_("Not permitted"), frappe.PermissionError)
+    return {"doctype": doctype, "name": value}
+
+
+def _balance_of(rows, side_dr, side_cr):
+    return flt(sum(flt(r.get(side_dr)) - flt(r.get(side_cr)) for r in rows), 2)
+
+
+@frappe.whitelist()
+def check_correctness(filters):
+    """Checks of the report: the expanded closing balance and the turnovers against the trial balance,
+    every row (closing = opening + Dr - Cr) and the quantity of the stock accounts against the stock register."""
+    from hivefirm.ledger.report.ledger_trial_balance import ledger_trial_balance as osv
+
+    check_access()
+    filters = frappe._dict(json.loads(filters) if isinstance(filters, str) else filters)
+    for key, value in defaults().items():
+        if filters.get(key) in (None, "", []):
+            filters[key] = value
+    validate_filters(filters)
+    apply_variant(filters)
+    filters.by_corr = 0
+    levels = _as_list(filters.levels) or default_levels(filters.account)
+    if {"warehouse", "item"} <= set(levels):
+        filters.with_quantity = 1
+    data = get_data(filters)
+    lowest = [row for row in data if row.get("drill_account")]
+    top = [row for row in data if not row.get("indent")]
+
+    osv_rows = osv.data(
+        frappe._dict(
+            date_from=filters.date_from, date_to=filters.date_to, organizations=_as_list(filters.organizations),
+            detail_level="Рахунки", expanded_balance=0, off_balance=0, by_currency=0, with_quantity=0,
+            accounts=[filters.account], hide_empty=0, department=None,
+        )
+    )
+    osv_row = next((row for row in osv_rows if not row.get("indent") and not row.get("bold")), {})
+    result = {
+        "closing": _balance_of(lowest, "closing_dr", "closing_cr"),
+        "osv_closing": flt(flt(osv_row.get("closing_dr")) - flt(osv_row.get("closing_cr")), 2),
+        "turnover_dr": flt(sum(flt(r.get("turnover_dr")) for r in top), 2),
+        "turnover_cr": flt(sum(flt(r.get("turnover_cr")) for r in top), 2),
+        "osv_turnover_dr": flt(osv_row.get("turnover_dr"), 2),
+        "osv_turnover_cr": flt(osv_row.get("turnover_cr"), 2),
+    }
+    result["bad_rows"] = [
+        row["group_value"]
+        for row in data
+        if row.get("closing_dr") is not None
+        and abs(
+            (flt(row["closing_dr"]) - flt(row["closing_cr"]))
+            - (flt(row["opening_dr"]) - flt(row["opening_cr"]) + flt(row["turnover_dr"]) - flt(row["turnover_cr"]))
+        )
+        > 0.005
+    ]
+    if {"warehouse", "item"} <= set(levels) and levels.index("warehouse") < levels.index("item"):
+        result["stock_differences"] = _stock_differences(filters, levels, lowest)
+    return result
+
+
+def _stock_differences(filters, levels, lowest):
+    """Warehouse-item pairs where the quantity of the report differs from the stock register on the closing date."""
+    organizations = _as_list(filters.organizations)
+    where = ["posting_date <= %s"]
+    values = [getdate(filters.date_to)]
+    if organizations:
+        where.append("organization IN ({0})".format(", ".join(["%s"] * len(organizations))))
+        values += organizations
+    register = {}
+    for warehouse, item, qty in _stock_rows(where, values):
+        register[(warehouse, item)] = flt(qty, 3)
+    ledger = {}
+    for row in lowest:
+        if row.get("closing_qty_dr") is not None:
+            sub = row["drill_subconto"]
+            ledger[(sub.get("warehouse"), sub.get("item"))] = flt(flt(row["closing_qty_dr"]) - flt(row["closing_qty_cr"]), 3)
+    return [
+        {"warehouse": key[0], "item": key[1], "report": ledger.get(key, 0.0), "register": register.get(key, 0.0)}
+        for key in sorted(set(ledger) | set(register), key=lambda k: (k[0] or "", k[1] or ""))
+        if abs(ledger.get(key, 0.0) - register.get(key, 0.0)) > 0.0005
+    ]
+
+
+def _stock_rows(where, values):
+    from hivefirm.inventory.stock_queries import _sum_by
+
+    return _sum_by(STOCK_REGISTER, ["warehouse", "item"], where, values)
