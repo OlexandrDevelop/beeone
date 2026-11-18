@@ -139,6 +139,19 @@ def parent_item_choice(doc, row=None):
     return filters
 
 
+@choice(DOCTYPE, "management_account", message="Рахунок „{значення}“ не призначений для доходів і витрат")
+def management_account_choice(doc, row=None):
+    """Result-type, non-group, on-balance accounts: 60 for income, 70 for expense."""
+    prefix = "60" if _get(doc, "item_kind") == "income" else "70"
+    return {
+        "account_type": "result",
+        "is_group": 0,
+        "off_balance": 0,
+        "deletion_mark": 0,
+        "code": ["like", f"{prefix}%"],
+    }
+
+
 def visible_fields(doc):
     """Dependent fields shown for the current type and class; returned with field_changed as `visible`."""
     visible = set()

@@ -7,9 +7,12 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.finance.data.income_expense_items import EXPENSE_ELEMENTS
 
 
 ROOT_TITLE = "Статті доходів і витрат"
+KIND_LABELS = {"income": "Доходи", "expense": "Витрати"}
+ACCOUNT_PREFIXES = {"income": "60", "expense": "70"}
 
 
 def descendants(name):
@@ -56,6 +59,12 @@ class IncomeExpenseItem(HiveFirmCatalog):
         self.check_title()
         self.check_parent()
         self.check_is_group_change()
+        if not self.is_group:
+            self.check_kind()
+            self.check_expense_class()
+            self.check_distribution()
+            self.check_management_account()
+            self.check_expense_element()
 
     def check_code_unique(self):
         if not self.code:
@@ -103,6 +112,64 @@ class IncomeExpenseItem(HiveFirmCatalog):
             return
         if frappe.db.exists("Income Expense Item", {"parent_item": self.name}) or is_used(self.name):
             frappe.throw(_("Неможливо змінити ознаку групи"))
+
+    def check_kind(self):
+        if not self.item_kind:
+            frappe.throw(_("Вкажіть тип статті"))
+        if self.is_new():
+            return
+        before = self.get_doc_before_save()
+        if before is None or not before.item_kind or before.item_kind == self.item_kind:
+            return
+        if is_used(self.name):
+            frappe.throw(
+                _("Стаття „{0}“ використана як {1}").format(
+                    before.title, _(KIND_LABELS.get(before.item_kind, before.item_kind))
+                )
+            )
+
+    def check_expense_class(self):
+        if self.item_kind == "income":
+            self.expense_class = None
+            self.distribution_method = None
+            self.expense_element = None
+        elif not self.expense_class:
+            frappe.throw(_("Вкажіть вид витрат"))
+
+    def check_distribution(self):
+        if self.expense_class == "indirect":
+            if not self.distribution_method:
+                frappe.throw(_("Вкажіть спосіб розподілу непрямих витрат"))
+        else:
+            self.distribution_method = None
+
+    def check_management_account(self):
+        if not self.management_account:
+            frappe.throw(_("Вкажіть рахунок управлінського обліку"))
+        account = frappe.db.get_value(
+            "Management Account",
+            self.management_account,
+            ["code", "account_type", "is_group", "off_balance"],
+            as_dict=True,
+        )
+        code = (account.code if account else None) or self.management_account
+        prefix = ACCOUNT_PREFIXES[self.item_kind]
+        if (
+            not account
+            or account.is_group
+            or account.off_balance
+            or account.account_type != "result"
+            or not str(code).startswith(prefix)
+        ):
+            frappe.throw(_("Рахунок „{0}“ не призначений для доходів і витрат").format(code))
+
+    def check_expense_element(self):
+        if self.expense_class not in ("direct", "indirect"):
+            return
+        if not self.expense_element:
+            frappe.throw(_("Вкажіть елемент операційних витрат"))
+        if self.expense_element not in EXPENSE_ELEMENTS:
+            frappe.throw(_("Елемент витрат „{0}“ не входить до переліку").format(self.expense_element))
 
     def autoname(self):
         if not self.code:
