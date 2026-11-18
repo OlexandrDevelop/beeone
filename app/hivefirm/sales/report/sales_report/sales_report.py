@@ -113,5 +113,19 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by the behavior tasks."""
-    return get_columns(), []
+    """Return the column contract; rows are produced by the behavior tasks.
+
+    The parameters are expected to be normalized (PRD-170 `filters.normalize`); an explicitly wrong period
+    that bypassed the normalization is an error.
+    """
+    import frappe
+    from frappe.utils import getdate
+
+    from hivefirm.sales.report.sales_report import filters as report_filters
+
+    filters = frappe._dict(filters or {})
+    if filters.get("date_from") and filters.get("date_to") and getdate(filters.date_from) > getdate(filters.date_to):
+        frappe.throw(frappe._(report_filters.PERIOD_ERROR))
+    if filters.get("date_from") and filters.get("date_to"):
+        report_filters.check_unit_types(filters)
+    return report_filters.visible_columns(filters, get_columns()), []
