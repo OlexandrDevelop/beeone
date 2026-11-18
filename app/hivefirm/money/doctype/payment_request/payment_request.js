@@ -1,0 +1,30 @@
+// Copyright (c) 2026, HiveFirm contributors
+// License: MIT. See LICENSE
+
+// GRO-230: visibility and access of the header fields — the organization by use_multiple_organizations,
+// the currency by use_multi_currency, the rate and multiplicity by a currency other than the accounting one,
+// the date, requester and payment form are read-only outside the draft state.
+frappe.ui.form.on("Payment Request", {
+	refresh(frm) {
+		frm.trigger("toggle_header_fields");
+	},
+	currency(frm) {
+		frm.trigger("toggle_header_fields");
+	},
+	async toggle_header_fields(frm) {
+		const get = (name) => frappe.db.get_single_value("HiveFirm Settings", name);
+		const [multi_org, multi_currency, accounting_currency] = await Promise.all([
+			get("use_multiple_organizations"),
+			get("use_multi_currency"),
+			get("accounting_currency"),
+		]);
+		const foreign = !!frm.doc.currency && frm.doc.currency !== accounting_currency;
+		frm.toggle_display("organization", !!multi_org);
+		frm.toggle_display("currency", !!multi_currency);
+		frm.toggle_display(["exchange_rate", "exchange_multiplicity"], !!multi_currency && foreign);
+		const locked = frm.doc.approval_state && frm.doc.approval_state !== "draft" ? 1 : 0;
+		for (const name of ["posting_date", "requester", "cash_kind"]) {
+			frm.set_df_property(name, "read_only", locked);
+		}
+	},
+});
