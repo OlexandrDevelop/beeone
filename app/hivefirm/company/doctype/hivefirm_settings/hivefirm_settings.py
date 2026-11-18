@@ -11,6 +11,7 @@ from hivefirm.company.settings import (
     OPTION_LABELS,
     WAREHOUSE_TYPES,
     clear_settings_cache,
+    disable_blockers,
     first_posted_document,
 )
 
@@ -26,6 +27,7 @@ class HiveFirmSettings(Document):
         if not (frappe.session.user == "Administrator" or ADMIN_ROLE in frappe.get_roles()):
             frappe.throw(_("Недостатньо прав для зміни налаштувань обліку"), frappe.ValidationError)
         self._check_dependent_options()
+        self._check_disable_blockers()
         self._check_default_organization()
         self._check_default_unit("default_department", ("department",), _("Основний підрозділ має бути структурною одиницею типу «Підрозділ»"))
         self._check_default_unit("default_warehouse", WAREHOUSE_TYPES, _("Основний склад має бути складом або роздрібним магазином"))
@@ -33,6 +35,14 @@ class HiveFirmSettings(Document):
         self._check_accounting_currency()
         self._check_accounting_start_date()
         self._check_limits()
+
+    def _check_disable_blockers(self):
+        """KOM-104: switching an option off is forbidden while data depend on it; all reasons are reported together."""
+        before = self.get_doc_before_save()
+        old = before if before is not None else frappe.get_cached_doc("HiveFirm Settings")
+        messages = disable_blockers(old, self)
+        if messages:
+            frappe.throw("<br>".join(messages), frappe.ValidationError)
 
     def _check_accounting_currency(self):
         """KOM-102: required; cannot be changed once there are posted documents (a zero opening balance does not count)."""

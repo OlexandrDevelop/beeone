@@ -514,3 +514,96 @@ def cross_rate(currency, base_currency, date):
     if not rate or not base:
         return None
     return round(rate / base, 6)
+
+
+# KOM-104: switching the options «Облік за кількома організаціями» and «Облік у валютах» off
+def _organizations_blocker(settings):
+    count = frappe.db.count("Organization", {"deletion_mark": 0})
+    if count > 1:
+        return frappe._("Вимкнути облік за кількома організаціями неможливо: у базі {0} організацій. Залиште одну").format(count)
+    return None
+
+
+def _currency_message(currency, obj):
+    return frappe._("Вимкнути облік у валютах неможливо: використовується валюта «{0}» ({1})").format(currency, obj)
+
+
+def _foreign_currency_blocker(settings):
+    """The first active contract, cash box, bank account or posted document in a currency other than the accounting one."""
+    accounting = (settings.get("accounting_currency") if settings else None) or get_setting("accounting_currency")
+    if not accounting:
+        return None
+    for doctype, field, label in (
+        ("Counterparty Contract", "settlement_currency", "contract_name"),
+        ("Cash Box", "currency", "title"),
+        ("Bank Account", "currency", "title"),
+    ):
+        if not frappe.db.table_exists(doctype):
+            continue
+        row = frappe.get_all(
+            doctype,
+            filters={"deletion_mark": 0, field: ("not in", ("", accounting))},
+            fields=["name", field, label],
+            order_by="creation asc",
+            limit=1,
+        )
+        if row:
+            return _currency_message(row[0][field], row[0][label] or row[0].name)
+    for doctype in _app_submittable_doctypes():
+        if not frappe.db.table_exists(doctype) or not frappe.get_meta(doctype).has_field("currency"):
+            continue
+        row = frappe.get_all(
+            doctype, filters={"docstatus": 1, "currency": ("not in", ("", accounting))}, fields=["name", "currency"], order_by="creation asc", limit=1
+        )
+        if row:
+            return _currency_message(row[0].currency, row[0].name)
+    return None
+
+
+# option -> [fn(settings) -> message | None]; KOM-106 adds the blockers of the storage bins, the order scheme and retail
+DISABLE_BLOCKERS = {
+    "use_multiple_organizations": [_organizations_blocker],
+    "use_multi_currency": [_foreign_currency_blocker],
+}
+
+
+def _collect_blockers(options, settings):
+    messages = []
+    for option in options:
+        for blocker in DISABLE_BLOCKERS.get(option, []):
+            message = blocker(settings)
+            if message:
+                messages.append(message)
+    return messages
+
+
+def disable_blockers(old, new):
+    """Messages of all blockers of the flags that change from 1 to 0 (`old` and `new` are documents or dicts of values)."""
+    options = [option for option in DISABLE_BLOCKERS if old.get(option) and not new.get(option)]
+    return _collect_blockers(options, new)
+
+
+def disable_blocker_reason(name):
+    """The text that blocks switching the option off now, or None (a hint for the locked flag on the settings page)."""
+    if not is_enabled(name):
+        return None
+    messages = _collect_blockers([name], frappe.get_cached_doc(DOCTYPE))
+    return "\n".join(messages) or None
+
+
+def currency_fields_visible():
+    return is_enabled("use_multi_currency")
+
+
+def default_document_currency():
+    return get_setting("accounting_currency")
+
+
+def default_document_rate():
+    """(rate, multiplicity) of a new document while the multi-currency option is off."""
+    return (1, 1)
+
+
+def default_document_organization():
+    """The organization of a new document while the accounting is not kept by several organizations."""
+    return None if is_enabled("use_multiple_organizations") else get_setting("default_organization")
