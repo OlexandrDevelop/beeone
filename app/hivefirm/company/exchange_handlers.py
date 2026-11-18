@@ -5,7 +5,10 @@
 
 from hivefirm.company.doctype.bank import classifier_import
 
-EXCHANGE_HANDLERS = {"bank_classifier": "hivefirm.company.exchange_handlers.bank_classifier"}
+EXCHANGE_HANDLERS = {
+    "bank_classifier": "hivefirm.company.exchange_handlers.bank_classifier",
+    "currency_rate_import": "hivefirm.company.exchange_handlers.currency_rate_import",
+}
 
 
 def bank_classifier(rule=None, file_url=None, **kwargs):
@@ -26,3 +29,24 @@ def bank_classifier(rule=None, file_url=None, **kwargs):
 bank_classifier.directions = ["in"]
 bank_classifier.headless = True
 bank_classifier.target_fields = list(classifier_import.FIELDS)
+
+
+def currency_rate_import(rule=None, kind="evening", **kwargs):
+    """Scheduled download of the NBU rates (KOM-054); kind is 'evening' (till tomorrow) or 'morning' (till today)."""
+    from hivefirm.company.doctype.currency_rate_import.scheduled_import import run_scheduled
+
+    result = run_scheduled(kind) or {}
+    return {
+        "created": result.get("created", 0),
+        "updated": result.get("updated", 0),
+        "errors": [
+            f"{item['date']} {item['currency']}: {item['message']}"
+            for item in result.get("protocol", [])
+            if item["status"] == "помилка"
+        ],
+        "details": {"skipped": result.get("skipped", 0)},
+    }
+
+
+currency_rate_import.directions = ["in"]
+currency_rate_import.headless = True

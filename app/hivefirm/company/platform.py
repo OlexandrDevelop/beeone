@@ -236,3 +236,13 @@ def ensure_numbering_setting():
     from hivefirm.company.user_ext import ensure_user_tabs
 
     ensure_user_tabs()
+
+# KOM-054: scheduled download of the NBU rates; the tick checks schedule_time and 08:30 itself
+EXCHANGE_HANDLERS = {
+    **EXCHANGE_HANDLERS,
+    "currency_rate_import": "hivefirm.company.exchange_handlers.currency_rate_import",
+}
+SCHEDULED_JOBS = [
+    *globals().get("SCHEDULED_JOBS", []),
+    {"cron": "* * * * *", "method": "hivefirm.company.doctype.currency_rate_import.scheduled_import.run_due"},
+]
