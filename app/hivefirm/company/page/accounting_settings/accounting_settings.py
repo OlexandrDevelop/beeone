@@ -12,6 +12,7 @@ BUTTONS = ["Зберегти", "Скасувати зміни", "Закрити"
 # Sections and elements in the order of the "Перелік" table of docs/компанія/константи.md.
 PAGE_LAYOUT = [
     {
+        "id": "general",
         "label": 'Загальні',
         "elements": [
             {"fieldname": 'use_multiple_organizations', "label": 'Облік за кількома організаціями', "kind": 'check'},
@@ -28,6 +29,7 @@ PAGE_LAYOUT = [
         ],
     },
     {
+        "id": "inventory",
         "label": 'Номенклатура і склад',
         "elements": [
             {"fieldname": 'use_item_variants', "label": 'Характеристики номенклатури', "kind": 'check'},
@@ -45,6 +47,7 @@ PAGE_LAYOUT = [
         ],
     },
     {
+        "id": "pricing",
         "label": 'Ціни, знижки і ПДВ',
         "elements": [
             {"fieldname": 'use_discounts', "label": 'Знижки і націнки', "kind": 'check'},
@@ -56,6 +59,7 @@ PAGE_LAYOUT = [
         ],
     },
     {
+        "id": "sales",
         "label": 'Продажі, закупівлі, виробництво, сервіс, CRM',
         "elements": [
             {"fieldname": 'plan_payment_in_orders', "label": 'Планувати оплату в замовленнях', "kind": 'check'},
@@ -71,6 +75,7 @@ PAGE_LAYOUT = [
         ],
     },
     {
+        "id": "money",
         "label": 'Гроші і роздріб',
         "elements": [
             {"fieldname": 'use_payment_requests', "label": 'Заявки на витрачання коштів', "kind": 'check'},
@@ -83,6 +88,7 @@ PAGE_LAYOUT = [
         ],
     },
     {
+        "id": "finance",
         "label": 'Зарплата, майно, фінанси, ПДВ, бюджетування',
         "elements": [
             {"fieldname": 'use_payroll', "label": 'Зарплата і персонал', "kind": 'check'},
@@ -94,6 +100,7 @@ PAGE_LAYOUT = [
         ],
     },
     {
+        "id": "limits",
         "label": 'Контролі та межі значень',
         "elements": [
             {"fieldname": 'rate_min_date', "label": 'Найраніша дата курсу', "kind": 'date'},
@@ -110,16 +117,86 @@ PAGE_LAYOUT = [
 ]
 
 
+def _check_access() -> None:
+    if frappe.session.user != "Administrator" and not ALLOWED_ROLES.intersection(frappe.get_roles()):
+        frappe.throw("Недостатньо прав для відкриття сторінки", frappe.PermissionError)
+
+
+def _elements() -> list[dict]:
+    return [e for s in PAGE_LAYOUT for e in s["elements"]]
+
+
+def _normalize(kind: str, value):
+    """Comparable form of a value: flags as 0/1, dates as ISO strings, empty as None."""
+    if kind == "check":
+        return 1 if value else 0
+    if value in (None, ""):
+        return None
+    if kind in ("int", "float", "currency"):
+        return float(value)
+    return str(value)
+
+
 @frappe.whitelist()
 def get_layout() -> dict:
     """Return the static structure of the page; reads and writes nothing."""
-    if frappe.session.user != "Administrator" and not ALLOWED_ROLES.intersection(frappe.get_roles()):
-        frappe.throw("Недостатньо прав для відкриття сторінки", frappe.PermissionError)
+    _check_access()
     sections = [
-        {"label": s["label"], "elements": [dict(e) for e in s["elements"]]} for s in PAGE_LAYOUT
+        {"id": s["id"], "label": s["label"], "elements": [dict(e) for e in s["elements"]]} for s in PAGE_LAYOUT
     ]
     return {
         "sections": sections,
         "buttons": list(BUTTONS),
         "search": {"label": "Пошук за назвою опції", "fieldname": "search"},
     }
+
+
+def _saved_values() -> dict:
+    """Constants straight from the database (not from the settings cache); the record is not written."""
+    from hivefirm.company.settings import DOCTYPE
+
+    doc = frappe.get_doc(DOCTYPE)
+    return {e["fieldname"]: doc.get(e["fieldname"]) for e in _elements()}
+
+
+@frappe.whitelist()
+def get_state() -> dict:
+    """Current values of all elements, their availability and the (empty) list of changed sections."""
+    from hivefirm.company.doctype.hivefirm_settings.hivefirm_settings_form import field_state
+    from hivefirm.company.settings import clear_settings_cache
+
+    _check_access()
+    values = _saved_values()
+    # availability of dependent flags is derived from the settings cache: drop it so it matches the database
+    clear_settings_cache()
+    states = {}
+    for e in _elements():
+        state = field_state(e["fieldname"])
+        states[e["fieldname"]] = {
+            "read_only": bool(state.get("read_only")),
+            "hidden": bool(state.get("hidden")),
+            "hint": state.get("hint"),
+        }
+    return {"values": values, "states": states, "dirty_sections": []}
+
+
+@frappe.whitelist()
+def changed_sections(values=None) -> list[str]:
+    """Ids of the sections where `values` differ from the saved constants; nothing is written."""
+    _check_access()
+    values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
+    saved = _saved_values()
+    changed = []
+    for section in PAGE_LAYOUT:
+        for e in section["elements"]:
+            name = e["fieldname"]
+            if name in values and _normalize(e["kind"], values[name]) != _normalize(e["kind"], saved[name]):
+                changed.append(section["id"])
+                break
+    return changed
+
+
+@frappe.whitelist()
+def cancel_changes() -> dict:
+    """The "Скасувати зміни" button: the saved values again, nothing is written."""
+    return get_state()
