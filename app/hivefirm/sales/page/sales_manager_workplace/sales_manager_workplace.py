@@ -41,6 +41,12 @@ def get_filters() -> list[dict]:
 
 @frappe.whitelist()
 def get_workplace(filters=None) -> dict:
-    """Return the empty structure of the page; the list and totals come in PRD-186."""
+    """Return the empty structure of the page; the list and totals come in PRD-186.
+
+    The parameters are normalized on every request: the restrictions are applied by the server.
+    """
     _check_access()
-    return {"orders": [], "totals": {}}
+    from hivefirm.sales.page.sales_manager_workplace.filters import normalize
+
+    filters = normalize(frappe.parse_json(filters) if isinstance(filters, str) else filters)
+    return {"filters": filters, "orders": [], "totals": {}}
