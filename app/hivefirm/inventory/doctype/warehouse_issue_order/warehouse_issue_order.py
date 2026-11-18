@@ -3,11 +3,14 @@
 
 """Controller for the Warehouse Issue Order document, «Видатковий ордер зі складу» (SKL-067): structure, numbering, rights.
 
-Header and row behavior, checks and posting are added by SKL-068…SKL-072.
+Header and row behavior is in warehouse_issue_order_form.py (SKL-068, SKL-069); the checks on save and on posting are
+here (SKL-070); the posting is SKL-071. Source: docs/склад/видатковий-ордер.md («Перевірки при записі і проведенні»).
 """
 
 import frappe
 from frappe import _
+from frappe.beeone.registers import posting
+from frappe.utils import flt
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -30,3 +33,234 @@ class WarehouseIssueOrder(HiveFirmDocument):
                 _("Basis document type {0} is not allowed").format(self.basis_document_type),
                 frappe.ValidationError,
             )
+
+        check_save(self)
+
+    def before_submit(self):
+        check_post(self)
+
+    def before_cancel(self):
+        errors = []
+        check_period(self, errors)
+        _throw(errors)
+
+
+# ---------------------------------------------------------------- checks on save and on posting (SKL-070)
+
+TABLE = "inventory"
+SERIAL_TABLE = "serial_numbers"
+HEADER_LABELS = (("organization", "Організація"), ("warehouse", "Склад"), ("basis_document", "Документ-підстава"))
+
+
+def _form():
+    from hivefirm.inventory.doctype.warehouse_issue_order import warehouse_issue_order_form as form
+
+    return form
+
+
+def _throw(errors):
+    if errors:
+        frappe.throw("<br>".join(errors), frappe.ValidationError)
+
+
+def _number(value):
+    number = round(flt(value), 3)
+    return str(int(number)) if number == int(number) else str(number)
+
+
+def _item_name(item):
+    return frappe.db.get_value("Item", item, "item_name") or item
+
+
+def _unit_title(unit):
+    return frappe.db.get_value("Business Unit", unit, "title") or unit
+
+
+def _bin_code(bin_):
+    return frappe.db.get_value("Storage Bin", bin_, "code") or bin_
+
+
+def _factor(row):
+    return flt(row.get("conversion_factor")) or 1.0
+
+
+def _basis_label(doc):
+    return doc.get("basis_document")
+
+
+def _basis_moment(doc):
+    """Date and time of the basis document, or (None, None)."""
+    doctype, name = doc.get("basis_document_type"), doc.get("basis_document")
+    if not doctype or not name or not frappe.db.exists(doctype, name):
+        return None, None
+    meta = frappe.get_meta(doctype)
+    date = frappe.db.get_value(doctype, name, "posting_date") if meta.has_field("posting_date") else None
+    time = frappe.db.get_value(doctype, name, "posting_time") if meta.has_field("posting_time") else None
+    return date, time
+
+
+def check_period(doc, errors):
+    if posting.period_locked(doc):
+        errors.append("Дата документа в закритому періоді")
+
+
+def _check_header(doc):
+    for field, label in HEADER_LABELS:
+        if not doc.get(field):
+            frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+    if not frappe.db.get_value("Business Unit", doc.warehouse, "use_order_scheme"):
+        frappe.throw(f"Склад „{_unit_title(doc.warehouse)}“ не є ордерним", frappe.ValidationError)
+
+
+def _check_basis(doc, errors):
+    candidates = _form().basis_candidates(doc)
+    if doc.get("basis_document") in candidates.get(doc.get("basis_document_type"), []):
+        return
+    # a posted order has closed its own part of the expected balance: its own movements keep the basis valid
+    if doc.get("name") and frappe.db.exists(
+        "Stock To Ship", {"registrar_type": doc.doctype, "registrar": doc.name, "basis_document": doc.basis_document}
+    ):
+        return
+    errors.append(
+        f"За документом „{_basis_label(doc)}“ немає очікуваного відвантаження зі складу „{_unit_title(doc.warehouse)}“"
+    )
+
+
+def _check_row_owners(doc, row, no, allowed, errors):
+    if not row.get("item"):
+        return
+    name = _item_name(row.item)
+    if allowed is not None and not any(k[0] == row.item for k in allowed):
+        errors.append(
+            f"Номенклатуру „{name}“ (рядок {no}) не оформлено до відвантаження за документом „{_basis_label(doc)}“"
+        )
+    if row.get("batch"):
+        batch_item, batch_no = frappe.db.get_value("Item Batch", row.batch, ["item", "batch_no"]) or (None, None)
+        if batch_item != row.item or (
+            allowed is not None and not any(k[0] == row.item and k[2] == row.batch for k in allowed)
+        ):
+            errors.append(f"Партія „{batch_no or row.batch}“ не належить номенклатурі „{name}“ (рядок {no})")
+    if row.get("bin") and frappe.db.get_value("Storage Bin", row.bin, "warehouse") != doc.warehouse:
+        errors.append(f"Комірка „{_bin_code(row.bin)}“ не належить складу „{_unit_title(doc.warehouse)}“ (рядок {no})")
+    if row.get("uom_doctype") == "Item UOM" and row.get("uom"):
+        values = frappe.db.get_value("Item UOM", row.uom, ["item", "uom", "conversion_factor"], as_dict=True)
+        if values:
+            if values.item != row.item:
+                uom_name = frappe.db.get_value("UOM", values.uom, "uom_name") or values.uom
+                errors.append(f"Одиниця „{uom_name}“ не належить номенклатурі „{name}“ (рядок {no})")
+            else:
+                row.conversion_factor = values.conversion_factor or 1
+
+
+def check_save(doc):
+    """Save: required header fields, order warehouse, basis of the organization and warehouse, owners of the row values."""
+    _check_header(doc)
+    errors = []
+    _check_basis(doc, errors)
+    form = _form()
+    allowed = form._shipping_balance(doc) if not errors else None
+    if allowed is not None and not allowed and doc.get("name"):
+        allowed = None  # fully shipped by this very order: the rows of a posted order are not narrowed again
+    for no, row in enumerate(doc.get(TABLE) or [], 1):
+        _check_row_owners(doc, row, no, allowed, errors)
+    _throw(errors)
+
+
+def _shipped_limit(balance, row):
+    """Balance of «Stock To Ship» for the position of the row; a variant or batch not set in the row does not narrow it."""
+    return sum(
+        qty
+        for (item, variant, batch), qty in balance.items()
+        if item == row.item
+        and (not row.get("item_variant") or variant == row.item_variant)
+        and (not row.get("batch") or batch == row.batch)
+    )
+
+
+def _check_quantities(doc, rows, errors):
+    form = _form()
+    balance = form._shipping_balance(doc)
+    used = {}
+    bin_used = {}
+    for no, row in enumerate(rows, 1):
+        if not row.get("item"):
+            errors.append(f"Не заповнено поле „Номенклатура“ (рядок {no})")
+            continue
+        name = _item_name(row.item)
+        if flt(row.get("qty")) <= 0:
+            errors.append(f"Кількість „{name}“ у рядку {no} має бути більшою за нуль")
+            continue
+        base = flt(row.qty) * _factor(row)
+        key = (row.item, row.get("item_variant") or None, row.get("batch") or None)
+        used[key] = used.get(key, 0.0) + base
+        limit = _shipped_limit(balance, row)
+        if used[key] - limit > 1e-9:
+            errors.append(f"Кількість „{name}“ у рядку {no} більша за оформлену ({_number(limit / _factor(row))})")
+            continue
+        if not row.get("bin"):
+            if frappe.db.get_value("Business Unit", doc.warehouse, "use_bins"):
+                errors.append(f"Не заповнено комірку „{name}“ (рядок {no})")
+            continue
+        have = form._bin_balances(doc, row).get(row.bin, 0.0)
+        bin_key = (row.bin,) + key
+        bin_used[bin_key] = bin_used.get(bin_key, 0.0) + base
+        if bin_used[bin_key] - have > 1e-9:
+            errors.append(
+                f"Недостатньо залишку „{name}“ у комірці „{_bin_code(row.bin)}“: "
+                f"потрібно {_number(bin_used[bin_key] / _factor(row))}, є {_number(have / _factor(row))}"
+            )
+
+
+def _check_serials(doc, rows, errors):
+    form = _form()
+    serials = list(doc.get(SERIAL_TABLE) or [])
+    seen = set()
+    for s in serials:
+        number = s.get("serial_number")
+        if number in seen:
+            errors.append(f"Серійний номер „{number}“ повторюється в документі")
+        seen.add(number)
+    for no, row in enumerate(rows, 1):
+        if not row.get("item"):
+            continue
+        mine = [s for s in serials if s.get("inventory_row") == no]
+        tracked = frappe.db.get_value("Item", row.item, "use_serial_numbers")
+        if not mine and not tracked:
+            continue
+        expected = flt(row.get("qty")) * _factor(row)
+        if abs(len(mine) - expected) > 1e-9:
+            errors.append(
+                f"Кількість серійних номерів ({len(mine)}) у рядку {no} має дорівнювати {_number(expected)}"
+            )
+        for s in mine:
+            number = s.get("serial_number")
+            title = frappe.db.get_value("Serial Number", number, ["serial_number", "item"], as_dict=True)
+            label = title.serial_number if title else number
+            if title and title.item != row.item:
+                errors.append(f"Серійний номер „{label}“ не належить номенклатурі „{_item_name(row.item)}“ (рядок {no})")
+            elif not form._serial_in_place(doc, number, row.get("bin") or None):
+                errors.append(f"Серійний номер „{label}“ відсутній у комірці „{_bin_code(row.bin) if row.get('bin') else ''}“")
+
+
+def _check_date(doc, errors):
+    date, time = _basis_moment(doc)
+    if not date:
+        return
+    mine = (str(doc.posting_date)[:10], str(doc.get("posting_time") or "00:00:00"))
+    theirs = (str(date)[:10], str(time or "00:00:00"))
+    if mine < theirs:
+        errors.append("Відвантаження раніше за оформлення відвантаження")
+
+
+def check_post(doc):
+    """Posting: a non-empty list, `qty` > 0 and ≤ issued, enough bin balance, bin for address storage, serial numbers, dates."""
+    rows = list(doc.get(TABLE) or [])
+    errors = []
+    if not rows:
+        errors.append("Не заповнено список „Запаси“")
+    else:
+        _check_quantities(doc, rows, errors)
+        _check_serials(doc, rows, errors)
+    _check_date(doc, errors)
+    check_period(doc, errors)
+    _throw(errors)

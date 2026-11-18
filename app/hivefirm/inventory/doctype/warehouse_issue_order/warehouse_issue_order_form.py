@@ -6,7 +6,7 @@
 
 Source of truth: docs/склад/видатковий-ордер.md (A25, «Поведінка полів › Шапка», «Підсумки документа»).
 Rows «Запаси» / «Серійні номери»: bin with a balance, quantity, unit, «До відвантаження», picking, scanner (SKL-069).
-Checks of the rows are SKL-070.
+Choices of header and rows (SKL-070); checks on save and posting are in warehouse_issue_order.py (SKL-070).
 """
 
 import frappe
@@ -472,6 +472,49 @@ def add_serial(doc, row_idx, serial_number):
 
 
 # ---------------------------------------------------------------- choices
+
+
+def basis_candidates(doc):
+    """Posted basis documents of the organization and the warehouse with a non-zero balance in «Stock To Ship»: {type: [names]}."""
+    where = ["warehouse = %s"]
+    values = [_get(doc, "warehouse") or ""]
+    if _get(doc, "organization"):
+        where.append("organization = %s")
+        values.append(_get(doc, "organization"))
+    if _get(doc, "basis_document_type"):
+        where.append("basis_document_type = %s")
+        values.append(_get(doc, "basis_document_type"))
+    rows = frappe.db.sql(
+        "select basis_document_type, basis_document from `tabStock To Ship` "
+        f"where {' and '.join(where)} group by basis_document_type, basis_document "
+        "having sum(case when direction = 'expense' then -qty else qty end) > 0",
+        values,
+    )
+    result = {}
+    for doctype, name in rows:
+        if doctype and frappe.db.get_value(doctype, name, "docstatus") == 1:
+            result.setdefault(doctype, []).append(name)
+    return result
+
+
+@choice(
+    DOCTYPE,
+    "warehouse",
+    message="Склад „{значення}“ не є ордерним",
+)
+def warehouse_choice(doc, row=None):
+    return {"unit_type": "warehouse", "use_order_scheme": 1, "deletion_mark": 0}
+
+
+@choice(
+    DOCTYPE,
+    "basis_document",
+    message="За документом „{значення}“ немає очікуваного відвантаження зі складу",
+)
+def basis_document_choice(doc, row=None):
+    candidates = basis_candidates(doc)
+    names = sorted({n for names in candidates.values() for n in names})
+    return {"name": ["in", names or [""]]}
 
 
 @choice(DOCTYPE, "inventory.item", message="Номенклатуру „{значення}“ не оформлено до відвантаження за документом")
