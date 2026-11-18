@@ -34,7 +34,10 @@ EXTEND_CLASSES = {
 }
 
 DOC_EVENTS = {
-    "Currency": {"validate": "hivefirm.company.doctype.currency.currency_checks.validate"},
+    "Currency": {
+        "validate": "hivefirm.company.doctype.currency.currency_checks.validate",
+        "on_trash": "hivefirm.company.doctype.currency.currency_checks.on_trash",
+    },
 }
 
 POSTED_EDITABLE = ["Opening Balance Entry"]
@@ -149,6 +152,7 @@ EXTEND_CLASSES["User"] = "hivefirm.company.user_ext.User"
 
 # KOM-043: Economic Activity checks on save
 DOC_EVENTS = {
+    **DOC_EVENTS,
     "Economic Activity": {
         "before_insert": "hivefirm.company.doctype.economic_activity.economic_activity_checks.check_required",
         "validate": "hivefirm.company.doctype.economic_activity.economic_activity_checks.validate",

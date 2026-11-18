@@ -1,9 +1,9 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Currency: server checks on save (KOM-032, KOM-033).
+"""Currency: server checks on save (KOM-032, KOM-033, KOM-034).
 
-Source: docs/компанія/валюти.md (Код, Цифровий код, Найменування; Спосіб встановлення курсу,
+Source: docs/компанія/валюти.md (Позначка на видалення, Код, Цифровий код, Найменування; Спосіб встановлення курсу,
 Основна валюта, Націнка, Кількість знаків, Форми слів для суми прописом › Перевірки при записі).
 """
 
@@ -11,6 +11,8 @@ import re
 
 import frappe
 from frappe import _
+
+from hivefirm.company.doctype.currency.usage import is_used, usage
 
 ACCOUNTING_CODE = "UAH"
 CODE_RE = re.compile(r"^[A-Z]{3}$")
@@ -28,24 +30,6 @@ WORDS_FIELDS = (
 
 def _text(value):
     return (value or "").strip() if isinstance(value, str) else (value or "")
-
-
-def is_used(currency):
-    """Whether a rate record or any Link field of another record refers to the currency.
-
-    KOM-034 confirms the full implementation; here only Currency Rate and Link fields count.
-    """
-    from frappe.model.rename_doc import get_link_fields
-
-    for link in get_link_fields("Currency"):
-        if link.issingle:
-            continue
-        filters = {link.fieldname: currency}
-        if link.parent == "Currency":
-            filters["name"] = ["!=", currency]
-        if frappe.get_all(link.parent, filters=filters, limit=1):
-            return True
-    return False
 
 
 def _check_required(doc):
@@ -191,9 +175,42 @@ def _check_words(doc):
         frappe.throw(_("Недостатньо прав для зміни форм прописом"), frappe.PermissionError)
 
 
+def _accounting_currency():
+    from hivefirm.company.settings import get_setting
+
+    return get_setting("accounting_currency") or ACCOUNTING_CODE
+
+
+def _check_deletion_mark(doc):
+    new = 1 if doc.get("deletion_mark") else 0
+    old = 0
+    if not doc.is_new():
+        old = frappe.db.get_value("Currency", doc.name, "deletion_mark") or 0
+    if new == old:
+        return
+    if frappe.session.user != "Administrator" and WORDS_ADMIN_ROLE not in frappe.get_roles():
+        frappe.throw(_("Недостатньо прав для позначки на видалення"), frappe.PermissionError)
+    if not new:
+        return
+    if doc.name in (ACCOUNTING_CODE, _accounting_currency()) or doc.currency_name == ACCOUNTING_CODE:
+        frappe.throw(_("Валюту обліку позначити на видалення не можна"))
+    used = usage(doc.name)
+    if used:
+        listing = ", ".join(f"{label} ({count})" for label, count in used)
+        frappe.throw(_("Валюту „{0}“ використано: {1}").format(doc.currency_name, listing))
+
+
+def on_trash(doc, method=None):
+    """Deleting the accounting currency or a currency that is referred to is forbidden."""
+    if doc.name in (ACCOUNTING_CODE, _accounting_currency()):
+        frappe.throw(_("Валюту обліку змінювати не можна"))
+    if is_used(doc.name):
+        frappe.throw(_("Валюту „{0}“ не можна видалити: на неї є посилання").format(doc.currency_name))
+
+
 def validate(doc, method=None):
     """Order: required, format, uniqueness, immutability, rate method, base currency,
-    markup, fraction digits, words forms."""
+    markup, fraction digits, words forms, deletion mark."""
     doc.currency_name = _text(doc.currency_name)
     doc.numeric_code = _text(doc.numeric_code)
     doc.title = _text(doc.title)
@@ -206,3 +223,4 @@ def validate(doc, method=None):
     _check_markup(doc)
     _check_fraction_digits(doc)
     _check_words(doc)
+    _check_deletion_mark(doc)
