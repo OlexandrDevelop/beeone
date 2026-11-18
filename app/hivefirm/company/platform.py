@@ -172,3 +172,13 @@ def ensure_numbering_setting():
 DOC_EVENTS["Numbering Setting"] = {
     "validate": "hivefirm.company.doctype.numbering_setting.numbering_setting.validate",
 }
+
+# KOM-130: first Accounting Policy record for organizations without one
+_ensure_numbering_setting_130 = ensure_numbering_setting
+
+
+def ensure_numbering_setting():
+    _ensure_numbering_setting_130()
+    from hivefirm.company.policy import fill_missing_policies
+
+    fill_missing_policies()
