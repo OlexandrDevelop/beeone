@@ -11,6 +11,8 @@ behaviour (form handlers, FND-004), the grouping dimensions and the server check
 import frappe
 from frappe.utils import getdate, today
 
+from frappe.beeone import report_tones
+
 from hivefirm.core.forms import on_change, on_create
 
 DOCTYPE = "Stock Balance Report"
@@ -232,6 +234,8 @@ def get_columns(filters=None):
         names += RESERVE_MEASURES
     if show_cost:
         names += (*COST_MEASURES, "avg_cost")
+    if filters.get("measures"):
+        names = [n for n in names if n in filters.measures]
     return [{"fieldname": "group", "label": "Group", "fieldtype": "Data", "width": 260}] + [column(n) for n in names]
 
 
@@ -347,10 +351,11 @@ def _label(dimension, value, names):
 
 
 def _build_tree(details, levels, names):
-    """Nested rows: a group row carries the sums of its children, the leaf level is the last grouping level."""
+    """Nested rows: a group row carries the sums of its children, the leaf level is the last grouping level.
+    A row keeps the dimensions of its path (`path`) for the drill-down."""
     out = []
 
-    def add(rows, depth):
+    def add(rows, depth, path):
         if depth == len(levels):
             return
         dimension = levels[depth]
@@ -364,10 +369,12 @@ def _build_tree(details, levels, names):
             _finish(node)
             node["group"] = _label(dimension, value, names) or frappe._("Not specified")
             node["indent"] = depth
+            node["path"] = {**path, dimension: value} if value else dict(path)
+            node["dimension"] = dimension
             out.append(node)
-            add(members, depth + 1)
+            add(members, depth + 1, node["path"])
 
-    add(details, 0)
+    add(details, 0, {})
     return out
 
 
@@ -387,6 +394,8 @@ def _display_names(details, levels):
 
 def get_data(filters):
     details = _details(filters)
+    if filters.get("negative_only"):
+        details = [r for r in details if r["closing_qty"] < 0]
     levels = list(filters.grouping)
     names = _display_names(details, levels)
     item_names = {r["item"]: r.get("item_name") for r in details}
@@ -394,11 +403,13 @@ def get_data(filters):
         row["_sort"] = item_names.get(row["item"]) or row["item"]
     details.sort(key=lambda r: (r["_sort"] or "").lower())
     data = _build_tree(details, levels, names)
+    depth = report_tones.depth(row["indent"] for row in data)
     for row in data:
         for name in (*QTY_MEASURES, *RESERVE_MEASURES):
             row[name] = round(row[name], QTY_PRECISION)
         for name in (*COST_MEASURES, "avg_cost"):
             row[name] = round(row[name], COST_PRECISION)
+        _decorate(row, filters, depth)
         if not filters.show_reserve:
             for name in RESERVE_MEASURES:
                 row.pop(name)
@@ -409,6 +420,192 @@ def get_data(filters):
 
 
 def execute(filters=None):
-    """Columns and the grouped rows of the register «Запаси» (SKL-080); the parameters are checked first."""
-    filters = validate_filters(filters)
-    return get_columns(filters), get_data(filters)
+    """Columns and rows of the chosen variant; the header and the self-check violations go to the message."""
+    filters = apply_variant(validate_filters(filters))
+    message = _report_message(filters)
+    violations = self_check(filters)
+    if violations:
+        message += "<br>" + "<br>".join(violations)
+    return get_columns(filters), get_data(filters), message
+
+
+# ---- SKL-081: variants, drill-down, layout, self-check ----
+
+NEGATIVE_TONE = "negative"
+NO_COST_MARK = "⚠ без вартості"
+REGISTRAR_RESERVATIONS_REPORT = "Stock Reservations Report"
+REGISTRAR_WAREHOUSE_REPORT = "Warehouse Stock Report"
+CHECK_TOLERANCE = 0.0005
+
+# Report variants (docs "Варіанти звіту"): grouping, the measures shown (None = by the parameters) and the forced
+# parameters. «Залишки на дату» has no turnovers, «Вартість запасів» only the closing sums, the diagnostics
+# «Від'ємні залишки» keeps the rows with closing_qty < 0.
+VARIANTS = {
+    "Залишки на дату": {"grouping": ("warehouse", "item"), "on_date": 1,
+                         "measures": ("closing_qty", "reserve_qty", "free_qty", "closing_cost", "avg_cost")},
+    "Відомість за період": {"grouping": ("warehouse", "item", "item_variant"), "measures": None},
+    "Вартість запасів": {"grouping": ("category", "item"), "needs_cost": 1,
+                          "measures": ("closing_qty", "closing_cost", "avg_cost")},
+    "Від'ємні залишки": {"grouping": ("warehouse", "item"), "negative_only": 1, "measures": None},
+    "Залишки з резервом": {"grouping": ("item", "warehouse"), "needs_reserve": 1, "measures": None},
+}
+DEFAULT_VARIANT = "Відомість за період"
+
+MESSAGE_VARIANT = "Невідомий варіант звіту"
+MESSAGE_VARIANT_COST = "Варіант потребує права «Бачити собівартість»"
+MESSAGE_VARIANT_RESERVE = "Варіант потребує опції «Резервування запасів»"
+MESSAGE_SELF_FORMULA = "{0}: кінцевий залишок ({1}) не дорівнює початковий + прихід − видаток ({2})"
+MESSAGE_SELF_WAREHOUSE = "Склад {0}: Σ кінцевих залишків ({1}) не дорівнює залишку регістру «Запаси» ({2})"
+MESSAGE_SELF_RESERVE = "Σ резерву ({0}) не дорівнює Σ залишків регістру із замовленням ({1})"
+
+
+def get_variants():
+    return [
+        {"name": name, "grouping": list(v["grouping"]), "on_date": v.get("on_date", 0),
+         "measures": list(v["measures"]) if v["measures"] else None}
+        for name, v in VARIANTS.items()
+    ]
+
+
+@frappe.whitelist()
+def get_variant_list():
+    return get_variants()
+
+
+def apply_variant(filters):
+    """A chosen variant sets the grouping, the measures and the period; an unavailable one is refused."""
+    variant = filters.get("variant")
+    if not variant:
+        return filters
+    if variant not in VARIANTS:
+        frappe.throw(MESSAGE_VARIANT)
+    spec = VARIANTS[variant]
+    if spec.get("needs_cost") and not filters.show_cost:
+        frappe.throw(MESSAGE_VARIANT_COST)
+    if spec.get("needs_reserve"):
+        if not reservation_enabled():
+            frappe.throw(MESSAGE_VARIANT_RESERVE)
+        filters.show_reserve = 1
+    if spec.get("on_date"):
+        filters.date_from = filters.date_to
+    filters.grouping = list(spec["grouping"])
+    filters.measures = list(spec["measures"]) if spec["measures"] else None
+    filters.negative_only = 1 if spec.get("negative_only") else 0
+    return filters
+
+
+def _decorate(row, filters, depth):
+    """Layout and drill-down metadata of a row: tones, the mark «⚠ без вартості», the drill targets."""
+    row["tones"] = {n: NEGATIVE_TONE for n in (*QTY_MEASURES, *RESERVE_MEASURES, *COST_MEASURES, "avg_cost") if row[n] < 0}
+    row["tones"]["_level"] = report_tones.step(row["indent"], depth)
+    row["bold"] = 1 if row["indent"] == 0 else 0
+    if filters.show_cost and row["closing_qty"] and not row["closing_cost"]:
+        row["cost_mark"] = frappe._(NO_COST_MARK)
+    path = row.pop("path")
+    dimension = row.pop("dimension")
+    row.update({f"drill_{k}": v for k, v in path.items() if v})
+    row["drill_date_from"], row["drill_date_to"] = str(getdate(filters.date_from)), str(getdate(filters.date_to))
+    if filters.get("organization") and "organization" not in path:
+        row["drill_organization"] = ",".join(_as_list(filters.organization))
+    if filters.get("warehouse") and "warehouse" not in path:
+        row["drill_warehouse"] = ",".join(_as_list(filters.warehouse))
+    row["drill_targets"] = {
+        "receipt_qty": {"method": "get_registrars", "kind": "receipt"},
+        "expense_qty": {"method": "get_registrars", "kind": "expense"},
+        "reserve_qty": {"report": REGISTRAR_RESERVATIONS_REPORT},
+    }
+    if dimension == "warehouse":
+        row["drill_targets"]["closing_qty"] = {"report": REGISTRAR_WAREHOUSE_REPORT}
+
+
+def _report_message(filters):
+    """Header of the report: the period, the warehouses and the other selections."""
+    frm, to = getdate(filters.date_from), getdate(filters.date_to)
+    parts = [frappe._("Period") + f": {frm.strftime('%d.%m.%Y')} — {to.strftime('%d.%m.%Y')}"]
+    if filters.get("variant"):
+        parts.append(frappe._("Report Variant") + f": {filters.variant}")
+    for key, label in (("organization", "Organization"), ("warehouse", "Warehouse"), ("item", "Item")):
+        if filters.get(key):
+            parts.append(frappe._(label) + ": " + ", ".join(_as_list(filters.get(key))))
+    for key, label in (("category", "Item Category"), ("item_variant", "Item Variant"), ("batch", "Batch")):
+        if filters.get(key):
+            parts.append(frappe._(label) + f": {filters.get(key)}")
+    return "; ".join(parts)
+
+
+# ---- drill-down (docs "Розшифровка") ----
+
+@frappe.whitelist()
+def get_registrars(kind, date_from, date_to, warehouse=None, item=None, item_variant=None, batch=None,
+                   organization=None, category=None):
+    """Drill-down of «Прихід»/«Видаток»: the registrar documents of the period filtered by the position."""
+    if kind not in ("receipt", "expense"):
+        frappe.throw(frappe._(MESSAGE_VARIANT))
+    filters = {"direction": kind, "posting_date": ["between", [getdate(date_from), getdate(date_to)]]}
+    for key, value in (("warehouse", warehouse), ("item", item), ("organization", organization)):
+        selected = _as_list(value)
+        if selected:
+            filters[key] = ["in", selected]
+    for key, value in (("item_variant", item_variant), ("batch", batch)):
+        if value:
+            filters[key] = value
+    if category:
+        filters["item"] = ["in", frappe.get_all("Item", filters={"category": category}, pluck="name")]
+    return frappe.get_list(
+        REGISTER,
+        filters=filters,
+        fields=["registrar_type", "registrar", "posting_date", "warehouse", "item", "item_variant", "batch", "qty", "amount"],
+        order_by="posting_date asc, posting_time asc",
+        limit_page_length=0,
+    )
+
+
+# ---- self-check (docs "Перевірка правильності") ----
+
+def _register_sums(filters, extra, group):
+    values = {}
+    where = _condition(filters, values)
+    sql = f"""select {group} as `key`, coalesce(sum(case when s.`direction` = 'receipt' then s.`qty` else -s.`qty` end), 0) as qty
+        from `tabStock` s left join `tabItem` i on i.`name` = s.`item` where {where}{extra} group by {group}"""
+    return frappe.db.sql(sql, values, as_dict=True)
+
+
+def self_check(filters):
+    """Violations of the report against the register; an empty list is a pass.
+    (The cost against the management register after the month close is a task of the finance.)"""
+    filters = frappe._dict(filters or {})
+    if "grouping" not in filters:
+        filters = validate_filters(filters)
+    base = frappe._dict({**filters, "grouping": ["warehouse", "item"], "only_nonzero": 0, "display_uom": DISPLAY_UOM_BASE,
+                         "display_currency": None, "show_cost": 1 if has_cost_right() else 0,
+                         "show_reserve": 1, "negative_only": 0, "measures": None})
+    base.date_from = filters.date_from
+    data = get_data(base)
+    violations = []
+
+    # closing = opening + receipt - expense on every level
+    for row in data:
+        expected = round(row["opening_qty"] + row["receipt_qty"] - row["expense_qty"], QTY_PRECISION)
+        if abs(expected - row["closing_qty"]) > CHECK_TOLERANCE:
+            violations.append(frappe._(MESSAGE_SELF_FORMULA).format(row["group"], row["closing_qty"], expected))
+
+    # Σ closing by the warehouses = the balance of the register at date_to
+    shown = {}
+    for row in data:
+        if row["indent"] == 0:
+            shown[row["group"]] = row["closing_qty"]
+    register = _register_sums(base, "", "s.`warehouse`")
+    titles = _display_names([{"warehouse": r["key"]} for r in register], ["warehouse"])
+    for row in register:
+        name = titles.get(("warehouse", row["key"]), row["key"])
+        value = round(float(row["qty"]), QTY_PRECISION)
+        if abs(shown.get(name, 0.0) - value) > CHECK_TOLERANCE:
+            violations.append(frappe._(MESSAGE_SELF_WAREHOUSE).format(name, shown.get(name, 0.0), value))
+
+    # Σ reserve = Σ register balances tied to an order
+    reserved = "(coalesce(s.`customer_order`, '') != '' or coalesce(s.`production_order`, '') != '')"
+    in_register = sum(float(r["qty"]) for r in _register_sums(base, f" and {reserved}", "1"))
+    in_report = sum(row["reserve_qty"] for row in data if row["indent"] == 0)
+    if abs(round(in_register, QTY_PRECISION) - round(in_report, QTY_PRECISION)) > CHECK_TOLERANCE:
+        violations.append(frappe._(MESSAGE_SELF_RESERVE).format(round(in_report, QTY_PRECISION), round(in_register, QTY_PRECISION)))
+    return violations
