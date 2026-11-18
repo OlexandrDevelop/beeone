@@ -316,3 +316,7 @@ for _job in _hf_platform.get_scheduled_jobs():
         _methods.append(_job["method"])
 # KOM-041: the command «Створити контрагента банку» lives in bank_list.js; load it on the Bank form too
 doctype_js = {**globals().get("doctype_js", {}), "Bank": "company/doctype/bank/bank_list.js"}
+
+# KOM-160: User form and list scripts
+doctype_js = {**globals().get("doctype_js", {}), "User": "company/user_form.js"}
+doctype_list_js = {**globals().get("doctype_list_js", {}), "User": "company/user_list.js"}

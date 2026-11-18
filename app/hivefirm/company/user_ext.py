@@ -142,3 +142,64 @@ def user_query(doctype, txt, searchfield, start, page_len, filters):
     return frappe.get_all("User", filters={"enabled": 1, "name": ["not in", ["Administrator", "Guest"]]},
                           or_filters={field: ["like", f"%{txt}%"] for field in ("full_name", "email", "username")},
                           fields=["name", "full_name"], order_by="full_name", start=start, page_length=page_len, as_list=True)
+
+
+# --- KOM-160: forms ---------------------------------------------------------
+
+DEFAULT_FIELDS = ("organization", "warehouse", "department", "cash_box", "bank_account")
+SETTINGS_FIELDS = (*DEFAULT_FIELDS, "sale_price_type", "purchase_price_type")
+SETTINGS_PREFIX = "ud_"
+LIST_COLUMNS = ("full_name", "email", "employee", "enabled", "access_groups_display")
+
+
+def list_defaults():
+    """List form: only active users by default, ordered by full name."""
+    return {"filters": [["User", "enabled", "=", 1]], "order_by": "full_name asc", "columns": list(LIST_COLUMNS)}
+
+
+def ensure_user_tabs():
+    """Idempotent: tabs «Основне», «Налаштування», «Доступ» and the editable fields of the settings tab."""
+    from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+    meta = frappe.get_meta("User")
+    settings = [dict(fieldname=SETTINGS_PREFIX + f, label=meta_label(f), fieldtype="Link", options=opts, is_virtual=1)
+                for f, opts in _settings_links()]
+    create_custom_fields({"User": [
+        dict(fieldname="main_tab_kom", label="Основне", fieldtype="Tab Break", insert_after="user_image" if meta.get_field("user_image") else "email"),
+        dict(fieldname="settings_tab_kom", label="Налаштування", fieldtype="Tab Break", insert_after="comment"),
+        *settings,
+        dict(fieldname="access_tab_kom", label="Доступ", fieldtype="Tab Break", insert_after=SETTINGS_PREFIX + SETTINGS_FIELDS[-1]),
+    ]})
+    frappe.clear_cache(doctype="User")
+
+
+def _settings_links():
+    meta = frappe.get_meta("User Default")
+    return [(f, meta.get_field(f).options) for f in SETTINGS_FIELDS if meta.get_field(f)]
+
+
+def meta_label(fieldname):
+    return frappe.get_meta("User Default").get_field(fieldname).label
+
+
+@frappe.whitelist()
+def get_user_defaults_tab(user):
+    """Values of the «Налаштування» tab: the User Default record of the user."""
+    if not frappe.has_permission("User", "read", user, throw=False) and user != frappe.session.user:
+        frappe.throw("Not permitted", frappe.PermissionError)
+    values = frappe.db.get_value("User Default", user, list(SETTINGS_FIELDS), as_dict=True) if frappe.db.exists("User Default", user) else {}
+    return {field: (values or {}).get(field) for field in SETTINGS_FIELDS}
+
+
+@frappe.whitelist()
+def save_user_defaults_tab(user, values):
+    """Saving the tab writes the User Default of the user (permissions are those of User Default, KOM-164)."""
+    values = frappe.parse_json(values) or {}
+    data = {field: values.get(field) or None for field in SETTINGS_FIELDS if field in values}
+    if frappe.db.exists("User Default", user):
+        doc = frappe.get_doc("User Default", user)
+        doc.update(data)
+    else:
+        doc = frappe.get_doc({"doctype": "User Default", "user": user, **data})
+    doc.save()
+    return get_user_defaults_tab(user)

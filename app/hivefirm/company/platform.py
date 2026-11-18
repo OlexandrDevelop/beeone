@@ -226,3 +226,13 @@ def ensure_numbering_setting():
 
 # KOM-040: exchange handlers
 EXCHANGE_HANDLERS = {"bank_classifier": "hivefirm.company.exchange_handlers.bank_classifier"}
+
+# KOM-160: tabs of the User form
+_ensure_numbering_setting_160 = ensure_numbering_setting
+
+
+def ensure_numbering_setting():
+    _ensure_numbering_setting_160()
+    from hivefirm.company.user_ext import ensure_user_tabs
+
+    ensure_user_tabs()

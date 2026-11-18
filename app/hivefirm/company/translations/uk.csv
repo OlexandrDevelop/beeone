@@ -535,3 +535,5 @@ Insufficient permissions to copy settings,Недостатньо прав для
 User {0} is not active,"Користувач „{0}“ неактивний",company
 User {0} has no settings,"У користувача „{0}“ немає налаштувань",company
 Налаштувати,Налаштувати,company
+User Settings,Налаштування користувача,company
+Open Access Groups,Відкрити групи доступу,company
