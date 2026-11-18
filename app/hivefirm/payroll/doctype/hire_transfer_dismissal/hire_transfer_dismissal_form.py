@@ -4,7 +4,8 @@
 """Hire Transfer Dismissal: behaviour of the header (ZAR-021) and of the rows employee / effective date (ZAR-022).
 
 Source: docs/зарплата/кадрове-переміщення.md (Поведінка полів › Шапка; ТЧ «Співробітники» › №, Співробітник, Дата набрання чинності).
-The closed-period check on posting is ZAR-024; the other columns are ZAR-023.
+The condition columns (department, position, schedule, employment type, dismissal reason, salary) are ZAR-023.
+The closed-period check on posting is ZAR-024.
 """
 
 import frappe
@@ -316,3 +317,84 @@ def validate_employee_rows(doc):
                 frappe.throw(f"Співробітник „{_title(employee)}“ вже працює")
         elif not _is_working_on(employee, date):
             frappe.throw(f"Співробітник „{_title(employee)}“ не працює на {_date_text(date)}")
+
+
+# ---------------------------------------------------------------- rows: condition columns (ZAR-023)
+
+SEE_RATES = "Бачити розцінки"
+DEPARTMENT_TYPE = "department"
+
+
+def can_see_rates(user=None):
+    user = user or frappe.session.user
+    return user == "Administrator" or SEE_RATES in frappe.get_roles(user)
+
+
+def row_field_state(doc, fieldname):
+    """Availability of a column: {"hidden": bool, "reqd": bool}; hiding never clears the value."""
+    shown = fieldname in visible_row_fields(doc)
+    if fieldname == "salary_amount":
+        return {"hidden": not (shown and can_see_rates()), "reqd": False}
+    return {"hidden": not shown, "reqd": shown}
+
+
+@choice(DOCTYPE, "employees.department", message="Структурна одиниця „{значення}“ не є підрозділом")
+def department_choice(doc, row=None):
+    return {"unit_type": DEPARTMENT_TYPE, "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "employees.position", message="Посада „{значення}“ позначена на видалення")
+def position_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "employees.work_schedule", message="Графік „{значення}“ позначений на видалення")
+def work_schedule_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+def _main_place_conflict(doc, row):
+    """Another Employee card of the same individual in the organization, main place, working."""
+    employee = row.get("employee")
+    individual = frappe.db.get_value("Employee", employee, "individual") if employee else None
+    if not individual:
+        return False
+    return bool(
+        frappe.db.exists(
+            "Employee",
+            {
+                "individual": individual,
+                "organization": doc.get("organization"),
+                "employment_type": "main",
+                "state": "working",
+                "name": ["!=", employee],
+            },
+        )
+    )
+
+
+def validate_condition_columns(doc):
+    """Server checks of the condition columns by the operation kind (ZAR-023)."""
+    kind = doc.get("operation_kind") or "hire"
+    for r in _rows(doc):
+        if kind == "dismissal":
+            if not (r.get("dismissal_reason") or "").strip():
+                frappe.throw(f"Вкажіть підставу звільнення (рядок {r.get('idx')})")
+            continue
+        for fieldname, label in (("department", "Підрозділ"), ("position", "Посада"), ("work_schedule", "Графік роботи"), ("employment_type", "Тип зайнятості")):
+            if not r.get(fieldname):
+                frappe.throw(f"Не заповнено поле „{label}“")
+        unit_type, is_group = frappe.db.get_value("Business Unit", r.department, ["unit_type", "is_group"]) or (None, 0)
+        if unit_type != DEPARTMENT_TYPE or is_group:
+            title = frappe.db.get_value("Business Unit", r.department, "title") or r.department
+            frappe.throw(f"Структурна одиниця „{title}“ не є підрозділом")
+        if frappe.db.get_value("Position", r.position, "deletion_mark"):
+            title = frappe.db.get_value("Position", r.position, "title") or r.position
+            frappe.throw(f"Посада „{title}“ позначена на видалення")
+        if frappe.db.get_value("Work Schedule", r.work_schedule, "deletion_mark"):
+            title = frappe.db.get_value("Work Schedule", r.work_schedule, "title") or r.work_schedule
+            frappe.throw(f"Графік „{title}“ позначений на видалення")
+        if r.employment_type == "main" and _main_place_conflict(doc, r):
+            frappe.throw("Основне місце роботи фізичної особи вже оформлено")
+        if (r.get("salary_amount") or 0) < 0:
+            frappe.throw("Оклад не може бути від'ємним")

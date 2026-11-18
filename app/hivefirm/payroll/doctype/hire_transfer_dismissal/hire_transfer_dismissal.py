@@ -23,13 +23,17 @@ class HireTransferDismissal(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
-        from hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_form import validate_employee_rows
+        from hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_form import (
+            validate_condition_columns,
+            validate_employee_rows,
+        )
 
         # rows: the date defaults to the document date; employee checks (ZAR-022)
         for row in self.get("employees") or []:
             if not row.get("effective_date"):
                 row.effective_date = self.posting_date
         validate_employee_rows(self)
+        validate_condition_columns(self)
 
     def make_movements(self) -> dict[str, list[dict]]:
         return {}
