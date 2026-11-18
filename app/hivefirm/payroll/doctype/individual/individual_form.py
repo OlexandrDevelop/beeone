@@ -12,6 +12,7 @@ from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy
 from hivefirm.payroll.doctype.individual.individual import (
     compose_full_name,
+    default_document_kind,
     tax_id_birth_date_and_gender,
 )
 
@@ -58,6 +59,21 @@ def on_change_tax_id(doc, row=None):
 def on_change_tax_id_refusal(doc, row=None):
     if doc.get("tax_id_refusal"):
         doc.tax_id = None
+
+
+@on_change("Individual", "documents.kind")
+def on_change_document_kind(doc, row=None):
+    # A changed kind drops the series; only a passport book has one.
+    if row is not None:
+        row.series = None
+
+
+@on_change("Individual", "documents")
+def on_change_documents(doc, row=None):
+    for index, item in enumerate(doc.get("documents") or [], start=1):
+        item.idx = index
+        if not item.get("kind"):
+            item.kind = default_document_kind(index)
 
 
 @choice("Individual", "counterparty", message="Контрагент „{значення}“ не є фізичною особою")

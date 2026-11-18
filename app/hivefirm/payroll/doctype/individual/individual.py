@@ -21,6 +21,10 @@ from hivefirm.core.catalog import HiveFirmCatalog
 
 NAME_RE = re.compile(r"^(?:[^\W\d_]|['’ʼ`\-]|\s)+$")
 
+PASSPORT_SERIES_RE = re.compile(r"^[А-ЯІЇЄҐа-яіїєґ]{2}$")
+PASSPORT_NUMBER_RE = re.compile(r"^[0-9]{6}$")
+ID_CARD_NUMBER_RE = re.compile(r"^[0-9]{9}$")
+
 
 TAX_ID_WEIGHTS = (-1, 5, 7, 9, 4, 6, 10, 5, 7)
 TAX_ID_EPOCH = datetime.date(1899, 12, 31)
@@ -49,6 +53,22 @@ def tax_id_birth_date_and_gender(code):
     return born, "male" if int(code[8]) % 2 else "female"
 
 
+def default_document_kind(row_index):
+    """Kind of a new documents row: passport book first, ID card for the following ones."""
+    return "passport_book" if row_index <= 1 else "id_card"
+
+
+def document_format_ok(kind, series, number):
+    """Check series/number format by document kind (foreign passport and other: no format)."""
+    series = (series or "").strip()
+    number = (number or "").strip()
+    if kind == "passport_book":
+        return bool(PASSPORT_SERIES_RE.match(series) and PASSPORT_NUMBER_RE.match(number))
+    if kind == "id_card":
+        return bool(ID_CARD_NUMBER_RE.match(number))
+    return True
+
+
 def compose_full_name(*parts):
     return " ".join(p.strip() for p in parts if p and p.strip())
 
@@ -63,6 +83,7 @@ class Individual(HiveFirmCatalog):
     def validate(self):
         super().validate()
         self._check_required()
+        self._check_documents()
         self._check_tax_id()
         self._check_name_symbols()
         self.full_name = compose_full_name(self.last_name, self.first_name, self.middle_name)
@@ -79,6 +100,49 @@ class Individual(HiveFirmCatalog):
         ):
             if not (self.get(field) or "").strip():
                 frappe.throw(_(message))
+
+    def _check_documents(self):
+        rows = self.get("documents") or []
+        for index, row in enumerate(rows, start=1):
+            row.idx = index
+            if not row.get("kind"):
+                row.kind = default_document_kind(index)
+            if row.kind != "passport_book":
+                row.series = None
+            else:
+                row.series = (row.get("series") or "").strip() or None
+            row.number = (row.get("number") or "").strip()
+        today = getdate(nowdate())
+        seen = set()
+        for row in rows:
+            if row.kind == "passport_book" and not row.series:
+                frappe.throw(
+                    _("Не заповнено серію в рядку {0}").format(row.idx), exc=frappe.MandatoryError
+                )
+            if not row.number:
+                frappe.throw(
+                    _("Не заповнено номер в рядку {0}").format(row.idx), exc=frappe.MandatoryError
+                )
+            if not document_format_ok(row.kind, row.series, row.number):
+                frappe.throw(_("Невірний формат документа в рядку {0}").format(row.idx))
+            if row.get("issued_date") and getdate(row.issued_date) > today:
+                frappe.throw(_("Дата видачі документа в рядку {0} пізніше за поточну").format(row.idx))
+            if (row.get("issued_date") and row.get("valid_until")
+                    and getdate(row.valid_until) < getdate(row.issued_date)):
+                frappe.throw(_("Строк дії документа раніше за дату видачі"))
+            key = (row.kind, row.series or "", row.number)
+            if key in seen:
+                frappe.throw(_("Документ уже належить особі „{0}“").format(self.full_name or self.name))
+            seen.add(key)
+            owner = frappe.db.sql(
+                """select p.full_name from `tabIndividual Document` d
+                join `tabIndividual` p on p.name = d.parent
+                where d.parenttype = 'Individual' and d.kind = %s and ifnull(d.series, '') = %s
+                and d.number = %s and d.parent != %s limit 1""",
+                (row.kind, row.series or "", row.number, self.name or ""),
+            )
+            if owner:
+                frappe.throw(_("Документ уже належить особі „{0}“").format(owner[0][0]))
 
     def _check_tax_id(self):
         if self.tax_id_refusal:
