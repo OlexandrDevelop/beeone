@@ -113,3 +113,37 @@ def business_line_choice_filters(filters=None):
 @_whitelist
 def business_line_query(filters=None):
     return business_line_choice_filters(filters)
+
+
+SERVICE_EXPENSE_CLASSES = ("cost_of_goods", "exchange_difference")
+SERVICE_PREDEFINED_IDS = ("exchange_gain",)
+
+
+def check_item_for_document(item, kind, allow_service=False):
+    """Server check of an `income_expense_item` chosen in a consumer document (FIN-537).
+
+    `kind` is "income" or "expense". Duplicates the picker filters on the server.
+    Only the month closing passes allow_service=True.
+    """
+    if not item:
+        return
+    values = frappe.db.get_value(
+        "Income Expense Item",
+        item,
+        ["title", "is_group", "deletion_mark", "item_kind", "expense_class", "predefined_id"],
+        as_dict=True,
+    )
+    if not values:
+        return
+    title = _("Income Expense Item")
+    if values.is_group:
+        frappe.throw(_("Не можна вибрати групу „{0}“").format(values.title), title=title)
+    if values.deletion_mark:
+        frappe.throw(_("Стаття „{0}“ позначена на видалення").format(values.title), title=title)
+    if values.item_kind != kind:
+        if kind == "expense":
+            frappe.throw(_("Стаття „{0}“ не є статтею витрат").format(values.title), title=title)
+        frappe.throw(_("Стаття „{0}“ не є статтею доходів").format(values.title), title=title)
+    is_service = values.expense_class in SERVICE_EXPENSE_CLASSES or values.predefined_id in SERVICE_PREDEFINED_IDS
+    if is_service and not allow_service:
+        frappe.throw(_("Стаття „{0}“ службова, її пише закриття місяця").format(values.title), title=title)
