@@ -121,6 +121,7 @@ BY_MONTHS = ("by_months", "За місяцями")
 LABEL_COLUMN = {"fieldname": "label", "label": "Item", "fieldtype": "Data", "width": 320}
 NOTE_OPENING = "у т.ч. початкові залишки"
 MONEY_FIELDS = ("receipt", "payment", "net")
+KEY_FIELDS = ("cash_account", "cash_flow_activity", "cash_flow_item", "counterparty")
 
 
 def _flag(filters, key, default):
@@ -207,7 +208,10 @@ def _movements(filters):
     return frappe.get_all(
         "Cash Balance",
         filters=reg_filters,
-        fields=["posting_date", "cash_account", "cash_flow_item", "counterparty", "amount", "direction"],
+        fields=[
+            "posting_date", "posting_time", "registrar_type", "registrar", "line_no", "cash_account",
+            "cash_flow_item", "counterparty", "amount", "direction",
+        ],
         limit_page_length=0,
     )
 
@@ -220,8 +224,10 @@ def _add(node, key, value):
     node["totals"][key] = node["totals"].get(key, 0.0) + value
 
 
-def _flatten(node, indent, rows, month_keys):
+def _flatten(node, indent, rows, month_keys, parent_key=None):
+    key = {**(parent_key or {}), **{f: node[f] for f in KEY_FIELDS if node.get(f)}}
     row = {
+        "row_key": key,
         "label": node["label"],
         "indent": indent,
         "row_type": node["row_type"],
@@ -229,25 +235,51 @@ def _flatten(node, indent, rows, month_keys):
         "payment": flt(node["totals"].get("payment"), 2),
     }
     row["net"] = flt(row["receipt"] - row["payment"], 2)
-    for key in month_keys:
-        row[key] = flt(node["totals"].get(key), 2)
+    for month in month_keys:
+        row[month] = flt(node["totals"].get(month), 2)
     for field in ("cash_account", "cash_flow_activity", "cash_flow_item", "counterparty"):
         if node.get(field):
             row[field] = node[field]
     rows.append(row)
     for child in sorted(node["children"].values(), key=lambda n: (n.get("order", 0), n["label"])):
-        _flatten(child, indent + 1, rows, month_keys)
+        _flatten(child, indent + 1, rows, month_keys, key)
 
 
-def _build_tree(movements, filters, hidden_items, item_set):
-    cache, root = {}, _new_node("", "root")
-    by_activity = _flag(filters, "group_by_activity", True)
-    by_counterparty = _flag(filters, "group_by_counterparty", True)
-    by_account = _flag(filters, "group_by_account", False)
-    by_months = _is_by_months(filters)
-    counterparty_titles = {}
+def hidden_items_of(filters):
+    """Service items kept out of the report: «Початковий залишок» always, «Переміщення коштів» unless asked."""
+    from hivefirm.money.data.cash_flow_items import get_predefined
 
-    totals = {"receipt": 0.0, "payment": 0.0}
+    def predefined(key):
+        try:
+            return get_predefined(key)
+        except KeyError:
+            return None
+
+    hidden = {predefined("opening_balance")}
+    if not int(filters.get("include_transfers") or 0):
+        hidden.add(predefined("transfer"))
+    hidden.discard(None)
+    return hidden
+
+
+def _predefined_opening():
+    from hivefirm.money.data.cash_flow_items import get_predefined
+
+    try:
+        return get_predefined("opening_balance")
+    except KeyError:
+        return None
+
+
+def item_set_of(filters):
+    from hivefirm.money.report.cash_flow_report.cash_flow_report_form import get_item_set
+
+    return set(get_item_set(filters)) if filters.get("cash_flow_item") else None
+
+
+def selected_movements(movements, filters, hidden_items, item_set, cache=None):
+    """Movements that pass the report's parameters; yields (movement, item info or None)."""
+    cache = {} if cache is None else cache
     for mv in movements:
         item = mv.cash_flow_item
         if item and item in hidden_items:
@@ -260,6 +292,21 @@ def _build_tree(movements, filters, hidden_items, item_set):
             continue
         if filters.get("counterparty") and mv.counterparty != filters.counterparty:
             continue
+        yield mv, info
+
+
+def _build_tree(movements, filters, hidden_items, item_set):
+    cache, root = {}, _new_node("", "root")
+    by_activity = _flag(filters, "group_by_activity", True)
+    by_counterparty = _flag(filters, "group_by_counterparty", True)
+    by_account = _flag(filters, "group_by_account", False)
+    by_months = _is_by_months(filters)
+    counterparty_titles = {}
+
+    totals = {"receipt": 0.0, "payment": 0.0}
+    for mv, info in selected_movements(movements, filters, hidden_items, item_set, cache):
+        item = mv.cash_flow_item
+        activity = info.cash_flow_activity if info else None
 
         amount = _signed(mv)
         parts = {"receipt": amount if amount > 0 else 0.0, "payment": -amount if amount < 0 else 0.0}
@@ -303,27 +350,17 @@ def _build_tree(movements, filters, hidden_items, item_set):
 def execute(filters=None):
     """Return columns and rows: activity -> item (with groups) -> counterparty, then the report total."""
     _check_access()
-    filters = frappe._dict(filters or {})
+    from hivefirm.money.report.cash_flow_report.variants import apply as apply_variant
+
+    filters = apply_variant(frappe._dict(filters or {}))
     validate_filters(filters)
 
-    from hivefirm.money.report.cash_flow_report.cash_flow_report_form import get_item_set, validate_params
+    from hivefirm.money.report.cash_flow_report.cash_flow_report_form import validate_params
 
     validate_params(filters)
 
-    from hivefirm.money.data.cash_flow_items import get_predefined
-
-    def predefined(key):
-        try:
-            return get_predefined(key)
-        except KeyError:
-            return None
-
-    opening_item = predefined("opening_balance")
-    hidden_items = {opening_item}
-    if not int(filters.get("include_transfers") or 0):
-        hidden_items.add(predefined("transfer"))
-    hidden_items.discard(None)
-    item_set = set(get_item_set(filters)) if filters.get("cash_flow_item") else None
+    hidden_items = hidden_items_of(filters)
+    item_set = item_set_of(filters)
 
     by_months = _is_by_months(filters)
     month_columns = _month_columns(filters) if by_months else []
@@ -338,7 +375,8 @@ def execute(filters=None):
 
     opening = flt(_opening(filters), 2)
     period_delta = sum(_signed(mv) for mv in movements)
-    opening_items = sum(_signed(mv) for mv in movements if opening_item and mv.cash_flow_item == opening_item)
+    opening_items_set = {i for i in (_predefined_opening(),) if i}
+    opening_items = sum(_signed(mv) for mv in movements if mv.cash_flow_item and mv.cash_flow_item in opening_items_set)
     total = {
         "label": _("Разом"),
         "indent": 0,
