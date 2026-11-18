@@ -526,6 +526,34 @@ def field_state(doc, field):
     return {"read_only": read_only, "hidden": hidden}
 
 
+def column_state(doc, column):
+    """Availability of a column of «Запаси» and «Серійні номери»: {"read_only": bool, "hidden": bool} (SKL-061)."""
+    from hivefirm.company.settings import is_enabled
+
+    read_only = hidden = False
+    if column in ("idx", "expected_qty"):
+        read_only = True
+    elif column == "item_variant":
+        hidden = not is_enabled("use_item_variants")
+    elif column == "batch":
+        hidden = not is_enabled("use_batches")
+    elif column == "bin":
+        warehouse = _get(doc, "warehouse")
+        hidden = not (
+            is_enabled("use_storage_bins") and warehouse and frappe.db.get_value("Business Unit", warehouse, "use_bins")
+        )
+    elif column in ("uom", "conversion_factor"):
+        hidden = not is_enabled("use_multiple_uom")
+    return {"read_only": read_only, "hidden": hidden}
+
+
+def serials_state(doc):
+    """The table «Серійні номери» is shown only with the option «ведеться облік за серійними номерами»."""
+    from hivefirm.company.settings import is_enabled
+
+    return {"read_only": False, "hidden": not is_enabled("use_serial_numbers")}
+
+
 def read_only_fields(doc):
     fields = ("name", "owner", "counterparty", "warehouse", "rows_count", "total_base_qty")
     return [f for f in fields if field_state(doc, f)["read_only"]]
