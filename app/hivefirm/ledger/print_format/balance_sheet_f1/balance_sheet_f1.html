@@ -1,0 +1,52 @@
+{%- set p = frappe.call("hivefirm.ledger.print_format.balance_sheet_f1.balance_sheet_f1.get_print_context", organization=doc.name, report_date=frappe.form_dict.get("report_date"), statement_form=frappe.form_dict.get("statement_form"), unit=frappe.form_dict.get("unit")) -%}
+{%- macro table(title, rows) %}
+  <table style="width:100%;border-collapse:collapse;margin-bottom:10px" border="1" cellpadding="3">
+    <thead>
+      <tr><th colspan="4" style="text-align:center">{{ title }}</th></tr>
+      <tr>
+        <th>{{ p.labels.item }}</th>
+        <th style="width:8%">{{ p.labels.code }}</th>
+        <th style="width:16%;text-align:right">{{ p.labels.opening }}</th>
+        <th style="width:16%;text-align:right">{{ p.labels.closing }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in rows %}
+      {%- if r.heading %}
+      <tr><td colspan="4" style="text-align:center"><b>{{ r.heading }}</b></td></tr>
+      {%- else %}
+      <tr>
+        <td>{% if r.bold %}<b>{{ r.name }}</b>{% else %}{{ r.name }}{% endif %}</td>
+        <td style="text-align:center">{{ r.code }}</td>
+        <td style="text-align:right">{{ r.opening }}</td>
+        <td style="text-align:right">{{ r.closing }}</td>
+      </tr>
+      {%- endif %}
+      {%- endfor %}
+    </tbody>
+  </table>
+{%- endmacro %}
+<div class="balance-sheet-f1">
+  <h2 style="text-align:center">{{ p.title }}</h2>
+  <p style="text-align:center">{{ p.labels.standard }} {{ p.standard }}</p>
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:40%">{{ p.labels.date }}</td><td>{{ p.date }}</td></tr>
+    <tr><td>{{ p.labels.organization }}</td><td>{{ p.organization }}</td></tr>
+    <tr><td>{{ p.labels.edrpou }}</td><td>{{ p.edrpou }}</td></tr>
+    <tr><td>{{ p.labels.territory }}</td><td>{{ p.territory }}</td></tr>
+    <tr><td>{{ p.labels.legal_form }}</td><td>{{ p.legal_form }}</td></tr>
+    <tr><td>{{ p.labels.kved }}</td><td>{{ p.kved }}</td></tr>
+    <tr><td>{{ p.labels.employees }}</td><td>{{ p.employees }}</td></tr>
+    <tr><td>{{ p.labels.address }}</td><td>{{ p.address }}</td></tr>
+    <tr><td>{{ p.labels.phone }}</td><td>{{ p.phone }}</td></tr>
+    <tr><td>{{ p.labels.unit }}</td><td>{{ p.unit }}</td></tr>
+  </table>
+  {{ table(p.labels.asset, p.asset) }}
+  {{ table(p.labels.liability, p.liability) }}
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%">{{ p.labels.head }}: ____________ {{ p.head_name }}</td>
+      <td>{{ p.labels.chief_accountant }}: ____________ {{ p.chief_accountant_name }}</td>
+    </tr>
+  </table>
+</div>
