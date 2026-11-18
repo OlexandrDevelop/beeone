@@ -1,8 +1,10 @@
-"""Script Report «Income Statement F2» (BUH-015): skeleton; section I values BUH-164; sections II–III BUH-165, rounding BUH-166."""
+"""Script Report «Income Statement F2» (BUH-015): skeleton; section I values BUH-164; sections II–III BUH-165, units and rounding BUH-166 (rounding.py)."""
 
 import frappe
 from frappe import _
 from frappe.utils import add_years, flt, getdate
+
+from hivefirm.ledger.report.income_statement_f2.rounding import round_rows
 
 ROLES = ("Бухгалтер", "Керівник")
 UNITS = ["тис. грн", "грн"]
@@ -151,6 +153,8 @@ def execute(filters=None):
             {code: row["previous"] for code, row in by_code.items()},
         )
         data += rows
+        # the warning compares the exact amounts; the rows are then converted to the unit of the report
+        round_rows(data, filters.unit)
         if warn:
             frappe.msgprint(
                 _("Перевірте статті витрат: елементи витрат менші за адміністративні витрати і витрати на збут"),
