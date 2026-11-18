@@ -248,3 +248,26 @@ X-Report,X-звіт,retail
 Connection established,З'єднання встановлено,retail
 Checkbox не повернув токен доступу,Checkbox не повернув токен доступу,retail
 Невірний токен каси,Невірний токен каси,retail
+Retail Sales Report Doc,Звіт про роздрібні продажі,retail
+Retail Sales Report Item,Звіт про роздрібні продажі: запаси,retail
+Retail Sales Report Card Payment,Звіт про роздрібні продажі: оплата карткою,retail
+Operation Kind,Вид операції,retail
+automated,Автоматизована,retail
+non_automated,Неавтоматизована,retail
+Store,Торгова точка,retail
+Period From,Період з,retail
+Period To,Період по,retail
+Price Type,Вид цін,retail
+VAT Taxation,Оподаткування ПДВ,retail
+Amount Includes VAT,Ціна включає ПДВ,retail
+Business Line,Напрям діяльності,retail
+Cash Box,Каса організації,retail
+Cash Sales,Продажі готівкою,retail
+Card Sales,Продажі карткою,retail
+Returns,Повернення,retail
+Z-Report Difference,Розбіжність Z-звіту і чеків,retail
+Actual Cash Difference,Фактична розбіжність готівки,retail
+Included in Summary Tax Invoice,Включено у зведену ПН,retail
+Card Payments,Оплата карткою,retail
+Acquiring Contract,Еквайрингова угода,retail
+Cost,Собівартість,retail

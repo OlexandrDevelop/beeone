@@ -1,0 +1,280 @@
+{
+ "doctype": "DocType",
+ "name": "Retail Sales Report Doc",
+ "module": "Retail",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "title_field": "name",
+ "track_changes": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "store",
+  "pos_register",
+  "shift",
+  "warehouse",
+  "period_from",
+  "period_to",
+  "counterparty",
+  "contract",
+  "price_type",
+  "vat_taxation",
+  "amount_includes_vat",
+  "business_line",
+  "cash_box",
+  "sales_cash",
+  "sales_card",
+  "returns_total",
+  "z_difference",
+  "cash_difference",
+  "document_amount",
+  "vat_amount",
+  "summary_invoice",
+  "inventory",
+  "card_payments",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "automated\nnon_automated",
+   "default": "non_automated",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "store",
+   "fieldtype": "Link",
+   "label": "Store",
+   "options": "Business Unit",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pos_register",
+   "fieldtype": "Link",
+   "label": "POS Register",
+   "options": "POS Register",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "shift",
+   "fieldtype": "Link",
+   "label": "Shift",
+   "options": "POS Shift",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "Period From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "label": "Period To",
+   "reqd": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "reqd": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "price_type",
+   "fieldtype": "Link",
+   "label": "Price Type",
+   "options": "Price Type"
+  },
+  {
+   "fieldname": "vat_taxation",
+   "fieldtype": "Data",
+   "label": "VAT Taxation",
+   "length": 40,
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount_includes_vat",
+   "fieldtype": "Check",
+   "label": "Amount Includes VAT",
+   "default": "1"
+  },
+  {
+   "fieldname": "business_line",
+   "fieldtype": "Link",
+   "label": "Business Line",
+   "options": "Business Line",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cash_box",
+   "fieldtype": "Link",
+   "label": "Cash Box",
+   "options": "Cash Box"
+  },
+  {
+   "fieldname": "sales_cash",
+   "fieldtype": "Currency",
+   "label": "Cash Sales",
+   "precision": "2",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sales_card",
+   "fieldtype": "Currency",
+   "label": "Card Sales",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "returns_total",
+   "fieldtype": "Currency",
+   "label": "Returns",
+   "precision": "2",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "z_difference",
+   "fieldtype": "Currency",
+   "label": "Z-Report Difference",
+   "precision": "2",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cash_difference",
+   "fieldtype": "Currency",
+   "label": "Actual Cash Difference",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "document_amount",
+   "fieldtype": "Currency",
+   "label": "Document Amount",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "VAT Amount",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "summary_invoice",
+   "fieldtype": "Link",
+   "label": "Included in Summary Tax Invoice",
+   "options": "Tax Invoice",
+   "in_list_view": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "inventory",
+   "fieldtype": "Table",
+   "label": "Inventory",
+   "options": "Retail Sales Report Item"
+  },
+  {
+   "fieldname": "card_payments",
+   "fieldtype": "Table",
+   "label": "Card Payments",
+   "options": "Retail Sales Report Card Payment"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Касир",
+   "read": 1
+  }
+ ]
+}
