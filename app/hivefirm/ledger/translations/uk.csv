@@ -231,7 +231,6 @@ Show off-balance,Показувати забалансові,ledger
 Account Tree,Дерево рахунків,ledger
 Chart of Accounts,План рахунків,ledger
 Cannot change code of predefined Tax Kind,Не можна змінювати код визначеного виду податку,ledger
-"Код може містити лише латинські малі літери, цифри і _","Код може містити лише латинські малі літери, цифри і _",ledger
 Податок з кодом «{0}» уже існує,Податок з кодом «{0}» уже існує,ledger
 На рахунку {0} немає субконто «Податки і збори»,На рахунку {0} немає субконто «Податки і збори»,ledger
 Код бюджетної класифікації має складатися з 8 цифр,Код бюджетної класифікації має складатися з 8 цифр,ledger
@@ -274,3 +273,21 @@ Department,Підрозділ,ledger
 Quick Period,Швидкий вибір періоду,ledger
 Year to Date,З початку року,ledger
 Немає доступу до звіту «Оборотно-сальдова відомість»,Немає доступу до звіту «Оборотно-сальдова відомість»,ledger
+Ledger Account Card,Картка рахунку,ledger
+Period From,Початок періоду,ledger
+Period To,Кінець періоду,ledger
+Subconto Filters,Відбори за субконто,ledger
+Currency,Валюта,ledger
+Side,Сторона,ledger
+Correspondent Account,Кор. рахунок,ledger
+Date,Дата,ledger
+Operation,Операція,ledger
+Account Subconto,Субконто рахунку,ledger
+Correspondent Subconto,Субконто кор. рахунку,ledger
+Balance,Сальдо,ledger
+Not permitted,Немає доступу,ledger
+Account is not specified,Не вказано рахунок,ledger
+Specify a single organization,Вкажіть одну організацію,ledger
+Period From must not be after Period To,Початок періоду не може бути пізніше за кінець,ledger
+Invalid side: {0},Некоректна сторона: {0},ledger
+Row limit must be positive,Ліміт рядків має бути додатним,ledger
