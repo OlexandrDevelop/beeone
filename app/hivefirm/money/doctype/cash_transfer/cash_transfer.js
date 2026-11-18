@@ -1,8 +1,8 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// GRO-245: visibility of the header fields — the organization by use_multiple_organizations,
-// the target currency, rate and multiplicity at different currencies, the date read-only in a closed period.
+// GRO-245/246: visibility of the header fields — the organization by use_multiple_organizations,
+// the target currency, rate and multiplicity at different currencies, target_amount read-only at the same currency, the date read-only in a closed period.
 frappe.ui.form.on("Cash Transfer", {
 	refresh(frm) {
 		frm.trigger("toggle_header_fields");
@@ -29,6 +29,7 @@ frappe.ui.form.on("Cash Transfer", {
 		}
 		const different = !!frm.doc.source_currency && frm.doc.source_currency !== frm.doc.target_currency;
 		frm.toggle_display(["target_currency", "exchange_rate", "exchange_multiplicity"], different);
+		frm.set_df_property("target_amount", "read_only", different ? 0 : 1);
 		frm.set_df_property("source_currency", "read_only", 1);
 		frm.set_df_property("target_currency", "read_only", 1);
 		// the date is read-only when the period is closed

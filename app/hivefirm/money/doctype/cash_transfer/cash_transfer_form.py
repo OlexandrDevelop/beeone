@@ -79,11 +79,79 @@ def _apply_currency(doc, side):
             doc.set(f"{side}_currency", currency)
 
 
+def _round_half_up(value, digits=2):
+    from decimal import ROUND_HALF_UP, Decimal
+
+    return float(Decimal(str(value)).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP))
+
+
+def _same_currency(doc):
+    return not doc.get("source_currency") or doc.get("source_currency") == doc.get("target_currency")
+
+
+def _initial_rate(doc):
+    """A1: the cross rate of the NBU on the document date, as the deal rate «source currency -> target currency».
+
+    Returns (rate, multiplicity) or None when a rate is not set. The accounting currency has the rate 1; the
+    multiplicity is taken from the side that is not in the accounting currency (1 when both are not).
+    """
+    from hivefirm.company.currency_rates import get_rate, unit_rate
+    from hivefirm.company.settings import get_setting
+
+    day = _date(doc)
+    source = get_rate(doc.source_currency, day)
+    target = get_rate(doc.target_currency, day)
+    if not source or not target:
+        return None
+    accounting = get_setting("accounting_currency")
+    unit = unit_rate(source["rate"], source["multiplicity"]) / unit_rate(target["rate"], target["multiplicity"])
+    if doc.target_currency == accounting:
+        multiplicity = int(source["multiplicity"] or 1)
+    elif doc.source_currency == accounting:
+        multiplicity = int(target["multiplicity"] or 1)
+    else:
+        multiplicity = 1
+    return round(unit * multiplicity, 4), multiplicity
+
+
+def _recalculate_target(doc):
+    """A1: target_amount from source_amount and the deal rate."""
+    amount = float(doc.get("source_amount") or 0)
+    if _same_currency(doc):
+        doc.target_amount = amount
+        return
+    rate = float(doc.get("exchange_rate") or 0)
+    multiplicity = int(doc.get("exchange_multiplicity") or 1) or 1
+    doc.target_amount = _round_half_up(amount * rate / multiplicity) if amount and rate else 0
+
+
+def _sync_cash_flow_item(doc):
+    """transfer for the same currencies, currency_exchange for different ones."""
+    from hivefirm.money.data.cash_flow_items import get_predefined
+
+    try:
+        doc.cash_flow_item = get_predefined("transfer" if _same_currency(doc) else "currency_exchange")
+    except KeyError:
+        pass
+
+
 def _recalculate_conversion(doc):
-    """Seam to GRO-246 (rate and target amount); only the same-currency case is settled here."""
-    if doc.get("source_currency") and doc.get("source_currency") == doc.get("target_currency"):
+    """A1 on a change of the currencies, accounts or date: the initial rate, target_amount, cash_flow_item."""
+    if _same_currency(doc):
         doc.exchange_rate, doc.exchange_multiplicity = 1, 1
-        doc.target_amount = float(doc.get("source_amount") or 0)
+    else:
+        found = _initial_rate(doc)
+        if found:
+            doc.exchange_rate, doc.exchange_multiplicity = found
+        else:
+            frappe.msgprint(
+                f"Не задано курс валюти {doc.source_currency} або {doc.target_currency} на {_date(doc)}",
+                indicator="orange",
+                alert=True,
+            )
+    _recalculate_target(doc)
+    if doc.get("source_currency"):
+        _sync_cash_flow_item(doc)
 
 
 # ---------------------------------------------------------------- payment purpose
@@ -242,3 +310,34 @@ def on_change_target_cash_box(doc, row=None):
 @on_change(DOCTYPE, "target_bank_account")
 def on_change_target_bank_account(doc, row=None):
     _on_change_account(doc, "target")
+
+
+# ---------------------------------------------------------------- amounts and rate (GRO-246)
+
+
+@on_change(DOCTYPE, "source_amount")
+def on_change_source_amount(doc, row=None):
+    _recalculate_target(doc)
+    _check_balance(doc)
+
+
+@on_change(DOCTYPE, "target_amount")
+def on_change_target_amount(doc, row=None):
+    """A manual target_amount at different currencies recalculates the rate; source_amount stays."""
+    if _same_currency(doc):
+        doc.target_amount = float(doc.get("source_amount") or 0)
+        return
+    source = float(doc.get("source_amount") or 0)
+    if source > 0:
+        multiplicity = int(doc.get("exchange_multiplicity") or 1) or 1
+        doc.exchange_rate = round(float(doc.get("target_amount") or 0) * multiplicity / source, 4)
+
+
+@on_change(DOCTYPE, "exchange_rate")
+def on_change_exchange_rate(doc, row=None):
+    _recalculate_target(doc)
+
+
+@on_change(DOCTYPE, "exchange_multiplicity")
+def on_change_exchange_multiplicity(doc, row=None):
+    _recalculate_target(doc)
