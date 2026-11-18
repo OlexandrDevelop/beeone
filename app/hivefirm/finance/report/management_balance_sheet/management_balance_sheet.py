@@ -60,8 +60,27 @@ def get_variants():
     return deepcopy(VARIANTS)
 
 
+def is_dynamics(filters):
+    if not filters:
+        return False
+    variant = filters.get("variant") or filters.get("report_variant")
+    if variant and (variant in ("У динаміці", "у динаміці", "Dynamics", "dynamics")):
+        return True
+    if filters.get("dynamics") or filters.get("is_dynamics"):
+        return True
+    grouping = filters.get("grouping")
+    if grouping and "month" in grouping:
+        return True
+    return False
+
+
 def get_columns(filters=None):
     filters = filters or {}
+    if is_dynamics(filters):
+        from hivefirm.finance.report.management_balance_sheet.dynamics import get_columns as get_dynamics_columns
+
+        return get_dynamics_columns(filters)
+
     columns = [
         {"fieldname": "label", "label": "Item", "fieldtype": "Data", "width": 300},
         {"fieldname": "balance", "label": "Amount at Date", "fieldtype": "Float", "precision": 2, "width": 140},
@@ -137,6 +156,16 @@ def validate_filters(filters):
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     message = validate_filters(filters)
+    if is_dynamics(filters):
+        from hivefirm.finance.report.management_balance_sheet.dynamics import build_rows as build_dynamics_rows
+        from hivefirm.finance.report.management_balance_sheet.dynamics import get_columns as get_dynamics_columns
+
+        data = build_dynamics_rows(filters)
+        result = [get_dynamics_columns(filters), data]
+        if message:
+            result.append(message)
+        return tuple(result)
+
     from hivefirm.finance.report.management_balance_sheet.layout import build_rows
 
     data = build_rows(filters) if filters.get("expand_by") in EXPAND_BY else []
