@@ -2,18 +2,21 @@
 
 The lines (BUH-151, BUH-152), the formulas (BUH-153...158) and the parameter
 behavior (BUH-150) belong to the next tasks; this module defines the filter,
-column and fixed-structure contract and returns an empty data set.
+column and fixed-structure contract; BUH-154 returns the asset lines with both columns.
 """
 
 import datetime
 from copy import deepcopy
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe import _
 from frappe.utils import getdate, today
 
+from hivefirm.ledger.data.f1_lines_asset import F1_ASSET_LINES
 from hivefirm.ledger.enums import STATEMENT_FORM
 from hivefirm.ledger.policy import ledger_enabled_on, policy_on
+from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns
 
 UNITS = ["тис. грн", "грн"]
 QUARTER_ENDS = ((3, 31), (6, 30), (9, 30), (12, 31))
@@ -145,4 +148,27 @@ def validate_filters(filters):
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     validate_filters(filters)
-    return get_columns(filters), []
+    return get_columns(filters), get_data(filters)
+
+
+def _in_unit(value, unit):
+    """«грн» keeps the kopecks; «тис. грн» divides by 1000 and rounds each line to a whole number (half up)."""
+    if unit == UNITS[1]:
+        return float(Decimal(value).quantize(Decimal("0.01"), ROUND_HALF_UP))
+    return int((Decimal(value) / 1000).quantize(Decimal(1), ROUND_HALF_UP))
+
+
+def get_data(filters):
+    """Asset lines of the catalog (BUH-151) with both columns; «Усього за розділом» and «Баланс» come from the same formulas."""
+    values = evaluate_columns(F1_ASSET_LINES, filters.organization, filters.report_date)
+    data = []
+    for code, name, _formula, _section, _brackets in F1_ASSET_LINES:
+        data.append(
+            {
+                "line_name": _(name),
+                "line_code": code,
+                "opening": _in_unit(values[code]["opening"], filters.unit),
+                "closing": _in_unit(values[code]["closing"], filters.unit),
+            }
+        )
+    return data
