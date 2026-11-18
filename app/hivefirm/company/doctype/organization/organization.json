@@ -12,61 +12,52 @@
  "sort_field": "title",
  "sort_order": "ASC",
  "field_order": [
-  "code",
   "title",
   "full_name",
   "legal_entity_kind",
+  "tab_main",
+  "code",
   "edrpou",
   "rnokpp",
   "refused_rnokpp",
   "passport_series_number",
   "proprietor_name",
   "vat_number",
-  "document_prefix",
+  "activity_start_date",
+  "registration_date",
+  "main_kved",
   "legal_address",
   "actual_address",
   "phone",
   "email",
-  "logo",
-  "stamp_image",
-  "signature_image",
-  "comment",
-  "activity_start_date",
-  "registration_date",
-  "main_kved",
   "main_bank_account",
   "main_cash_box",
   "own_counterparty",
-  "deletion_mark",
-  "current_tax_system"
+  "tab_policy",
+  "current_tax_system",
+  "policy_list",
+  "tab_responsible",
+  "responsible_list",
+  "tab_print",
+  "logo",
+  "stamp_image",
+  "signature_image",
+  "tab_extra",
+  "comment",
+  "document_prefix",
+  "additional_attributes_section",
+  "additional_attributes_html",
+  "deletion_mark"
  ],
  "fields": [
-  {
-   "fieldname": "current_tax_system",
-   "fieldtype": "Select",
-   "label": "Current Tax System",
-   "options": "\ngeneral\nsimplified_1\nsimplified_2\nsimplified_3\nsimplified_4",
-   "is_virtual": 1,
-   "read_only": 1,
-   "no_copy": 1,
-   "description": "Change accounting policy"
-  },
-  {
-   "fieldname": "code",
-   "fieldtype": "Data",
-   "label": "Code",
-   "length": 9,
-   "reqd": 1,
-   "read_only": 1,
-   "unique": 1,
-   "no_copy": 1
-  },
   {
    "fieldname": "title",
    "fieldtype": "Data",
    "label": "Title",
    "length": 100,
-   "reqd": 1
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "full_name",
@@ -82,7 +73,24 @@
    "reqd": 1,
    "options": "legal_entity\nindividual_entrepreneur",
    "default": "legal_entity",
-   "read_only_depends_on": "eval:doc.__onload && doc.__onload.has_documents"
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.has_documents",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tab_main",
+   "fieldtype": "Tab Break",
+   "label": "Main"
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "reqd": 1,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "edrpou",
@@ -90,7 +98,8 @@
    "label": "EDRPOU",
    "length": 8,
    "depends_on": "eval:doc.legal_entity_kind=='legal_entity'",
-   "mandatory_depends_on": "eval:doc.legal_entity_kind=='legal_entity'"
+   "mandatory_depends_on": "eval:doc.legal_entity_kind=='legal_entity'",
+   "in_list_view": 1
   },
   {
    "fieldname": "rnokpp",
@@ -98,7 +107,8 @@
    "label": "RNOKPP",
    "length": 10,
    "depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur'",
-   "mandatory_depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur' && !doc.refused_rnokpp"
+   "mandatory_depends_on": "eval:doc.legal_entity_kind=='individual_entrepreneur' && !doc.refused_rnokpp",
+   "in_list_view": 1
   },
   {
    "fieldname": "refused_rnokpp",
@@ -126,13 +136,25 @@
    "fieldname": "vat_number",
    "fieldtype": "Data",
    "label": "VAT Number",
-   "length": 12
+   "length": 12,
+   "in_list_view": 1
   },
   {
-   "fieldname": "document_prefix",
-   "fieldtype": "Data",
-   "label": "Document Prefix",
-   "length": 5
+   "fieldname": "activity_start_date",
+   "fieldtype": "Date",
+   "label": "Activity Start Date"
+  },
+  {
+   "fieldname": "registration_date",
+   "fieldtype": "Date",
+   "label": "Registration Date",
+   "depends_on": "eval:doc.legal_entity_kind=='legal_entity'"
+  },
+  {
+   "fieldname": "main_kved",
+   "fieldtype": "Link",
+   "label": "Main KVED",
+   "options": "Economic Activity"
   },
   {
    "fieldname": "legal_address",
@@ -158,48 +180,12 @@
    "length": 100
   },
   {
-   "fieldname": "logo",
-   "fieldtype": "Attach Image",
-   "label": "Logo"
-  },
-  {
-   "fieldname": "stamp_image",
-   "fieldtype": "Attach Image",
-   "label": "Stamp Image"
-  },
-  {
-   "fieldname": "signature_image",
-   "fieldtype": "Attach Image",
-   "label": "Signature Image"
-  },
-  {
-   "fieldname": "comment",
-   "fieldtype": "Text",
-   "label": "Comment"
-  },
-  {
-   "fieldname": "activity_start_date",
-   "fieldtype": "Date",
-   "label": "Activity Start Date"
-  },
-  {
-   "fieldname": "registration_date",
-   "fieldtype": "Date",
-   "label": "Registration Date",
-   "depends_on": "eval:doc.legal_entity_kind=='legal_entity'"
-  },
-  {
-   "fieldname": "main_kved",
-   "fieldtype": "Link",
-   "label": "Main KVED",
-   "options": "Economic Activity"
-  },
-  {
    "fieldname": "main_bank_account",
    "fieldtype": "Link",
    "label": "Main Bank Account",
    "options": "Bank Account",
-   "read_only_depends_on": "eval:doc.__islocal"
+   "read_only_depends_on": "eval:doc.__islocal",
+   "in_list_view": 1
   },
   {
    "fieldname": "main_cash_box",
@@ -217,11 +203,89 @@
    "no_copy": 1
   },
   {
+   "fieldname": "tab_policy",
+   "fieldtype": "Tab Break",
+   "label": "Accounting Policy"
+  },
+  {
+   "fieldname": "current_tax_system",
+   "fieldtype": "Select",
+   "label": "Current Tax System",
+   "options": "\ngeneral\nsimplified_1\nsimplified_2\nsimplified_3\nsimplified_4",
+   "is_virtual": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Change accounting policy"
+  },
+  {
+   "fieldname": "policy_list",
+   "fieldtype": "HTML",
+   "label": "Accounting Policy Records"
+  },
+  {
+   "fieldname": "tab_responsible",
+   "fieldtype": "Tab Break",
+   "label": "Responsible Persons"
+  },
+  {
+   "fieldname": "responsible_list",
+   "fieldtype": "HTML",
+   "label": "Responsible Persons List"
+  },
+  {
+   "fieldname": "tab_print",
+   "fieldtype": "Tab Break",
+   "label": "Print"
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo"
+  },
+  {
+   "fieldname": "stamp_image",
+   "fieldtype": "Attach Image",
+   "label": "Stamp Image"
+  },
+  {
+   "fieldname": "signature_image",
+   "fieldtype": "Attach Image",
+   "label": "Signature Image"
+  },
+  {
+   "fieldname": "tab_extra",
+   "fieldtype": "Tab Break",
+   "label": "Extra"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "document_prefix",
+   "fieldtype": "Data",
+   "label": "Document Prefix",
+   "length": 5
+  },
+  {
+   "fieldname": "additional_attributes_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Attributes"
+  },
+  {
+   "fieldname": "additional_attributes_html",
+   "fieldtype": "HTML",
+   "label": "Additional Attributes"
+  },
+  {
    "fieldname": "deletion_mark",
    "fieldtype": "Check",
    "label": "Deletion Mark",
    "default": "0",
-   "permlevel": 1
+   "permlevel": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 0
   }
  ],
  "permissions": [

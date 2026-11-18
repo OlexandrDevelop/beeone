@@ -114,6 +114,44 @@ def set_main(organization, field, value):
     doc.save()
 
 
+def get_single_organization():
+    """The only organization not marked for deletion, else None (auto-fill of the hidden «Організація»)."""
+    names = frappe.get_all("Organization", filters={"deletion_mark": 0}, pluck="name", limit=2)
+    return names[0] if len(names) == 1 else None
+
+
+@frappe.whitelist()
+def get_command_filters(organization):
+    """Filters of the form commands «Банківські рахунки» and «Каси»."""
+    return {
+        "Bank Account": {"owner_type": "organization", "owner": organization},
+        "Cash Box": {"organization": organization},
+    }
+
+
+def code_column(row) -> str:
+    """Value of the «Код ЄДРПОУ / РНОКПП» column: edrpou of a legal entity, rnokpp of a sole proprietor."""
+    return (row.get("rnokpp") if row.get("legal_entity_kind") == "individual_entrepreneur" else row.get("edrpou")) or ""
+
+
+@frappe.whitelist()
+def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
+    """Picker query: title and code, by title, full_name, edrpou, rnokpp; marked ones are hidden;
+    the result is limited by User Permission (get_list applies them)."""
+    txt = (txt or "").strip()
+    or_filters = [["Organization", f, "like", f"%{txt}%"] for f in ("title", "full_name", "edrpou", "rnokpp", "name")]
+    rows = frappe.get_list(
+        "Organization",
+        filters={"deletion_mark": 0},
+        or_filters=or_filters if txt else None,
+        fields=["name", "title", "legal_entity_kind", "edrpou", "rnokpp"],
+        order_by="title asc",
+        limit_start=int(start or 0),
+        limit_page_length=int(page_len or 20),
+    )
+    return [(r.name, r.title, code_column(r)) for r in rows]
+
+
 class Organization(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)

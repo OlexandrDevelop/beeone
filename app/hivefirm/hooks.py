@@ -327,3 +327,6 @@ doctype_js = {**globals().get("doctype_js", {}), "Bank": "company/doctype/bank/b
 # KOM-160: User form and list scripts
 doctype_js = {**globals().get("doctype_js", {}), "User": "company/user_form.js"}
 doctype_list_js = {**globals().get("doctype_list_js", {}), "User": "company/user_list.js"}
+
+# KOM-068: Organization picker (title and code, no marked ones, User Permission applied)
+standard_queries = {**globals().get("standard_queries", {}), "Organization": "hivefirm.company.doctype.organization.organization.search_link"}

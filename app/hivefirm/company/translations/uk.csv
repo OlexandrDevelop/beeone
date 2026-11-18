@@ -552,3 +552,15 @@ Open Access Groups,Відкрити групи доступу,company
 "Облік у валютах вимкнено: валюта рахунку має бути {0}","Облік у валютах вимкнено: валюта рахунку має бути {0}",company
 "Ліміт платежу не може бути від'ємним","Ліміт платежу не може бути від'ємним",company
 "Призначення за замовчуванням не може бути довшим за 250 символів","Призначення за замовчуванням не може бути довшим за 250 символів",company
+Main,Основне,company
+Print,Друк,company
+Extra,Додатково,company
+Open,Відкрити,company
+Responsible Persons,Відповідальні особи,company
+Responsible Persons List,Відповідальні особи,company
+Accounting Policy Records,Записи облікової політики,company
+Additional Attributes,Додаткові реквізити,company
+Bank Accounts,Банківські рахунки,company
+Cash Boxes,Каси,company
+Current Tax System,Поточна система оподаткування,company
+Change accounting policy,Змінити облікову політику,company
