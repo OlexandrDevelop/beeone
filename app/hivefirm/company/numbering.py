@@ -268,3 +268,53 @@ def check_rule_deletable(doc, method=None):
     key = _setting_key(doc)
     if frappe.db.exists(COUNTER, {"setting_key": key}):
         frappe.throw("Правило використовується; змініть його, а не видаляйте")
+
+
+# ---------------------------------------------------------------- list and form commands (KOM-169)
+
+ADMIN_ROLE = "Адміністратор"
+
+
+@frappe.whitelist()
+def example_for(values):
+    """«Приклад номера» of the form: the example by the current (unsaved) values of the rule."""
+    return example_number(frappe.parse_json(values) or {})
+
+
+@frappe.whitelist()
+def create_rules_for_organizations(ref_doctype):
+    """Create a rule with the scope of the organization for every organization that has a document prefix.
+
+    Skips organizations marked for deletion, without a prefix, or that already have a rule of the kind.
+    Returns the number of created rules.
+    """
+    if not ({ADMIN_ROLE, "System Manager"} & set(frappe.get_roles())) and frappe.session.user != "Administrator":
+        frappe.throw("Недостатньо прав для створення правил нумерації", frappe.PermissionError)
+    if not ref_doctype:
+        frappe.throw("Вкажіть вид документа")
+    organizations = frappe.get_all(
+        "Organization",
+        filters={"deletion_mark": 0, "document_prefix": ["not in", ["", None]]},
+        fields=["name", "document_prefix"],
+        order_by="name",
+        ignore_permissions=True,
+    )
+    created = 0
+    for org in organizations:
+        if _rule_name(ref_doctype, org.name):
+            continue
+        frappe.get_doc(
+            {
+                "doctype": DOCTYPE,
+                "ref_doctype": ref_doctype,
+                "scope": org.name,
+                "scope_field": "organization",
+                "prefix": org.document_prefix,
+                "digits": DEFAULT_DIGITS,
+                "reset": DEFAULT_RESET,
+                "separator": DEFAULT_SEPARATOR,
+                "scope_chars": 0,
+            }
+        ).insert(ignore_permissions=True)
+        created += 1
+    return created

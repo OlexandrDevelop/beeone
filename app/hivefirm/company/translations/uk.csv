@@ -477,3 +477,6 @@ Setting Key,Ключ правила,company
 "Облікова політика діє з початку місяця: дату змінено на {0}","Облікова політика діє з початку місяця: дату змінено на {0}",company
 Field is not filled: Form,Не заповнено поле „Форма“,company
 "Language '{0}' is not available for printing",Мова „{0}“ недоступна для друку,company
+Create Rules for All Organizations,Створити правила для всіх організацій,company
+Rules created: {0},Створено правил: {0},company
+Number Example,Приклад номера,company
