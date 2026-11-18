@@ -4,8 +4,9 @@
 """Controller for DocType Price Setting (CIN-006): the HiveFirm document «Встановлення цін».
 
 Numbering, author, row numbers and the row counter (CIN-006); the current price of a row, its unit conversion and
-the price calculation (CIN-013, docs/ціноутворення/встановлення-цін.md А1, А2). Write and posting checks (CIN-014)
-and the register movements (CIN-015) are separate tasks.
+the price calculation (CIN-013, docs/ціноутворення/встановлення-цін.md А1, А2); write and posting checks and the
+later-records warning (CIN-014, «Перевірки при записі і проведенні», А3). The register movements (CIN-015) are a
+separate task.
 """
 
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
@@ -30,10 +31,24 @@ ROUNDING_STEPS = {
     "step_50": Decimal(50),
     "step_100": Decimal(100),
 }
+TABLE_TITLES = {"own_prices": "Ціни", "counterparty_prices": "Ціни контрагента"}
+KIND_TITLES = {"own_prices": "Ціни номенклатури", "counterparty_prices": "Ціни контрагента"}
 REGISTERS = {
     "own_prices": ("Item Price", "price_type"),
     "counterparty_prices": ("Counterparty Item Price", "counterparty_price_type"),
 }
+
+
+FIELD_LABELS = {
+    "operation_kind": "Вид операції",
+    "posting_date": "Дата",
+    "counterparty": "Контрагент",
+    "counterparty_price_type": "Вид цін контрагента",
+}
+
+
+def _label(field) -> str:
+    return FIELD_LABELS[field]
 
 
 def _d(value) -> Decimal:
@@ -147,10 +162,148 @@ class PriceSetting(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    def before_validate(self):
+        # the text of the docs instead of the platform «mandatory» message
+        for field in ("operation_kind", "posting_date"):
+            if not self.get(field):
+                frappe.throw(f"Не заповнено поле „{_label(field)}“")
+        if self.operation_kind == "counterparty_prices":
+            for field in ("counterparty", "counterparty_price_type"):
+                if not self.get(field):
+                    frappe.throw(f"Не заповнено поле „{_label(field)}“")
+
     def validate(self):
         self.number_rows()
         self.recount()
+        self.check_header()
+        self.check_tables()
+        self.check_rows()
         self.refresh_old_prices()
+
+    def before_submit(self):
+        self.check_posting()
+        self.warn_later_records()
+
+    def active_rows(self):
+        table = TABLES.get(self.operation_kind)
+        return list(self.get(table) or []) if table else []
+
+    def check_header(self):
+        if self.operation_kind != "counterparty_prices":
+            return
+        found = frappe.db.get_value("Counterparty", self.counterparty, ["is_supplier", "counterparty_name"])
+        supplier, name = found or (0, self.counterparty)
+        if not supplier:
+            frappe.throw(f"Контрагент „{name}“ не є постачальником")
+        owner, title = frappe.db.get_value(
+            "Counterparty Price Type", self.counterparty_price_type, ["counterparty", "title"]
+        ) or (None, self.counterparty_price_type)
+        if owner != self.counterparty:
+            frappe.throw(f"Вид цін „{title}“ не належить контрагенту „{name}“")
+
+    def check_tables(self):
+        """Only the table of the operation kind may be filled."""
+        active = self.operation_kind
+        for kind, table in TABLES.items():
+            if kind != active and self.get(table):
+                frappe.throw(
+                    f"Для виду операції „{KIND_TITLES[active]}“ має бути заповнена ТЧ „{TABLE_TITLES[active]}“, "
+                    f"а ТЧ „{TABLE_TITLES[kind]}“ має бути порожньою"
+                )
+
+    def check_rows(self):
+        kind = self.operation_kind
+        first = {}
+        for no, row in enumerate(self.active_rows(), start=1):
+            if kind == "own_prices" and row.get("price_type"):
+                dynamic, disabled, title = frappe.db.get_value(
+                    "Price Type", row.price_type, ["is_dynamic", "disabled", "title"]
+                ) or (0, 0, row.price_type)
+                if dynamic:
+                    frappe.throw(
+                        f"Вид цін „{title}“ розраховується автоматично; встановити для нього ціну неможливо (рядок {no})"
+                    )
+                if disabled:
+                    frappe.throw(f"Вид цін „{title}“ (рядок {no}) позначено на видалення")
+            if row.get("item"):
+                self.check_item_row(row, no)
+            if row.get("price") is not None and _d(row.price) < 0:
+                frappe.throw(f"Ціна не може бути від'ємною (рядок {no})")
+            key = (row.get("price_type") if kind == "own_prices" else None, row.get("item"), row.get("item_variant"))
+            if row.get("item") and key in first:
+                frappe.throw(f"Рядки {first[key]} і {no} задають ціну для того самого вибору")
+            first.setdefault(key, no)
+
+    def check_item_row(self, row, no):
+        fields = ["item_name", "is_group", "disabled", "stock_uom", "category"]
+        item = frappe.db.get_value("Item", row.item, fields, as_dict=True)
+        if not item:
+            return
+        if item.is_group:
+            frappe.throw(f"Не можна вибрати групу „{item.item_name}“ (рядок {no})")
+        if item.disabled:
+            frappe.throw(f"Номенклатуру „{item.item_name}“ (рядок {no}) позначено на видалення")
+        if row.get("item_variant"):
+            fields = ["item", "item_category", "variant_name", "disabled"]
+            values = frappe.db.get_value("Item Variant", row.item_variant, fields, as_dict=True)
+            if values:
+                if values["item"]:
+                    fits = values["item"] == row.item
+                else:
+                    fits = bool(values.item_category) and values.item_category == item.category
+                if not fits:
+                    frappe.throw(
+                        f"Характеристика „{values.variant_name}“ не належить номенклатурі „{item.item_name}“ (рядок {no})"
+                    )
+                if values.disabled:
+                    frappe.throw(f"Характеристику „{values.variant_name}“ (рядок {no}) позначено на видалення")
+        if row.get("uom") and row.uom != item.stock_uom:
+            if not frappe.db.exists("Item UOM", {"item": row.item, "uom": row.uom}):
+                frappe.throw(f"Одиниця „{row.uom}“ не належить номенклатурі „{item.item_name}“ (рядок {no})")
+        # the factor is rewritten from the reference, whatever the caller sent
+        row.conversion_factor = float(unit_factor(row.item, row.uom)) if row.get("uom") else 1
+
+    def check_posting(self):
+        title = TABLE_TITLES[self.operation_kind]
+        rows = self.active_rows()
+        if not rows:
+            frappe.throw(f"Не заповнено список „{title}“")
+        for no, row in enumerate(rows, start=1):
+            if not row.get("item"):
+                frappe.throw(f"Не заповнено колонку „Номенклатура“ у рядку {no} списку „{title}“")
+            if row.get("price") is None:
+                frappe.throw(f"Не заповнено колонку „Нова ціна“ у рядку {no} списку „{title}“")
+            if not row.get("item_variant") and frappe.db.get_value("Item", row.item, "use_variants"):
+                frappe.throw(f"Не заповнено колонку „Характеристика“ у рядку {no} списку „{title}“")
+        for no, row in enumerate(rows, start=1):
+            if not _d(row.price):
+                frappe.msgprint(f"У рядку {no} ціна дорівнює нулю", indicator="orange")
+
+    def warn_later_records(self):
+        """А3: a later record of the same key is not an error, only a warning with the list of the keys."""
+        register, type_field = REGISTERS[self.operation_kind]
+        at = moment(self.posting_date, self.get("posting_time"))
+        later = []
+        for no, row in enumerate(self.active_rows(), start=1):
+            price_type = row.get("price_type") if self.operation_kind == "own_prices" else self.counterparty_price_type
+            filters = {
+                type_field: price_type,
+                "item": row.item,
+                "item_variant": row.get("item_variant") or ["is", "not set"],
+                "period": [">", at],
+            }
+            if self.name:
+                filters["registrar"] = ["!=", self.name]
+            if frappe.db.exists(register, filters):
+                name = frappe.db.get_value("Item", row.item, "item_name") or row.item
+                variant = row.get("item_variant")
+                later.append(f"{no}. {name}" + (f" ({variant})" if variant else ""))
+        if later:
+            frappe.msgprint(
+                "Для позицій є записи цін пізніше за момент документа; нові ціни не будуть чинними після цього "
+                "пізнішого запису:<br>" + "<br>".join(later),
+                indicator="orange",
+            )
 
     def refresh_old_prices(self):
         """old_price is always calculated on the server (А1), whatever the caller sent."""
