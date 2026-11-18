@@ -140,6 +140,10 @@ def on_change_counterparty(doc, row=None):
     price_type = _get(doc, "counterparty_price_type")
     if price_type and frappe.db.get_value("Counterparty Price Type", price_type, "counterparty") != doc.counterparty:
         doc.counterparty_price_type = None
+    if not _get(doc, "counterparty_price_type") and doc.counterparty:
+        doc.counterparty_price_type = frappe.db.get_value(
+            "Counterparty Price Type", {"counterparty": doc.counterparty, "is_default": 1}, "name"
+        )
     _refresh_all(doc)
 
 
