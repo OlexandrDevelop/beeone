@@ -302,3 +302,10 @@ Expense element is required for an expense item,Для статті витрат
 An account is already specified for {0} / {1} / {2} / {3},Для {0} / {1} / {2} / {3} уже вказано рахунок,ledger
 all organizations,усіх організацій,ledger
 by default,за замовчуванням,ledger
+Ledger Account Trial Balance,Оборотно-сальдова відомість по рахунку,ledger
+Account,Рахунок,ledger
+Grouping,Групування,ledger
+Subconto Filters,Відбори за субконто,ledger
+By Correspondence,Кореспонденція,ledger
+Не вказано рахунок,Не вказано рахунок,ledger
+Немає доступу до звіту «Оборотно-сальдова відомість по рахунку»,Немає доступу до звіту «Оборотно-сальдова відомість по рахунку»,ledger
