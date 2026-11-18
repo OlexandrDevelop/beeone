@@ -27,6 +27,7 @@ class HiveFirmSettings(Document):
         self._check_default_organization()
         self._check_default_unit("default_department", ("department",), _("Основний підрозділ має бути структурною одиницею типу «Підрозділ»"))
         self._check_default_unit("default_warehouse", WAREHOUSE_TYPES, _("Основний склад має бути складом або роздрібним магазином"))
+        self._check_links()
 
     def _check_dependent_options(self):
         """KOM-105: a dependent option needs its main option.
@@ -69,6 +70,38 @@ class HiveFirmSettings(Document):
             frappe.throw(message, frappe.ValidationError)
         if unit.deletion_mark:
             frappe.throw(_("Елемент «{0}» позначено на видалення").format(value), frappe.ValidationError)
+
+    def _check_links(self):
+        """KOM-107: constants-links to other subsystems."""
+        for fieldname in ("default_sales_price_type", "default_purchase_price_type"):
+            value = self.get(fieldname)
+            if value and not self._exists_unmarked("Price Type", value):
+                frappe.throw(_("Вид цін «{0}» не знайдено або позначений на видалення").format(value), frappe.ValidationError)
+        if self.default_vat_rate and not frappe.db.exists("VAT Rate", self.default_vat_rate):
+            frappe.throw(_("Ставку ПДВ «{0}» не знайдено").format(self.default_vat_rate), frappe.ValidationError)
+        for fieldname, doctype, empty in (
+            ("new_customer_order_state", "Customer Order State", _("Вкажіть стан нового замовлення покупця")),
+            ("new_supplier_order_state", "Supplier Order State", _("Вкажіть стан нового замовлення постачальнику")),
+        ):
+            value = self.get(fieldname)
+            if not value:
+                frappe.throw(empty, frappe.ValidationError)
+            group = frappe.db.get_value(doctype, value, "state_group")
+            if group is not None and group != "open":
+                frappe.throw(_("Початковий стан має належати групі «Відкрите»"), frappe.ValidationError)
+        for fieldname, empty in (
+            ("cash_flow_item_customer_receipts", _("Вкажіть статтю надходжень від покупців")),
+            ("cash_flow_item_supplier_payments", _("Вкажіть статтю виплат постачальникам")),
+            ("default_business_line", _("Вкажіть основний напрям діяльності")),
+        ):
+            if not self.get(fieldname):
+                frappe.throw(empty, frappe.ValidationError)
+
+    @staticmethod
+    def _exists_unmarked(doctype, name):
+        flag = "deletion_mark" if frappe.get_meta(doctype).has_field("deletion_mark") else "disabled"
+        mark = frappe.db.get_value(doctype, name, flag)
+        return mark is not None and not mark
 
     def on_update(self):
         clear_settings_cache()

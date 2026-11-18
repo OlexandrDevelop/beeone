@@ -35,6 +35,9 @@
   "use_discounts",
   "use_automatic_discounts",
   "use_discount_cards",
+  "default_sales_price_type",
+  "default_purchase_price_type",
+  "default_vat_rate",
   "sales",
   "plan_payment_in_orders",
   "use_work_orders",
@@ -44,18 +47,23 @@
   "use_crm",
   "use_mailings",
   "use_segments",
+  "new_customer_order_state",
+  "new_supplier_order_state",
   "money",
   "use_payment_requests",
   "use_acquiring",
   "use_advance_holders",
   "use_bank_exchange",
   "use_retail",
+  "cash_flow_item_customer_receipts",
+  "cash_flow_item_supplier_payments",
   "finance",
   "use_payroll",
   "use_fixed_assets",
   "use_cash_basis_reporting",
   "use_budgeting",
   "use_vat_accounting",
+  "default_business_line",
   "limits",
   "rate_min_date",
   "rate_max_days_ahead",
@@ -241,6 +249,25 @@
    "default": "0"
   },
   {
+   "fieldname": "default_sales_price_type",
+   "fieldtype": "Link",
+   "label": "Основний вид цін продажу",
+   "options": "Price Type"
+  },
+  {
+   "fieldname": "default_purchase_price_type",
+   "fieldtype": "Link",
+   "label": "Основний вид цін закупівлі",
+   "options": "Price Type"
+  },
+  {
+   "fieldname": "default_vat_rate",
+   "fieldtype": "Link",
+   "label": "Основна ставка ПДВ",
+   "options": "VAT Rate",
+   "reqd": 1
+  },
+  {
    "fieldname": "sales",
    "fieldtype": "Tab Break",
    "label": "Продажі, закупівлі, виробництво, сервіс, CRM"
@@ -294,6 +321,20 @@
    "default": "0"
   },
   {
+   "fieldname": "new_customer_order_state",
+   "fieldtype": "Link",
+   "label": "Стан нового замовлення покупця",
+   "options": "Customer Order State",
+   "reqd": 1
+  },
+  {
+   "fieldname": "new_supplier_order_state",
+   "fieldtype": "Link",
+   "label": "Стан нового замовлення постачальнику",
+   "options": "Supplier Order State",
+   "reqd": 1
+  },
+  {
    "fieldname": "money",
    "fieldtype": "Tab Break",
    "label": "Гроші і роздріб"
@@ -329,6 +370,20 @@
    "default": "0"
   },
   {
+   "fieldname": "cash_flow_item_customer_receipts",
+   "fieldtype": "Link",
+   "label": "Стаття надходжень від покупців",
+   "options": "Cash Flow Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cash_flow_item_supplier_payments",
+   "fieldtype": "Link",
+   "label": "Стаття виплат постачальникам",
+   "options": "Cash Flow Item",
+   "reqd": 1
+  },
+  {
    "fieldname": "finance",
    "fieldtype": "Tab Break",
    "label": "Зарплата, майно, фінанси, ПДВ, бюджетування"
@@ -362,6 +417,13 @@
    "fieldtype": "Check",
    "label": "Регламентований облік ПДВ",
    "default": "0"
+  },
+  {
+   "fieldname": "default_business_line",
+   "fieldtype": "Link",
+   "label": "Основний напрям діяльності",
+   "options": "Business Line",
+   "reqd": 1
   },
   {
    "fieldname": "limits",

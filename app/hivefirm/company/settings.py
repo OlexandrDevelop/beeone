@@ -39,6 +39,9 @@ SECTIONS = {
         "use_discounts",
         "use_automatic_discounts",
         "use_discount_cards",
+        "default_sales_price_type",
+        "default_purchase_price_type",
+        "default_vat_rate",
     ],
     "sales": [
         "plan_payment_in_orders",
@@ -49,6 +52,8 @@ SECTIONS = {
         "use_crm",
         "use_mailings",
         "use_segments",
+        "new_customer_order_state",
+        "new_supplier_order_state",
     ],
     "money": [
         "use_payment_requests",
@@ -56,6 +61,8 @@ SECTIONS = {
         "use_advance_holders",
         "use_bank_exchange",
         "use_retail",
+        "cash_flow_item_customer_receipts",
+        "cash_flow_item_supplier_payments",
     ],
     "finance": [
         "use_payroll",
@@ -63,6 +70,7 @@ SECTIONS = {
         "use_cash_basis_reporting",
         "use_budgeting",
         "use_vat_accounting",
+        "default_business_line",
     ],
     "limits": [
         "rate_min_date",
@@ -81,6 +89,15 @@ SECTIONS = {
 # constants that get a database-dependent initial value (KOM-100)
 DEFAULTED = ("accounting_currency", "accounting_start_date", "default_organization", "default_department", "default_warehouse")
 WAREHOUSE_TYPES = ("warehouse", "retail_store")
+# constants-links with a predefined initial value (KOM-107); the two price types stay empty by default
+LINK_DEFAULTED = (
+    "default_vat_rate",
+    "new_customer_order_state",
+    "new_supplier_order_state",
+    "cash_flow_item_customer_receipts",
+    "cash_flow_item_supplier_payments",
+    "default_business_line",
+)
 
 
 def get_setting(name):
@@ -95,11 +112,11 @@ def get_setting(name):
         cache.hset(CACHE_KEY, name, value if value is not None else "")
     elif value == "":
         value = None
-    if not value and name in DEFAULTED and not frappe.flags.in_ensure_settings_defaults:
+    if not value and (name in DEFAULTED or name in LINK_DEFAULTED) and not frappe.flags.in_ensure_settings_defaults:
         ensure_defaults()
         value = frappe.db.get_single_value(DOCTYPE, name)
         cache.hset(CACHE_KEY, name, value if value is not None else "")
-    return (value or None) if name in DEFAULTED else value
+    return (value or None) if name in DEFAULTED or name in LINK_DEFAULTED else value
 
 
 def _first_unit(unit_types):
@@ -115,6 +132,59 @@ def _first_unit(unit_types):
 def _single_organization():
     organizations = frappe.get_all("Organization", filters={"deletion_mark": 0}, pluck="name", limit=2)
     return organizations[0] if len(organizations) == 1 else None
+
+
+def _predefined(doctype, filters, order_by=None):
+    if not frappe.db.table_exists(doctype):
+        return None
+    return frappe.db.get_value(doctype, filters, "name", order_by=order_by)
+
+
+def _first_open_state(doctype):
+    """First (by sort_order) ordinary state of the group `open`."""
+    filters = {"state_group": "open"}
+    if frappe.get_meta(doctype).has_field("deletion_mark"):
+        filters["deletion_mark"] = 0
+    return _predefined(doctype, filters, "sort_order asc, name asc")
+
+
+def _link_default_values(current=None):
+    """Initial values of the empty constants-links (KOM-107); the predefined elements are made by the data tasks."""
+    current = current or {name: frappe.db.get_single_value(DOCTYPE, name) for name in LINK_DEFAULTED}
+    found = {
+        "default_vat_rate": lambda: _predefined("VAT Rate", {"name": "vat_20"}),
+        "new_customer_order_state": lambda: _first_open_state("Customer Order State"),
+        "new_supplier_order_state": lambda: _first_open_state("Supplier Order State"),
+        "cash_flow_item_customer_receipts": lambda: _predefined("Cash Flow Item", {"predefined_id": "customer_receipts"}),
+        "cash_flow_item_supplier_payments": lambda: _predefined("Cash Flow Item", {"predefined_id": "supplier_payments"}),
+        "default_business_line": lambda: _predefined("Business Line", {"predefined_id": "main_activity"}),
+    }
+    return {name: find() for name, find in found.items() if not current.get(name) and find()}
+
+
+def _save_values(values):
+    """System write of constants: the role check of HiveFirmSettings.validate is skipped like during install."""
+    doc = frappe.get_doc(DOCTYPE)
+    doc.update(values)
+    in_patch = frappe.flags.in_patch
+    frappe.flags.in_patch = True
+    try:
+        doc.save(ignore_permissions=True, ignore_mandatory=True)
+    finally:
+        frappe.flags.in_patch = in_patch
+
+
+def ensure_link_defaults():
+    """Fill the empty constants-links with predefined elements (KOM-107); idempotent, never overwrites a value."""
+    if frappe.flags.in_ensure_settings_defaults or not frappe.db.table_exists(DOCTYPE):
+        return
+    frappe.flags.in_ensure_settings_defaults = True
+    try:
+        values = _link_default_values()
+        if values:
+            _save_values(values)
+    finally:
+        frappe.flags.in_ensure_settings_defaults = False
 
 
 def ensure_defaults():
@@ -140,17 +210,10 @@ def ensure_defaults():
             if not current["default_warehouse"]:
                 values["default_warehouse"] = _first_unit(list(WAREHOUSE_TYPES))
         values = {key: value for key, value in values.items() if value}
+        values.update(_link_default_values())
         if not values:
             return
-        doc = frappe.get_doc(DOCTYPE)
-        doc.update(values)
-        # system write: the role check of HiveFirmSettings.validate is skipped like during install
-        in_patch = frappe.flags.in_patch
-        frappe.flags.in_patch = True
-        try:
-            doc.save(ignore_permissions=True, ignore_mandatory=True)
-        finally:
-            frappe.flags.in_patch = in_patch
+        _save_values(values)
     finally:
         frappe.flags.in_ensure_settings_defaults = False
 
