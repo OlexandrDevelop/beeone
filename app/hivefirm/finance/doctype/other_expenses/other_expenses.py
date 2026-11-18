@@ -25,7 +25,10 @@ HEADER_MANDATORY = (
     ("contract", "Договір"),
     ("currency", "Валюта документа"),
 )
-REGISTERS = (SUPPLIER_SETTLEMENTS, INCOME_EXPENSE)
+MANAGEMENT_ENTRY = "Management Entry"
+REGISTERS = (SUPPLIER_SETTLEMENTS, INCOME_EXPENSE, MANAGEMENT_ENTRY)
+EXPENSE_ACCOUNT = "70"
+SUPPLIER_ACCOUNT = "31.1"
 
 
 def _d(value):
@@ -37,7 +40,7 @@ def _round(value):
 
 
 def ensure_movement_registers():
-    """FIN-407/408: declare the registers the document writes (idempotent; the registers must exist)."""
+    """FIN-407/408/410: declare the registers the document writes (idempotent; the registers must exist)."""
     if not frappe.db.exists("DocType", "Document Movements"):
         return
     from frappe.beeone.registers import meta
@@ -205,7 +208,80 @@ class OtherExpenses(HiveFirmDocument):
         return {
             SUPPLIER_SETTLEMENTS: self.supplier_settlements_rows(),
             INCOME_EXPENSE: self.income_expense_rows(),
+            MANAGEMENT_ENTRY: self.management_entry_rows(),
         }
+
+    def management_entry_rows(self) -> list[dict]:
+        """FIN-410, УП-ІВ-1: Дт 70 (стаття, напрям, підрозділ) — Кт 31.1 (контрагент, договір), one entry per record of
+        «Доходи і витрати» (rows with equal dimensions are summed): the net amount in the accounting currency and in the
+        settlement currency of the contract (А8); the content is the description of the row(s). The credit side is always
+        the supplier, VAT is not shown here (it stays in the supplier settlements)."""
+        from frappe.beeone.accounting_meta import normalize_accounting_entry
+
+        from .other_expenses_form import row_net_amount
+
+        accounting_factor = _d(self.get("exchange_rate") or 1) / _d(self.get("exchange_multiplicity") or 1)
+        currency = frappe.db.get_value("Counterparty Contract", self.contract, "settlement_currency") if self.get("contract") else None
+        if not currency or currency == self.get("currency"):
+            contract_factor = None
+        else:
+            contract_factor = accounting_factor / _factor(currency, self.posting_date)
+        groups: dict[tuple, dict] = {}
+        for row in self.get("expenses") or []:
+            net = _d(row_net_amount(row, self))
+            key = (row.get("department") or None, row.get("business_line"), row.get("income_expense_item"))
+            group = groups.setdefault(key, {"amount": Decimal(0), "currency_amount": Decimal(0), "content": []})
+            group["amount"] += _round(net * accounting_factor)
+            group["currency_amount"] += _round(net * contract_factor) if contract_factor else _round(net)
+            if row.get("description") and row.description not in group["content"]:
+                group["content"].append(row.description)
+        chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+        return [
+            self.management_entry(chart, normalize_accounting_entry, key, group, currency)
+            for key, group in groups.items()
+        ]
+
+    def management_entry(self, chart, normalize, key, group, currency) -> dict:
+        department, business_line, item = key
+        debit = {"Income Expense Item": item, "Business Line": business_line}
+        if department:
+            debit["Business Unit"] = department
+        credit = {"Counterparty": self.get("counterparty"), "Counterparty Contract": self.get("contract")}
+        try:
+            normalized = normalize(
+                chart,
+                EXPENSE_ACCOUNT,
+                SUPPLIER_ACCOUNT,
+                float(group["amount"]),
+                currency_credit=currency or self.get("currency"),
+                currency_amount_credit=float(group["currency_amount"]),
+                subconto_debit=debit,
+                subconto_credit=credit,
+            )
+        except frappe.ValidationError as error:
+            frappe.clear_messages()
+            is_group = any(
+                frappe.db.get_value("Management Account", code, "is_group")
+                for code in (EXPENSE_ACCOUNT, SUPPLIER_ACCOUNT)
+            )
+            reason = "Груповий рахунок не проводиться" if is_group else (str(error.args[0]) if error.args else str(error))
+            frappe.throw(
+                f"Не вдалося сформувати управлінську проводку {EXPENSE_ACCOUNT} — {SUPPLIER_ACCOUNT}: {reason}"
+            )
+        row = {
+            "organization": self.organization,
+            "debit_account": normalized["debit"]["account"],
+            "credit_account": normalized["credit"]["account"],
+            "amount": normalized["amount"],
+            "currency": currency or self.get("currency"),
+            "currency_amount_credit": float(group["currency_amount"]),
+            "content": "; ".join(group["content"]),
+        }
+        for side in ("debit", "credit"):
+            for number, entry in enumerate(normalized[side]["subconto"], 1):
+                row[f"subconto_{side}_type_{number}"] = entry["doctype"] or None
+                row[f"subconto_{side}_{number}"] = str(entry["value"]) if entry["value"] != "" else None
+        return row
 
     def income_expense_rows(self) -> list[dict]:
         """FIN-408: one expense turnover per department/business line/item of the lines, the net amount (without VAT)
