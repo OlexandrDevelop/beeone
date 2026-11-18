@@ -131,3 +131,172 @@ def field_state(doc, field):
     elif field in PREDEFINED_READ_ONLY:
         read_only = bool(_get(doc, "predefined_id"))
     return {"read_only": read_only, "hidden": field == "predefined_id"}
+
+
+# ---------------------------------------------------------------- GRO-262: checks
+
+REGISTERS = ("Cash Balance", "Payment Calendar")
+# documents carrying cash_flow_item -> direction of the item they accept (None: any)
+DOCUMENT_DIRECTIONS = {
+    "Cash Receipt": "receipt",
+    "Bank Receipt": "receipt",
+    "Cash Payment": "payment",
+    "Bank Payment": "payment",
+    "Cash Transfer": None,
+    "Card Payment": None,
+    "Payment Order": "payment",
+    "Payment Request": "payment",
+    "Expense Report": None,
+}
+SETTINGS = "HiveFirm Settings"
+ROOT_LABEL = "Корінь"
+
+
+def _has_item_field(doctype):
+    return bool(frappe.db.exists("DocType", doctype)) and frappe.get_meta(doctype).has_field("cash_flow_item")
+
+
+def _used_in_register(name):
+    return any(
+        _has_item_field(doctype) and frappe.db.exists(doctype, {"cash_flow_item": name})
+        for doctype in REGISTERS
+    )
+
+
+def _used_in_constants(name):
+    if not frappe.db.exists("DocType", SETTINGS):
+        return False
+    meta = frappe.get_meta(SETTINGS)
+    for field in meta.get("fields"):
+        if str(field.fieldname).startswith("cash_flow_item_"):
+            if frappe.db.get_single_value(SETTINGS, field.fieldname) == name:
+                return True
+    return False
+
+
+def _used_in_documents(name, direction=None):
+    """Documents using the item; with `direction`, only documents whose direction differs from it."""
+    for doctype, doc_direction in DOCUMENT_DIRECTIONS.items():
+        if direction and (doc_direction is None or doc_direction == direction):
+            continue
+        if _has_item_field(doctype) and frappe.db.exists(doctype, {"cash_flow_item": name}):
+            return True
+    return False
+
+
+def is_used(item_name):
+    """Item is referenced by the registers, documents or cash_flow_item_* constants (absent DocTypes are skipped)."""
+    return bool(
+        _used_in_register(item_name) or _used_in_constants(item_name) or _used_in_documents(item_name)
+    )
+
+
+def check_item_usable(item_name, direction=None):
+    """For documents: the item must be a live element whose direction suits the document direction."""
+    values = frappe.db.get_value(
+        DOCTYPE, item_name, ["title", "is_group", "deletion_mark", "direction"], as_dict=True
+    )
+    if not values:
+        frappe.throw(f"Статтю руху грошових коштів „{item_name}“ не знайдено")
+    title = values.title
+    if values.deletion_mark:
+        frappe.throw(f"Стаття „{title}“ позначена на видалення")
+    if values.is_group:
+        frappe.throw(f"Стаття „{title}“ є групою; виберіть елемент")
+    if direction and values.direction and values.direction != direction:
+        frappe.throw(f"Стаття „{title}“ має напрям, що не відповідає документу")
+
+
+def parent_choice_query(doctype=None, txt="", searchfield=None, start=0, page_len=20, filters=None):
+    """Choice of parent_item: groups not marked for deletion, not the item itself nor its descendants."""
+    current = (filters or {}).get("name") if isinstance(filters, dict) else None
+    excluded = [current, *_descendants(current)] if current else []
+    conditions = {"is_group": 1, "deletion_mark": 0}
+    if excluded:
+        conditions["name"] = ["not in", excluded]
+    rows = frappe.get_all(
+        DOCTYPE,
+        filters=conditions,
+        or_filters=[["title", "like", f"%{txt}%"], ["code", "like", f"%{txt}%"]] if txt else None,
+        fields=["name", "title"],
+        order_by="code",
+        limit_start=start,
+        limit_page_length=page_len,
+    )
+    return [(row.name, row.title) for row in rows]
+
+
+def _title(doc):
+    return (_get(doc, "title", "") or "").strip()
+
+
+def _check_code(doc):
+    code = _get(doc, "code")
+    if not code:
+        return
+    clash = frappe.db.get_value(DOCTYPE, {"code": code, "name": ["!=", _get(doc, "name", "")]}, "name")
+    if clash:
+        frappe.throw(f"Код {code} вже використовується")
+
+
+def _check_parent(doc):
+    parent = _get(doc, "parent_item")
+    if not parent:
+        return
+    if not frappe.db.get_value(DOCTYPE, parent, "is_group"):
+        frappe.throw("Батьківська стаття має бути групою")
+    name = _get(doc, "name")
+    if name and (parent == name or parent in _descendants(name)):
+        frappe.throw("Стаття не може бути власним нащадком")
+
+
+def _check_title(doc):
+    title = _title(doc)
+    if not title:
+        frappe.throw("Не заповнено поле „Найменування“")
+    parent = _get(doc, "parent_item")
+    filters = {"title": title, "name": ["!=", _get(doc, "name", "")]}
+    filters["parent_item"] = parent if parent else ["is", "not set"]
+    if frappe.db.exists(DOCTYPE, filters):
+        group = frappe.db.get_value(DOCTYPE, parent, "title") if parent else ROOT_LABEL
+        frappe.throw(f"Стаття „{title}“ вже є в групі „{group}“")
+
+
+def validate_item(doc):
+    """Checks on save (GRO-262)."""
+    _check_code(doc)
+    _check_parent(doc)
+    _check_title(doc)
+    is_group = bool(_get(doc, "is_group"))
+    direction = _get(doc, "direction") or None
+    if is_group:
+        if direction:
+            frappe.throw("Напрям задається для елемента, а не для групи")
+        # the Select default fills the activity on insert; a group has none
+        doc.set("cash_flow_activity", None)
+
+    name = _get(doc, "name")
+    previous = frappe.db.get_value(
+        DOCTYPE, name, ["is_group", "direction", "predefined_id"], as_dict=True
+    ) if name and frappe.db.exists(DOCTYPE, name) else None
+    title = _title(doc)
+    if previous:
+        if bool(previous.is_group) != is_group and (_children(name) or is_used(name)):
+            frappe.throw("Стаття використовується; змінити ознаку групи не можна")
+        direction_changed = (previous.direction or None) != direction
+        if direction_changed and previous.predefined_id:
+            frappe.throw(f"Напрям предвизначеної статті „{title}“ змінювати не можна")
+        if direction_changed and direction and _used_in_documents(name, direction):
+            frappe.throw(f"Стаття „{title}“ використана в документах іншого напряму")
+    if (_get(doc, "predefined_id") or (previous and previous.predefined_id)) and _get(doc, "deletion_mark"):
+        frappe.throw("Предвизначену статтю не можна позначити на видалення")
+
+
+def check_trash(doc):
+    """Before delete: predefined and used items stay (GRO-262)."""
+    if _get(doc, "predefined_id"):
+        frappe.throw("Предвизначену статтю видаляти не можна")
+    if is_used(_get(doc, "name")):
+        frappe.throw(
+            f"Статтю „{_title(doc)}“ використано в документах, видалити не можна; позначте на видалення"
+        )

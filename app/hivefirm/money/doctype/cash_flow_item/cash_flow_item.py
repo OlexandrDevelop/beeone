@@ -11,6 +11,17 @@ from hivefirm.core.catalog import HiveFirmCatalog
 class CashFlowItem(HiveFirmCatalog):
     """Hierarchical catalog of cash-flow items."""
 
+    def validate(self):
+        super().validate()
+        from hivefirm.money.doctype.cash_flow_item.cash_flow_item_form import validate_item
+
+        validate_item(self)
+
+    def on_trash(self):
+        from hivefirm.money.doctype.cash_flow_item.cash_flow_item_form import check_trash
+
+        check_trash(self)
+
     def autoname(self):
         # Codes are always nine digits, so lexical descending order is also
         # numeric descending order and remains portable across DB engines.
