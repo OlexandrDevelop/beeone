@@ -89,6 +89,12 @@ class BankExchangeRun(Document):
     @frappe.whitelist()
     def run(self):
         self.validate()
+        if self.mode == "export_payments":
+            from hivefirm.money.bank_exchange.export_payments import run_export
+
+            result = run_export(self.name)
+            self.exchange_log = result.get("log")
+            return result
         if self.mode != "import_statement":
             return {}
         from hivefirm.money.bank_exchange.import_pipeline import orchestrate
@@ -187,7 +193,7 @@ class BankExchangeRun(Document):
         from .bank_exchange_run_form import is_api_format
         from hivefirm.money.data.bank_exchange_formats import create_bank_exchange_formats, get_format
 
-        if is_api_format(self.statement_format):
+        if self.mode != "export_payments" and is_api_format(self.statement_format):
             create_bank_exchange_formats()
             if not self.period_from:
                 frappe.throw("Не заповнено поле «Період з»", frappe.MandatoryError)

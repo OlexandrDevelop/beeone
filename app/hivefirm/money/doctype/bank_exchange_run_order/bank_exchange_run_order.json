@@ -1,0 +1,15 @@
+{
+ "doctype": "DocType",
+ "name": "Bank Exchange Run Order",
+ "module": "Money",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["payment_order", "amount", "counterparty"],
+ "fields": [
+  {"fieldname": "payment_order", "fieldtype": "Link", "label": "Payment Order", "options": "Payment Order", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "precision": "2", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "counterparty", "fieldtype": "Link", "label": "Counterparty", "options": "Counterparty", "read_only": 1, "in_list_view": 1}
+ ],
+ "permissions": []
+}

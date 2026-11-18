@@ -11,7 +11,9 @@ import frappe
 from frappe.utils import add_days, getdate, today
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import on_change, on_create
+from frappe.utils import flt
+
+from hivefirm.core.forms import on_change, on_create, totals
 from hivefirm.money.bank_exchange.settings import find_rule, get_settings
 from hivefirm.money.doctype.cash_payment.cash_payment_form import allowed_values, main_bank_account
 
@@ -71,9 +73,52 @@ def _default_period(doc):
 
 
 def _clear_orders(doc):
-    """The `payment_orders` table is added by GRO-288; until then there is nothing to clear."""
-    if hasattr(doc, "set") and frappe.get_meta(DOCTYPE).get_field("payment_orders"):
+    if hasattr(doc, "set"):
         doc.set("payment_orders", [])
+
+
+def prepared_orders(bank_account, organization=None):
+    """Names of the payment orders of the account in the state «Підготовлено» (GRO-288)."""
+    if not bank_account:
+        return []
+    filters = {"bank_account": bank_account, "order_state": "prepared", "deletion_mark": 0}
+    if organization:
+        filters["organization"] = organization
+    return frappe.get_all("Payment Order", filters=filters, pluck="name", order_by="posting_date, name")
+
+
+def _fill_orders(doc):
+    """Mode «Вивантаження платежів»: all prepared payment orders of the account."""
+    _clear_orders(doc)
+    if _get(doc, "mode") != "export_payments":
+        return
+    for name in prepared_orders(_get(doc, "bank_account"), _get(doc, "organization")):
+        doc.append("payment_orders", {"payment_order": name})
+        _fill_order_row(doc.payment_orders[-1])
+    _calc_orders_totals(doc)
+
+
+def _fill_order_row(row):
+    values = frappe.db.get_value(
+        "Payment Order", _get(row, "payment_order"), ["document_amount", "counterparty"], as_dict=True
+    )
+    row.amount = values.document_amount if values else None
+    row.counterparty = values.counterparty if values else None
+
+
+@on_change(DOCTYPE, "payment_orders.payment_order")
+def on_change_order(doc, row=None):
+    if row is not None:
+        _fill_order_row(row)
+    _calc_orders_totals(doc)
+
+
+@totals(DOCTYPE)
+def _calc_orders_totals(doc):
+    """Count and sum of the payment order rows."""
+    rows = _get(doc, "payment_orders", []) or []
+    doc.orders_count = len(rows)
+    doc.orders_total = flt(sum(flt(_get(r, "amount")) for r in rows), 2)
 
 
 @on_create(DOCTYPE)
@@ -91,6 +136,7 @@ def on_create_bank_exchange_run(doc):
     if doc.bank_account:
         _apply_account_settings(doc)
     _default_period(doc)
+    _fill_orders(doc)
 
 
 @on_change(DOCTYPE, "mode")
@@ -104,8 +150,7 @@ def on_change_mode(doc, row=None):
     if mode == "import_statement" and fmt and not is_api_format(fmt):
         doc.period_from = None
         doc.period_to = None
-    if mode != "export_payments":
-        _clear_orders(doc)
+    _fill_orders(doc)
 
 
 @on_change(DOCTYPE, "organization")
@@ -116,13 +161,14 @@ def on_change_organization(doc, row=None):
     doc.statement_file = None
     doc.period_from = None
     doc.period_to = None
+    _clear_orders(doc)
 
 
 @on_change(DOCTYPE, "bank_account")
 def on_change_bank_account(doc, row=None):
     _apply_account_settings(doc)
     doc.statement_file = None
-    _clear_orders(doc)
+    _fill_orders(doc)
     _default_period(doc)
 
 
@@ -237,6 +283,7 @@ MESSAGE_ORGANIZATION = "Немає доступу до організації"
 MESSAGE_ACCOUNT = "Для рахунку не налаштовано обмін з банком"
 MESSAGE_RULE = "Правило не відповідає рахунку"
 MESSAGE_FORMAT = "Формат {значення} не підтримується правилом обміну"
+MESSAGE_ORDER = "Доручення {значення} не в стані „Підготовлено“"
 
 
 def _configured_bank_accounts():
@@ -306,3 +353,12 @@ def statement_format_choice(doc, row=None):
     allowed = [code for code in all_formats if code in registered]
     return {"name": ["in", allowed or [""]]}
 
+
+
+@choice(DOCTYPE, "payment_orders.payment_order", message=MESSAGE_ORDER)
+def payment_order_choice(doc, row=None):
+    """Payment orders of this account and organization in the state «Підготовлено»."""
+    filters = {"order_state": "prepared", "bank_account": _get(doc, "bank_account")}
+    if _get(doc, "organization"):
+        filters["organization"] = _get(doc, "organization")
+    return filters
