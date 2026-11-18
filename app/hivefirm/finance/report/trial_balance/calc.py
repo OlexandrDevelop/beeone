@@ -2,8 +2,11 @@
 
 Turnovers and balances come from ``frappe.beeone.accounting_query`` over the register «Management Entry»;
 it reads whole months from Management Totals and the edge days from the entries (see ``periods.split``).
-Subconto levels (FIN-342) expand an account row into subconto rows; quantity/currency/off-balance
-belong to FIN-343, presentation to FIN-344.
+Subconto levels (FIN-342) expand an account row into subconto rows; quantity, currency amounts,
+off-balance accounts and «Лише з рухом» are FIN-343, presentation is FIN-344.
+
+A cell of numbers is [opening, turnover Dr, turnover Cr] for the amount, then for the quantity, then for
+the currency amount (debit +, credit −), and the set of currencies met in it.
 """
 
 import frappe
@@ -23,6 +26,9 @@ AMOUNTS = (
     "closing_debit",
     "closing_credit",
 )
+QUANTITY = "quantity_"
+CURRENCY_AMOUNT = "currency_amount_"
+MOVEMENT = ("turnover_debit", "turnover_credit")
 
 
 def _organizations(filters):
@@ -36,36 +42,119 @@ def _chart():
     return frappe.get_all(
         "Management Account",
         filters={"deletion_mark": 0},
-        fields=["name", "code", "parent_account", "is_group", "off_balance"],
+        fields=["name", "code", "parent_account", "is_group", "off_balance", "quantity_accounting", "currency_accounting"],
         order_by="code",
         limit_page_length=0,
     )
 
 
-def split_balance(net):
+def split_balance(net, precision=2):
     """Net balance (debit minus credit) -> (debit, credit); one of the two is zero."""
-    net = flt(net, 2)
+    net = flt(net, precision)
     return (net, 0.0) if net > 0 else (0.0, -net)
 
 
-def _leaf_row(account, opening, turnover):
-    """One row of an account: opening, turnover and closing = opening + turnover (debit +, credit −)."""
-    debit, credit = flt(turnover[0], 2), flt(turnover[1], 2)
-    closing = flt(opening, 2) + debit - credit
+def _new_cell():
+    return [0.0] * 9 + [set()]
+
+
+def _merge_cells(cells):
+    out = _new_cell()
+    for cell in cells:
+        for i in range(9):
+            out[i] += cell[i]
+        out[9] |= cell[9]
+    return out
+
+
+def _leaf_row(account, cell, has_quantity=False, has_currency=False):
+    """One row: opening, turnover and closing = opening + turnover (debit +, credit −).
+
+    Quantity (3 places) only for a quantitative account, currency amount only for a currency one.
+    """
     row = {"account": account.name if account else None, "indent": 0}
-    row["opening_debit"], row["opening_credit"] = split_balance(opening)
-    row["turnover_debit"], row["turnover_credit"] = debit, credit
-    row["closing_debit"], row["closing_credit"] = split_balance(closing)
+    for offset, prefix, precision, wanted in ((0, "", 2, True), (3, QUANTITY, 3, has_quantity), (6, CURRENCY_AMOUNT, 2, has_currency)):
+        if not wanted:
+            continue
+        opening, debit, credit = cell[offset], flt(cell[offset + 1], precision), flt(cell[offset + 2], precision)
+        row[prefix + "opening_debit"], row[prefix + "opening_credit"] = split_balance(opening, precision)
+        row[prefix + "turnover_debit"], row[prefix + "turnover_credit"] = debit, credit
+        row[prefix + "closing_debit"], row[prefix + "closing_credit"] = split_balance(flt(opening, precision) + debit - credit, precision)
+    if has_currency:
+        row["_currencies"] = set(cell[9])
     return row
 
 
+def _numbers(row):
+    for field in AMOUNTS:
+        for prefix in ("", QUANTITY, CURRENCY_AMOUNT):
+            yield prefix + field, row.get(prefix + field)
+
+
 def _is_empty(row):
-    return not any(row[f] for f in AMOUNTS)
+    """No balance and no turnover in any indicator: such a row is never shown."""
+    return not any(value for _field, value in _numbers(row))
+
+
+def _has_movement(row):
+    return any(value for field, value in _numbers(row) if field.endswith(MOVEMENT))
+
+
+def _hidden(row, only_with_movement):
+    return _is_empty(row) or (only_with_movement and not _has_movement(row))
 
 
 def _add(target, row):
-    for field in AMOUNTS:
-        target[field] = flt(target.get(field, 0) + row[field], 2)
+    for field, value in _numbers(row):
+        if value is None:
+            continue
+        precision = 3 if field.startswith(QUANTITY) else 2
+        target[field] = flt(target.get(field, 0) + value, precision)
+    if row.get("_currencies"):
+        target.setdefault("_currencies", set()).update(row["_currencies"])
+
+
+def _finish(rows):
+    """Currency amount of a row that mixes currencies is left blank; the service key goes away."""
+    for row in rows:
+        currencies = row.pop("_currencies", None)
+        if currencies and len(currencies) > 1:
+            for field in AMOUNTS:
+                row.pop(CURRENCY_AMOUNT + field, None)
+    return rows
+
+
+def _read(groups, organizations, start, end, currency, by_currency, levels, types, data, cur_data):
+    """Turnovers and opening balances of the groups into data[account][path] and cur_data[account][currency]."""
+    if not groups:
+        return
+    turnovers = aq.acc_turnover(REGISTER, start, add_days(end, 1), groups, organizations, currency, by_currency, n_levels=levels)
+    balances = aq.acc_balance(REGISTER, add_days(start, -1), groups, organizations, currency, by_currency, n_levels=levels)
+
+    def cells(name, values, cur):
+        path = values[: len(types.get(name, ()))][:levels]
+        found = [data.setdefault(name, {}).setdefault(path, _new_cell())]
+        if by_currency and cur:
+            found.append(cur_data.setdefault(name, {}).setdefault(cur, _new_cell()))
+        return found
+
+    for (name, values, cur), vec in turnovers.items():
+        for cell in cells(name, values, cur):
+            cell[1] += vec[0]
+            cell[2] += vec[1]
+            cell[4] += vec[2]
+            cell[5] += vec[3]
+            cell[7] += vec[4]
+            cell[8] += vec[5]
+            if cur and (vec[4] or vec[5]):
+                cell[9].add(cur)
+    for (name, values, cur), bal in balances.items():
+        for cell in cells(name, values, cur):
+            cell[0] += bal["amount"]
+            cell[3] += bal["quantity"]
+            cell[6] += bal["currency_amount"]
+            if cur and bal["currency_amount"]:
+                cell[9].add(cur)
 
 
 def calculate(filters):
@@ -100,44 +189,40 @@ def calculate(filters):
         if any(i >= count for i, _value in wanted_filters):
             continue  # the account has no such subconto: the filter excludes it
         used = min(levels, count)
-        by_group.setdefault((used, count if wanted_filters else None), []).append(account.name)
+        by_group.setdefault((used, count if wanted_filters else None, bool(account.currency_accounting)), []).append(account.name)
     if not by_group:
         return []
-    groups = [
-        aq.Group(
+    plain, in_currency = [], []
+    for (used, _count, is_currency), names in by_group.items():
+        group = aq.Group(
             names,
             level_slots=list(range(used)) + [None] * (levels - used),
             filters=[(i, [value]) for i, value in wanted_filters],
         )
-        for (used, _count), names in by_group.items()
-    ]
-    turnovers = aq.acc_turnover(REGISTER, start, add_days(end, 1), groups, organizations, n_levels=levels)
-    balances = aq.acc_balance(REGISTER, add_days(start, -1), groups, organizations, n_levels=levels)
+        (in_currency if is_currency else plain).append(group)
 
-    # data[account][path of subconto values] = [opening (debit +, credit −), turnover debit, turnover credit]
-    data = {}
-    for (name, values, _currency), vec in turnovers.items():
-        path = values[: len(types.get(name, ()))][:levels]
-        cell = data.setdefault(name, {}).setdefault(path, [0.0, 0.0, 0.0])
-        cell[1] += vec[0]
-        cell[2] += vec[1]
-    for (name, values, _currency), bal in balances.items():
-        path = values[: len(types.get(name, ()))][:levels]
-        data.setdefault(name, {}).setdefault(path, [0.0, 0.0, 0.0])[0] += bal["amount"]
+    # data[account][path of subconto values] and cur_data[account][currency]: a cell of numbers each
+    data, cur_data = {}, {}
+    _read(plain, organizations, start, end, None, False, levels, types, data, cur_data)
+    # the currency parameter limits only the currency accounts; they are read per currency
+    _read(in_currency, organizations, start, end, filters.get("currency") or None, True, levels, types, data, cur_data)
 
+    only_moving = bool(filters.get("only_with_movement"))
     leaf_rows = {}
     sub_rows = {}
     for account in leaves:
         cells = data.get(account.name, {})
         if wanted_filters and not cells:
             continue
-        opening = sum(c[0] for c in cells.values())
-        row = _leaf_row(account, opening, (sum(c[1] for c in cells.values()), sum(c[2] for c in cells.values())))
-        if filters.get("only_with_movement") and _is_empty(row):
+        row = _leaf_row(account, _merge_cells(cells.values()), account.quantity_accounting, account.currency_accounting)
+        if _hidden(row, only_moving):
             continue
         leaf_rows[account.name] = row
+        subs = _currency_rows(cur_data.get(account.name, {}), account, only_moving)
         if levels and cells and types.get(account.name):
-            sub_rows[account.name] = _subconto_rows(types[account.name], cells, levels, bool(filters.get("only_with_movement")))
+            subs += _subconto_rows(types[account.name], cells, levels, only_moving, account)
+        if subs:
+            sub_rows[account.name] = subs
 
     # groups: ancestors of the shown accounts; with an account filter only the group itself and below
     group_rows = {}
@@ -155,11 +240,11 @@ def calculate(filters):
     total = {"account": None, "subconto": _("Total"), "is_total": 1}
     for account in leaves:
         if account.name in leaf_rows and not account.off_balance:
-            _add(total, leaf_rows[account.name])
+            _add(total, {f: leaf_rows[account.name][f] for f in AMOUNTS})  # quantity and currency are not totalled
     for field in AMOUNTS:
         total.setdefault(field, 0.0)
     rows.append(total)
-    return _apply_show(rows, filters.get("show"))
+    return _apply_show(_finish(rows), filters.get("show"))
 
 
 def _is_under(by_name, name, root):
@@ -195,12 +280,12 @@ def _tree(by_name, leaf_rows, group_rows, sub_rows=None):
 
 
 def _apply_show(rows, show):
-    """«Тільки сальдо» drops turnover_*; «Обороти» drops opening_* and closing_*."""
+    """«Тільки сальдо» drops turnover_*; «Обороти» drops opening_* and closing_* (also of quantity and currency)."""
     drop = {SHOW_BALANCE: ("turnover_",), SHOW_TURNOVER: ("opening_", "closing_")}.get(show, ())
     if drop:
         for row in rows:
-            for field in AMOUNTS:
-                if field.startswith(drop):
+            for field, _value in _numbers(row):
+                if field.removeprefix(QUANTITY).removeprefix(CURRENCY_AMOUNT).startswith(drop):
                     row.pop(field, None)
     return rows
 
@@ -238,7 +323,7 @@ def _titles(doctype, names):
     return {n: out.get(n, n) for n in names}
 
 
-def _subconto_rows(types, cells, levels, only_with_movement):
+def _subconto_rows(types, cells, levels, only_with_movement, account):
     """Subconto rows of one account, depth first, siblings by presentation ascending.
 
     Every row is the sum of its descendants; its sign is its own (opening + turnover per row).
@@ -256,17 +341,33 @@ def _subconto_rows(types, cells, levels, only_with_movement):
         values = {path[i] for path in cells if path[: i] == prefix and len(path) > i}
         for value in sorted(values, key=lambda v: ((v == ""), (titles[i].get(v) or v).casefold())):
             path = prefix + (value,)
-            members = [c for p, c in cells.items() if p[: i + 1] == path]
-            opening = sum(c[0] for c in members)
-            row = _leaf_row(None, opening, (sum(c[1] for c in members), sum(c[2] for c in members)))
+            row = _leaf_row(
+                None,
+                _merge_cells(c for p, c in cells.items() if p[: i + 1] == path),
+                account.quantity_accounting,
+                account.currency_accounting,
+            )
             row["account"] = None
             row["subconto"] = titles[i].get(value) or value or UNSPECIFIED
             row["subconto_type"] = types[i]
             row["indent"] = i
-            if not (only_with_movement and _is_empty(row)):
+            if not _hidden(row, only_with_movement):
                 out.append(row)
                 if i + 1 < depth:
                     walk(path)
 
     walk(())
+    return out
+
+
+def _currency_rows(by_currency, account, only_with_movement):
+    """Rows of a currency account by currency, under the account row, in the order of the currency code."""
+    out = []
+    for code in sorted(by_currency):
+        row = _leaf_row(None, by_currency[code], account.quantity_accounting, True)
+        row["account"] = None
+        row["subconto"] = code
+        row["subconto_type"] = "Currency"
+        if not _hidden(row, only_with_movement):
+            out.append(row)
     return out

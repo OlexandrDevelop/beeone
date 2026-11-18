@@ -54,7 +54,7 @@ def get_default_filters(today=None):
 
 
 def get_columns(filters=None):
-    """Columns for the chosen `show` option: opening_*, turnover_*, closing_*, quantity, currency_amount."""
+    """Columns for the chosen `show` option: opening_*, turnover_*, closing_* and the same parts of quantity_* and currency_amount_*."""
     show = (filters or {}).get("show") or SHOW_BOTH
     groups = {
         SHOW_TURNOVER: {"turnover"},
@@ -67,9 +67,13 @@ def get_columns(filters=None):
     for fieldname, label, group in _AMOUNTS:
         if group in groups:
             columns.append({"fieldname": fieldname, "label": label, "fieldtype": "Currency", "precision": 2, "width": 130})
-    if show == SHOW_BOTH:
-        columns.append({"fieldname": "quantity", "label": "Quantity (Dr/Cr)", "fieldtype": "Float", "precision": 3, "width": 120})
-        columns.append({"fieldname": "currency_amount", "label": "Currency Amount (Dr/Cr)", "fieldtype": "Float", "precision": 2, "width": 130})
+    # quantity and currency amount (FIN-343) sit in the same debit/credit parts of the same groups
+    for prefix, title, precision in (("quantity_", "Quantity", 3), ("currency_amount_", "Currency Amount", 2)):
+        for fieldname, label, group in _AMOUNTS:
+            if group in groups:
+                columns.append(
+                    {"fieldname": prefix + fieldname, "label": f"{title}: {label}", "fieldtype": "Float", "precision": precision, "width": 120}
+                )
     return columns
 
 
@@ -173,7 +177,7 @@ def validate_filters(filters):
 
 
 def execute(filters=None):
-    """Columns and the rows by accounts (FIN-341); subconto, quantity/currency and presentation: FIN-342…FIN-344."""
+    """Columns and the rows by accounts (FIN-341); subconto, quantity/currency/off-balance (FIN-342, FIN-343), presentation: FIN-344."""
     from hivefirm.finance.report.trial_balance.calc import calculate
 
     filters = validate_filters(filters)
