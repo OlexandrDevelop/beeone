@@ -229,3 +229,324 @@ def apply_change(field, params, doc=None):
     elif field in ("currency", "exchange_rate", "amount_includes_vat"):
         frappe.throw(_("{0} is read-only in the Item Picker").format(field))
     return {"params": params, "reread": reread}
+
+
+# ---------------------------------------------------------------------------------------------
+# List of items, search and scanner (SKL-077, docs/склад/підбір-запасів.md: «Список позицій», «Пошук», «Сканер»)
+# ---------------------------------------------------------------------------------------------
+
+WRITE_OFF_DOCTYPE = "Stock Write-off"
+BIN_BARCODE_PREFIX = "BIN-"
+SEARCH_LENGTH = 100
+BALANCE_REGISTER = "Stock In Warehouses"
+ITEM_SEARCH_FIELDS = ("item_code", "item_name", "full_name", "sku")
+
+
+def _enabled(name):
+    from hivefirm.company.settings import is_enabled
+
+    return is_enabled(name)
+
+
+def _key(*values):
+    return tuple(v or "" for v in values)
+
+
+def search_words(search):
+    return [w for w in (search or "")[:SEARCH_LENGTH].split() if w]
+
+
+def clean_code(code):
+    """Scanner suffixes (spaces, line breaks) are dropped."""
+    return (code or "").strip()
+
+
+def find_barcode(code):
+    """Item Barcode record of a scanned code as {item, item_variant, batch, uom, qty}, or None.
+
+    A weighed code (EAN-13, prefix 20–29) is found by the template with a zero weight; qty is the weight in kg.
+    """
+    from hivefirm.retail import barcodes
+
+    code = clean_code(code)
+    if not code:
+        return None
+    fields = ["item", "item_variant", "batch", "uom"]
+    found = frappe.db.get_value("Item Barcode", {"barcode": code}, fields, as_dict=True)
+    qty = 1.0
+    if not found and barcodes.is_weight_barcode(code) and barcodes.ean13_check_digit(code[:12]) == int(code[12]):
+        template = code[:7] + "00000"
+        template += str(barcodes.ean13_check_digit(template))
+        found = frappe.db.get_value("Item Barcode", {"barcode": template}, fields, as_dict=True) or frappe.db.get_value(
+            "Item Barcode", {"barcode": code[:7]}, fields, as_dict=True
+        )
+        qty = int(code[7:12]) / 1000
+    if not found:
+        return None
+    return {
+        "item": found.item,
+        "item_variant": found.item_variant or None,
+        "batch": found.batch or None,
+        "uom": found.uom or None,
+        "qty": qty,
+    }
+
+
+def _word_items(word):
+    """Items whose code, name, full name, article or barcode contains the word."""
+    like = f"%{word}%"
+    names = set(
+        frappe.get_all("Item", or_filters=[[f, "like", like] for f in ITEM_SEARCH_FIELDS], pluck="name")
+    )
+    names.update(frappe.get_all("Item Barcode", filters={"barcode": word}, pluck="item"))
+    return names
+
+
+def search_items(search):
+    """Items that match every word of the search; None when the search is empty."""
+    words = search_words(search)
+    if not words:
+        return None
+    found = None
+    for word in words:
+        names = _word_items(word)
+        found = names if found is None else found & names
+    return found or set()
+
+
+def selected_from_barcode(code):
+    """The row for the selection added by a barcode (search item 4 / scanner): qty 1 or the qty of the barcode."""
+    hit = find_barcode(code)
+    if not hit:
+        return None
+    item = hit["item"]
+    return {
+        "item": item,
+        "item_variant": hit["item_variant"],
+        "batch": hit["batch"],
+        "bin": None,
+        "uom": hit["uom"] or frappe.db.get_value("Item", item, "stock_uom"),
+        "qty": hit["qty"],
+    }
+
+
+def unit_factor(item, uom, stock_uom):
+    """Base units in one `uom` of the item; the base unit is 1."""
+    if not uom or uom == stock_uom:
+        return 1.0
+    factor = frappe.db.get_value("Item UOM", {"item": item, "uom": uom, "disabled": 0}, "conversion_factor")
+    return flt(factor) or 1.0
+
+
+def selection_unit(params, item, stock_uom):
+    """Unit of the choice: params["uom"] is a unit for all items that have it, or a dict {item: unit}."""
+    wanted = params.get("uom")
+    if isinstance(wanted, dict):
+        wanted = wanted.get(item)
+    if wanted and wanted != stock_uom and not frappe.db.exists("Item UOM", {"item": item, "uom": wanted, "disabled": 0}):
+        wanted = None
+    return wanted or stock_uom
+
+
+def item_units(item, stock_uom):
+    units = [stock_uom] if stock_uom else []
+    units += frappe.get_all("Item UOM", filters={"item": item, "disabled": 0}, pluck="uom", order_by="creation")
+    return list(dict.fromkeys(units))
+
+
+def _candidate_items(params):
+    """Items (not groups, not disabled, of the allowed types, in the group, found by the search)."""
+    filters = {
+        "is_group": 0,
+        "disabled": 0,
+        "item_type": ["in", list(allowed_item_types(params["caller_doctype"]))],
+    }
+    group_names = item_names_in_group(params.get("item_group"))
+    if group_names is not None:
+        filters["name"] = ["in", group_names or [""]]
+    found = search_items(params.get("search"))
+    if found is not None:
+        names = filters.get("name", ["in", None])[1]
+        names = [n for n in found if names is None or n in names]
+        filters["name"] = ["in", names or [""]]
+    return frappe.get_all(
+        "Item",
+        filters=filters,
+        fields=["name", "sku", "stock_uom", "use_variants", "use_batches", "category"],
+        order_by="item_name, name",
+    )
+
+
+def _balances(params, items):
+    """{(item, variant, batch, bin): qty} of the register «Stock In Warehouses»; RLS by get_list."""
+    if not items:
+        return {}
+    filters = {"posting_date": ["<=", frappe.utils.getdate(params["date"])], "item": ["in", items]}
+    if params.get("warehouse"):
+        filters["warehouse"] = params["warehouse"]
+    rows = frappe.get_list(
+        BALANCE_REGISTER,
+        filters=filters,
+        fields=["item", "item_variant", "batch", "bin", "sum(qty) as qty"],
+        group_by="item, item_variant, batch, bin",
+        limit_page_length=0,
+    )
+    return {_key(r.item, r.item_variant, r.batch, r.bin): flt(r.qty) for r in rows}
+
+
+def _reserves(params, items):
+    """{(item, variant, batch): qty} reserved for customer orders (register «Stock», rows with an order)."""
+    if not items:
+        return {}
+    filters = {
+        "posting_date": ["<=", frappe.utils.getdate(params["date"])],
+        "item": ["in", items],
+        "customer_order": ["is", "set"],
+    }
+    if params.get("warehouse"):
+        filters["warehouse"] = params["warehouse"]
+    rows = frappe.get_list(
+        "Stock",
+        filters=filters,
+        fields=["item", "item_variant", "batch", "sum(qty) as qty"],
+        group_by="item, item_variant, batch",
+        limit_page_length=0,
+    )
+    return {_key(r.item, r.item_variant, r.batch): flt(r.qty) for r in rows}
+
+
+def _expected(params, items):
+    """{(item, variant): qty} still expected from suppliers (balance of the register of supplier orders)."""
+    if not items:
+        return {}
+    rows = frappe.get_all(
+        "Supplier Orders Register",
+        filters={"posting_date": ["<=", frappe.utils.getdate(params["date"])], "item": ["in", items]},
+        fields=["item", "item_variant", "sum(qty) as qty"],
+        group_by="item, item_variant",
+        limit_page_length=0,
+    )
+    return {_key(r.item, r.item_variant): flt(r.qty) for r in rows}
+
+
+def _addressed(warehouse):
+    return bool(warehouse and _enabled("use_storage_bins") and frappe.db.get_value("Business Unit", warehouse, "use_bins"))
+
+
+def _variants_of(item):
+    filters = [["disabled", "=", 0]]
+    or_filters = [["item", "=", item.name]]
+    if item.category:
+        or_filters.append(["item_category", "=", item.category])
+    return frappe.get_all("Item Variant", filters=filters, or_filters=or_filters, pluck="name")
+
+
+def picker_rows(params):
+    """Rows of the list «Список позицій»: item [, variant] [, batch] [, bin] with balance, reserve, expected, price."""
+    caller = params["caller_doctype"]
+    items = _candidate_items(params)
+    names = [i.name for i in items]
+    balances = _balances(params, names)
+    reserves = _reserves(params, names) if _enabled("use_reservation") else None
+    expected = _expected(params, names)
+    show_price = uses_prices(caller) and params.get("show_price", 1)
+    by_variants = _enabled("use_item_variants")
+    by_batches = _enabled("use_batches") and caller == WRITE_OFF_DOCTYPE
+    by_bins = _addressed(params.get("warehouse"))
+
+    by_item = {}
+    for (item, variant, batch, bin), qty in balances.items():
+        by_item.setdefault(item, []).append((variant, batch, bin, qty))
+
+    rows = []
+    for item in items:
+        split_variant = by_variants and item.use_variants
+        split_batch = by_batches and item.use_batches
+        merged = {}
+        for variant, batch, bin, qty in by_item.get(item.name, []):
+            key = (variant if split_variant else "", batch if split_batch else "", bin if by_bins else "")
+            merged[key] = merged.get(key, 0.0) + qty
+        if split_variant and not params.get("only_in_stock"):
+            for variant in _variants_of(item):
+                merged.setdefault((variant, "", ""), 0.0)
+        if not merged:
+            merged[("", "", "")] = 0.0
+        uom = selection_unit(params, item.name, item.stock_uom)
+        factor = unit_factor(item.name, uom, item.stock_uom)
+        for (variant, batch, bin), qty in sorted(merged.items()):
+            if params.get("only_in_stock") and qty <= 0:
+                continue
+            row = {
+                "item": item.name,
+                "sku": item.sku,
+                "item_variant": variant or None,
+                "batch": batch or None,
+                "bin": bin or None,
+                "uom": uom,
+                "uoms": item_units(item.name, item.stock_uom) if _enabled("use_multiple_uom") else [uom],
+                "stock_qty": qty / factor,
+            }
+            if reserves is not None:
+                # the reserve has no bin: it is shown on the rows of the item without the bin split
+                reserved = 0.0
+                if not by_bins:
+                    reserved = sum(
+                        q
+                        for (i, v, b), q in reserves.items()
+                        if i == item.name and (not split_variant or v == (variant or ""))
+                        and (not split_batch or b == (batch or ""))
+                    )
+                row["reserve_qty"] = reserved / factor
+                row["free_qty"] = row["stock_qty"] - row["reserve_qty"]
+            else:
+                row["free_qty"] = row["stock_qty"]
+            row["expected_qty"] = (
+                sum(q for (i, v), q in expected.items() if i == item.name and (not split_variant or v == (variant or "")))
+                / factor
+            )
+            row["price"] = price_of(item.name, params, variant or None, factor) if show_price else None
+            rows.append(row)
+    return rows
+
+
+def search_result(params):
+    """A barcode match of the search adds the position to the selection at once (None when no barcode matched)."""
+    search = clean_code((params.get("search") or "")[:SEARCH_LENGTH])
+    return selected_from_barcode(search) if search else None
+
+
+def scan(params, code):
+    """Scanner mode: item barcode adds one unit (or the quantity of the barcode); a bin barcode sets the current bin;
+    a serial number barcode goes to the serial numbers of the row; an unknown barcode beeps."""
+    check_caller(params.get("caller_doctype"))
+    code = clean_code(code)
+    selected = selected_from_barcode(code)
+    if selected:
+        if params.get("current_bin"):
+            selected["bin"] = params["current_bin"]
+        return {"selected": selected, "beep": False}
+    storage_bin = frappe.db.get_value(
+        "Storage Bin", {"barcode": code, "is_group": 0, "deletion_mark": 0}, ["name", "title", "warehouse"], as_dict=True
+    )
+    if storage_bin:
+        return {
+            "current_bin": storage_bin.title or storage_bin.name,
+            "current_bin_name": storage_bin.name,
+            "warehouse": storage_bin.warehouse,
+            "beep": False,
+        }
+    serial = frappe.db.get_value(
+        "Serial Number", {"serial_number": code, "disabled": 0}, ["name", "serial_number", "item", "item_variant", "batch"], as_dict=True
+    ) or frappe.db.get_value(
+        "Serial Number", {"name": code, "disabled": 0}, ["name", "serial_number", "item", "item_variant", "batch"], as_dict=True
+    )
+    if serial:
+        return {
+            "serial_number": serial.serial_number or serial.name,
+            "serial_number_name": serial.name,
+            "item": serial.item,
+            "item_variant": serial.item_variant or None,
+            "batch": serial.batch or None,
+            "beep": False,
+        }
+    return {"beep": True, "message": _("Штрихкод „{0}“ не знайдено").format(code)}

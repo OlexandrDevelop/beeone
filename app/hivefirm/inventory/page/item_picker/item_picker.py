@@ -5,7 +5,7 @@
 
 The page stores nothing. The server API takes the context of the calling document,
 lists items with balances and returns the selected rows to the document.
-Parameters, list and return behaviour are developed in SKL-076…SKL-078.
+Parameters (SKL-076), list, search and scanner (SKL-077) and the return (SKL-078).
 """
 
 from __future__ import annotations
@@ -102,63 +102,29 @@ def change_param(field, params=None, doc=None):
 
 @frappe.whitelist()
 def get_picker_rows(params=None):
-    """Rows of the list: item, variant, batch, bin with balances; RLS applies to the register."""
+    """Rows of the list: item, variant, batch, bin with balances, reserve, expected and price (SKL-077)."""
     params = _parse(params, {})
-    caller_doctype = params.get("caller_doctype")
-    _check_caller(caller_doctype)
+    _check_caller(params.get("caller_doctype"))
     picker.validate_params(params)
-    search = (params.get("search") or "")[:SEARCH_LENGTH]
+    params["search"] = (params.get("search") or "")[:SEARCH_LENGTH]
+    params["show_price"] = 1 if _can_see_price(params["caller_doctype"]) else 0
+    return picker.picker_rows(params)
 
-    filters = {"posting_date": ["<=", frappe.utils.getdate(params["date"])]}
-    if params.get("warehouse"):
-        filters["warehouse"] = params["warehouse"]
-    group_names = picker.item_names_in_group(params.get("item_group"))
-    if group_names is not None:
-        filters["item"] = ["in", group_names or [""]]
-    if search:  # the full search is SKL-077
-        like = f"%{search}%"
-        found = frappe.get_all(
-            "Item", or_filters=[["name", "like", like], ["item_name", "like", like]], pluck="name"
-        )
-        if group_names is not None:
-            found = [n for n in found if n in group_names]
-        filters["item"] = ["in", found or [""]]
 
-    # frappe.get_list applies the permission query conditions (RLS by warehouses and organizations).
-    balances = frappe.get_list(
-        "Stock in Warehouses",
-        filters=filters,
-        fields=["item", "item_variant", "batch", "bin", "sum(qty) as stock_qty"],
-        group_by="item, item_variant, batch, bin",
-        order_by="item",
-    )
-    item_types = picker.allowed_item_types(caller_doctype)
-    show_price = picker.uses_prices(caller_doctype) and _can_see_price(caller_doctype)
-    rows = []
-    for balance in balances:
-        if frappe.db.get_value("Item", balance.item, "item_type") not in item_types:
-            continue
-        stock_qty = flt(balance.stock_qty)
-        if params.get("only_in_stock") and stock_qty <= 0:
-            continue
-        rows.append(
-            {
-                "item": balance.item,
-                "sku": frappe.db.get_value("Item", balance.item, "sku") if frappe.get_meta("Item").has_field("sku") else None,
-                "item_variant": balance.item_variant or None,
-                "batch": balance.batch or None,
-                "bin": balance.bin or None,
-                "uom": frappe.db.get_value("Item", balance.item, "stock_uom")
-                if frappe.get_meta("Item").has_field("stock_uom")
-                else None,
-                "stock_qty": stock_qty,
-                "reserve_qty": 0.0,
-                "free_qty": stock_qty,
-                "expected_qty": 0.0,
-                "price": picker.price_of(balance.item, params, balance.item_variant) if show_price else None,
-            }
-        )
-    return rows
+@frappe.whitelist()
+def search_selected(params=None):
+    """The position added to the selection by a barcode match of the search; None when the search is not a barcode."""
+    params = _parse(params, {})
+    _check_caller(params.get("caller_doctype"))
+    return picker.search_result(params)
+
+
+@frappe.whitelist()
+def scan(params=None, barcode=None):
+    """Scanner mode: item (+1 or the quantity of the barcode), bin (current bin), serial number or unknown (beep)."""
+    params = _parse(params, {})
+    _check_caller(params.get("caller_doctype"))
+    return picker.scan(params, barcode)
 
 
 @frappe.whitelist()
