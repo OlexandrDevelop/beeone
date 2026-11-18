@@ -1,0 +1,164 @@
+{
+  "doctype": "Report",
+  "name": "Supplier Settlements Report",
+  "report_name": "Supplier Settlements Report",
+  "module": "Settlements",
+  "report_type": "Script Report",
+  "ref_doctype": "Supplier Settlements",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Закупівельник"
+    },
+    {
+      "role": "Бухгалтер-обліковець"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "period_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "period_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "contract",
+      "label": "Contract",
+      "fieldtype": "Link",
+      "options": "Counterparty Contract"
+    },
+    {
+      "fieldname": "supplier_order",
+      "label": "Supplier Order",
+      "fieldtype": "Link",
+      "options": "Supplier Order"
+    },
+    {
+      "fieldname": "settlement_currency",
+      "label": "Settlement Currency",
+      "fieldtype": "Link",
+      "options": "Currency"
+    },
+    {
+      "fieldname": "amount_in",
+      "label": "Show In",
+      "fieldtype": "Select",
+      "options": "Settlement Currency\nAccounting Currency",
+      "default": "Accounting Currency",
+      "reqd": 1
+    },
+    {
+      "fieldname": "settlement_type",
+      "label": "Settlement Type",
+      "fieldtype": "Select",
+      "options": "\nDebt\nAdvance"
+    },
+    {
+      "fieldname": "only_debt",
+      "label": "Only With Debt",
+      "fieldtype": "Check",
+      "default": "0"
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "width": 220,
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "contract",
+      "label": "Contract",
+      "fieldtype": "Link",
+      "width": 180,
+      "options": "Counterparty Contract"
+    },
+    {
+      "fieldname": "supplier_order",
+      "label": "Supplier Order",
+      "fieldtype": "Link",
+      "width": 160,
+      "options": "Supplier Order"
+    },
+    {
+      "fieldname": "debt_opening",
+      "label": "Opening Debt",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "advance_opening",
+      "label": "Opening Advance",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "receipt",
+      "label": "Receipt",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "expense",
+      "label": "Expense",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "debt_closing",
+      "label": "Closing Debt",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "advance_closing",
+      "label": "Closing Advance",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "overdue",
+      "label": "Overdue",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    }
+  ]
+}
