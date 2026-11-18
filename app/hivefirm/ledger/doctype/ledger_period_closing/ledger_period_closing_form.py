@@ -226,3 +226,25 @@ def readonly_fields(doc) -> tuple:
 
 def organization_visible() -> bool:
     return frappe.db.count("Organization", {"deletion_mark": 0}) > 1
+
+
+# ---------------------------------------------------------------- steps (BUH-111)
+
+from hivefirm.core.forms import totals  # noqa: E402
+
+
+@totals(DOCTYPE)
+def validate_closing_steps(doc):
+    """The composition of the steps is fixed (К0–К5, in order); closing_state follows the steps."""
+    from hivefirm.ledger import closing
+
+    closing.validate_steps(doc)
+    closing.recalculate_closing_state(doc)
+
+
+@frappe.whitelist()
+def journal_filters(name, step):
+    """The filters for «Журнал проводок» on a double click on a step."""
+    from hivefirm.ledger.closing import step_journal_filters
+
+    return step_journal_filters({"name": name}, step)
