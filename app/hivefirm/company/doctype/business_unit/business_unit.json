@@ -69,32 +69,34 @@
    "fieldtype": "Select",
    "label": "Retail Point Kind",
    "options": "\nautomated\nnon_automated",
-   "depends_on": "eval:!doc.is_group && doc.unit_type=='retail_store'"
+   "depends_on": "eval:doc.unit_type=='retail_store'",
+   "mandatory_depends_on": "eval:doc.unit_type=='retail_store'"
   },
   {
    "fieldname": "retail_price_type",
    "fieldtype": "Link",
    "label": "Retail Price Type",
    "options": "Price Type",
-   "depends_on": "eval:!doc.is_group && doc.unit_type=='retail_store'"
+   "depends_on": "eval:doc.unit_type=='retail_store'",
+   "mandatory_depends_on": "eval:doc.unit_type=='retail_store'"
   },
   {
    "fieldname": "use_order_scheme",
    "fieldtype": "Check",
    "label": "Use Order Scheme",
-   "depends_on": "eval:!doc.is_group && doc.unit_type!='department'"
+   "depends_on": "eval:!doc.is_group && doc.unit_type!='department' && doc.__onload.use_order_scheme_option"
   },
   {
    "fieldname": "order_scheme_from",
    "fieldtype": "Date",
    "label": "Order Scheme From",
-   "depends_on": "eval:!doc.is_group && doc.use_order_scheme"
+   "depends_on": "eval:doc.use_order_scheme"
   },
   {
    "fieldname": "use_bins",
    "fieldtype": "Check",
    "label": "Use Bins",
-   "depends_on": "eval:!doc.is_group && doc.unit_type!='department'"
+   "depends_on": "eval:!doc.is_group && doc.unit_type!='department' && doc.__onload.use_storage_bins_option"
   },
   {
    "fieldname": "address",

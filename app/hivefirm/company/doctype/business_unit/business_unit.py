@@ -18,6 +18,16 @@ def parent_business_unit_choice(doc, row=None):
     return filters
 
 
+def allowed_unit_types():
+    """Types offered by the form: a retail store only while the retail option is on."""
+    from hivefirm.company.settings import is_enabled
+
+    types = ["warehouse", "department"]
+    if is_enabled("use_retail"):
+        types.append("retail_store")
+    return types
+
+
 def _get(doc, key):
     return doc.get(key) if hasattr(doc, "get") else getattr(doc, key, None)
 
@@ -41,6 +51,13 @@ class BusinessUnit(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
         self.name = self.code
+
+    def onload(self):
+        from hivefirm.company.settings import is_enabled
+
+        self.set_onload("use_order_scheme_option", is_enabled("use_order_scheme"))
+        self.set_onload("use_storage_bins_option", is_enabled("use_storage_bins"))
+        self.set_onload("retail_enabled", is_enabled("use_retail"))
 
     def validate(self):
         # Before the base class, so the specific message wins over its generic one.

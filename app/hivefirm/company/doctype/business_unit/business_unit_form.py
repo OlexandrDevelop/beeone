@@ -4,10 +4,15 @@
 """Field behaviour of the Business Unit form header (KOM-071, FND-004).
 
 Source of truth: docs/компанія/структурні-одиниці.md, "Поведінка полів › Шапка".
-Checks on save are KOM-072…KOM-075; the code is given at the first save (next_code).
+Type behaviour (KOM-072): "Тип", "Ордерна схема", "Вид цін роздрібної торгівлі".
+Checks on save are KOM-073…KOM-075; the code is given at the first save (next_code).
 """
 
-from hivefirm.core.forms import on_copy, on_create
+import frappe
+from frappe import _
+
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Business Unit"
 DEFAULT_TYPE = "warehouse"
@@ -23,6 +28,20 @@ COPY_KEPT = (
     "address",
     "comment",
 )
+
+# fields that do not belong to a type: cleared on the switch (after confirmation)
+CLEARED_BY_TYPE = {
+    "warehouse": ("retail_point_kind", "retail_price_type"),
+    "department": (
+        "retail_point_kind",
+        "retail_price_type",
+        "use_order_scheme",
+        "order_scheme_from",
+        "use_bins",
+        "address",
+    ),
+}
+TYPE_TITLES = {"warehouse": "Склад", "retail_store": "Роздрібний магазин", "department": "Підрозділ"}
 
 
 def _get(doc, key, default=None):
@@ -49,3 +68,43 @@ def on_copy_business_unit(doc, source):
     doc.predefined = None
     doc.title = f"{_get(source, 'title', '')} (копія)"
     doc.deletion_mark = 0
+
+
+@on_change(DOCTYPE, "unit_type")
+def on_unit_type_change(doc, row=None):
+    """Switch the field set: clear foreign fields (confirmed), fill the defaults of a retail store."""
+    unit_type = _get(doc, "unit_type")
+    foreign = [f for f in CLEARED_BY_TYPE.get(unit_type, ()) if _get(doc, f)]
+    if foreign:
+        confirm(
+            _("Поля, що не стосуються типу „{0}“, буде очищено. Продовжити?").format(
+                TYPE_TITLES.get(unit_type, unit_type)
+            ),
+            key="clear_foreign_fields",
+        )
+        for field in foreign:
+            doc.set(field, 0 if field in ("use_order_scheme", "use_bins") else None)
+    if unit_type == "retail_store":
+        from hivefirm.company.settings import get_setting
+
+        if not _get(doc, "retail_point_kind"):
+            doc.retail_point_kind = "automated"
+        if not _get(doc, "retail_price_type"):
+            price_type = get_setting("default_sales_price_type")
+            if price_type:
+                doc.retail_price_type = price_type
+
+
+@on_change(DOCTYPE, "use_order_scheme")
+def on_use_order_scheme_change(doc, row=None):
+    if _get(doc, "use_order_scheme"):
+        if not _get(doc, "order_scheme_from"):
+            doc.order_scheme_from = frappe.utils.nowdate()
+    else:
+        doc.order_scheme_from = None
+
+
+@choice(DOCTYPE, "retail_price_type")
+def retail_price_type_choice(doc, row=None):
+    """Only live price types usable for sales."""
+    return {"for_sale": 1, "disabled": 0}
