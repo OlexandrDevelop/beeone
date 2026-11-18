@@ -1,7 +1,24 @@
 // BUH-012: parameters of the ledger trial balance.
 frappe.query_reports["Ledger Trial Balance"] = {
     filters: [
-        { fieldname: "date_from", label: __("Period Start"), fieldtype: "Date", reqd: 1, default: frappe.datetime.month_start() },
+        { fieldname: "date_from", label: __("Period Start"), fieldtype: "Date", reqd: 1,
+            default: frappe.datetime.month_start(),
+            on_change: () => {
+                // BUH-138: a start after the end moves the end to the last day of the start month.
+                const report = frappe.query_report;
+                frappe.call({
+                    method: "hivefirm.ledger.report.ledger_trial_balance.ledger_trial_balance_form.on_filter_change",
+                    args: { filters: report.get_filter_values(), name: "date_from" },
+                }).then((r) => {
+                    const to = (r.message || {}).date_to;
+                    if (to && to !== report.get_filter_value("date_to")) {
+                        report.set_filter_value("date_to", to).then(() => report.refresh());
+                    } else {
+                        report.refresh();
+                    }
+                });
+            },
+        },
         { fieldname: "date_to", label: __("Period End"), fieldtype: "Date", reqd: 1, default: frappe.datetime.month_end() },
         {
             fieldname: "organizations",
@@ -47,18 +64,17 @@ frappe.query_reports["Ledger Trial Balance"] = {
     ],
     onload(report) {
         // Quick period choice: month, quarter, year, year to date.
-        const set = (from, to) => {
-            report.set_filter_value({ date_from: from, date_to: to });
-            report.refresh();
-        };
-        const today = frappe.datetime.get_today();
-        const year = today.slice(0, 4);
-        const q = Math.floor((parseInt(today.slice(5, 7), 10) - 1) / 3);
-        const qStart = `${year}-${String(q * 3 + 1).padStart(2, "0")}-01`;
+        const set = (preset) =>
+            frappe
+                .call({
+                    method: "hivefirm.ledger.report.ledger_trial_balance.ledger_trial_balance_form.period_preset",
+                    args: { preset },
+                })
+                .then((r) => report.set_filter_value(r.message).then(() => report.refresh()));
         const group = __("Quick Period");
-        report.page.add_inner_button(__("Month"), () => set(frappe.datetime.month_start(), frappe.datetime.month_end()), group);
-        report.page.add_inner_button(__("Quarter"), () => set(qStart, frappe.datetime.add_days(frappe.datetime.add_months(qStart, 3), -1)), group);
-        report.page.add_inner_button(__("Year"), () => set(`${year}-01-01`, `${year}-12-31`), group);
-        report.page.add_inner_button(__("Year to Date"), () => set(`${year}-01-01`, today), group);
+        report.page.add_inner_button(__("Month"), () => set("month"), group);
+        report.page.add_inner_button(__("Quarter"), () => set("quarter"), group);
+        report.page.add_inner_button(__("Year"), () => set("year"), group);
+        report.page.add_inner_button(__("Year to Date"), () => set("year_to_date"), group);
     },
 };

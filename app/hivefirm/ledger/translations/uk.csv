@@ -357,3 +357,4 @@ Debit Currency Amount,Валютна сума Дт,ledger
 Credit Currency Amount,Валютна сума Кт,ledger
 No.,№,ledger
 Rule,Правило,ledger
+Unknown period preset: {0},Невідомий швидкий вибір періоду: {0}
