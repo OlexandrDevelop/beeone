@@ -158,3 +158,11 @@ Show Reserve,Показувати резерв,inventory
 Display Unit,Одиниця показу,inventory
 Display Currency,Валюта відображення,inventory
 Табличну частину буде очищено. Продовжити?,Табличну частину буде очищено. Продовжити?,inventory
+Stock Reservation,Резервування запасів,inventory
+Stock Reservation Item,Резервування запасів: запаси,inventory
+From Order,З замовлення,inventory
+To Order,У замовлення,inventory
+From Production Order,З замовлення на виробництво,inventory
+To Production Order,У замовлення на виробництво,inventory
+Free Qty,Вільно,inventory
+Reserved Qty,Зарезервовано,inventory
