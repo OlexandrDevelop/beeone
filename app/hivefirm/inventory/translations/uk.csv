@@ -196,3 +196,19 @@ Counterparty price type {0} does not belong to counterparty {1},Вид цін к
 {0} is not an item group,{0} не є групою номенклатури,inventory
 {0} is read-only in the Item Picker,{0} у підборі доступне лише для читання,inventory
 Unknown parameter {0},Невідомий параметр {0},inventory
+Operation,Операція,inventory
+Warranty Until,Гарантія до,inventory
+State After Operation,Стан після операції,inventory
+Current State,Поточний стан,inventory
+Нетиповий перехід: повторне відвантаження,Нетиповий перехід: повторне відвантаження,inventory
+Історія номера,Історія номера,inventory
+Номери на складі,Номери на складі,inventory
+Відвантажені контрагенту,Відвантажені контрагенту,inventory
+На складі,На складі,inventory
+Відвантажено,Відвантажено,inventory
+Списано,Списано,inventory
+Надходження,Надходження,inventory
+Переміщення,Переміщення,inventory
+Відвантаження,Відвантаження,inventory
+Повернення,Повернення,inventory
+Списання,Списання,inventory
