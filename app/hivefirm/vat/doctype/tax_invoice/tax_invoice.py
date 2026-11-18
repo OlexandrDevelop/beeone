@@ -13,12 +13,19 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, flt, getdate, today
+from frappe.utils import add_days, cint, flt, get_first_day, getdate, today
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
 DEFAULT_PREFIX = "ПДВН"
+DOCTYPE = "Tax Invoice"
+
+VAT_LIABILITIES = "VAT Liabilities"
+VAT_FIRST_EVENT = "VAT First Event"
+MOVEMENT_REGISTERS = [VAT_LIABILITIES, VAT_FIRST_EVENT]
+# `erpn_status` values after which the unposting is forbidden (docs: «Скасування проведення і повторне проведення»)
+SENT_STATUSES = ("sent", "registered", "suspended")
 
 # «Складений» fields of docs/пдв/податкова-накладна.md; the commission agent report and the retail sales report
 # are added together with their DocTypes
@@ -53,6 +60,25 @@ ORDINARY_REQUIRED = (
 )
 
 
+def ensure_movement_registers():
+    """PDV-013: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
 class TaxInvoice(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
@@ -82,6 +108,7 @@ class TaxInvoice(HiveFirmDocument):
             _check(row.get("document_type"), SUMMARY_DOCUMENT_TYPES, "Document Type")
 
     def before_submit(self):
+        ensure_movement_registers()
         self.check_before_posting()
         self.assign_invoice_number()
 
@@ -427,6 +454,210 @@ class TaxInvoice(HiveFirmDocument):
             )
 
 
+    # ------------------------------------------------------------------ PDV-013: posting
+
+    def _check_before_post(self):
+        super()._check_before_post()
+        # an edit in place is allowed only while the invoice is not sent to the ERPN (docs: «П17»)
+        before = self.get_doc_before_save()
+        if (
+            before is not None
+            and before.docstatus == 1
+            and before.get("erpn_status") in SENT_STATUSES
+            and before.get("erpn_status") == self.get("erpn_status")
+            and _snapshot(before) != _snapshot(self)
+        ):
+            frappe.throw(_("ПН надіслано до ЄРПН: зміни заборонено"))
+
+    def _check_before_unpost(self):
+        super()._check_before_unpost()
+        if self.get("erpn_status") in SENT_STATUSES:
+            frappe.throw(
+                _("ПН надіслано до ЄРПН: скасування проведення неможливе; виправляйте розрахунком коригування")
+            )
+
+    def make_movements(self):
+        return {VAT_LIABILITIES: self.liabilities_movements(), VAT_FIRST_EVENT: self.first_event_movements()}
+
+    def operation_class(self, row):
+        """`vat_operation_class` of the row by its rate: the main rate, another rate, the zero rate, exempt or
+        not an object. The export zero rate is not told from the other one: the invoice has no sign of an export."""
+        kind, percent = vat_kind_and_percent(row.vat_rate)
+        if kind in ("exempt", "not_object"):
+            return kind
+        if percent <= 0:
+            return "zero_other"
+        return "taxable_main" if percent == 20 else "taxable_other"
+
+    def liabilities_movements(self):
+        """One receipt per (VAT rate, operation class) with the base in hryvnias and the VAT of the rows; the
+        counterparty of a summary invoice is empty. Nothing is written for rows without base and VAT."""
+        groups = {}
+        for row in self.get("items") or []:
+            total = groups.setdefault((row.vat_rate, self.operation_class(row)), [Decimal(0), Decimal(0)])
+            total[0] += round2(row.base)
+            total[1] += round2(row.vat_amount)
+        registered_date = self.get("erpn_reg_date")
+        return [
+            {
+                "organization": self.organization,
+                "tax_period": get_first_day(self.invoice_date),
+                "counterparty": None if self.tax_invoice_kind == "summary" else self.counterparty,
+                "vat_rate": rate,
+                "operation_class": operation_class,
+                "tax_document_type": DOCTYPE,
+                "tax_document": self.name,
+                "base": float(base),
+                "vat_amount": float(vat),
+                "registered": 1 if self.get("erpn_status") == "registered" else 0,
+                "registered_date": getdate(registered_date) if registered_date else None,
+                "invoice_number": self.get("invoice_number"),
+                "movement": "receipt",
+            }
+            for (rate, operation_class), (base, vat) in groups.items()
+            if base or vat
+        ]
+
+    def first_event_events(self, document_type, document):
+        """The receipts of the first-event register of the document: the dimensions the expense repeats."""
+        return frappe.db.sql(
+            """select vat_rate, contract, event_kind, counterparty, event_date from `tabVAT First Event`
+               where organization = %s and direction = 'issued' and movement = 'receipt'
+                 and event_document_type = %s and event_document = %s order by creation, name""",
+            (self.organization, document_type, document),
+            as_dict=True,
+        )
+
+    def first_event_movements(self):
+        """Expense of the first event «issued» by the rows with an event document (by the base document when the
+        row has none): the invoiced base and VAT, with the dimensions of the receipt. A document with no receipt
+        in the register is not a first event of the register and is not touched. A5: the part of a shipment
+        covered by the advances of the contract is closed in the same movement together with the advance."""
+        spent = {}
+        for row in self.get("items") or []:
+            document_type = row.get("event_document_type") or self.get("base_document_type")
+            document = row.get("event_document") or self.get("base_document")
+            if not (document_type and document):
+                continue
+            entry = spent.setdefault((document_type, document, row.vat_rate, cint(row.get("source_row"))), [0.0, 0.0])
+            entry[0] += flt(row.base)
+            entry[1] += flt(row.vat_amount)
+        rows = []
+        events = {}
+        for (document_type, document, rate, line_no), (base, vat) in spent.items():
+            if (document_type, document) not in events:
+                events[(document_type, document)] = self.first_event_events(document_type, document)
+            found = events[(document_type, document)]
+            if not found:
+                continue
+            rows.append(self.expense_row(document_type, document, rate, base, vat, found, line_no))
+        if self.get("operation_kind") == "shipment":
+            rows += self.advance_cover_rows(rows, events)
+        self.flags.first_event_rows = rows
+        return rows
+
+    def expense_row(self, document_type, document, rate, base, vat, events, line_no=None):
+        event = next((e for e in events if e.vat_rate == rate), events[0])
+        row = {
+            "organization": self.organization,
+            "direction": "issued",
+            "counterparty": event.counterparty or self.counterparty,
+            "contract": event.contract or self.get("contract"),
+            "event_document_type": document_type,
+            "event_document": document,
+            "vat_rate": rate,
+            "event_kind": event.event_kind,
+            "base": -flt(base, 2),
+            "vat_amount": -flt(vat, 2),
+            "event_date": event.event_date,
+            "movement": "expense",
+        }
+        if line_no:
+            row["line_no"] = line_no
+        return row
+
+    def advance_cover_rows(self, rows, events):
+        """A5: what is left of the shipments of this invoice after it, up to the rest of the advances of the
+        contract, is expensed on the shipment and on the payment events (the oldest payment first)."""
+        if not self.get("contract"):
+            return []
+        need = advance_rest(self.organization, self.counterparty, self.contract)
+        if need <= 0:
+            return []
+        result = []
+        shipments = {(r["event_document_type"], r["event_document"], r["vat_rate"]): r for r in rows}
+        for (document_type, document, rate), spent in shipments.items():
+            if need <= 0:
+                break
+            if document_type == "Bank Receipt" or document_type == "Cash Receipt":
+                continue
+            left = frappe.db.sql(
+                """select coalesce(sum(base), 0), coalesce(sum(vat_amount), 0) from `tabVAT First Event`
+                   where organization = %s and direction = 'issued' and event_document_type = %s
+                     and event_document = %s and vat_rate = %s""",
+                (self.organization, document_type, document, rate),
+            )[0]
+            left_base, left_vat = flt(left[0]) + spent["base"], flt(left[1]) + spent["vat_amount"]
+            cover = min(left_base, need)
+            if cover <= 0.004:
+                continue
+            vat = left_vat * cover / left_base
+            result.append(
+                self.expense_row(document_type, document, rate, cover, vat, events[(document_type, document)])
+            )
+            result += self.advance_expense_rows(cover)
+            need -= cover
+        return result
+
+    def advance_expense_rows(self, cover):
+        """The same base taken from the payment events of the contract (the oldest first)."""
+        payments = frappe.db.sql(
+            """select event_document_type, event_document, vat_rate, event_kind, contract, counterparty,
+                      min(event_date) event_date, sum(base) base, sum(vat_amount) vat_amount
+               from `tabVAT First Event`
+               where organization = %s and direction = 'issued' and event_kind = 'payment'
+                 and counterparty = %s and ifnull(contract, '') = %s
+               group by event_document_type, event_document, vat_rate, event_kind, contract, counterparty
+               having sum(base) > 0 order by min(event_date), min(creation)""",
+            (self.organization, self.counterparty, self.contract),
+            as_dict=True,
+        )
+        result = []
+        for payment in payments:
+            if cover <= 0.004:
+                break
+            part = min(flt(payment.base), cover)
+            vat = flt(payment.vat_amount) * part / flt(payment.base)
+            result.append(
+                self.expense_row(payment.event_document_type, payment.event_document, payment.vat_rate, part, vat, [payment])
+            )
+            cover -= part
+        return result
+
+    def check_balances(self):
+        """The first event «issued» cannot go below zero (the rows are locked, so two concurrent postings do not
+        spend one rest twice)."""
+        from hivefirm.core.balances import check_negative
+
+        keys = [
+            {
+                "organization": row["organization"],
+                "direction": row["direction"],
+                "event_document_type": row["event_document_type"],
+                "event_document": row["event_document"],
+                "vat_rate": row["vat_rate"],
+            }
+            for row in self.flags.get("first_event_rows") or []
+        ]
+        if not keys:
+            return
+        dims = ["organization", "direction", "event_document_type", "event_document", "vat_rate"]
+        for key in keys:
+            message = _("За документом „{0}“ податкову накладну вже виписано повністю").format(key["event_document"])
+            for resource in ("base", "vat_amount"):
+                check_negative(VAT_FIRST_EVENT, dims, resource, message, keys=[key])
+
+
 # ---------------------------------------------------------------------- helpers shared with the form
 
 
@@ -485,16 +716,17 @@ def _register_rest(organization, document_type, document, **extra):
     result = {}
     for row in rows:
         entry = result.setdefault((cint(row.line_no), row.vat_rate), [0.0, 0.0, 0.0, 0.0])
-        shift = 0 if row.movement == "receipt" else 1
-        entry[shift] += flt(row.base)
-        entry[2 + shift] += flt(row.vat_amount)
+        # the expense is stored with a minus sign; the entry keeps it as a positive spent amount
+        shift, sign = (0, 1) if row.movement == "receipt" else (1, -1)
+        entry[shift] += sign * flt(row.base)
+        entry[2 + shift] += sign * flt(row.vat_amount)
     return result
 
 
 def advance_rest(organization, counterparty, contract):
     """A5: the not yet offset part of the advances (prepayment invoices) of the contract: receipt - expense."""
     rows = frappe.db.sql(
-        """select coalesce(sum(case movement when 'receipt' then base else -base end), 0)
+        """select coalesce(sum(base), 0)
            from `tabVAT First Event`
            where organization = %s and direction = 'issued' and event_kind = 'payment'
              and counterparty = %s and ifnull(contract, '') = %s""",
