@@ -4,12 +4,12 @@
 """KOM-161: User Default form behaviour — initial values of a new record and field visibility.
 
 Source: docs/компанія/налаштування-користувачів.md (Хто пише › Системне заповнення; Поведінка полів › Заповнення при створенні).
-Cascade on organization change and copying are KOM-162; checks are KOM-163.
+KOM-162: cascade on organization change and copy of a record; checks are KOM-163.
 """
 
 import frappe
 
-from hivefirm.core.forms import on_create
+from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "User Default"
 
@@ -76,6 +76,61 @@ def on_create_user_default(doc):
     doc.purchase_price_type = _setting("default_purchase_price_type")
     doc.currency = None
     doc.ask_price_refill = 1
+
+
+COPY_FIELDS = (
+    "organization",
+    "warehouse",
+    "department",
+    "cash_box",
+    "bank_account",
+    "sale_price_type",
+    "purchase_price_type",
+    "currency",
+    "ask_price_refill",
+)
+CLEARED_MESSAGE = "Bank account and cash box cleared: they belong to another organization"
+
+
+def _get(doc, key):
+    value = doc.get(key) if hasattr(doc, "get") else getattr(doc, key, None)
+    return value or None
+
+
+def _bank_account_organization(bank_account):
+    values = frappe.db.get_value("Bank Account", bank_account, ["owner_type", "owner"], as_dict=True)
+    if not values or values.owner_type != "organization":
+        return None
+    return values.owner
+
+
+@on_change(DOCTYPE, "organization")
+def on_change_organization(doc, row=None):
+    """Bank account, then cash box: foreign ones are cleared and the main ones of the new organization are offered."""
+    organization = _get(doc, "organization")
+    if not organization:
+        return
+    cleared = False
+    bank_account = _get(doc, "bank_account")
+    if bank_account and _bank_account_organization(bank_account) != organization:
+        bank_account = None
+        cleared = True
+    cash_box = _get(doc, "cash_box")
+    if cash_box and frappe.db.get_value("Cash Box", cash_box, "organization") != organization:
+        cash_box = None
+        cleared = True
+    doc.bank_account = bank_account or _organization_value(organization, "main_bank_account")
+    doc.cash_box = cash_box or _organization_value(organization, "main_cash_box")
+    if cleared:
+        frappe.msgprint(frappe._(CLEARED_MESSAGE), indicator="orange")
+
+
+@on_copy(DOCTYPE)
+def on_copy_user_default(doc, source):
+    """The receiver is chosen by the user; resources come from the original."""
+    doc.user = None
+    for field in COPY_FIELDS:
+        doc.set(field, source.get(field) if hasattr(source, "get") else getattr(source, field, None))
 
 
 def _roles(user=None):
