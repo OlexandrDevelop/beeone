@@ -115,3 +115,22 @@ Overdue,Прострочено,settlements
 Only With Debt,Лише з боргом,settlements
 Debt,Борг,settlements
 Advance,Аванс,settlements
+Receivables Aging,Дебіторка за термінами,settlements
+As of Date,На дату,settlements
+Counterparty Group,Група контрагентів,settlements
+Aging Basis,База розрахунку прострочення,settlements
+Due Date,За строком оплати,settlements
+Document Date,За датою документа,settlements
+Intervals (days),Інтервали (днів),settlements
+Settlement Currency,Валюта розрахунків,settlements
+Accounting Currency,Валюта обліку,settlements
+Show In,Показувати в,settlements
+Only Overdue,Лише прострочені,settlements
+Total Debt,Усього боргу,settlements
+Not Due,Не прострочено,settlements
+Advance,Аванс,settlements
+Max Overdue Days,Макс. днів прострочення,settlements
+Overdue,Прострочено,settlements
+Intervals must be increasing,Інтервали мають зростати,settlements
+As of Date is required,Вкажіть дату аналізу,settlements
+As of Date cannot be in the future,Дата аналізу не може бути в майбутньому,settlements
