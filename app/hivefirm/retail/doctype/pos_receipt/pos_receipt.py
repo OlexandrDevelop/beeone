@@ -18,6 +18,7 @@ import frappe
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.forms import recalculate_totals
 from hivefirm.core.numbering import name_for
+from hivefirm.retail import receipt_states
 
 DEFAULT_PREFIX = "Ч"
 CASHIER_ROLE = "Касир"
@@ -78,6 +79,7 @@ class POSReceipt(HiveFirmDocument):
             self.amount_includes_vat = 1
 
     def validate(self):
+        receipt_states.check_manual_change(self)
         # ROZ-073: the totals are recomputed on the server at every save
         recalculate_totals(self)
 

@@ -40,3 +40,29 @@ STATUS_MACHINES = {
         },
     },
 }
+
+# State machine of the POS Receipt (ROZ-082). `fiscalized → returned` is automatic (no command).
+_CASHIER = "Касир"
+STATUS_MACHINES["POS Receipt"] = {
+    "field": "receipt_status",
+    "transitions": {
+        ("draft", "awaiting_payment"): {"command": "Фіскалізувати", "roles": [_CASHIER, _HEAD]},
+        ("awaiting_payment", "fiscalized"): {"command": "Фіскалізувати", "roles": [_CASHIER, _HEAD]},
+        ("awaiting_payment", "offline_pending"): {"command": "Фіскалізувати", "roles": [_CASHIER, _HEAD]},
+        ("awaiting_payment", "fiscal_error"): {"command": "Фіскалізувати", "roles": [_CASHIER, _HEAD]},
+        ("fiscal_error", "awaiting_payment"): {"command": "Повторити", "roles": [_CASHIER, _HEAD]},
+        ("offline_pending", "fiscalized"): {"command": "Фіскалізувати", "roles": [_CASHIER, _HEAD]},
+        ("draft", "cancelled"): {"command": "Скасувати чек", "roles": [_CASHIER, _HEAD]},
+        ("awaiting_payment", "cancelled"): {"command": "Скасувати чек", "roles": [_CASHIER, _HEAD]},
+        ("fiscalized", "returned"): {"command": None, "roles": []},
+    },
+    "commands": {
+        "draft": ["Фіскалізувати", "Скасувати чек"],
+        "awaiting_payment": ["Фіскалізувати", "Скасувати чек"],
+        "fiscal_error": ["Повторити"],
+        "offline_pending": [],
+        "fiscalized": ["Повернення"],
+        "cancelled": [],
+        "returned": [],
+    },
+}
