@@ -84,6 +84,10 @@ class BankStatementLine(HiveFirmCatalog):
     def validate(self):
         super().validate()
         self._check_unique_external_id()
+        from hivefirm.money.doctype.bank_statement_line import bank_statement_line_form as form
+
+        form.check_protected_fields(self)
+        form.check_state_change(self)
         if self.document_type and self.document_type not in DOCUMENT_TYPES:
             frappe.throw(_("Створений документ може бути лише „Bank Receipt“ або „Bank Payment“"))
 
