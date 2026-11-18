@@ -96,7 +96,11 @@ def get_subconto_types(account):
     """
     if not account:
         return []
-    accounts = _leaf_accounts(account)
+    return _shared_types(_leaf_accounts(account))
+
+
+def _shared_types(accounts):
+    """Subconto types shared by all `accounts` (same list, same order); else none."""
     sets = []
     for name in accounts:
         rows = frappe.get_all(
@@ -113,7 +117,9 @@ def get_subconto_types(account):
 
 def validate_filters(filters):
     """Server checks of the parameters (FIN-340). Fills subconto_type_1…3 and `accounts` (expanded group)."""
-    filters = frappe._dict(filters or {})
+    from hivefirm.finance.report.trial_balance import variants
+
+    filters = variants.apply(frappe._dict(filters or {}))
 
     if filters.get("period_from") and filters.get("period_to") and getdate(filters.period_from) > getdate(filters.period_to):
         frappe.throw(_("Дата початку періоду не може бути пізніше дати закінчення"))
@@ -125,11 +131,14 @@ def validate_filters(filters):
     account = filters.get("account")
     levels = int(filters.get("subconto_levels") or 0)
     # Docs ask for an account/group for any level > 0, but the default level is 1 with no account: only 2 and 3 require it.
-    if levels >= 2 and not account:
+    if levels >= 2 and not account and not filters.get("preset_accounts"):
         frappe.throw(_("Для розгортання за субконто вкажіть рахунок або групу рахунків"))
 
     types = []
-    filters.accounts = []
+    if filters.get("preset_accounts"):
+        types = _shared_types(filters.accounts)
+    else:
+        filters.accounts = []
     if account:
         if frappe.db.get_value("Management Account", account, "deletion_mark"):
             frappe.throw(_("Рахунок {0} позначений на видалення").format(account))
@@ -137,6 +146,11 @@ def validate_filters(filters):
         types = get_subconto_types(account)
     for i in (1, 2, 3):
         filters[f"subconto_type_{i}"] = types[i - 1] if i <= len(types) else None
+
+    # subconto 2/3 without subconto 1 is allowed only in the variant «По одному рахунку»
+    if filters.get("variant") != variants.SINGLE_ACCOUNT and not filters.get("subconto_1"):
+        if filters.get("subconto_2") or filters.get("subconto_3"):
+            frappe.throw(_("Вкажіть спочатку субконто 1"))
 
     for i in (1, 2, 3):
         value = filters.get(f"subconto_{i}")
