@@ -14,6 +14,7 @@ from hivefirm.company.policy import (
     DEFAULT_EP3_RATES,
     RATE_SYSTEM,
     RESOURCES,
+    SOLE_PROPRIETOR,
     VAT_LOCKED_SYSTEMS,
     allowed_tax_systems,
     date_text,
@@ -122,6 +123,16 @@ def on_change_vat_payer(doc, row=None):
         doc.vat_return_periodicity = None
 
 
+@on_change(DOCTYPE, "ssc_self_payer")
+def on_change_ssc_self_payer(doc, row=None):
+    """KOM-137: the SSC base follows the payer flag: the minimum contribution by default, cleared for a non-payer."""
+    if _get(doc, "ssc_self_payer"):
+        if not _get(doc, "ssc_base_kind"):
+            doc.ssc_base_kind = "minimum"
+    else:
+        doc.ssc_base_kind = None
+
+
 @on_change(DOCTYPE, "cost_method")
 def on_change_cost_method(doc, row=None):
     valid_from = _get(doc, "valid_from")
@@ -185,6 +196,11 @@ def tax_system_options(organization=None):
     return allowed_tax_systems(kind)
 
 
+def _entity_kind(doc):
+    organization = _get(doc, "organization")
+    return frappe.db.get_value("Organization", organization, "legal_entity_kind") if organization else None
+
+
 def field_state(doc, field):
     """Availability of a form field: {"read_only": bool, "hidden": bool}."""
     read_only = hidden = False
@@ -203,6 +219,22 @@ def field_state(doc, field):
         )
     elif field == "vat_payer":
         read_only = _get(doc, "tax_system") in VAT_LOCKED_SYSTEMS
+    elif field == "cash_basis_income_expense":
+        from hivefirm.company.settings import is_enabled
+
+        hidden = not is_enabled("use_cash_basis_reporting")
+    elif field == "vat_return_periodicity":
+        hidden = not _get(doc, "vat_payer")
+    elif field == "ssc_self_payer":
+        hidden = _entity_kind(doc) != SOLE_PROPRIETOR
+    elif field == "ssc_base_kind":
+        hidden = not _get(doc, "ssc_self_payer")
+    elif field == "create_bad_debt_reserve":
+        from hivefirm.ledger.policy import ledger_enabled_on
+
+        hidden = not (
+            _get(doc, "organization") and ledger_enabled_on(_get(doc, "organization"), _get(doc, "valid_from") or today())
+        )
     return {"read_only": read_only, "hidden": hidden}
 
 

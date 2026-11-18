@@ -25,6 +25,7 @@ class AccountingPolicy(Document):
         policy.check_last_record_free(self)
         policy.check_tax_resources(self)
         policy.check_cost_method(self)
+        policy.check_other_resources(self)
         duplicate = frappe.db.get_value(
             self.doctype,
             {"organization": self.organization, "valid_from": self.valid_from, "name": ["!=", self.name or ""]},

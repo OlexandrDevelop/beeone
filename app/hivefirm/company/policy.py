@@ -538,3 +538,80 @@ def vat_payers_on_date(date):
     for row in rows:
         latest.setdefault(row.organization, row)
     return [name for name, row in latest.items() if row.vat_payer]
+
+
+# --- KOM-137: cash method, VAT return periodicity, SSC for oneself, bad debt reserve, comment ------------
+
+
+def _entity_kind(doc):
+    return frappe.db.get_value("Organization", doc.organization, "legal_entity_kind") if doc.organization else None
+
+
+def check_cash_basis(doc):
+    """The cash method needs the use_cash_basis_reporting option and is not available to a legal entity."""
+    from frappe import _
+
+    from hivefirm.company.settings import is_enabled
+
+    if not doc.cash_basis_income_expense:
+        return
+    if _entity_kind(doc) == LEGAL_ENTITY:
+        frappe.throw(_("Касовий метод доступний лише для ФОП"))
+    if not is_enabled("use_cash_basis_reporting"):
+        frappe.throw(_("Касовий метод потребує увімкненої опції «Доходи і витрати касовим методом»"))
+
+
+def check_vat_return_periodicity(doc):
+    from frappe import _
+
+    if not doc.vat_payer:
+        doc.vat_return_periodicity = None
+        return
+    if not doc.vat_return_periodicity:
+        frappe.throw(_("Вкажіть періодичність декларації з ПДВ"), frappe.MandatoryError)
+    if doc.vat_return_periodicity == "quarter" and doc.tax_system != RATE_SYSTEM:
+        frappe.throw(_("Квартальна декларація з ПДВ доступна лише платникам єдиного податку"))
+
+
+def check_ssc(doc):
+    from frappe import _
+
+    if not doc.ssc_self_payer:
+        doc.ssc_base_kind = None
+        if _entity_kind(doc) == SOLE_PROPRIETOR and not (doc.comment or "").strip():
+            frappe.throw(_("Вимкнення ЄСВ за себе потребує коментаря з підставою пільги"))
+        return
+    if _entity_kind(doc) == LEGAL_ENTITY:
+        frappe.throw(_("ЄСВ за себе нараховується лише для ФОП"))
+    if not doc.ssc_base_kind:
+        frappe.throw(_("Вкажіть базу ЄСВ за себе"), frappe.MandatoryError)
+
+
+def check_bad_debt_reserve(doc):
+    from frappe import _
+
+    from hivefirm.ledger.policy import ledger_enabled_on
+
+    if not doc.create_bad_debt_reserve:
+        return
+    if _entity_kind(doc) == SOLE_PROPRIETOR or not ledger_enabled_on(doc.organization, doc.valid_from):
+        frappe.throw(_("Резерв сумнівних боргів потребує регламентованого бухобліку"))
+
+
+def check_other_resources(doc):
+    check_cash_basis(doc)
+    check_vat_return_periodicity(doc)
+    check_ssc(doc)
+    check_bad_debt_reserve(doc)
+
+
+def default_ssc_base_kind(organization, date):
+    """ssc_base_kind of the policy on the date (slice last) for new SSC documents; None without a value."""
+    found = policy_on_date(organization, date)
+    return (found.get("ssc_base_kind") or None) if found else None
+
+
+def bad_debt_reserve_on_date(organization, date):
+    """Whether the bad debt reserve is created by the policy on the date (reserve_created of a debt correction)."""
+    found = policy_on_date(organization, date)
+    return bool(found and found.get("create_bad_debt_reserve"))
