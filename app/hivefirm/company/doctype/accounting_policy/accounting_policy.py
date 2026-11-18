@@ -18,8 +18,11 @@ after_doctype_insert = on_doctype_update
 class AccountingPolicy(Document):
     def validate(self):
         """Reject a duplicate (organization, valid_from) before the insert so that the PostgreSQL transaction stays usable."""
-        if not (self.organization and self.valid_from):
-            return
+        from hivefirm.company import policy
+
+        policy.check_organization(self)
+        policy.check_valid_from(self)
+        policy.check_last_record_free(self)
         duplicate = frappe.db.get_value(
             self.doctype,
             {"organization": self.organization, "valid_from": self.valid_from, "name": ["!=", self.name or ""]},
@@ -30,3 +33,8 @@ class AccountingPolicy(Document):
                 _("Accounting Policy {0} already exists for this organization and date").format(duplicate),
                 frappe.UniqueValidationError,
             )
+
+    def on_trash(self):
+        from hivefirm.company import policy
+
+        policy.check_last_record_free(self)

@@ -83,3 +83,141 @@ def fill_missing_policies():
         return
     for organization in frappe.get_all("Organization", pluck="name"):
         ensure_first_policy(organization)
+
+
+# --- KOM-132: checks of the organization and "Діє з" -------------------------------------------------
+
+MIN_VALID_FROM = getdate("2000-01-01")
+DOCTYPE = "Accounting Policy"
+ADMIN_ROLE = "Адміністратор"
+DATE_FIELDS = ("posting_date", "transaction_date")
+
+
+def date_text(value):
+    return getdate(value).strftime("%d.%m.%Y")
+
+
+def first_of_month(value):
+    return getdate(value).replace(day=1)
+
+
+def check_organization(doc):
+    from frappe import _
+
+    if not doc.organization:
+        frappe.throw(_("Не заповнено поле „Організація“"), frappe.MandatoryError)
+    if frappe.session.user != "Administrator" and not doc.flags.ignore_permissions:
+        if not frappe.has_permission("Organization", "read", doc.organization):
+            frappe.throw(_("Недостатньо прав для організації „{0}“").format(doc.organization), frappe.PermissionError)
+
+
+def check_valid_from(doc):
+    """Snap to the first of the month, then bounds, uniqueness, closed period and the past-period right."""
+    from frappe import _
+
+    if not doc.valid_from:
+        frappe.throw(_("Не заповнено поле „Діє з“"), frappe.MandatoryError)
+    doc.valid_from = first_of_month(doc.valid_from)
+    if doc.valid_from < MIN_VALID_FROM:
+        frappe.throw(_("Дата облікової політики не може бути раніше 01.01.2000"))
+
+    duplicate = frappe.db.exists(
+        DOCTYPE, {"organization": doc.organization, "valid_from": doc.valid_from, "name": ["!=", doc.name or ""]}
+    )
+    if duplicate:
+        frappe.throw(
+            _("Для організації „{0}“ на {1} облікову політику вже задано").format(doc.organization, date_text(doc.valid_from)),
+            frappe.UniqueValidationError,
+        )
+
+    lock = lock_date(doc.organization, doc.valid_from)
+    if lock:
+        frappe.throw(_("Не можна змінювати облікову політику у закритому періоді (до {0})").format(date_text(lock)))
+
+    if doc.valid_from < first_of_month(nowdate()) and not _is_administrator():
+        frappe.throw(_("Змінювати облікову політику за минулі періоди може лише адміністратор"))
+
+
+def _is_administrator():
+    return frappe.session.user == "Administrator" or ADMIN_ROLE in frappe.get_roles()
+
+
+class _LockSubject:
+    """Stand-in for the platform period lock: the record is dated by valid_from."""
+
+    doctype = DOCTYPE
+
+    def __init__(self, organization, day):
+        self.organization = organization
+        self.day = getdate(day)
+
+    def get(self, key, default=None):
+        return getattr(self, key, default)
+
+    def get_movement_moment(self):
+        return self.day, None
+
+
+def lock_date(organization, day):
+    """The lock date that closes the day for the current user (platform check_period_lock rules); None if open."""
+    from frappe.beeone.registers.posting import period_locked
+
+    subject = _LockSubject(organization, day)
+    if not period_locked(subject):
+        return None
+    day = subject.day
+    dates = []
+    for filters in ({"organization": organization}, [["organization", "is", "not set"]]):
+        rows = frappe.get_all("Period Lock", filters=filters, pluck="lock_date")
+        dates = [getdate(value) for value in rows if value and day <= getdate(value)]
+        if rows:
+            break
+    for hook_method in frappe.get_hooks("beeone_lock_date") or []:
+        value = frappe.call(hook_method, doc=subject)
+        if value and day <= getdate(value):
+            dates.append(getdate(value))
+    return max(dates) if dates else day
+
+
+def _posted_sources():
+    """(doctype, date field) of submittable documents that carry an organization and a posting date."""
+    sources = []
+    for doctype in frappe.get_all("DocType", filters={"is_submittable": 1, "istable": 0}, pluck="name"):
+        meta = frappe.get_meta(doctype)
+        if not meta.has_field("organization"):
+            continue
+        field = next((name for name in DATE_FIELDS if meta.has_field(name)), None)
+        if field:
+            sources.append((doctype, field))
+    return sources
+
+
+def has_dependent_documents(organization, valid_from):
+    """True when a posted document of the organization is dated on or after valid_from."""
+    for doctype, field in _posted_sources():
+        if frappe.db.exists(
+            doctype, {"organization": organization, "docstatus": 1, field: [">=", getdate(valid_from)]}
+        ):
+            return True
+    return False
+
+
+def check_last_record_free(doc):
+    """The last record of an organization cannot be changed or deleted while posted documents depend on it."""
+    from frappe import _
+
+    if doc.is_new() or not doc.name:
+        return
+    stored = frappe.db.get_value(DOCTYPE, doc.name, ["organization", "valid_from"], as_dict=True)
+    if not stored:
+        return
+    later = frappe.db.exists(
+        DOCTYPE,
+        {"organization": stored.organization, "valid_from": [">", stored.valid_from], "name": ["!=", doc.name]},
+    )
+    if later:
+        return
+    if has_dependent_documents(stored.organization, stored.valid_from):
+        frappe.throw(
+            _("Не можна змінити або видалити останній запис облікової політики: є проведені документи, що від нього залежать")
+        )

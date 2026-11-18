@@ -10,7 +10,7 @@ Date normalisation, uniqueness and the closed period are KOM-132; tax system beh
 import frappe
 from frappe.utils import add_months, get_first_day, getdate, today
 
-from hivefirm.company.policy import RESOURCES, values_for_new_record
+from hivefirm.company.policy import RESOURCES, date_text, first_of_month, values_for_new_record
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
@@ -75,6 +75,20 @@ def on_change_organization(doc, row=None):
         return
     # valid_from stays
     _set_resources(doc, values_for_new_record(organization))
+
+
+@on_change(DOCTYPE, "valid_from")
+def on_change_valid_from(doc, row=None):
+    value = _get(doc, "valid_from")
+    if not value:
+        return
+    start = first_of_month(value)
+    if start != getdate(value):
+        doc.valid_from = start
+        frappe.msgprint(
+            frappe._("Облікова політика діє з початку місяця: дату змінено на {0}").format(date_text(start)),
+            indicator="orange",
+        )
 
 
 def _allowed_organizations():
