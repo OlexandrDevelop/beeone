@@ -27,7 +27,10 @@ def employees_on_date(date, organization=None, department=None, employment_type=
     date = getdate(date)
     filters = {"period": ["<=", date]}
     if organization:
-        filters["organization"] = organization
+        filters["employee"] = [
+            "in",
+            frappe.get_all(DOCTYPE, filters={"organization": organization}, pluck="name", ignore_permissions=True) or [""],
+        ]
     rows = frappe.get_all(
         HISTORY,
         filters=filters,
