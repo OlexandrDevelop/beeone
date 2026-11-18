@@ -34,6 +34,8 @@
   "activity_start_date",
   "registration_date",
   "main_kved",
+  "main_bank_account",
+  "main_cash_box",
   "deletion_mark",
   "current_tax_system"
  ],
@@ -190,6 +192,20 @@
    "fieldtype": "Link",
    "label": "Main KVED",
    "options": "Economic Activity"
+  },
+  {
+   "fieldname": "main_bank_account",
+   "fieldtype": "Link",
+   "label": "Main Bank Account",
+   "options": "Bank Account",
+   "read_only_depends_on": "eval:doc.__islocal"
+  },
+  {
+   "fieldname": "main_cash_box",
+   "fieldtype": "Link",
+   "label": "Main Cash Box",
+   "options": "Cash Box",
+   "read_only_depends_on": "eval:doc.__islocal"
   },
   {
    "fieldname": "deletion_mark",

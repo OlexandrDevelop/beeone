@@ -114,3 +114,29 @@ def on_change_document_prefix(doc, row=None):
 def main_kved_choice(doc, row=None):
     """Only classes (not groups), active, not marked for deletion."""
     return {"is_group": 0, "is_active": 1, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "main_bank_account", message="Банківський рахунок „{значення}“ не можна обрати: потрібен діючий рахунок організації")
+def main_bank_account_choice(doc, row=None):
+    """Own accounts of this organization, not closed, not marked for deletion."""
+    return {"owner_type": "organization", "owner": doc.get("name"), "is_closed": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "main_cash_box", message="Каса „{значення}“ не можна обрати: потрібна каса організації")
+def main_cash_box_choice(doc, row=None):
+    """Cash boxes of this organization, not marked for deletion."""
+    return {"organization": doc.get("name"), "deletion_mark": 0}
+
+
+def suggest_main_account(doc, method=None):
+    """after_insert of Bank Account (hooks.py doc_events)."""
+    from hivefirm.company.doctype.organization.organization import suggest_main
+
+    suggest_main("Bank Account", doc.name)
+
+
+def suggest_main_cash_box(doc, method=None):
+    """after_insert of Cash Box (hooks.py doc_events)."""
+    from hivefirm.company.doctype.organization.organization import suggest_main
+
+    suggest_main("Cash Box", doc.name)

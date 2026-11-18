@@ -4,7 +4,7 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import getdate, nowdate, today, validate_email_address
+from frappe.utils import formatdate, getdate, nowdate, today, validate_email_address
 
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.company.utils import first_document_date, is_used, next_code, used_in
@@ -60,6 +60,59 @@ def _is_valid_image(url) -> bool:
     return len(content) <= MAX_IMAGE_BYTES and content.startswith(signatures)
 
 
+def account_label(name, row=None) -> str:
+    """Bank account as shown to users: «IBAN, bank»."""
+    row = row or frappe.db.get_value("Bank Account", name, ["iban", "bank", "title"], as_dict=True)
+    if not row:
+        return name
+    bank = frappe.db.get_value("Bank", row.bank, "title") if row.bank else None
+    return ", ".join(part for part in (row.iban or row.title or name, bank) if part)
+
+
+def suggest_main(doctype, name) -> bool:
+    """After the first bank account / cash box of an organization offer to make it the main one.
+
+    Returns True when the suggestion is shown.
+    """
+    if doctype == "Bank Account":
+        row = frappe.db.get_value("Bank Account", name, ["owner_type", "owner"], as_dict=True)
+        if not row or row.owner_type != "organization" or not row.owner:
+            return False
+        field, text = "main_bank_account", _("Зробити рахунок „{0}“ основним?").format(account_label(name))
+    elif doctype == "Cash Box":
+        row = frappe.db.get_value("Cash Box", name, ["organization", "title"], as_dict=True)
+        if not row or not row.organization:
+            return False
+        field, text = "main_cash_box", _("Зробити касу „{0}“ основною?").format(row.title or name)
+        row.owner = row.organization
+    else:
+        return False
+    organization = row.owner
+    if not frappe.db.exists("Organization", organization) or frappe.db.get_value("Organization", organization, field):
+        return False
+    frappe.msgprint(
+        text,
+        title=_("Основний рахунок") if field == "main_bank_account" else _("Основна каса"),
+        primary_action={
+            "label": _("Так"),
+            "server_action": "hivefirm.company.doctype.organization.organization.set_main",
+            "args": {"organization": organization, "field": field, "value": name},
+        },
+    )
+    return True
+
+
+@frappe.whitelist()
+def set_main(organization, field, value):
+    """Action of the suggestion: write the chosen account / cash box as the main one."""
+    if field not in ("main_bank_account", "main_cash_box"):
+        frappe.throw(_("Недопустиме поле"))
+    doc = frappe.get_doc("Organization", organization)
+    doc.check_permission("write")
+    doc.set(field, value)
+    doc.save()
+
+
 class Organization(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
@@ -104,6 +157,8 @@ class Organization(HiveFirmCatalog):
             self._check_proprietor()
         self._check_vat_number()
         self._check_document_prefix()
+        self._check_main_bank_account()
+        self._check_main_cash_box()
 
     def on_trash(self):
         referenced = used_in(self.doctype, self.name)
@@ -147,6 +202,30 @@ class Organization(HiveFirmCatalog):
             if row.document_prefix.casefold() == prefix.casefold():
                 frappe.throw(_("Префікс „{0}“ уже використовується організацією „{1}“").format(
                     prefix, self._title_of(row.name)))
+
+    def _check_main_bank_account(self):
+        account = self.get("main_bank_account")
+        if not account:
+            return
+        row = frappe.db.get_value(
+            "Bank Account", account, ["owner_type", "owner", "iban", "bank", "title", "is_closed", "closing_date"],
+            as_dict=True)
+        label = account_label(account, row)
+        if not row or row.owner_type != "organization" or row.owner != self.name:
+            frappe.throw(_("Банківський рахунок „{0}“ не належить організації „{1}“").format(
+                label, self.title or self.name))
+        if row.is_closed:
+            closed = formatdate(row.closing_date, "dd.mm.yyyy") if row.closing_date else ""
+            frappe.throw(_("Рахунок „{0}“ закрито {1}").format(label, closed).strip())
+
+    def _check_main_cash_box(self):
+        box = self.get("main_cash_box")
+        if not box:
+            return
+        row = frappe.db.get_value("Cash Box", box, ["organization", "title"], as_dict=True)
+        if not row or row.organization != self.name:
+            frappe.throw(_("Каса „{0}“ не належить організації „{1}“").format(
+                (row and row.title) or box, self.title or self.name))
 
     def _check_edrpou(self):
         from hivefirm.core.localization import validate_edrpou

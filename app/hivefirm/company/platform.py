@@ -194,3 +194,11 @@ DOC_EVENTS["Bank"] = {
     "validate": "hivefirm.company.doctype.bank.bank_checks.validate",
     "before_delete": "hivefirm.company.doctype.bank.bank_checks.before_delete",
 }
+
+# KOM-063: offer the first bank account / cash box of an organization as the main one
+DOC_EVENTS["Bank Account"] = {
+    "after_insert": "hivefirm.company.doctype.organization.organization_form.suggest_main_account",
+}
+DOC_EVENTS["Cash Box"] = {
+    "after_insert": "hivefirm.company.doctype.organization.organization_form.suggest_main_cash_box",
+}
