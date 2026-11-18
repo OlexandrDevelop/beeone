@@ -1,12 +1,12 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""BUH-013, BUH-144, BUH-145: «Ledger Account Trial Balance» (ОСВ по рахунку).
+"""BUH-013, BUH-144, BUH-145, BUH-146: «Ledger Account Trial Balance» (ОСВ по рахунку).
 
 BUH-013 gives the parameters, defaults and access; BUH-144 groups the account
 by the ``levels`` and calculates the opening balance, turnover and closing
-balance (correspondence is BUH-146). BUH-145 adds the quantity and the currency amount
-columns.
+balance. BUH-145 adds the quantity and the currency amount columns. BUH-146 shows, under
+every lowest-level group, the turnover in the correspondence with other accounts (``by_corr``).
 """
 
 import json
@@ -129,6 +129,8 @@ def get_columns(filters=None):
                     "width": 140,
                 }
             )
+    if int(filters.get("by_corr") or 0):
+        columns.insert(1, {"fieldname": "corr_account", "label": _("Correspondent Account"), "fieldtype": "Data", "width": 200})
     extra = []
     if int(filters.get("with_quantity") or 0):
         extra.append(("qty", "Quantity", "Float", 3))
@@ -254,6 +256,7 @@ def get_data(filters):
     with_quantity = bool(int(filters.get("with_quantity") or 0))
     with_currency = _with_currency(filters)
     by_currency = LEVEL_CURRENCY in levels
+    by_corr = bool(int(filters.get("by_corr") or 0))
     subconto_levels = [level for level in levels if level not in (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY)]
     n_levels = len(subconto_levels)
     begin, end = getdate(filters.date_from), add_days(getdate(filters.date_to), 1)
@@ -262,6 +265,7 @@ def get_data(filters):
 
     # cells: lowest-level key -> {"turnover": 6 sums, "opening": 3 nets, "closing": 3 nets, "balance": bool}
     cells = {}
+    sources = {}  # lowest-level key -> {(account code, subconto values)} the key is read from (for the correspondence)
 
     def cell(key):
         return cells.setdefault(key, {"turnover": [0.0] * 6, "opening": [0.0] * 3, "closing": [0.0] * 3, "balance": False})
@@ -280,7 +284,9 @@ def get_data(filters):
     for group, slow in _groups(account, levels, kind_filters):
         args = dict(organizations=organizations, currency=currency, by_currency=by_currency, n_levels=n_levels)
         for (code, values, cur), vec in aq.acc_turnover(REGISTER, begin, end, [group], **args).items():
-            row = cell(key_of(code, values, cur))["turnover"]
+            key = key_of(code, values, cur)
+            sources.setdefault(key, set()).add((code, tuple(values)))
+            row = cell(key)["turnover"]
             for i in range(6):
                 row[i] += vec[i]
         if slow:
@@ -343,7 +349,61 @@ def get_data(filters):
             data.append(row)
             if len(child) < len(levels):
                 walk(child)
+            elif by_corr:
+                data.extend(corr_rows(child, len(child)))
+
+    def corr_rows(key, indent):
+        """Turnover of the group in the correspondence with other accounts: Dr of the account against the Cr of the corr., and back."""
+        totals = {}
+        cur = next((v for level, v in zip(levels, key) if level == LEVEL_CURRENCY), None)
+        for code, values in sorted(sources.get(key, ())):
+            kinds = [kind for kind, _only in _account_kinds(code)]
+            slot_filters = [(kinds.index(kind), [value]) for kind, value in zip(subconto_levels, values)]
+            slot_filters += [(kinds.index(kind), vals) for kind, vals in kind_filters.items()]
+            group = aq.Group([code], filters=slot_filters)
+            result = aq.acc_corr_turnover(
+                REGISTER, begin, end, [group], organizations=organizations, currency=cur if by_currency else currency
+            )
+            for (_own, corr), vec in result.items():
+                total = totals.setdefault(corr, [0.0, 0.0])
+                total[0] += vec[0]
+                total[1] += vec[1]
+        rows = []
+        for corr in sorted(totals):
+            dr, cr = flt(totals[corr][0]), flt(totals[corr][1])
+            if not dr and not cr:
+                continue
+            title = frappe.db.get_value("Ledger Account", corr, "account_name") if corr else None
+            rows.append(
+                {
+                    "group_value": "",
+                    "corr_account": f"{corr} {title}" if title else corr,
+                    "corr_code": corr,
+                    "turnover_dr": dr,
+                    "turnover_cr": cr,
+                    "indent": indent,
+                }
+            )
+        return rows
 
     if levels:
         walk(())
     return data
+
+
+@frappe.whitelist()
+def drill_corr(filters, account, corr_account, side="dr"):
+    """Filters of «Ledger Journal» for a correspondence row: ``side`` is the side of ``account`` (dr: Dr account / Cr corr.)."""
+    check_access()
+    filters = frappe._dict(json.loads(filters) if isinstance(filters, str) else filters)
+    for key, value in defaults().items():
+        if filters.get(key) in (None, "", []):
+            filters[key] = value
+    own, other = (account, corr_account) if side == "dr" else (corr_account, account)
+    return {
+        "date_from": str(getdate(filters.date_from)),
+        "date_to": str(getdate(filters.date_to)),
+        "organizations": _as_list(filters.organizations),
+        "account_dr": own,
+        "account_cr": other,
+    }
