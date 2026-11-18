@@ -5,18 +5,28 @@
 
 Source of truth: docs/компанія/відповідальні-особи.md, "Поведінка полів › Шапка"
 (Код, Організація, Вид відповідальної особи, Діє з, Найменування, Коментар, Позначка на видалення).
-Employee, person name and position are KOM-153; the key uniqueness and the date limit are KOM-154.
+KOM-153 adds employee, person name, position and the calculated title.
+Employee, person name and position checks on save are the key uniqueness and the date limit are KOM-154.
 """
 
 import frappe
 from frappe.utils import formatdate, getdate, nowdate
 
-from hivefirm.core.forms import on_change, on_copy, on_create
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Responsible Person"
 HEAD = "head"
 CHIEF_ACCOUNTANT = "chief_accountant"
 CASHIER = "cashier"
+DEFAULT_POSITIONS = {
+    HEAD: "Керівник",
+    CHIEF_ACCOUNTANT: "Головний бухгалтер",
+    CASHIER: "Касир",
+    "storekeeper": "Комірник",
+    "vat_authorized": "Уповноважена особа ПДВ",
+}
+CONFIRM_REPLACE = "Замінити ПІБ і посаду даними співробітника?"
 COPIED = ("organization", "responsible_kind", "employee", "person_name", "position_name")
 MIN_VALID_FROM = "2000-01-01"
 
@@ -29,6 +39,17 @@ def _get(doc, field, default=None):
 def _context(doc):
     flags = _get(doc, "flags") if isinstance(doc, dict) else getattr(doc, "flags", None)
     return (flags or {}).get("create_context") or {}
+
+
+def default_position(kind):
+    """Typical position of a responsible person kind; empty for an unknown kind."""
+    return DEFAULT_POSITIONS.get(kind, "")
+
+
+def short_signature(person_name):
+    from hivefirm.company.doctype.responsible_person.responsible_person import short_signature as signature
+
+    return signature(person_name)
 
 
 def _is_saved(doc):
@@ -83,6 +104,8 @@ def on_create_responsible_person(doc):
     doc.organization = organization or None
     doc.responsible_kind = _default_kind(organization)
     doc.valid_from = _default_valid_from(organization)
+    doc.position_name = default_position(doc.responsible_kind)
+    doc.title = _title(doc)
     doc.code = None
     doc.comment = None
     doc.deletion_mark = 0
@@ -108,6 +131,74 @@ def _title(doc):
     return f"{kind_label}: {_get(doc, 'person_name', '')} з {date}"[:200]
 
 
+def _autofill_flags(doc):
+    flags = _get(doc, "flags") if isinstance(doc, dict) else getattr(doc, "flags", None)
+    return flags if flags is not None else {}
+
+
+def _autofilled(doc, field, value):
+    """The value was filled by the form, not typed: empty or equal to the last autofill."""
+    return not value or value == _autofill_flags(doc).get(f"autofill_{field}")
+
+
+def _remember(doc, field, value):
+    doc.set(field, value)
+    flags = _autofill_flags(doc)
+    try:
+        flags[f"autofill_{field}"] = value
+    except TypeError:
+        pass
+
+
+def _employee_data(doc):
+    """(full name of the employee's individual, position title on valid_from)."""
+    from hivefirm.payroll.employee_history import state_on
+
+    employee = _get(doc, "employee")
+    individual = frappe.db.get_value("Employee", employee, "individual")
+    name = frappe.db.get_value("Individual", individual, "full_name") if individual else None
+    valid_from = _get(doc, "valid_from") or nowdate()
+    state = state_on(employee, valid_from)
+    position = frappe.db.get_value("Position", state["position"], "title") if state and state["position"] else None
+    return name, position
+
+
+@on_change(DOCTYPE, "responsible_kind")
+def on_change_responsible_kind(doc, row=None):
+    """Position follows the kind while it is empty or still a typical one (not edited by hand)."""
+    position = _get(doc, "position_name")
+    if _autofilled(doc, "position_name", position) or position in DEFAULT_POSITIONS.values():
+        _remember(doc, "position_name", default_position(_get(doc, "responsible_kind")))
+    doc.title = _title(doc)
+
+
+@on_change(DOCTYPE, "employee")
+def on_change_employee(doc, row=None):
+    """Name and position come from the employee; hand-typed values are replaced only after confirmation."""
+    if not _get(doc, "employee"):
+        return
+    name, position = _employee_data(doc)
+    current_name = _get(doc, "person_name")
+    current_position = _get(doc, "position_name")
+    manual = not (
+        _autofilled(doc, "person_name", current_name)
+        and (_autofilled(doc, "position_name", current_position) or current_position in DEFAULT_POSITIONS.values())
+    )
+    if manual:
+        confirm(CONFIRM_REPLACE)
+    if name:
+        _remember(doc, "person_name", name)
+    if position:
+        _remember(doc, "position_name", position)
+    doc.title = _title(doc)
+
+
+@on_change(DOCTYPE, "person_name")
+def on_change_person_name(doc, row=None):
+    """The title is recomputed; the print signature is short_signature(person_name)."""
+    doc.title = _title(doc)
+
+
 @on_change(DOCTYPE, "organization")
 def on_change_organization(doc, row=None):
     """The title is recomputed; the key uniqueness (organization, kind, date) is checked on save (KOM-154)."""
@@ -116,7 +207,8 @@ def on_change_organization(doc, row=None):
 
 @on_change(DOCTYPE, "valid_from")
 def on_change_valid_from(doc, row=None):
-    """A changed date of a saved record affects the print forms between the old and the new date (warning only)."""
+    """The title is recomputed; a changed date of a saved record affects the print forms (warning only)."""
+    doc.title = _title(doc)
     if not _is_saved(doc):
         return
     stored = frappe.db.get_value(DOCTYPE, _get(doc, "name"), "valid_from")
@@ -131,7 +223,33 @@ def on_change_valid_from(doc, row=None):
 
 
 def read_only_fields(doc):
-    return ["code", "title"]
+    """person_name follows the employee card when an employee is chosen and payroll is on ("take from employee")."""
+    from hivefirm.company.settings import is_enabled
+
+    fields = ["code", "title"]
+    if _get(doc, "employee") and is_enabled("use_payroll"):
+        fields.append("person_name")
+    return fields
+
+
+@choice(DOCTYPE, "employee", message="Співробітник „{значення}“ не належить організації або звільнений")
+def choose_employee(doc, row=None):
+    """Employees of the organization, not dismissed on valid_from, not marked for deletion."""
+    from hivefirm.payroll.employee_history import state_on
+
+    organization = _get(doc, "organization")
+    if not organization:
+        return {"name": ("in", [])}
+    date = _get(doc, "valid_from") or nowdate()
+    names = frappe.get_all(
+        "Employee", filters={"organization": organization, "deletion_mark": 0}, pluck="name", ignore_permissions=True
+    )
+    allowed = []
+    for name in names:
+        state = state_on(name, date)
+        if state is None or state["is_working"]:
+            allowed.append(name)
+    return {"name": ("in", allowed)}
 
 
 def visible_fields(doc):

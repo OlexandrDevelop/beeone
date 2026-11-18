@@ -11,6 +11,15 @@ from hivefirm.company.utils import next_code
 from hivefirm.core.catalog import HiveFirmCatalog
 
 
+def short_signature(person_name):
+    """"Іваненко Іван Іванович" -> "Іваненко І. І."; one word is returned as is."""
+    words = (person_name or "").split()
+    if len(words) < 2:
+        return " ".join(words)
+    initials = " ".join(f"{word[0].upper()}." for word in words[1:])
+    return f"{words[0]} {initials}"
+
+
 class ResponsiblePerson(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype, digits=9)
@@ -23,6 +32,9 @@ class ResponsiblePerson(HiveFirmCatalog):
         kind = enums.label("responsible_kind", self.responsible_kind) if self.responsible_kind else ""
         date = formatdate(self.valid_from, "dd.mm.yyyy") if self.valid_from else ""
         return f"{kind}: {self.person_name or ''} з {date}"[:200]
+
+    def short_signature(self):
+        return short_signature(self.person_name)
 
     def validate_higher_perm_levels(self):
         """A change of deletion_mark by a user without permlevel 1 write access is a permission error."""
