@@ -448,3 +448,6 @@ Main Cash Box,Основна каса,company
 Так,Так,company
 Недопустиме поле,Недопустиме поле,company
 "Поля, що не стосуються типу „{0}“, буде очищено. Продовжити?","Поля, що не стосуються типу „{0}“, буде очищено. Продовжити?",company
+Numbering counters are maintained by the system,Лічильники нумерації веде система,company
+Numbering Counter,Лічильник нумерації,company
+Setting Key,Ключ правила,company

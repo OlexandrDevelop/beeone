@@ -202,3 +202,6 @@ DOC_EVENTS["Bank Account"] = {
 DOC_EVENTS["Cash Box"] = {
     "after_insert": "hivefirm.company.doctype.organization.organization_form.suggest_main_cash_box",
 }
+
+# KOM-168: a rule with assigned numbers (a counter exists) is not deleted
+DOC_EVENTS["Numbering Setting"]["on_trash"] = "hivefirm.company.numbering.check_rule_deletable"

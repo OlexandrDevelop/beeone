@@ -3,16 +3,21 @@
 
 """Choosing the numbering rule and composing the number string (KOM-167).
 
-Source of truth: docs/компанія/нумерація.md, "Алгоритм присвоєння номера" (steps 1-3, 5).
-Pure functions: the counter under lock and the autoname hook are KOM-168.
+Source of truth: docs/компанія/нумерація.md, "Алгоритм присвоєння номера".
+KOM-167: choosing the rule and composing the number (pure functions).
+KOM-168: the counter under lock, `next_number`, `reserve`, manual change of a number, deletion guard.
 """
 
+import hashlib
 import re
 
 import frappe
-from frappe.utils import cint, getdate, nowdate
+from frappe.utils import cint, cstr, getdate, now, nowdate
 
 DOCTYPE = "Numbering Setting"
+COUNTER = "Numbering Counter"
+# Roles with the right "Змінювати номери документів" (docs/компанія/нумерація.md, open questions).
+NUMBER_EDITOR_ROLES = ("Адміністратор", "Бухгалтер", "System Manager")
 DEFAULT_DIGITS = 8
 DEFAULT_RESET = "yearly"
 DEFAULT_SEPARATOR = "-"
@@ -134,3 +139,132 @@ def clean_number(name):
     """Plain serial number for printing: the last number of the name without leading zeros."""
     found = re.findall(r"\d+", name or "")
     return (found[-1].lstrip("0") or "0") if found else ""
+
+
+# ---------------------------------------------------------------- counter under lock (KOM-168)
+
+
+def _scope_value(doctype, doc):
+    """Value of the scope field of the document for which a scoped rule of the kind exists."""
+    if doc is None:
+        return None
+    fields = frappe.get_all(
+        DOCTYPE,
+        filters={"ref_doctype": doctype, "scope": ["!=", ""]},
+        pluck="scope_field",
+        distinct=True,
+        ignore_permissions=True,
+    )
+    for scope_field in fields:
+        value = _get(doc, scope_field) if scope_field else None
+        if value and _rule_name(doctype, value):
+            return value
+    return None
+
+
+def _setting_key(rule):
+    key = _get(rule, "setting_key")
+    if key:
+        return key
+    key = f"{_get(rule, 'ref_doctype')}:{_get(rule, 'scope', '')}"
+    return hashlib.sha1(key.encode()).hexdigest() if len(key) > 140 else key
+
+
+def _counter_name(setting_key, period):
+    name = f"{setting_key}|{period}"
+    return hashlib.sha1(name.encode()).hexdigest() if len(name) > 140 else name
+
+
+def _lock_counter(setting_key, period):
+    """The counter row of (rule, period), created when missing, locked until the end of the transaction."""
+    from frappe.beeone import db
+
+    name = _counter_name(setting_key, period)
+    stamp = now()
+    db.insert_missing(
+        COUNTER,
+        {
+            "name": name,
+            "creation": stamp,
+            "modified": stamp,
+            "modified_by": frappe.session.user,
+            "owner": frappe.session.user,
+            "docstatus": 0,
+            "idx": 0,
+            "setting_key": setting_key,
+            "period": period,
+            "value": 0,
+        },
+    )
+    row = db.lock_row(COUNTER, name, ["value"], change_field="value")
+    return name, cint(row.value if row else 0)
+
+
+def next_number(doctype, doc=None):
+    """The next number of the document by its rule: the counter of (rule, period) is taken under FOR UPDATE.
+
+    The counter never goes down, so a number of a deleted document is not used again.
+    """
+    rule = find_rule(doctype, _scope_value(doctype, doc))
+    period = period_part(rule, number_date(rule, doc))
+    return _take(rule, doc, period, 1)[1]
+
+
+def _take(rule, doc, period, count):
+    key = _setting_key(rule)
+    name, current = _lock_counter(key, period)
+    frappe.db.set_value(COUNTER, name, "value", current + count, update_modified=False)
+    return current + 1, compose(rule, doc, current + 1)
+
+
+def autoname(doc, method=None):
+    """Autoname hook of documents numbered by rules: `doc.name` = the next number."""
+    doc.name = next_number(doc.doctype, doc)
+
+
+def reserve(doctype, scope_value, n, date=None):
+    """Reserve `n` numbers ahead for a bulk load; returns range(first, last + 1) of the counter values.
+
+    The next automatic number goes on after the block. `date` picks the period (default: today).
+    """
+    n = cint(n)
+    if n < 1:
+        frappe.throw("Кількість номерів має бути більшою за нуль")
+    rule = find_rule(doctype, scope_value or None)
+    period = period_part(rule, date or nowdate())
+    first = _take(rule, None, period, n)[0]
+    return range(first, first + n)
+
+
+# ---------------------------------------------------------------- manual change of a number (KOM-168)
+
+
+def can_edit_number(user=None):
+    """The user has the right «Змінювати номери документів»."""
+    user = user or frappe.session.user
+    if user == "Administrator":
+        return True
+    return bool(set(frappe.get_roles(user)) & set(NUMBER_EDITOR_ROLES))
+
+
+def change_number(doctype, name, new_name):
+    """Change the number of a document by hand before posting; the counter of the rule is not lowered."""
+    if not can_edit_number():
+        frappe.throw("Недостатньо прав для зміни номера документа", frappe.PermissionError)
+    new_name = cstr(new_name).strip()
+    if not new_name:
+        frappe.throw("Вкажіть номер документа")
+    if new_name == name:
+        return name
+    if cint(frappe.db.get_value(doctype, name, "docstatus")):
+        frappe.throw("Номер проведеного документа змінювати не можна")
+    if frappe.db.exists(doctype, new_name):
+        frappe.throw(f"Документ з номером „{new_name}“ уже існує")
+    return frappe.rename_doc(doctype, name, new_name, force=True, validate=False)
+
+
+def check_rule_deletable(doc, method=None):
+    """on_trash of a rule: a rule that has a counter (numbers were assigned) is changed, not deleted."""
+    key = _setting_key(doc)
+    if frappe.db.exists(COUNTER, {"setting_key": key}):
+        frappe.throw("Правило використовується; змініть його, а не видаляйте")
