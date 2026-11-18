@@ -323,3 +323,13 @@ At End of Reporting Period,На кінець звітного періоду,led
 Невірна одиниця виміру,Невірна одиниця виміру,ledger
 Балансовий і забалансовий рахунки не можна поєднувати в одній проводці,Балансовий і забалансовий рахунки не можна поєднувати в одній проводці,ledger
 Рахунок «{значення}» не підходить для вибору,Рахунок «{значення}» не підходить для вибору,ledger
+Accounting statement,Бухгалтерська довідка,ledger
+Number,Номер,ledger
+Date,Дата,ledger
+Dr,Дт,ledger
+Cr,Кт,ledger
+Subconto Dr,Субконто Дт,ledger
+Subconto Cr,Субконто Кт,ledger
+Total,Всього,ledger
+Chief accountant,Головний бухгалтер,ledger
+Executor,Виконавець,ledger
