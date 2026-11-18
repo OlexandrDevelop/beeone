@@ -21,6 +21,17 @@ FULL_ACCESS_ROLES = {"System Manager", "Адміністратор", "Керів
 CLOSED_STATUSES = ("converted", "lost")
 
 
+SAVEPOINT = "lead_conversion"
+
+
+@frappe.whitelist()
+def convert_to_counterparty(lead):
+    """Command «Перетворити на контрагента» (A2): returns the name of the counterparty."""
+    doc = frappe.get_doc("Lead", lead)
+    doc.check_permission("write")
+    return doc.convert_to_counterparty()
+
+
 def _is_full_access(user):
     return user == "Administrator" or bool(FULL_ACCESS_ROLES & set(frappe.get_roles(user)))
 
@@ -228,3 +239,124 @@ class Lead(HiveFirmCatalog):
                 }).insert(ignore_permissions=True)
             # no second primary storage: the Lead column stays empty
             frappe.db.set_value(self.doctype, self.name, field, "", update_modified=False)
+
+    # ---- A2. Перетворення на контрагента ----
+
+    def convert_to_counterparty(self):
+        """One transaction: counterparty, contact person, contact info, links, status, register.
+
+        The lead row is locked, so two concurrent calls cannot create two counterparties;
+        a repeated call returns the counterparty created before. Any failure rolls back all steps.
+        """
+        row = frappe.db.sql(
+            "select `counterparty`, `status` from `tabLead` where `name` = %s for update", self.name)
+        if not row:
+            frappe.throw(_("Лід не знайдено"), frappe.DoesNotExistError)
+        if row[0][0]:
+            self.reload()
+            return row[0][0]
+        if row[0][1] == "lost":
+            frappe.throw(_("Втрачений лід не можна перетворити на контрагента"))
+        self.reload()
+        self.check_conversion_possible()
+        frappe.db.savepoint(SAVEPOINT)
+        try:
+            counterparty = self._create_counterparty()
+            contact = self._create_contact_person(counterparty)
+            self._copy_contact_info(counterparty, contact)
+            self._link_events_and_tasks(counterparty)
+            self._finish_conversion(counterparty)
+        except Exception:
+            frappe.db.rollback(save_point=SAVEPOINT)
+            raise
+        self.reload()
+        return counterparty
+
+    def check_conversion_possible(self):
+        phone, email = self._contact_values()
+        if not phone and not email:
+            frappe.throw(_("Вкажіть телефон або e-mail ліда"))
+        if not self.get("lead_name"):
+            frappe.throw(_("Не заповнено поле „Найменування“"))
+
+    def _create_counterparty(self):
+        # EDRPOU / ITN / address are not carried over: the lead has none; a sole proprietor
+        # is corrected manually, so the kind follows is_company only
+        values = {
+            "doctype": "Counterparty",
+            "counterparty_name": self.lead_name,
+            "counterparty_kind": "legal_entity" if cint(self.get("is_company")) else "individual",
+            "is_customer": 1,
+            "comment": self.get("comment") or "",
+        }
+        meta = frappe.get_meta("Counterparty")
+        if meta.has_field("lead_source"):
+            values["lead_source"] = self.source
+        if meta.has_field("responsible"):
+            values["responsible"] = self.responsible
+        doc = frappe.get_doc(values)
+        doc.flags.ignore_permissions = True
+        doc.insert()
+        return doc.name
+
+    def _create_contact_person(self, counterparty):
+        name = (self.get("contact_name") or "").strip() if cint(self.get("is_company")) else ""
+        doc = frappe.get_doc({
+            "doctype": "Contact Person",
+            "contact_name": name or self.lead_name,
+            "counterparty": counterparty,
+            "position": self.get("position") or "",
+            "is_main": 1,
+        })
+        doc.flags.ignore_permissions = True
+        doc.insert()
+        return doc.name
+
+    def _copy_contact_info(self, counterparty, contact):
+        rows = frappe.get_all(
+            "Contact Info", filters={"owner_type": OWNER_TYPE, "owner": self.name},
+            fields=["*"], order_by="line_no asc")
+        service = {"name", "owner", "creation", "modified", "modified_by", "docstatus", "idx",
+                   "owner_type", "line_no", "parent", "parenttype", "parentfield"}
+        for owner_type, owner, only_personal in (
+            ("counterparty", counterparty, False), ("contact_person", contact, True),
+        ):
+            line_no = 0
+            for row in rows:
+                if only_personal and row.type not in ("phone", "email"):
+                    continue
+                line_no += 1
+                values = {k: v for k, v in row.items() if k not in service}
+                values.update({"doctype": "Contact Info", "owner_type": owner_type,
+                               "owner": owner, "line_no": line_no})
+                frappe.get_doc(values).insert(ignore_permissions=True)
+
+    def _link_events_and_tasks(self, counterparty):
+        for doctype in ("CRM Event", "Task Entry"):
+            frappe.db.set_value(
+                doctype, {"lead": self.name}, "counterparty", counterparty, update_modified=False)
+
+    def _finish_conversion(self, counterparty):
+        won = frappe.get_all(
+            "Lead Stage", filters={"stage_kind": "won", "is_inactive": 0},
+            pluck="name", order_by="sort_order asc", limit_page_length=1)
+        if not won:
+            frappe.throw(_("Не знайдено етап воронки „Виграно“"))
+        previous = self.get("stage")
+        now = now_datetime()
+        frappe.db.set_value("Lead", self.name, {
+            "status": "converted", "stage": won[0], "counterparty": counterparty,
+            "converted_on": now, "last_activity": now,
+        }, update_modified=True)
+        frappe.get_doc({
+            "doctype": "Lead Stage Register",
+            "period": now,
+            "lead": self.name,
+            "stage": won[0],
+            "previous_stage": previous,
+            "status": "converted",
+            "responsible": self.get("responsible"),
+            "expected_amount": self.get("expected_amount"),
+            "source": self.get("source"),
+            "author": frappe.session.user,
+        }).insert(ignore_permissions=True)
