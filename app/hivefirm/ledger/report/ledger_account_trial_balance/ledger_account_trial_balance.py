@@ -1,11 +1,12 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""BUH-013, BUH-144: «Ledger Account Trial Balance» (ОСВ по рахунку).
+"""BUH-013, BUH-144, BUH-145: «Ledger Account Trial Balance» (ОСВ по рахунку).
 
 BUH-013 gives the parameters, defaults and access; BUH-144 groups the account
 by the ``levels`` and calculates the opening balance, turnover and closing
-balance (quantity, currency amount and correspondence are BUH-145, BUH-146).
+balance (correspondence is BUH-146). BUH-145 adds the quantity and the currency amount
+columns.
 """
 
 import json
@@ -24,6 +25,7 @@ LEVEL_CURRENCY = "Валюта"
 
 PERIOD_ORDER = "Початок періоду не може бути пізніше за кінець періоду"
 NO_ACCOUNT = "Не вказано рахунок"
+NO_CURRENCY = "Рахунок {0} не веде валютний облік"
 NO_ACCESS = "Немає доступу до звіту «Оборотно-сальдова відомість по рахунку»"
 
 
@@ -88,19 +90,33 @@ def validate_filters(filters):
         frappe.throw(_(NO_ACCOUNT))
     if getdate(filters.date_from) > getdate(filters.date_to):
         frappe.throw(_(PERIOD_ORDER))
+    if filters.get("currency") and not _keeps(filters.account, "currency_accounting"):
+        frappe.throw(_(NO_CURRENCY).format(filters.account))
+
+
+def _keeps(account, flag):
+    """The account or one of its subaccounts keeps quantity/currency records."""
+    return any(frappe.db.get_value("Ledger Account", code, flag) for code in _postable_accounts(account))
 
 
 def execute(filters=None):
     check_access()
     filters = frappe._dict(filters or {})
+    if filters.get("account") and filters.get("with_quantity") in (None, ""):
+        filters.with_quantity = int(_keeps(filters.account, "quantity_accounting"))
     for key, value in defaults().items():
         if filters.get(key) in (None, "", []):
             filters[key] = value
     validate_filters(filters)
-    return get_columns(), get_data(filters)
+    return get_columns(filters), get_data(filters)
 
 
-def get_columns():
+def _with_currency(filters):
+    return bool(filters.get("currency")) or LEVEL_CURRENCY in _as_list(filters.get("levels"))
+
+
+def get_columns(filters=None):
+    filters = filters or {}
     columns = [{"fieldname": "group_value", "label": _("Subconto / Subaccount"), "fieldtype": "Data", "width": 320}]
     for key, label in (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance")):
         for side, side_label in (("dr", "Dr"), ("cr", "Cr")):
@@ -113,6 +129,23 @@ def get_columns():
                     "width": 140,
                 }
             )
+    extra = []
+    if int(filters.get("with_quantity") or 0):
+        extra.append(("qty", "Quantity", "Float", 3))
+    if _with_currency(filters):
+        extra.append(("cur", "Currency Amount", "Currency", 2))
+    for suffix, label, fieldtype, precision in extra:
+        for key, key_label in (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance")):
+            for side, side_label in (("dr", "Dr"), ("cr", "Cr")):
+                columns.append(
+                    {
+                        "fieldname": f"{key}_{suffix}_{side}",
+                        "label": _("{0} {1} {2}").format(_(label), _(key_label), _(side_label)),
+                        "fieldtype": fieldtype,
+                        "precision": precision,
+                        "width": 130,
+                    }
+                )
     return columns
 
 
@@ -204,9 +237,12 @@ def _presenter():
     return present
 
 
-def _split(net):
-    net = flt(net, 2)
+def _split(net, precision=2):
+    net = flt(net, precision)
     return (net, 0.0) if net > 0 else (0.0, -net)
+
+
+MEASURES = (("", 2), ("_qty", 3), ("_cur", 2))  # column suffix, precision; in the order of the vectors
 
 
 def get_data(filters):
@@ -215,16 +251,20 @@ def get_data(filters):
     kind_filters = _subconto_filters(filters.subconto_filters)
     organizations = _as_list(filters.organizations)
     currency = filters.currency or None
+    with_quantity = bool(int(filters.get("with_quantity") or 0))
+    with_currency = _with_currency(filters)
     by_currency = LEVEL_CURRENCY in levels
     subconto_levels = [level for level in levels if level not in (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY)]
     n_levels = len(subconto_levels)
     begin, end = getdate(filters.date_from), add_days(getdate(filters.date_to), 1)
+    # amounts of different currencies are not added: above the «Валюта» level the currency columns stay empty
+    currency_depth = levels.index(LEVEL_CURRENCY) + 1 if by_currency and not currency else 0
 
-    # cells: lowest-level key -> [turnover dr, turnover cr, opening net, closing net, has balance]
+    # cells: lowest-level key -> {"turnover": 6 sums, "opening": 3 nets, "closing": 3 nets, "balance": bool}
     cells = {}
 
     def cell(key):
-        return cells.setdefault(key, [0.0, 0.0, 0.0, 0.0, False])
+        return cells.setdefault(key, {"turnover": [0.0] * 6, "opening": [0.0] * 3, "closing": [0.0] * 3, "balance": False})
 
     def key_of(account_code, values, cur):
         values, out = iter(values), []
@@ -240,16 +280,17 @@ def get_data(filters):
     for group, slow in _groups(account, levels, kind_filters):
         args = dict(organizations=organizations, currency=currency, by_currency=by_currency, n_levels=n_levels)
         for (code, values, cur), vec in aq.acc_turnover(REGISTER, begin, end, [group], **args).items():
-            row = cell(key_of(code, values, cur))
-            row[0] += vec[0]
-            row[1] += vec[1]
+            row = cell(key_of(code, values, cur))["turnover"]
+            for i in range(6):
+                row[i] += vec[i]
         if slow:
             continue
-        for at, index in ((add_days(begin, -1), 2), (getdate(filters.date_to), 3)):
+        for at, part in ((add_days(begin, -1), "opening"), (getdate(filters.date_to), "closing")):
             for (code, values, cur), res in aq.acc_balance(REGISTER, at, [group], **args).items():
                 row = cell(key_of(code, values, cur))
-                row[index] += res["amount"]
-                row[4] = True
+                for i, name in enumerate(("amount", "quantity", "currency_amount")):
+                    row[part][i] += res[name]
+                row["balance"] = True
 
     present = _presenter()
     kinds_of_levels = [None if level in (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY) else level for level in levels]
@@ -257,18 +298,22 @@ def get_data(filters):
     def shown(depth, value):
         return value if levels[depth] in (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY) else present(kinds_of_levels[depth], value)
 
-    # nodes: prefix -> [turnover dr, turnover cr, opening dr, opening cr, closing dr, closing cr, has balance]
+    # nodes: prefix -> {"sums": per measure [turnover dr, cr, opening dr, cr, closing dr, cr], "balance": bool}
     nodes = {}
-    for key, (t_dr, t_cr, opening, closing, has_balance) in cells.items():
-        o_dr, o_cr = _split(opening)
-        c_dr, c_cr = _split(closing)
-        if not any(flt(v, 2) for v in (t_dr, t_cr, o_dr, o_cr, c_dr, c_cr)):
+    for key, item in cells.items():
+        sums = []
+        for m, (_suffix, precision) in enumerate(MEASURES):
+            o_dr, o_cr = _split(item["opening"][m], precision)
+            c_dr, c_cr = _split(item["closing"][m], precision)
+            sums.append([item["turnover"][2 * m], item["turnover"][2 * m + 1], o_dr, o_cr, c_dr, c_cr])
+        if not any(flt(v, MEASURES[m][1]) for m in range(3) for v in sums[m]):
             continue
         for depth in range(1, len(key) + 1):
-            node = nodes.setdefault(key[:depth], [0.0] * 6 + [False])
-            for i, value in enumerate((t_dr, t_cr, o_dr, o_cr, c_dr, c_cr)):
-                node[i] += value
-            node[6] = node[6] or has_balance
+            node = nodes.setdefault(key[:depth], {"sums": [[0.0] * 6 for _m in MEASURES], "balance": False})
+            for m in range(3):
+                for i, value in enumerate(sums[m]):
+                    node["sums"][m][i] += value
+            node["balance"] = node["balance"] or item["balance"]
 
     data = []
 
@@ -278,20 +323,24 @@ def get_data(filters):
             key=lambda k: (shown(len(prefix), k[-1]) or "").lower() if levels[len(prefix)] != LEVEL_SUBACCOUNTS else k[-1],
         )
         for child in children:
-            t_dr, t_cr, o_dr, o_cr, c_dr, c_cr, has_balance = nodes[child]
-            blank = lambda v: flt(v, 2) if has_balance else None  # noqa: E731
-            data.append(
-                {
-                    "group_value": shown(len(child) - 1, child[-1]),
-                    "indent": len(child) - 1,
-                    "opening_dr": blank(o_dr),
-                    "opening_cr": blank(o_cr),
-                    "turnover_dr": flt(t_dr, 2),
-                    "turnover_cr": flt(t_cr, 2),
-                    "closing_dr": blank(c_dr),
-                    "closing_cr": blank(c_cr),
-                }
-            )
+            node = nodes[child]
+            row = {"group_value": shown(len(child) - 1, child[-1]), "indent": len(child) - 1}
+            for m, (suffix, precision) in enumerate(MEASURES):
+                if (m == 1 and not with_quantity) or (m == 2 and (not with_currency or len(child) < currency_depth)):
+                    continue
+                t_dr, t_cr, o_dr, o_cr, c_dr, c_cr = node["sums"][m]
+                blank = lambda v: flt(v, precision) if node["balance"] else None  # noqa: E731
+                row.update(
+                    {
+                        f"opening{suffix}_dr": blank(o_dr),
+                        f"opening{suffix}_cr": blank(o_cr),
+                        f"turnover{suffix}_dr": flt(t_dr, precision),
+                        f"turnover{suffix}_cr": flt(t_cr, precision),
+                        f"closing{suffix}_dr": blank(c_dr),
+                        f"closing{suffix}_cr": blank(c_cr),
+                    }
+                )
+            data.append(row)
             if len(child) < len(levels):
                 walk(child)
 
