@@ -334,3 +334,6 @@ doctype_list_js = {**globals().get("doctype_list_js", {}), "User": "company/user
 
 # KOM-068: Organization picker (title and code, no marked ones, User Permission applied)
 standard_queries = {**globals().get("standard_queries", {}), "Organization": "hivefirm.company.doctype.organization.organization.search_link"}
+
+# KOM-085: Cash Box picker (title; organization and currency of the document; marked and foreign ones hidden)
+standard_queries = {**globals().get("standard_queries", {}), "Cash Box": "hivefirm.company.doctype.cash_box.cash_box.search_link"}

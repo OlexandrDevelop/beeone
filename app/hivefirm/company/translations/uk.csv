@@ -583,3 +583,6 @@ Multicurrency is off: specify the accounting currency or leave the field empty,�
 Вид „Уповноважена особа ПДВ“ недоступний: вимкнено облік ПДВ,Вид „Уповноважена особа ПДВ“ недоступний: вимкнено облік ПДВ,company
 Зміна записів минулих періодів доступна лише адміністратору і керівнику,Зміна записів минулих періодів доступна лише адміністратору і керівнику,company
 Not permitted to access Organization {0},Немає доступу до організації {0},company
+Balances and Turnovers,Залишки і обороти,company
+Cash Box Balance,Залишок,company
+Cash Box Limit,Ліміт,company

@@ -14,6 +14,77 @@ from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.core.localization import format_number
 
 
+REPORT = "Cash Balance Report"
+LINK_LIMIT = 20
+
+
+def can_read_balances(user=None) -> bool:
+    """«Залишок» and «Ліміт» are shown only to a user who may read the report «Залишки грошових коштів»."""
+    return bool(frappe.has_permission(REPORT, "read", user=user or frappe.session.user))
+
+
+@frappe.whitelist()
+def get_list_extra(names) -> dict:
+    """Balance and limit of the cash boxes of one list page: {name: {balance, cash_limit}}; one register query.
+    Empty for a user without the right to the report."""
+    names = json.loads(names) if isinstance(names, str) else list(names or [])
+    if not names or not can_read_balances():
+        return {}
+    rows = frappe.get_list(
+        "Cash Box", filters={"name": ["in", names]}, fields=["name", "cash_limit"], limit_page_length=len(names)
+    )
+    visible = [r.name for r in rows]
+    if not visible:
+        return {}
+    sums = dict(
+        frappe.db.sql(
+            """select cash_account, coalesce(sum(amount_currency), 0) from `tabCash Balance`
+            where cash_kind = 'cash' and cash_account in %s group by cash_account""",
+            (tuple(visible),),
+        )
+    )
+    return {
+        r.name: {"balance": float(sums.get(r.name) or 0), "cash_limit": float(r.cash_limit or 0)} for r in rows
+    }
+
+
+@frappe.whitelist()
+def get_report_filters(cash_box) -> dict:
+    """Filters of the command «Залишки і обороти» (report Cash Balance Report)."""
+    organization = frappe.db.get_value("Cash Box", cash_box, "organization")
+    return {"cash_kind": "cash", "cash_account": cash_box, "organization": organization}
+
+
+@frappe.whitelist()
+def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
+    """Picker query: by title; organization and currency of the document; marked ones hidden;
+    User Permission is applied by get_list. Description: «{валюта}, {організація}»."""
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    filters = filters or {}
+    txt = (txt or "").strip()
+    conditions = {"deletion_mark": 0}
+    for field in ("organization", "currency"):
+        if filters.get(field):
+            conditions[field] = filters[field]
+    rows = frappe.get_list(
+        "Cash Box",
+        filters=conditions,
+        or_filters=[["Cash Box", "title", "like", f"%{txt}%"]] if txt else None,
+        fields=["name", "title", "currency", "organization"],
+        order_by="title asc",
+        limit_start=int(start or 0),
+        limit_page_length=int(page_len or LINK_LIMIT),
+    )
+    titles = {}
+    result = []
+    for r in rows:
+        if r.organization not in titles:
+            titles[r.organization] = frappe.db.get_value("Organization", r.organization, "title") or r.organization
+        result.append((r.name, r.title, f"{r.currency}, {titles[r.organization]}"))
+    return result
+
+
 class CashBox(HiveFirmCatalog):
     def onload(self):
         self.set_onload("use_multiple_organizations", bool(is_enabled("use_multiple_organizations")))

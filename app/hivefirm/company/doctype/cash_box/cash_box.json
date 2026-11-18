@@ -9,8 +9,8 @@
  "title_field": "title",
  "search_fields": "title",
  "show_title_field_in_link": 1,
- "sort_field": "modified",
- "sort_order": "DESC",
+ "sort_field": "organization",
+ "sort_order": "ASC",
  "field_order": [
   "code",
   "title",
@@ -64,6 +64,7 @@
    "fieldtype": "Link",
    "label": "Cashier",
    "options": "Employee",
+   "in_list_view": 1,
    "depends_on": "eval:doc.__onload && doc.__onload.use_payroll"
   },
   {
