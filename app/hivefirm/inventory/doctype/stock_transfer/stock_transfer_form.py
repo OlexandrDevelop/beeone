@@ -431,12 +431,63 @@ def picking_items(doc):
     return sorted({r[0] for r in rows})
 
 
-@choice(DOCTYPE, "inventory.item")
+WAREHOUSE_TYPES = ("warehouse", "retail_store")
+
+
+@choice(DOCTYPE, "warehouse_from", message="Структурна одиниця „{значення}“ не є складом")
+def warehouse_from_choice(doc, row=None):
+    return {"unit_type": ["in", list(WAREHOUSE_TYPES)], "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "warehouse_to", message="Структурна одиниця „{значення}“ не є складом")
+def warehouse_to_choice(doc, row=None):
+    types = ["retail_store"] if doc.get("operation_kind") == "to_retail" else list(WAREHOUSE_TYPES)
+    return {"unit_type": ["in", types], "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "department", message="Структурна одиниця „{значення}“ не є підрозділом")
+def department_choice(doc, row=None):
+    return {"unit_type": "department", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "expense_item", message="Стаття „{значення}“ не є статтею витрат")
+def expense_item_choice(doc, row=None):
+    return {"item_kind": "expense", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "inventory.item", message="Номенклатура „{значення}“ не є запасом")
 def item_choice(doc, row=None):
     return {"is_group": 0, "disabled": 0, "item_type": ["in", list(STOCK_ITEM_TYPES)]}
 
 
-@choice(DOCTYPE, "inventory.bin_from")
+@choice(DOCTYPE, "inventory.item_variant", message="Характеристика „{значення}“ не належить номенклатурі")
+def item_variant_choice(doc, row=None):
+    item = pricing._get(row, "item") if row is not None else None
+    return {"disabled": 0, "item": item} if item else {"disabled": 0}
+
+
+@choice(DOCTYPE, "inventory.batch", message="Партія „{значення}“ не належить номенклатурі або не має залишку")
+def batch_choice(doc, row=None):
+    item = pricing._get(row, "item") if row is not None else None
+    if not item or not doc.get("warehouse_from"):
+        return {"disabled": 0}
+    result = frappe.db.sql(
+        "select batch from `tabStock` where warehouse = %s and item = %s and coalesce(batch, '') <> '' "
+        "group by batch having sum(qty) > 0",
+        (doc.get("warehouse_from"), item),
+    )
+    return {"disabled": 0, "item": item, "name": ["in", [r[0] for r in result] or [""]]}
+
+
+@choice(DOCTYPE, "inventory.uom")
+def uom_choice(doc, row=None):
+    item = pricing._get(row, "item") if row is not None else None
+    if not item:
+        return {"name": ["in", [""]]}
+    return {"item": item}
+
+
+@choice(DOCTYPE, "inventory.bin_from", message="Комірка „{значення}“ не належить складу-відправнику або не має залишку")
 def bin_from_choice(doc, row=None):
     filters = {"warehouse": doc.get("warehouse_from") or "", "deletion_mark": 0, "is_group": 0}
     item = pricing._get(row, "item") if row is not None else None
@@ -445,7 +496,7 @@ def bin_from_choice(doc, row=None):
     return filters
 
 
-@choice(DOCTYPE, "inventory.bin_to")
+@choice(DOCTYPE, "inventory.bin_to", message="Комірка „{значення}“ не належить складу-отримувачу")
 def bin_to_choice(doc, row=None):
     return {"warehouse": doc.get("warehouse_to") or "", "deletion_mark": 0, "is_group": 0}
 
