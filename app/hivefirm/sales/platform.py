@@ -170,3 +170,22 @@ DOC_EVENTS["Service Act"]["before_cancel"] = [
     DOC_EVENTS["Service Act"]["before_cancel"],
     "hivefirm.sales.doctype.service_act.service_act_vat_checks.check_unpost",
 ]
+
+# Create on the basis of a posted Service Act: Tax Invoice (only a taxable act), Cash Receipt, Bank Receipt (PRD-097).
+_ACT_BASIS_MODULE = "hivefirm.sales.doctype.service_act.service_act_basis"
+BASIS += [
+    {
+        "source": "Service Act",
+        "target": target,
+        "label": label,
+        "method": f"{_ACT_BASIS_MODULE}.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        **extra,
+    }
+    for target, label, method, extra in (
+        ("Tax Invoice", "Податкова накладна", "make_tax_invoice", {"when": {"vat_taxation": ["taxable"]}}),
+        ("Cash Receipt", "Надходження в касу", "make_cash_receipt", {}),
+        ("Bank Receipt", "Надходження на рахунок", "make_bank_receipt", {}),
+    )
+]
