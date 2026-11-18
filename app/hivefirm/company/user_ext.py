@@ -1,5 +1,11 @@
 """User presentation and server-side application access rules."""
+import re
+
 import frappe
+from frappe.utils import validate_email_address
+
+ADMIN_ROLE = "Адміністратор"
+PHONE_RE = re.compile(r"^\+380\d{9}$")
 
 
 def is_admin(user=None):
@@ -13,6 +19,14 @@ def access_groups_of(user):
         """select g.name from `tabAccess Group` g join `tabAccess Group User` u on u.parent = g.name
         where u.user = %s and u.parenttype = 'Access Group' and ifnull(g.deletion_mark, 0) = 0
         order by g.name""", (user,))
+
+
+def other_active_admins(exclude):
+    """Enabled non-system users with the administrator role, except `exclude`."""
+    return frappe.db.sql_list(
+        """select u.name from `tabUser` u join `tabHas Role` r on r.parent = u.name and r.parenttype = 'User'
+        where r.role = %s and u.enabled = 1 and u.name not in ('Administrator', 'Guest', %s) limit 1""",
+        (ADMIN_ROLE, exclude or ""))
 
 
 class User:
@@ -61,9 +75,52 @@ class User:
         return super().validate_higher_perm_levels()
 
     def validate(self):
+        self.check_email()
+        self.check_names()
+        self.check_phone()
+        self.check_language()
+        self.check_employee()
+        self.check_disable()
         super().validate()
+
+    def check_email(self):
+        email = (self.email or "").strip().lower()
+        if not email or not validate_email_address(email):
+            frappe.throw(f"Некоректна адреса електронної пошти „{self.email or ''}“")
+        self.email = email
+        if frappe.db.sql("select name from `tabUser` where lower(email) = %s and name != %s limit 1", (email, self.name or "")):
+            frappe.throw(f"Користувач з поштою „{email}“ уже існує")
+
+    def check_names(self):
+        for field, label in (("last_name", "Прізвище"), ("first_name", "Ім'я")):
+            if not (self.get(field) or "").strip():
+                frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+
+    def check_phone(self):
+        phone = self.mobile_no
+        if phone and not PHONE_RE.match(phone):
+            frappe.throw(f"Некоректний номер телефону „{phone}“")
+
+    def check_language(self):
         if self.language and not frappe.db.exists("Language", self.language):
-            frappe.throw("Unknown interface language", frappe.ValidationError)
+            frappe.throw(f"Мова „{self.language}“ не встановлена")
+
+    def check_employee(self):
+        if not self.employee:
+            return
+        other = frappe.db.get_value("User", {"employee": self.employee, "name": ["!=", self.name or ""]}, "name")
+        if other:
+            title = frappe.db.get_value("Employee", self.employee, "title") or self.employee
+            frappe.throw(f"Співробітник „{title}“ уже пов'язаний з користувачем „{other}“")
+
+    def check_disable(self):
+        previous = None if self.is_new() else self.get_doc_before_save()
+        if self.enabled or not previous or not previous.enabled:
+            return
+        if self.name == frappe.session.user:
+            frappe.throw("Не можна вимкнути себе")
+        if ADMIN_ROLE in [row.role for row in previous.get("roles") or []] and not other_active_admins(self.name):
+            frappe.throw("Не можна вимкнути останнього адміністратора")
 
     def set_full_name(self):
         self.full_name = " ".join(part.strip() for part in (self.last_name, self.first_name, self.middle_name) if part and part.strip())

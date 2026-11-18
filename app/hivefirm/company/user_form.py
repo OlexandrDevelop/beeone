@@ -4,11 +4,12 @@
 """Field behaviour of the User form (KOM-157, FND-004).
 
 Source of truth: docs/компанія/користувачі.md, "Поведінка полів".
-Checks on save are KOM-158, roles are KOM-159.
+Checks on save are in user_ext.User (KOM-158), roles are KOM-159.
 """
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "User"
@@ -81,6 +82,15 @@ def on_change_email(doc, row=None):
 @on_change(DOCTYPE, "enabled")
 def on_change_enabled(doc, row=None):
     """Sessions of a disabled user are ended on save (user_ext.User.on_update)."""
+
+
+@choice(DOCTYPE, "employee", message="Співробітник „{значення}“ недоступний для вибору")
+def employee_choice(doc, row=None):
+    """Not dismissed employees not linked to another active user (the own link stays available)."""
+    own = _get(doc, "name") or ""
+    linked = frappe.db.sql_list(
+        "select employee from `tabUser` where enabled = 1 and ifnull(employee, '') != '' and name != %s", (own,))
+    return {"state": ["!=", "dismissed"], "name": ["not in", linked or [""]]}
 
 
 def _is_admin():
