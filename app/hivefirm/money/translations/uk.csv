@@ -355,3 +355,6 @@ Show In Currency,Показувати в валюті,money
 Змінити валюту заявки на валюту договору?,Змінити валюту заявки на валюту договору?,money
 Inactive,Недіючий,money
 Deleted,Позначений на видалення,money
+Suggested Operation Kind,Запропонований вид операції,money
+Suggested Document Type,Запропонований тип документа,money
+Suggested Settlement Document,Запропонований документ розрахунків,money

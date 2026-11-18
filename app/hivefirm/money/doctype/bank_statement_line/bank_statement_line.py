@@ -16,6 +16,8 @@ DOCTYPE = "Bank Statement Line"
 # the document types are in GRO-012/013; the restriction is checked by name, so they need not exist yet
 DOCUMENT_TYPES = ("Bank Receipt", "Bank Payment")
 WRITE_RIGHTS = {"create", "delete"}
+# the results of the recognition (GRO-286): written by the exchange processing only
+SUGGESTED_FIELDS = ("suggested_kind", "suggested_document_type", "suggested_document")
 
 
 def _allowed_organizations(user):
@@ -90,8 +92,17 @@ class BankStatementLine(HiveFirmCatalog):
         form.check_protected_fields(self)
         form.check_state_change(self)
         form.check_document(self)
+        self._check_suggested_fields()
         if self.document_type and self.document_type not in DOCUMENT_TYPES:
             frappe.throw(_("Створений документ може бути лише „Bank Receipt“ або „Bank Payment“"))
+
+    def _check_suggested_fields(self):
+        if frappe.flags.get("bank_import") or self.is_new():
+            return
+        before = self.get_doc_before_save()
+        for fieldname in SUGGESTED_FIELDS:
+            if before and (self.get(fieldname) or None) != (before.get(fieldname) or None):
+                frappe.throw(_("Поле „{0}“ рядка виписки змінювати не можна").format(_(self.meta.get_label(fieldname))))
 
     def on_trash(self):
         from hivefirm.money.doctype.bank_statement_line import bank_statement_line_form as form
