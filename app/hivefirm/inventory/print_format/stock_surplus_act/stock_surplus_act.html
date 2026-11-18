@@ -1,0 +1,76 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
+{%- set dept = frappe.db.get_value("Business Unit", doc.department, "title") if doc.department else "" -%}
+{%- set income = frappe.db.get_value("Income Expense Item", doc.income_item, "title") if doc.income_item else "" -%}
+{%- set resp = frappe.db.get_value("Employee", doc.responsible, "title") if doc.responsible else "" -%}
+{%- set kinds = {"surplus": "Надлишки", "other": "Інше оприбуткування"} -%}
+{%- set see_cost = frappe.session.user == "Administrator" or "Бачити собівартість" in frappe.get_roles() -%}
+{%- macro item_name(r) -%}
+  {%- set nm = frappe.db.get_value("Item", r.item, "item_name") or r.item -%}{{ nm }}
+{%- endmacro -%}
+{%- macro variant_name(r) -%}
+  {%- if r.item_variant -%}{{ frappe.db.get_value("Item Variant", r.item_variant, "variant_name") or r.item_variant }}{%- endif -%}
+{%- endmacro -%}
+{%- macro bin_name(r) -%}
+  {%- if r.bin -%}{{ frappe.db.get_value("Storage Bin", r.bin, "title") or r.bin }}{%- endif -%}
+{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
+<div class="stock-surplus-act">
+  <h2 style="text-align:center">Акт оприбуткування № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Номер</b></td><td>{{ doc.name }}</td></tr>
+    <tr><td><b>Дата</b></td><td>{{ fmt_date(doc.posting_date) }}</td></tr>
+    <tr><td><b>Вид операції</b></td><td>{{ kinds.get(doc.operation_kind, doc.operation_kind) }}</td></tr>
+    <tr><td><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
+    <tr><td><b>Підрозділ</b></td><td>{{ dept or doc.department or "" }}</td></tr>
+    <tr><td><b>Стаття доходів</b></td><td>{{ income or doc.income_item or "" }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Номенклатура</th><th>Характеристика</th><th>Партія</th><th>Комірка</th><th>Одиниця</th><th style="text-align:right">Кількість</th>
+        {%- if see_cost %}<th class="price" style="text-align:right">Ціна</th><th class="amount" style="text-align:right">Сума</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.inventory %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item_name(r) }}</td>
+        <td>{{ variant_name(r) }}</td>
+        <td>{{ r.batch or "" }}</td>
+        <td>{{ bin_name(r) }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ qty(r.qty) }}</td>
+        {%- if see_cost %}
+        <td class="price" style="text-align:right">{{ money(r.price) }}</td>
+        <td class="amount" style="text-align:right">{{ money(r.amount) }}</td>
+        {%- endif %}
+      </tr>
+      {%- endfor %}
+    </tbody>
+    {%- if see_cost %}
+    <tfoot>
+      <tr><td colspan="8" style="text-align:right"><b>Разом:</b></td><td class="document-amount" style="text-align:right"><b>{{ money(doc.document_amount) }}</b></td></tr>
+    </tfoot>
+    {%- endif %}
+  </table>
+  {%- if see_cost %}
+  <p class="amount-in-words">Сума прописом: <b>{{ amount_in_words(doc.document_amount or 0, "UAH", "uk") }}</b></p>
+  {%- endif %}
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr><td style="width:50%">Відповідальна особа: <b>{{ resp }}</b></td><td>________________</td></tr>
+    {%- for i in range(2) %}
+    <tr><td style="padding-top:18px">Член комісії: ____________________</td><td style="padding-top:18px">________________</td></tr>
+    {%- endfor %}
+  </table>
+</div>
