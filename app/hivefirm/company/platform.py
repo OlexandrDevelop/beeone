@@ -182,3 +182,5 @@ def ensure_numbering_setting():
     from hivefirm.company.policy import fill_missing_policies
 
     fill_missing_policies()
+
+from hivefirm.company import user_form as _user_form  # noqa: E402,F401  (KOM-157)

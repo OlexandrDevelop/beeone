@@ -7,7 +7,25 @@ def is_admin(user=None):
     return user == "Administrator" or "Адміністратор" in frappe.get_roles(user)
 
 
+def access_groups_of(user):
+    """Names of the access groups that include the user (groups marked for deletion are skipped)."""
+    return frappe.db.sql_list(
+        """select g.name from `tabAccess Group` g join `tabAccess Group User` u on u.parent = g.name
+        where u.user = %s and u.parenttype = 'Access Group' and ifnull(g.deletion_mark, 0) = 0
+        order by g.name""", (user,))
+
+
 class User:
+    @property
+    def access_groups_display(self):
+        return ", ".join(access_groups_of(self.name)) if self.name and not self.is_new() else ""
+
+    def on_update(self):
+        super().on_update()
+        previous = self.get_doc_before_save()
+        if not self.enabled and previous and previous.enabled:
+            frappe.sessions.clear_sessions(self.name, force=True)
+
     def has_permission(self, permtype="read", *, debug=False, user=None):
         user = user or frappe.session.user
         if self.flags.ignore_permissions or user == "Administrator":

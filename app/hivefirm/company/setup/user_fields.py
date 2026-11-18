@@ -6,6 +6,15 @@ from hivefirm.company.doctype.currency import _set_property
 ROLES = ("Керівник", "Менеджер з продажу", "Закупівельник", "Комірник", "Касир", "Бухгалтер-обліковець", "Адміністратор")
 
 
+def _ensure_link_fields():
+    """KOM-157: Employee link and the computed (not stored) list of access groups."""
+    create_custom_fields({"User": [
+        dict(fieldname="employee", label="Співробітник", fieldtype="Link", options="Employee", insert_after="mobile_no"),
+        dict(fieldname="access_groups_display", label="Групи доступу", fieldtype="Text", read_only=1, is_virtual=1, insert_after="employee"),
+    ]})
+    frappe.clear_cache(doctype="User")
+
+
 def ensure_user_fields():
     field = frappe.get_meta("User").get_field("comment")
     if field and field.fieldtype != "Text":
@@ -17,6 +26,7 @@ def ensure_user_fields():
     # Link and Data share varchar storage: preserve existing language codes.
     _set_property("User", "language", "fieldtype", "Data", "Data")
     _set_property("User", "language", "options", "", "Data")
+    _ensure_link_fields()
     _set_property("Has Role", "role", "reqd", 1, "Check")
     for name in ("first_name", "last_name"):
         _set_property("User", name, "reqd", 1, "Check")
