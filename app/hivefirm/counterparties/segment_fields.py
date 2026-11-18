@@ -119,8 +119,6 @@ def _is_text(value):
 
 def _scalar_ok(field, value):
     """One value recognised by the type of the selection field."""
-    import frappe
-
     kind, target = SEGMENT_FIELDS[field][0], SEGMENT_FIELDS[field][1]
     if kind == BOOL:
         return not isinstance(value, bool) and value in (0, 1, "0", "1")
@@ -131,6 +129,8 @@ def _scalar_ok(field, value):
 
         return value in ids(target)
     if kind in (LINK, GROUP):
+        import frappe
+
         values = frappe.db.get_value(target, value, ["deletion_mark", "is_group"] if kind == GROUP else ["deletion_mark"], as_dict=True)
         if not values or values.get("deletion_mark"):
             return False
