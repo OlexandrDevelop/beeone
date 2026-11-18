@@ -19,7 +19,8 @@ IMAGE_SIGNATURES = {
     "jpg": (b"\xff\xd8\xff",),
     "jpeg": (b"\xff\xd8\xff",),
 }
-KVED_CLASS = re.compile(r"^\d{2}\.\d{2}$")
+FOP_RESPONSIBLES = (("head", "Підприємець"), ("chief_accountant", "Головний бухгалтер"))
+KVED_CLASS =re.compile(r"^\d{2}\.\d{2}$")
 
 
 def _is_valid(validator, code) -> bool:
@@ -159,6 +160,29 @@ class Organization(HiveFirmCatalog):
         self._check_document_prefix()
         self._check_main_bank_account()
         self._check_main_cash_box()
+
+    def on_update(self):
+        if self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR and (self.proprietor_name or "").strip():
+            self.ensure_fop_responsibles()
+
+    def ensure_fop_responsibles(self):
+        """Create «Керівник» and «Головний бухгалтер» from the proprietor's name when the organization has none."""
+        valid_from = self.activity_start_date or nowdate()
+        for kind, position in FOP_RESPONSIBLES:
+            if frappe.db.exists(
+                "Responsible Person", {"organization": self.name, "responsible_kind": kind, "deletion_mark": 0}
+            ):
+                continue
+            frappe.get_doc(
+                {
+                    "doctype": "Responsible Person",
+                    "organization": self.name,
+                    "responsible_kind": kind,
+                    "valid_from": valid_from,
+                    "person_name": self.proprietor_name.strip(),
+                    "position_name": position,
+                }
+            ).insert(ignore_permissions=True)
 
     def on_trash(self):
         referenced = used_in(self.doctype, self.name)
