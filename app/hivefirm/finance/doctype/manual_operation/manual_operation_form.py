@@ -4,7 +4,7 @@
 """Manual Operation: behaviour of the «Проводки» columns №, Рахунок Дт/Кт, Субконто Дт/Кт 1–3, Зміст (FIN-471).
 
 Source: docs/фінанси/операція.md (Поведінка полів › ТЧ Проводки › №, Рахунок Дт і Рахунок Кт, Субконто, Зміст).
-Amounts, quantity and currency values are FIN-472; server-side checks of the choice are FIN-473.
+Amounts, quantity, currency and the document total are FIN-472; server-side checks of the choice are FIN-473.
 """
 
 import frappe
@@ -141,6 +141,8 @@ def fill_new_row(doc, row):
             _set(row, f"subconto_{side}_{number}", None)
             _set(row, f"subconto_{side}_type_{number}", None)
     _set(row, "amount", 0)
+    _set(row, "currency", _accounting_currency())
+    _set(row, "currency_amount", 0)
     _set(row, "entry_content", _get(doc, "content"))
     for side in SIDES:
         _apply_types(row, side)
@@ -287,3 +289,87 @@ def _register_choices():
 
 
 _register_choices()
+
+
+# ---------------------------------------------------------------- amount, quantity, currency (FIN-472)
+
+
+def _accounting_currency():
+    from hivefirm.company.settings import get_setting
+
+    return get_setting("accounting_currency")
+
+
+def _document_date(doc):
+    return str(_get(doc, "posting_date") or frappe.utils.today())[:10]
+
+
+def _row_flags(row):
+    """(quantity, currency): whether any account of the row is a quantity / currency one."""
+    debit = _flags(_get(row, "debit_account"))
+    credit = _flags(_get(row, "credit_account"))
+    return (
+        bool(debit["quantity_accounting"] or credit["quantity_accounting"]),
+        bool(debit["currency_accounting"] or credit["currency_accounting"]),
+    )
+
+
+def currency_amount_for(amount, currency, date):
+    """amount / (rate / multiplicity) on the date, rounded to 0.01; None when the rate is not registered."""
+    from frappe.utils import flt
+
+    from hivefirm.company.currency_rates import get_rate
+
+    if not currency:
+        return 0
+    if currency == _accounting_currency():
+        return flt(amount, 2)
+    found = get_rate(currency, date)
+    if not found or not flt(found["rate"]):
+        return None
+    return round(flt(amount) / (flt(found["rate"]) / (int(found["multiplicity"] or 1) or 1)), 2)
+
+
+def _recalculate_currency_amount(doc, row):
+    """The foreign amount follows `amount` and `currency` only; a later change of the rate or the date keeps it."""
+    if row is None:
+        return
+    if not _row_flags(row)[1]:
+        return
+    if not _get(row, "currency"):
+        _set(row, "currency_amount", 0)
+        return
+    value = currency_amount_for(_get(row, "amount"), _get(row, "currency"), _document_date(doc))
+    if value is not None:
+        # a missing rate keeps the typed value; the message is FIN-474
+        _set(row, "currency_amount", value)
+
+
+def _total_amount(doc):
+    from frappe.utils import flt
+
+    return flt(sum(abs(flt(_get(row, "amount"))) for row in _rows(doc)), 2)
+
+
+@on_change(DOCTYPE, "entries.amount")
+def on_amount_change(doc, row=None):
+    _set(doc, "total_amount", _total_amount(doc))
+    _recalculate_currency_amount(doc, row)
+
+
+@on_change(DOCTYPE, "entries.currency")
+def on_currency_change(doc, row=None):
+    _recalculate_currency_amount(doc, row)
+
+
+@totals(DOCTYPE)
+def amounts_totals(doc):
+    """Before the save: total = Σ |amount|; `quantity`, `currency`, `currency_amount` only where the accounts allow."""
+    _set(doc, "total_amount", _total_amount(doc))
+    for row in _rows(doc):
+        quantity, currency = _row_flags(row)
+        if not quantity:
+            _set(row, "quantity", 0)
+        if not currency:
+            _set(row, "currency", None)
+            _set(row, "currency_amount", 0)
