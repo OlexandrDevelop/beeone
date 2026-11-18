@@ -1,0 +1,166 @@
+{
+ "doctype": "DocType",
+ "name": "Asset Acquisition",
+ "module": "Assets",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "organization",
+  "department",
+  "responsible",
+  "warehouse",
+  "asset_count",
+  "comment",
+  "deletion_mark",
+  "total_cost",
+  "total_opening_depreciation",
+  "assets"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "from_inventory\nfrom_investments\nsurplus",
+   "default": "from_inventory",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "reqd": 1,
+   "ignore_user_permissions": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee",
+   "ignore_user_permissions": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "ignore_user_permissions": 1
+  },
+  {
+   "fieldname": "asset_count",
+   "fieldtype": "Link",
+   "label": "Asset Count",
+   "options": "Asset Count"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  },
+  {
+   "fieldname": "total_cost",
+   "fieldtype": "Currency",
+   "label": "Total Cost",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "total_opening_depreciation",
+   "fieldtype": "Currency",
+   "label": "Total Opening Depreciation",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "assets",
+   "fieldtype": "Table",
+   "label": "Assets",
+   "options": "Asset Acquisition Item"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер-обліковець",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "share": 1
+  }
+ ]
+}

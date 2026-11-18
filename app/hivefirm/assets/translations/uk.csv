@@ -73,3 +73,9 @@ Surplus Total,"Лишок, всього",assets
 Shortage Total,"Нестача, всього",assets
 Department (Accounting),Підрозділ (за обліком),assets
 Responsible (Accounting),МВО (за обліком),assets
+Asset Acquisition,Прийняття до обліку майна,assets
+Asset Acquisition Item,Рядок прийняття до обліку майна,assets
+Commissioning Date,Дата введення в експлуатацію,assets
+Opening Depreciation,Накопичений знос на дату,assets
+Total Opening Depreciation,Разом накопичений знос,assets
+Useful Life (months),Строк корисного використання (міс.),assets
