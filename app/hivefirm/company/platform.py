@@ -205,3 +205,7 @@ DOC_EVENTS["Cash Box"] = {
 
 # KOM-168: a rule with assigned numbers (a counter exists) is not deleted
 DOC_EVENTS["Numbering Setting"]["on_trash"] = "hivefirm.company.numbering.check_rule_deletable"
+# KOM-047: Currency Rate checks on save
+DOC_EVENTS["Currency Rate"] = {
+    "validate": "hivefirm.company.doctype.currency_rate.currency_rate_checks.validate",
+}
