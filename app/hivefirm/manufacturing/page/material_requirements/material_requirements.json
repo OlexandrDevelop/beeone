@@ -1,0 +1,25 @@
+{
+ "doctype": "Page",
+ "module": "Manufacturing",
+ "name": "material_requirements",
+ "page_name": "material_requirements",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Планувальник виробництва"
+  },
+  {
+   "role": "Керівник виробництва"
+  },
+  {
+   "role": "Закупівельник"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Material Requirements"
+}

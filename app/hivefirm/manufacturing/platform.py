@@ -8,6 +8,7 @@ DESK = {
         {"doctype": "Material Allocation", "subsection": "Виробництво"},
         {"doctype": "Production", "subsection": "Виробництво"},
         {"doctype": "Work In Progress", "subsection": "Виробництво", "column": "reps"},
+        {"doctype": "Material Requirements", "type": "page", "target": "material_requirements", "functional_option": "use_production", "subsection": "Виробництво"},
     ],
 }
 
