@@ -4,6 +4,7 @@ import frappe
 from frappe.utils import flt
 
 from hivefirm.finance.enums import result_group_of
+from hivefirm.finance.report.profit_and_loss.closed_months import IS_CLOSING_ALLOCATION, fetch_closing_allocations
 
 AMOUNT_PRECISION = 2
 
@@ -12,7 +13,7 @@ def fetch_register_totals(filters):
     """Σ income / expense of the Income Expense register per (business line, item) for the period and filters."""
     from hivefirm.finance.report.profit_and_loss.profit_and_loss import expand_item_group
 
-    conditions = ["ie.posting_date between %(period_from)s and %(period_to)s"]
+    conditions = ["ie.posting_date between %(period_from)s and %(period_to)s", f"not {IS_CLOSING_ALLOCATION}"]
     values = {"period_from": filters.get("period_from"), "period_to": filters.get("period_to")}
     for field in ("organization", "business_line", "department"):
         if filters.get(field):
@@ -70,7 +71,7 @@ def fetch_month_totals(filters):
 
     The bases of the distribution do not depend on the item / line / department filters of the report.
     """
-    conditions = ["ie.posting_date between %(period_from)s and %(period_to)s"]
+    conditions = ["ie.posting_date between %(period_from)s and %(period_to)s", f"not {IS_CLOSING_ALLOCATION}"]
     values = {"period_from": filters.get("period_from"), "period_to": filters.get("period_to")}
     if filters.get("organization"):
         conditions.append("ie.organization = %(organization)s")
@@ -116,17 +117,9 @@ def estimated_allocations(filters):
 
 
 def _is_open_month(organization, month):
-    from frappe.utils import get_last_day
+    from hivefirm.finance.report.profit_and_loss.closed_months import is_closed
 
-    return not frappe.db.exists(
-        "Month Closing",
-        {
-            "organization": organization,
-            "closing_state": "closed",
-            "deletion_mark": 0,
-            "period_month": ["between", [month, get_last_day(month)]],
-        },
-    )
+    return not is_closed(organization, month)
 
 
 def apply_allocations(lines, filters):
@@ -165,6 +158,24 @@ def _add_amount(lines, business_line, group, item, amount, titles, line_titles):
     )
 
 
+def add_closing_allocations(lines, filters):
+    """Closed months: the distribution of the closing (register records of the step) instead of the estimate.
+
+    Accruals on the recipient lines are «Розподілені непрямі витрати»; the reversal on the overhead line
+    reduces the amount of its item. Zero items are dropped.
+    """
+    for row in fetch_closing_allocations(filters):
+        group = "direct_expense" if row.is_overhead else "allocated_expense"
+        titles = {row.item: row.item_title}
+        _add_amount(lines, row.business_line, group, row.item, flt(row.expense, AMOUNT_PRECISION), titles,
+                    {row.business_line: row.business_line_title})
+    for name in list(lines):
+        lines[name]["items"] = [i for i in lines[name]["items"] if i["amount"]]
+        if not lines[name]["items"]:
+            del lines[name]
+    return dict(sorted(lines.items(), key=lambda pair: pair[1]["title"]))
+
+
 def calculate(filters):
     """{business_line: {"title", "items": [{group, sign, amount, item, item_title}]}} ordered by title."""
     lines = {}
@@ -177,5 +188,6 @@ def calculate(filters):
             {"group": group, "sign": sign, "amount": amount, "item": record.item, "item_title": record.item_title}
         )
     if allocate_indirect_enabled(filters):
+        lines = add_closing_allocations(lines, filters)
         lines = apply_allocations(lines, filters)
     return lines
