@@ -59,6 +59,112 @@ def classify(record):
     return group, sign, amount
 
 
+def allocate_indirect_enabled(filters):
+    """The parameter «Розподіляти непрямі витрати»: on by default."""
+    value = filters.get("allocate_indirect")
+    return value is None or str(value) not in ("0", "", "False", "false")
+
+
+def fetch_month_totals(filters):
+    """Register totals per (organization, month, business line, item) over the whole organization for the period.
+
+    The bases of the distribution do not depend on the item / line / department filters of the report.
+    """
+    conditions = ["ie.posting_date between %(period_from)s and %(period_to)s"]
+    values = {"period_from": filters.get("period_from"), "period_to": filters.get("period_to")}
+    if filters.get("organization"):
+        conditions.append("ie.organization = %(organization)s")
+        values["organization"] = filters.get("organization")
+    return frappe.db.sql(
+        f"""
+        select ie.organization, date_format(ie.posting_date, '%%Y-%%m-01') as month,
+            ie.business_line, bl.title as business_line_title, bl.is_overhead,
+            ie.income_expense_item as item, item.title as item_title,
+            item.item_kind, item.expense_class, item.predefined_id, item.distribution_method,
+            sum(ie.income) as income, sum(ie.expense) as expense
+        from `tabIncome Expense` ie
+        join `tabIncome Expense Item` item on item.name = ie.income_expense_item
+        join `tabBusiness Line` bl on bl.name = ie.business_line
+        where {" and ".join(conditions)}
+        group by ie.organization, date_format(ie.posting_date, '%%Y-%%m-01'), ie.business_line, bl.title,
+            bl.is_overhead, ie.income_expense_item, item.title, item.item_kind, item.expense_class,
+            item.predefined_id, item.distribution_method
+        """,
+        values,
+        as_dict=True,
+    )
+
+
+def estimated_allocations(filters):
+    """Allocations of indirect expenses for every organization and month of the period without a closing."""
+    from frappe.utils import getdate
+
+    from hivefirm.finance.report.profit_and_loss.allocation_estimate import estimate
+
+    by_month = {}
+    for record in fetch_month_totals(filters):
+        by_month.setdefault((record.organization, str(record.month)), []).append(record)
+
+    titles = {r.item: r.item_title for records in by_month.values() for r in records}
+    line_titles = {r.business_line: r.business_line_title for records in by_month.values() for r in records}
+    allocations = []
+    for (organization, month), records in sorted(by_month.items()):
+        if not _is_open_month(organization, getdate(month)):
+            continue
+        allocations += estimate(records, month)
+    return allocations, titles, line_titles
+
+
+def _is_open_month(organization, month):
+    from frappe.utils import get_last_day
+
+    return not frappe.db.exists(
+        "Month Closing",
+        {
+            "organization": organization,
+            "closing_state": "closed",
+            "deletion_mark": 0,
+            "period_month": ["between", [month, get_last_day(month)]],
+        },
+    )
+
+
+def apply_allocations(lines, filters):
+    """Moves the estimated indirect expenses from the overhead line to the recipients (group «Розподілені непрямі витрати»)."""
+    if filters.get("department"):
+        return lines  # the register has no department in the bases: the estimate is only for the whole organization
+    from hivefirm.finance.report.profit_and_loss.profit_and_loss import expand_item_group
+
+    allocations, titles, line_titles = estimated_allocations(filters)
+    items = set(expand_item_group(filters.income_expense_item)) if filters.get("income_expense_item") else None
+
+    for allocation in allocations:
+        if items is not None and allocation["item"] not in items:
+            continue
+        source, target = allocation["source_line"], allocation["business_line"]
+        if not filters.get("business_line") or filters.business_line == source:
+            _add_amount(lines, source, "direct_expense", allocation["item"], -allocation["amount"], titles, line_titles)
+        if not filters.get("business_line") or filters.business_line == target:
+            _add_amount(lines, target, "allocated_expense", allocation["item"], allocation["amount"], titles, line_titles)
+
+    for name in list(lines):
+        lines[name]["items"] = [i for i in lines[name]["items"] if i["amount"]]
+        if not lines[name]["items"]:
+            del lines[name]
+    return dict(sorted(lines.items(), key=lambda pair: pair[1]["title"]))
+
+
+def _add_amount(lines, business_line, group, item, amount, titles, line_titles):
+    line = lines.setdefault(business_line, {"title": line_titles.get(business_line) or business_line, "items": []})
+    for entry in line["items"]:
+        if entry["group"] == group and entry["item"] == item:
+            entry["amount"] = flt(entry["amount"] + amount, AMOUNT_PRECISION)
+            return
+    line["items"].append(
+        {"group": group, "sign": -1, "amount": flt(amount, AMOUNT_PRECISION), "item": item, "item_title": titles.get(item)}
+    )
+
+
 def calculate(filters):
     """{business_line: {"title", "items": [{group, sign, amount, item, item_title}]}} ordered by title."""
     lines = {}
@@ -70,4 +176,6 @@ def calculate(filters):
         line["items"].append(
             {"group": group, "sign": sign, "amount": amount, "item": record.item, "item_title": record.item_title}
         )
+    if allocate_indirect_enabled(filters):
+        lines = apply_allocations(lines, filters)
     return lines
