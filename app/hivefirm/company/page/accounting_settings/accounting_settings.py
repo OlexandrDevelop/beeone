@@ -7,7 +7,9 @@ import frappe
 
 ALLOWED_ROLES = {"Administrator", "Адміністратор", "Керівник"}
 
-BUTTONS = ["Зберегти", "Скасувати зміни", "Закрити"]
+CLOSE_BUTTON = "Закрити"
+BUTTONS = ["Зберегти", "Скасувати зміни", CLOSE_BUTTON]
+NO_EDIT_RIGHTS = "Недостатньо прав для зміни налаштувань обліку"
 
 # Sections and elements in the order of the "Перелік" table of docs/компанія/константи.md.
 PAGE_LAYOUT = [
@@ -170,7 +172,7 @@ def get_layout() -> dict:
             }
     return {
         "sections": sections,
-        "buttons": list(BUTTONS),
+        "buttons": list(BUTTONS) if _can_edit() else [CLOSE_BUTTON],
         "search": {"label": "Пошук за назвою опції", "fieldname": "search"},
     }
 
@@ -296,6 +298,8 @@ def on_change(values=None, fieldname=None, value=None, confirmed=None) -> dict:
     from hivefirm.company.settings import DEPENDENCIES, OPTION_LABELS, dependents, parent
 
     _check_access()
+    if not _can_edit():
+        frappe.throw(frappe._(NO_EDIT_RIGHTS), frappe.PermissionError)
     values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
     values = dict(values)
     confirmed = confirmed in (True, 1, "1", "true", "True")
@@ -362,7 +366,7 @@ def save(values=None, confirmed=None) -> dict:
 
     result = {"saved": False, "confirm": None, "errors": [], "summary": "", "changed": [], "log_error": False}
     if frappe.session.user != "Administrator" and ADMIN_ROLE not in frappe.get_roles():
-        return _rejected(result, [{"fieldname": None, "message": frappe._("Недостатньо прав для зміни налаштувань обліку")}])
+        return _rejected(result, [{"fieldname": None, "message": frappe._(NO_EDIT_RIGHTS)}])
 
     values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
     kinds = {e["fieldname"]: e["kind"] for e in _elements()}

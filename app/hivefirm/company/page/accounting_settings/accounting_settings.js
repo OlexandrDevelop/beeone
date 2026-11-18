@@ -198,6 +198,9 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 			if (label === "Зберегти") {
 				button.removeClass("btn-default").addClass("btn-primary").on("click", () => save(false));
 			}
+			if (label === "Закрити") {
+				button.on("click", () => frappe.set_route("Workspaces"));
+			}
 			if (label === "Скасувати зміни") {
 				button.on("click", () => frappe.call(AS_API + "cancel_changes").then((r) => render(r.message)));
 			}
