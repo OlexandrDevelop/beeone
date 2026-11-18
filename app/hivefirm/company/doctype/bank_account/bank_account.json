@@ -43,7 +43,8 @@
    "label": "Owner Type",
    "options": "organization\ncounterparty",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used"
   },
   {
    "fieldname": "owner_doctype",
@@ -58,7 +59,9 @@
    "label": "Owner",
    "options": "owner_doctype",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used",
+   "depends_on": "eval:doc.owner_type!='organization' || !doc.__onload || doc.__onload.use_multiple_organizations"
   },
   {
    "fieldname": "iban",
@@ -67,7 +70,8 @@
    "length": 34,
    "reqd": 1,
    "no_copy": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used"
   },
   {
    "fieldname": "bank",
@@ -75,7 +79,8 @@
    "label": "Bank",
    "options": "Bank",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used"
   },
   {
    "fieldname": "currency",
@@ -83,7 +88,9 @@
    "label": "Currency",
    "options": "Currency",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used",
+   "depends_on": "eval:!doc.__onload || doc.__onload.use_multi_currency"
   },
   {
    "fieldname": "title",
@@ -109,14 +116,16 @@
    "fieldname": "payment_purpose_default",
    "fieldtype": "Data",
    "label": "Payment Purpose Default",
-   "length": 250
+   "length": 250,
+   "depends_on": "eval:doc.owner_type=='organization'"
   },
   {
    "default": "0",
    "fieldname": "payment_limit",
    "fieldtype": "Currency",
    "label": "Payment Limit",
-   "precision": "2"
+   "precision": "2",
+   "depends_on": "eval:doc.owner_type=='organization'"
   },
   {
    "fieldname": "comment",
@@ -133,13 +142,49 @@
   }
  ],
  "permissions": [
-  {"role": "Бухгалтер-обліковець", "read": 1, "write": 1, "create": 1},
-  {"role": "Керівник", "read": 1, "write": 1, "create": 1},
-  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1},
-  {"role": "Менеджер з продажу", "read": 1, "write": 1, "create": 1},
-  {"role": "Закупівельник", "read": 1, "write": 1, "create": 1},
-  {"role": "Комірник", "read": 1},
-  {"role": "Касир", "read": 1},
-  {"role": "Адміністратор", "permlevel": 1, "read": 1, "write": 1}
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1
+  },
+  {
+   "role": "Касир",
+   "read": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
  ]
 }

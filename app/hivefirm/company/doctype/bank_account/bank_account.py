@@ -16,8 +16,25 @@ class BankAccount(HiveFirmCatalog):
         self.code = self.code or next_code(self.doctype)
         self.name = self.code
 
+    def onload(self):
+        from hivefirm.company.settings import is_enabled
+        from hivefirm.company.utils import is_used
+
+        self.set_onload("is_used", bool(self.name) and is_used(self.doctype, self.name))
+        self.set_onload("use_multiple_organizations", 1 if is_enabled("use_multiple_organizations") else 0)
+        self.set_onload("use_multi_currency", 1 if is_enabled("use_multi_currency") else 0)
+
     def before_validate(self):
+        from hivefirm.company.doctype.bank_account.bank_account_form import accounting_currency
+        from hivefirm.company.settings import is_enabled
+
         self.set_owner_doctype()
+        if self.owner_type == "organization" and not self.owner and not is_enabled("use_multiple_organizations"):
+            from hivefirm.company.settings import single_value
+
+            self.owner = single_value("organization")
+        if not is_enabled("use_multi_currency"):
+            self.currency = accounting_currency()
 
     def _validate_links(self):
         # on insert Frappe checks links before before_validate, and the Dynamic Link needs owner_doctype
