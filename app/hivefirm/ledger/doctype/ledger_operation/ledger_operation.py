@@ -3,16 +3,19 @@
 
 """Controller for the Ledger Operation document, «Операція (бухгалтерська)» (BUH-008): structure, numbering, rights.
 
-Field reactions, checks and posting are added by BUH-100…105.
+Field reactions are in ledger_operation_form.py; the checks at posting are BUH-104; the entries are written by BUH-105.
+Source: docs/бухоблік/операція-бухгалтерська.md (Перевірки при записі і проведенні; Поведінка полів › Перевірки колонок).
 """
 
 import frappe
-from frappe.utils import flt
+from frappe.beeone.registers import posting
+from frappe.utils import flt, formatdate, getdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
 DEFAULT_PREFIX = "БО"
+SIDES = (("dr", "Дт"), ("cr", "Кт"))
 
 
 class LedgerOperation(HiveFirmDocument):
@@ -25,3 +28,121 @@ class LedgerOperation(HiveFirmDocument):
 
     def validate(self):
         self.document_amount = flt(sum(flt(row.amount) for row in self.get("entries") or []), 2)
+
+    def before_submit(self):
+        self.check_post()
+
+    def before_update_after_submit(self):
+        # writing a posted document in place: the date must still be in an open period
+        self.check_period()
+
+    def check_post(self):
+        """Checks at posting, in the order of the docs table; the first failed one is thrown."""
+        rows = list(self.get("entries") or [])
+        if not rows:
+            frappe.throw("Не заповнено жодної проводки")
+        date = getdate(self.posting_date or frappe.utils.today())
+        from hivefirm.ledger.policy import ledger_enabled_on
+
+        if not ledger_enabled_on(self.organization, date):
+            frappe.throw(
+                f"Організація «{self.organization}» не веде бухоблік на {formatdate(date, 'dd.MM.yyyy')}; "
+                "документ не може бути проведений"
+            )
+        self.check_period()
+        if not (self.operation_content or "").strip():
+            frappe.throw("Не заповнено зміст операції")
+        chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Ledger Account"})
+        for row in rows:
+            _check_row(chart, row)
+
+    def check_period(self):
+        if posting.period_locked(self):
+            until = _lock_date(self)
+            frappe.throw(
+                f"Дата документа в закритому періоді (до {formatdate(until, 'dd.MM.yyyy')})"
+                if until
+                else "Дата документа в закритому періоді"
+            )
+
+
+def _lock_date(doc):
+    """The latest lock date of the Period Lock records that close the day of the document."""
+    records = []
+    if doc.get("organization"):
+        records = frappe.get_all("Period Lock", filters={"organization": doc.organization}, pluck="lock_date")
+    if not records:
+        records = frappe.get_all("Period Lock", filters=[["organization", "is", "not set"]], pluck="lock_date")
+    day = getdate(doc.get("posting_date") or frappe.utils.today())
+    dates = [getdate(value) for value in records if getdate(value) >= day]
+    return max(dates) if dates else None
+
+
+def _check_row(chart, row):
+    """Rules of the entry row: texts of the columns «Рахунок Дт/Кт», «Валюта», «Сума»; other platform reasons as is."""
+    number = row.idx
+    accounts = {}
+    for side, title in SIDES:
+        name = row.get(f"account_{side}")
+        if name:
+            accounts[side] = frappe.db.get_value(
+                "Ledger Account",
+                name,
+                ["name", "is_group", "off_balance", "quantity_accounting", "currency_accounting"],
+                as_dict=True,
+            )
+    if not accounts:
+        frappe.throw(f"Рядок {number}: не вказано жодного рахунку")
+    if len(accounts) == 1:
+        (present,) = accounts
+        missing = "Кт" if present == "dr" else "Дт"
+        if not accounts[present].off_balance:
+            frappe.throw(f"Рядок {number}: без рахунку {missing} можна провести лише забалансовий рахунок")
+    elif bool(accounts["dr"].off_balance) != bool(accounts["cr"].off_balance):
+        frappe.throw(f"Рядок {number}: Балансовий і забалансовий рахунки не можна поєднувати в одній проводці")
+    for account in accounts.values():
+        if account.is_group:
+            frappe.throw(f"Рядок {number}: рахунок {account.name} груповий, виберіть субрахунок")
+    quantity = any(account.quantity_accounting and flt(row.get(f"qty_{side}")) for side, account in accounts.items())
+    if not flt(row.amount) and not quantity:
+        frappe.throw(f"Рядок {number}: не заповнено ні суму, ні кількість")
+    for side, account in accounts.items():
+        if account.currency_accounting and not row.get(f"currency_{side}"):
+            frappe.throw(f"Рядок {number}: не вказано валюту рахунку {account.name}")
+    try:
+        _normalize(chart, row)
+    except frappe.ValidationError as error:
+        frappe.clear_messages()
+        reason = str(error.args[0]) if error.args else str(error)
+        frappe.throw(f"Рядок {number}: {reason}")
+
+
+def _subconto(row, side):
+    """{kind: value or (doctype, value)} of the filled subconto cells of a side, for `normalize_accounting_entry`."""
+    values = {}
+    for index in range(1, 4):
+        kind, value = row.get(f"subconto_{side}_kind_{index}"), row.get(f"subconto_{side}_{index}")
+        if kind and value:
+            doctype = row.get(f"subconto_{side}_doctype_{index}")
+            dynamic = frappe.db.get_value("Subconto Kind", kind, "is_dynamic")
+            values[kind] = (doctype, value) if dynamic else value
+    return values
+
+
+def _normalize(chart, row):
+    from frappe.beeone.accounting_meta import normalize_accounting_entry
+
+    normalize_accounting_entry(
+        chart,
+        row.get("account_dr"),
+        row.get("account_cr"),
+        flt(row.amount),
+        flt(row.get("qty_dr")),
+        flt(row.get("qty_cr")),
+        row.get("currency_dr"),
+        row.get("currency_cr"),
+        flt(row.get("currency_amount_dr")),
+        flt(row.get("currency_amount_cr")),
+        _subconto(row, "dr"),
+        _subconto(row, "cr"),
+    )
