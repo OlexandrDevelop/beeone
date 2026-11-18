@@ -1,0 +1,108 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp", "vat_number", "legal_address"], as_dict=True) or {} -%}
+{%- set contract = frappe.db.get_value("Counterparty Contract", doc.contract, ["contract_number", "contract_date", "contract_kind"], as_dict=True) if doc.contract else None -%}
+{%- set kinds = {"shipment": "За відвантаженням", "prepayment": "За оплатою (аванс)", "summary_month": "Зведена за місяць"} -%}
+{%- set events = {"goods_shipment": "Відвантаження товарів", "service_document": "Оформлення документа про послуги", "payment": "Оплата", "return": "Повернення"} -%}
+{%- set ordinary = doc.tax_invoice_kind != "summary" -%}
+{%- set ns = namespace(rates=[], sums={}) -%}
+{%- for r in doc.items -%}
+  {%- if r.vat_rate not in ns.rates -%}{%- set _ = ns.rates.append(r.vat_rate) -%}{%- endif -%}
+  {%- set cur = ns.sums.get(r.vat_rate, [0, 0, 0]) -%}
+  {%- set _ = ns.sums.update({r.vat_rate: [cur[0] + (r.base or 0), cur[1] + (r.vat_amount or 0), cur[2] + (r.total or 0)]}) -%}
+{%- endfor -%}
+<div class="tax-invoice">
+  <h2 style="text-align:center">ПОДАТКОВА НАКЛАДНА</h2>
+  <p style="text-align:center">
+    № {{ doc.invoice_number }} від {{ frappe.utils.formatdate(doc.invoice_date, "dd.mm.yyyy") }}
+    {%- if ordinary %} · {{ kinds.get(doc.operation_kind, "") }}{% else %} · Зведена{% endif %}
+  </p>
+  {%- if doc.erpn_status == "registered" and doc.erpn_reg_number %}
+  <p style="text-align:center"><b>Зареєстровано в ЄРПН № {{ doc.erpn_reg_number }}{% if doc.erpn_reg_date %} від {{ frappe.utils.formatdate(doc.erpn_reg_date, "dd.mm.yyyy") }}{% endif %}</b></p>
+  {%- endif %}
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr>
+      <td style="width:50%;vertical-align:top">
+        <b>Продавець</b><br>
+        {{ org.full_name or org.title or doc.organization }}<br>
+        {%- if org.edrpou or org.rnokpp %}Код ЄДРПОУ/РНОКПП: {{ org.edrpou or org.rnokpp }}<br>{% endif %}
+        {%- if org.vat_number %}ІПН: {{ org.vat_number }}<br>{% endif %}
+        {%- if org.legal_address %}Місцезнаходження: {{ org.legal_address }}{% endif %}
+      </td>
+      <td style="vertical-align:top">
+        <b>Покупець</b><br>
+        {%- if ordinary %}
+        {{ doc.buyer_name or doc.counterparty }}<br>
+        {%- if doc.buyer_tin %}ІПН: {{ doc.buyer_tin }}<br>{% endif %}
+        {%- if doc.buyer_branch %}Ознака філії: {{ doc.buyer_branch }}{% endif %}
+        {%- else %}
+        —
+        {%- endif %}
+      </td>
+    </tr>
+  </table>
+  {%- if ordinary and contract %}
+  <p>Договір: {{ contract.contract_number or "" }}{% if contract.contract_date %} від {{ frappe.utils.formatdate(contract.contract_date, "dd.mm.yyyy") }}{% endif %}</p>
+  {%- endif %}
+  {%- if ordinary and doc.first_event_kind %}
+  <p>Перша подія: {{ events.get(doc.first_event_kind, "") }}</p>
+  {%- endif %}
+  {%- if not ordinary and doc.no_invoice_reason %}
+  <p>Причина невидачі ПН: {{ {"none": "Немає", "buyer_not_payer": "Покупець не є платником ПДВ", "below_threshold": "Сума нижче порогу", "retail_fiscal": "Роздрібні продажі (фіскальні чеки)", "other": "Інше"}.get(doc.no_invoice_reason, "") }}</p>
+  {%- endif %}
+  <p>Валюта: {{ doc.currency }}{% if doc.exchange_rate %}, курс НБУ: {{ "%.4f"|format(doc.exchange_rate) }}{% endif %}</p>
+
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th>
+        <th>Опис (номенклатура постачання)</th>
+        <th>Код УКТЗЕД / послуги</th>
+        <th>Од. виміру</th>
+        <th style="text-align:right">Кількість</th>
+        <th style="text-align:right">Ціна без ПДВ</th>
+        <th>Ставка ПДВ</th>
+        <th>Код пільги</th>
+        <th style="text-align:right">Обсяг постачання без ПДВ</th>
+        <th style="text-align:right">Сума ПДВ</th>
+        <th style="text-align:right">Всього</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.items %}
+      <tr>
+        <td>{{ r.idx }}</td>
+        <td>{{ r.item_description }}</td>
+        <td>{{ r.uktzed_code }}</td>
+        <td>{{ r.uom or "" }}</td>
+        <td style="text-align:right">{% if r.qty %}{{ "%.3f"|format(r.qty) }}{% endif %}</td>
+        <td style="text-align:right">{% if r.price %}{{ "%.2f"|format(r.price) }}{% endif %}</td>
+        <td>{{ frappe.db.get_value("VAT Rate", r.vat_rate, "vat_name") if r.vat_rate else "" }}</td>
+        <td>{{ r.exemption_code or "" }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.base or 0) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.vat_amount or 0) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.total or 0) }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      {%- if ns.rates | length > 1 %}
+      {%- for rate in ns.rates %}
+      <tr>
+        <td colspan="8">Разом за ставкою «{{ frappe.db.get_value("VAT Rate", rate, "vat_name") if rate else "" }}»</td>
+        <td style="text-align:right">{{ "%.2f"|format(ns.sums[rate][0]) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(ns.sums[rate][1]) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(ns.sums[rate][2]) }}</td>
+      </tr>
+      {%- endfor %}
+      {%- endif %}
+      <tr>
+        <td colspan="8"><b>Усього</b></td>
+        <td style="text-align:right"><b>{{ "%.2f"|format(doc.total_base or 0) }}</b></td>
+        <td style="text-align:right"><b>{{ "%.2f"|format(doc.total_vat or 0) }}</b></td>
+        <td style="text-align:right"><b>{{ "%.2f"|format(doc.total_amount or 0) }}</b></td>
+      </tr>
+    </tfoot>
+  </table>
+  {%- if doc.signed_document %}
+  <p style="margin-top:20px">Підписаний документ: <a href="/app/signed-document/{{ doc.signed_document }}">{{ doc.signed_document }}</a></p>
+  {%- endif %}
+</div>
