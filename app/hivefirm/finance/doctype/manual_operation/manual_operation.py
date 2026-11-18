@@ -23,17 +23,89 @@ class ManualOperation(HiveFirmDocument):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def validate(self):
+        self.check_header()
+        self.check_number()
+        self.check_period()
         # total_amount = Σ |amount| of the entries (docs/фінанси/операція.md, «Підсумки документа»)
         self.total_amount = flt(sum(abs(flt(row.amount)) for row in self.get("entries") or []), 2)
         self.check_entries()
 
+    def before_submit(self):
+        self.check_post()
+
+    def before_cancel(self):
+        self.check_period()
+
+    def before_update_after_submit(self):
+        self.check_period()
+
+    def check_header(self):
+        """Required header fields, at saving (docs: «Перевірки при записі і проведенні»)."""
+        if not self.get("organization"):
+            frappe.throw("Не заповнено поле „Організація“")
+        if not (self.get("content") or "").strip():
+            frappe.throw("Вкажіть зміст операції")
+
+    def check_number(self):
+        """The number is unique within the organization and the year."""
+        if not (self.get("name") and self.is_new()):
+            return
+        year = str(self.get("posting_date") or frappe.utils.today())[:4]
+        for other in frappe.get_all(
+            self.doctype, filters={"name": self.name}, fields=["organization", "posting_date"]
+        ):
+            if other.organization == self.organization and str(other.posting_date)[:4] == year:
+                frappe.throw(f"Документ з номером {self.name} вже існує")
+
+    def check_period(self):
+        """The date is not in a closed period: saving, posting, cancelling."""
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(self):
+            frappe.throw("Дата документа в закритому періоді")
+
+    def check_post(self):
+        """Checks at posting: entries exist, result account 80 only with the right (docs table)."""
+        rows = self.get("entries") or []
+        if not rows:
+            frappe.throw("Не заповнено проводки")
+        self.check_period()
+        if not self.service_allowed() and not _may_change_result_accounts():
+            for row in rows:
+                for side in SIDES:
+                    account = _account(row.get(f"{side}_account"))
+                    if account and _is_result_account(account.code):
+                        frappe.throw("Рахунок 80 змінює лише закриття місяця")
+
+    def service_allowed(self):
+        """The month closing passes `allow_service = True`."""
+        return bool(self.flags.get("allow_service") or self.get("allow_service"))
+
     def check_entries(self):
-        """Rules of `normalize_accounting_entry` for every row (FIN-474); the message starts with «Рядок {n}: »."""
+        """Rules of `normalize_accounting_entry` for every row (FIN-474).
+
+        At saving the message starts with «Рядок {n}: »; at posting it is «Не вдалося сформувати проводку {Дт} — {Кт}: {причина}».
+        """
+        posting = getattr(self, "_action", None) == "submit"
         for index, row in enumerate(self.get("entries") or [], start=1):
             try:
                 _check_entry(row)
             except frappe.ValidationError as error:
+                if posting:
+                    frappe.clear_messages()
+                    codes = [(_account(row.get(f"{side}_account")) or {}).get("code") or "" for side in SIDES]
+                    frappe.throw(f"Не вдалося сформувати проводку {codes[0]} — {codes[1]}: {_message(error)}")
                 frappe.throw(f"Рядок {index}: {_message(error)}")
+
+
+def _is_result_account(code):
+    code = str(code or "")
+    return code == "80" or code.startswith("80.")
+
+
+def _may_change_result_accounts():
+    user = frappe.session.user
+    return user == "Administrator" or "Адміністратор" in frappe.get_roles(user)
 
 
 def _message(error):
