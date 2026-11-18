@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
-from hivefirm.counterparties import roles, usage
+from hivefirm.counterparties import contract_warnings, roles, usage
 from hivefirm.counterparties.doctype.counterparty_contract.counterparty_contract_form import (
     COMMISSION_AGENT,
     CONSIGNOR,
@@ -96,9 +96,14 @@ class CounterpartyContract(HiveFirmCatalog):
         self._check_usage_locks()
         clear_hidden_fields(self)
         self._check_prices_and_account()
+        self._warn()
         days = self.payment_term_days
         if days is not None and not 0 <= int(days) <= MAX_PAYMENT_TERM_DAYS:
             frappe.throw(_("Payment term must be between 0 and {0} days").format(MAX_PAYMENT_TERM_DAYS))
+
+    def _warn(self):
+        for text in contract_warnings.contract_warnings(self):
+            frappe.msgprint(text, indicator="orange")
 
     def _check_required(self):
         for field, label in REQUIRED:
