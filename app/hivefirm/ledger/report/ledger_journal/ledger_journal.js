@@ -45,14 +45,24 @@ frappe.query_reports["Ledger Journal"] = {
         { fieldname: "limit", label: __("Row Limit"), fieldtype: "Int", reqd: 1, default: 5000 },
     ],
     onload(report) {
+        const apply_state = () =>
+            frappe
+                .call({
+                    method: "hivefirm.ledger.report.ledger_journal.ledger_journal_form.params_state",
+                    args: { filters: report.get_values() },
+                })
+                .then((r) => {
+                    Object.entries(r.message || {}).forEach(([name, state]) => {
+                        const f = report.get_filter(name);
+                        if (!f) return;
+                        f.df.read_only = state.read_only;
+                        f.refresh();
+                    });
+                });
         const registrar = report.get_filter("registrar");
         if (!registrar || !registrar.df) return;
-        registrar.df.onchange = () => {
-            const filled = !!report.get_filter_value("registrar");
-            ["date_from", "date_to", "registrar_type"].forEach((name) => {
-                const f = report.get_filter(name);
-                if (f) f.df.read_only = filled ? 1 : 0, f.refresh();
-            });
-        };
+        registrar.df.onchange = apply_state;
+        // opened from the document movements or a closing step: filters come in route options
+        if (frappe.route_options && frappe.route_options.registrar) setTimeout(apply_state, 0);
     },
 };
