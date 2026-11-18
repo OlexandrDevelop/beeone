@@ -67,3 +67,36 @@ def get_price(price_type, item, variant, uom, date):
         per_base = Decimal(str(record.price)) / Decimal(str(record.conversion_factor or 1))
         return per_base * _factor_of(item, uom)
     return None
+
+
+# ---------------------------------------------------------------- discounts (ROZ-074)
+
+
+def card_percent(card, date=None):
+    """Current percent of the discount card (`current_percent`); 0 without a card."""
+    if not card:
+        return Decimal(0)
+    return Decimal(str(frappe.db.get_value("Discount Card", card, "current_percent") or 0))
+
+
+def get_auto_discounts(doc):
+    """{row number (1-based): (percent, automatic discount name)} — the best automatic discount of every row.
+
+    Uses the engine of the automatic discounts (CIN-016): the highest percent wins, an equal one goes to the lower
+    code. Empty when the discounts or the automatic discounts are off.
+    """
+    from hivefirm.pricing import discount_engine as engine
+
+    if not engine._enabled():
+        return {}
+    day = getdate(engine._get(doc, "posting_date") or frappe.utils.today())
+    moment = engine._document_moment(doc)
+    lines = engine._lines(doc)
+    rate = engine._rate(doc)
+    document_amount = sum((line.amount for line in lines), Decimal(0)) * rate
+    best = {}
+    for discount in engine._active_discounts():
+        for number, percent in engine._percents_of(discount, doc, lines, day, moment, document_amount, rate).items():
+            if number not in best or percent > best[number][0]:
+                best[number] = (percent, discount.name)
+    return best

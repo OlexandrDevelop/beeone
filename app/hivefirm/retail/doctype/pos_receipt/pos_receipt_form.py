@@ -14,7 +14,7 @@ from frappe.utils import getdate, nowdate, nowtime
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create, totals
-from hivefirm.retail import amounts, barcodes, pricing_adapter
+from hivefirm.retail import amounts, barcodes, discounts, pricing_adapter
 
 DOCTYPE = "POS Receipt"
 MANAGER_ROLE = "Керівник"
@@ -80,6 +80,7 @@ def _recalc_vat_only(row):
 def on_change_qty(doc, row=None):
     if row is not None:
         _recalc_row_by_percent(row)
+        recalc_discounts(doc)
 
 
 @on_change(DOCTYPE, "inventory.price")
@@ -94,17 +95,22 @@ def on_change_price(doc, row=None):
 
 @on_change(DOCTYPE, "inventory.discount_percent")
 def on_change_discount_percent(doc, row=None):
-    if row is not None:
-        _recalc_row_by_percent(row)
+    if row is None:
+        return
+    discounts.set_manual_row_discount(
+        doc, row, percent=_get(row, "discount_percent"), manager_override=bool(_get(doc, "manager_override"))
+    )
+    _recalc_totals(doc)
 
 
 @on_change(DOCTYPE, "inventory.discount_amount")
 def on_change_discount_amount(doc, row=None):
     if row is None:
         return
-    percent = amounts.percent_from_amount(_gross(row), _get(row, "discount_amount"))
-    _set(row, "discount_percent", float(percent))
-    _recalc_amounts(row)
+    discounts.set_manual_row_discount(
+        doc, row, amount=_get(row, "discount_amount"), manager_override=bool(_get(doc, "manager_override"))
+    )
+    _recalc_totals(doc)
 
 
 @on_change(DOCTYPE, "inventory.vat_rate")
@@ -298,11 +304,8 @@ def _fill_row_by_item(doc, row, uom=None, barcode=None, throw=True):
 
 
 def _recalc_row_and_totals(doc, row):
-    card = _get(doc, "discount_card")
-    percent = float(frappe.db.get_value("Discount Card", card, "current_percent") or 0) if card else 0
-    _set(row, "discount_percent", percent)
-    _recalc_row_by_percent(row)
-    _recalc_totals(doc)
+    discounts.mark_manual(row, False)
+    recalc_discounts(doc)
 
 
 @on_change(DOCTYPE, "inventory.item")
@@ -337,12 +340,7 @@ def on_change_uom(doc, row=None):
     _set(row, "conversion_factor", _uom_factor(_get(row, "item"), _get(row, "uom")))
     _fill_price(doc, row)
     _recalc_row_by_percent(row)
-    _recalc_totals(doc)
-
-
-def _card_percent(doc):
-    card = _get(doc, "discount_card")
-    return float(frappe.db.get_value("Discount Card", card, "current_percent") or 0) if card else 0
+    recalc_discounts(doc)
 
 
 def _has_serials(doc, row):
@@ -361,7 +359,7 @@ def _mergeable(doc, row, parsed, price):
         return False
     if _has_serials(doc, row):
         return False
-    return amounts.dec(_get(row, "discount_percent")) == amounts.dec(_card_percent(doc))
+    return not discounts.is_manual(row)
 
 
 def _append_row(doc, values):
@@ -390,7 +388,7 @@ def add_by_barcode(doc, code, qty=1):
         if _mergeable(doc, row, probe, price):
             _set(row, "qty", float(amounts.dec(_get(row, "qty")) + amounts.dec(quantity)))
             _recalc_row_by_percent(row)
-            _recalc_totals(doc)
+            recalc_discounts(doc)
             return row
     row = _append_row(
         doc,
@@ -471,16 +469,23 @@ def _retail_customer(doc):
 
 
 def recalc_discounts(doc):
-    """Discount of every row by the discount card of the receipt (0 without a card), then the totals.
+    """А3: percent of every non-manual row = max(automatic, card), manual rows keep theirs; then the totals (ROZ-074)."""
+    discounts.recalc_discounts(doc)
 
-    The discount-type rules of the receipt are ROZ-074; until they are registered only the card percent applies.
-    """
-    card = _get(doc, "discount_card")
-    percent = float(frappe.db.get_value("Discount Card", card, "current_percent") or 0) if card else 0
-    for row in _get(doc, "inventory", []):
-        _set(row, "discount_percent", percent)
-        _recalc_row_by_percent(row)
-    _recalc_totals(doc)
+
+def remove_inventory_row(doc, row):
+    """Delete a row of «Запаси»; the discounts and totals are recomputed (ROZ-074)."""
+    if hasattr(doc, "remove") and not isinstance(doc, dict):
+        doc.remove(row)
+    else:
+        _get(doc, "inventory", []).remove(row)
+    _renumber(doc)
+    recalc_discounts(doc)
+
+
+def apply_document_discount(doc, percent=None, amount=None, manager_override=False):
+    """Discount of the whole receipt, spread over the rows (ROZ-074)."""
+    discounts.apply_document_discount(doc, percent, amount, manager_override)
 
 
 @on_change(DOCTYPE, "counterparty")
@@ -765,6 +770,11 @@ def discount_card_choice(doc, row=None):
         pluck="name", ignore_permissions=True,
     )
     return {"name": ["in", names or [""]]}
+
+
+@_choice("inventory.auto_discount")
+def auto_discount_choice(doc, row=None):
+    return {"name": ["in", [""]]}  # read-only: set by the discount engine, never picked by hand
 
 
 @_choice("price_type")
