@@ -45,7 +45,9 @@
    "label": "Organization",
    "options": "Organization",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "depends_on": "eval:doc.__onload && doc.__onload.use_multiple_organizations",
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.has_movements"
   },
   {
    "fieldname": "currency",
@@ -53,13 +55,16 @@
    "label": "Currency",
    "options": "Currency",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "depends_on": "eval:doc.__onload && doc.__onload.use_multi_currency",
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.has_movements"
   },
   {
    "fieldname": "cashier",
    "fieldtype": "Link",
    "label": "Cashier",
-   "options": "Employee"
+   "options": "Employee",
+   "depends_on": "eval:doc.__onload && doc.__onload.use_payroll"
   },
   {
    "default": "0",
@@ -83,10 +88,33 @@
   }
  ],
  "permissions": [
-  {"role": "Бухгалтер-обліковець", "read": 1, "write": 1, "create": 1},
-  {"role": "Керівник", "read": 1, "write": 1, "create": 1},
-  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1},
-  {"role": "Касир", "read": 1},
-  {"role": "Адміністратор", "permlevel": 1, "read": 1, "write": 1}
+  {
+   "role": "Бухгалтер-обліковець",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Касир",
+   "read": 1
+  },
+  {
+   "role": "Адміністратор",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
  ]
 }

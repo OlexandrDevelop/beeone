@@ -5,11 +5,28 @@
 
 import frappe
 from frappe import _
-from hivefirm.company.utils import next_code
+from hivefirm.company.settings import get_setting, is_enabled
+from hivefirm.company.utils import is_used, next_code
 from hivefirm.core.catalog import HiveFirmCatalog
 
 
 class CashBox(HiveFirmCatalog):
+    def onload(self):
+        self.set_onload("use_multiple_organizations", bool(is_enabled("use_multiple_organizations")))
+        self.set_onload("use_multi_currency", bool(is_enabled("use_multi_currency")))
+        self.set_onload("use_payroll", bool(is_enabled("use_payroll")))
+        # KOM-082 defines utils.has_cash_movements; until then any reference counts
+        self.set_onload("has_movements", bool(self.name) and is_used(self.doctype, self.name))
+
+    def before_validate(self):
+        """Hidden organization / currency are filled with the only organization / the accounting currency."""
+        if not self.organization:
+            from hivefirm.company.doctype.cash_box.cash_box_form import single_organization
+
+            self.organization = single_organization()
+        if not self.currency:
+            self.currency = get_setting("accounting_currency") or None
+
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
         self.name = self.code
