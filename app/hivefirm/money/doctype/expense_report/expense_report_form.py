@@ -2,9 +2,10 @@
 # License: MIT. See LICENSE
 
 """Expense Report: the «Запаси» columns Сума, Ставка ПДВ, ПДВ, Всього, Постачальник, Документ постачальника (GRO-183);
+the «Витрати» table: article, description, business line, amount, VAT, total (GRO-184);
 the «Авансові платежі» table: issue document, balance, covered amount and the command «Заповнити за авансами» (GRO-186).
 
-Source: docs/гроші/авансовий-звіт.md (Алгоритми › А2, А3; Поведінка полів › ТЧ Запаси, ТЧ Авансові платежі).
+Source: docs/гроші/авансовий-звіт.md (Алгоритми › А2, А3; Поведінка полів › ТЧ Запаси, ТЧ Витрати, ТЧ Авансові платежі).
 """
 
 import frappe
@@ -217,6 +218,118 @@ def on_includes_vat_change(doc, row=None):
     payer = _vat_payer(doc)
     for line in doc.get("inventory") or []:
         recalc_row(doc, line, payer)
+
+
+# ---------------------------------------------------------------- expenses (GRO-184, А2)
+
+EXPENSES = "expenses"
+
+
+def _setting(name):
+    from hivefirm.company.settings import DOCTYPE as SETTINGS, get_setting
+
+    if not frappe.get_meta(SETTINGS).has_field(name):
+        return None
+    return get_setting(name)
+
+
+def _item_title(item):
+    return frappe.db.get_value("Income Expense Item", item, "title") if item else None
+
+
+def fill_new_expense_rows(doc):
+    """A new row (without an article) gets the predefined article «Інші витрати», the main business line,
+    the default VAT rate (for a payer) and `amount = 0`; `idx` is renumbered 1…N."""
+    payer = None
+    for number, row in enumerate(doc.get(EXPENSES) or [], 1):
+        _set(row, "idx", number)
+        if _get(row, "income_expense_item"):
+            continue
+        item = frappe.db.get_value("Income Expense Item", {"predefined_id": "other_expenses"}, "name")
+        if not item:
+            continue
+        _set(row, "income_expense_item", item)
+        if not _get(row, "business_line"):
+            _set(row, "business_line", _setting("default_business_line"))
+        if not _get(row, "vat_rate"):
+            payer = _vat_payer(doc) if payer is None else payer
+            _set(row, "vat_rate", _setting("default_vat_rate") if payer else None)
+        if _get(row, "amount") is None:
+            _set(row, "amount", 0)
+
+
+@forms.totals(DOCTYPE)
+def calc_expense_defaults(doc):
+    fill_new_expense_rows(doc)
+
+
+@on_change(DOCTYPE, "expenses.idx")
+def on_expense_idx_change(doc, row=None):
+    """Read-only: the numbering is put back to 1…N."""
+    for number, line in enumerate(doc.get(EXPENSES) or [], 1):
+        _set(line, "idx", number)
+
+
+@on_change(DOCTYPE, "expenses.income_expense_item")
+def on_expense_item_change(doc, row=None):
+    """The title of the article goes to an empty description; a filled one stays."""
+    if row is None:
+        return
+    item = _get(row, "income_expense_item")
+    if item and not _get(row, "description"):
+        _set(row, "description", _item_title(item))
+
+
+@on_change(DOCTYPE, "expenses.description")
+def on_expense_description_change(doc, row=None):
+    """No effect on the other columns."""
+
+
+@on_change(DOCTYPE, "expenses.business_line")
+def on_expense_business_line_change(doc, row=None):
+    """No effect on the other columns."""
+
+
+@on_change(DOCTYPE, "expenses.amount")
+def on_expense_amount_change(doc, row=None):
+    """The typed amount is the base of А2 (with «Сума включає ПДВ» it is «Всього»); VAT, total and `spent_total` follow."""
+    if row is None:
+        return
+    amount = _get(row, "amount") or 0
+    _set(row, "amount", float(max(amount, 0)))
+    recalc_vat(doc, row)
+
+
+@on_change(DOCTYPE, "expenses.vat_rate")
+def on_expense_vat_rate_change(doc, row=None):
+    recalc_vat(doc, row)
+
+
+@on_change(DOCTYPE, "expenses.vat_amount")
+def on_expense_vat_amount_change(doc, row=None):
+    """Read-only: a typed value is put back."""
+    recalc_vat(doc, row)
+
+
+@on_change(DOCTYPE, "expenses.total")
+def on_expense_total_change(doc, row=None):
+    """Read-only: a typed value is put back; `spent_total` follows."""
+    recalc_vat(doc, row)
+
+
+@on_change(DOCTYPE, "expenses.supplier")
+def on_expense_supplier_change(doc, row=None):
+    """No effect on the other columns."""
+
+
+@on_change(DOCTYPE, "expenses.supplier_document")
+def on_expense_supplier_document_change(doc, row=None):
+    """No effect on the other columns."""
+
+
+def expense_visible_fields(doc):
+    """The hidden columns of a row: the VAT rate and amount for a non-payer."""
+    return set() if _vat_payer(doc) else {"vat_rate", "vat_amount"}
 
 
 # ---------------------------------------------------------------- advance payments (GRO-186, А3)
