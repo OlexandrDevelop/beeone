@@ -8,6 +8,7 @@ from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.counterparties.access import allowed_access_groups, can_change_access_group
+from hivefirm.counterparties.codes import check_codes, code_warnings
 
 
 class Counterparty(HiveFirmCatalog):
@@ -32,6 +33,7 @@ class Counterparty(HiveFirmCatalog):
         self._check_unmark_under_marked_group()
         self._check_predefined()
         self._check_access_group()
+        self._check_codes()
         super().validate()
 
     @staticmethod
@@ -152,6 +154,16 @@ class Counterparty(HiveFirmCatalog):
         # edrpou is read-only for the element: a submitted change is not applied
         if not self.is_new():
             self.edrpou = frappe.db.get_value(self.doctype, self.name, "edrpou")
+
+    def _check_codes(self):
+        """A2: wrong codes block the save; duplicates and a missing EDRPOU only warn."""
+        if self.is_group or self.is_predefined():
+            return
+        errors = check_codes(self)
+        if errors:
+            frappe.throw(errors[0])
+        for message in code_warnings(self):
+            frappe.msgprint(message, indicator="orange", alert=False)
 
     def _check_access_group(self):
         """The new group is live and allowed to the user; an existing group is changed only with the right."""
