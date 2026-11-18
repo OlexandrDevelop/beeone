@@ -107,3 +107,4 @@ Product Row,Рядок продукції,manufacturing
 Batch,Партія,manufacturing
 Bin,Комірка,manufacturing
 Cost Share,"Частка собівартості, %",manufacturing
+Material Requirements,Потреби в матеріалах,manufacturing
