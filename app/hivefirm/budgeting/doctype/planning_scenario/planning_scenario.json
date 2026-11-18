@@ -1,0 +1,34 @@
+{
+ "doctype": "DocType",
+ "name": "Planning Scenario",
+ "module": "Budgeting",
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "title_field": "title",
+ "search_fields": "code,title",
+ "show_title_field_in_link": 1,
+ "is_tree": 0,
+ "is_submittable": 0,
+ "engine": "InnoDB",
+ "field_order": ["code", "title", "periodicity", "is_default", "is_active", "description", "deletion_mark"],
+ "fields": [
+  {"fieldname": "code", "fieldtype": "Data", "label": "Code", "length": 9, "reqd": 1, "read_only": 1, "unique": 1},
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title", "length": 100, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "periodicity", "fieldtype": "Select", "label": "Periodicity", "options": "month\nquarter\nyear", "default": "month", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "is_default", "fieldtype": "Check", "label": "Is Default", "default": "0", "in_list_view": 1},
+  {"fieldname": "is_active", "fieldtype": "Check", "label": "Is Active", "default": "1", "in_list_view": 1},
+  {"fieldname": "description", "fieldtype": "Text", "label": "Description"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0", "permlevel": 1}
+ ],
+ "permissions": [
+  {"role": "Менеджер", "read": 1},
+  {"role": "Фінансовий директор", "read": 1, "create": 1, "write": 1},
+  {"role": "Економіст", "read": 1, "create": 1, "write": 1},
+  {"role": "Позначення на видалення", "permlevel": 1, "read": 1, "write": 1}
+ ],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "title",
+ "sort_order": "ASC"
+}
