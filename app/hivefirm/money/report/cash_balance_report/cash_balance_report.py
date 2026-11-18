@@ -1,12 +1,13 @@
 """GRO-019 report structure: Cash Balance Report (1C: Отчет «Денежные средства»).
 
-Defines the filter contract, the defaults and the server check of
-docs/гроші/звіт-грошові-кошти.md only; the columns and rows (report_engine.compose over the
-Cash Balance register), the filter dependencies, variants and drill-down belong to GRO-310..313.
+Filter contract, defaults and server check (GRO-019) and the calculation (GRO-311): the tree
+organization -> cash kind -> cash box / account -> currency with opening, receipt, expense, closing
+and money in transit, composed by report_engine.compose over the Cash Balance and Acquiring
+Settlements registers. Variants and drill-down belong to GRO-312, layout and export to GRO-313.
 """
 
 import frappe
-from frappe.utils import getdate, today
+from frappe.utils import add_days, flt, getdate, today
 
 CASH_KINDS = ("cash", "bank")
 AMOUNT_IN_VALUES = ("cash_currency", "base_currency")
@@ -65,11 +66,193 @@ def validate_filters(filters):
     return filters
 
 
-def get_columns():
-    return []
+KIND_LABELS = {"cash": "Готівка", "bank": "Безготівкові", "transit": "Гроші в дорозі"}
+KIND_ORDER = {"cash": 0, "bank": 1, "transit": 2}
+LEVELS = ("organization", "cash_kind", "cash_account", "currency")
+MEASURES = ("opening", "receipt", "expense", "closing", "in_transit")
+LABELS = {"organization": "Організація", "cash_kind": "Тип", "cash_account": "Каса/рахунок", "currency": "Валюта"}
+
+
+def get_columns(filters=None):
+    filters = frappe._dict(filters or {})
+    columns = [{"fieldname": "label", "label": "Показник", "fieldtype": "Data", "width": 300}]
+    for key, label in (
+        ("opening", "Початковий залишок"),
+        ("receipt", "Надходження"),
+        ("expense", "Видаток"),
+        ("closing", "Кінцевий залишок"),
+        ("in_transit", "Гроші в дорозі"),
+    ):
+        if key == "in_transit" and not filters.get("show_in_transit"):
+            continue
+        columns.append({"fieldname": key, "label": label, "fieldtype": "Float", "precision": 2, "width": 140})
+    return columns
+
+
+def _grouping_fields(filters):
+    """Group fields outermost first: the user's `group_by` order or the default; currency only for «Валюта каси»."""
+    fields = list(filters.get("group_by") or LEVELS)
+    fields = [f for f in fields if f in LEVELS or f == "cash_flow_item"]
+    if filters.get("add_cash_flow_item") and "cash_flow_item" not in fields:
+        fields.append("cash_flow_item")
+    if filters.amount_in != "cash_currency":
+        fields = [f for f in fields if f != "currency"]
+    elif "currency" not in fields:
+        fields.append("currency")
+    return fields
+
+
+def _sums(doctype, conditions, fields, amount_field):
+    """Register rows summed by the fields and direction, under the user's row level permissions."""
+    return frappe.get_list(
+        doctype,
+        filters=conditions,
+        fields=[*fields, "direction", f"sum(`{amount_field}`) as total"],
+        group_by=", ".join([*fields, "direction"]),
+        limit_page_length=0,
+    )
+
+
+def _register_filters(filters):
+    conditions = []
+    for key in ("organization", "cash_kind", "cash_account", "currency"):
+        if filters.get(key):
+            conditions.append([key, "=", filters[key]])
+    return conditions
+
+
+def _collect(filters, keys, amount_field):
+    """{key tuple: {opening, receipt, expense}} from the Cash Balance register."""
+    base = _register_filters(filters)
+    result = {}
+
+    def slot(row):
+        return result.setdefault(tuple(row.get(k) for k in keys), {"opening": 0, "receipt": 0, "expense": 0})
+
+    for row in _sums("Cash Balance", base + [["posting_date", "<", filters.period_from]], keys, amount_field):
+        sign = 1 if row.direction == "receipt" else -1
+        slot(row)["opening"] += sign * flt(row.total)
+    period = base + [["posting_date", "between", [filters.period_from, filters.period_to]]]
+    for row in _sums("Cash Balance", period, keys, amount_field):
+        slot(row)[row.direction] += flt(row.total)
+    return result
+
+
+def _transit(filters, amount_field):
+    """Acquiring Settlements balance at the end of period_to by organization / agreement / currency."""
+    if filters.get("cash_kind") or filters.get("cash_account"):
+        return []
+    conditions = [["posting_date", "<=", filters.period_to]]
+    for key in ("organization", "currency"):
+        if filters.get(key):
+            conditions.append([key, "=", filters[key]])
+    keys = ["organization", "acquiring_terminal", "currency"]
+    rows = frappe.get_list(
+        "Acquiring Settlements",
+        filters=conditions,
+        fields=[*keys, "direction", f"sum(`{amount_field}`) as total"],
+        group_by=", ".join([*keys, "direction"]),
+        limit_page_length=0,
+    )
+    balances = {}
+    for row in rows:
+        key = (row.organization, row.acquiring_terminal, row.currency)
+        balances[key] = balances.get(key, 0) + (1 if row.direction == "receipt" else -1) * flt(row.total)
+    return [
+        {
+            "organization": org,
+            "cash_kind": "transit",
+            "cash_account": terminal,
+            "currency": currency,
+            "cash_flow_item": None,
+            "opening": 0,
+            "receipt": 0,
+            "expense": 0,
+            "closing": 0,
+            "in_transit": value,
+        }
+        for (org, terminal, currency), value in balances.items()
+        if value
+    ]
+
+
+def _build_rows(filters):
+    cash_currency = filters.amount_in == "cash_currency"
+    amount_field = "amount_currency" if cash_currency else "amount"
+    keys = ["organization", "cash_kind", "cash_account", "currency", "cash_flow_item"]
+    rows = []
+    for key, values in _collect(filters, keys, amount_field).items():
+        row = dict(zip(keys, key))
+        row.update(values)
+        row["closing"] = values["opening"] + values["receipt"] - values["expense"]
+        row["in_transit"] = 0
+        if any(flt(row[m], 2) for m in ("opening", "receipt", "expense", "closing")):
+            rows.append(row)
+    if filters.get("show_in_transit"):
+        rows.extend(_transit(filters, amount_field))
+    rows.sort(
+        key=lambda r: (
+            r["organization"] or "",
+            KIND_ORDER.get(r["cash_kind"], 9),
+            r["cash_account"] or "",
+            r["currency"] or "",
+            r["cash_flow_item"] or "",
+        )
+    )
+    return rows
+
+
+def _group_currencies(rows, fields):
+    """{group id: set of currencies} with the ids report_engine.compose gives to groups."""
+    result = {"total": set()}
+    for row in rows:
+        result["total"].add(row["currency"])
+        parent = None
+        for field in fields:
+            node = f"{parent}/{row.get(field)}" if parent else str(row.get(field))
+            result.setdefault(node, set()).add(row["currency"])
+            parent = node
+    return result
+
+
+def _label(field):
+    def label(value):
+        if field == "cash_kind":
+            return KIND_LABELS.get(value, value or "")
+        return "" if value is None else str(value)
+
+    return label
 
 
 def execute(filters=None):
-    """Return the validated empty set; columns and rows are produced by GRO-311."""
-    validate_filters(filters)
-    return get_columns(), []
+    """Validated filters -> (columns, rows): the tree with totals; `indent` is the nesting level."""
+    from hivefirm.money.report.cash_balance_report.cash_balance_report_form import validate_account
+
+    filters = validate_filters(filters)
+    validate_account(filters)
+    columns = get_columns(filters)
+    fields = _grouping_fields(filters)
+    rows = _build_rows(filters)
+
+    from frappe.beeone.report_engine import compose
+
+    composed = compose(
+        rows,
+        groupings=[{"field": f, "label": _label(f), "order": "none"} for f in fields],
+        measures=[{"field": m, "precision": 2} for m in MEASURES],
+        detail=False,
+        total_label="Разом",
+    )
+    mixed = set()
+    if filters.amount_in == "cash_currency":
+        mixed = {node for node, currencies in _group_currencies(rows, fields).items() if len(currencies) > 1}
+    show_transit = bool(filters.get("show_in_transit"))
+    data = []
+    for item in composed:
+        row = {"label": item["label"], "indent": item["level"], "is_group": item["kind"] != "item"}
+        if item["id"] not in mixed:
+            for key in MEASURES:
+                if key != "in_transit" or show_transit:
+                    row[key] = item["values"][key]
+        data.append(row)
+    return columns, data
