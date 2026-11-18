@@ -1,0 +1,39 @@
+{
+ "doctype": "DocType",
+ "name": "Asset Transfer",
+ "module": "Assets",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "department_to",
+  "responsible_to",
+  "reason",
+  "comment",
+  "deletion_mark",
+  "assets"
+ ],
+ "fields": [
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "default": "Today", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "department_to", "fieldtype": "Link", "label": "Department To", "options": "Business Unit", "ignore_user_permissions": 1},
+  {"fieldname": "responsible_to", "fieldtype": "Link", "label": "Responsible To", "options": "Employee", "ignore_user_permissions": 1},
+  {"fieldname": "reason", "fieldtype": "Data", "label": "Reason", "length": 250},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0"},
+  {"fieldname": "assets", "fieldtype": "Table", "label": "Assets", "options": "Asset Transfer Item"}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер-обліковець", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1},
+  {"role": "Керівник", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1},
+  {"role": "System Manager", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1}
+ ]
+}
