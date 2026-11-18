@@ -78,8 +78,9 @@ def _check_immutable(doc):
     )
     if not before:
         return
-    code_changed = before.currency_name != doc.currency_name
-    numeric_changed = before.numeric_code != doc.numeric_code
+    # filling an empty value is allowed; only replacing a non-empty one is a change
+    code_changed = bool(_text(before.currency_name)) and before.currency_name != doc.currency_name
+    numeric_changed = bool(_text(before.numeric_code)) and before.numeric_code != doc.numeric_code
     if not (code_changed or numeric_changed):
         return
     if doc.name == ACCOUNTING_CODE or before.currency_name == ACCOUNTING_CODE:
