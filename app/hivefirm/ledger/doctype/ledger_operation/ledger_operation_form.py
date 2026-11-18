@@ -8,6 +8,7 @@ Rows of «Проводки»: №, Рахунок Дт/Кт (BUH-101); subconto 
 """
 
 import frappe
+from frappe import _
 from frappe.utils import formatdate, getdate
 
 from hivefirm.core.choice import choice
@@ -346,3 +347,160 @@ def _account_filters(doc, row=None):
 
 for _side in SIDES:
     choice(DOCTYPE, f"entries.account_{_side}", message="Рахунок «{значення}» не підходить для вибору")(_account_filters)
+
+
+# ---------------------------------------------------------------- «Проводки»: subconto Дт/Кт (BUH-102)
+
+COUNTERPARTY = "Counterparty"
+CONTRACT = "Counterparty Contract"
+CURRENCY_SUBCONTO = ("Cash Box", "Bank Account")
+
+
+def _position(row, side, doctype, skip=None):
+    """Number of the subconto of the side whose value type is `doctype` (its kind's own one), or None."""
+    for number in range(1, MAX_SUBCONTO + 1):
+        if number != skip and _subconto_doctype(row, side, number) == doctype:
+            return number
+    return None
+
+
+def _value_of(row, side, doctype):
+    number = _position(row, side, doctype)
+    return _get(row, f"subconto_{side}_{number}") if number else None
+
+
+def _kind_doctypes(row, side):
+    """DocTypes the account of the side offers for each subconto position: the kind's own one, None when dynamic."""
+    kinds = account_kinds(_get(row, f"account_{side}"))
+    return [None if kind["dynamic"] else kind["doctype"] for kind in kinds]
+
+
+def _on_subconto_change(row, side, number):
+    if row is None:
+        return
+    value = _get(row, f"subconto_{side}_{number}")
+    doctype = _subconto_doctype(row, side, number)
+    if not value:
+        return
+    if doctype == CONTRACT:
+        owner = frappe.db.get_value(CONTRACT, value, "counterparty")
+        position = _position(row, side, COUNTERPARTY)
+        if position and owner and not _get(row, f"subconto_{side}_{position}"):
+            _set(row, f"subconto_{side}_{position}", owner)
+    elif doctype == COUNTERPARTY:
+        position = _position(row, side, CONTRACT)
+        contract = _get(row, f"subconto_{side}_{position}") if position else None
+        if contract and frappe.db.get_value(CONTRACT, contract, "counterparty") != value:
+            _set(row, f"subconto_{side}_{position}", None)
+    elif doctype in CURRENCY_SUBCONTO:
+        if account_flags(_get(row, f"account_{side}"))["currency_accounting"]:
+            currency = frappe.db.get_value(doctype, value, "currency")
+            if currency:
+                _set(row, f"currency_{side}", currency)
+
+
+def _register_subconto():
+    for side in SIDES:
+        for number in range(1, MAX_SUBCONTO + 1):
+
+            def handler(doc, row=None, _side=side, _number=number):
+                _on_subconto_change(row, _side, _number)
+
+            on_change(DOCTYPE, f"entries.subconto_{side}_{number}")(handler)
+
+
+_register_subconto()
+
+
+def subconto_filters(doc, row, side, number):
+    """Filter of the values of a subconto: by the type of the kind; contracts of the row's counterparty and the
+    organization of the document; cash boxes and bank accounts of the organization; not marked for deletion."""
+    if row is None:
+        return {}
+    doctype = _subconto_doctype(row, side, number)
+    if not doctype:
+        return {}
+    try:
+        meta = frappe.get_meta(doctype)
+    except Exception:
+        return {}
+    filters = {}
+    if meta.has_field("deletion_mark"):
+        filters["deletion_mark"] = 0
+    organization = _get(doc, "organization")
+    if doctype == CONTRACT:
+        counterparty = _value_of(row, side, COUNTERPARTY)
+        if counterparty:
+            filters["counterparty"] = counterparty
+        if organization:
+            filters["organization"] = organization
+    elif doctype == "Cash Box" and organization:
+        filters["organization"] = organization
+    elif doctype == "Bank Account" and organization:
+        filters.update({"owner_type": "organization", "owner": organization})
+    return filters
+
+
+def _register_subconto_choices():
+    for side in SIDES:
+        for number in range(1, MAX_SUBCONTO + 1):
+
+            def provider(doc, row=None, _side=side, _number=number):
+                return subconto_filters(doc, row, _side, _number)
+
+            choice(DOCTYPE, f"entries.subconto_{side}_{number}")(provider)
+
+
+_register_subconto_choices()
+
+
+def _check_subconto_side(doc, row, side):
+    account = _get(row, f"account_{side}")
+    kinds = account_kinds(account)
+    organization = _get(doc, "organization")
+    for number in range(1, MAX_SUBCONTO + 1):
+        kind = kinds[number - 1] if number <= len(kinds) else None
+        value = _get(row, f"subconto_{side}_{number}")
+        given = _get(row, f"subconto_{side}_doctype_{number}")
+        if kind is None:
+            _set(row, f"subconto_{side}_{number}", None)
+            _set(row, f"subconto_{side}_kind_{number}", None)
+            _set(row, f"subconto_{side}_doctype_{number}", None)
+            continue
+        _set(row, f"subconto_{side}_kind_{number}", kind["name"])
+        if not value:
+            _set(row, f"subconto_{side}_doctype_{number}", None if kind["dynamic"] else kind["doctype"])
+            continue
+        doctype = given or (None if kind["dynamic"] else kind["doctype"])
+        if not doctype or not _kind_accepts(kind, doctype) or not frappe.db.exists(doctype, value):
+            frappe.throw(
+                f"Рядок {_get(row, 'idx')}: значення «{value}» не може бути субконто «{kind['title']}» рахунку {account}"
+            )
+        _set(row, f"subconto_{side}_doctype_{number}", doctype)
+        if doctype == CONTRACT:
+            owner, contract_org = frappe.db.get_value(CONTRACT, value, ["counterparty", "organization"])
+            counterparty = _value_of(row, side, COUNTERPARTY)
+            if counterparty and owner != counterparty:
+                frappe.throw(f"Рядок {_get(row, 'idx')}: договір «{value}» не належить контрагенту «{counterparty}»")
+            if organization and contract_org and contract_org != organization:
+                frappe.throw(f"Рядок {_get(row, 'idx')}: договір «{value}» не належить організації «{organization}»")
+        elif doctype in ("Cash Box", "Bank Account") and organization:
+            if doctype == "Cash Box":
+                owner = frappe.db.get_value(doctype, value, "organization")
+            else:
+                data = frappe.db.get_value(doctype, value, ["owner_type", "owner"], as_dict=True)
+                owner = data.owner if data.owner_type == "organization" else None
+            if owner != organization:
+                frappe.throw(
+                    f"Рядок {_get(row, 'idx')}: {_(doctype)} «{value}» не належить організації «{organization}»"
+                )
+
+
+@totals(DOCTYPE)
+def check_subconto(doc):
+    """Server checks of the subconto at saving (not when the form recalculates the totals)."""
+    if getattr(doc, "_action", None) in (None, "cancel"):
+        return
+    for row in _rows(doc):
+        for side in SIDES:
+            _check_subconto_side(doc, row, side)
