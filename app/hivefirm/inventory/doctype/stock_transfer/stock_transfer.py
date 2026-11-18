@@ -311,3 +311,80 @@ def check_post(doc):
             _check_serials(doc, rows, errors)
     check_period(doc, errors)
     _throw(errors)
+
+
+# ---------------------------------------------------------------- create on the basis of a Customer Order (SKL-050)
+
+
+def _uom_factor(row):
+    """Factor of the unit of the Customer Order row to the base unit."""
+    return float(row.get("conversion_factor") or 1) or 1.0
+
+
+@frappe.whitelist()
+def make_from_customer_order(source_name):
+    """Stock Transfer to the reserve warehouse of a posted Customer Order: the part of the rows not yet reserved."""
+    from hivefirm.inventory.doctype.stock_transfer.stock_transfer_form import _main_warehouse
+
+    order = frappe.get_doc("Customer Order", source_name)
+    if order.docstatus != 1:
+        frappe.throw(f"Замовлення „{order.name}“ не проведене")
+
+    doc = frappe.new_doc("Stock Transfer")
+    doc.organization = order.organization
+    doc.operation_kind = "between_warehouses"
+    doc.warehouse_to = order.get("reserve_warehouse")
+    warehouse_from = _main_warehouse()
+    doc.warehouse_from = warehouse_from if warehouse_from and warehouse_from != doc.warehouse_to else None
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    for row in order.get("inventory") or []:
+        if not row.get("item") or frappe.db.get_value("Item", row.item, "item_type") not in STOCK_ITEM_TYPES:
+            continue
+        # the order row is in its own unit: the quantity stays in it, the factor is the row's
+        qty = round(float(row.get("qty") or 0) - float(row.get("reserve") or 0), 3)
+        if qty <= 0:
+            continue
+        doc.append(
+            TABLE,
+            {
+                "item": row.item,
+                "item_variant": row.get("item_variant"),
+                "uom_doctype": row.get("uom_doctype"),
+                "uom": row.get("uom"),
+                "conversion_factor": _uom_factor(row),
+                "qty": qty,
+            },
+        )
+    return doc
+
+
+# ---------------------------------------------------------------- shipping and receipt statuses (SKL-050)
+
+
+def _order_warehouse(warehouse):
+    return bool(warehouse) and bool(frappe.db.get_value("Business Unit", warehouse, "use_order_scheme"))
+
+
+def _register_rest(register, warehouse, doc):
+    """Rest of the register on the document: receipts minus expenses."""
+    result = frappe.db.sql(
+        f"select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) from `tab{register}` "  # noqa: S608
+        "where warehouse = %s and basis_document_type = 'Stock Transfer' and basis_document = %s",
+        (warehouse, doc.name),
+    )
+    return float(result[0][0]) if result else 0.0
+
+
+def transfer_shipping_status(doc):
+    """«Не відвантажено» / «Відвантажено» for a posted transfer from an order warehouse; otherwise None."""
+    if doc.get("docstatus") != 1 or not _order_warehouse(doc.get("warehouse_from")):
+        return None
+    return "Не відвантажено" if _register_rest("Stock To Ship", doc.warehouse_from, doc) > 1e-9 else "Відвантажено"
+
+
+def transfer_receipt_status(doc):
+    """«Не отримано» / «Отримано» for a posted transfer to an order warehouse; otherwise None."""
+    if doc.get("docstatus") != 1 or doc.get("operation_kind") == "to_department" or not _order_warehouse(doc.get("warehouse_to")):
+        return None
+    return "Не отримано" if _register_rest("Stock To Receive", doc.warehouse_to, doc) > 1e-9 else "Отримано"

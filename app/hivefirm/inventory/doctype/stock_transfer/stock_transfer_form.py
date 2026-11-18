@@ -532,3 +532,21 @@ def serial_number_choice(doc, row=None):
     ]
     filters["name"] = ["in", names or [""]]
     return filters
+
+
+# ---------------------------------------------------------------- availability of the order buttons (SKL-050)
+# «Створити на підставі › Видатковий ордер / Прибутковий ордер»: the records are registered by SKL-072 and SKL-064.
+
+
+def issue_order_available(doc):
+    """The sender is an order warehouse, the document is posted and some of it is not shipped yet."""
+    from hivefirm.inventory.doctype.stock_transfer.stock_transfer import transfer_shipping_status
+
+    return transfer_shipping_status(doc) == "Не відвантажено"
+
+
+def receipt_order_available(doc):
+    """The receiver is an order warehouse, the document is posted and some of it is not received yet."""
+    from hivefirm.inventory.doctype.stock_transfer.stock_transfer import transfer_receipt_status
+
+    return transfer_receipt_status(doc) == "Не отримано"

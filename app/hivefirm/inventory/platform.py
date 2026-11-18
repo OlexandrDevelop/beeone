@@ -140,3 +140,15 @@ BASIS = [
         "submitted": True,
     }
 ]
+
+# Create a Stock Transfer on the basis of a posted Customer Order (SKL-050).
+BASIS.append(
+    {
+        "source": "Customer Order",
+        "target": "Stock Transfer",
+        "label": "Переміщення запасів",
+        "method": "hivefirm.inventory.doctype.stock_transfer.stock_transfer.make_from_customer_order",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    }
+)
