@@ -27,6 +27,7 @@ DESK = {
         {"doctype": "Stock Reservation", "subsection": "Переміщення", "functional_option": "use_reservation"},
         {"doctype": "Storage Bin", "subsection": "Комірки і серійні номери"},
         {"doctype": "Stock Balance Report", "subsection": "Звіти", "column": "reps"},
+        {"doctype": "Warehouse Stock Report", "subsection": "Звіти", "column": "reps"},
         {"doctype": "Stock Reservations Report", "subsection": "Звіти", "column": "reps"},
     ],
 }

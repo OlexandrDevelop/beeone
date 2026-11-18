@@ -171,3 +171,6 @@ Date,Дата,inventory
 Customer Order,Замовлення покупця,inventory
 Only Shortage,Тільки з нестачею резерву,inventory
 Резервування запасів вимкнено,Резервування запасів вимкнено,inventory
+Warehouse Stock Report,Запаси на складах,inventory
+Show Bins,Показувати комірки,inventory
+Show Pending,Показувати очікуване,inventory
