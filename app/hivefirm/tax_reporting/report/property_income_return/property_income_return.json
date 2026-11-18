@@ -1,0 +1,76 @@
+{
+  "doctype": "Report",
+  "name": "Property Income Return",
+  "report_name": "Property Income Return",
+  "module": "Tax Reporting",
+  "report_type": "Script Report",
+  "ref_doctype": "Regulated Report",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Головний бухгалтер"
+    },
+    {
+      "role": "Бухгалтер"
+    },
+    {
+      "role": "Керівник"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "reqd": 1
+    },
+    {
+      "fieldname": "year",
+      "label": "Year",
+      "fieldtype": "Int",
+      "reqd": 1
+    },
+    {
+      "fieldname": "report_type",
+      "label": "Report Type",
+      "fieldtype": "Select",
+      "options": "original\nnew_original\ncorrecting",
+      "default": "original",
+      "reqd": 1
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "line",
+      "label": "Line",
+      "fieldtype": "Data",
+      "width": 70
+    },
+    {
+      "fieldname": "indicator",
+      "label": "Indicator",
+      "fieldtype": "Data",
+      "width": 360
+    },
+    {
+      "fieldname": "value",
+      "label": "Value",
+      "fieldtype": "Float",
+      "width": 140
+    },
+    {
+      "fieldname": "source",
+      "label": "Source",
+      "fieldtype": "Data",
+      "width": 200
+    }
+  ]
+}
