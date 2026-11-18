@@ -7,7 +7,8 @@ Source of truth: docs/компанія/друковані-форми.md, "Пов
 Access to html/css and the language choice are enforced in print_format_ext.
 """
 
-from hivefirm.company.print_format_ext import ALLOWED_JINJA, LANGUAGES  # noqa: F401
+from hivefirm.company.print_format_ext import ALLOWED_JINJA, LANGUAGES, printable_doctypes  # noqa: F401
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "Print Format"
@@ -66,3 +67,16 @@ def read_only_fields(doc):
     if get("standard") == "Yes":
         fields.append("name")
     return fields
+
+
+@choice(DOCTYPE, "doc_type", message="Документ «{значення}» не можна друкувати")
+def doc_type_choice(doc, row=None):
+    """Documents (posted or not) and catalogs that can be printed."""
+    return {"name": ["in", printable_doctypes() or [""]]}
+
+
+@choice(DOCTYPE, "default_print_language", message="Мова «{значення}» не увімкнена")
+def default_print_language_choice(doc, row=None):
+    from hivefirm.company.print_format_ext import enabled_languages
+
+    return {"name": ["in", enabled_languages() or [""]]}
