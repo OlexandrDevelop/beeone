@@ -44,6 +44,7 @@ KIND_FIELDS = {
     "currency_amount": ("currency_sale",),
     "loan_contract": ("loan_received",),
     "income_expense_item": ("other",),
+    "business_line": ("other",),
 }
 
 # the kinds that need a functional option
@@ -139,6 +140,7 @@ def on_create_bank_receipt(doc):
     doc.posting_date = frappe.utils.today()
     doc.posting_time = frappe.utils.nowtime()
     doc.document_amount = 0
+    doc.bank_commission = 0
     doc.organization = _user_organization()
     doc.bank_account = main_bank_account(doc.organization)
     if doc.bank_account:
@@ -191,6 +193,8 @@ def on_change_operation_kind(doc, row=None):
     item = default_cash_flow_item(kind)
     if item:
         doc.cash_flow_item = item
+    if kind == "other" and not doc.get("business_line"):
+        doc.business_line = main_business_line()
     # the rate of «currency_sale» is the bank rate: it is not overwritten here, the other kinds keep the NBU rate
     if kind != "currency_sale" and not doc.get("exchange_rate"):
         _apply_rate(doc)
@@ -519,3 +523,78 @@ def check_parties_header(doc):
         values = frappe.db.get_value("Counterparty Contract", doc.loan_contract, ["counterparty", "organization"], as_dict=True)
         if values and (values.counterparty != doc.get("counterparty") or values.organization != doc.get("organization")):
             frappe.throw(MESSAGE_LOAN_CONTRACT)
+
+
+# ---------------------------------------------------------------- GRO-142: items, amounts, bank document, statement line
+#
+# Source: docs/гроші/надходження-на-рахунок.md (Поведінка полів › Шапка › Стаття руху грошових коштів … Коментар; Підсумки документа).
+# The copy keeps cash_flow_item, income_expense_item, business_line, document_amount, bank_commission, payment_purpose and
+# comment as they are; on_copy_bank_receipt (GRO-140) clears the statement line and the bank document number and date.
+# The obligation of the items by kind, the match of document_amount with the rows and the unique statement line are GRO-146.
+
+MESSAGE_ITEM_PAYMENT = "Стаття призначена для виплат"
+MESSAGE_AMOUNT_POSITIVE = "Сума документа має бути більшою за нуль"
+MESSAGE_BANK_DATE = "Дата платіжного документа не може бути пізніше дати зарахування"
+MESSAGE_COMMISSION = "Комісія банку не може бути більшою за суму оплат"
+MESSAGE_COMMISSION_NEGATIVE = "Комісія банку не може бути від'ємною"
+MESSAGE_DELETED = "Елемент „{0}“ позначено на видалення"
+
+
+@_choice("cash_flow_item", message=MESSAGE_ITEM_PAYMENT)
+def cash_flow_item_choice(doc, row=None):
+    """The direction «Надходження» or empty (the empty direction is not a «payment»)."""
+    return {"direction": ["!=", "payment"], "is_group": 0, "deletion_mark": 0}
+
+
+@_choice("income_expense_item")
+def income_expense_item_choice(doc, row=None):
+    return {"item_kind": "income", "is_group": 0, "deletion_mark": 0}
+
+
+@_choice("business_line")
+def business_line_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+def _sum(doc, table, field):
+    return round(sum(float(r.get(field) or 0) for r in _rows(doc, table)), 2)
+
+
+@totals(DOCTYPE)
+def calculate_totals_bank_receipt(doc):
+    """Підсумки документа: document_amount and bank_commission follow the rows; the other kinds enter the amount by hand."""
+    kind = doc.get("operation_kind")
+    if kind in TABLES["payment_details"]:
+        doc.document_amount = _sum(doc, "payment_details", "payment_amount")
+    elif kind == "from_acquirer":
+        doc.document_amount = _sum(doc, "acquiring_details", "credited_amount")
+    doc.bank_commission = _sum(doc, "acquiring_details", "commission_amount") if kind == "from_acquirer" else 0
+
+
+@totals(DOCTYPE)
+def check_amounts_bank_receipt(doc):
+    """Server messages of GRO-142: the amount, the commission, the bank document date, the items."""
+    # while a field is edited the amount may still be 0: it is reported at save
+    if getattr(doc, "_action", None) and float(doc.get("document_amount") or 0) <= 0:
+        frappe.throw(MESSAGE_AMOUNT_POSITIVE)
+    commission = float(doc.get("bank_commission") or 0)
+    if commission < 0:
+        frappe.throw(MESSAGE_COMMISSION_NEGATIVE)
+    if commission and commission > _sum(doc, "acquiring_details", "payments_amount"):
+        frappe.throw(MESSAGE_COMMISSION)
+    bank_date = doc.get("bank_document_date")
+    if bank_date and doc.get("posting_date") and str(bank_date)[:10] > _date(doc):
+        frappe.throw(MESSAGE_BANK_DATE)
+    item = doc.get("cash_flow_item")
+    if item and frappe.db.get_value("Cash Flow Item", item, "direction") == "payment":
+        frappe.throw(MESSAGE_ITEM_PAYMENT)
+    income = doc.get("income_expense_item")
+    if income:
+        mark, kind = frappe.db.get_value("Income Expense Item", income, ["deletion_mark", "item_kind"]) or (0, "income")
+        if mark:
+            frappe.throw(MESSAGE_DELETED.format(income))
+        if kind != "income":
+            frappe.throw(f"Стаття „{income}“ не є статтею доходів")
+    line = doc.get("business_line")
+    if line and frappe.db.get_value("Business Line", line, "deletion_mark"):
+        frappe.throw(MESSAGE_DELETED.format(line))
