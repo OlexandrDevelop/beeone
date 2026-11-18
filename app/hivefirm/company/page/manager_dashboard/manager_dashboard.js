@@ -29,24 +29,35 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 			});
 	}
 
-	frappe
-		.call("hivefirm.company.page.manager_dashboard.manager_dashboard.get_layout")
-		.then((r) => {
-			r.message.params.forEach((p) => {
-				const field = page.add_field({
-					fieldname: p.fieldname,
-					fieldtype: p.fieldtype,
-					options: p.options,
-					label: __(p.label),
-					default: p.default,
-					change: () => {
-						state.params[p.fieldname] = field.get_value();
-						refresh();
-					},
-				});
+	const call = (method) => frappe.call(method).then((r) => r.message);
+	Promise.all([
+		call("hivefirm.company.page.manager_dashboard.manager_dashboard.get_layout"),
+		call("hivefirm.company.dashboard.params.get_param_state"),
+	]).then(([layout, ps]) => {
+		Object.assign(state.params, ps.defaults);
+		layout.params.forEach((p) => {
+			if (!ps.visibility[p.fieldname]) {
+				return;
+			}
+			const initial = ps.defaults[p.fieldname];
+			const field = page.add_field({
+				fieldname: p.fieldname,
+				fieldtype: p.fieldtype,
+				options: p.options,
+				label: __(p.label),
+				default: initial,
+				get_query: ps.filters[p.fieldname] ? () => ({ filters: ps.filters[p.fieldname] }) : undefined,
+				change: () => {
+					state.params[p.fieldname] = field.get_value();
+					refresh();
+				},
 			});
-			page.set_primary_action(__("Оновити"), refresh);
-			refresh();
+			if (initial !== undefined && initial !== null) {
+				field.set_value(initial);
+			}
 		});
+		page.set_primary_action(__("Оновити"), refresh);
+		refresh();
+	});
 	wrapper.manager_dashboard = { state, refresh };
 };
