@@ -22,6 +22,46 @@ frappe.query_reports["Management Balance Sheet"] = {
         },
         { fieldname: "include_current_result", label: __("Include Current Result"), fieldtype: "Check", default: 1 },
     ],
+    formatter(value, row, column, data, default_formatter) {
+        let text = default_formatter(value, row, column, data);
+        if (!data) return text;
+        const numeric = ["balance", "balance_compare", "change"].includes(column.fieldname);
+        if (data.control && numeric) {
+            // control row «Актив − Пасив»: green when equal, red when not
+            const color = Math.abs(flt(data.balance)) < 0.005 ? "green" : "red";
+            return `<span style="color:${color};font-weight:bold">${text}</span>`;
+        }
+        if (numeric && flt(value) < 0) text = `<span style="color:red">${text}</span>`;
+        if (data.bold) text = `<b>${text}</b>`;
+        return text;
+    },
+    after_datatable_render(datatable) {
+        const wrapper = $(datatable.wrapper);
+        wrapper.off("dblclick.fin305").on("dblclick.fin305", ".dt-cell", function () {
+            const index = $(this).data("row-index");
+            const row = (frappe.query_report.data || [])[index];
+            if (!row || !row.account) return;
+            const key = { account: row.account };
+            if (row.subconto) key.subconto = row.label;
+            frappe.call({
+                method: "hivefirm.finance.report.management_balance_sheet.drilldown.drilldown",
+                args: { row_key: key, filters: frappe.query_report.get_filter_values() },
+                callback(r) {
+                    const target = r.message;
+                    if (!target) return;
+                    if (target.report) {
+                        frappe.route_options = target.filters;
+                        frappe.set_route("query-report", target.report);
+                    } else {
+                        frappe.route_options = Object.assign({}, target.filters, {
+                            name: ["in", target.entries.length ? target.entries : [""]],
+                        });
+                        frappe.set_route("List", target.doctype, "Report");
+                    }
+                },
+            });
+        });
+    },
     onload(report) {
         const compare = report.get_filter("compare_date");
         const as_of = report.get_filter("as_of_date");
