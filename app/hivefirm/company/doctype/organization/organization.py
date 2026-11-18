@@ -161,6 +161,11 @@ class Organization(HiveFirmCatalog):
         self._check_main_bank_account()
         self._check_main_cash_box()
 
+    def after_insert(self):
+        from hivefirm.company.data import ensure_main_cash_box
+
+        ensure_main_cash_box(self.name)
+
     def on_update(self):
         if self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR and (self.proprietor_name or "").strip():
             self.ensure_fop_responsibles()

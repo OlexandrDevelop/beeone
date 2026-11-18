@@ -39,3 +39,30 @@ def ensure_predefined_business_units():
                 "predefined": predefined,
             }
         ).insert(ignore_permissions=True)
+
+
+def ensure_main_cash_box(organization):
+    """Create the ordinary Cash Box «Основна каса» in the accounting currency when the database has no Cash Box yet.
+
+    Returns its name, or None when a cash box already exists or the accounting currency is not set (currency is mandatory). The element is not predefined.
+    """
+    if frappe.db.exists("Cash Box"):
+        return None
+    from hivefirm.company.settings import get_setting
+
+    currency = get_setting("accounting_currency")
+    if not currency:
+        return None
+    return (
+        frappe.get_doc(
+            {
+                "doctype": "Cash Box",
+                "title": "Основна каса",
+                "organization": organization,
+                "currency": currency,
+                "cash_limit": 0,
+            }
+        )
+        .insert(ignore_permissions=True)
+        .name
+    )
