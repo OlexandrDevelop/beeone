@@ -1,7 +1,8 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""POS Receipt: header behaviour (ROZ-070), «При зміні» of the «Запаси» columns and the document totals (ROZ-073).
+"""POS Receipt: header behaviour (ROZ-070), «При зміні» of the «Запаси» columns and the document totals (ROZ-073),
+«Оплата», cash received and change (ROZ-075).
 
 Source of truth: docs/роздріб/чек.md, "Поведінка полів › Шапка".
 """
@@ -142,6 +143,7 @@ def _recalc_totals(doc):
 def calc_pos_receipt_totals(doc):
     _renumber(doc)
     _recalc_totals(doc)
+    _recalc_payments(doc)
 
 
 # ---------------------------------------------------------------- header (ROZ-070)
@@ -541,3 +543,98 @@ def default_receipt_email(doc):
     if not counterparty or counterparty == _retail_customer(doc):
         return None
     return frappe.db.get_value("Counterparty", counterparty, "main_email") or None
+
+
+# ---------------------------------------------------------------- «Оплата», cash received, change (ROZ-075)
+
+CASH = "cash"
+CARD = "card"
+PAYMENT_EDITED = "_payment_edited"  # the cashier changed an amount by hand: the first cash row stops following the total
+CASH_RECEIVED_EDITED = "_cash_received_edited"  # `cash_received` was typed: it stops following the cash payment
+
+
+def _payments(doc):
+    return _get(doc, "payments", None) or []
+
+
+def _remove_row(doc, row):
+    if hasattr(doc, "remove") and not isinstance(doc, dict):
+        doc.remove(row)
+    else:
+        _get(doc, "payments", []).remove(row)
+
+
+def _dec(value):
+    return amounts.dec(value)
+
+
+def _remaining(doc, exclude=None):
+    """Amount left to pay: document amount minus the other payments."""
+    others = sum((_dec(_get(p, "amount")) for p in _payments(doc) if p is not exclude), _dec(0))
+    return amounts.round2(_dec(_get(doc, "document_amount")) - others)
+
+
+def _cash_payment(doc):
+    return amounts.round2(sum((_dec(_get(p, "amount")) for p in _payments(doc) if _get(p, "payment_kind") == CASH), _dec(0)))
+
+
+def _recalc_change(doc):
+    cash = _cash_payment(doc)
+    if not _get(doc, CASH_RECEIVED_EDITED):
+        _set(doc, "cash_received", float(cash))
+    received = amounts.round2(_dec(_get(doc, "cash_received")))
+    _set(doc, "change", float(max(_dec(0), received - cash)))
+
+
+def _recalc_payments(doc):
+    """Item 5-6 and 3: the first cash row follows the total until it is edited; a card never exceeds the remainder."""
+    rows = _payments(doc)
+    if rows and not _get(doc, PAYMENT_EDITED) and len(rows) == 1 and _get(rows[0], "payment_kind") == CASH:
+        _set(rows[0], "amount", float(max(_dec(0), _remaining(doc, rows[0]))))
+    for row in rows:
+        if _get(row, "payment_kind") == CARD:
+            limit = max(_dec(0), _remaining(doc, row))
+            if _dec(_get(row, "amount")) > limit:
+                _set(row, "amount", float(limit))
+    _recalc_change(doc)
+
+
+@on_change(DOCTYPE, "payments.payment_kind")
+def on_change_payment_kind(doc, row=None):
+    if row is None:
+        return
+    kind = _get(row, "payment_kind")
+    others = [p for p in _payments(doc) if p is not row]
+    if not kind:
+        kind = CARD if any(_get(p, "payment_kind") == CASH for p in others) else CASH
+        _set(row, "payment_kind", kind)
+    existing = next((p for p in others if _get(p, "payment_kind") == kind), None)
+    if existing is not None:
+        # one row per kind: the repeated choice replaces the amount of the existing row
+        _remove_row(doc, row)
+        row = existing
+    _set(row, "amount", float(max(_dec(0), _remaining(doc, row))))
+    if kind == CARD and not _get(doc, "acquiring_contract"):
+        register = _get(doc, "pos_register")
+        contract = frappe.db.get_value("POS Register", register, "acquiring_contract") if register else None
+        _set(doc, "acquiring_contract", contract)
+    _recalc_change(doc)
+
+
+@on_change(DOCTYPE, "payments.amount")
+def on_change_payment_amount(doc, row=None):
+    if row is None:
+        return
+    _set(doc, PAYMENT_EDITED, True)
+    if _get(row, "payment_kind") == CARD:
+        limit = max(_dec(0), _remaining(doc, row))
+        if _dec(_get(row, "amount")) > limit:
+            _set(row, "amount", float(limit))
+    _recalc_change(doc)
+
+
+@on_change(DOCTYPE, "cash_received")
+def on_change_cash_received(doc, row=None):
+    """A value below the cash payment is kept; the check is ROZ-079."""
+    _set(doc, CASH_RECEIVED_EDITED, True)
+    _recalc_change(doc)
