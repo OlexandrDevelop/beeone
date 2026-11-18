@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "VAT",
+ "name": "tax-invoice-generation",
+ "page_name": "tax-invoice-generation",
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Бухгалтер"
+  },
+  {
+   "role": "Керівник податкового обліку"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Формування податкових накладних"
+}
