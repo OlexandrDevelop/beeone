@@ -154,10 +154,11 @@ def validate_filters(filters):
 
 
 def execute(filters=None):
-    """Columns and rows of the variant «За статтями» (FIN-321); other variants are FIN-322…325."""
-    from hivefirm.finance.report.income_expense_cash_report.calc import calculate, get_report_columns
+    """Columns and rows of the variant `variant` (default «За статтями»); «Книга обліку доходів» is FIN-324, ytd/limit FIN-323."""
+    from hivefirm.finance.report.income_expense_cash_report.calc import apply_variant, calculate, get_report_columns
 
     _check_access()
     filters = frappe._dict(filters or {})
     validate_filters(filters)
+    apply_variant(filters)
     return get_report_columns(filters), calculate(filters)

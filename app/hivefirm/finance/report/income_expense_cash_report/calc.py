@@ -1,4 +1,4 @@
-"""Income Expense Cash Report, variant «За статтями» (FIN-321): type → item rows, period columns, result.
+"""Income Expense Cash Report: variants «За статтями» (FIN-321), «За напрямами», «За кварталами» (FIN-322), extra groupings.
 
 Reads the register `Income Expense Cash Basis`: «Доходи» = Σ income, «Витрати» = Σ expense, «Результат» = income − expense.
 Amounts are written by the register without VAT, in the accounting currency; storno entries are negative and reduce the sum.
@@ -10,6 +10,11 @@ from frappe.utils import add_months, flt, get_first_day, getdate
 
 AMOUNT_PRECISION = 2
 TOTAL = "total"
+VARIANT_ITEMS = "За статтями"
+VARIANT_QUARTERS = "За кварталами"
+VARIANT_LINES = "За напрямами"
+EXTRA_GROUPINGS = ("counterparty", "payment_document")
+NO_LINE = "Без напряму"
 
 MONTHS_UK = [
     "січень", "лютий", "березень", "квітень", "травень", "червень",
@@ -116,7 +121,7 @@ def fetch_records(filters):
 
     records = frappe.db.sql(
         f"""
-        select posting_date, income_expense_item, income, expense,
+        select posting_date, business_line, income_expense_item, income, expense,
             payment_document_type, payment_document, settlement_document_type, settlement_document
         from `tabIncome Expense Cash Basis`
         where {" and ".join(conditions)}
@@ -124,10 +129,32 @@ def fetch_records(filters):
         values,
         as_dict=True,
     )
-    if filters.get("counterparty"):
+    if filters.get("counterparty") or "counterparty" in extra_groupings(filters):
         cache = {}
-        records = [r for r in records if record_counterparty(r, cache) == filters.counterparty]
+        for record in records:
+            record["counterparty"] = record_counterparty(record, cache)
+        if filters.get("counterparty"):
+            records = [r for r in records if r["counterparty"] == filters.counterparty]
     return records
+
+
+def extra_groupings(filters):
+    """Additional groupings chosen by the user (`extra_grouping`: list or comma-separated), in the fixed order."""
+    chosen = filters.get("extra_grouping") or []
+    if isinstance(chosen, str):
+        chosen = [c.strip() for c in chosen.split(",")]
+    return [g for g in EXTRA_GROUPINGS if g in chosen]
+
+
+def variant_of(filters):
+    return filters.get("variant") or VARIANT_ITEMS
+
+
+def apply_variant(filters):
+    """«За кварталами» is always by quarter, whatever `periodicity` says."""
+    if variant_of(filters) == VARIANT_QUARTERS:
+        filters.periodicity = "quarter"
+    return filters
 
 
 def _item_tree():
@@ -154,7 +181,7 @@ def _add(target, source):
         target[key] = target.get(key, 0.0) + amount
 
 
-def _section_rows(items, tree, keys, indent):
+def _section_rows(items, tree, keys, indent, details=None):
     """Rows of one type: items under their groups, groups carry the sum of their members."""
     totals = {}  # node → {period: amount} including descendants
     children = {}  # parent → set of nodes
@@ -178,6 +205,8 @@ def _section_rows(items, tree, keys, indent):
         rows.append(_row(info["title"], totals[node], keys, level, item=node, is_group_row=1 if is_group else 0))
         for child in sorted(children.get(node, ()), key=order):
             emit(child, level + 1)
+        for label, by_period in sorted((details or {}).get(node, {}).items()):
+            rows.append(_row(label, by_period, keys, level + 1, item=node))
 
     for root in sorted(children.get(None, ()), key=order):
         emit(root, indent)
@@ -201,7 +230,41 @@ def _sum_periods(items):
     return result
 
 
-def build_rows(aggregated, tree, keys):
+def _detail_label(field, value):
+    if not value:
+        return _("Без контрагента") if field == "counterparty" else _("Без документа")
+    return value
+
+
+def _detail_key(record, groupings):
+    parts = []
+    for field in groupings:
+        if field == "counterparty":
+            parts.append(_detail_label(field, record.get("counterparty")))
+        else:
+            doc = record.get("payment_document")
+            parts.append(_detail_label(field, f"{record.payment_document_type} {doc}" if doc else None))
+    return " / ".join(parts)
+
+
+def aggregate_details(records, periodicity, groupings, signed=False):
+    """{kind or None: {item: {label: {period: amount}}}} of the extra groupings under the item rows."""
+    result = {}
+    for record in records:
+        key = period_key(getdate(record.posting_date), periodicity)
+        label = _detail_key(record, groupings)
+        for kind in ("income", "expense"):
+            amount = flt(record.get(kind))
+            if amount:
+                target = None if signed else kind
+                if signed and kind == "expense":
+                    amount = -amount
+                by_period = result.setdefault(target, {}).setdefault(record.income_expense_item, {}).setdefault(label, {})
+                by_period[key] = by_period.get(key, 0.0) + amount
+    return result
+
+
+def build_rows(aggregated, tree, keys, details=None):
     """«Доходи» with its items, «Витрати» with its items, «Результат» = income − expense (loss is `negative`)."""
     rows = []
     sums = {}
@@ -209,7 +272,7 @@ def build_rows(aggregated, tree, keys):
         items = {i: p for i, p in aggregated[kind].items() if any(flt(a, AMOUNT_PRECISION) for a in p.values())}
         sums[kind] = _sum_periods(items)
         rows.append(_row(title, sums[kind], keys, 0, is_total=1, bold=1, type=kind))
-        rows += _section_rows(items, tree, keys, 1)
+        rows += _section_rows(items, tree, keys, 1, (details or {}).get(kind))
     result = {k: sums["income"].get(k, 0.0) - sums["expense"].get(k, 0.0) for k in set(sums["income"]) | set(sums["expense"])}
     row = _row(_("Результат"), result, keys, 0, is_total=1, bold=1, type="result")
     row["negative_columns"] = [c for c in [TOTAL] + [f"period_{k}" for k in keys] if row.get(c, 0) < 0]
@@ -218,9 +281,73 @@ def build_rows(aggregated, tree, keys):
     return rows
 
 
+def aggregate_signed(records, periodicity, line_of=None):
+    """{group: {item: {period: income − expense}}}; `group` is the business line when `line_of` is given, else None."""
+    result = {}
+    for record in records:
+        key = period_key(getdate(record.posting_date), periodicity)
+        amount = flt(record.income) - flt(record.expense)
+        if not amount:
+            continue
+        group = (record.business_line or "") if line_of else None
+        by_period = result.setdefault(group, {}).setdefault(record.income_expense_item, {})
+        by_period[key] = by_period.get(key, 0.0) + amount
+    return result
+
+
+def _result_row(label, by_period, keys, indent, **extra):
+    row = _row(label, by_period, keys, indent, **extra)
+    row["negative_columns"] = [c for c in [TOTAL] + [f"period_{k}" for k in keys] if row.get(c, 0) < 0]
+    row["negative"] = 1 if row[TOTAL] < 0 else 0
+    return row
+
+
+def build_rows_by_lines(signed, tree, keys, details=None):
+    """«За напрямами»: business line → items (result = income − expense), «Результат» at the end."""
+    titles = dict(frappe.get_all("Business Line", fields=["name", "title"], as_list=True))
+    rows, grand = [], {}
+    for line in sorted(signed, key=lambda g: (g == "", titles.get(g) or g)):
+        items = {i: p for i, p in signed[line].items() if any(flt(a, AMOUNT_PRECISION) for a in p.values())}
+        if not items:
+            continue
+        sums = _sum_periods(items)
+        _add(grand, sums)
+        rows.append(_result_row(titles.get(line) or line or _(NO_LINE), sums, keys, 0, is_total=1, bold=1, business_line=line or None))
+        rows += _result_rows(items, tree, keys, 1, (details or {}).get(None))
+    rows.append(_result_row(_("Результат"), grand, keys, 0, is_total=1, bold=1, type="result"))
+    return rows
+
+
+def _result_rows(items, tree, keys, indent, details):
+    rows = _section_rows(items, tree, keys, indent, details)
+    for row in rows:
+        row["negative_columns"] = [c for c in [TOTAL] + [f"period_{k}" for k in keys] if row.get(c, 0) < 0]
+        row["negative"] = 1 if row[TOTAL] < 0 else 0
+    return rows
+
+
+def build_rows_by_quarters(signed, tree, keys, details=None):
+    """«За кварталами»: items × quarter columns (result = income − expense), «Результат» at the end."""
+    items = {i: p for i, p in signed.get(None, {}).items() if any(flt(a, AMOUNT_PRECISION) for a in p.values())}
+    rows = _result_rows(items, tree, keys, 0, (details or {}).get(None))
+    rows.append(_result_row(_("Результат"), _sum_periods(items), keys, 0, is_total=1, bold=1, type="result"))
+    return rows
+
+
 def calculate(filters):
-    """Rows of the variant «За статтями» for the filters validated by `validate_filters`."""
+    """Rows of the chosen variant for the filters validated by `validate_filters`."""
+    apply_variant(filters)
     periodicity = filters.get("periodicity") or "month"
     keys = [key for key, _label in period_columns(filters)]
-    aggregated = aggregate(fetch_records(filters), periodicity)
-    return build_rows(aggregated, _item_tree(), keys)
+    records = fetch_records(filters)
+    groupings = extra_groupings(filters)
+    variant = variant_of(filters)
+    tree = _item_tree()
+    if variant == VARIANT_LINES:
+        details = aggregate_details(records, periodicity, groupings, signed=True) if groupings else None
+        return build_rows_by_lines(aggregate_signed(records, periodicity, line_of=True), tree, keys, details)
+    if variant == VARIANT_QUARTERS:
+        details = aggregate_details(records, periodicity, groupings, signed=True) if groupings else None
+        return build_rows_by_quarters(aggregate_signed(records, periodicity), tree, keys, details)
+    details = aggregate_details(records, periodicity, groupings) if groupings else None
+    return build_rows(aggregate(records, periodicity), tree, keys, details)
