@@ -10,6 +10,7 @@ type, class, distribution, account and element behaviour is FIN-532.
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 from hivefirm.finance.data.income_expense_items import EXPENSE_ACCOUNT, EXPENSE_ELEMENTS, INCOME_ACCOUNT
 
@@ -124,6 +125,18 @@ def on_change_expense_class(doc, row=None):
             doc.expense_element = DEFAULT_ELEMENT
     else:
         doc.expense_element = None
+
+
+@choice(DOCTYPE, "parent_item", message="Батьківська стаття має бути групою")
+def parent_item_choice(doc, row=None):
+    """Only groups not marked for deletion; not the item itself or its descendants."""
+    from hivefirm.finance.doctype.income_expense_item.income_expense_item import descendants
+
+    filters = {"is_group": 1, "deletion_mark": 0}
+    name = _get(doc, "name")
+    if name and frappe.db.exists(DOCTYPE, name):
+        filters["name"] = ["not in", [name, *descendants(name)]]
+    return filters
 
 
 def visible_fields(doc):
