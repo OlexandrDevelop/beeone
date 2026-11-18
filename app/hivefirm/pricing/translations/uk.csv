@@ -149,3 +149,16 @@ Is Default,Основний,pricing
 Counterparty Item Price,Ціни контрагентів
 Supplier SKU,Артикул постачальника
 Price,Ціна
+Price Setting,Встановлення цін,pricing
+Price Setting Row,Рядок встановлення цін,pricing
+Price Setting Counterparty Row,Рядок встановлення цін контрагента,pricing
+Operation Kind,Вид операції,pricing
+Rows Count,Кількість рядків,pricing
+Counterparty Prices,Ціни контрагента,pricing
+Basis Document,Підстава,pricing
+Current Price,Поточна ціна,pricing
+New Price,Нова ціна,pricing
+Posting Time,Час,pricing
+Posting Date,Дата,pricing
+Prices,Ціни,pricing
+Additional,Додатково,pricing

@@ -13,5 +13,6 @@ DESK = {
         "Automatic Discount",
         "Item Price",
         "Counterparty Item Price",
+        "Price Setting",
     ],
 }

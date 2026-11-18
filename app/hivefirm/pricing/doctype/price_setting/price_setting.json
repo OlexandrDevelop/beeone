@@ -1,0 +1,189 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "creation": "2026-11-18 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "operation_kind",
+  "counterparty",
+  "counterparty_price_type",
+  "responsible",
+  "rows_count",
+  "prices_section",
+  "prices",
+  "counterparty_prices_section",
+  "counterparty_prices",
+  "additional_section",
+  "basis_document",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "operation_kind",
+   "fieldtype": "Select",
+   "label": "Operation Kind",
+   "options": "own_prices\ncounterparty_prices",
+   "default": "own_prices",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Counterparty",
+   "options": "Counterparty",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "depends_on": "eval:doc.operation_kind=='counterparty_prices'",
+   "mandatory_depends_on": "eval:doc.operation_kind=='counterparty_prices'"
+  },
+  {
+   "fieldname": "counterparty_price_type",
+   "fieldtype": "Link",
+   "label": "Counterparty Price Type",
+   "options": "Counterparty Price Type",
+   "depends_on": "eval:doc.operation_kind=='counterparty_prices'",
+   "mandatory_depends_on": "eval:doc.operation_kind=='counterparty_prices'"
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "rows_count",
+   "fieldtype": "Int",
+   "label": "Rows Count",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "prices_section",
+   "fieldtype": "Section Break",
+   "label": "Prices",
+   "depends_on": "eval:doc.operation_kind=='own_prices'"
+  },
+  {
+   "fieldname": "prices",
+   "fieldtype": "Table",
+   "label": "Prices",
+   "options": "Price Setting Row"
+  },
+  {
+   "fieldname": "counterparty_prices_section",
+   "fieldtype": "Section Break",
+   "label": "Counterparty Prices",
+   "depends_on": "eval:doc.operation_kind=='counterparty_prices'"
+  },
+  {
+   "fieldname": "counterparty_prices",
+   "fieldtype": "Table",
+   "label": "Counterparty Prices",
+   "options": "Price Setting Counterparty Row"
+  },
+  {
+   "fieldname": "additional_section",
+   "fieldtype": "Section Break",
+   "label": "Additional"
+  },
+  {
+   "fieldname": "basis_document",
+   "fieldtype": "Link",
+   "label": "Basis Document",
+   "options": "Purchase Receipt",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "basis_document"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0",
+   "no_copy": 1
+  }
+ ],
+ "is_submittable": 1,
+ "track_changes": 1,
+ "links": [],
+ "module": "Pricing",
+ "name": "Price Setting",
+ "permissions": [
+  {
+   "role": "Менеджер з цін",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Закупівельник",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "print": 1
+  },
+  {
+   "role": "Менеджер з продажу",
+   "read": 1
+  },
+  {
+   "role": "Комірник",
+   "read": 1
+  }
+ ],
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "states": []
+}
