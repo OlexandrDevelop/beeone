@@ -6,7 +6,7 @@ Amounts are written by the register without VAT, in the accounting currency; sto
 
 import frappe
 from frappe import _
-from frappe.utils import add_months, flt, get_first_day, getdate
+from frappe.utils import add_months, flt, get_first_day, get_last_day, getdate
 
 AMOUNT_PRECISION = 2
 TOTAL = "total"
@@ -59,8 +59,12 @@ def period_columns(filters):
     return columns
 
 
+def ytd_enabled(filters):
+    return str(filters.get("cumulative_ytd") or 0) not in ("0", "", "False", "false")
+
+
 def get_report_columns(filters):
-    """Row label, one column per period, «Всього»."""
+    """Row label, one column per period, «Всього»; with `cumulative_ytd` also «З початку року» and «Частка ліміту»."""
     columns = [{"fieldname": "row_label", "label": _("Item"), "fieldtype": "Data", "width": 280}]
     for key, label in period_columns(filters):
         columns.append(
@@ -69,6 +73,15 @@ def get_report_columns(filters):
     columns.append(
         {"fieldname": TOTAL, "label": _("Total"), "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140}
     )
+    if ytd_enabled(filters):
+        for key, label in period_columns(filters):
+            columns.append(
+                {"fieldname": f"ytd_{key}", "label": f"{_('Year To Date')} {label}", "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 130}
+            )
+        columns.append(
+            {"fieldname": "ytd", "label": _("Year To Date"), "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140}
+        )
+        columns.append({"fieldname": "limit_share", "label": _("Limit Share"), "fieldtype": "Percent", "precision": 1, "width": 120})
     return columns
 
 
@@ -94,13 +107,13 @@ def record_counterparty(record, cache):
     return None
 
 
-def fetch_records(filters):
-    """Register records (date, item, income, expense) of the period and the filters."""
+def fetch_records(filters, date_from=None):
+    """Register records (date, item, income, expense) of the period (from `date_from` if given) and the filters."""
     organizations = filters.get("organizations")
     if organizations is not None and not organizations:
         return []
     conditions = ["posting_date between %(period_from)s and %(period_to)s"]
-    values = {"period_from": filters.period_from, "period_to": filters.period_to}
+    values = {"period_from": date_from or filters.period_from, "period_to": filters.period_to}
     if organizations is not None:
         conditions.append("organization in %(organizations)s")
         values["organizations"] = tuple(organizations)
@@ -334,12 +347,9 @@ def build_rows_by_quarters(signed, tree, keys, details=None):
     return rows
 
 
-def calculate(filters):
-    """Rows of the chosen variant for the filters validated by `validate_filters`."""
-    apply_variant(filters)
+def _build(records, filters, keys):
+    """Rows of the chosen variant from the records; `keys` are the period columns."""
     periodicity = filters.get("periodicity") or "month"
-    keys = [key for key, _label in period_columns(filters)]
-    records = fetch_records(filters)
     groupings = extra_groupings(filters)
     variant = variant_of(filters)
     tree = _item_tree()
@@ -351,3 +361,84 @@ def calculate(filters):
         return build_rows_by_quarters(aggregate_signed(records, periodicity), tree, keys, details)
     details = aggregate_details(records, periodicity, groupings) if groupings else None
     return build_rows(aggregate(records, periodicity), tree, keys, details)
+
+
+def _row_paths(rows):
+    """[(path, row)]: the path is the chain of (label, item) from the top row down, so equal rows of different parents differ."""
+    stack, result = [], []
+    for row in rows:
+        del stack[row["indent"]:]
+        stack.append((row["row_label"], row.get("item"), row.get("type")))
+        result.append((tuple(stack), row))
+    return result
+
+
+def period_end(key, periodicity, period_to):
+    """Last day of the period `key`, not later than `period_to`."""
+    year = int(key[:4])
+    if periodicity == "month":
+        end = get_last_day(getdate(f"{key}-01"))
+    elif periodicity == "quarter":
+        end = get_last_day(getdate(f"{year}-{int(key[-1]) * 3:02d}-01"))
+    else:
+        end = getdate(f"{year}-12-31")
+    return min(end, getdate(period_to))
+
+
+def _year_start(day):
+    return getdate(day).replace(month=1, day=1)
+
+
+def _add_ytd(rows, filters, keys, records, periodicity):
+    """Fill `ytd_<period>` and `ytd` of the rows: accumulation from 1 January of the year of the period to its end."""
+    period_to = getdate(filters.period_to)
+    plain = frappe._dict(filters, periodicity="none")
+    index = {path: row for path, row in _row_paths(rows)}
+
+    def merge(target_key, subset):
+        for path, ytd_row in _row_paths(_build(subset, plain, [])):
+            row = index.get(path)
+            if row is not None:
+                row[target_key] = flt(ytd_row[TOTAL], AMOUNT_PRECISION)
+
+    for row in rows:
+        row["ytd"] = 0.0
+        for key in keys:
+            row[f"ytd_{key}"] = 0.0
+    for key in keys:
+        end = period_end(key, periodicity, period_to)
+        start = _year_start(end)
+        merge(f"ytd_{key}", [r for r in records if start <= getdate(r.posting_date) <= end])
+    start = _year_start(period_to)
+    merge("ytd", [r for r in records if start <= getdate(r.posting_date) <= period_to])
+    return rows
+
+
+def _add_limit_share(rows, filters):
+    """«Частка ліміту» in the total row «Доходи»: only for one organization with a limited group."""
+    from hivefirm.finance.report.income_expense_cash_report.limits import get_income_limit, limit_share
+
+    organizations = filters.get("organizations") or []
+    for row in rows:
+        row["limit_share"] = None
+    if len(organizations) != 1:
+        return rows
+    limit = get_income_limit(organizations[0], filters.period_to)
+    for row in rows:
+        if row.get("type") == "income" and row.get("is_total"):
+            row["limit_share"] = limit_share(row.get("ytd"), limit)
+    return rows
+
+
+def calculate(filters):
+    """Rows of the chosen variant for the filters validated by `validate_filters`."""
+    apply_variant(filters)
+    periodicity = filters.get("periodicity") or "month"
+    keys = [key for key, _label in period_columns(filters)]
+    records = fetch_records(filters)
+    rows = _build(records, filters, keys)
+    if ytd_enabled(filters):
+        year_records = fetch_records(filters, date_from=_year_start(filters.period_from))
+        _add_ytd(rows, filters, keys, year_records, periodicity)
+        _add_limit_share(rows, filters)
+    return rows
