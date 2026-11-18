@@ -341,3 +341,7 @@ Previous Year Period,За аналогічний період попереднь
 Reporting Period End,Звітний період (кінець кварталу),ledger
 report_date,Звітний період,ledger
 Unit,Одиниця виміру,ledger
+{0}: subconto is not defined on the account {1},{0}: субконто не визначене на рахунку {1}
+Document «{0}» cannot be the subconto «{1}»,Документ «{0}» не може бути субконто «{1}»
+Ledger Account {0} not found,Рахунок {0} не знайдено
+Subaccount {0} requires a DocType and a value,Субконто {0} потребує DocType і значення
