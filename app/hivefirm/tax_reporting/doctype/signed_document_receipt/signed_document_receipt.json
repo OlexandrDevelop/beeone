@@ -1,0 +1,95 @@
+{
+  "actions": [],
+  "creation": "2026-11-18 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "istable": 1,
+  "field_order": [
+    "kind",
+    "result",
+    "text",
+    "hash",
+    "reg_number",
+    "received_at",
+    "signed_by",
+    "chain_ok",
+    "signature"
+  ],
+  "fields": [
+    {
+      "fieldname": "kind",
+      "fieldtype": "Select",
+      "label": "Вид",
+      "options": "\nreceipt_1\nreceipt_2",
+      "reqd": 1,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "result",
+      "fieldtype": "Select",
+      "label": "Результат",
+      "options": "\naccepted\nrejected",
+      "reqd": 1,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "text",
+      "fieldtype": "Text",
+      "label": "Текст ДПС",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "hash",
+      "fieldtype": "Data",
+      "label": "Хеш документа в квитанції",
+      "length": 64,
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "reg_number",
+      "fieldtype": "Data",
+      "label": "Реєстраційний номер",
+      "length": 20,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "received_at",
+      "fieldtype": "Datetime",
+      "label": "Отримано",
+      "reqd": 1,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "signed_by",
+      "fieldtype": "Data",
+      "label": "Підписала",
+      "length": 250,
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "chain_ok",
+      "fieldtype": "Check",
+      "label": "Ланцюг сертифікатів перевірено",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "signature",
+      "fieldtype": "Long Text",
+      "label": "Квитанція (CAdES, base64)",
+      "reqd": 1,
+      "read_only": 1
+    }
+  ],
+  "links": [],
+  "module": "Tax Reporting",
+  "name": "Signed Document Receipt",
+  "permissions": []
+}
