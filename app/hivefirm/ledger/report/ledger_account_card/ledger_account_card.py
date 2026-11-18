@@ -1,6 +1,6 @@
 """Script Report «Ledger Account Card» (BUH-011): parameters and access; BUH-135: entry rows, running balance, totals.
 
-BUH-136: quantity and currency columns. The variants and checks belong to BUH-137.
+BUH-136: quantity and currency columns. BUH-137: the daily-totals variant, drill-down, header, red marks, checks.
 """
 
 import json
@@ -12,6 +12,7 @@ from frappe.desk.search import get_link_title
 from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day, getdate, nowdate
 
 SIDES = ("debit", "credit", "both")
+VARIANTS = ("card", "daily")
 DEFAULT_LIMIT = 5000
 ROLES = ("Бухгалтер", "Керівник")
 
@@ -31,6 +32,10 @@ TRUNCATED = "Показано перші {0} проводок; звузьте п
 OPENING = "Сальдо на початок"
 TURNOVER = "Обороти за період"
 CLOSING = "Сальдо на кінець"
+DAY_TURNOVER = "Обороти за {0}"
+HEADER = "Картка рахунку {0} за {1} – {2}"
+ORGANIZATION_LINE = "Організація: {0}"
+SELECTIONS_LINE = "Відбори: {0}"
 REGISTRAR_TEXT = "{0} {1} від {2}"
 
 
@@ -40,7 +45,9 @@ def execute(filters=None):
     apply_defaults(filters)
     validate_filters(filters)
     data, truncated = get_data(filters)
-    message = _(TRUNCATED).format(int(filters.limit)) if truncated else None
+    message = get_header(filters)
+    if truncated:
+        message.append(_(TRUNCATED).format(int(filters.limit)))
     return get_columns(filters), data, message
 
 
@@ -57,6 +64,8 @@ def apply_defaults(filters):
     filters.setdefault("date_to", get_last_day(today))
     if not filters.get("side"):
         filters.side = "both"
+    if not filters.get("variant"):
+        filters.variant = "card"
     if not filters.get("limit"):
         filters.limit = DEFAULT_LIMIT
 
@@ -70,6 +79,8 @@ def validate_filters(filters):
         frappe.throw(_("Period From must not be after Period To"))
     if filters.side not in SIDES:
         frappe.throw(_("Invalid side: {0}").format(filters.side))
+    if filters.variant not in VARIANTS:
+        frappe.throw(_("Invalid variant: {0}").format(filters.variant))
     if int(filters.limit) <= 0:
         frappe.throw(_("Row limit must be positive"))
     if filters.get("currency") and not _keeps(filters.account, "currency_accounting"):
@@ -260,6 +271,8 @@ def _line(row, side):
         qty_cr=flt(row.qty_cr) if side == "credit" else 0.0,
         cur_dr=flt(row.currency_amount_dr) if side == "debit" else 0.0,
         cur_cr=flt(row.currency_amount_cr) if side == "credit" else 0.0,
+        red_debit=flt(amount) < 0 and side == "debit",
+        red_credit=flt(amount) < 0 and side == "credit",
         _key=(row.posting_date, row.posting_time, row.registrar or "", row.line_no or 0, row.name, side != "debit"),
     )
 
@@ -281,6 +294,7 @@ def get_data(filters):
     with_qty, with_cur = _on(filters.get("with_quantity")), bool(filters.get("currency"))
     opening = [flt(value, 2) for value in _opening_balance(filters, organization, accounts)]
     opening[1] = flt(opening[1], 3)
+    red = _red_side(filters.account)
     balance = list(opening)
     for line in lines:
         balance[0] = flt(balance[0] + flt(line.debit) - flt(line.credit), 2)
@@ -289,6 +303,7 @@ def get_data(filters):
         line.running_balance = format_balance(balance[0])
         line.running_qty = format_balance(balance[1], 3)
         line.running_cur = format_balance(balance[2])
+        line.red_balance = _is_red(balance[0], red)
         del line["_key"]
 
     if truncated:
@@ -310,20 +325,135 @@ def get_data(filters):
         flt(opening[2] + cur_dr - cur_cr, 2),
     ]
 
-    data = [_balance_row(OPENING, opening)]
-    data.extend(lines)
+    data = [_balance_row(OPENING, opening, red)]
+    data.extend(_by_days(lines, red) if filters.variant == "daily" else lines)
     data.append(
         frappe._dict(
             registrar=_(TURNOVER), debit=flt(debit, 2), credit=flt(credit, 2),
             qty_dr=flt(qty_dr, 3), qty_cr=flt(qty_cr, 3), cur_dr=flt(cur_dr, 2), cur_cr=flt(cur_cr, 2),
         )
     )
-    data.append(_balance_row(CLOSING, closing))
+    data.append(_balance_row(CLOSING, closing, red))
     return data, truncated
 
 
-def _balance_row(title, values):
+def _red_side(account):
+    """The sign of the balance that is opposite to the kind of the account: active - credit, passive - debit."""
+    kind = frappe.db.get_value("Ledger Account", account, "account_kind")
+    return -1 if kind == "active" else 1 if kind == "passive" else 0
+
+
+def _is_red(value, red):
+    value = flt(value, 2)
+    return bool(red) and value != 0 and (value > 0) == (red > 0)
+
+
+def _by_days(lines, red):
+    """The lines with a row of the day turnovers (and the balance at the end of the day) after each date."""
+    result, day = [], []
+
+    def close():
+        if not day:
+            return
+        last = day[-1]
+        result.extend(day)
+        result.append(
+            frappe._dict(
+                posting_date=last.posting_date,
+                registrar=_(DAY_TURNOVER).format(formatdate(last.posting_date, "dd.mm.yyyy")),
+                debit=flt(sum(flt(x.debit) for x in day), 2), credit=flt(sum(flt(x.credit) for x in day), 2),
+                qty_dr=flt(sum(flt(x.qty_dr) for x in day), 3), qty_cr=flt(sum(flt(x.qty_cr) for x in day), 3),
+                cur_dr=flt(sum(flt(x.cur_dr) for x in day), 2), cur_cr=flt(sum(flt(x.cur_cr) for x in day), 2),
+                running_balance=last.running_balance, running_qty=last.running_qty, running_cur=last.running_cur,
+                red_balance=last.red_balance, is_day_total=1,
+            )
+        )
+        day.clear()
+
+    for line in lines:
+        if day and day[-1].posting_date != line.posting_date:
+            close()
+        day.append(line)
+    close()
+    return result
+
+
+def get_header(filters):
+    """Lines above the card: title with the period, the organization and the selections."""
+    filters = frappe._dict(filters or {})
+    apply_defaults(filters)
+    lines = [
+        _(HEADER).format(
+            filters.get("account"), formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy")
+        ),
+        _(ORGANIZATION_LINE).format(_organization(filters)),
+    ]
+    selections = [f"{kind}: {', '.join(map(str, values))}" for kind, values in _subconto_filters(filters.get("subconto_filters"))]
+    for label, key in (("Currency", "currency"), ("Correspondent Account", "corr_account")):
+        if filters.get(key):
+            selections.append(f"{_(label)}: {filters.get(key)}")
+    if filters.side != "both":
+        selections.append(f"{_('Side')}: {_(filters.side)}")
+    if selections:
+        lines.append(_(SELECTIONS_LINE).format("; ".join(selections)))
+    return lines
+
+
+@frappe.whitelist()
+def drill_registrar(registrar_type, registrar):
+    """The document of the entry: its DocType and name."""
+    if not frappe.has_permission(registrar_type, "read", registrar):
+        frappe.throw(_("Not permitted"), frappe.PermissionError)
+    return {"doctype": registrar_type, "name": registrar}
+
+
+@frappe.whitelist()
+def drill_corr_account(filters, corr_account):
+    """Filters of the card of the correspondent account for the same period, organization and selections."""
+    check_access()
+    filters = frappe._dict(json.loads(filters) if isinstance(filters, str) else filters)
+    apply_defaults(filters)
+    return {
+        "date_from": str(getdate(filters.date_from)),
+        "date_to": str(getdate(filters.date_to)),
+        "organization": _organization(filters),
+        "account": corr_account,
+        "side": "both",
+        "variant": filters.variant,
+        "limit": int(filters.limit),
+    }
+
+
+@frappe.whitelist()
+def check_against_osv(filters):
+    """Closing balance and turnovers of the card and of the account trial balance (they must be equal)."""
+    from hivefirm.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
+
+    check_access()
+    filters = frappe._dict(json.loads(filters) if isinstance(filters, str) else filters)
+    apply_defaults(filters)
+    validate_filters(filters)
+    data, _truncated = get_data(filters)
+    card = data[-2]
+    osv_filters = frappe._dict(
+        date_from=filters.date_from, date_to=filters.date_to, account=filters.account,
+        organizations=[_organization(filters)], levels=[osv.LEVEL_SUBACCOUNTS],
+        subconto_filters=dict(_subconto_filters(filters.get("subconto_filters"))), currency=filters.get("currency"),
+    )
+    rows = [row for row in osv.get_data(osv_filters) if not row.get("indent")]
+    closing = sum(flt(r["closing_dr"]) - flt(r["closing_cr"]) for r in rows)
+    return {
+        "card_debit": card.debit, "card_credit": card.credit,
+        "card_closing": data[-1].running_balance,
+        "osv_debit": flt(sum(flt(r["turnover_dr"]) for r in rows), 2),
+        "osv_credit": flt(sum(flt(r["turnover_cr"]) for r in rows), 2),
+        "osv_closing": format_balance(closing),
+    }
+
+
+def _balance_row(title, values, red=0):
     return frappe._dict(
+        red_balance=_is_red(values[0], red),
         registrar=_(title),
         running_balance=format_balance(values[0]),
         running_qty=format_balance(values[1], 3),
