@@ -1,0 +1,180 @@
+{
+  "doctype": "Report",
+  "name": "Unified Tax Calculation",
+  "report_name": "Unified Tax Calculation",
+  "module": "Tax Reporting",
+  "report_type": "Script Report",
+  "ref_doctype": "Regulated Report",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Головний бухгалтер"
+    },
+    {
+      "role": "Бухгалтер"
+    },
+    {
+      "role": "Керівник"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "reqd": 1
+    },
+    {
+      "fieldname": "report_kind",
+      "label": "Report Kind",
+      "fieldtype": "Select",
+      "options": "tax_calc_pit\nssc_report",
+      "default": "tax_calc_pit",
+      "reqd": 1
+    },
+    {
+      "fieldname": "year",
+      "label": "Year",
+      "fieldtype": "Int",
+      "reqd": 1
+    },
+    {
+      "fieldname": "period_number",
+      "label": "Period Number",
+      "fieldtype": "Int",
+      "reqd": 1
+    },
+    {
+      "fieldname": "report_type",
+      "label": "Report Type",
+      "fieldtype": "Select",
+      "options": "original\nnew_original\ncorrecting",
+      "default": "original",
+      "reqd": 1
+    },
+    {
+      "fieldname": "include_dismissed",
+      "label": "Include Dismissed",
+      "fieldtype": "Check",
+      "default": 1
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "row_no",
+      "label": "No",
+      "fieldtype": "Int",
+      "width": 50
+    },
+    {
+      "fieldname": "tin",
+      "label": "TIN",
+      "fieldtype": "Data",
+      "width": 110
+    },
+    {
+      "fieldname": "full_name",
+      "label": "Full Name",
+      "fieldtype": "Data",
+      "width": 220
+    },
+    {
+      "fieldname": "income_code",
+      "label": "Income Code",
+      "fieldtype": "Data",
+      "width": 90
+    },
+    {
+      "fieldname": "ssc_category",
+      "label": "SSC Category",
+      "fieldtype": "Data",
+      "width": 90
+    },
+    {
+      "fieldname": "earning_type",
+      "label": "Earning Type",
+      "fieldtype": "Data",
+      "width": 150
+    },
+    {
+      "fieldname": "accrued",
+      "label": "Accrued",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "paid",
+      "label": "Paid",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "pit_accrued",
+      "label": "PIT Accrued",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "pit_withheld",
+      "label": "PIT Withheld",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "military_levy_accrued",
+      "label": "Military Levy Accrued",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "military_levy_withheld",
+      "label": "Military Levy Withheld",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "social_benefit_code",
+      "label": "Social Benefit Code",
+      "fieldtype": "Data",
+      "width": 90
+    },
+    {
+      "fieldname": "social_benefit",
+      "label": "Social Benefit",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "person_flag",
+      "label": "Person Flag",
+      "fieldtype": "Data",
+      "width": 110
+    },
+    {
+      "fieldname": "ssc_base",
+      "label": "SSC Base",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "ssc_accrued",
+      "label": "SSC Accrued",
+      "fieldtype": "Currency",
+      "width": 120
+    },
+    {
+      "fieldname": "ssc_withheld",
+      "label": "SSC Withheld",
+      "fieldtype": "Currency",
+      "width": 120
+    }
+  ]
+}
