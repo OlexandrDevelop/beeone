@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from hivefirm.company.dashboard import widgets_money, widgets_sales
+from hivefirm.company.dashboard import widgets_money, widgets_result, widgets_sales
 
 BLOCKS = {
     "money": "Гроші і розрахунки",
@@ -48,9 +48,9 @@ register_widget("payables", "money", "Ми винні (постачальник�
 register_widget("sales", "sales", "Продажі", "Продажі", None, "Продажі", widgets_sales.compute_sales)
 register_widget("sales_trend", "sales", "Динаміка продажів", "Продажі", None, "Продажі", widgets_sales.compute_sales_trend)
 register_widget("orders", "sales", "Замовлення покупців", "Замовлення покупців", None, "Customer Order", widgets_sales.compute_orders)
-register_widget("stock", "stock_result", "Запаси", "Запаси на складах", "default_warehouse", "Залишки запасів")
-register_widget("income_expense", "stock_result", "Дохід-витрати", "Управлінський регістр", "use_cash_basis_reporting", None)
-register_widget("cash_gaps", "stock_result", "Касові розриви", "Платіжний календар", "plan_payment_in_orders", None)
+register_widget("stock", "stock_result", "Запаси", "Запаси на складах", "default_warehouse", "Залишки запасів", widgets_result.compute_stock)
+register_widget("income_expense", "stock_result", "Дохід-витрати", "Управлінський регістр", "use_cash_basis_reporting", None, widgets_result.compute_income_expense)
+register_widget("cash_gaps", "stock_result", "Касові розриви", "Платіжний календар", "plan_payment_in_orders", None, widgets_result.compute_cash_gaps)
 
 # Indicators (columns): id -> (title, format)
 SUM_FORMAT = "# ##0,00"
