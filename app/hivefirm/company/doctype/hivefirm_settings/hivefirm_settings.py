@@ -3,7 +3,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import cint, flt, getdate, nowdate
 
 from hivefirm.company.settings import (
     ADMIN_ROLE,
@@ -32,6 +32,7 @@ class HiveFirmSettings(Document):
         self._check_links()
         self._check_accounting_currency()
         self._check_accounting_start_date()
+        self._check_limits()
 
     def _check_accounting_currency(self):
         """KOM-102: required; cannot be changed once there are posted documents (a zero opening balance does not count)."""
@@ -54,6 +55,33 @@ class HiveFirmSettings(Document):
                 ),
                 frappe.ValidationError,
             )
+
+    def _check_limits(self):
+        """KOM-108: bounds of the section «Контролі та межі значень»; existing records are not rechecked."""
+        self._check_rate_min_date()
+        if self.rate_max_days_ahead is None or not 0 <= cint(self.rate_max_days_ahead) <= 7:
+            frappe.throw(_("Кількість днів наперед має бути від 0 до 7"), frappe.ValidationError)
+        if flt(self.rate_deviation_percent) <= 0:
+            frappe.throw(_("Поріг відхилення курсу має бути більшим за нуль"), frappe.ValidationError)
+        if flt(self.cash_settlement_limit) <= 0:
+            frappe.throw(_("Ліміт готівкових розрахунків має бути більшим за нуль"), frappe.ValidationError)
+        if self.dashboard_cache_minutes is None or not 0 <= cint(self.dashboard_cache_minutes) <= 60:
+            frappe.throw(_("Час кешу має бути від 0 до 60 хвилин"), frappe.ValidationError)
+        if not self.credit_limit_control:
+            frappe.throw(_("Вкажіть режим контролю ліміту заборгованості"), frappe.ValidationError)
+        if not 5 <= cint(self.default_slot_minutes) <= 480:
+            frappe.throw(_("Тривалість запису має бути від 5 до 480 хвилин"), frappe.ValidationError)
+        if not 1 <= cint(self.production_default_days) <= 365:
+            frappe.throw(_("Строк має бути від 1 до 365 днів"), frappe.ValidationError)
+
+    def _check_rate_min_date(self):
+        if not self.rate_min_date:
+            frappe.throw(_("Вкажіть найранішу дату курсу"), frappe.MandatoryError)
+        if getdate(self.rate_min_date) > getdate(nowdate()):
+            frappe.throw(_("Найраніша дата курсу не може бути пізнішою за сьогодні"), frappe.ValidationError)
+        earliest = frappe.db.get_value("Currency Rate", {}, "rate_date", order_by="rate_date asc") if frappe.db.table_exists("Currency Rate") else None
+        if earliest and getdate(self.rate_min_date) > getdate(earliest):
+            frappe.throw(_("Є курси раніше за {0}").format(getdate(earliest).strftime("%d.%m.%Y")), frappe.ValidationError)
 
     def _check_dependent_options(self):
         """KOM-105: a dependent option needs its main option.

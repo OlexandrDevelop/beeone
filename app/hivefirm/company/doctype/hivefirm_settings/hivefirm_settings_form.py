@@ -90,7 +90,7 @@ def field_state(name):
     """Availability of a default field for the settings page: {"read_only": bool, "hidden": bool}."""
     from hivefirm.company.settings import field_state as constant_state, is_enabled
 
-    if name in ("accounting_currency", "accounting_start_date"):
+    if name in ("accounting_currency", "accounting_start_date", "default_slot_minutes", "production_default_days"):
         return constant_state(name)
     main = DEPENDENCIES.get(name)
     return {"read_only": bool(main) and not is_enabled(main), "hidden": bool(default_field_hidden(name))}

@@ -421,11 +421,57 @@ def first_posted_document(exclude_zero_opening=False, skip_opening=False):
     return found
 
 
+# KOM-108: constants of the section "Контролі та межі значень" that are shown only with their functional option
+LIMIT_FIELD_OPTIONS = {"default_slot_minutes": "use_work_orders", "production_default_days": "use_production"}
+
+
 def field_state(name):
-    """KOM-102: availability of the accounting currency and start date for the settings page."""
+    """KOM-102, KOM-108: availability of the constants for the settings page."""
     if name == "accounting_currency":
         return {"read_only": first_posted_document(exclude_zero_opening=True) is not None, "hidden": False}
+    if name in LIMIT_FIELD_OPTIONS:
+        return {"read_only": False, "hidden": not is_enabled(LIMIT_FIELD_OPTIONS[name])}
     return {"read_only": False, "hidden": False}
+
+
+# KOM-108: limits and modes ready for use by other subsystems
+def max_rate_date(today=None):
+    """Upper bound of a currency rate date: today + rate_max_days_ahead; on a Friday it moves over the weekend (+2)."""
+    today = frappe.utils.getdate(today or frappe.utils.nowdate())
+    days = frappe.utils.cint(get_setting("rate_max_days_ahead"))
+    if today.weekday() == 4:
+        days += 2
+    return frappe.utils.add_days(today, days)
+
+
+def min_rate_date():
+    return frappe.utils.getdate(get_setting("rate_min_date"))
+
+
+def rate_deviation_limit():
+    return frappe.utils.flt(get_setting("rate_deviation_percent"))
+
+
+def cash_limit_default():
+    return frappe.utils.flt(get_setting("cash_settlement_limit"))
+
+
+def dashboard_cache_ttl_seconds():
+    """Lifetime of the dashboard widgets cache; 0 means there is no cache."""
+    return frappe.utils.cint(get_setting("dashboard_cache_minutes")) * 60
+
+
+def credit_limit_mode():
+    """"block" for «Заборона», "warning" for «Попередження»."""
+    return "warning" if get_setting("credit_limit_control") == "Попередження" else "block"
+
+
+def slot_minutes():
+    return frappe.utils.cint(get_setting("default_slot_minutes"))
+
+
+def production_days():
+    return frappe.utils.cint(get_setting("production_default_days"))
 
 
 def _uah_rate(currency, date):
