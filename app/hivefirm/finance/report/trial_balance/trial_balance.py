@@ -1,8 +1,7 @@
 """FIN-005 report structure: Trial Balance, management (1C: Отчет.ОборотноСальдоваяВедомость).
 
-Defines filters, columns and variants only. Calculation (Management Totals for
-whole months, Management Entry for edge days) belongs to FIN-341…FIN-344, the
-parameter checks to FIN-340.
+Filters, columns and variants; the calculation by accounts is in calc.py (FIN-341,
+periods in periods.py), the parameter checks are FIN-340.
 """
 
 import json
@@ -160,6 +159,11 @@ def validate_filters(filters):
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by FIN-341…FIN-344."""
+    """Columns and the rows by accounts (FIN-341); subconto, quantity/currency and presentation: FIN-342…FIN-344."""
+    from hivefirm.finance.report.trial_balance.calc import calculate
+
     filters = validate_filters(filters)
-    return get_columns(filters), []
+    defaults = get_default_filters()
+    for key in ("period_from", "period_to", "show"):
+        filters[key] = filters.get(key) or defaults[key]
+    return get_columns(filters), calculate(filters)
