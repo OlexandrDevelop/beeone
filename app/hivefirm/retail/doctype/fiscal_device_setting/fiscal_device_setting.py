@@ -5,21 +5,58 @@
 
 Single source of truth: docs/роздріб/фіскальні-пристрої.md.
 Identity checks (title, fiscal number, provider, organization, test mode, deletion mark): ROZ-021.
-Credential/address checks belong to ROZ-022.
+Credential, API address, offline and KEP checks: ROZ-022.
 """
 
 import re
+from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
 from hivefirm.company.utils import next_code
+from frappe.utils import getdate, today
 from frappe.utils.password import get_decrypted_password
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.core.choice import choice
+from hivefirm.retail.doctype.fiscal_device_setting.fiscal_device_setting_form import _offline_limit_hours
+from hivefirm.retail.doctype.pos_shift.pos_shift import _shift_max_hours
+from hivefirm.retail.fiscal.hosts import ALLOWED_HOSTS
 from hivefirm.retail.fiscal.secrets import PASSWORD_FIELDS
 
 DIGITS_ONLY = re.compile(r"^[0-9]{1,10}$")
 LETTERS_DIGITS_DASH = re.compile(r"^[0-9A-Za-zА-Яа-яІіЇїЄєҐґ-]{1,20}$")
+
+OFFLINE_LIMIT_MAX_HOURS = 168
+# required credential fields by provider with the message of the missing one
+REQUIRED_CREDENTIALS = {
+    "checkbox": (
+        ("license_key", "Вкажіть ключ ліцензії"),
+        ("provider_login", "Вкажіть логін касира провайдера"),
+        ("provider_password", "Вкажіть пароль касира провайдера"),
+    ),
+    "vchasno_kasa": (("license_key", "Вкажіть ключ ліцензії"),),
+    "dps_prro": (("kep_setting", "Вкажіть ключ КЕП"),),
+}
+
+
+def cert_info(kep_setting):
+    """Certificate data of a Reporting Setting: {valid_to: date, tax_id: str}."""
+    row = frappe.db.get_value(
+        "Reporting Setting", kep_setting, ["certificate_valid_to", "certificate_code"], as_dict=True
+    )
+    if not row:
+        return {"valid_to": None, "tax_id": ""}
+    return {
+        "valid_to": getdate(row.certificate_valid_to) if row.certificate_valid_to else None,
+        "tax_id": (row.certificate_code or "").strip(),
+    }
+
+
+@choice("Fiscal Device Setting", "kep_setting")
+def kep_setting_choice(doc, row=None):
+    """Only the reporting settings of the organization of the device."""
+    return {"organization": doc.get("organization") or ""}
 
 
 class FiscalDeviceSetting(HiveFirmCatalog):
@@ -34,6 +71,11 @@ class FiscalDeviceSetting(HiveFirmCatalog):
         self.check_title()
         self.check_fiscal_number()
         self.check_provider()
+        self.check_credentials()
+        self.check_kep()
+        self.check_api_url()
+        self.check_offline()
+        self.check_auto_close()
         self.check_locked_by_shifts()
         self.check_test_mode_with_open_shift()
         self.check_deletion_mark()
@@ -68,6 +110,60 @@ class FiscalDeviceSetting(HiveFirmCatalog):
     def check_provider(self):
         if self.provider == "emulator" and not frappe.conf.developer_mode:
             frappe.throw(_("Емулятор у робочій базі заборонений"))
+
+    def check_credentials(self):
+        for fieldname, message in REQUIRED_CREDENTIALS.get(self.provider, ()):
+            value = self.get(fieldname)
+            if fieldname in PASSWORD_FIELDS and not value and not self.is_new():
+                # empty input of a Password field keeps the stored value (ROZ-023)
+                value = get_decrypted_password(self.doctype, self.name, fieldname, raise_exception=False)
+            if not (value or "").strip() if isinstance(value, str) else not value:
+                frappe.throw(_(message))
+
+    def check_kep(self):
+        if self.provider != "dps_prro" or not self.kep_setting:
+            return
+        info = cert_info(self.kep_setting)
+        valid_to = info.get("valid_to")
+        if not valid_to or getdate(valid_to) < getdate(today()):
+            shown = getdate(valid_to).strftime("%d.%m.%Y") if valid_to else "—"
+            frappe.throw(_("Сертифікат КЕП недійсний (до {0})").format(shown))
+        organization = frappe.db.get_value("Organization", self.organization, ["edrpou", "rnokpp"], as_dict=True)
+        code = ((organization.edrpou or organization.rnokpp) if organization else "") or ""
+        if (info.get("tax_id") or "").strip() != code.strip():
+            frappe.throw(_("ЄДРПОУ/РНОКПП сертифіката не збігається з організацією"))
+
+    def check_api_url(self):
+        url = (self.api_url or "").strip()
+        if not url or self.provider == "emulator":
+            return
+        if not url.lower().startswith("https://"):
+            frappe.throw(_("Адреса має починатися з https"))
+        host = (urlsplit(url).hostname or "").lower()
+        if host not in ALLOWED_HOSTS.get(self.provider, ()):
+            frappe.throw(_("Адреса не належить провайдеру"))
+
+    def check_offline(self):
+        if not self.allow_offline:
+            return
+        limit = self.offline_limit_hours
+        if not limit and limit != 0:
+            frappe.throw(_("Вкажіть максимальну тривалість офлайн-режиму"))
+        if not 1 <= int(limit) <= OFFLINE_LIMIT_MAX_HOURS:
+            frappe.throw(_("Тривалість офлайн-режиму має бути від 1 до 168 годин"))
+        if self.provider == "dps_prro":
+            maximum = _offline_limit_hours()
+            if int(limit) > maximum:
+                frappe.throw(_("Для ПРРО ДПС офлайн-режим не довший за {0} год").format(maximum))
+
+    def check_auto_close(self):
+        if not self.auto_close_time:
+            hours = _shift_max_hours()
+            shown = int(hours) if float(hours).is_integer() else hours
+            frappe.msgprint(
+                _("Автозакриття зміни не задано: зміна має бути закрита не рідше ніж раз на {0} год").format(shown),
+                indicator="orange",
+            )
 
     def _before(self):
         return None if self.is_new() else self.get_doc_before_save()
