@@ -14,6 +14,7 @@ from hivefirm.company.policy import (
     RATE_SYSTEM,
     RESOURCES,
     VAT_LOCKED_SYSTEMS,
+    allowed_tax_systems,
     date_text,
     default_single_tax_rate,
     first_of_month,
@@ -143,6 +144,13 @@ def organization_choice(doc, row=None):
     if allowed is not None:
         filters["name"] = ["in", allowed or [""]]
     return filters
+
+
+@frappe.whitelist()
+def tax_system_options(organization=None):
+    """Tax systems offered for the organization: groups 1 and 2 are not offered to a legal entity (KOM-134)."""
+    kind = frappe.db.get_value("Organization", organization, "legal_entity_kind") if organization else None
+    return allowed_tax_systems(kind)
 
 
 def field_state(doc, field):

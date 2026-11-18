@@ -262,3 +262,97 @@ def vat_registration_warning(organization, vat_payer, on=None):
     return frappe._("Дохід перевищує {0} грн: потрібна реєстрація платником ПДВ").format(
         f"{int(limit):,}".replace(",", " ")
     )
+
+
+# --- KOM-134: server checks of the tax system, the single tax rate and the VAT payer -------------------
+
+LEGAL_ENTITY = "legal_entity"
+SOLE_PROPRIETOR = "individual_entrepreneur"
+TAX_SYSTEMS = ("general", "simplified_1", "simplified_2", "simplified_3", "simplified_4")
+LEGAL_ENTITY_BLOCKED_SYSTEMS = ("simplified_1", "simplified_2")
+
+
+def is_valid_combination(entity_kind, tax_system, vat_payer):
+    """Whether the (kind of person x tax system x VAT payer) combination is allowed (PKU art. 291, T-918)."""
+    if tax_system not in TAX_SYSTEMS:
+        return False
+    if tax_system in VAT_LOCKED_SYSTEMS and vat_payer:
+        return False
+    if entity_kind == LEGAL_ENTITY and tax_system in LEGAL_ENTITY_BLOCKED_SYSTEMS:
+        return False
+    return True
+
+
+def allowed_tax_systems(entity_kind):
+    """Tax systems offered for the kind of person of the organization."""
+    return [system for system in TAX_SYSTEMS if is_valid_combination(entity_kind, system, False)]
+
+
+def check_tax_system(doc):
+    from frappe import _
+
+    system = doc.tax_system
+    if not system:
+        frappe.throw(_("Не заповнено поле „Система оподаткування“"), frappe.MandatoryError)
+    if system in VAT_LOCKED_SYSTEMS and doc.vat_payer:
+        frappe.throw(_("Платники єдиного податку 1 і 2 груп не можуть бути платниками ПДВ"))
+    kind = frappe.db.get_value("Organization", doc.organization, "legal_entity_kind") if doc.organization else None
+    if not is_valid_combination(kind, system, doc.vat_payer):
+        frappe.throw(_("Система оподаткування „{0}“ недоступна для юридичної особи").format(_(system)))
+
+
+def check_single_tax_rate(doc):
+    from frappe import _
+
+    if doc.tax_system != RATE_SYSTEM:
+        doc.single_tax_rate = None
+        return
+    rate = doc.single_tax_rate
+    if rate is None or rate == "":
+        frappe.throw(_("Не заповнено поле „Ставка єдиного податку, %“"), frappe.MandatoryError)
+    if not 0 < float(rate) <= 100:
+        frappe.throw(_("Ставка має бути в межах від 0 до 100"))
+
+
+def check_vat_payer(doc):
+    from frappe import _
+
+    if not doc.vat_payer:
+        check_payer_status_not_removed(doc)
+        return
+    if not frappe.db.get_value("Organization", doc.organization, "vat_number"):
+        frappe.throw(_("Для платника ПДВ в організації „{0}“ має бути заповнено ІПН").format(doc.organization))
+
+
+def _previous_vat_payer(doc):
+    """vat_payer of the record before this one: the stored value of the saved record, else the latest earlier record."""
+    if not doc.is_new() and doc.name:
+        stored = frappe.db.get_value(DOCTYPE, doc.name, "vat_payer")
+        if stored is not None:
+            return stored
+    rows = frappe.get_all(
+        DOCTYPE,
+        filters={"organization": doc.organization, "valid_from": ["<", doc.valid_from], "name": ["!=", doc.name or ""]},
+        fields=["vat_payer"],
+        order_by="valid_from desc",
+        limit=1,
+    )
+    return rows[0].vat_payer if rows else 0
+
+
+def check_payer_status_not_removed(doc):
+    """The VAT payer status is not removed while draft tax invoices exist on or after valid_from (PKU art. 183)."""
+    from frappe import _
+
+    if not _previous_vat_payer(doc):
+        return
+    if frappe.db.exists(
+        "Tax Invoice", {"organization": doc.organization, "docstatus": 0, "posting_date": [">=", getdate(doc.valid_from)]}
+    ):
+        frappe.throw(_("Скасувати статус платника ПДВ не можна: є непроведені податкові накладні"))
+
+
+def check_tax_resources(doc):
+    check_tax_system(doc)
+    check_single_tax_rate(doc)
+    check_vat_payer(doc)
