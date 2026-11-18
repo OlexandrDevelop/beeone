@@ -77,8 +77,8 @@
    "label": "Direction",
    "options": "\nincrease\ndecrease",
    "default": "decrease",
-   "depends_on": "eval:doc.operation_kind=='manual'",
-   "mandatory_depends_on": "eval:doc.operation_kind=='manual'"
+   "depends_on": "eval:parent.operation_kind=='manual'",
+   "mandatory_depends_on": "eval:parent.operation_kind=='manual'"
   },
   {
    "fieldname": "settlement_amount",
