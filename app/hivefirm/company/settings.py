@@ -1,6 +1,7 @@
 """Access to the HiveFirm Settings constants and functional options (KOM-010)."""
 
 import frappe
+from frappe.query_builder.functions import Sum
 
 DOCTYPE = "HiveFirm Settings"
 CACHE_KEY = "hivefirm_settings"
@@ -560,10 +561,63 @@ def _foreign_currency_blocker(settings):
     return None
 
 
-# option -> [fn(settings) -> message | None]; KOM-106 adds the blockers of the storage bins, the order scheme and retail
+# KOM-106: switching the options «Комірки складів», «Ордерна схема складів» and «Роздрібна торгівля» off
+def _unit_title(name):
+    return frappe.db.get_value("Business Unit", name, "title") or name
+
+
+def _first_warehouse_with_balance(registers, group_by_bin=False):
+    """Title of the first (by title) warehouse that has a non-zero sum of qty in the registers, or None.
+
+    The sum is taken by the register directly, grouped by (warehouse, bin) or by warehouse; pairs that net to zero do not count.
+    """
+    titles = []
+    for register in registers:
+        if not frappe.db.table_exists(register):
+            continue
+        table = frappe.qb.DocType(register)
+        query = frappe.qb.from_(table).select(table.warehouse).where(table.warehouse.isnotnull() & (table.warehouse != ""))
+        if group_by_bin:
+            query = query.where(table.bin.isnotnull() & (table.bin != "")).groupby(table.warehouse, table.bin)
+        else:
+            query = query.groupby(table.warehouse)
+        rows = query.having(Sum(table.qty) != 0).run(pluck=True)
+        titles.extend(_unit_title(name) for name in rows)
+    return min(titles) if titles else None
+
+
+def _bins_blocker(settings):
+    warehouse = _first_warehouse_with_balance(["Stock In Warehouses"], group_by_bin=True)
+    if warehouse:
+        return frappe._("Вимкнути облік за комірками неможливо: у комірках складу «{0}» є залишки").format(warehouse)
+    return None
+
+
+def _order_scheme_blocker(settings):
+    warehouse = _first_warehouse_with_balance(["Stock To Receive", "Stock To Ship"])
+    if warehouse:
+        return frappe._("Вимкнути ордерну схему неможливо: за складом «{0}» є неоформлені ордери").format(warehouse)
+    return None
+
+
+def _retail_blocker(settings):
+    if not frappe.db.table_exists("POS Shift"):
+        return None
+    shifts = frappe.get_all("POS Shift", filters={"shift_state": "open"}, fields=["pos_register"], order_by="creation asc", limit=1)
+    if not shifts:
+        return None
+    register = shifts[0].pos_register
+    title = (frappe.db.get_value("POS Register", register, "title") if register else None) or register
+    return frappe._("Вимкнути роздріб неможливо: відкрито зміну на касі «{0}». Закрийте зміну").format(title)
+
+
+# option -> [fn(settings) -> message | None]
 DISABLE_BLOCKERS = {
     "use_multiple_organizations": [_organizations_blocker],
     "use_multi_currency": [_foreign_currency_blocker],
+    "use_storage_bins": [_bins_blocker],
+    "use_order_scheme": [_order_scheme_blocker],
+    "use_retail": [_retail_blocker],
 }
 
 
@@ -589,6 +643,25 @@ def disable_blocker_reason(name):
         return None
     messages = _collect_blockers([name], frappe.get_cached_doc(DOCTYPE))
     return "\n".join(messages) or None
+
+
+def bins_enabled():
+    return is_enabled("use_storage_bins")
+
+
+def order_scheme_enabled():
+    return is_enabled("use_order_scheme")
+
+
+def retail_enabled():
+    return is_enabled("use_retail")
+
+
+def order_scheme_applies(warehouse):
+    """True only when the option is on and the warehouse has the flag «Ордерний склад»; with the option off the flag is ignored."""
+    if not order_scheme_enabled() or not warehouse:
+        return False
+    return bool(frappe.db.get_value("Business Unit", warehouse, "use_order_scheme"))
 
 
 def currency_fields_visible():
