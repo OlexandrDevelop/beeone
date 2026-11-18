@@ -247,3 +247,102 @@ def on_copy_pos_receipt(doc, source):
     _set(doc, "shift", _open_shift(_get(source, "pos_register")))
     _set(doc, "serial_numbers", [])
     _set(doc, "payments", [])
+
+
+# ---------------------------------------------------------------- customer, card, price type, VAT, e-mail (ROZ-071)
+
+CONTRACT_KIND = "with_customer"
+
+
+def _main_contract(counterparty, organization):
+    """The main contract «З покупцем» of the counterparty for the organization; None when there is none."""
+    if not counterparty:
+        return None
+    main = frappe.db.get_value("Counterparty", counterparty, "main_contract")
+    if not main:
+        return None
+    filters = {"name": main, "contract_kind": CONTRACT_KIND, "deletion_mark": 0}
+    if organization:
+        filters["organization"] = organization
+    return main if frappe.db.exists("Counterparty Contract", filters) else None
+
+
+def _retail_customer(doc):
+    register = _get(doc, "pos_register")
+    return frappe.db.get_value("POS Register", register, "retail_customer") if register else None
+
+
+def recalc_discounts(doc):
+    """Discount of every row by the discount card of the receipt (0 without a card), then the totals.
+
+    The discount-type rules of the receipt are ROZ-074; until they are registered only the card percent applies.
+    """
+    card = _get(doc, "discount_card")
+    percent = float(frappe.db.get_value("Discount Card", card, "current_percent") or 0) if card else 0
+    for row in _get(doc, "inventory", []):
+        _set(row, "discount_percent", percent)
+        _recalc_row_by_percent(row)
+    _recalc_totals(doc)
+
+
+@on_change(DOCTYPE, "counterparty")
+def on_change_counterparty(doc, row=None):
+    counterparty = _get(doc, "counterparty")
+    _set(doc, "contract", _main_contract(counterparty, _get(doc, "organization")))
+    _set(doc, "receipt_email", default_receipt_email(doc))
+    recalc_discounts(doc)
+
+
+@on_change(DOCTYPE, "discount_card")
+def on_change_discount_card(doc, row=None):
+    card = _get(doc, "discount_card")
+    if card:
+        owner = frappe.db.get_value("Discount Card", card, "owner_counterparty")
+        if owner:
+            _set(doc, "counterparty", owner)
+            _set(doc, "contract", _main_contract(owner, _get(doc, "organization")))
+    else:
+        register = _get(doc, "pos_register")
+        values = (
+            frappe.db.get_value("POS Register", register, ["retail_customer", "retail_contract"], as_dict=True)
+            if register
+            else None
+        )
+        if values:
+            _set(doc, "counterparty", values.get("retail_customer"))
+            _set(doc, "contract", values.get("retail_contract"))
+    _set(doc, "receipt_email", default_receipt_email(doc))
+    recalc_discounts(doc)
+
+
+@on_change(DOCTYPE, "price_type")
+def on_change_price_type(doc, row=None):
+    recalc_prices(doc)
+
+
+@on_change(DOCTYPE, "vat_taxation")
+def on_change_vat_taxation(doc, row=None):
+    recalc_vat(doc)
+
+
+@on_change(DOCTYPE, "amount_includes_vat")
+def on_change_amount_includes_vat(doc, row=None):
+    """No behaviour: in retail the prices always include VAT."""
+
+
+@on_change(DOCTYPE, "contract")
+def on_change_contract(doc, row=None):
+    """No behaviour."""
+
+
+@on_change(DOCTYPE, "receipt_email")
+def on_change_receipt_email(doc, row=None):
+    """No behaviour: the e-mail is sent after the fiscalization (ROZ-080)."""
+
+
+def default_receipt_email(doc):
+    """Default of `receipt_email`: the main e-mail of a counterparty other than the register's retail customer."""
+    counterparty = _get(doc, "counterparty")
+    if not counterparty or counterparty == _retail_customer(doc):
+        return None
+    return frappe.db.get_value("Counterparty", counterparty, "main_email") or None
