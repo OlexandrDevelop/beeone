@@ -23,3 +23,5 @@ DESK = {
 ACCOUNTING_TOTALS: dict[str, str] = {"Ledger Entry": "hivefirm.ledger.totals.accounting_totals_mapping"}
 
 MOVEMENT_EXTENDERS = ["hivefirm.ledger.postings.engine.extend_movements"]
+
+import hivefirm.ledger.postings.commission_agent_report  # noqa: F401
