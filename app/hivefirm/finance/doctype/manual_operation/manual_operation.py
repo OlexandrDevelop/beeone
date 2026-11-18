@@ -44,7 +44,20 @@ class ManualOperation(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
+    @property
+    def document_state(self) -> str:
+        """FIN-478: «Позначений на видалення» / «Проведений» / «Не проведений» (docs: Статуси)."""
+        if cint(self.get("deletion_mark")):
+            return _("Позначений на видалення")
+        return _("Проведений") if cint(self.get("docstatus")) == 1 else _("Не проведений")
+
+    def check_deletion_mark(self):
+        """Marking for deletion is a transition of an unposted document only (and back)."""
+        if cint(self.get("deletion_mark")) and cint(self.get("docstatus")) == 1:
+            frappe.throw(_("Проведений документ не можна позначити на видалення"))
+
     def validate(self):
+        self.check_deletion_mark()
         self.check_header()
         self.check_number()
         self.check_period()
@@ -65,6 +78,7 @@ class ManualOperation(HiveFirmDocument):
         self.check_post()
 
     def before_update_after_submit(self):
+        self.check_deletion_mark()
         ensure_movement_registers()
         self.check_period()
 
