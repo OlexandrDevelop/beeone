@@ -109,3 +109,49 @@ def segment_usage(segment, limit=None):
         if limit and len(found) >= limit:
             break
     return found
+
+
+PERSON = "Contact Person"
+
+
+def person_usage(person, limit=None):
+    """All records that refer to the contact person (documents, events, tasks), as a list of (doctype, name).
+
+    The sources are found by the metadata: every Link field to `Contact Person`, including the
+    child tables (the parent document is reported), except the contact person itself.
+    """
+    rows = frappe.get_all(
+        "DocField", filters={"fieldtype": "Link", "options": PERSON, "parenttype": "DocType"}, fields=["parent", "fieldname"]
+    )
+    rows += frappe.get_all(
+        "Custom Field", filters={"fieldtype": "Link", "options": PERSON}, fields=["dt as parent", "fieldname"]
+    )
+    found = []
+    seen_fields = set()
+    seen = set()
+    for row in rows:
+        key = (row.parent, row.fieldname)
+        if row.parent == PERSON or key in seen_fields:
+            continue
+        seen_fields.add(key)
+        if not frappe.db.table_exists(row.parent) or not frappe.db.has_column(row.parent, row.fieldname):
+            continue
+        is_table = frappe.get_meta(row.parent).istable
+        for name in frappe.get_all(row.parent, filters={row.fieldname: person}, pluck="name", limit=limit, order_by="creation asc"):
+            holder = row.parent
+            if is_table:
+                parent = frappe.db.get_value(row.parent, name, ["parent", "parenttype"], as_dict=True)
+                if not parent or not parent.parenttype:
+                    continue
+                holder, name = parent.parenttype, parent.parent
+            if (holder, name) not in seen:
+                seen.add((holder, name))
+                found.append((holder, name))
+        if limit and len(found) >= limit:
+            break
+    return found
+
+
+def person_has_documents(person):
+    """True when any record refers to the contact person."""
+    return bool(person_usage(person, limit=1))

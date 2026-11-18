@@ -5,8 +5,10 @@
 
 import frappe
 from frappe import _
+from frappe.utils import getdate, nowdate
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.counterparties import usage
 from hivefirm.counterparties.contact_info import delete_contact_info, save_owner_contact_info
 
 
@@ -21,7 +23,47 @@ class ContactPerson(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
+        self._check_required()
+        self._check_counterparty_is_item()
+        self._check_birth_date()
+        self._check_owner_change()
+        self._warn_duplicate_name()
         self._check_main_and_mark()
+
+    def _check_required(self):
+        self.contact_name = (self.contact_name or "").strip()
+        for field, label in (("contact_name", "ПІБ"), ("counterparty", "Контрагент")):
+            if not self.get(field):
+                frappe.throw(_("Не заповнено поле „{0}“").format(label), frappe.MandatoryError)
+
+    def _check_counterparty_is_item(self):
+        if frappe.db.get_value("Counterparty", self.counterparty, "is_group"):
+            frappe.throw(_("„{0}“ — група контрагентів, вибрати можна лише елемент").format(self.counterparty))
+
+    def _check_birth_date(self):
+        if self.birth_date and getdate(self.birth_date) > getdate(nowdate()):
+            frappe.throw(_("Дата народження не може бути в майбутньому"))
+
+    def _check_owner_change(self):
+        """After the first save the owner is locked when the person is chosen in documents."""
+        if self.is_new():
+            return
+        before = frappe.db.get_value(self.doctype, self.name, "counterparty")
+        if before and before != self.counterparty and usage.person_has_documents(self.name):
+            frappe.throw(_("Контактна особа використовується в документах — змінити контрагента неможливо"))
+
+    def _warn_duplicate_name(self):
+        """The same name (any case) of another live person of the counterparty: a warning only."""
+        if self.deletion_mark:
+            return
+        filters = {"counterparty": self.counterparty, "deletion_mark": 0, "name": ("!=", self.name)}
+        for name, existing in frappe.get_all(self.doctype, filters=filters, fields=["name", "contact_name"], as_list=True):
+            if (existing or "").strip().lower() == self.contact_name.lower():
+                frappe.msgprint(
+                    _("Контактна особа „{0}“ цього контрагента вже існує").format(self.contact_name),
+                    indicator="orange",
+                )
+                return
 
     def _check_main_and_mark(self):
         """A marked person cannot become main; marking the main person clears the flag."""
@@ -52,6 +94,14 @@ class ContactPerson(HiveFirmCatalog):
             )
 
     def on_trash(self):
+        used = usage.person_usage(self.name, limit=1)
+        if used:
+            frappe.throw(
+                _("Контактна особа „{0}“ використовується в „{1}“ — видалення неможливе").format(
+                    self.contact_name or self.name, used[0][0]
+                ),
+                frappe.LinkExistsError,
+            )
         delete_contact_info("contact_person", self.name)
 
     def _check_deletion_mark_permission(self):
