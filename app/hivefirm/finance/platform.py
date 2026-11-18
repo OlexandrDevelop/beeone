@@ -1,7 +1,7 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-POSTED_EDITABLE: list[str] = ["Month Closing", "Other Expenses"]
+POSTED_EDITABLE: list[str] = ["Month Closing", "Other Expenses", "Manual Operation"]
 DESK = {
     "finance": [
         "Business Line",
@@ -10,6 +10,7 @@ DESK = {
         {"doctype": "Income Expense", "subsection": "Доходи і витрати"},
         {"doctype": "Income Expense Cash Basis", "subsection": "Доходи і витрати"},
         {"doctype": "Other Expenses", "subsection": "Доходи і витрати"},
+        {"doctype": "Manual Operation", "subsection": "Доходи і витрати"},
         {"doctype": "Month Closing", "subsection": "Закриття місяця"},
         {"doctype": "Financial Result", "subsection": "Закриття місяця"},
         {"doctype": "Period Lock", "subsection": "Закриття місяця"},

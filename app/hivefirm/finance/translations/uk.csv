@@ -191,3 +191,32 @@ Result,Результат,finance:Income Expense Cash Report
 Total,Всього,finance:Income Expense Cash Report
 Year To Date,З початку року,finance:Income Expense Cash Report
 Limit Share,Частка ліміту,finance:Income Expense Cash Report
+Manual Operation,Операція (ручна),finance
+Manual Operation Entry,Проводка ручної операції,finance
+Posting Date,Дата,finance:Manual Operation
+Posting Time,Час,finance:Manual Operation
+Organization,Організація,finance:Manual Operation
+Content,Зміст операції,finance:Manual Operation
+Total Amount,Сума проводок,finance:Manual Operation
+Comment,Коментар,finance:Manual Operation
+Deletion Mark,Позначка на видалення,finance:Manual Operation
+Entries,Проводки,finance:Manual Operation
+Debit Account,Рахунок Дт,finance:Manual Operation Entry
+Credit Account,Рахунок Кт,finance:Manual Operation Entry
+Subconto Debit 1,Субконто Дт 1,finance:Manual Operation Entry
+Subconto Debit Type 1,Тип субконто Дт 1,finance:Manual Operation Entry
+Subconto Debit 2,Субконто Дт 2,finance:Manual Operation Entry
+Subconto Debit Type 2,Тип субконто Дт 2,finance:Manual Operation Entry
+Subconto Debit 3,Субконто Дт 3,finance:Manual Operation Entry
+Subconto Debit Type 3,Тип субконто Дт 3,finance:Manual Operation Entry
+Subconto Credit 1,Субконто Кт 1,finance:Manual Operation Entry
+Subconto Credit Type 1,Тип субконто Кт 1,finance:Manual Operation Entry
+Subconto Credit 2,Субконто Кт 2,finance:Manual Operation Entry
+Subconto Credit Type 2,Тип субконто Кт 2,finance:Manual Operation Entry
+Subconto Credit 3,Субконто Кт 3,finance:Manual Operation Entry
+Subconto Credit Type 3,Тип субконто Кт 3,finance:Manual Operation Entry
+Amount,Сума,finance:Manual Operation Entry
+Quantity,Кількість,finance:Manual Operation Entry
+Currency,Валюта,finance:Manual Operation Entry
+Currency Amount,Валютна сума,finance:Manual Operation Entry
+Content,Зміст,finance:Manual Operation Entry
