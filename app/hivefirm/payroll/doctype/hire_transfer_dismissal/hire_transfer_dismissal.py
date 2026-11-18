@@ -1,9 +1,9 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Controller for the Hire Transfer Dismissal document (ZAR-020): structure, numbering and rights only.
+"""Controller for the Hire Transfer Dismissal document (ZAR-020): structure, numbering and rights.
 
-Header behaviour is ZAR-021, rows ZAR-022/023, checks ZAR-024, movements ZAR-025, cancellation ZAR-026.
+Header behaviour is in hire_transfer_dismissal_form.py (ZAR-021), rows ZAR-022/023, checks ZAR-024, movements ZAR-025, cancellation ZAR-026.
 """
 
 import frappe
