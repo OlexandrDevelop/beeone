@@ -333,3 +333,11 @@ Subconto Cr,Субконто Кт,ledger
 Total,Всього,ledger
 Chief accountant,Головний бухгалтер,ledger
 Executor,Виконавець,ledger
+Income Statement F2,Фінансова звітність: Ф2,ledger
+Line Name,Стаття,ledger
+Line Code,Код рядка,ledger
+Current Period,За звітний період,ledger
+Previous Year Period,За аналогічний період попереднього року,ledger
+Reporting Period End,Звітний період (кінець кварталу),ledger
+report_date,Звітний період,ledger
+Unit,Одиниця виміру,ledger
