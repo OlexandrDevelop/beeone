@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 """Other Expenses: behaviour of the header Номер, Дата, Організація, Підрозділ, Коментар (FIN-400);
+the header Контрагент, Договір, Валюта, Курс, Кратність, Ціна включає ПДВ (FIN-401);
 the «Витрати» columns Сума, Ставка ПДВ, ПДВ, Всього and the document totals (FIN-404).
 
 Source: docs/фінанси/інші-витрати.md (Підсумки документа; Алгоритми › А1; Поведінка полів › ТЧ Витрати, Шапка).
@@ -20,6 +21,8 @@ TABLE = "expenses"
 
 CONFIRM_DATE = "Перерахувати курс на нову дату?"
 CONFIRM_CONTRACT = "Очистити договір?"
+CONFIRM_CURRENCY = "Змінити валюту і курс документа?"
+CONTRACT_KIND = "with_supplier"
 
 
 def _get(row, key):
@@ -149,6 +152,12 @@ def _main_department():
     return _user_default("department") or _setting("default_department")
 
 
+def _accounting_currency():
+    from hivefirm.company.settings import get_setting
+
+    return get_setting("accounting_currency")
+
+
 def _date(doc):
     return str(doc.get("posting_date") or frappe.utils.today())[:10]
 
@@ -160,6 +169,10 @@ def on_create_other_expenses(doc):
     doc.organization = _main_organization()
     doc.department = _main_department()
     doc.amount_includes_vat = 1
+    doc.counterparty = None
+    doc.contract = None
+    doc.currency = _accounting_currency()
+    doc.exchange_rate, doc.exchange_multiplicity = 1, 1
     doc.document_amount = 0
     doc.vat_total = 0
     doc.supplier_doc_number = None
@@ -211,6 +224,99 @@ def on_change_department(doc, row=None):
             _set(line, "department", doc.get("department"))
 
 
+# ---------------------------------------------------------------- FIN-401: counterparty, contract, currency
+
+
+def _supplier_contract(counterparty, organization):
+    """The only contract «З постачальником» of the counterparty for the organization; of several — `is_default`,
+    without it the latest by date; None when there is none."""
+    if not counterparty:
+        return None
+    filters = {"counterparty": counterparty, "contract_kind": CONTRACT_KIND, "deletion_mark": 0}
+    if organization:
+        filters["organization"] = organization
+    contracts = frappe.get_all("Counterparty Contract", filters=filters, fields=["name", "contract_date"])
+    if not contracts:
+        return None
+    if len(contracts) == 1:
+        return contracts[0].name
+    if frappe.get_meta("Counterparty Contract").has_field("is_default"):
+        default = [c.name for c in contracts if frappe.db.get_value("Counterparty Contract", c.name, "is_default")]
+        if default:
+            return default[0]
+    return max(contracts, key=lambda c: (str(c.contract_date or ""), c.name)).name
+
+
+def _read_rate(doc):
+    """The rate and multiplicity of the document currency on the date of the document (1 / 1 for the accounting one)."""
+    from hivefirm.company.currency_rates import get_rate
+
+    currency = doc.get("currency")
+    if not currency or currency == _accounting_currency():
+        doc.exchange_rate, doc.exchange_multiplicity = 1, 1
+        return
+    found = get_rate(currency, _date(doc))
+    if found:
+        doc.exchange_rate, doc.exchange_multiplicity = found["rate"], found["multiplicity"]
+
+
+@on_change(DOCTYPE, "counterparty")
+def on_change_counterparty(doc, row=None):
+    """The single/main contract of the supplier; a contract of another counterparty is cleared."""
+    found = _supplier_contract(doc.get("counterparty"), doc.get("organization"))
+    if found:
+        doc.contract = found
+        return
+    contract = doc.get("contract")
+    if contract and frappe.db.get_value("Counterparty Contract", contract, "counterparty") != doc.get("counterparty"):
+        doc.contract = None
+
+
+@on_change(DOCTYPE, "contract")
+def on_change_contract(doc, row=None):
+    """The settlement currency of the contract and the rate on the date; another currency needs a confirmation."""
+    contract = doc.get("contract")
+    currency = contract and frappe.db.get_value("Counterparty Contract", contract, "settlement_currency")
+    if not currency:
+        return
+    if doc.get("currency") and doc.get("currency") != currency:
+        confirm(CONFIRM_CURRENCY, key="change_currency")
+    doc.currency = currency
+    _read_rate(doc)
+    recalc_totals(doc)
+
+
+@on_change(DOCTYPE, "currency")
+def on_change_currency(doc, row=None):
+    _read_rate(doc)
+    recalc_totals(doc)
+
+
+@on_change(DOCTYPE, "exchange_rate")
+def on_change_exchange_rate(doc, row=None):
+    """The row amounts are in the document currency and stay; the accounting-currency sums come from the totals."""
+    recalc_totals(doc)
+
+
+@on_change(DOCTYPE, "exchange_multiplicity")
+def on_change_exchange_multiplicity(doc, row=None):
+    recalc_totals(doc)
+
+
+def _vat_payer(doc):
+    organization = doc.get("organization")
+    if not organization:
+        return False
+    return bool(
+        frappe.db.get_value(
+            "Accounting Policy",
+            {"organization": organization, "valid_from": ["<=", _date(doc)]},
+            "vat_payer",
+            order_by="valid_from desc",
+        )
+    )
+
+
 def read_only_fields(doc):
     """`name` always; the date and time when the date is in a closed period."""
     fields = ["name"]
@@ -223,7 +329,9 @@ def read_only_fields(doc):
 
 
 def visible_fields(doc):
-    """`organization` with several organizations, `department` with more than one department; the rest always."""
+    """`organization` with several organizations, `department` with more than one department, `contract` with
+    `use_contracts`, `currency` with `use_multi_currency`, the rate with a foreign currency, `amount_includes_vat`
+    for a VAT payer; the rest always."""
     from hivefirm.company.settings import is_enabled
 
     hidden = set()
@@ -231,5 +339,13 @@ def visible_fields(doc):
         hidden.add("organization")
     if frappe.db.count("Business Unit", {"unit_type": "department", "deletion_mark": 0}) <= 1:
         hidden.add("department")
+    if not is_enabled("use_contracts"):
+        hidden.add("contract")
+    if not is_enabled("use_multi_currency"):
+        hidden.add("currency")
+    if not doc.get("currency") or doc.get("currency") == _accounting_currency():
+        hidden.update(("exchange_rate", "exchange_multiplicity"))
+    if not _vat_payer(doc):
+        hidden.add("amount_includes_vat")
     meta = frappe.get_meta(DOCTYPE)
     return {df.fieldname for df in meta.fields} - hidden
