@@ -3,11 +3,12 @@
 
 """Controller for the Employee catalog (ZAR-008).
 
-Numbering per organization and uniqueness belong to ZAR-009, IBAN checks to
+Numbering and identity checks are ZAR-009 (employee_form.py has the form handlers), IBAN checks to
 ZAR-010, current personnel fields to ZAR-011.
 """
 
 import frappe
+from frappe import _
 from frappe.model.naming import getseries
 
 from hivefirm.core.catalog import HiveFirmCatalog
@@ -73,9 +74,77 @@ class Employee(HiveFirmCatalog):
     def validate(self):
         super().validate()
         self._set_current_fields()
-        if not self.employee_number:
-            self.employee_number = getseries("EMPLOYEE-NUMBER", 9)
+        self._check_identity()
+        self._check_employment_type()
+        self._check_number()
         self.title = f"{self._short_name()} ({self.employee_number})"
+
+    def _stored(self, *fields):
+        """Stored values of a saved card (None for a new one)."""
+        if self.is_new() or not self.name:
+            return None
+        return frappe.db.get_value("Employee", self.name, list(fields), as_dict=True)
+
+    def _check_identity(self):
+        for fieldname, message in (
+            ("individual", "Не заповнено фізичну особу"),
+            ("organization", "Не заповнено організацію"),
+        ):
+            if not self.get(fieldname):
+                frappe.throw(_(message))
+        stored = self._stored("individual", "organization")
+        if stored:
+            if stored.individual != self.individual:
+                frappe.throw(_("Фізичну особу змінювати не можна"))
+            if stored.organization != self.organization:
+                frappe.throw(_("Організацію змінювати не можна; оформіть нову картку"))
+        else:
+            marked, full_name = frappe.db.get_value("Individual", self.individual, ["deletion_mark", "full_name"]) or (0, None)
+            if marked:
+                frappe.throw(_("Фізична особа „{0}“ позначена на видалення").format(full_name or self.individual))
+        if self.employment_type == "main" and frappe.db.exists(
+            "Employee",
+            {
+                "individual": self.individual,
+                "organization": self.organization,
+                "employment_type": "main",
+                "name": ("!=", self.name or ""),
+            },
+        ):
+            frappe.throw(_("Основне місце роботи фізичної особи в організації вже оформлено"))
+
+    def _check_employment_type(self):
+        if not self.employment_type:
+            frappe.throw(_("Не заповнено тип зайнятості"))
+        stored = self._stored("employment_type", "state")
+        if stored and stored.state != "not_hired" and stored.employment_type != self.employment_type:
+            frappe.throw(_("Тип зайнятості після прийому змінюється кадровим переведенням"))
+
+    def _check_number(self):
+        from hivefirm.payroll.doctype.employee.employee_form import can_edit_number
+
+        stored = self._stored("employee_number")
+        if stored and self.employee_number != stored.employee_number and not can_edit_number():
+            frappe.throw(_("Табельний номер можна змінювати лише з правом «Керування кадровими даними»"))
+        if not self.employee_number:
+            self.employee_number = self._next_number()
+        elif frappe.db.exists(
+            "Employee",
+            {
+                "organization": self.organization,
+                "employee_number": self.employee_number,
+                "name": ("!=", self.name or ""),
+            },
+        ):
+            frappe.throw(_("Табельний номер {0} уже використано").format(self.employee_number))
+
+    def _next_number(self) -> str:
+        """Next number in the organization: 9 digits, starting from 000000001."""
+        numbers = frappe.get_all(
+            "Employee", filters={"organization": self.organization}, pluck="employee_number"
+        )
+        last = max((int(n) for n in numbers if n and n.isdigit()), default=0)
+        return str(last + 1).zfill(9)
 
     def _set_current_fields(self):
         """Values of the current personnel fields from the form are ignored: they come from personnel data."""
