@@ -10,7 +10,7 @@ from datetime import timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import flt, get_first_day, get_last_day, getdate, nowdate
+from frappe.utils import flt, formatdate, get_first_day, get_last_day, getdate, nowdate
 
 REF_DOCTYPE = "Cash Balance"
 ROLES = ("Бухгалтер-обліковець", "Керівник")
@@ -392,4 +392,245 @@ def execute(filters=None):
     if flt(opening_items, 2):
         total["note"] = f"{NOTE_OPENING}: {flt(opening_items, 2):.2f}"
     rows.append(total)
+    _format_rows(rows, month_keys)
     return columns, rows
+
+
+# --- GRO-317: formatting, header, export, correctness check ---------------------------------------------------
+
+NEGATIVE = "negative"
+BOLD_TYPES = ("activity", "total")
+TONE_FIELDS = (*MONEY_FIELDS, "opening", "closing")
+TITLE = "Рух грошових коштів"
+CHECK_TOLERANCE = 0.005
+
+
+def _format_rows(rows, month_keys=()):
+    """Service keys of the formatting: `tones` (a negative figure → «negative», `_level` = grey step) and `bold`
+    (activity subtotals and the report total)."""
+    from frappe.beeone import report_tones
+
+    depth = report_tones.depth(r.get("indent") for r in rows)
+    for row in rows:
+        row["tones"] = {f: NEGATIVE for f in (*TONE_FIELDS, *month_keys) if report_tones.is_negative(row.get(f))}
+        row["tones"]["_level"] = report_tones.step(row.get("indent") or 0, depth)
+        row["bold"] = 1 if row.get("row_type") in BOLD_TYPES else 0
+
+
+def _predefined(key):
+    from hivefirm.money.data.cash_flow_items import get_predefined
+
+    try:
+        return get_predefined(key)
+    except KeyError:
+        return None
+
+
+def _loads(value):
+    import json
+
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _title_of(doctype, name, field):
+    return (frappe.db.get_value(doctype, name, field) or name) if name else None
+
+
+def header(filters=None):
+    """Header of the report: title, period and the filters (an empty filter → «Усі»)."""
+    filters = frappe._dict(_loads(filters) or {})
+    all_ = _("Усі")
+    p_from, p_to = filters.get("period_from"), filters.get("period_to")
+    period = f"{formatdate(p_from, 'dd.mm.yyyy')} — {formatdate(p_to, 'dd.mm.yyyy')}" if p_from and p_to else ""
+    kind = filters.get("cash_kind")
+    kind_labels = {"cash": _("Готівка"), "bank": _("Безготівкові")}
+    account = filters.get("cash_account")
+    item = filters.get("cash_flow_item")
+    activity = filters.get("cash_flow_activity")
+    parts = {
+        "period": period,
+        "organization": _title_of("Organization", filters.get("organization"), "title") or all_,
+        "cash_kind": kind_labels.get(kind, kind) if kind else all_,
+        "cash_account": (frappe.db.get_value(CASH_ACCOUNT_DOCTYPES.get(kind), account, "title") or account) if account and kind in CASH_ACCOUNT_DOCTYPES else (account or all_),
+        "counterparty": _title_of("Counterparty", filters.get("counterparty"), "counterparty_name") or all_,
+        "cash_flow_item": _title_of("Cash Flow Item", item, "title") or all_,
+        "cash_flow_activity": _(ACTIVITY_LABELS.get(activity, activity)) if activity else all_,
+        "include_transfers": _("Так") if int(filters.get("include_transfers") or 0) else _("Ні"),
+    }
+    lines = [
+        f"{_('Період')}: {parts['period']}",
+        f"{_('Організація')}: {parts['organization']}",
+        f"{_('Тип грошових коштів')}: {parts['cash_kind']}",
+        f"{_('Каса / рахунок')}: {parts['cash_account']}",
+        f"{_('Контрагент')}: {parts['counterparty']}",
+        f"{_('Стаття руху')}: {parts['cash_flow_item']}",
+        f"{_('Вид діяльності')}: {parts['cash_flow_activity']}",
+        f"{_('Включати переміщення')}: {parts['include_transfers']}",
+    ]
+    return {"title": _(TITLE), "lines": lines, "text": " · ".join([_(TITLE), *lines]), **parts}
+
+
+@frappe.whitelist()
+def get_header(filters=None):
+    _check_access()
+    return header(filters)
+
+
+def table_model(filters=None):
+    """Table model of `frappe.beeone.report_export`: the rows as the screen shows them."""
+    from frappe.beeone import report_tones
+
+    filters = frappe._dict(_loads(filters) or {})
+    columns, data = execute(filters)
+    head = header(filters)
+    rows = []
+    for row in data:
+        is_total = row.get("row_type") == "total"
+        rows.append(
+            {
+                "kind": "total" if is_total else "group",
+                "level": row.get("indent") or 0,
+                "bold": bool(row.get("bold")),
+                "cells": {c["fieldname"]: row.get(c["fieldname"]) for c in columns},
+                "format": {f: {"color": report_tones.NEGATIVE} for f, tone in row["tones"].items() if tone == NEGATIVE},
+            }
+        )
+    return {
+        "title": head["title"],
+        "lines": head["lines"],
+        "columns": [
+            {
+                "key": c["fieldname"],
+                "label": _(c["label"]),
+                "kind": "label" if c["fieldname"] == "label" else "money" if c.get("fieldtype") == "Currency" else "text",
+            }
+            for c in columns
+        ],
+        "rows": rows,
+    }
+
+
+def export(filters=None, file_type="xlsx"):
+    """(file name, content) of the report in Excel or PDF."""
+    from frappe.beeone import report_export
+
+    _check_access()
+    table = table_model(filters)
+    if file_type == "pdf":
+        return "cash_flow_report.pdf", report_export.to_pdf(table)
+    if file_type == "xlsx":
+        return "cash_flow_report.xlsx", report_export.to_xlsx(table)
+    frappe.throw(_("Невірний формат експорту"))
+
+
+@frappe.whitelist()
+def export_file(filters=None, file_type="xlsx"):
+    name, content = export(filters, file_type)
+    frappe.response["filename"] = name
+    frappe.response["filecontent"] = content
+    frappe.response["type"] = "binary"
+
+
+def _check(key, label, left, right, note=None):
+    left, right = flt(left, 2), flt(right, 2)
+    diff = flt(left - right, 2)
+    return {"key": key, "label": label, "left": left, "right": right, "diff": diff, "ok": abs(diff) < CHECK_TOLERANCE, "skipped": False, "note": note}
+
+
+def _skipped(key, label, note):
+    return {"key": key, "label": label, "left": None, "right": None, "diff": None, "ok": True, "skipped": True, "note": note}
+
+
+def _service_turnovers(movements, items):
+    """(receipt, payment) of the movements of the given cash flow items."""
+    receipt = payment = 0.0
+    for mv in movements:
+        if mv.cash_flow_item and mv.cash_flow_item in items:
+            amount = _signed(mv)
+            receipt += max(amount, 0.0)
+            payment += max(-amount, 0.0)
+    return receipt, payment
+
+
+@frappe.whitelist()
+def verify(filters=None, rows=None):
+    """Correctness check of the report (docs «Перевірка правильності»).
+
+    (а) `closing − opening = Σ net` of all movements, transfers included; the movements of the service items
+        hidden from the report are added back. With all cash boxes and accounts selected the transfers sum to 0.
+    (б) `receipt`/`payment` of the report total = turnovers of the «Залишки грошових коштів» report under the
+        same parameters, less the service items it includes (`opening_balance`, `transfer`) — the difference
+        is returned as `explained`.
+    `rows` — the report rows to check (default: the rows of `execute`); a distorted total gives a discrepancy.
+    """
+    _check_access()
+    filters = frappe._dict(_loads(filters) or {})
+    if rows is None:
+        _, rows = execute(frappe._dict(filters))
+    rows = _loads(rows)
+    total = next((r for r in rows if r.get("row_type") == "total"), None) or rows[-1]
+
+    flt_filters = apply_variant_filters(filters)
+    movements = _movements(flt_filters)
+    hidden = hidden_items_of(flt_filters)
+    narrowed = any(filters.get(k) for k in ("cash_flow_item", "cash_flow_activity", "counterparty"))
+    all_accounts = not filters.get("cash_account") and not filters.get("cash_kind")
+    transfer_item = _predefined("transfer")
+    checks = []
+
+    transfers_net = sum(_signed(mv) for mv in movements if transfer_item and mv.cash_flow_item == transfer_item)
+    label_a = _("Залишок на кінець − залишок на початок = Σ чистого руху")
+    if narrowed:
+        checks.append(_skipped("closing_minus_opening", label_a, _("Задано відбір за статтею, видом діяльності або контрагентом")))
+    else:
+        hidden_net = sum(_signed(mv) for mv in movements if mv.cash_flow_item and mv.cash_flow_item in hidden)
+        checks.append(
+            _check(
+                "closing_minus_opening",
+                label_a,
+                flt(total.get("closing")) - flt(total.get("opening")),
+                flt(total.get("net")) + hidden_net,
+            )
+        )
+    label_t = _("Переміщення між касами взаємно зануляються")
+    if all_accounts:
+        checks.append(_check("transfers_zero", label_t, transfers_net, 0))
+    else:
+        checks.append(_skipped("transfers_zero", label_t, _("Вибрано не всі каси й рахунки: переміщення можуть бути ненульовими")))
+
+    label_b = _("Підсумок за період = обороти звіту «Залишки грошових коштів»")
+    if narrowed:
+        checks.append(_skipped("cash_balance_turnovers", label_b, _("Звіт «Залишки грошових коштів» не має таких відборів")))
+        explained = None
+    else:
+        from hivefirm.money.report.cash_balance_report.cash_balance_report import execute as balance_execute
+
+        balance_filters = {k: filters.get(k) for k in ("period_from", "period_to", "organization", "cash_kind", "cash_account") if filters.get(k)}
+        _cols, balance_rows = balance_execute(balance_filters)
+        balance_total = balance_rows[-1] if balance_rows else {}
+        excluded_receipt, excluded_payment = _service_turnovers(movements, hidden)
+        checks.append(
+            _check("receipt", _("Надходження") + ": " + label_b, total.get("receipt"), flt(balance_total.get("receipt")) - excluded_receipt)
+        )
+        checks.append(
+            _check("payment", _("Виплати") + ": " + label_b, total.get("payment"), flt(balance_total.get("expense")) - excluded_payment)
+        )
+        explained = {"receipt": flt(excluded_receipt, 2), "payment": flt(excluded_payment, 2)}
+
+    return {
+        "ok": all(c["ok"] for c in checks),
+        "checks": checks,
+        "transfers_net": flt(transfers_net, 2),
+        "explained": explained,
+    }
+
+
+def apply_variant_filters(filters):
+    from hivefirm.money.report.cash_flow_report.variants import apply as apply_variant
+
+    return apply_variant(frappe._dict(filters))
+
+
+@frappe.whitelist()
+def run_selfcheck(filters=None):
+    return verify(filters)
