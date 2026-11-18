@@ -8,7 +8,7 @@ import re
 import frappe
 from frappe import _
 from frappe.utils import getdate
-from hivefirm.company.utils import cash_balance, last_cash_movement_date, next_code
+from hivefirm.company.utils import cash_balance, has_cash_movements, is_used, last_cash_movement_date, next_code
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.core.localization import format_date, format_number
 
@@ -34,8 +34,6 @@ class BankAccount(HiveFirmCatalog):
 
     def onload(self):
         from hivefirm.company.settings import is_enabled
-        from hivefirm.company.utils import is_used
-
         self.set_onload("is_used", bool(self.name) and is_used(self.doctype, self.name))
         self.set_onload("use_multiple_organizations", 1 if is_enabled("use_multiple_organizations") else 0)
         self.set_onload("use_multi_currency", 1 if is_enabled("use_multi_currency") else 0)
@@ -65,7 +63,41 @@ class BankAccount(HiveFirmCatalog):
         self._check_bank_active()
         self._check_owner_choice()
         self._check_closing()
+        self._check_locks()
+        self._check_currency()
+        self._check_limit_and_purpose()
         super().validate()
+
+    def _check_locks(self):
+        """Owner type, owner, currency, IBAN and bank of a used account (documents or register movements) are fixed (KOM-093)."""
+        stored = self._stored("owner_type", "owner", "currency", "iban", "bank")
+        if not stored or not (is_used(self.doctype, self.name) or has_cash_movements("bank", self.name)):
+            return
+        if stored.owner_type != self.owner_type or stored.owner != self.owner:
+            frappe.throw(_("Власника рахунку не можна змінити: рахунок використано в документах"))
+        if stored.currency != self.currency:
+            frappe.throw(_("Валюту рахунку не можна змінити: рахунок використано в документах"))
+        if stored.iban != self.iban or stored.bank != self.bank:
+            frappe.throw(_("Реквізити рахунку не можна змінити: рахунок використано в документах"))
+
+    def _check_currency(self):
+        from hivefirm.company.settings import get_setting, is_enabled
+
+        if is_enabled("use_multi_currency"):
+            return
+        accounting = get_setting("accounting_currency")
+        if accounting and self.currency != accounting:
+            frappe.throw(_("Облік у валютах вимкнено: валюта рахунку має бути {0}").format(accounting))
+
+    def _check_limit_and_purpose(self):
+        if self.owner_type == "counterparty":
+            self.payment_purpose_default = None
+            self.payment_limit = 0
+            return
+        if (self.payment_limit or 0) < 0:
+            frappe.throw(_("Ліміт платежу не може бути від'ємним"))
+        if len(self.payment_purpose_default or "") > 250:
+            frappe.throw(_("Призначення за замовчуванням не може бути довшим за 250 символів"))
 
     def _check_closing(self):
         """Closing (KOM-092): the date is filled, no balance, the date is not before the last movement."""
