@@ -11,6 +11,7 @@ import frappe
 from frappe.utils import add_months, get_first_day, getdate, today
 
 from hivefirm.company.policy import (
+    DEFAULT_EP3_RATES,
     RATE_SYSTEM,
     RESOURCES,
     VAT_LOCKED_SYSTEMS,
@@ -102,6 +103,23 @@ def on_change_tax_system(doc, row=None):
             frappe.msgprint(warning, indicator="orange")
     else:
         doc.single_tax_rate = None
+
+
+@on_change(DOCTYPE, "vat_payer")
+def on_change_vat_payer(doc, row=None):
+    """KOM-135: group 3 rate follows the VAT payer flag unless it was entered by hand; the return periodicity follows it."""
+    payer = 1 if _get(doc, "vat_payer") else 0
+    if _get(doc, "tax_system") == RATE_SYSTEM:
+        rate = _get(doc, "single_tax_rate")
+        if rate in (None, 0) or float(rate) in (float(value) for value in DEFAULT_EP3_RATES.values()):
+            doc.single_tax_rate = default_single_tax_rate(
+                _get(doc, "organization"), payer, _get(doc, "valid_from")
+            )
+    if payer:
+        if not _get(doc, "vat_return_periodicity"):
+            doc.vat_return_periodicity = "month"
+    else:
+        doc.vat_return_periodicity = None
 
 
 @on_change(DOCTYPE, "cost_method")

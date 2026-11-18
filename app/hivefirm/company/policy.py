@@ -504,3 +504,37 @@ def check_policy_for_posting(organization, date):
         frappe.throw(
             frappe._("Не задано облікову політику організації „{0}“ на {1}").format(organization, date_text(date))
         )
+
+
+# --- KOM-135: effects of the VAT payer flag ------------------------------------------------------------
+
+VAT_TAXED = "Оподатковується ПДВ"
+VAT_NOT_TAXED = "Не оподатковується ПДВ"
+
+
+def is_vat_payer(organization, date):
+    """Whether the organization's policy on the date has vat_payer set."""
+    found = policy_on_date(organization, date)
+    return bool(found and found.get("vat_payer"))
+
+
+def default_vat_taxation(organization, date):
+    """Default vat_taxation of a document by the policy on its date; written documents are not changed."""
+    found = policy_or_default(organization, date)
+    return VAT_TAXED if found.get("vat_payer") else VAT_NOT_TAXED
+
+
+def vat_payers_on_date(date):
+    """Organizations whose policy on the date (slice last) has vat_payer = 1, ordered by name."""
+    day = getdate(date or nowdate())
+    rows = frappe.get_all(
+        DOCTYPE,
+        filters={"valid_from": ["<=", day]},
+        fields=["organization", "valid_from", "vat_payer"],
+        order_by="organization asc, valid_from desc",
+        ignore_permissions=True,
+    )
+    latest = {}
+    for row in rows:
+        latest.setdefault(row.organization, row)
+    return [name for name, row in latest.items() if row.vat_payer]
