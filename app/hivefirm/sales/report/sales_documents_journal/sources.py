@@ -19,20 +19,23 @@ ORDER_STATE = "Customer Order State"
 
 COMMON_FIELDS = (
     "name", "posting_date", "posting_time", "counterparty", "contract", "document_amount", "currency",
-    "organization", "responsible", "department", "comment", "docstatus", "deletion_mark",
+    "organization", "responsible", "comment", "docstatus", "deletion_mark",
 )
 
 # option: the whole DocType is shown only with this option; kind_option: {operation_kind: option} hides those kinds.
 SOURCES = [
     {"doctype": "Customer Order", "option": None, "kind_option": {"work_order": "use_work_orders"},
-     "has_kind": True, "has_state": True},
-    {"doctype": "Sales Invoice for Payment", "option": None, "kind_option": {}, "has_kind": False, "has_state": False},
+     "has_kind": True, "has_state": True, "has_department": True},
+    {"doctype": "Sales Invoice for Payment", "option": None, "kind_option": {}, "has_kind": False, "has_state": False,
+     "has_department": False},
     {"doctype": "Sales Shipment", "option": None, "kind_option": {"commission_transfer": "use_commission_out"},
-     "has_kind": True, "has_state": False},
-    {"doctype": "Service Act", "option": None, "kind_option": {}, "has_kind": False, "has_state": False},
-    {"doctype": "Customer Return", "option": None, "kind_option": {}, "has_kind": True, "has_state": False},
+     "has_kind": True, "has_state": False, "has_department": True},
+    {"doctype": "Service Act", "option": None, "kind_option": {}, "has_kind": False, "has_state": False,
+     "has_department": True},
+    {"doctype": "Customer Return", "option": None, "kind_option": {}, "has_kind": True, "has_state": False,
+     "has_department": True},
     {"doctype": "Commission Agent Report", "option": "use_commission_out", "kind_option": {},
-     "has_kind": False, "has_state": False},
+     "has_kind": False, "has_state": False, "has_department": True},
 ]
 
 
@@ -96,6 +99,8 @@ def read_source(source: dict, states: dict | None = None) -> list[dict]:
         fields.append("operation_kind")
     if source["has_state"]:
         fields.append("order_state")
+    if source["has_department"]:
+        fields.append("department")
     filters = [[doctype, "docstatus", "in", [0, 1]]]
     hidden = _hidden_kinds(source)
     if hidden:
@@ -122,7 +127,7 @@ def read_source(source: dict, states: dict | None = None) -> list[dict]:
             "currency": rec.get("currency"),
             "organization": rec.get("organization"),
             "responsible": rec.get("responsible"),
-            "department": rec.get("department"),
+            "department": rec.get("department") if source["has_department"] else None,
             "comment": rec.get("comment"),
             "docstatus": rec.get("docstatus"),
             "deletion_mark": rec.get("deletion_mark") or 0,
