@@ -238,6 +238,23 @@ def is_enabled(name):
     return bool(get_setting(name))
 
 
+def posted_edit_allowed():
+    """KOM-111: True when posted documents may be edited in place (P17); a new database has the option on."""
+    value = get_setting("allow_posted_edit")
+    return True if value is None else bool(value)
+
+
+def posted_edit_check(doc):
+    """Hook beeone_posted_edit_checks: the reason why a posted document cannot be edited, or None.
+
+    The platform hook beeone_posted_editable is a static list of doctypes read by frappe.beeone.posted_edit,
+    so the option is applied here, on every save/open; the settings cache is cleared on write (no restart).
+    """
+    if posted_edit_allowed():
+        return None
+    return frappe._("Редагування проведених документів вимкнено в налаштуваннях обліку; скасуйте проведення, щоб змінити документ")
+
+
 def clear_settings_cache():
     frappe.cache().delete_value(CACHE_KEY)
 

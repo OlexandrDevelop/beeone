@@ -305,3 +305,6 @@ jinja = {
         "hivefirm.company.print_format.opening_balances_sheet.opening_balances_sheet.opening_balances_sheet_context",
     ],
 }
+
+# KOM-111: option allow_posted_edit switches the platform posted_edit mechanism off
+beeone_posted_edit_checks = "hivefirm.company.settings.posted_edit_check"
