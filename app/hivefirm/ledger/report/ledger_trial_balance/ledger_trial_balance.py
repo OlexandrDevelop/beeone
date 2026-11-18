@@ -4,8 +4,8 @@
 """BUH-012: report structure of the «Ledger Trial Balance» (ОСВ).
 
 Parameters, defaults, period presets and access (BUH-012); the six sums per
-balance account and the «Разом» row (BUH-139). The expanded balance, off-balance
-accounts, currency and quantity belong to BUH-140…142.
+balance account and the «Разом» row (BUH-139); the expanded balance, off-balance
+accounts and the department filter (BUH-140). Currency and quantity belong to BUH-141…142.
 """
 
 import frappe
@@ -19,6 +19,8 @@ ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
 DETAIL_ACCOUNTS = "Рахунки"
 DETAIL_SUBACCOUNTS = "Рахунки і субрахунки"
 DETAIL_LEVELS = (DETAIL_ACCOUNTS, DETAIL_SUBACCOUNTS)
+DEPARTMENT = "department"  # the Subconto Kind «Підрозділи»
+EXPANDED_KINDS = ("counterparty", "employee")  # «Контрагенти», «Працівники»
 
 PERIOD_ORDER = "Початок періоду не може бути пізніше за кінець періоду"
 NO_ACCESS = "Немає доступу до звіту «Оборотно-сальдова відомість»"
@@ -137,14 +139,30 @@ def columns():
     return result
 
 
-def _accounts():
-    """Balance sheet accounts by code: {code: {parent, title}}; off-balance accounts are BUH-141."""
+def _accounts(off_balance=0):
+    """Accounts of one block by code: {code: {parent, title, kind, subconto}}; subconto is the kinds in slot order."""
     rows = frappe.get_all(
         "Ledger Account",
-        filters={"off_balance": 0},
-        fields=["name", "parent_account", "display_title"],
+        filters={"off_balance": off_balance},
+        fields=["name", "parent_account", "display_title", "account_kind"],
     )
-    return {row.name: {"parent": row.parent_account, "title": row.display_title or row.name} for row in rows}
+    kinds = {}
+    for row in frappe.get_all(
+        "Ledger Account Subconto",
+        filters={"parenttype": "Ledger Account", "parent": ["in", [row.name for row in rows]]},
+        fields=["parent", "subconto_kind"],
+        order_by="idx",
+    ):
+        kinds.setdefault(row.parent, []).append(row.subconto_kind)
+    return {
+        row.name: {
+            "parent": row.parent_account,
+            "title": row.display_title or row.name,
+            "kind": row.account_kind,
+            "subconto": kinds.get(row.name, []),
+        }
+        for row in rows
+    }
 
 
 def _children(accounts):
@@ -164,29 +182,91 @@ def _ancestors(accounts, code):
     return chain
 
 
+def _department_slots(accounts):
+    """{slot: [codes]}: the 0-based subconto slot of «Підрозділи» for the accounts that have the subconto."""
+    slots = {}
+    for code, info in accounts.items():
+        if DEPARTMENT in info["subconto"]:
+            slots.setdefault(info["subconto"].index(DEPARTMENT), []).append(code)
+    return slots
+
+
 def _sums(filters, accounts):
     """Signed sums per account (own postings only): {code: [opening, turnover_dr, turnover_cr]}."""
-    codes = list(accounts)
     sums = {}
     opening_day = add_days(getdate(filters.date_from), -1)
-    for organization in filters.organizations:
-        for row in queries.balance(organization, codes, opening_day):
-            sums.setdefault(row["account"], [0.0, 0.0, 0.0])[0] += flt(row["amount"])
-        for row in queries.turnover(organization, codes, filters.date_from, filters.date_to):
-            vec = sums.setdefault(row["account"], [0.0, 0.0, 0.0])
-            vec[1] += flt(row["debit"])
-            vec[2] += flt(row["credit"])
+    if filters.department:
+        # only the postings with the department in the «Підрозділи» slot; accounts without the subconto drop out
+        reads = [(codes, (slot + 1,)) for slot, codes in _department_slots(accounts).items()]
+    else:
+        reads = [(list(accounts), ())]
+    for codes, levels in reads:
+        for organization in filters.organizations:
+            for row in queries.balance(organization, codes, opening_day, levels):
+                if levels and row["levels"][0] != filters.department:
+                    continue
+                sums.setdefault(row["account"], [0.0, 0.0, 0.0])[0] += flt(row["amount"])
+            for row in queries.turnover(organization, codes, filters.date_from, filters.date_to, levels):
+                if levels and row["levels"][0] != filters.department:
+                    continue
+                vec = sums.setdefault(row["account"], [0.0, 0.0, 0.0])
+                vec[1] += flt(row["debit"])
+                vec[2] += flt(row["credit"])
     return sums
 
 
-def _rolled_up(accounts, sums):
-    """Every account carries the sums of its own postings and of all its subaccounts."""
-    rolled = {}
+def _expanded_codes(accounts):
+    """Active-passive accounts whose first subconto is «Контрагенти» or «Працівники»."""
+    return [
+        code
+        for code, info in accounts.items()
+        if info["kind"] == "active_passive" and info["subconto"][:1] and info["subconto"][0] in EXPANDED_KINDS
+    ]
+
+
+def _expansion(filters, accounts, on_date):
+    """{code: extra}: what the expanded balance adds to BOTH columns of the account on the date.
+
+    The balance by the values of the first subconto: Σ debit balances and Σ credit balances; against the
+    collapsed balance both columns grow by the same extra, so Σ Дт = Σ Кт holds.
+    """
+    codes = _expanded_codes(accounts)
+    if not codes:
+        return {}
+    by_value = {}
+    for organization in filters.organizations:
+        for row in queries.entry_balances(organization, codes, on_date):
+            if filters.department:
+                slots = [i for i, kind in enumerate(row["types"]) if kind == DEPARTMENT]
+                if not slots or row["subs"][slots[0]] != filters.department:
+                    continue
+            key = (row["account"], row["subs"][0])
+            by_value[key] = by_value.get(key, 0.0) + flt(row["amount"])
+    totals = {}
+    for (code, _value), amount in by_value.items():
+        vec = totals.setdefault(code, [0.0, 0.0])  # Σ debit balances, Σ credit balances
+        debit, credit = _side(amount)
+        vec[0] += debit
+        vec[1] += credit
+    return {code: flt(min(debit, credit), 2) for code, (debit, credit) in totals.items()}
+
+
+def _rolled_up(accounts, sums, extras):
+    """Every account carries the sums of its own postings and of all its subaccounts.
+
+    The vector is [opening, turnover_dr, turnover_cr, opening extra, closing extra].
+    """
+    own = {}
     for code, vec in sums.items():
+        own.setdefault(code, [0.0] * 5)[:3] = vec
+    for code, (opening, closing) in extras.items():
+        own.setdefault(code, [0.0] * 5)[3:] = [opening, closing]
+    rolled = {}
+    for code, vec in own.items():
         if code not in accounts:
             continue
         for ancestor in _ancestors(accounts, code):
-            target = rolled.setdefault(ancestor, [0.0, 0.0, 0.0])
+            target = rolled.setdefault(ancestor, [0.0] * 5)
             for i, value in enumerate(vec):
                 target[i] += value
     return rolled
@@ -213,34 +293,39 @@ def _side(value):
     return (value, 0.0) if value > 0 else (0.0, -value)
 
 
-def _row(label, indent, opening, dr, cr):
+def _row(label, indent, opening, dr, cr, opening_extra=0.0, closing_extra=0.0):
     closing = opening + dr - cr
     opening_dr, opening_cr = _side(opening)
     closing_dr, closing_cr = _side(closing)
     return {
         "account": label,
         "indent": indent,
-        "opening_dr": opening_dr,
-        "opening_cr": opening_cr,
+        "opening_dr": flt(opening_dr + opening_extra, 2),
+        "opening_cr": flt(opening_cr + opening_extra, 2),
         "turnover_dr": flt(dr, 2),
         "turnover_cr": flt(cr, 2),
-        "closing_dr": closing_dr,
-        "closing_cr": closing_cr,
+        "closing_dr": flt(closing_dr + closing_extra, 2),
+        "closing_cr": flt(closing_cr + closing_extra, 2),
     }
 
 
-def data(filters):
-    accounts = _accounts()
+def _block(filters, total_label, off_balance):
+    """Rows of the accounts of one block (balance or off-balance) and its total row."""
+    accounts = _accounts(off_balance)
     tree = _children(accounts)
     keep, roots = _selected(accounts, tree, filters)
-    rolled = _rolled_up(accounts, _sums(filters, accounts))
+    extras = {}
+    if filters.expanded_balance:
+        opening = _expansion(filters, accounts, add_days(getdate(filters.date_from), -1))
+        closing = _expansion(filters, accounts, filters.date_to)
+        extras = {code: (opening.get(code, 0.0), closing.get(code, 0.0)) for code in set(opening) | set(closing)}
+    rolled = _rolled_up(accounts, _sums(filters, accounts), extras)
     with_subaccounts = filters.detail_level == DETAIL_SUBACCOUNTS
     rows = []
-    total = [0.0, 0.0, 0.0]
+    total = [0.0] * 5
 
     def add(code, indent):
-        vec = rolled.get(code, [0.0, 0.0, 0.0])
-        row = _row(accounts[code]["title"], indent, *vec)
+        row = _row(accounts[code]["title"], indent, *rolled.get(code, [0.0] * 5))
         if not (filters.hide_empty and not any(row[k] for k in SUM_FIELDS)):
             rows.append(row)
         if with_subaccounts:
@@ -250,10 +335,17 @@ def data(filters):
 
     for root in roots:
         add(root, 0)
-        for i, value in enumerate(rolled.get(root, [0.0, 0.0, 0.0])):
+        for i, value in enumerate(rolled.get(root, [0.0] * 5)):
             total[i] += value  # first level only: subaccounts are inside their parents
     if rows:
-        rows.append({**_row(_("Balance Total"), 0, *total), "bold": 1})
+        rows.append({**_row(total_label, 0, *total), "bold": 1})
+    return rows
+
+
+def data(filters):
+    rows = _block(filters, _("Balance Total"), 0)
+    if filters.off_balance:
+        rows += _block(filters, _("Off-Balance Total"), 1)
     return rows
 
 
