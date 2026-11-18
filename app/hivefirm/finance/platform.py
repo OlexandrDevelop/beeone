@@ -22,3 +22,20 @@ DESK = {
     ],
 }
 ACCOUNTING_TOTALS: dict[str, str] = {"Management Entry": "hivefirm.finance.management_ledger.accounting_totals_mapping"}
+
+# Create a payment on the basis of a posted Other Expenses (FIN-413).
+BASIS = [
+    {
+        "source": "Other Expenses",
+        "target": target,
+        "label": label,
+        "method": "hivefirm.finance.basis.make_payment_from_other_expenses",
+        "args": {"source_name": "{name}", "target_doctype": target},
+        "submitted": 1,
+    }
+    for target, label in (
+        ("Cash Payment", "Видаток з каси"),
+        ("Bank Payment", "Списання з рахунку"),
+        ("Payment Order", "Платіжне доручення"),
+    )
+]
