@@ -9,19 +9,23 @@
  "title_field": "title",
  "search_fields": "iban,title,bank",
  "show_title_field_in_link": 1,
- "sort_field": "modified",
- "sort_order": "DESC",
+ "sort_field": "owner",
+ "sort_order": "ASC",
  "field_order": [
   "code",
   "owner_type",
   "owner_doctype",
   "owner",
+  "section_requisites",
   "iban",
   "bank",
+  "bank_mfo",
   "currency",
   "title",
+  "section_closing",
   "is_closed",
   "closing_date",
+  "section_extra",
   "payment_purpose_default",
   "payment_limit",
   "comment",
@@ -44,7 +48,8 @@
    "options": "organization\ncounterparty",
    "reqd": 1,
    "in_list_view": 1,
-   "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used"
+   "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "owner_doctype",
@@ -61,7 +66,13 @@
    "reqd": 1,
    "in_list_view": 1,
    "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used",
-   "depends_on": "eval:doc.owner_type!='organization' || !doc.__onload || doc.__onload.use_multiple_organizations"
+   "depends_on": "eval:doc.owner_type!='organization' || !doc.__onload || doc.__onload.use_multiple_organizations",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "section_requisites",
+   "fieldtype": "Section Break",
+   "label": "Requisites"
   },
   {
    "fieldname": "iban",
@@ -83,6 +94,14 @@
    "read_only_depends_on": "eval:doc.__onload && doc.__onload.is_used"
   },
   {
+   "fieldname": "bank_mfo",
+   "fieldtype": "Data",
+   "label": "Bank MFO",
+   "is_virtual": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "currency",
    "fieldtype": "Link",
    "label": "Currency",
@@ -100,11 +119,18 @@
    "reqd": 1
   },
   {
+   "fieldname": "section_closing",
+   "fieldtype": "Section Break",
+   "label": "Closing"
+  },
+  {
    "default": "0",
    "fieldname": "is_closed",
    "fieldtype": "Check",
    "label": "Is Closed",
-   "no_copy": 1
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "closing_date",
@@ -113,6 +139,10 @@
    "depends_on": "eval:doc.is_closed",
    "mandatory_depends_on": "eval:doc.is_closed",
    "no_copy": 1
+  },
+  {
+   "fieldname": "section_extra",
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "payment_purpose_default",

@@ -340,3 +340,6 @@ standard_queries = {**globals().get("standard_queries", {}), "Organization": "hi
 
 # KOM-085: Cash Box picker (title; organization and currency of the document; marked and foreign ones hidden)
 standard_queries = {**globals().get("standard_queries", {}), "Cash Box": "hivefirm.company.doctype.cash_box.cash_box.search_link"}
+
+# KOM-096: Bank Account picker (owner and currency of the document; closed and marked ones hidden)
+standard_queries = {**globals().get("standard_queries", {}), "Bank Account": "hivefirm.company.doctype.bank_account.bank_account.search_link"}

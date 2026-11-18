@@ -3,6 +3,7 @@
 
 """Bank Account (Банківські рахунки) catalog with a dynamic owner (KOM-008)."""
 
+import json
 import re
 
 import frappe
@@ -33,6 +34,14 @@ class BankAccount(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
         self.name = self.code
+
+    @property
+    def bank_mfo(self):
+        return (frappe.db.get_value("Bank", self.bank, "mfo") if self.bank else None) or ""
+
+    @bank_mfo.setter
+    def bank_mfo(self, value):
+        pass
 
     def onload(self):
         from hivefirm.company.settings import is_enabled
@@ -376,3 +385,81 @@ def make_main(name):
         owner.main_bank_account = name
         owner.save()
     return {"owner": values.owner, "owner_doctype": owner_doctype, "previous": previous}
+
+
+LINK_LIMIT = 20
+
+
+@frappe.whitelist()
+def get_quick_filters() -> list[dict]:
+    """Quick filters of the list: «Організації» / «Контрагенти» by owner type."""
+    return [
+        {"label": _("Організації"), "filters": {"owner_type": "organization"}},
+        {"label": _("Контрагенти"), "filters": {"owner_type": "counterparty"}},
+    ]
+
+
+@frappe.whitelist()
+def get_owner_titles(names) -> dict:
+    """List column «Власник»: title of the organization or counterparty_name of the counterparty."""
+    if isinstance(names, str):
+        names = json.loads(names or "[]")
+    rows = frappe.get_list(
+        "Bank Account", filters={"name": ["in", names or []]}, fields=["name", "owner_doctype", "owner"], limit_page_length=0
+    )
+    titles = {}
+    for r in rows:
+        field = OWNER_TITLE_FIELDS.get(r.owner_doctype)
+        title = frappe.db.get_value(r.owner_doctype, r.owner, field) if field and r.owner else None
+        titles[r.name] = title or r.owner
+    return titles
+
+
+@frappe.whitelist()
+def get_report_filters(name) -> dict:
+    """Filters of the command «Залишки і обороти»; empty for a counterparty account."""
+    values = frappe.db.get_value("Bank Account", name, ["owner_type", "owner"], as_dict=True)
+    if not values or values.owner_type != "organization":
+        return {}
+    return {"cash_kind": "bank", "cash_account": name, "organization": values.owner}
+
+
+@frappe.whitelist()
+def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
+    """Picker query: owner (owner_doctype + owner) and currency of the document; closed and marked ones hidden
+    unless include_closed; search by iban, title and bank name. Description: «{банк}, {валюта}»."""
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    filters = filters or {}
+    conditions = {"deletion_mark": 0}
+    if not filters.get("include_closed"):
+        conditions["is_closed"] = 0
+    if filters.get("owner_doctype"):
+        conditions["owner_doctype"] = filters["owner_doctype"]
+    if filters.get("owner"):
+        conditions["owner"] = filters["owner"]
+    if filters.get("currency"):
+        conditions["currency"] = filters["currency"]
+    txt = (txt or "").strip()
+    or_filters = None
+    if txt:
+        banks = frappe.get_all("Bank", filters={"title": ["like", f"%{txt}%"]}, pluck="name")
+        or_filters = [["Bank Account", "iban", "like", f"%{txt}%"], ["Bank Account", "title", "like", f"%{txt}%"]]
+        if banks:
+            or_filters.append(["Bank Account", "bank", "in", banks])
+    rows = frappe.get_list(
+        "Bank Account",
+        filters=conditions,
+        or_filters=or_filters,
+        fields=["name", "iban", "bank", "currency"],
+        order_by="owner asc, iban asc",
+        limit_start=int(start or 0),
+        limit_page_length=int(page_len or LINK_LIMIT),
+    )
+    bank_titles = {}
+    result = []
+    for r in rows:
+        if r.bank not in bank_titles:
+            bank_titles[r.bank] = frappe.db.get_value("Bank", r.bank, "title") or r.bank
+        result.append((r.name, r.iban, f"{bank_titles[r.bank]}, {r.currency}"))
+    return result
