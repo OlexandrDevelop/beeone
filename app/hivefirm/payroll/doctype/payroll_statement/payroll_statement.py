@@ -7,6 +7,8 @@ The document is not submittable and writes no registers. Header checks on save a
 «Поведінка полів › Шапка»); the rows, the state machine and the totals are added by ZAR-079…ZAR-086.
 """
 
+import re
+
 import frappe
 from frappe import _
 from frappe.utils import formatdate
@@ -15,7 +17,9 @@ from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 from hivefirm.payroll.doctype.payroll_statement.payroll_statement_form import (
     ACCOUNT_TYPE,
+    CARD,
     CASH,
+    _balance,
     _organization_accounts,
     _organization_boxes,
     month_start,
@@ -29,6 +33,7 @@ REQUIRED = (
     ("cash_account", "Каса / рахунок"),
 )
 # Selects that the user must choose consciously: Frappe would otherwise fill the first option
+IBAN_FORMAT = re.compile(r"^UA\d{27}$")
 CHOSEN_SELECTS = ("payout_method", "cash_account_type")
 
 
@@ -59,6 +64,7 @@ class PayrollStatement(HiveFirmDocument):
         self.check_department()
         self.check_basis()
         self.check_row_methods()
+        self.check_rows()
 
     def check_locked_fields(self):
         before = self.get_doc_before_save()
@@ -102,6 +108,25 @@ class PayrollStatement(HiveFirmDocument):
                     _("Співробітник „{0}“ отримує зарплату іншим способом (рядок {1})").format(employee.title or row.employee, row.idx),
                     frappe.ValidationError,
                 )
+
+    def check_rows(self):
+        """Rows: no repeats, IBAN format; `balance` is read again and `paid` is not taken from the form (ZAR-079)."""
+        before = self.get_doc_before_save()
+        old = {r.name: r for r in (before.get("employees") or [])} if before else {}
+        seen = set()
+        for row in self.get("employees") or []:
+            if row.employee in seen:
+                title = frappe.db.get_value("Employee", row.employee, "title") or row.employee
+                frappe.throw(_("Співробітник „{0}“ повторюється (рядок {1})").format(title, row.idx), frappe.ValidationError)
+            seen.add(row.employee)
+            if row.iban and (self.payout_method == CARD) and not IBAN_FORMAT.match(row.iban):
+                frappe.throw(_("Невірний формат IBAN (рядок {0})").format(row.idx), frappe.ValidationError)
+            if before and before.state != "draft":
+                previous = old.get(row.name)
+                if not previous or float(previous.amount or 0) != float(row.amount or 0) or previous.employee != row.employee:
+                    frappe.throw(_("Відомість затверджена; поверніть її в чернетку"), frappe.ValidationError)
+            row.balance = _balance(self, row.employee)
+            row.paid = (old[row.name].paid if row.name in old else 0) or 0
 
     def _title(self, fieldname):
         """The readable name of the linked value: the title when the target has one."""

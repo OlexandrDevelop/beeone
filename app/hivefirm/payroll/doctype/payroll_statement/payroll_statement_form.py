@@ -14,7 +14,7 @@ from collections import Counter
 import frappe
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.payroll import settlements
 
 DOCTYPE = "Payroll Statement"
@@ -297,7 +297,71 @@ def on_change_payroll_accrual(doc, row=None):
     refill_by_accrual(doc)
 
 
+# ---------------------------------------------------------------- rows (ZAR-079)
+
+
+@on_change(DOCTYPE, "employees.employee")
+def on_change_employee(doc, row=None):
+    if row is None:
+        return
+    employee = row.get("employee")
+    balance = _balance(doc, employee)
+    row.balance = balance
+    row.amount = balance if balance > 0 else 0
+    row.iban = _employee_values(employee).iban if employee and doc.get("payout_method") == CARD else None
+    row.paid = 0
+
+
+@on_change(DOCTYPE, "employees.amount")
+def on_change_amount(doc, row=None):
+    if row is None:
+        return
+    row.amount = limit_amount(row.get("amount"), row.get("balance"))
+
+
+def limit_amount(amount, balance):
+    """The amount to pay is limited to 0 … balance; the approval check of the excess is ZAR-083."""
+    return round(min(max(float(amount or 0), 0.0), max(float(balance or 0), 0.0)), 2)
+
+
+def recalculate_state(doc):
+    """`state` of an approved statement follows `paid_amount`; a draft stays a draft."""
+    if doc.get("state") in (None, "", "draft"):
+        return
+    paid, total = float(doc.get("paid_amount") or 0), float(doc.get("total_amount") or 0)
+    doc.state = "approved" if paid <= 0 else "paid" if paid >= total else "partially_paid"
+
+
+@totals(DOCTYPE)
+def calc_payroll_statement_totals(doc):
+    rows = _rows(doc)
+    doc.total_amount = round(sum(float(r.get("amount") or 0) for r in rows), 2)
+    doc.paid_amount = round(sum(float(r.get("paid") or 0) for r in rows), 2)
+    recalculate_state(doc)
+
+
 # ---------------------------------------------------------------- choices
+
+
+def _employee_choice_names(doc):
+    """Employees of the organization: working, or dismissed with a debt for the month on the date of the document."""
+    organization = doc.get("organization")
+    if not organization:
+        return []
+    names = []
+    for e in frappe.get_all(
+        "Employee", filters={"organization": organization, "state": ["in", ["working", "dismissed"]]}, fields=["name", "state"]
+    ):
+        if e.state == "working" or (doc.get("pay_period") and _balance(doc, e.name) != 0):
+            names.append(e.name)
+    return names
+
+
+@choice(DOCTYPE, "employees.employee", message="Співробітник „{значення}“ не підходить для відомості")
+def employee_choice(doc, row=None):
+    taken = [r.get("employee") for r in _rows(doc) if r is not row and r.get("employee")]
+    names = [n for n in _employee_choice_names(doc) if n not in taken]
+    return {"name": ["in", names or [""]]}
 
 
 @choice(DOCTYPE, "cash_account", message=MESSAGE_CASH_ACCOUNT)
