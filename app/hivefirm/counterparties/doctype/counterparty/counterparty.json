@@ -20,6 +20,8 @@
   "is_commission_agent",
   "branch_code",
   "access_group",
+  "responsible",
+  "lead_source",
   "comment",
   "deletion_mark",
   "predefined_id",
@@ -128,6 +130,19 @@
    "label": "Access Group",
    "options": "Counterparty Access Group",
    "search_index": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible",
+   "options": "Employee",
+   "search_index": 1
+  },
+  {
+   "fieldname": "lead_source",
+   "fieldtype": "Link",
+   "label": "Lead Source",
+   "options": "Lead Source"
   },
   {
    "fieldname": "comment",

@@ -36,6 +36,8 @@ _GROUP_CLEARED = {
     "is_commission_agent": 0,
     "branch_code": "",
     "access_group": None,
+    "responsible": None,
+    "lead_source": None,
 }
 
 
@@ -83,6 +85,16 @@ def on_create_counterparty(doc):
     context = (_get(doc, "flags") if isinstance(doc, dict) else getattr(doc, "flags", None)) or {}
     _set(doc, "parent_counterparty", (context.get("create_context") or {}).get("parent") or None)
     _set(doc, "access_group", _default_access_group(context.get("create_context") or {}))
+    # KNT-015: the employee of the current user; the source is empty (basis: KNT-051 fills both)
+    _set(doc, "responsible", _user_employee())
+    _set(doc, "lead_source", None)
+
+
+def _user_employee():
+    """The working employee linked to the current user, if any."""
+    return frappe.db.get_value(
+        "Employee", {"user": frappe.session.user, "deletion_mark": 0, "state": ["!=", "dismissed"]}, "name"
+    )
 
 
 def _default_access_group(context):
@@ -109,6 +121,8 @@ def on_copy_counterparty(doc, source):
     _set(doc, "is_group", int(_get(source, "is_group", 0) or 0))
     _set(doc, "parent_counterparty", _get(source, "parent_counterparty") or None)
     _set(doc, "access_group", _get(source, "access_group") or None)
+    _set(doc, "responsible", _get(source, "responsible") or None)
+    _set(doc, "lead_source", None)
     # KNT-038: all rows of the source are copied; the main values are recomputed on save
     if not int(_get(source, "is_group", 0) or 0):
         rows = _copy_rows(_get(source, "name"))
@@ -159,6 +173,37 @@ def access_group_choice(doc, row=None):
     return filters
 
 
+def _stored_responsible(doc):
+    name = _get(doc, "name")
+    if name and frappe.db.exists("Counterparty", name):
+        return frappe.db.get_value("Counterparty", name, "responsible")
+    return None
+
+
+def is_dismissed(employee) -> bool:
+    """The employee has a dismissal date before today."""
+    date = frappe.db.get_value("Employee", employee, "dismissal_date")
+    return bool(date) and frappe.utils.getdate(date) < frappe.utils.getdate()
+
+
+@choice("Counterparty", "responsible")
+def responsible_choice(doc, row=None):
+    """Live employees not dismissed by today; the stored value stays valid so old cards still save."""
+    today = frappe.utils.getdate()
+    rows = frappe.get_all("Employee", filters={"deletion_mark": 0}, fields=["name", "dismissal_date"])
+    names = [r.name for r in rows if not (r.dismissal_date and frappe.utils.getdate(r.dismissal_date) < today)]
+    stored = _stored_responsible(doc)
+    if stored and stored not in names:
+        names.append(stored)
+    return {"name": ["in", names or [""]]}
+
+
+@choice("Counterparty", "lead_source")
+def lead_source_choice(doc, row=None):
+    """Lead sources not marked for deletion."""
+    return {"deletion_mark": 0}
+
+
 MESSAGE_LOSE_ACCESS = "Після зміни ви не матимете доступу до контрагента. Продовжити?"
 
 
@@ -199,6 +244,9 @@ def visible_fields(doc) -> set:
     visible |= {"counterparty_kind", "edrpou", "itn"}
     if can_change_access_group():
         visible.add("access_group")
+    visible.add("responsible")
+    if is_enabled("use_crm"):
+        visible.add("lead_source")
     return visible
 
 

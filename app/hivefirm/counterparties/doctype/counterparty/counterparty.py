@@ -10,6 +10,7 @@ from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.counterparties.access import allowed_access_groups, can_change_access_group
 from hivefirm.counterparties.codes import check_codes, code_warnings
 from hivefirm.counterparties.contact_info import delete_contact_info, save_owner_contact_info
+from hivefirm.counterparties.doctype.counterparty.counterparty_form import is_dismissed
 
 
 class Counterparty(HiveFirmCatalog):
@@ -34,6 +35,7 @@ class Counterparty(HiveFirmCatalog):
         self._check_unmark_under_marked_group()
         self._check_predefined()
         self._check_access_group()
+        self._check_responsible()
         self._check_codes()
         super().validate()
 
@@ -187,6 +189,22 @@ class Counterparty(HiveFirmCatalog):
         marked = frappe.db.get_value("Counterparty Access Group", group, "deletion_mark")
         if marked or (allowed is not None and group not in allowed):
             frappe.throw(_("Група доступу „{0}“ недоступна").format(group))
+
+    def _check_responsible(self):
+        """A changed responsible is not dismissed on the write date; stored dismissed values stay."""
+        if self.is_group or not self.responsible:
+            return
+        if not self.is_new() and self.responsible == frappe.db.get_value(self.doctype, self.name, "responsible"):
+            return
+        if is_dismissed(self.responsible):
+            frappe.throw(_("Співробітник „{0}“ звільнений").format(self._employee_name(self.responsible)))
+
+    @staticmethod
+    def _employee_name(employee) -> str:
+        try:
+            return frappe.get_doc("Employee", employee)._short_name()
+        except Exception:
+            return employee
 
     def validate_higher_perm_levels(self):
         # Runs before validate(), while the submitted value is still present:
