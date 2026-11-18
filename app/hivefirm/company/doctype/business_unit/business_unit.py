@@ -5,7 +5,7 @@ from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.core.choice import choice
-from hivefirm.company.utils import next_code
+from hivefirm.company.utils import is_used, next_code
 
 
 @choice("Business Unit", "parent_business_unit", message="„{значення}“ не є групою", allow_groups=True)
@@ -62,7 +62,66 @@ class BusinessUnit(HiveFirmCatalog):
     def validate(self):
         # Before the base class, so the specific message wins over its generic one.
         self._check_predefined()
+        self._check_code()
+        self._check_title()
+        self._check_parent()
+        self._check_is_group()
+        self._check_unit_type()
         super().validate()
+
+    def _check_code(self):
+        if self.code and frappe.db.exists(self.doctype, {"code": self.code, "name": ["!=", self.name]}):
+            frappe.throw(_("Код „{0}“ уже використовується").format(self.code))
+
+    def _check_title(self):
+        title = (self.title or "").strip()
+        if not title:
+            frappe.throw(_("Не заповнено поле „Найменування“"))
+        self.title = title
+        filters = {"title": title, "deletion_mark": 0, "name": ["!=", self.name]}
+        filters["parent_business_unit"] = self.parent_business_unit or ["is", "not set"]
+        if self.deletion_mark or not frappe.db.exists(self.doctype, filters):
+            return
+        group = _("(корінь)")
+        if self.parent_business_unit:
+            group = frappe.db.get_value(self.doctype, self.parent_business_unit, "title") or group
+        frappe.throw(_("Структурна одиниця „{0}“ уже існує в групі „{1}“").format(title, group))
+
+    def _check_parent(self):
+        parent = self.parent_business_unit
+        if not parent:
+            return
+        if parent in _self_and_descendants(self.name if not self.is_new() else None):
+            frappe.throw(_("Група не може бути підпорядкована сама собі або власній підгрупі"))
+        parent_row = frappe.db.get_value(self.doctype, parent, ["is_group", "title"], as_dict=True)
+        if not parent_row or not parent_row.is_group:
+            frappe.throw(_("„{0}“ не є групою").format(parent_row.title if parent_row else parent))
+
+    def _check_is_group(self):
+        if self.is_new():
+            return
+        stored = frappe.db.get_value(self.doctype, self.name, "is_group")
+        if stored is None or int(stored) == int(self.is_group or 0):
+            return
+        has_children = frappe.db.exists(self.doctype, {"parent_business_unit": self.name})
+        if has_children or is_used(self.doctype, self.name):
+            frappe.throw(_("Ознаку „Це група“ змінити не можна: є підпорядковані об'єкти або посилання"))
+
+    def _check_unit_type(self):
+        if self.is_group:
+            return
+        if not self.unit_type:
+            frappe.throw(_("Не заповнено поле „Тип“"))
+        stored_type = None if self.is_new() else frappe.db.get_value(self.doctype, self.name, "unit_type")
+        if self.unit_type == "retail_store" and stored_type != "retail_store":
+            if "retail_store" not in allowed_unit_types():
+                frappe.throw(_("Тип „Роздрібний магазин“ недоступний: роздрібну торгівлю не ввімкнено"))
+        if (
+            stored_type
+            and stored_type != self.unit_type
+            and is_used(self.doctype, self.name)
+        ):
+            frappe.throw(_("Тип структурної одиниці не можна змінити: за нею є документи або рухи"))
 
     def _check_predefined(self):
         if self.is_new():
