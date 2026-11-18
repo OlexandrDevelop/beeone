@@ -1,9 +1,10 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Other Expenses: the «Витрати» columns Сума, Ставка ПДВ, ПДВ, Всього and the document totals (FIN-404).
+"""Other Expenses: behaviour of the header Номер, Дата, Організація, Підрозділ, Коментар (FIN-400);
+the «Витрати» columns Сума, Ставка ПДВ, ПДВ, Всього and the document totals (FIN-404).
 
-Source: docs/фінанси/інші-витрати.md (Підсумки документа; Алгоритми › А1; Поведінка полів › ТЧ Витрати, Шапка › Сума документа і ПДВ).
+Source: docs/фінанси/інші-витрати.md (Підсумки документа; Алгоритми › А1; Поведінка полів › ТЧ Витрати, Шапка).
 All amounts are rounded half-up to 0.01.
 """
 
@@ -11,10 +12,14 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
-from hivefirm.core.forms import on_change, totals
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 
 DOCTYPE = "Other Expenses"
 CENT = Decimal("0.01")
+TABLE = "expenses"
+
+CONFIRM_DATE = "Перерахувати курс на нову дату?"
+CONFIRM_CONTRACT = "Очистити договір?"
 
 
 def _get(row, key):
@@ -119,3 +124,112 @@ def calc_totals(doc):
     for line in doc.get("expenses") or []:
         recalc_row(doc, line)
     recalc_totals(doc)
+
+
+# ---------------------------------------------------------------- FIN-400: header
+
+
+def _user_default(field):
+    return frappe.db.get_value("User Default", {"user": frappe.session.user}, field)
+
+
+def _setting(name):
+    from hivefirm.company.settings import DOCTYPE as SETTINGS, get_setting
+
+    if not frappe.get_meta(SETTINGS).has_field(name):
+        return None
+    return get_setting(name)
+
+
+def _main_organization():
+    return _user_default("organization") or _setting("default_organization")
+
+
+def _main_department():
+    return _user_default("department") or _setting("default_department")
+
+
+def _date(doc):
+    return str(doc.get("posting_date") or frappe.utils.today())[:10]
+
+
+@on_create(DOCTYPE)
+def on_create_other_expenses(doc):
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.organization = _main_organization()
+    doc.department = _main_department()
+    doc.amount_includes_vat = 1
+    doc.document_amount = 0
+    doc.vat_total = 0
+    doc.supplier_doc_number = None
+    doc.supplier_doc_date = None
+    doc.comment = None
+
+
+@on_copy(DOCTYPE)
+def on_copy_other_expenses(doc, source):
+    """Date and time are current, the number is new (the platform numbering), the supplier document is cleared;
+    the comment and `production_order` of the rows stay as in the original."""
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.supplier_doc_number = None
+    doc.supplier_doc_date = None
+
+
+@on_change(DOCTYPE, "posting_date")
+def on_change_posting_date(doc, row=None):
+    """The rate of the document currency on the new date (the Currency Rate register), after a confirmation."""
+    from hivefirm.company.currency_rates import get_rate
+    from hivefirm.company.settings import get_setting
+
+    currency = doc.get("currency")
+    if not currency or currency == get_setting("accounting_currency"):
+        doc.exchange_rate, doc.exchange_multiplicity = 1, 1
+        return
+    confirm(CONFIRM_DATE, key="recalculate_rate")
+    found = get_rate(currency, _date(doc))
+    if found:
+        doc.exchange_rate, doc.exchange_multiplicity = found["rate"], found["multiplicity"]
+
+
+@on_change(DOCTYPE, "organization")
+def on_change_organization(doc, row=None):
+    """The contract belongs to the organization, so it is cleared; a refusal keeps the organization."""
+    if doc.get("contract"):
+        confirm(CONFIRM_CONTRACT, key="clear_contract")
+        doc.contract = None
+
+
+@on_change(DOCTYPE, "department")
+def on_change_department(doc, row=None):
+    """The department of the header goes to the rows without one; filled rows stay."""
+    if row is not None:
+        return  # the same column name of the table «Витрати»
+    for line in doc.get(TABLE) or []:
+        if not _get(line, "department"):
+            _set(line, "department", doc.get("department"))
+
+
+def read_only_fields(doc):
+    """`name` always; the date and time when the date is in a closed period."""
+    fields = ["name"]
+    if doc.get("posting_date"):
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(doc):
+            fields += ["posting_date", "posting_time"]
+    return fields
+
+
+def visible_fields(doc):
+    """`organization` with several organizations, `department` with more than one department; the rest always."""
+    from hivefirm.company.settings import is_enabled
+
+    hidden = set()
+    if not is_enabled("use_multiple_organizations"):
+        hidden.add("organization")
+    if frappe.db.count("Business Unit", {"unit_type": "department", "deletion_mark": 0}) <= 1:
+        hidden.add("department")
+    meta = frappe.get_meta(DOCTYPE)
+    return {df.fieldname for df in meta.fields} - hidden
