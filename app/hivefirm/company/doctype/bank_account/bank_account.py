@@ -3,12 +3,26 @@
 
 """Bank Account (Банківські рахунки) catalog with a dynamic owner (KOM-008)."""
 
+import re
+
 import frappe
 from frappe import _
 from hivefirm.company.utils import next_code
 from hivefirm.core.catalog import HiveFirmCatalog
 
 OWNER_DOCTYPES = {"organization": "Organization", "counterparty": "Counterparty"}
+OWNER_ABLATIVE = {"organization": "організацією", "counterparty": "контрагентом"}
+OWNER_TITLE_FIELDS = {"Organization": "title", "Counterparty": "counterparty_name"}
+REQUIRED = (
+    ("owner_type", "Тип власника"),
+    ("owner", "Власник"),
+    ("iban", "Номер рахунку (IBAN)"),
+    ("bank", "Банк"),
+    ("currency", "Валюта"),
+    ("title", "Найменування"),
+)
+SPACES = re.compile(r"[\s\u00a0\u202f]+")
+IBAN_FORMAT = re.compile(r"^[A-Z]{2}\d{2}[A-Z0-9]+$")
 
 
 class BankAccount(HiveFirmCatalog):
@@ -34,7 +48,104 @@ class BankAccount(HiveFirmCatalog):
 
             self.owner = single_value("organization")
         if not is_enabled("use_multi_currency"):
-            self.currency = accounting_currency()
+            # without an accounting currency in the settings the given currency is kept; the check on save reports an empty one
+            self.currency = accounting_currency() or self.currency
+
+    def validate(self):
+        """Checks on save (KOM-091), in the order of docs/компанія/банківські-рахунки.md."""
+        self._normalize_iban()
+        self._check_code()
+        self._check_required()
+        self._check_owner_type()
+        self._check_iban()
+        self._check_mfo()
+        self._check_unique_iban()
+        self._check_bank_active()
+        self._check_owner_choice()
+        super().validate()
+
+    def _normalize_iban(self):
+        if self.iban:
+            self.iban = SPACES.sub("", self.iban).upper()
+        if not (self.title or "").strip() and self.iban and self.bank:
+            from hivefirm.company.doctype.bank_account.bank_account_form import auto_title
+
+            self.title = auto_title(self.iban, self.bank)
+
+    def _check_code(self):
+        code = (self.code or "").strip()
+        if not code:
+            return
+        taken = frappe.db.exists(self.doctype, {"code": code, "name": ["!=", self.name]})
+        if not taken and self.is_new():
+            taken = frappe.db.exists(self.doctype, self.name)
+        if taken:
+            frappe.throw(_("Код „{0}“ уже використовується").format(code), frappe.DuplicateEntryError)
+
+    def _check_required(self):
+        for fieldname, label in REQUIRED:
+            value = self.get(fieldname)
+            if value is None or (isinstance(value, str) and not value.strip()):
+                frappe.throw(_("Не заповнено поле „{0}“").format(_(label)), frappe.MandatoryError)
+
+    def _check_owner_type(self):
+        if not frappe.db.exists(self.owner_doctype, self.owner):
+            frappe.throw(_("Власник рахунку має бути {0}").format(_(OWNER_ABLATIVE[self.owner_type])))
+
+    def _check_iban(self):
+        iban = self.iban
+        if iban.startswith("UA") and len(iban) != 29:
+            frappe.throw(_("IBAN України має містити 29 символів"))
+        if not IBAN_FORMAT.match(iban) or int("".join(str(int(c, 36)) for c in iban[4:] + iban[:4])) % 97 != 1:
+            frappe.throw(_("IBAN „{0}“ не пройшов перевірку контрольних цифр").format(iban))
+
+    def _check_mfo(self):
+        if not self.iban.startswith("UA"):
+            return
+        bank = frappe.db.get_value("Bank", self.bank, ["title", "mfo"], as_dict=True)
+        if bank and bank.mfo != self.iban[4:10]:
+            frappe.throw(
+                _("Код банку в IBAN (МФО {0}) не збігається з МФО банку „{1}“ ({2})").format(
+                    self.iban[4:10], bank.title, bank.mfo
+                )
+            )
+
+    def _owner_title(self):
+        field = OWNER_TITLE_FIELDS.get(self.owner_doctype)
+        return (field and frappe.db.get_value(self.owner_doctype, self.owner, field)) or self.owner
+
+    def _check_unique_iban(self):
+        filters = {"iban": self.iban, "owner_doctype": self.owner_doctype, "owner": self.owner}
+        if not self.is_new():
+            filters["name"] = ["!=", self.name]
+        if frappe.db.exists(self.doctype, filters):
+            frappe.throw(_("Рахунок „{0}“ уже існує у власника „{1}“").format(self.iban, self._owner_title()))
+
+    def _stored(self, *fields):
+        if self.is_new() or not frappe.db.exists(self.doctype, self.name):
+            return None
+        return frappe.db.get_value(self.doctype, self.name, list(fields), as_dict=True)
+
+    def _check_bank_active(self):
+        stored = self._stored("bank")
+        if stored and stored.bank == self.bank:
+            return
+        bank = frappe.db.get_value("Bank", self.bank, ["title", "is_active"], as_dict=True)
+        if bank and not int(bank.is_active or 0):
+            frappe.throw(_("Банк „{0}“ не діє").format(bank.title))
+
+    def _check_owner_choice(self):
+        """The owner field is a Dynamic Link, so the universal Link checks do not see it."""
+        stored = self._stored("owner_doctype", "owner")
+        if stored and (stored.owner_doctype, stored.owner) == (self.owner_doctype, self.owner):
+            return
+        meta = frappe.get_meta(self.owner_doctype)
+        fields = ["deletion_mark"] + (["is_group"] if meta.has_field("is_group") else [])
+        values = frappe.db.get_value(self.owner_doctype, self.owner, fields, as_dict=True)
+        if values.get("deletion_mark"):
+            frappe.throw(_("Елемент „{0}“ позначено на видалення").format(self._owner_title()))
+        if self.owner_type == "counterparty" and values.get("is_group"):
+            frappe.throw(_("Не можна вибрати групу „{0}“").format(self._owner_title()))
 
     def _validate_links(self):
         # on insert Frappe checks links before before_validate, and the Dynamic Link needs owner_doctype

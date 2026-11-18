@@ -11,6 +11,7 @@ import re
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Bank Account"
@@ -153,3 +154,25 @@ def on_change_bank(doc, row=None):
     title, mfo = frappe.db.get_value("Bank", bank, ["title", "mfo"]) or (bank, None)
     if mfo and mfo != iban[4:10]:
         frappe.msgprint(frappe._(WARNING_MFO).format(iban[4:10], title, mfo), indicator="orange")
+
+
+def _saved_link(doc, fieldname):
+    name = _get(doc, "name")
+    if name and not _get(doc, "__islocal") and frappe.db.exists(DOCTYPE, name):
+        return frappe.db.get_value(DOCTYPE, name, fieldname)
+    return None
+
+
+@choice(DOCTYPE, "bank")
+def choice_bank(doc, row=None):
+    """Only active banks; an already saved account keeps its bank even when it was closed later."""
+    if _get(doc, "bank") and _saved_link(doc, "bank") == _get(doc, "bank"):
+        return {}
+    return {"is_active": 1, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "owner")
+def choice_owner(doc, row=None):
+    if _get(doc, "owner_type") == "counterparty":
+        return {"is_group": 0, "deletion_mark": 0}
+    return {"deletion_mark": 0}
