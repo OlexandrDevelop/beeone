@@ -4,7 +4,7 @@
 """Controller for the Stock Reservation document, «Резервування запасів» (SKL-053): structure, numbering, rights.
 
 Header and row behavior is in stock_reservation_form.py (SKL-054); the checks on save and on posting are here (SKL-055),
-the posting is SKL-056. This module also holds the free / reserved balance of А22 used by the form.
+the posting is SKL-056 (movements of the register «Stock»). This module also holds the free / reserved balance of А22 used by the form.
 Source: docs/склад/резервування-запасів.md («Перевірки при записі і проведенні»).
 """
 
@@ -33,12 +33,95 @@ class StockReservation(HiveFirmDocument):
         check_save(self)
 
     def before_submit(self):
+        ensure_movement_registers()
         check_post(self)
+
+    def make_movements(self):
+        return collect_movements(self)
+
+    def check_balances(self):
+        # a source balance (free or reserve) must not go negative; on cancel the reserve taken by a shipment is protected
+        from hivefirm.inventory.balances import check_stock
+
+        if self.docstatus == 2:
+            check_reserve_unused(self)
+        check_stock(self, self._collect_movements())
 
     def before_cancel(self):
         errors = []
         check_period(self, errors)
         _throw(errors)
+
+
+# ---------------------------------------------------------------- movements of the register «Stock» (SKL-056)
+
+REGISTER = "Stock"
+
+
+def ensure_movement_registers():
+    """Declare the register the document writes (idempotent; the register must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Stock Reservation")
+    wanted = [REGISTER] + [name for name in current if name != REGISTER]
+    if current == wanted or not frappe.db.exists("Register", REGISTER):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Stock Reservation", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
+def collect_movements(doc):
+    """А23: per row an expense from the source (`order_from` / `production_order_from`, empty = free balance) and a
+    receipt into the target (`order_to` / `production_order_to`); `qty × conversion_factor`, the amount is 0."""
+    rows = []
+    for row in _rows(doc):
+        if not row.get("item"):
+            continue
+        qty = round(float(row.get("qty") or 0) * _factor(row), 6)
+        base = {
+            "organization": doc.organization,
+            "warehouse": doc.warehouse,
+            "item": row.item,
+            "item_variant": row.get("item_variant") or None,
+            "batch": row.get("batch") or None,
+            "amount": 0,
+        }
+        rows.append(
+            {
+                **base,
+                "customer_order": row.get("order_from") or None,
+                "production_order": row.get("production_order_from") or None,
+                "qty": -qty,
+                "direction": "expense",
+            }
+        )
+        rows.append(
+            {
+                **base,
+                "customer_order": row.get("order_to") or None,
+                "production_order": row.get("production_order_to") or None,
+                "qty": qty,
+                "direction": "receipt",
+            }
+        )
+    return {REGISTER: rows}
+
+
+def check_reserve_unused(doc):
+    """Cancel: the reserve received by the document must not be already used (the balance under the order < 0)."""
+    for row in _rows(doc):
+        order, production = row.get("order_to"), row.get("production_order_to")
+        if not row.get("item") or not (order or production):
+            continue
+        if _register_qty(doc, row, customer_order=order, production_order=production) < -1e-9:
+            frappe.throw("Резерв уже використано", frappe.ValidationError)
 
 
 # ---------------------------------------------------------------- А22: free and reserved balance
