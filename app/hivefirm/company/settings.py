@@ -155,6 +155,21 @@ def ensure_defaults():
         frappe.flags.in_ensure_settings_defaults = False
 
 
+def _count_units(unit_types):
+    return frappe.db.count("Business Unit", {"unit_type": ("in", unit_types), "is_group": 0, "deletion_mark": 0})
+
+
+def default_field_hidden(name):
+    """KOM-103: a default is shown only where the choice makes sense (several organizations, departments or warehouses)."""
+    if name == "default_organization":
+        return not is_enabled("use_multiple_organizations")
+    if name == "default_department":
+        return _count_units(["department"]) <= 1
+    if name == "default_warehouse":
+        return _count_units(list(WAREHOUSE_TYPES)) <= 1
+    return False
+
+
 def is_enabled(name):
     """True when the functional option is switched on."""
     return bool(get_setting(name))
