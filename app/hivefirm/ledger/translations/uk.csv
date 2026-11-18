@@ -310,7 +310,6 @@ By Correspondence,Кореспонденція,ledger
 Немає доступу до звіту «Оборотно-сальдова відомість по рахунку»,Немає доступу до звіту «Оборотно-сальдова відомість по рахунку»,ledger
 Balance Sheet F1,Фінансова звітність: Ф1 Баланс,ledger
 Report Date,Звітна дата,ledger
-Statement Form,Форма,ledger
 Unit,Одиниця виміру,ledger:Balance Sheet F1
 Item,Стаття,ledger:Balance Sheet F1
 Line Code,Код рядка,ledger
