@@ -26,3 +26,6 @@ DESK = {
 for _item in DESK.get("money", []):
     if isinstance(_item, dict) and _item.get("doctype") == "Acquiring Terminal":
         _item["functional_option"] = "use_acquiring"
+
+# GRO-283: statement format handlers of the bank exchange (hook beeone_exchange_handlers).
+from hivefirm.money.bank_exchange.handlers import EXCHANGE_HANDLERS  # noqa: E402

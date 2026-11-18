@@ -89,7 +89,13 @@ class BankExchangeRun(Document):
     @frappe.whitelist()
     def run(self):
         self.validate()
-        return {}
+        if self.mode != "import_statement":
+            return {}
+        from hivefirm.money.bank_exchange.import_pipeline import orchestrate
+
+        result = orchestrate(self)
+        self.exchange_log = result.get("log")
+        return result
 
     def check_organization(self):
         if not self.organization:
