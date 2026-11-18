@@ -230,7 +230,6 @@ def _write_journal(result):
             f"деактивовано: {result['deactivated']}; пропущено: {result['skipped']}"
             + ("\n" + "\n".join(result["log"]) if result["log"] else "")
         ),
-        "operation": "Processing",
         "status": "Success",
         "user": frappe.session.user,
         "reference_doctype": DOCTYPE,
