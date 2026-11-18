@@ -46,6 +46,10 @@ def run_after_migrate():
 
     ensure_numbering_setting()
 
+    from hivefirm.company.numbering_defaults import apply_default_prefixes
+
+    apply_default_prefixes()
+
     from hivefirm.company.data import ensure_predefined_business_units
 
     ensure_predefined_business_units()
