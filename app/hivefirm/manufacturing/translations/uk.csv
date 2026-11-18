@@ -91,3 +91,19 @@ Allocate,Розподілити,manufacturing
 Allocated,Розподілено,manufacturing
 Qty (base),Кількість (база),manufacturing
 "Share, %","Частка, %",manufacturing
+Production,Виробництво,manufacturing
+Production Product,Виробництво: продукція,manufacturing
+Production Material,Виробництво: матеріали,manufacturing
+Operation Kind,Вид операції,manufacturing
+Source Warehouse,Склад-джерело,manufacturing
+Target Warehouse,Склад-призначення,manufacturing
+Labour Source,Спосіб врахування оплати праці,manufacturing
+WIP Release Percent,"Частка НЗВ, що відноситься на випуск, %",manufacturing
+Limit To Order,Не випускати більше замовленого,manufacturing
+Materials Cost,Вартість матеріалів,manufacturing
+Labour Cost,Вартість праці,manufacturing
+Total Cost,Собівартість випуску,manufacturing
+Product Row,Рядок продукції,manufacturing
+Batch,Партія,manufacturing
+Bin,Комірка,manufacturing
+Cost Share,"Частка собівартості, %",manufacturing
