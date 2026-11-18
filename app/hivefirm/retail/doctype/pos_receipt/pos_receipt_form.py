@@ -1,15 +1,26 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""POS Receipt: «При зміні» of the «Запаси» columns and the document totals (ROZ-073)."""
+"""POS Receipt: header behaviour (ROZ-070), «При зміні» of the «Запаси» columns and the document totals (ROZ-073).
+
+Source of truth: docs/роздріб/чек.md, "Поведінка полів › Шапка".
+"""
+
+import uuid
 
 import frappe
+from frappe.utils import getdate, nowdate, nowtime
 
-from hivefirm.core.forms import on_change, totals
+from hivefirm.core.forms import on_change, on_copy, on_create, totals
 from hivefirm.retail import amounts
 
 DOCTYPE = "POS Receipt"
 MANAGER_ROLE = "Керівник"
+CURRENCY = "UAH"
+REGISTER_FIELDS = ("organization", "store", "warehouse", "price_type", "acquiring_contract", "business_line")
+COPY_CLEARED = (
+    "fiscal_code", "fiscal_datetime", "fiscal_qr", "provider_message", "cash_received", "change", "retail_report",
+)
 VAT_RATE_MANAGER_ONLY = "Змінювати ставку ПДВ у чеку може лише керівник"
 
 
@@ -124,3 +135,115 @@ def _recalc_totals(doc):
 def calc_pos_receipt_totals(doc):
     _renumber(doc)
     _recalc_totals(doc)
+
+
+# ---------------------------------------------------------------- header (ROZ-070)
+
+
+def _open_shift(register):
+    """The open shift of the register; None when there is none."""
+    if not register:
+        return None
+    filters = {"pos_register": register, "shift_state": "open", "deletion_mark": 0}
+    found = frappe.get_all(
+        "POS Shift", filters=filters, pluck="name", order_by="creation desc", limit=1, ignore_permissions=True
+    )
+    return found[0] if found else None
+
+
+def _open_shift_register_of_cashier(user):
+    """The register of the single open shift of the cashier; None when there is none or several."""
+    found = frappe.get_all(
+        "POS Shift",
+        filters={"cashier": user, "shift_state": "open", "deletion_mark": 0},
+        pluck="pos_register",
+        limit=2,
+        ignore_permissions=True,
+    )
+    return found[0] if len(found) == 1 else None
+
+
+def _policy_taxation(doc):
+    """`vat_taxation` by the accounting policy on the date of the receipt; None without a policy."""
+    organization = _get(doc, "organization")
+    if not organization:
+        return None
+    vat_payer = frappe.db.get_value(
+        "Accounting Policy",
+        {"organization": organization, "valid_from": ["<=", getdate(_get(doc, "posting_date") or nowdate())]},
+        "vat_payer",
+        order_by="valid_from desc",
+    )
+    if vat_payer is None:
+        return None
+    return "taxable" if vat_payer else "not_taxable"
+
+
+def fill_from_register(doc):
+    """Item 2: the fields that come from the register, the open shift and the accounting policy."""
+    register = _get(doc, "pos_register")
+    values = {}
+    if register:
+        values = (
+            frappe.db.get_value(
+                "POS Register",
+                register,
+                [*REGISTER_FIELDS, "retail_customer", "retail_contract"],
+                as_dict=True,
+            )
+            or {}
+        )
+    for field in REGISTER_FIELDS:
+        _set(doc, field, values.get(field))
+    _set(doc, "counterparty", values.get("retail_customer"))
+    _set(doc, "contract", values.get("retail_contract"))
+    _set(doc, "shift", _open_shift(register))
+    taxation = _policy_taxation(doc)
+    if taxation:
+        _set(doc, "vat_taxation", taxation)
+
+
+def recalc_prices(doc):
+    """Recalculate the prices of «Запаси» after the register (price type) changed.
+
+    The price fill of the rows is ROZ-072; until it is registered the amounts and the totals of the rows are recomputed.
+    """
+    for row in _get(doc, "inventory", []):
+        _recalc_amounts(row)
+    _recalc_totals(doc)
+
+
+@on_create(DOCTYPE)
+def on_create_pos_receipt(doc):
+    _set(doc, "posting_date", nowdate())
+    _set(doc, "posting_time", nowtime())
+    _set(doc, "receipt_uid", str(uuid.uuid4()))
+    _set(doc, "cashier", frappe.session.user)
+    _set(doc, "receipt_status", "draft")
+    _set(doc, "fiscal_mode", "online")
+    _set(doc, "currency", CURRENCY)
+    _set(doc, "amount_includes_vat", 1)
+    _set(doc, "pos_register", _open_shift_register_of_cashier(frappe.session.user))
+    fill_from_register(doc)
+
+
+@on_change(DOCTYPE, "pos_register")
+def on_change_pos_register(doc, row=None):
+    fill_from_register(doc)
+    recalc_prices(doc)
+
+
+@on_copy(DOCTYPE)
+def on_copy_pos_receipt(doc, source):
+    _set(doc, "receipt_uid", str(uuid.uuid4()))
+    _set(doc, "posting_date", nowdate())
+    _set(doc, "posting_time", nowtime())
+    _set(doc, "receipt_status", "draft")
+    _set(doc, "fiscal_mode", "online")
+    for field in COPY_CLEARED:
+        _set(doc, field, None)
+    _set(doc, "pos_register", _get(source, "pos_register"))
+    _set(doc, "discount_card", _get(source, "discount_card"))
+    _set(doc, "shift", _open_shift(_get(source, "pos_register")))
+    _set(doc, "serial_numbers", [])
+    _set(doc, "payments", [])
