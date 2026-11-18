@@ -41,6 +41,28 @@ def permission_query_conditions(user=None, **kwargs):
     )
 
 
+def signature_available(organization=None) -> bool:
+    """True when the organization has both the signature and the stamp image uploaded."""
+    if not organization:
+        return False
+    values = frappe.db.get_value("Organization", organization, ["signature_image", "stamp_image"], as_dict=True)
+    return bool(values and values.signature_image and values.stamp_image)
+
+
+def standard_format(ref_doctype=None):
+    """The first (by name) enabled standard print form of the document type, or None."""
+    if not ref_doctype:
+        return None
+    found = frappe.get_all(
+        "Print Format",
+        filters={"doc_type": ref_doctype, "standard": "Yes", "disabled": 0},
+        order_by="name asc",
+        pluck="name",
+        limit=1,
+    )
+    return found[0] if found else None
+
+
 class PrintFormSetting(Document):
     """User parameters of print forms of one document type."""
 
