@@ -6,6 +6,8 @@
 Source of truth: docs/компанія/організації.md, "Поведінка полів › Шапка".
 """
 
+import frappe
+
 from hivefirm.core import forms
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
@@ -94,6 +96,18 @@ def on_change_refused_rnokpp(doc, row=None):
         doc.rnokpp = None
     else:
         doc.passport_series_number = None
+
+
+@on_change(DOCTYPE, "document_prefix")
+def on_change_document_prefix(doc, row=None):
+    """Informational: a changed prefix of a saved organization applies to new documents only."""
+    if doc.get("__islocal") or doc.is_new() or not doc.name:
+        return
+    saved = frappe.db.get_value(DOCTYPE, doc.name, "document_prefix")
+    if saved is None and not doc.get("document_prefix"):
+        return
+    if (saved or "") != (doc.get("document_prefix") or ""):
+        frappe.msgprint("Зміна префікса діє лише для нових документів")
 
 
 @choice(DOCTYPE, "main_kved", message="Код КВЕД „{значення}“ не можна обрати: потрібен діючий клас NN.NN")

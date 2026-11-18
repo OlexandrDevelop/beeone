@@ -103,6 +103,7 @@ class Organization(HiveFirmCatalog):
         elif self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR:
             self._check_proprietor()
         self._check_vat_number()
+        self._check_document_prefix()
 
     def on_trash(self):
         referenced = used_in(self.doctype, self.name)
@@ -132,6 +133,20 @@ class Organization(HiveFirmCatalog):
         other = self._other_with(field, value)
         if other:
             frappe.throw(_(message).format(value, self._title_of(other)))
+
+    def _check_document_prefix(self):
+        prefix = self.document_prefix
+        if not prefix:
+            return
+        if not all(ch == "-" or ch.isalnum() for ch in prefix):
+            frappe.throw(_("Префікс містить недопустимі символи: допустимі літери, цифри, дефіс"))
+        filters = {"document_prefix": ("is", "set")}
+        if self.name:
+            filters["name"] = ("!=", self.name)
+        for row in frappe.get_all(self.doctype, filters=filters, fields=["name", "document_prefix"]):
+            if row.document_prefix.casefold() == prefix.casefold():
+                frappe.throw(_("Префікс „{0}“ уже використовується організацією „{1}“").format(
+                    prefix, self._title_of(row.name)))
 
     def _check_edrpou(self):
         from hivefirm.core.localization import validate_edrpou

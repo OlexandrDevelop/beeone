@@ -54,3 +54,10 @@ def first_document_date(organization):
 def get_predefined(predefined: str) -> str | None:
     """Name of the predefined Business Unit with the given identifier, or None."""
     return frappe.db.get_value("Business Unit", {"predefined": predefined}, "name")
+
+
+def organization_prefix(organization) -> str:
+    """Document number prefix of the organization, or an empty string."""
+    if not organization:
+        return ""
+    return frappe.db.get_value("Organization", organization, "document_prefix") or ""
