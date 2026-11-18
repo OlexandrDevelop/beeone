@@ -3,15 +3,16 @@
 
 """BUH-012: report structure of the «Ledger Trial Balance» (ОСВ).
 
-Parameters, defaults, period presets and access only; the parameter behaviour
-belongs to BUH-138 and the calculation to BUH-139…142, so ``execute`` returns
-an empty data set.
+Parameters, defaults, period presets and access (BUH-012); the six sums per
+balance account and the «Разом» row (BUH-139). The expanded balance, off-balance
+accounts, currency and quantity belong to BUH-140…142.
 """
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, add_months, get_first_day, get_last_day, getdate, today
+from frappe.utils import add_days, add_months, flt, get_first_day, get_last_day, getdate, today
 
+from hivefirm.ledger import queries
 from hivefirm.ledger.policy import organizations_with_ledger
 
 ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
@@ -119,4 +120,141 @@ def execute(filters=None):
         if filters.get(key) in (None, "", []):
             filters[key] = value
     validate_filters(filters)
-    return [], []
+    return columns(), data(filters)
+
+
+def columns():
+    result = [{"fieldname": "account", "label": _("Account"), "fieldtype": "Data", "width": 320}]
+    for fieldname, label in (
+        ("opening_dr", "Opening Balance, Dr"),
+        ("opening_cr", "Opening Balance, Cr"),
+        ("turnover_dr", "Turnover, Dr"),
+        ("turnover_cr", "Turnover, Cr"),
+        ("closing_dr", "Closing Balance, Dr"),
+        ("closing_cr", "Closing Balance, Cr"),
+    ):
+        result.append({"fieldname": fieldname, "label": _(label), "fieldtype": "Currency", "precision": 2, "width": 140})
+    return result
+
+
+def _accounts():
+    """Balance sheet accounts by code: {code: {parent, title}}; off-balance accounts are BUH-141."""
+    rows = frappe.get_all(
+        "Ledger Account",
+        filters={"off_balance": 0},
+        fields=["name", "parent_account", "display_title"],
+    )
+    return {row.name: {"parent": row.parent_account, "title": row.display_title or row.name} for row in rows}
+
+
+def _children(accounts):
+    tree = {}
+    for code, info in accounts.items():
+        parent = info["parent"] if info["parent"] in accounts else None
+        tree.setdefault(parent, []).append(code)
+    for codes in tree.values():
+        codes.sort()  # the code as a string
+    return tree
+
+
+def _ancestors(accounts, code):
+    chain = [code]
+    while accounts[chain[-1]]["parent"] in accounts:
+        chain.append(accounts[chain[-1]]["parent"])
+    return chain
+
+
+def _sums(filters, accounts):
+    """Signed sums per account (own postings only): {code: [opening, turnover_dr, turnover_cr]}."""
+    codes = list(accounts)
+    sums = {}
+    opening_day = add_days(getdate(filters.date_from), -1)
+    for organization in filters.organizations:
+        for row in queries.balance(organization, codes, opening_day):
+            sums.setdefault(row["account"], [0.0, 0.0, 0.0])[0] += flt(row["amount"])
+        for row in queries.turnover(organization, codes, filters.date_from, filters.date_to):
+            vec = sums.setdefault(row["account"], [0.0, 0.0, 0.0])
+            vec[1] += flt(row["debit"])
+            vec[2] += flt(row["credit"])
+    return sums
+
+
+def _rolled_up(accounts, sums):
+    """Every account carries the sums of its own postings and of all its subaccounts."""
+    rolled = {}
+    for code, vec in sums.items():
+        if code not in accounts:
+            continue
+        for ancestor in _ancestors(accounts, code):
+            target = rolled.setdefault(ancestor, [0.0, 0.0, 0.0])
+            for i, value in enumerate(vec):
+                target[i] += value
+    return rolled
+
+
+def _selected(accounts, tree, filters):
+    """Codes of the report: the selected accounts with all their subaccounts (all accounts when none)."""
+    if not filters.accounts:
+        return set(accounts), tree.get(None, [])
+    chosen = {code for code in filters.accounts if code in accounts}
+    keep = set()
+    stack = list(chosen)
+    while stack:
+        code = stack.pop()
+        keep.add(code)
+        stack.extend(tree.get(code, []))
+    roots = sorted(code for code in chosen if not set(_ancestors(accounts, code)[1:]) & chosen)
+    return keep, roots
+
+
+def _side(value):
+    """(debit, credit) of a signed balance."""
+    value = flt(value, 2)
+    return (value, 0.0) if value > 0 else (0.0, -value)
+
+
+def _row(label, indent, opening, dr, cr):
+    closing = opening + dr - cr
+    opening_dr, opening_cr = _side(opening)
+    closing_dr, closing_cr = _side(closing)
+    return {
+        "account": label,
+        "indent": indent,
+        "opening_dr": opening_dr,
+        "opening_cr": opening_cr,
+        "turnover_dr": flt(dr, 2),
+        "turnover_cr": flt(cr, 2),
+        "closing_dr": closing_dr,
+        "closing_cr": closing_cr,
+    }
+
+
+def data(filters):
+    accounts = _accounts()
+    tree = _children(accounts)
+    keep, roots = _selected(accounts, tree, filters)
+    rolled = _rolled_up(accounts, _sums(filters, accounts))
+    with_subaccounts = filters.detail_level == DETAIL_SUBACCOUNTS
+    rows = []
+    total = [0.0, 0.0, 0.0]
+
+    def add(code, indent):
+        vec = rolled.get(code, [0.0, 0.0, 0.0])
+        row = _row(accounts[code]["title"], indent, *vec)
+        if not (filters.hide_empty and not any(row[k] for k in SUM_FIELDS)):
+            rows.append(row)
+        if with_subaccounts:
+            for child in tree.get(code, []):
+                if child in keep:
+                    add(child, indent + 1)
+
+    for root in roots:
+        add(root, 0)
+        for i, value in enumerate(rolled.get(root, [0.0, 0.0, 0.0])):
+            total[i] += value  # first level only: subaccounts are inside their parents
+    if rows:
+        rows.append({**_row(_("Balance Total"), 0, *total), "bold": 1})
+    return rows
+
+
+SUM_FIELDS = ("opening_dr", "opening_cr", "turnover_dr", "turnover_cr", "closing_dr", "closing_cr")

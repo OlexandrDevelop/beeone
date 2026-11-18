@@ -358,3 +358,10 @@ Credit Currency Amount,Валютна сума Кт,ledger
 No.,№,ledger
 Rule,Правило,ledger
 Unknown period preset: {0},Невідомий швидкий вибір періоду: {0}
+"Opening Balance, Dr","Сальдо на початок, Дт",ledger
+"Opening Balance, Cr","Сальдо на початок, Кт",ledger
+"Turnover, Dr","Оборот за період, Дт",ledger
+"Turnover, Cr","Оборот за період, Кт",ledger
+"Closing Balance, Dr","Сальдо на кінець, Дт",ledger
+"Closing Balance, Cr","Сальдо на кінець, Кт",ledger
+Balance Total,Разом,ledger
