@@ -1,6 +1,7 @@
 """Script Report «Profit And Loss» (FIN-006): skeleton; calculation belongs to FIN-361…FIN-367."""
 
 import frappe
+from frappe import _
 from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
 
 SOURCES = ["Доходи і витрати", "Фінансовий результат"]
@@ -55,6 +56,65 @@ def get_columns(filters):
     return columns
 
 
+MONTHS_UK = [
+    "січень", "лютий", "березень", "квітень", "травень", "червень",
+    "липень", "серпень", "вересень", "жовтень", "листопад", "грудень",
+]
+FINANCIAL_RESULT = "Фінансовий результат"
+
+
+def month_label(month):
+    """«березень 2026»."""
+    return f"{MONTHS_UK[month.month - 1]} {month.year}"
+
+
+def expand_item_group(item):
+    """A group of items stands for itself and all its descendants."""
+    if not item:
+        return []
+    values = frappe.db.get_value("Income Expense Item", item, ["lft", "rgt", "is_group"], as_dict=True)
+    if not values or not values.is_group:
+        return [item]
+    return frappe.get_all(
+        "Income Expense Item",
+        filters={"lft": [">=", values.lft], "rgt": ["<=", values.rgt]},
+        pluck="name",
+    )
+
+
+def validate_filters(filters):
+    """Server checks of the parameters (FIN-360); returns warnings about open months."""
+    from hivefirm.finance.choice import month_starts, open_months, report_organizations
+
+    if filters.get("period_from") and filters.get("period_to"):
+        if getdate(filters.period_from) > getdate(filters.period_to):
+            frappe.throw(_("Дата початку періоду не може бути пізніше дати закінчення"))
+
+    organizations = report_organizations(filters.get("organization"))
+    if filters.get("organization"):
+        frappe.has_permission("Organization", "read", doc=filters.organization, throw=True)
+
+    warnings = []
+    if filters.get("source") == FINANCIAL_RESULT:
+        if filters.get("department"):
+            frappe.throw(_("Фінансовий результат не містить підрозділів"))
+        if filters.get("income_expense_item") and not frappe.db.get_value(
+            "Income Expense Item", filters.income_expense_item, "is_group"
+        ):
+            frappe.throw(_("Фінансовий результат не містить статей"))
+        if filters.get("period_from") and filters.get("period_to"):
+            warnings = [
+                _("Місяць {0} не закрито").format(month_label(m))
+                for m in open_months(filters, organizations)
+            ]
+    return warnings
+
+
 def execute(filters=None):
     filters = frappe._dict(filters or {})
-    return get_columns(filters), []
+    warnings = validate_filters(filters)
+    message = "<br>".join(warnings) if warnings else None
+    for warning in warnings:
+        frappe.msgprint(warning, indicator="orange", alert=True)
+    # the calculation belongs to FIN-361…FIN-367; open months give no data for the financial result
+    return get_columns(filters), [], message
