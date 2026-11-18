@@ -190,3 +190,9 @@ Serial Number History,Історія серійного номера,inventory
 Структурна одиниця не є складом або роздрібним магазином,Структурна одиниця не є складом або роздрібним магазином,inventory
 Групування: недоступний вимір,Групування: недоступний вимір,inventory
 Warehouse Price Editor,Зміна цін у документах складу,inventory
+Warehouse is required,Склад обов'язковий,inventory
+{0} is not a warehouse or a retail store,{0} не є складом або роздрібним магазином,inventory
+Counterparty price type {0} does not belong to counterparty {1},Вид цін контрагента {0} не належить контрагенту {1},inventory
+{0} is not an item group,{0} не є групою номенклатури,inventory
+{0} is read-only in the Item Picker,{0} у підборі доступне лише для читання,inventory
+Unknown parameter {0},Невідомий параметр {0},inventory
