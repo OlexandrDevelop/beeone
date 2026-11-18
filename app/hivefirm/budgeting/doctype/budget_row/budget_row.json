@@ -1,0 +1,20 @@
+{
+ "doctype": "DocType",
+ "name": "Budget Row",
+ "module": "Budgeting",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["period", "department", "business_line", "income_expense_item", "cash_flow_item", "account", "amount", "comment"],
+ "fields": [
+  {"fieldname": "period", "fieldtype": "Date", "label": "Period", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "department", "fieldtype": "Link", "label": "Department", "options": "Business Unit", "in_list_view": 1},
+  {"fieldname": "business_line", "fieldtype": "Link", "label": "Business Line", "options": "Business Line", "in_list_view": 1},
+  {"fieldname": "income_expense_item", "fieldtype": "Link", "label": "Income and Expense Item", "options": "Income Expense Item", "in_list_view": 1},
+  {"fieldname": "cash_flow_item", "fieldtype": "Link", "label": "Cash Flow Item", "options": "Cash Flow Item", "in_list_view": 1},
+  {"fieldname": "account", "fieldtype": "Link", "label": "Account", "options": "Management Account", "in_list_view": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "comment", "fieldtype": "Data", "label": "Comment", "length": 250}
+ ],
+ "permissions": []
+}

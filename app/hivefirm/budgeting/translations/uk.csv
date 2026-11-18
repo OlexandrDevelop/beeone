@@ -1,2 +1,24 @@
 Default,Основний,budgeting
 Inactive,Недіючий,budgeting
+Budget,Бюджет
+Budget Row,Рядок бюджету
+Budget Kind,Вид бюджету
+Scenario,Сценарій
+Period From,Початок планового періоду
+Period To,Кінець планового періоду
+State,Стан
+Basis Budget,На основі бюджету
+Responsible,Відповідальний
+Total Receipts / Income,Всього надходжень / доходів
+Total Payments / Expenses,Всього виплат / витрат
+Net Result,Результат
+Lines,Показники
+Department,Підрозділ
+Income and Expense Item,Стаття доходів і витрат
+Cash Flow Item,Стаття руху грошових коштів
+Account,Рахунок
+income_expense,Доходи і витрати
+cash_flow,Рух грошових коштів
+balance,Баланс
+draft,Чернетка
+approved,Затверджений
