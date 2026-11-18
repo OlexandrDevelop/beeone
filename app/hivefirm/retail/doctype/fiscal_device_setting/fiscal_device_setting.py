@@ -8,9 +8,6 @@ Identity checks (title, fiscal number, provider, organization, test mode, deleti
 Credential/address checks belong to ROZ-022.
 """
 
-DIGITS_ONLY = re.compile(r"^[0-9]{1,10}$")
-LETTERS_DIGITS_DASH = re.compile(r"^[0-9A-Za-zА-Яа-яІіЇїЄєҐґ-]{1,20}$")
-
 import re
 
 import frappe
@@ -20,6 +17,9 @@ from frappe.utils.password import get_decrypted_password
 
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.retail.fiscal.secrets import PASSWORD_FIELDS
+
+DIGITS_ONLY = re.compile(r"^[0-9]{1,10}$")
+LETTERS_DIGITS_DASH = re.compile(r"^[0-9A-Za-zА-Яа-яІіЇїЄєҐґ-]{1,20}$")
 
 
 class FiscalDeviceSetting(HiveFirmCatalog):
