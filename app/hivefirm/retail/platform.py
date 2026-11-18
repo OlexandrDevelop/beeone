@@ -69,3 +69,23 @@ STATUS_MACHINES["POS Receipt"] = {
         "returned": [],
     },
 }
+
+# Create on the basis of a POS Shift (ROZ-059): a retail report of a closed shift without a report, a cash-out of an open one.
+BASIS = [
+    {
+        "source": "POS Shift",
+        "target": "Retail Sales Report Doc",
+        "label": "Звіт про роздрібні продажі",
+        "method": "hivefirm.retail.basis.make_retail_report_from_shift",
+        "args": {"source_name": "{name}"},
+        "when": {"shift_state": ["closed"], "retail_report": [""]},
+    },
+    {
+        "source": "POS Shift",
+        "target": "POS Cash Movement",
+        "label": "Службове внесення / видача",
+        "method": "hivefirm.retail.basis.make_cash_movement_from_shift",
+        "args": {"source_name": "{name}"},
+        "when": {"shift_state": ["open"]},
+    },
+]
