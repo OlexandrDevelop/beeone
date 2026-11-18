@@ -26,6 +26,10 @@ class Counterparty(HiveFirmCatalog):
     def validate(self):
         self._check_code()
         self._fill_names()
+        self._check_required()
+        self._check_hierarchy()
+        self._check_branch_code()
+        self._check_unmark_under_marked_group()
         self._check_predefined()
         self._check_access_group()
         super().validate()
@@ -57,6 +61,61 @@ class Counterparty(HiveFirmCatalog):
             self.counterparty_name = self.counterparty_name.strip()
         if not self.is_group and not (self.full_name or "").strip():
             self.full_name = self.counterparty_name
+
+    def _check_required(self):
+        """Name always; kind and at least one of customer/supplier/other for an element."""
+        if not (self.counterparty_name or "").strip():
+            frappe.throw(_("Не заповнено поле „Найменування“"))
+        if self.is_group:
+            return
+        if not self.counterparty_kind:
+            frappe.throw(_("Не заповнено поле „Вид контрагента“"))
+        if not (self.is_customer or self.is_supplier or self.is_other_party):
+            frappe.throw(_("Вкажіть, ким є контрагент: покупець, постачальник або інше"))
+
+    def _check_hierarchy(self):
+        """is_group is immutable; the parent is a group and the tree has no cycles."""
+        if not self.is_new():
+            stored = frappe.db.get_value(self.doctype, self.name, "is_group")
+            if int(stored or 0) != int(self.is_group or 0):
+                frappe.throw(_("Неможливо перетворити групу на елемент і навпаки"))
+        parent = self.parent_counterparty
+        if not parent:
+            return
+        if not self.is_new() and parent == self.name:
+            frappe.throw(_("Група не може входити в саму себе або в свою підгрупу"))
+        parent_group, parent_name = frappe.db.get_value(
+            self.doctype, parent, ["is_group", "counterparty_name"]
+        ) or (0, parent)
+        if not parent_group:
+            frappe.throw(_("„{0}“ не є групою контрагентів").format(parent_name))
+        if self.is_new():
+            return
+        # walk up from the new parent: meeting this group means a cycle
+        seen = set()
+        current = parent
+        while current and current not in seen:
+            if current == self.name:
+                frappe.throw(_("Група не може входити в саму себе або в свою підгрупу"))
+            seen.add(current)
+            current = frappe.db.get_value(self.doctype, current, "parent_counterparty")
+
+    def _check_branch_code(self):
+        code = self.branch_code
+        if code and not (len(code) == 4 and code.isascii() and code.isdigit()):
+            frappe.throw(_("Ознака філії має містити 4 цифри"))
+
+    def _check_unmark_under_marked_group(self):
+        """An element leaves the deletion mark only after its group does."""
+        if self.is_new() or self.is_group or self.deletion_mark or not self.parent_counterparty:
+            return
+        if not int(frappe.db.get_value(self.doctype, self.name, "deletion_mark") or 0):
+            return
+        marked, group_name = frappe.db.get_value(
+            self.doctype, self.parent_counterparty, ["deletion_mark", "counterparty_name"]
+        ) or (0, "")
+        if marked:
+            frappe.throw(_("Спочатку зніміть позначку з групи „{0}“").format(group_name))
 
     def before_delete(self):
         self._forbid_delete_predefined()
