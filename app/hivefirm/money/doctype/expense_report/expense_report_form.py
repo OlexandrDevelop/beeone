@@ -3,9 +3,10 @@
 
 """Expense Report: the «Запаси» columns Сума, Ставка ПДВ, ПДВ, Всього, Постачальник, Документ постачальника (GRO-183);
 the «Витрати» table: article, description, business line, amount, VAT, total (GRO-184);
-the «Авансові платежі» table: issue document, balance, covered amount and the command «Заповнити за авансами» (GRO-186).
+the «Авансові платежі» table: issue document, balance, covered amount and the command «Заповнити за авансами» (GRO-186);
+the «Оплати постачальникам» table: counterparty, contract, settlement document and type, amounts, VAT (GRO-185).
 
-Source: docs/гроші/авансовий-звіт.md (Алгоритми › А2, А3; Поведінка полів › ТЧ Запаси, ТЧ Витрати, ТЧ Авансові платежі).
+Source: docs/гроші/авансовий-звіт.md (Алгоритми › А2, А3; Поведінка полів › ТЧ Запаси, ТЧ Витрати, ТЧ Оплати постачальникам, ТЧ Авансові платежі).
 """
 
 import frappe
@@ -478,3 +479,223 @@ def on_balance_before_change(doc, row=None):
 @on_change(DOCTYPE, "advance_payments.covered_amount")
 def on_covered_amount_change(doc, row=None):
     recalc_advance_totals(doc)
+
+
+# ---------------------------------------------------------------- supplier payments (GRO-185, А2/А5 ПКО)
+
+PAYMENTS = "supplier_payments"
+SUPPLIER_CONTRACT_KIND = "with_supplier"
+DEBT, ADVANCE = "debt", "advance"
+
+
+def _date(doc):
+    return str(doc.get("posting_date") or frappe.utils.today())[:10]
+
+
+def _contract_value(row, field):
+    contract = _get(row, "contract")
+    return frappe.db.get_value("Counterparty Contract", contract, field) if contract else None
+
+
+def _by_documents(row) -> bool:
+    return _contract_value(row, "settlement_mode") == "by_documents"
+
+
+def _same_currency(doc, row) -> bool:
+    currency = _contract_value(row, "settlement_currency")
+    return not currency or currency == doc.get("currency")
+
+
+def _supplier_contract(doc, row):
+    """The only contract «З постачальником» of the counterparty and the organization; else the main one; else None."""
+    counterparty = _get(row, "counterparty")
+    if not counterparty:
+        return None
+    filters = {"counterparty": counterparty, "contract_kind": SUPPLIER_CONTRACT_KIND, "deletion_mark": 0}
+    if doc.get("organization"):
+        filters["organization"] = doc.get("organization")
+    found = frappe.get_all("Counterparty Contract", filters=filters, pluck="name", limit=2)
+    if len(found) == 1:
+        return found[0]
+    if frappe.get_meta("Counterparty").has_field("main_contract"):
+        main = frappe.db.get_value("Counterparty", counterparty, "main_contract")
+        if main and frappe.db.exists("Counterparty Contract", {**filters, "name": main}):
+            return main
+    return None
+
+
+def _contract_debt(contract) -> float:
+    """Debt to the supplier by the contract: the balance of «Розрахунки з постачальниками» by «Борг»."""
+    return _money(
+        frappe.db.sql(
+            """select coalesce(sum(amount_currency), 0) from `tabSupplier Settlements`
+            where contract = %s and settlement_type = 'debt'""",
+            (contract,),
+        )[0][0]
+    )
+
+
+def _document_debt(row) -> float:
+    return _money(
+        frappe.db.sql(
+            """select coalesce(sum(amount_currency), 0) from `tabSupplier Settlements`
+            where settlement_document = %s and settlement_type = 'debt'""",
+            (_get(row, "settlement_document"),),
+        )[0][0]
+    )
+
+
+def _payment_vat(doc, row):
+    """А5 ПКО: VAT inside the payment; zero for a non-payer and for non-taxable kinds."""
+    from hivefirm.money import amounts
+
+    percent = 0
+    rate = _get(row, "vat_rate")
+    if rate and _vat_payer(doc):
+        kind, value = frappe.db.get_value("VAT Rate", rate, ["vat_kind", "rate"]) or (None, 0)
+        percent = value if kind == "taxable" else 0
+    _set(row, "vat_amount", float(amounts.vat_amount(_get(row, "payment_amount"), percent)))
+
+
+def _payment_settlement(doc, row):
+    """А2 ПКО: the settlement amount in the currency of the contract by the rates of the document."""
+    from hivefirm.money import amounts
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate
+
+    payment = _money(_get(row, "payment_amount"))
+    if _same_currency(doc, row):
+        _set(row, "settlement_amount", payment)
+        return
+    found = get_rate(_contract_value(row, "settlement_currency"), _date(doc))
+    if found:
+        _set(
+            row,
+            "settlement_amount",
+            float(
+                amounts.settlement_amount(
+                    payment, doc.get("exchange_rate") or 1, doc.get("exchange_multiplicity") or 1, *found
+                )
+            ),
+        )
+
+
+def _recalc_payment(doc, row):
+    _payment_settlement(doc, row)
+    _payment_vat(doc, row)
+    recalc_spent_total(doc)
+
+
+def _payment_type_by_contract(row):
+    """«Борг», when the contract has a debt, else «Аванс»; in the mode «за договором» the server splits it at posting."""
+    contract = _get(row, "contract")
+    if not contract:
+        return
+    if not _by_documents(row):
+        _set(row, "settlement_type", DEBT)
+        return
+    _set(row, "settlement_type", DEBT if _contract_debt(contract) > 0 else ADVANCE)
+    if _get(row, "settlement_type") == ADVANCE:
+        _set(row, "settlement_document", None)
+
+
+@on_change(DOCTYPE, "supplier_payments.idx")
+def on_payment_idx_change(doc, row=None):
+    """Read-only: the numbering is put back to 1…N."""
+    for number, line in enumerate(doc.get(PAYMENTS) or [], 1):
+        _set(line, "idx", number)
+
+
+@on_change(DOCTYPE, "supplier_payments.counterparty")
+def on_payment_counterparty_change(doc, row=None):
+    if row is None:
+        return
+    _set(row, "contract", None)
+    _set(row, "settlement_document", None)
+    contract = _supplier_contract(doc, row)
+    if contract:
+        _set(row, "contract", contract)
+        on_payment_contract_change(doc, row)
+
+
+@on_change(DOCTYPE, "supplier_payments.contract")
+def on_payment_contract_change(doc, row=None):
+    if row is None:
+        return
+    _set(row, "settlement_document", None)
+    _payment_type_by_contract(row)
+    if _get(row, "contract"):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import default_vat_rate
+
+        rate = default_vat_rate({"contract": _get(row, "contract")})
+        if rate and _vat_payer(doc):
+            _set(row, "vat_rate", rate)
+    _recalc_payment(doc, row)
+
+
+@on_change(DOCTYPE, "supplier_payments.settlement_document")
+def on_payment_document_change(doc, row=None):
+    if row is None or not _get(row, "settlement_document"):
+        return
+    debt = _document_debt(row)
+    if debt > 0:
+        _set(row, "payment_amount", debt)
+    _set(row, "settlement_type", DEBT)
+    _recalc_payment(doc, row)
+
+
+@on_change(DOCTYPE, "supplier_payments.settlement_type")
+def on_payment_type_change(doc, row=None):
+    """Editable only in the mode «за документами»; in the mode «за договором» it is put back; «Аванс» clears the document."""
+    if row is None:
+        return
+    if _get(row, "contract") and not _by_documents(row):
+        _set(row, "settlement_type", DEBT)
+    if _get(row, "settlement_type") == ADVANCE:
+        _set(row, "settlement_document", None)
+
+
+@on_change(DOCTYPE, "supplier_payments.payment_amount")
+def on_payment_amount_change(doc, row=None):
+    if row is not None:
+        _recalc_payment(doc, row)
+
+
+@on_change(DOCTYPE, "supplier_payments.settlement_amount")
+def on_payment_settlement_amount_change(doc, row=None):
+    """Same currencies: put back to the payment amount; otherwise a manual value is kept and `payment_amount` is not changed."""
+    if row is not None and _same_currency(doc, row):
+        _set(row, "settlement_amount", _money(_get(row, "payment_amount")))
+
+
+@on_change(DOCTYPE, "supplier_payments.vat_rate")
+def on_payment_vat_rate_change(doc, row=None):
+    if row is not None:
+        _payment_vat(doc, row)
+
+
+@on_change(DOCTYPE, "supplier_payments.vat_amount")
+def on_payment_vat_amount_change(doc, row=None):
+    """Read-only: a typed value is put back."""
+    if row is not None:
+        _payment_vat(doc, row)
+
+
+def supplier_payment_state(doc, row) -> dict:
+    """Availability of the columns of a row: hidden / read-only / required sets."""
+    from hivefirm.company.settings import is_enabled
+
+    by_documents = _by_documents(row)
+    hidden = set()
+    if not is_enabled("use_contracts"):
+        hidden.add("contract")
+    if not by_documents:
+        hidden.add("settlement_document")
+    if _same_currency(doc, row):
+        hidden.add("settlement_amount")
+    if not _vat_payer(doc):
+        hidden |= {"vat_rate", "vat_amount"}
+    read_only = {"idx", "vat_amount"}
+    if not by_documents:
+        read_only.add("settlement_type")
+    required = {"settlement_document"} if by_documents and _get(row, "settlement_type") == DEBT else set()
+    return {"hidden": hidden, "read_only": read_only, "required": required}
