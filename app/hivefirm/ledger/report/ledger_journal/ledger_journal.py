@@ -10,8 +10,8 @@ The parameter behaviour belongs to BUH-132 and the variants/drill-down to BUH-13
 import frappe
 from frappe import _
 from frappe.beeone import accounting_query as aq
-from frappe.utils import add_days, add_months, flt, get_first_day, get_link_title, getdate, today
-from frappe.utils.nestedset import get_descendants_of
+from frappe.desk.search import get_link_title
+from frappe.utils import add_days, add_months, flt, get_first_day, getdate, today
 
 from hivefirm.ledger.policy import organizations_with_ledger
 
@@ -144,10 +144,19 @@ def _as_list(value):
 
 
 def _with_subaccounts(accounts):
+    children = {}
+    for name, parent in frappe.get_all("Ledger Account", fields=["name", "parent_account"], as_list=True):
+        if parent:
+            children.setdefault(parent, []).append(name)
     result = []
     for account in _as_list(accounts):
         result.append(account)
-        result.extend(get_descendants_of("Ledger Account", account))
+        queue = [account]
+        while queue:
+            for child in children.get(queue.pop(0), []):
+                if child not in result:
+                    result.append(child)
+                    queue.append(child)
     return list(dict.fromkeys(result))
 
 
