@@ -7,6 +7,7 @@ FIN-320; this module defines the filter, column and variant contract only.
 from copy import deepcopy
 
 import frappe
+from frappe import _
 from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
 
 REF_DOCTYPE = "Income Expense Cash Basis"
@@ -84,8 +85,77 @@ def _check_access():
         frappe.throw(frappe._("Not permitted"), frappe.PermissionError)
 
 
+def cash_organizations(on_date):
+    """Organizations readable by the user whose accounting policy on `on_date` has the cash method."""
+    result = []
+    for organization in frappe.get_list("Organization", pluck="name"):
+        policy = frappe.get_all(
+            "Accounting Policy",
+            filters={"organization": organization, "valid_from": ["<=", getdate(on_date)]},
+            fields=["cash_basis_income_expense"],
+            order_by="valid_from desc, creation desc",
+            limit=1,
+        )
+        if policy and policy[0].cash_basis_income_expense:
+            result.append(organization)
+    return result
+
+
+def expand_item_group(item):
+    """A group of items stands for itself and all its descendants."""
+    if not item:
+        return []
+    values = frappe.db.get_value("Income Expense Item", item, ["lft", "rgt", "is_group"], as_dict=True)
+    if not values or not values.is_group:
+        return [item]
+    return frappe.get_all(
+        "Income Expense Item",
+        filters={"lft": [">=", values.lft], "rgt": ["<=", values.rgt]},
+        pluck="name",
+    )
+
+
+@frappe.whitelist()
+def organization_query(filters=None):
+    """Filters of the `organization` choice: only organizations with the cash method on `period_to`."""
+    import json
+
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    filters = filters or {}
+    names = cash_organizations(filters.get("period_to") or nowdate())
+    return {"name": ["in", names or [""]]}
+
+
+def validate_filters(filters):
+    """Server checks of the parameters (FIN-320); returns the organizations the report covers."""
+    from hivefirm.company.settings import is_enabled
+
+    if not is_enabled("use_cash_basis_reporting"):
+        frappe.throw(_("Облік доходів і витрат касовим методом не ввімкнено"))
+
+    if getdate(filters.period_from) > getdate(filters.period_to):
+        frappe.throw(_("Дата початку періоду не може бути пізніше дати закінчення"))
+
+    allowed = cash_organizations(filters.period_to)
+    organization = filters.get("organization")
+    if organization:
+        frappe.has_permission("Organization", "read", doc=organization, throw=True)
+        if organization not in allowed:
+            title = frappe.db.get_value("Organization", organization, "title") or organization
+            frappe.throw(_("Організація „{0}“ не веде облік касовим методом").format(title))
+        organizations = [organization]
+    else:
+        organizations = allowed
+
+    filters.organizations = organizations
+    filters.income_expense_items = expand_item_group(filters.get("income_expense_item"))
+    return organizations
+
+
 def execute(filters=None):
-    """Return columns and rows; the structure returns no rows until FIN-321."""
+    """Return columns and rows; the calculation belongs to FIN-321."""
     _check_access()
     filters = frappe._dict(filters or {})
+    validate_filters(filters)
     return get_columns(filters), []
