@@ -155,3 +155,72 @@ def person_usage(person, limit=None):
 def person_has_documents(person):
     """True when any record refers to the contact person."""
     return bool(person_usage(person, limit=1))
+
+
+COUNTERPARTY = "Counterparty"
+COUNTERPARTY_DIMENSION = "counterparty"
+# the group link, the segment composition and contact info are not a use of the counterparty (KNT-052)
+COUNTERPARTY_SKIPPED = {(COUNTERPARTY, "parent_counterparty")}
+COUNTERPARTY_SKIPPED_DOCTYPES = ("Counterparty Segment Member", "Contact Info")
+
+
+def counterparty_usage(counterparty, limit=None):
+    """All records that refer to the counterparty, as a list of (doctype, name).
+
+    The sources are found by the metadata: every Link field to `Counterparty` (contracts, contact persons,
+    documents; a child table reports its parent document), bank accounts owned by the counterparty and the
+    `counterparty` dimension of the registers. The group link, the segment members and contact info do not count.
+    """
+    rows = frappe.get_all(
+        "DocField",
+        filters={"fieldtype": "Link", "options": COUNTERPARTY, "parenttype": "DocType"},
+        fields=["parent", "fieldname"],
+    )
+    rows += frappe.get_all(
+        "Custom Field", filters={"fieldtype": "Link", "options": COUNTERPARTY}, fields=["dt as parent", "fieldname"]
+    )
+    sources = [(row.parent, row.fieldname) for row in rows]
+    sources += [(doctype, COUNTERPARTY_DIMENSION) for doctype in _dimension_doctypes(COUNTERPARTY_DIMENSION)]
+    found = []
+    seen = set()
+    seen_fields = set()
+
+    def add(holder, name):
+        if (holder, name) not in seen and (holder, name) != (COUNTERPARTY, counterparty):
+            seen.add((holder, name))
+            found.append((holder, name))
+
+    for doctype, fieldname in sources:
+        key = (doctype, fieldname)
+        if key in COUNTERPARTY_SKIPPED or doctype in COUNTERPARTY_SKIPPED_DOCTYPES or key in seen_fields:
+            continue
+        seen_fields.add(key)
+        if not frappe.db.table_exists(doctype) or not frappe.db.has_column(doctype, fieldname):
+            continue
+        is_table = frappe.get_meta(doctype).istable
+        for name in frappe.get_all(
+            doctype, filters={fieldname: counterparty}, pluck="name", limit=limit, order_by="creation asc"
+        ):
+            if is_table:
+                parent = frappe.db.get_value(doctype, name, ["parent", "parenttype"], as_dict=True)
+                if not parent or not parent.parenttype:
+                    continue
+                add(parent.parenttype, parent.parent)
+            else:
+                add(doctype, name)
+        if limit and len(found) >= limit:
+            return found[:limit]
+    for name in frappe.get_all(
+        "Bank Account", filters={"owner_type": "counterparty", "owner": counterparty}, pluck="name", limit=limit
+    ):
+        add("Bank Account", name)
+    return found[:limit] if limit else found
+
+
+def _dimension_doctypes(dimension):
+    parents = frappe.get_all(
+        "Register Field",
+        filters={"parenttype": "Register", "fieldname": dimension, "role": "Dimension"},
+        pluck="parent",
+    )
+    return [frappe.db.get_value("Register", parent, "register_doctype") or parent for parent in parents]

@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
-from hivefirm.counterparties import roles
+from hivefirm.counterparties import roles, usage
 from hivefirm.counterparties.access import allowed_access_groups, can_change_access_group
 from hivefirm.counterparties.codes import check_codes, code_warnings, own_organization_of
 from hivefirm.counterparties.contact_info import delete_contact_info, save_owner_contact_info
@@ -154,7 +154,29 @@ class Counterparty(HiveFirmCatalog):
 
     def on_trash(self):
         self._forbid_delete_predefined()
+        self._forbid_delete_group_with_children()
+        self._forbid_delete_used()
+        # a deleted counterparty leaves the static segments and loses its contact info
+        frappe.db.delete("Counterparty Segment Member", {"counterparty": self.name})
         delete_contact_info("counterparty", self.name)
+
+    def _forbid_delete_group_with_children(self):
+        """A group with subordinates (groups or elements, marked ones too) cannot be deleted."""
+        if self.is_group and frappe.db.exists(self.doctype, {"parent_counterparty": self.name}):
+            frappe.throw(
+                _("Група „{0}“ містить елементи — видалення неможливе").format(self.counterparty_name or self.name),
+                frappe.LinkExistsError,
+            )
+
+    def _forbid_delete_used(self):
+        used = usage.counterparty_usage(self.name, limit=1)
+        if used:
+            frappe.throw(
+                _("Контрагент „{0}“ використовується в „{1}“ — видалення неможливе").format(
+                    self.counterparty_name or self.name, used[0][0]
+                ),
+                frappe.LinkExistsError,
+            )
 
     def on_update(self):
         # `contact_info` is a transient set of rows (None keeps the stored rows)
@@ -236,26 +258,35 @@ class Counterparty(HiveFirmCatalog):
     def validate_higher_perm_levels(self):
         # Runs before validate(), while the submitted value is still present:
         # the base implementation would silently reset it.
-        self._check_deletion_mark_permission()
+        mark = self._check_deletion_mark_permission()
         super().validate_higher_perm_levels()
+        if mark is not None:
+            # the sales manager / purchaser right is by the author and usage, not by the permlevel
+            self.deletion_mark = mark
 
     def _check_deletion_mark_permission(self):
-        """Only roles with permlevel-1 write access may change deletion_mark.
+        """The right "Позначка на видалення" (KNT-052).
 
-        Frappe silently drops higher-permlevel changes, so the denial is explicit.
+        Адміністратор and Керівник always; Менеджер з продажу and Закупівельник only for a counterparty they
+        created and that is not used. Frappe silently drops higher-permlevel changes, so the denial is explicit.
+        Returns the value to keep when the permlevel check would drop it, else None.
         """
         if self.flags.ignore_permissions or frappe.session.user == "Administrator":
-            return
+            return None
         before = 0 if self.is_new() else int(
             frappe.db.get_value(self.doctype, self.name, "deletion_mark") or 0
         )
-        if int(self.deletion_mark or 0) == before:
-            return
-        if 1 not in self.meta.get_permlevel_access("write"):
-            frappe.throw(
-                _("No permission to set the deletion mark of a counterparty"),
-                frappe.PermissionError,
-            )
+        mark = int(self.deletion_mark or 0)
+        if mark == before:
+            return None
+        user_roles = set(frappe.get_roles())
+        if user_roles & {"Адміністратор", "Керівник"}:
+            return None
+        if user_roles & {"Менеджер з продажу", "Закупівельник"} and (
+            self.is_new() or (self.owner == frappe.session.user and not usage.counterparty_usage(self.name, limit=1))
+        ):
+            return mark
+        frappe.throw(_("Немає права позначати контрагента на видалення"), frappe.PermissionError)
 
     @staticmethod
     def _next_code() -> str:
