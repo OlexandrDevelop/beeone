@@ -113,7 +113,7 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by the behavior tasks.
+    """The report columns and the grouped rows (PRD-171 `compose`).
 
     The parameters are expected to be normalized (PRD-170 `filters.normalize`); an explicitly wrong period
     that bypassed the normalization is an error.
@@ -121,6 +121,7 @@ def execute(filters=None):
     import frappe
     from frappe.utils import getdate
 
+    from hivefirm.sales.report.sales_report import compose as report_compose
     from hivefirm.sales.report.sales_report import filters as report_filters
 
     filters = frappe._dict(filters or {})
@@ -128,4 +129,15 @@ def execute(filters=None):
         frappe.throw(frappe._(report_filters.PERIOD_ERROR))
     if filters.get("date_from") and filters.get("date_to"):
         report_filters.check_unit_types(filters)
-    return report_filters.visible_columns(filters, get_columns()), []
+    columns = report_filters.visible_columns(filters, get_columns())
+    if not (filters.get("date_from") and filters.get("date_to")):
+        return columns, []
+
+    composed = report_compose.compose(filters, filters.get("group_by"), filters.get("columns_by"))
+    fields = [c["fieldname"] for c in columns]
+    data = []
+    for row in composed["rows"]:
+        data.append({"group": row["label"], "indent": row["level"], **{f: row["values"].get(f) for f in fields}})
+    data.append({"group": frappe._("Total"), "indent": 0, **{f: composed["total"].get(f) for f in fields}})
+    group_column = {"fieldname": "group", "label": "Group", "fieldtype": "Data", "width": 260}
+    return [group_column, *columns], data
