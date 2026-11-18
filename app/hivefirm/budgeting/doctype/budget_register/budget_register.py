@@ -11,6 +11,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from hivefirm.budgeting.enums import BUDGET_DIRECTION, BUDGET_KIND
+from hivefirm.budgeting.overlap import check_overlap  # noqa: F401  (called by Budget.make_movements before the write)
 
 REGISTER = "Budget Register"
 WRITE_RIGHTS = {"write", "create", "delete", "submit", "cancel", "amend"}
