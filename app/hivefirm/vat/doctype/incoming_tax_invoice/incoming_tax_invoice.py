@@ -33,6 +33,7 @@ class IncomingTaxInvoice(HiveFirmDocument):
         self.check_organization_is_vat_payer()
         self.check_adjustment_source()
         self.check_conditional_mandatory()
+        self.check_supplier_tin()
         self.check_erpn_registration()
         self.check_supplier_invoice_unique()
         self.check_credit_share()
@@ -84,6 +85,14 @@ class IncomingTaxInvoice(HiveFirmDocument):
             frappe.throw(_("Податковий кредит можливий лише за ПН, зареєстрованою в ЄРПН"))
         if self.supplier_invoice_date and getdate(self.erpn_reg_date) < getdate(self.supplier_invoice_date):
             frappe.throw(_("Дата реєстрації в ЄРПН не може бути раніше дати складання ПН"))
+        if self.posting_date and getdate(self.posting_date) < getdate(self.erpn_reg_date):
+            frappe.throw(_("Дата обліку не може бути раніше дати реєстрації в ЄРПН"))
+
+    def check_supplier_tin(self):
+        if self.operation_kind == "import" or not self.counterparty:
+            return
+        if not frappe.db.get_value("Counterparty", self.counterparty, "itn"):
+            frappe.throw(_("У постачальника „{0}“ немає ІПН платника ПДВ").format(self.counterparty))
 
     def check_supplier_invoice_unique(self):
         if self.operation_kind == "import":
@@ -120,6 +129,8 @@ class IncomingTaxInvoice(HiveFirmDocument):
             frappe.throw(_("Заповніть рядки"))
         tolerance = 0.01 * len(rows)
         for row in rows:
+            if not (row.item_description or "").strip():
+                frappe.throw(_("У рядку {0} не заповнено опис").format(row.idx))
             rate_kind, rate = frappe.db.get_value("VAT Rate", row.vat_rate, ["vat_kind", "rate"]) or (None, 0)
             if rate_kind != "taxable":
                 frappe.throw(_("У рядку {0}: для вхідної ПН ставка має бути оподатковуваною").format(row.idx))
