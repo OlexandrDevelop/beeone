@@ -1,0 +1,181 @@
+{
+  "doctype": "Report",
+  "name": "Customer Orders Analysis",
+  "report_name": "Customer Orders Analysis",
+  "module": "Sales",
+  "report_type": "Script Report",
+  "ref_doctype": "Customer Order",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Менеджер з продажу"
+    },
+    {
+      "role": "Бухгалтер"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Адміністратор"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "date_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "date_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "MultiSelectList",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "responsible",
+      "label": "Responsible",
+      "fieldtype": "Link",
+      "options": "Employee"
+    },
+    {
+      "fieldname": "order_state",
+      "label": "State",
+      "fieldtype": "MultiSelectList",
+      "options": "Customer Order State"
+    },
+    {
+      "fieldname": "state_group",
+      "label": "State Group",
+      "fieldtype": "Select",
+      "options": "\nopen\nin_progress\ncompleted\ncanceled"
+    },
+    {
+      "fieldname": "operation_kind",
+      "label": "Operation Kind",
+      "fieldtype": "Select",
+      "options": "\nsale\nwork_order"
+    },
+    {
+      "fieldname": "item",
+      "label": "Item",
+      "fieldtype": "Link",
+      "options": "Item"
+    },
+    {
+      "fieldname": "only_overdue",
+      "label": "Only Overdue",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "display_currency",
+      "label": "Display Currency",
+      "fieldtype": "Link",
+      "options": "Currency"
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "order",
+      "label": "Order",
+      "fieldtype": "Link",
+      "options": "Customer Order",
+      "width": 160
+    },
+    {
+      "fieldname": "order_state",
+      "label": "State",
+      "fieldtype": "Link",
+      "options": "Customer Order State",
+      "width": 140
+    },
+    {
+      "fieldname": "order_amount",
+      "label": "Order Amount",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "ordered_qty",
+      "label": "Ordered Qty",
+      "fieldtype": "Float",
+      "width": 110,
+      "precision": 3
+    },
+    {
+      "fieldname": "shipped_qty",
+      "label": "Shipped Qty",
+      "fieldtype": "Float",
+      "width": 110,
+      "precision": 3
+    },
+    {
+      "fieldname": "unshipped_qty",
+      "label": "Remaining To Ship",
+      "fieldtype": "Float",
+      "width": 130,
+      "precision": 3
+    },
+    {
+      "fieldname": "shipped_percent",
+      "label": "Shipped, %",
+      "fieldtype": "Percent",
+      "width": 100
+    },
+    {
+      "fieldname": "shipped_amount",
+      "label": "Shipped Amount",
+      "fieldtype": "Currency",
+      "width": 130,
+      "precision": 2
+    },
+    {
+      "fieldname": "paid_amount",
+      "label": "Paid",
+      "fieldtype": "Currency",
+      "width": 120,
+      "precision": 2
+    },
+    {
+      "fieldname": "paid_percent",
+      "label": "Paid, %",
+      "fieldtype": "Percent",
+      "width": 90
+    },
+    {
+      "fieldname": "unpaid_amount",
+      "label": "To Pay",
+      "fieldtype": "Currency",
+      "width": 120,
+      "precision": 2
+    },
+    {
+      "fieldname": "shipment_date",
+      "label": "Shipment Date",
+      "fieldtype": "Date",
+      "width": 110
+    },
+    {
+      "fieldname": "overdue_days",
+      "label": "Overdue Days",
+      "fieldtype": "Int",
+      "width": 100
+    }
+  ]
+}

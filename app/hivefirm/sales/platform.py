@@ -68,6 +68,7 @@ DESK = {
         {"doctype": "Service Act", "subsection": "Відвантаження і акти"},
         {"doctype": "Customer Return", "subsection": "Повернення від покупців"},
         {"doctype": "Commission Agent Report", "subsection": "Відвантаження і акти"},
+        "Customer Orders Analysis",
     ],
 }
 
