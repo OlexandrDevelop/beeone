@@ -12,6 +12,8 @@ STOCK_COUNT_POSTER = "Stock Count Poster"
 WRITE_OFF_POSTER = "Write-off Poster"
 # The right «Проведення оприбуткувань» is a role of its own (SKL-028).
 SURPLUS_POSTER = "Surplus Poster"
+# The right «Зміна цін у документах складу» is a role of its own (SKL-030).
+WAREHOUSE_PRICE_EDITOR = "Warehouse Price Editor"
 
 # A posted Stock Count is edited in place (П17).
 POSTED_EDITABLE = ["Stock Count", "Warehouse Issue Order", "Warehouse Receipt Order", "Stock Transfer", "Stock Write-off", "Stock Surplus", "Stock Reservation"]
@@ -64,6 +66,10 @@ def ensure_surplus_poster_role():
     """The right «Проведення оприбуткувань» is the role Surplus Poster (SKL-028)."""
     if not frappe.db.exists("Role", SURPLUS_POSTER):
         frappe.get_doc({"doctype": "Role", "role_name": SURPLUS_POSTER, "desk_access": 1}).insert(
+            ignore_permissions=True
+        )
+    if not frappe.db.exists("Role", WAREHOUSE_PRICE_EDITOR):
+        frappe.get_doc({"doctype": "Role", "role_name": WAREHOUSE_PRICE_EDITOR, "desk_access": 1}).insert(
             ignore_permissions=True
         )
 

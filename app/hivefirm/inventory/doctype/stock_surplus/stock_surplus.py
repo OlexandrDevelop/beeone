@@ -21,3 +21,12 @@ class StockSurplus(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def validate(self):
+        from hivefirm.inventory.doctype.stock_surplus import stock_surplus_form as form
+
+        # SKL-030: serial numbers refer only to the rows with the serial accounting; the amounts and the total are recalculated
+        form.validate_serial_rows(self)
+        for row in self.get("inventory") or []:
+            row.amount = round(float(row.qty or 0) * float(row.price or 0), 2)
+        form.calc_stock_surplus_totals(self)

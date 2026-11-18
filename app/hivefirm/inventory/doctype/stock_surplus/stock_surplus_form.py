@@ -9,6 +9,7 @@ The rows are SKL-030, the checks are SKL-031.
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 
 DOCTYPE = "Stock Surplus"
@@ -64,33 +65,69 @@ def _bin_warehouse(bin_name):
 # ---------------------------------------------------------------- А17
 
 
-def cost_price(doc, row):
-    """А17 (1): the average cost of the balance of the item in the register of cost layers up to the date of the document,
-    per unit of the row. None when the balance is not positive (the purchase register and 0 are the row's SKL-030 part)."""
-    item = row.get("item")
-    if not item:
-        return None
+def _doc_date(doc):
+    return str(doc.get("posting_date") or frappe.utils.today())[:10]
+
+
+def _register_filters(doc, row, with_warehouse):
     conditions = ["item = %s", "posting_date <= %s"]
-    values = [item, str(doc.get("posting_date") or frappe.utils.today())[:10]]
-    for field, value in (("organization", doc.get("organization")), ("item_variant", row.get("item_variant")), ("batch", row.get("batch"))):
+    values = [row.get("item"), _doc_date(doc)]
+    fields = [("item_variant", row.get("item_variant")), ("batch", row.get("batch"))]
+    if with_warehouse:
+        fields.append(("warehouse", doc.get("warehouse")))
+    for field, value in fields:
         if value:
             conditions.append(f"{field} = %s")
             values.append(value)
+    return " and ".join(conditions), values
+
+
+def _average_cost(doc, row):
+    """А17 (1): amount / qty of the balance of the item on the warehouse in the register «Stock», per base unit; None if balance <= 0."""
+    where, values = _register_filters(doc, row, True)
     result = frappe.db.sql(
         "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0), "
         "coalesce(sum(case when direction = 'receipt' then amount else -amount end), 0) "
-        f"from `tabStock Cost Layer` where {' and '.join(conditions)}",
+        f"from `tabStock` where {where}",
         values,
     )
     qty, amount = (float(result[0][0]), float(result[0][1])) if result else (0.0, 0.0)
-    if qty <= 0:
-        return None
-    return round(amount / qty * (float(row.get("conversion_factor") or 1) or 1), 2)
+    return amount / qty if qty > 0 else None
+
+
+def _last_purchase_price(doc, row):
+    """А17 (2): amount / qty of the last receipt of the Purchases Register per base unit; None when there is none."""
+    where, values = _register_filters(doc, row, False)
+    found = frappe.db.sql(
+        f"select qty, amount from `tabPurchases Register` where direction = 'receipt' and qty > 0 and {where} "
+        "order by posting_date desc, posting_time desc, creation desc limit 1",
+        values,
+    )
+    return float(found[0][1] or 0) / float(found[0][0]) if found else None
+
+
+def surplus_price(doc, row):
+    """А17: the price per unit of the row, (price_base × conversion_factor); (price, found), found False means 0 highlighted."""
+    if not row.get("item"):
+        return 0.0, False
+    base = _average_cost(doc, row)
+    if base is None:
+        base = _last_purchase_price(doc, row)
+    if base is None:
+        return 0.0, False
+    return round(base * (float(row.get("conversion_factor") or 1) or 1), 2), True
+
+
+def cost_price(doc, row):
+    """The price of А17 only when it was found (None otherwise); kept for the stock count filling (А18)."""
+    price, found = surplus_price(doc, row)
+    return price if found else None
 
 
 def _recalculate_row(doc, row):
-    price = cost_price(doc, row)
-    row.price = price if price is not None else 0.0
+    price, found = surplus_price(doc, row)
+    row.price = price
+    row.price_missing = 0 if found else 1
     row.amount = round(_num(row, "qty") * _num(row, "price"), 2)
 
 
@@ -227,4 +264,207 @@ def field_state(doc, field):
         hidden = frappe.db.count("Business Unit", {"unit_type": "department", "is_group": 0, "deletion_mark": 0}) <= 1
     elif field in ("name", "owner", "document_amount"):
         read_only = True
+    return {"read_only": read_only, "hidden": hidden}
+
+
+# ---------------------------------------------------------------- rows «Запаси» and «Серійні номери» (SKL-030)
+# Source: docs/склад/оприбуткування-запасів.md (Алгоритм А17, Поведінка полів › ТЧ «Запаси», ТЧ «Серійні номери»).
+
+SERIALS = "serial_numbers"
+STOCK_ITEM_TYPES = ("stock",)
+PRICE_EDITOR_ROLE = "Warehouse Price Editor"
+NO_PRICE_RIGHT = "Немає права «Зміна цін у документах складу»"
+
+
+def _get(row, field, default=None):
+    value = row.get(field) if hasattr(row, "get") else getattr(row, field, default)
+    return default if value is None else value
+
+
+def _set(row, field, value):
+    if hasattr(row, "set") and callable(row.set):
+        row.set(field, value)
+    elif isinstance(row, dict):
+        row[field] = value
+    else:
+        setattr(row, field, value)
+
+
+def _main_bin(warehouse):
+    if not warehouse:
+        return None
+    found = frappe.get_all(
+        "Storage Bin",
+        filters={"warehouse": warehouse, "is_default": 1, "deletion_mark": 0},
+        pluck="name",
+        limit_page_length=1,
+    )
+    return found[0] if found else None
+
+
+def _recalc_row(doc, row):
+    """The price is kept; amount = round(qty × price, 2) and the document total follow."""
+    _set(row, "amount", round(_num(row, "qty") * _num(row, "price"), 2))
+    calc_stock_surplus_totals(doc)
+
+
+def _reprice(doc, row):
+    _recalculate_row(doc, row)
+    calc_stock_surplus_totals(doc)
+
+
+@on_change(DOCTYPE, "inventory.item")
+def on_change_item(doc, row=None):
+    if row is None:
+        return
+    item = _get(row, "item")
+    stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
+    for field in ("item_variant", "batch", "bin"):
+        _set(row, field, None)
+    if stock_uom:
+        _set(row, "uom_doctype", "UOM")
+        _set(row, "uom", stock_uom)
+    _set(row, "conversion_factor", 1)
+    _set(row, "qty", 1)
+    # an empty batch stays empty: the new one is created at posting (date of the document)
+    _set(row, "bin", _main_bin(doc.get("warehouse")))
+    _reprice(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.item_variant")
+def on_change_item_variant(doc, row=None):
+    if row is not None:
+        _reprice(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.qty")
+def on_change_qty(doc, row=None):
+    if row is None:
+        return
+    _recalc_row(doc, row)
+    hint = serial_count_hint(doc, row)
+    if hint:
+        frappe.response["serial_count_mismatch"] = hint
+        frappe.msgprint(
+            f"Кількість серійних номерів ({hint['entered']}) має збігатися з кількістю {hint['needed']:g} у рядку {hint['rows'][0]}",
+            indicator="orange",
+        )
+
+
+@on_change(DOCTYPE, "inventory.uom")
+def on_change_uom(doc, row=None):
+    """The factor comes from the catalog of the item units; the price follows proportionally (price × k_new / k_old)."""
+    if row is None:
+        return
+    old = _num(row, "conversion_factor") or 1.0
+    factor = 1.0
+    if _get(row, "uom_doctype") == "Item UOM" and _get(row, "uom"):
+        factor = float(frappe.db.get_value("Item UOM", row.uom, "conversion_factor") or 1)
+    _set(row, "conversion_factor", factor)
+    _set(row, "price", round(_num(row, "price") * factor / old, 2))
+    _recalc_row(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.price")
+def on_change_price(doc, row=None):
+    if row is None:
+        return
+    if PRICE_EDITOR_ROLE not in frappe.get_roles():
+        frappe.throw(NO_PRICE_RIGHT, exc=frappe.PermissionError)
+    _set(row, "price_manual", 1)
+    _set(row, "price_missing", 0)
+    _recalc_row(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.amount")
+def on_change_amount(doc, row=None):
+    """A manual amount gives price = round(amount / qty, 2); at qty 0 the price stays."""
+    if row is None:
+        return
+    qty = _num(row, "qty")
+    if qty:
+        _set(row, "price", round(_num(row, "amount") / qty, 2))
+    calc_stock_surplus_totals(doc)
+
+
+# ---------------------------------------------------------------- serial numbers
+
+
+def _serial_items(doc):
+    return {r.get("item") for r in _rows(doc) if r.get("item")}
+
+
+def _row_uses_serials(row):
+    item = _get(row, "item")
+    return bool(item and frappe.db.get_value("Item", item, "use_serial_numbers"))
+
+
+def serial_count_hint(doc, row):
+    """{rows: [n], entered, needed} when the entered numbers of the row differ from qty × conversion_factor, else None."""
+    number = _get(row, "idx")
+    entered = sum(1 for s in doc.get(SERIALS) or [] if _get(s, "inventory_row") == number)
+    if not entered:
+        return None
+    needed = _num(row, "qty") * (_num(row, "conversion_factor") or 1.0)
+    if abs(entered - needed) <= 1e-9:
+        return None
+    return {"rows": [number], "entered": entered, "needed": int(needed) if float(needed).is_integer() else needed}
+
+
+def add_serials(doc, row, text):
+    """Pastes a list of numbers (split by a new line or a comma) into the serial table for the row number `row`."""
+    number = int(row)
+    target = next((r for r in _rows(doc) if _get(r, "idx") == number), None)
+    if target is None or not _row_uses_serials(target):
+        frappe.throw(f"Рядок {number} не має серійного обліку")
+    added = []
+    for part in str(text or "").replace(",", "\n").splitlines():
+        value = part.strip()
+        if value:
+            added.append(doc.append(SERIALS, {"inventory_row": number, "serial_text": value}))
+    return added
+
+
+def validate_serial_rows(doc):
+    """inventory_row refers only to the rows with the serial accounting."""
+    by_idx = {_get(r, "idx"): r for r in _rows(doc)}
+    for serial in doc.get(SERIALS) or []:
+        number = _get(serial, "inventory_row")
+        target = by_idx.get(number)
+        if target is None or not _row_uses_serials(target):
+            frappe.throw(f"Рядок {number} не має серійного обліку")
+
+
+# ---------------------------------------------------------------- choices and visibility
+
+
+@choice(DOCTYPE, "inventory.item")
+def item_choice(doc, row=None):
+    return {"is_group": 0, "disabled": 0, "item_type": ["in", list(STOCK_ITEM_TYPES)]}
+
+
+@choice(DOCTYPE, "serial_numbers.inventory_row")
+def serial_row_choice(doc, row=None):
+    return {"idx": ["in", [r.get("idx") for r in _rows(doc) if _row_uses_serials(r)] or [0]]}
+
+
+def column_state(doc, column):
+    """Availability of a column of «Запаси»: {"read_only": bool, "hidden": bool}."""
+    from hivefirm.company.settings import is_enabled
+
+    read_only = hidden = False
+    if column in ("idx", "price_missing"):
+        read_only = True
+    elif column == "item_variant":
+        hidden = not is_enabled("use_item_variants")
+    elif column == "batch":
+        hidden = not is_enabled("use_batches")
+    elif column == "bin":
+        hidden = not is_enabled("use_storage_bins") or not frappe.db.get_value(
+            "Business Unit", doc.get("warehouse"), "use_bins"
+        )
+    elif column in ("uom", "conversion_factor"):
+        hidden = not is_enabled("use_multiple_uom")
+    elif column == "price":
+        read_only = PRICE_EDITOR_ROLE not in frappe.get_roles()
     return {"read_only": read_only, "hidden": hidden}
