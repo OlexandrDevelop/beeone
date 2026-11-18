@@ -3,14 +3,14 @@
 
 """Opening Balance Entry: server checks of the «Запаси» table on save (KOM-195); header checks (KOM-207).
 
-«Підзвітні особи» and «Розрахунки з персоналом» (KOM-204).
+«Підзвітні особи» and «Розрахунки з персоналом» (KOM-204); «Майно» (KOM-205).
 
 Source: docs/компанія/введення-початкових-залишків.md (ТЧ «Запаси» › Перевірки при записі;
 Поведінка полів › Шапка; Перевірки при записі і проведенні).
 """
 
 import frappe
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import (
     TOTAL_COLUMNS,
@@ -201,6 +201,7 @@ def check_on_validate(doc):
     check_required_fields(doc)
     check_date_before_start(doc)
     check_advance_on_save(doc)
+    check_assets_on_save(doc)
     recalc_document_amount(doc)
 
 
@@ -213,6 +214,7 @@ def check_before_submit(doc):
     check_table_not_empty(doc)
     check_advance_on_submit(doc)
     check_payroll_on_submit(doc)
+    check_assets_on_submit(doc)
     recalc_document_amount(doc)
     warn_repeated_inventory(doc)
 
@@ -305,3 +307,60 @@ def check_payroll_on_submit(doc):
                 f"вказано в рядках {seen[key]} і {n}"
             )
         seen[key] = n
+
+
+# ---------------------------------------------------------------- «Майно» (KOM-205)
+
+
+def accepted_assets(organization):
+    """Assets with a balance in the register «Майно» for the organization (already accepted)."""
+    return frappe.db.sql_list(
+        "select asset from `tabAsset Balance` where organization = %s "
+        "group by asset having sum(case when direction = 'receipt' then qty else -qty end) > 0",
+        (organization,),
+    )
+
+
+def check_assets_on_save(doc):
+    """Save: dates, amounts, department and life of the rows; residual_value is rewritten from the cost and the wear."""
+    if doc.get("operation_kind") != "fixed_assets":
+        return
+    posting = frappe.utils.getdate(doc.posting_date) if doc.get("posting_date") else None
+    for row in doc.get("fixed_assets") or []:
+        n = row.idx
+        if posting and row.acceptance_date and frappe.utils.getdate(row.acceptance_date) > posting:
+            frappe.throw("Дата прийняття до обліку не може бути пізнішою за дату введення залишків")
+        cost, wear = flt(row.initial_cost), flt(row.accumulated_depreciation)
+        if cost < 0 or wear < 0:
+            frappe.throw(f"Вартість у рядку {n} не може бути від'ємною")
+        if wear > cost:
+            frappe.throw(f"Знос у рядку {n} більший за первісну вартість")
+        if not row.department:
+            frappe.throw(f"Не заповнено колонку «Підрозділ» у рядку {n}")
+        if cint(row.remaining_life_months) > cint(row.useful_life_months):
+            frappe.throw(f"Залишок строку в рядку {n} більший за строк корисного використання")
+        row.residual_value = _round2(cost - wear)
+
+
+def check_assets_on_submit(doc):
+    """Posting: asset, cost, method and life are filled; an asset is used once and is not accepted yet."""
+    if doc.get("operation_kind") != "fixed_assets":
+        return
+    accepted = set(accepted_assets(doc.organization)) if doc.get("organization") else set()
+    seen = {}
+    for row in doc.get("fixed_assets") or []:
+        n = row.idx
+        if not row.asset:
+            frappe.throw(f"Не заповнено колонку «Майно» у рядку {n}")
+        name = _title("Fixed Asset", row.asset, "title")
+        if row.asset in seen:
+            frappe.throw(f"Майно «{name}» вказано в рядках {seen[row.asset]} і {n}")
+        seen[row.asset] = n
+        if row.asset in accepted:
+            frappe.throw(f"Майно «{name}» вже прийнято до обліку")
+        if flt(row.initial_cost) <= 0:
+            frappe.throw(f"Не заповнено колонку «Первісна вартість» у рядку {n}")
+        if not row.depreciation_method:
+            frappe.throw(f"Не заповнено колонку «Метод амортизації» у рядку {n}")
+        if cint(row.useful_life_months) <= 0:
+            frappe.throw(f"Не заповнено колонку «Строк корисного використання, міс.» у рядку {n}")

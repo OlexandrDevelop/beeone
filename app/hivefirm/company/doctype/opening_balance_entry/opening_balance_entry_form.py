@@ -664,3 +664,83 @@ def payroll_employee_choice(doc, row=None):
 def payroll_period_choice(doc, row=None):
     """The date is not a Link: the upper bound (the first day of the document month) is kept for the client."""
     return {"max": str(_month_start(doc.get("posting_date") or frappe.utils.today()))}
+
+
+# ---------------------------------------------------------------- «Майно» (KOM-205)
+
+ASSETS_TABLE = "fixed_assets"
+DEPRECIATION_METHODS = ("straight_line", "reducing_balance", "accelerated_reducing", "cumulative", "production")
+
+
+def _default_department():
+    from hivefirm.company.settings import get_setting
+
+    return get_setting("default_department") or None
+
+
+def _recalc_asset_row(row):
+    _set(row, "residual_value", round((_get(row, "initial_cost") or 0) - (_get(row, "accumulated_depreciation") or 0), 2))
+
+
+@on_create(DOCTYPE)
+def init_asset_rows(doc):
+    """Rows of «Майно» present at creation get the defaults of a new row (the pattern of the cash rows)."""
+    for row in _rows(doc, ASSETS_TABLE):
+        if not _get(row, "acceptance_date"):
+            _set(row, "acceptance_date", doc.get("posting_date"))
+            _set(row, "initial_cost", 0)
+            _set(row, "accumulated_depreciation", 0)
+            _set(row, "residual_value", 0)
+            if not _get(row, "department"):
+                _set(row, "department", _default_department())
+    renumber(doc, ASSETS_TABLE)
+    recalc_document_amount(doc)
+
+
+@on_change(DOCTYPE, "fixed_assets.asset")
+def on_asset_change(doc, row=None):
+    """Method and life are copied from the card (and stay editable); the department only fills an empty column."""
+    if row is None or not _get(row, "asset"):
+        return
+    card = frappe.db.get_value("Fixed Asset", _get(row, "asset"), ["depreciation_method", "useful_life_months"], as_dict=True)
+    if card:
+        method = card.depreciation_method
+        _set(row, "depreciation_method", method if method in DEPRECIATION_METHODS else None)
+        _set(row, "useful_life_months", card.useful_life_months or 0)
+        _set(row, "remaining_life_months", card.useful_life_months or 0)
+    if not _get(row, "department"):
+        _set(row, "department", _default_department())
+
+
+def _on_asset_amount_columns(doc, row=None):
+    if row is None:
+        return
+    _recalc_asset_row(row)
+    recalc_document_amount(doc)
+
+
+for _column in ("initial_cost", "accumulated_depreciation"):
+    on_change(DOCTYPE, f"fixed_assets.{_column}")(_on_asset_amount_columns)
+
+
+@on_change(DOCTYPE, "fixed_assets.useful_life_months")
+def on_useful_life_change(doc, row=None):
+    if row is not None and not _get(row, "remaining_life_months"):
+        _set(row, "remaining_life_months", _get(row, "useful_life_months") or 0)
+
+
+@choice(DOCTYPE, "fixed_assets.asset", message="Майно «{значення}» недоступне для вибору")
+def asset_choice(doc, row=None):
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_checks import accepted_assets
+
+    accepted = accepted_assets(doc.get("organization")) if doc.get("organization") else []
+    filters = {"is_group": 0, "deletion_mark": 0}
+    if accepted:
+        filters["name"] = ["not in", accepted]
+    return filters
+
+
+@choice(DOCTYPE, "fixed_assets.department")
+def asset_department_choice(doc, row=None):
+    return {"unit_type": "department", "deletion_mark": 0}
+
