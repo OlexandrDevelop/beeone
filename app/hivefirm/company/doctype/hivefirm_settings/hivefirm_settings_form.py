@@ -17,6 +17,11 @@ DOCTYPE = "HiveFirm Settings"
 MANDATORY_DEPENDS_ON = {"default_organization": "eval:!doc.use_multiple_organizations"}
 
 
+@choice(DOCTYPE, "accounting_currency")
+def _currencies(doc, row=None):
+    return {"deletion_mark": 0}
+
+
 @choice(DOCTYPE, "default_organization")
 def _organizations(doc, row=None):
     return {"deletion_mark": 0}
@@ -83,8 +88,10 @@ def _business_lines(doc, row=None):
 
 def field_state(name):
     """Availability of a default field for the settings page: {"read_only": bool, "hidden": bool}."""
-    from hivefirm.company.settings import is_enabled
+    from hivefirm.company.settings import field_state as constant_state, is_enabled
 
+    if name in ("accounting_currency", "accounting_start_date"):
+        return constant_state(name)
     main = DEPENDENCIES.get(name)
     return {"read_only": bool(main) and not is_enabled(main), "hidden": bool(default_field_hidden(name))}
 

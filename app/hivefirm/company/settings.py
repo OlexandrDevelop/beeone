@@ -353,3 +353,101 @@ def single_value(kind):
     if len(names) == 1:
         return names[0]
     return get_setting(f"default_{kind}")
+
+
+# KOM-102: posted documents, accounting currency and start date
+OPENING_DOCTYPE = "Opening Balance Entry"
+# amount and quantity columns of the Opening Balance Entry tables (rates, factors and terms are not amounts)
+_OPENING_AMOUNT_FIELDS = (
+    "qty",
+    "amount",
+    "amount_currency",
+    "amount_accounting",
+    "initial_cost",
+    "accumulated_depreciation",
+    "residual_value",
+)
+
+
+def _app_submittable_doctypes():
+    modules = frappe.get_all("Module Def", filters={"app_name": "hivefirm"}, pluck="name")
+    if not modules:
+        return []
+    return frappe.get_all("DocType", filters={"is_submittable": 1, "istable": 0, "module": ("in", modules)}, pluck="name")
+
+
+def _opening_is_zero(name):
+    """True when every row of every table of the Opening Balance Entry has zero amounts and quantities."""
+    meta = frappe.get_meta(OPENING_DOCTYPE)
+    for table in meta.get_table_fields():
+        child = frappe.get_meta(table.options)
+        fields = [f for f in _OPENING_AMOUNT_FIELDS if child.has_field(f)]
+        if not fields:
+            continue
+        for row in frappe.get_all(
+            table.options, filters={"parent": name, "parenttype": OPENING_DOCTYPE, "parentfield": table.fieldname}, fields=fields
+        ):
+            if any(frappe.utils.flt(row.get(f)) for f in fields):
+                return False
+    return True
+
+
+def first_posted_document(exclude_zero_opening=False, skip_opening=False):
+    """The earliest posted (docstatus = 1) document of the application as (doctype, name, posting_date), or None.
+
+    An Opening Balance Entry with all-zero amounts is ignored when `exclude_zero_opening` is set;
+    `skip_opening` ignores the documents of this kind altogether (check of the accounting start date).
+    """
+    found = None
+    for doctype in _app_submittable_doctypes():
+        if not frappe.db.table_exists(doctype) or not frappe.get_meta(doctype).has_field("posting_date"):
+            continue
+        if doctype == OPENING_DOCTYPE and skip_opening:
+            continue
+        rows = frappe.get_all(
+            doctype,
+            filters={"docstatus": 1},
+            fields=["name", "posting_date"],
+            order_by="posting_date asc, creation asc",
+            limit=50 if doctype == OPENING_DOCTYPE else 1,
+        )
+        for row in rows:
+            if doctype == OPENING_DOCTYPE and exclude_zero_opening and _opening_is_zero(row.name):
+                continue
+            candidate = (doctype, row.name, row.posting_date)
+            if found is None or (candidate[2] and (not found[2] or candidate[2] < found[2])):
+                found = candidate
+            break
+    return found
+
+
+def field_state(name):
+    """KOM-102: availability of the accounting currency and start date for the settings page."""
+    if name == "accounting_currency":
+        return {"read_only": first_posted_document(exclude_zero_opening=True) is not None, "hidden": False}
+    return {"read_only": False, "hidden": False}
+
+
+def _uah_rate(currency, date):
+    """UAH per one unit of the currency on the date (Currency Rate register, KOM-009); None if there is no rate."""
+    if currency == "UAH":
+        return 1.0
+    found = frappe.db.get_value(
+        "Currency Rate",
+        {"currency": currency, "rate_date": ("<=", str(date)[:10])},
+        ["rate", "multiplicity"],
+        order_by="rate_date desc, creation desc",
+    )
+    if not found:
+        return None
+    return float(found[0]) / (int(found[1] or 1))
+
+
+def cross_rate(currency, base_currency, date):
+    """Rate of `currency` to `base_currency`: rate to UAH of the currency / rate to UAH of the base currency."""
+    if currency == base_currency:
+        return 1.0
+    rate, base = _uah_rate(currency, date), _uah_rate(base_currency, date)
+    if not rate or not base:
+        return None
+    return round(rate / base, 6)

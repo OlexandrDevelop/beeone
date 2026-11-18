@@ -3,6 +3,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import getdate
 
 from hivefirm.company.settings import (
     ADMIN_ROLE,
@@ -10,6 +11,7 @@ from hivefirm.company.settings import (
     OPTION_LABELS,
     WAREHOUSE_TYPES,
     clear_settings_cache,
+    first_posted_document,
 )
 
 CHANGED_EVENT = "hivefirm_settings_changed"
@@ -28,6 +30,30 @@ class HiveFirmSettings(Document):
         self._check_default_unit("default_department", ("department",), _("Основний підрозділ має бути структурною одиницею типу «Підрозділ»"))
         self._check_default_unit("default_warehouse", WAREHOUSE_TYPES, _("Основний склад має бути складом або роздрібним магазином"))
         self._check_links()
+        self._check_accounting_currency()
+        self._check_accounting_start_date()
+
+    def _check_accounting_currency(self):
+        """KOM-102: required; cannot be changed once there are posted documents (a zero opening balance does not count)."""
+        if not self.accounting_currency:
+            frappe.throw(_("Не вказано валюту обліку"), frappe.ValidationError)
+        before = self.get_doc_before_save()
+        old = before.accounting_currency if before is not None else frappe.db.get_single_value("HiveFirm Settings", "accounting_currency")
+        if old and old != self.accounting_currency and first_posted_document(exclude_zero_opening=True):
+            frappe.throw(_("Валюту обліку не можна змінити: у базі є проведені документи"), frappe.ValidationError)
+
+    def _check_accounting_start_date(self):
+        """KOM-102: required; not later than the first posted operational document (opening balances are ignored)."""
+        if not self.accounting_start_date:
+            frappe.throw(_("Вкажіть дату початку ведення обліку"), frappe.MandatoryError)
+        first = first_posted_document(skip_opening=True)
+        if first and first[2] and getdate(self.accounting_start_date) > getdate(first[2]):
+            frappe.throw(
+                _("Дата початку обліку не може бути пізнішою за {0} — є проведений документ {1}").format(
+                    getdate(first[2]).strftime("%d.%m.%Y"), first[1]
+                ),
+                frappe.ValidationError,
+            )
 
     def _check_dependent_options(self):
         """KOM-105: a dependent option needs its main option.
