@@ -11,10 +11,9 @@
   "posting_date",
   "posting_time",
   "operation_kind",
-  "organization",
   "counterparty",
   "contract",
-  "contact_person",
+  "order_state",
   "price_type",
   "currency",
   "exchange_rate",
@@ -23,28 +22,34 @@
   "vat_taxation",
   "discount_type",
   "discount_card",
-  "order_state",
-  "reserve_warehouse",
-  "department",
-  "shipment_date",
-  "bank_account",
-  "responsible",
-  "comment",
-  "use_payment_calendar",
+  "goods_tab",
+  "inventory",
+  "auto_discount_detail",
+  "works",
+  "materials",
+  "performers",
+  "totals_section",
   "document_amount",
   "vat_amount",
   "discount_amount",
-  "deletion_mark",
+  "payment_tab",
+  "use_payment_calendar",
+  "payment_calendar",
+  "additional_tab",
+  "organization",
+  "reserve_warehouse",
+  "department",
+  "bank_account",
+  "contact_person",
+  "responsible",
+  "shipment_date",
+  "comment",
+  "work_section",
   "work_start",
   "work_end",
   "work_object",
   "default_performer",
-  "inventory",
-  "auto_discount_detail",
-  "payment_calendar",
-  "works",
-  "materials",
-  "performers"
+  "deletion_mark"
  ],
  "fields": [
   {
@@ -299,6 +304,32 @@
    "fieldtype": "Table",
    "label": "Performers",
    "options": "Customer Order Performer",
+   "depends_on": "eval:doc.operation_kind=='work_order'"
+  },
+  {
+   "fieldname": "goods_tab",
+   "fieldtype": "Tab Break",
+   "label": "Goods and Services"
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "payment_tab",
+   "fieldtype": "Tab Break",
+   "label": "Payment"
+  },
+  {
+   "fieldname": "additional_tab",
+   "fieldtype": "Tab Break",
+   "label": "Additional"
+  },
+  {
+   "fieldname": "work_section",
+   "fieldtype": "Section Break",
+   "label": "Work Order",
    "depends_on": "eval:doc.operation_kind=='work_order'"
   }
  ],

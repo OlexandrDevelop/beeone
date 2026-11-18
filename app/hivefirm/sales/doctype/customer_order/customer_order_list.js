@@ -1,0 +1,64 @@
+// Copyright (c) 2026, HiveFirm contributors
+// License: MIT. See LICENSE
+
+// Customer Order list (PRD-039): indicator by the state colour, % paid and % shipped, quick filters.
+// The rows are limited by the server (own orders for a sales manager without the right «Бачити чужі продажі»,
+// User Permissions by organizations and counterparty access groups).
+frappe.provide("hivefirm.sales");
+
+hivefirm.sales.CUSTOMER_ORDER_LIST = "hivefirm.sales.doctype.customer_order.customer_order_list";
+
+frappe.listview_settings["Customer Order"] = {
+	add_fields: ["order_state", "document_amount", "currency", "counterparty", "responsible", "docstatus", "deletion_mark"],
+	// newest first: by date, then by time
+	order_by: "posting_date desc, posting_time desc",
+
+	get_indicator(doc) {
+		const color = (hivefirm.sales.customer_order_colors || {})[doc.order_state] || "gray";
+		return [__(doc.order_state), hivefirm.sales.indicator_color(color), "order_state,=," + doc.order_state];
+	},
+
+	onload(listview) {
+		frappe.call({
+			method: `${hivefirm.sales.CUSTOMER_ORDER_LIST}.get_list_settings`,
+			callback(r) {
+				const settings = r.message || {};
+				hivefirm.sales.customer_order_colors = settings.state_colors || {};
+				listview.refresh();
+			},
+		});
+
+		// «Лише мої»
+		listview.page.add_inner_button(__("Лише мої"), () => {
+			listview.filter_area.remove("owner");
+			listview.filter_area.add([["Customer Order", "owner", "=", frappe.session.user]]);
+		});
+		listview.page.add_inner_button(__("Усі замовлення"), () => listview.filter_area.remove("owner"));
+
+		// quick filters: counterparty, state, responsible
+		["counterparty", "order_state", "responsible"].forEach((fieldname) => {
+			listview.page.add_field({
+				fieldname,
+				label: __(frappe.meta.get_label("Customer Order", fieldname)),
+				fieldtype: "Link",
+				options: frappe.meta.get_docfield("Customer Order", fieldname).options,
+				change() {
+					const value = this.get_value();
+					listview.filter_area.remove(fieldname);
+					if (value) listview.filter_area.add([["Customer Order", fieldname, "=", value]]);
+				},
+			});
+		});
+	},
+};
+
+// frappe indicator colours are names; a state colour is hex, so a hex value is mapped to the nearest name
+hivefirm.sales.indicator_color = function (color) {
+	if (!/^#/.test(color)) return color;
+	const value = parseInt(color.slice(1), 16);
+	const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+	if (Math.abs(r - g) < 24 && Math.abs(g - b) < 24) return "gray";
+	if (r >= g && r >= b) return g > 130 ? "orange" : "red";
+	if (g >= r && g >= b) return "green";
+	return "blue";
+};
