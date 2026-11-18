@@ -148,3 +148,12 @@ Serial Text,Серійний номер (текст),inventory
 Комірка використовується в документах — змінити склад неможливо,Комірка використовується в документах — змінити склад неможливо,inventory
 Змінити ознаку групи неможливо,Змінити ознаку групи неможливо,inventory
 У комірці „{0}“ є залишки,У комірці „{0}“ є залишки,inventory
+Stock Balance Report,Залишки запасів,inventory
+Period From,Початок періоду,inventory
+Period To,Кінець періоду,inventory
+Item Category,Категорія номенклатури,inventory
+Only Non-zero,Тільки з залишком,inventory
+Show Cost,Показувати вартість,inventory
+Show Reserve,Показувати резерв,inventory
+Display Unit,Одиниця показу,inventory
+Display Currency,Валюта відображення,inventory

@@ -25,6 +25,7 @@ DESK = {
         {"doctype": "Warehouse Receipt Order", "subsection": "Інвентаризація, оприбуткування, списання"},
         {"doctype": "Stock Transfer", "subsection": "Переміщення"},
         {"doctype": "Storage Bin", "subsection": "Комірки і серійні номери"},
+        {"doctype": "Stock Balance Report", "subsection": "Звіти", "column": "reps"},
     ],
 }
 
