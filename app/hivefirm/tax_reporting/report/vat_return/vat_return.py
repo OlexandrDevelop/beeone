@@ -3,7 +3,8 @@
 The `vat_return` view of Regulated Report per docs/звітність/декларація-пдв.md.
 Lines 1-21 are summed from the VAT Liabilities and VAT Credit registers by
 `tax_period`; control ratios VAT-1..VAT-7 (ZVT-025) are `run_controls`; appendices D1/D5
-generation, official XML and submission belong to other tasks. Line numbers are internal; the mapping to the
+are built by `build_appendices` (ZVT-026); the XML package is `integrations/vat_package.py`; signing and
+submission belong to other tasks. Line numbers are internal; the mapping to the
 official form and the form code/XSD version come from the XML schema registry
 (docs/звітність/xml-формати.md), never from this module.
 """
@@ -575,3 +576,102 @@ def ensure_submittable(filters):
     if errors:
         frappe.throw(_("The VAT return cannot be submitted: {0}").format(
             "; ".join("{} — {}".format(c["check_code"], c["message"]) for c in errors)))
+
+
+# --- ZVT-026: appendices D1 / D5 ---------------------------------------------------------------------------
+
+ADJUSTMENT_DOCTYPE = "Tax Invoice Adjustment"
+MISSING_TIN_TEXT = "For appendix {0} specify the TIN of the counterparty in the document {1}"
+
+
+def _counterparty_tin(counterparty, cache):
+    """TIN (`itn`) of a counterparty; empty when the counterparty is absent or has none."""
+    if counterparty not in cache:
+        cache[counterparty] = (frappe.db.get_value("Counterparty", counterparty, "itn") or "").strip() \
+            if counterparty else ""
+    return cache[counterparty]
+
+
+def _appendix_row(section, counterparty, tins, non_payers, **data):
+    tin = _counterparty_tin(counterparty, tins)
+    data.update(section=section, counterparty=counterparty or "", tin=tin,
+                non_payer=1 if counterparty in non_payers else 0)
+    return data
+
+
+def appendix_rows(filters, non_payers=()):
+    """Rows of D1 (every liability and credit line of the period by counterparty) and D5 (adjustments only).
+
+    The same register lines as lines 10.1 / 13 of `calculate`: an unregistered decrease by an adjustment and a
+    credit without a registered tax invoice are left out, so VAT-1 / VAT-2 hold. `non_payers` are the counterparties
+    flagged as non-payers by the caller. Nothing is dropped: one row per register line, signed amounts.
+    Returns (rows, adjustment_rows); each row has `appendix_code`, `line_no`, `source`, `source_type` and the
+    data keys of `_appendix_rows` plus `counterparty`, `invoice_number`, `invoice_date`, `base`.
+    """
+    filters = frappe._dict(filters)
+    date_from, date_to = get_period(filters)
+    non_payers = set(non_payers or ())
+    tins = {}
+    d1, d5 = [], []
+
+    liabilities = frappe.get_all(
+        "VAT Liabilities",
+        filters={"organization": filters.organization, "tax_period": ["between", [date_from, date_to]],
+                 "operation_class": ["not in", list(NOT_TAXED_LINES)]},
+        fields=["name", "counterparty", "tax_document_type", "tax_document", "invoice_number", "registered",
+                "registered_date", "posting_date", "base", "vat_amount"],
+        order_by="tax_period, counterparty, invoice_number, name",
+        limit_page_length=0,
+    )
+    for row in liabilities:
+        adjustment = row.tax_document_type == ADJUSTMENT_DOCTYPE
+        if adjustment and not row.registered and (flt(row.base) < 0 or flt(row.vat_amount) < 0):
+            continue
+        item = _appendix_row("supply", row.counterparty, tins, non_payers, invoice_number=row.invoice_number or "",
+                             invoice_date=str(row.registered_date or row.posting_date or ""),
+                             base=_money(row.base), vat=_money(row.vat_amount), adjustment=int(adjustment),
+                             source=row.tax_document or row.name,
+                             source_type=row.tax_document_type or "VAT Liabilities")
+        d1.append(item)
+        if adjustment:
+            d5.append(dict(item))
+
+    credit = frappe.get_all(
+        "VAT Credit",
+        filters={"organization": filters.organization, "tax_period": ["between", [date_from, date_to]],
+                 "credit_kind": ["in", ["full", "pro_rata"]], "erpn_reg_number": ["not in", ["", None]]},
+        fields=["name", "counterparty", "tax_document", "erpn_reg_number", "supplier_invoice_date",
+                "base", "credit_vat"],
+        order_by="tax_period, counterparty, erpn_reg_number, name",
+        limit_page_length=0,
+    )
+    for row in credit:
+        item = _appendix_row("purchase", row.counterparty, tins, non_payers, invoice_number=row.erpn_reg_number,
+                             invoice_date=str(row.supplier_invoice_date or ""), base=_money(row.base),
+                             vat=_money(row.credit_vat), adjustment=int(flt(row.credit_vat) < 0),
+                             source=row.tax_document or row.name, source_type="VAT Credit")
+        d1.append(item)
+        if item["adjustment"]:
+            d5.append(dict(item))
+
+    for code, rows in (("D1", d1), ("D5", d5)):
+        for number, item in enumerate(rows, 1):
+            item.update(appendix_code=code, line_no=number)
+    return d1, d5
+
+
+def build_appendices(filters, non_payers=()):
+    """{"D1": rows, "D5": rows} by the inclusion conditions of docs: D1 when it has rows, D5 only with adjustments.
+
+    A row without a TIN (9-12 digits) and without the non-payer flag blocks the build."""
+    d1, d5 = appendix_rows(filters, non_payers)
+    for row in d1:
+        if row["non_payer"] or TIN_PATTERN.match(row["tin"]):
+            continue
+        frappe.throw(_(MISSING_TIN_TEXT).format("D1", row["source"] or "#{}".format(row["line_no"])))
+    result = {}
+    if d1:
+        result["D1"] = d1
+    if d5:
+        result["D5"] = d5
+    return result
