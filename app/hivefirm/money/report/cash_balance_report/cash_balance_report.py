@@ -3,11 +3,15 @@
 Filter contract, defaults and server check (GRO-019) and the calculation (GRO-311): the tree
 organization -> cash kind -> cash box / account -> currency with opening, receipt, expense, closing
 and money in transit, composed by report_engine.compose over the Cash Balance and Acquiring
-Settlements registers. Variants and drill-down belong to GRO-312, layout and export to GRO-313.
+Settlements registers. Variants and drill-down belong to GRO-312; layout (red negative closing, bold totals),
+header, Excel/PDF export and the control ratios `verify` are GRO-313.
 """
 
+import json
+
+
 import frappe
-from frappe.utils import add_days, flt, getdate, today
+from frappe.utils import add_days, flt, formatdate, getdate, today
 
 CASH_KINDS = ("cash", "bank")
 AMOUNT_IN_VALUES = ("cash_currency", "base_currency")
@@ -257,10 +261,169 @@ def execute(filters=None):
     data = []
     for item in composed:
         row = {"label": item["label"], "indent": item["level"], "is_group": item["kind"] != "item"}
+        row["is_total"] = item["kind"] == "total"
+        row["bold"] = item["kind"] != "item"  # group and total rows are bold
         row["row_key"] = (item["drill"] or {}).get("filters") or {}
         if item["id"] not in mixed:
             for key in (m for m in MEASURES if m not in hidden):
                 if key != "in_transit" or show_transit:
                     row[key] = item["values"][key]
+        if flt(row.get("closing")) < 0:
+            row["red"] = ["closing"]  # a negative closing balance is shown in red
         data.append(row)
     return columns, data
+
+
+# GRO-313: header, Excel/PDF export, control ratios
+
+TITLE = "Залишки грошових коштів"
+ALL_ORGANIZATIONS = "Усі"
+AMOUNT_IN_LABELS = {"cash_currency": "Валюта каси", "base_currency": "Валюта обліку"}
+TOLERANCE = 0.005
+MESSAGE_FORMULA = "closing ≠ opening + receipt − expense"
+MESSAGE_REGISTER = "Σ closing за організацією ≠ залишок регістру Cash Balance"
+MESSAGE_OSV = "Σ closing за організацією ≠ сальдо рахунків 30х/31х ОСВ"
+
+
+def _prepared(filters):
+    """Filters of a whitelisted call: parsed, with the defaults, the variant and the checks applied."""
+    from hivefirm.money.report.cash_balance_report.variants import apply as apply_variant
+
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    filters = frappe._dict(filters or {})
+    for key, value in get_default_filters().items():
+        if filters.get(key) in (None, ""):
+            filters[key] = value
+    return validate_filters(apply_variant(filters))
+
+
+def header_lines(filters):
+    """Header lines under the title: period, organization and the active filters as text."""
+    from hivefirm.money.report.cash_balance_report.cash_balance_report_form import KIND_DOCTYPES
+
+    organization = filters.get("organization")
+    if organization:
+        organization = frappe.db.get_value("Organization", organization, "title") or organization
+    lines = [
+        f"Період: {formatdate(filters.period_from, 'dd.mm.yyyy')} — {formatdate(filters.period_to, 'dd.mm.yyyy')}",
+        f"Організація: {organization or ALL_ORGANIZATIONS}",
+    ]
+    if filters.get("variant"):
+        lines.append(f"Варіант: {filters.variant}")
+    if filters.get("cash_kind"):
+        lines.append(f"Тип грошових коштів: {KIND_LABELS[filters.cash_kind]}")
+    if filters.get("cash_account"):
+        lines.append(f"Каса/рахунок: {filters.cash_account}")
+    if filters.get("currency"):
+        lines.append(f"Валюта: {filters.currency}")
+    if filters.get("show_in_transit"):
+        lines.append("Показувати гроші в дорозі: так")
+    lines.append(f"Показувати в валюті: {AMOUNT_IN_LABELS[filters.amount_in]}")
+    return lines
+
+
+@frappe.whitelist()
+def get_header(filters=None):
+    lines = header_lines(_prepared(filters))
+    return {"title": TITLE, "lines": lines, "text": " · ".join(lines)}
+
+
+def table_model(filters):
+    """Table model of the platform `report_export`: the columns and rows as the screen shows them."""
+    filters = _prepared(filters)
+    columns, data = execute(filters)
+    rows = [
+        {
+            "kind": "total" if row.get("is_total") else ("group" if row.get("is_group") else "item"),
+            "level": row.get("indent") or 0,
+            "bold": bool(row.get("bold")),
+            "cells": dict(row),
+            "format": {name: {"color": "#a50e0e"} for name in row.get("red", [])},
+        }
+        for row in data
+    ]
+    return {
+        "title": TITLE,
+        "lines": header_lines(filters),
+        "columns": [
+            {"key": c["fieldname"], "label": c["label"], "kind": "label" if c["fieldname"] == "label" else "money"}
+            for c in columns
+        ],
+        "rows": rows,
+        "message": None,
+    }
+
+
+@frappe.whitelist()
+def export_file(filters=None, file_type="xlsx"):
+    """Excel/PDF file of the report; the files are landscape."""
+    from frappe.beeone import report_export as export
+
+    table = table_model(filters)
+    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    frappe.response["filename"] = f"cash_balance_report.{'pdf' if file_type == 'pdf' else 'xlsx'}"
+    frappe.response["filecontent"] = content
+    frappe.response["type"] = "binary"
+
+
+def _formula_gaps(rows, where):
+    return [
+        {"check": "formula", "where": where, "row": row.get("label") or row.get("cash_account"), "message": MESSAGE_FORMULA,
+         "expected": expected, "actual": flt(row.get("closing"), 2)}
+        for row in rows
+        if "closing" in row
+        for expected in [flt(flt(row.get("opening")) + flt(row.get("receipt")) - flt(row.get("expense")), 2)]
+        if abs(expected - flt(row.get("closing"))) > TOLERANCE
+    ]
+
+
+def osv_balance(organization, at):
+    """Σ of the balances of the accounts 30х/31х of the ledger in the accounting currency; None without postings."""
+    from hivefirm.ledger import queries
+
+    codes = [
+        name
+        for name in frappe.get_all("Ledger Account", pluck="name")
+        if str(name).startswith(("30", "31"))
+    ]
+    if not codes:
+        return None
+    rows = queries.balance(organization, codes, getdate(at))
+    if not rows:
+        return None
+    return sum(flt(row.get("amount")) for row in rows)
+
+
+def verify(filters=None):
+    """Control ratios; returns the list of discrepancies (empty when the report is right):
+    closing = opening + receipt − expense in every row; Σ closing by organization (accounting currency, all
+    cash desks and accounts) = the Cash Balance register balance, and = the accounts 30х/31х of the ledger
+    when it has postings."""
+    from hivefirm.money.queries import cash_balance_by_organization
+
+    filters = _prepared(filters)
+    _, data = execute(filters)
+    rows = _build_rows(filters)
+    gaps = _formula_gaps(data, "report") + _formula_gaps(rows, "rows")
+    full = (
+        filters.amount_in == "base_currency"
+        and not any(filters.get(key) for key in ("cash_kind", "cash_account", "currency"))
+        and filters.get("variant") != IN_TRANSIT_VARIANT
+    )
+    if not full:
+        return gaps
+    totals = {}
+    for row in rows:
+        if row["cash_kind"] in CASH_KINDS:
+            totals[row["organization"]] = totals.get(row["organization"], 0) + flt(row["closing"])
+    for organization, total in totals.items():
+        balance = flt(cash_balance_by_organization(organization, filters.period_to))
+        if abs(flt(total) - balance) > TOLERANCE:
+            gaps.append({"check": "register", "where": organization, "message": MESSAGE_REGISTER,
+                         "expected": flt(balance, 2), "actual": flt(total, 2)})
+        osv = osv_balance(organization, filters.period_to)
+        if osv is not None and abs(flt(total) - osv) > TOLERANCE:
+            gaps.append({"check": "osv", "where": organization, "message": MESSAGE_OSV,
+                         "expected": flt(osv, 2), "actual": flt(total, 2)})
+    return gaps
