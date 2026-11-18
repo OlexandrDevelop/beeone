@@ -88,7 +88,7 @@
    "fieldname": "order_scheme_from",
    "fieldtype": "Date",
    "label": "Order Scheme From",
-   "depends_on": "eval:doc.use_order_scheme"
+   "depends_on": "eval:!doc.is_group && doc.use_order_scheme"
   },
   {
    "fieldname": "use_bins",
@@ -99,7 +99,8 @@
   {
    "fieldname": "address",
    "fieldtype": "Text",
-   "label": "Address"
+   "label": "Address",
+   "depends_on": "eval:!doc.is_group && ['warehouse','retail_store'].includes(doc.unit_type)"
   },
   {
    "fieldname": "comment",

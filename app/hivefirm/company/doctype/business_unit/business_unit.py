@@ -10,8 +10,31 @@ from hivefirm.company.utils import next_code
 
 @choice("Business Unit", "parent_business_unit", message="„{значення}“ не є групою", allow_groups=True)
 def parent_business_unit_choice(doc, row=None):
-    """The parent of a business unit can only be a group."""
-    return {"is_group": 1}
+    """The parent can only be a live group, never the unit itself or one of its own subgroups."""
+    filters = {"is_group": 1, "deletion_mark": 0}
+    excluded = _self_and_descendants(_get(doc, "name"))
+    if excluded:
+        filters["name"] = ["not in", excluded]
+    return filters
+
+
+def _get(doc, key):
+    return doc.get(key) if hasattr(doc, "get") else getattr(doc, key, None)
+
+
+def _self_and_descendants(name):
+    """The record and all units below it (walk down the parent links; the table is small)."""
+    if not name:
+        return []
+    found = [name]
+    frontier = [name]
+    while frontier:
+        children = frappe.get_all(
+            "Business Unit", filters={"parent_business_unit": ["in", frontier]}, pluck="name"
+        )
+        frontier = [c for c in children if c not in found]
+        found.extend(frontier)
+    return found
 
 
 class BusinessUnit(HiveFirmCatalog):
