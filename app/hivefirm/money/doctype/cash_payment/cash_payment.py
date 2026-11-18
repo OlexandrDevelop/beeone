@@ -154,11 +154,35 @@ class CashPayment(HiveFirmDocument):
         self.check_cash_balance()
         self.check_payroll_balance()
         self.check_row_documents()
+        self.check_counterparty_limit()
         for check in SUBMIT_CHECKS:
             check(self)
 
     def before_cancel(self):
         self.check_period_open()
+
+    def on_cancel(self):
+        """GRO-126: the balance of the following days grows; over the cash limit only warns (the register rows are already removed)."""
+        from hivefirm.money.cash_limits import cash_box_limit_warning
+
+        text = cash_box_limit_warning(self.get("cash_box"), self.get("posting_date"))
+        if text:
+            frappe.msgprint(text, indicator="orange")
+
+    def check_counterparty_limit(self):
+        """GRO-126: the daily cash settlements with the counterparty (receipts + payments) within the limit; only for kinds with a counterparty."""
+        from hivefirm.money.cash_limits import check_counterparty_daily_limit
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import TABLE_KINDS
+
+        if self.get("operation_kind") not in TABLE_KINDS:
+            return
+        check_counterparty_daily_limit(
+            self.organization,
+            self.get("counterparty"),
+            self.get("posting_date"),
+            self._base_amount(self.get("document_amount")),
+            exclude_registrar=self.name,
+        )
 
     def check_not_deleted(self):
         if self.get("deletion_mark"):
