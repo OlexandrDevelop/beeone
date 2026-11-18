@@ -1,0 +1,102 @@
+{
+  "doctype": "Report",
+  "name": "Profit Tax Return",
+  "report_name": "Profit Tax Return",
+  "module": "Tax Reporting",
+  "report_type": "Script Report",
+  "ref_doctype": "Regulated Report",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Адміністратор"
+    },
+    {
+      "role": "Головний бухгалтер"
+    },
+    {
+      "role": "Бухгалтер"
+    },
+    {
+      "role": "Керівник"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "reqd": 1
+    },
+    {
+      "fieldname": "periodicity",
+      "label": "Periodicity",
+      "fieldtype": "Select",
+      "options": "quarter\nhalf_year\nnine_months\nyear",
+      "default": "quarter",
+      "reqd": 1
+    },
+    {
+      "fieldname": "year",
+      "label": "Year",
+      "fieldtype": "Int",
+      "reqd": 1
+    },
+    {
+      "fieldname": "period_number",
+      "label": "Period Number",
+      "fieldtype": "Int",
+      "reqd": 1
+    },
+    {
+      "fieldname": "cumulative",
+      "label": "Cumulative Total",
+      "fieldtype": "Check",
+      "default": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "manual_differences",
+      "label": "Manual Tax Differences",
+      "fieldtype": "Check",
+      "default": 1
+    },
+    {
+      "fieldname": "variant",
+      "label": "Variant",
+      "fieldtype": "Select",
+      "options": "declaration\ntax_differences_calculation",
+      "default": "declaration"
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "section",
+      "label": "Section",
+      "fieldtype": "Data",
+      "width": 160
+    },
+    {
+      "fieldname": "line",
+      "label": "Line",
+      "fieldtype": "Data",
+      "width": 80
+    },
+    {
+      "fieldname": "indicator",
+      "label": "Indicator",
+      "fieldtype": "Data",
+      "width": 360
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "width": 150
+    }
+  ]
+}
