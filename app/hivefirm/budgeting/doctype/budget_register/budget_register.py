@@ -16,7 +16,7 @@ REGISTER = "Budget Register"
 WRITE_RIGHTS = {"write", "create", "delete", "submit", "cancel", "amend"}
 ITEM_TYPES = ("Income Expense Item", "Cash Flow Item", "Management Account")
 INDEXES = {
-    "budget_register_period": ["organization", "scenario", "budget_kind", "period"],
+    "budget_register_period": ["organization", "scenario", "budget_kind", "plan_period"],
     "budget_register_item": ["item"],
 }
 
@@ -44,7 +44,7 @@ def ensure_register():
     fields = [field("organization", "Dimension", 1)]
     fields += [
         field(name, "Dimension")
-        for name in ("scenario", "budget_kind", "period", "direction", "department", "business_line", "item")
+        for name in ("scenario", "budget_kind", "plan_period", "direction", "department", "business_line", "item")
     ]
     fields.append(field("amount", "Resource"))
 

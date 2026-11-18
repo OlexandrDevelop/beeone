@@ -9,7 +9,7 @@
   "organization",
   "scenario",
   "budget_kind",
-  "period",
+  "plan_period",
   "direction",
   "department",
   "business_line",
@@ -52,7 +52,7 @@
    "in_standard_filter": 1
   },
   {
-   "fieldname": "period",
+   "fieldname": "plan_period",
    "fieldtype": "Date",
    "label": "Period",
    "reqd": 1,
@@ -165,7 +165,7 @@
    "role": "Адміністратор"
   }
  ],
- "sort_field": "period",
+ "sort_field": "plan_period",
  "sort_order": "DESC",
  "title_field": "item"
 }
