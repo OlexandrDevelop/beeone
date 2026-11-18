@@ -50,9 +50,19 @@ def check_codes(doc) -> list[str]:
     return errors
 
 
+def own_organization_of(counterparty: str | None) -> str | None:
+    """The organization whose `own_counterparty` is the counterparty (None if there is none)."""
+    if not counterparty or not frappe.get_meta("Organization").has_field("own_counterparty"):
+        return None
+    return frappe.db.get_value("Organization", {"own_counterparty": counterparty}, "name")
+
+
 def extra_warnings(doc, field: str, found: dict) -> list[str]:
-    """Hook for extra explanations of a code duplicate (KNT-026: the counterparty of an organization)."""
-    return []
+    """Extra explanations of a code duplicate: the counterparty represents our organization (KNT-026)."""
+    organization = own_organization_of(doc.name)
+    if not organization:
+        return []
+    return [_("Контрагент представляє нашу організацію „{0}“").format(organization)]
 
 
 def _others(doc, field: str, value: str, ci: bool = False) -> list[dict]:

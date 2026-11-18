@@ -8,13 +8,21 @@ from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.counterparties.access import allowed_access_groups, can_change_access_group
-from hivefirm.counterparties.codes import check_codes, code_warnings
+from hivefirm.counterparties.codes import check_codes, code_warnings, own_organization_of
 from hivefirm.counterparties.contact_info import delete_contact_info, save_owner_contact_info
 from hivefirm.counterparties.doctype.counterparty.counterparty_form import is_dismissed
 
 
 class Counterparty(HiveFirmCatalog):
     """Hierarchical catalog of counterparties (groups and elements)."""
+
+    @property
+    def own_organization(self):
+        return own_organization_of(self.name)
+
+    @own_organization.setter
+    def own_organization(self, value):
+        """Virtual field: a written value is ignored, it is always calculated."""
 
     def autoname(self):
         # A code typed by a user without the right is ignored on the first write

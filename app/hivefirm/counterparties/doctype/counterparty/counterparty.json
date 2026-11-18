@@ -25,6 +25,7 @@
   "comment",
   "deletion_mark",
   "predefined_id",
+  "own_organization",
   "main_phone",
   "main_email",
   "legal_address"
@@ -164,6 +165,16 @@
    "hidden": 1,
    "read_only": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "own_organization",
+   "fieldtype": "Link",
+   "label": "Organization (represents)",
+   "options": "Organization",
+   "is_virtual": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:!doc.is_group && doc.own_organization"
   },
   {
    "fieldname": "main_phone",
