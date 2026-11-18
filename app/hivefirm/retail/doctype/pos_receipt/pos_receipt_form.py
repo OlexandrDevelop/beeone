@@ -12,6 +12,7 @@ import uuid
 import frappe
 from frappe.utils import getdate, nowdate, nowtime
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create, totals
 from hivefirm.retail import amounts, barcodes, pricing_adapter
 
@@ -638,3 +639,275 @@ def on_change_cash_received(doc, row=None):
     """A value below the cash payment is kept; the check is ROZ-079."""
     _set(doc, CASH_RECEIVED_EDITED, True)
     _recalc_change(doc)
+
+
+# ---------------------------------------------------------------- choices and server checks (ROZ-077)
+#
+# Source of truth: docs/роздріб/чек.md, "Поведінка полів › Обмеження вибору".
+# Every @choice gives the filter of the form. At save the platform applies the same filter with the name of the value,
+# which cannot carry the verbatim messages of the docs; so the filters answer «no restriction» while the document is
+# being saved (_action is set by Frappe only in save) and `check_choices` throws the messages of the docs.
+
+ITEM_TYPES = ("stock", "service", "bundle")
+BONUS = "bonus"
+REGISTER_CLOSED = "Зміну на касі „{0}“ закрито: відкрийте зміну"
+NOT_CASHIER = "Користувач „{0}“ не є касиром каси „{1}“"
+WAREHOUSE_MISMATCH = "Склад чека має збігатися зі складом каси"
+NOT_CUSTOMER = "Контрагент „{0}“ не є покупцем"
+CONTRACT_FOREIGN = "Договір „{0}“ не належить контрагенту"
+CARD_INVALID = "Дисконтна картка {0} недійсна на {1}"
+PRICE_TYPE_MANAGER_ONLY = "Змінювати вид цін у чеку може лише керівник"
+NOT_VAT_PAYER = "Організація не платник ПДВ: оберіть „Не оподатковується ПДВ“"
+ACQUIRING_FOREIGN = "Угода „{0}“ належить іншій організації"
+ITEM_NOT_STOCK = "У рядку {0} номенклатура „{1}“ не запас"
+UOM_FOREIGN = "У рядку {0} одиниця виміру не належить номенклатурі „{1}“"
+BARCODE_FOREIGN = "Штрихкод {0} не належить номенклатурі рядка {1}"
+BONUS_UNUSED = "Вид оплати „Бонуси“ не використовується"
+NO_ACQUIRING = "Для оплати карткою не задано еквайрингову угоду"
+SHIFT_FOREIGN = "Чек можна провести лише у відкритій зміні"
+
+
+def _saving(doc):
+    return bool(getattr(doc, "_action", None))
+
+
+def _choice(fieldname):
+    def decorator(fn):
+        def wrapper(doc, row=None):
+            return {} if _saving(doc) else fn(doc, row)
+
+        wrapper.__name__ = fn.__name__
+        choice(DOCTYPE, fieldname)(wrapper)
+        return fn
+
+    return decorator
+
+
+def _has(doctype, fieldname):
+    return frappe.get_meta(doctype).has_field(fieldname)
+
+
+def _is_manager():
+    return frappe.session.user == "Administrator" or MANAGER_ROLE in frappe.get_roles()
+
+
+def _register_cashiers(register):
+    if not register:
+        return []
+    return frappe.get_all(
+        "POS Register Cashier", filters={"parent": register, "parenttype": "POS Register"}, pluck="user",
+        ignore_permissions=True,
+    )
+
+
+def _cashier_registers(user):
+    """Registers with an open shift where the user is a cashier."""
+    registers = frappe.get_all(
+        "POS Register Cashier", filters={"user": user, "parenttype": "POS Register"}, pluck="parent",
+        ignore_permissions=True,
+    )
+    return [r for r in set(registers) if _open_shift(r)]
+
+
+def _register_value(doc, field):
+    register = _get(doc, "pos_register")
+    return frappe.db.get_value("POS Register", register, field) if register else None
+
+
+def _date_of(doc):
+    return getdate(_get(doc, "posting_date") or nowdate())
+
+
+def _payer_on_date(doc):
+    return _policy_taxation(doc) == "taxable"
+
+
+@_choice("pos_register")
+def pos_register_choice(doc, row=None):
+    return {"name": ["in", _cashier_registers(frappe.session.user) or [""]]}
+
+
+@_choice("shift")
+def shift_choice(doc, row=None):
+    return {"pos_register": _get(doc, "pos_register") or "", "shift_state": "open"}
+
+
+@_choice("cashier")
+def cashier_choice(doc, row=None):
+    return {"name": ["in", _register_cashiers(_get(doc, "pos_register")) or [""]]}
+
+
+@_choice("warehouse")
+def warehouse_choice(doc, row=None):
+    return {"name": _register_value(doc, "warehouse") or ""}
+
+
+@_choice("counterparty")
+def counterparty_choice(doc, row=None):
+    return {"is_customer": 1}
+
+
+@_choice("contract")
+def contract_choice(doc, row=None):
+    return {
+        "counterparty": _get(doc, "counterparty") or "",
+        "organization": _get(doc, "organization") or "",
+        "contract_kind": CONTRACT_KIND,
+    }
+
+
+
+@_choice("discount_card")
+def discount_card_choice(doc, row=None):
+    day = str(_date_of(doc))
+    names = frappe.get_all(
+        "Discount Card", filters={"disabled": 0}, or_filters=[["valid_until", "is", "not set"], ["valid_until", ">=", day]],
+        pluck="name", ignore_permissions=True,
+    )
+    return {"name": ["in", names or [""]]}
+
+
+@_choice("price_type")
+def price_type_choice(doc, row=None):
+    return {"for_sale": 1}
+
+
+@_choice("acquiring_contract")
+def acquiring_contract_choice(doc, row=None):
+    return {"organization": _get(doc, "organization") or ""}
+
+
+@_choice("inventory.item")
+def item_choice(doc, row=None):
+    filters = {"item_type": ["in", list(ITEM_TYPES)], "is_group": 0}
+    if _has("Item", "deletion_mark"):
+        filters["deletion_mark"] = 0
+    return filters
+
+
+@_choice("inventory.uom")
+def uom_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
+    names = frappe.get_all("Item UOM", filters={"item": item or ""}, pluck="uom", ignore_permissions=True)
+    return {"name": ["in", [*names, stock_uom] if stock_uom else names or [""]]}
+
+
+def _item_uoms(item):
+    uoms = frappe.get_all("Item UOM", filters={"item": item}, pluck="uom", ignore_permissions=True)
+    stock_uom = frappe.db.get_value("Item", item, "stock_uom")
+    barcode_uoms = frappe.get_all("Item Barcode", filters={"item": item}, pluck="uom", ignore_permissions=True)
+    return {u for u in [*uoms, stock_uom, *barcode_uoms] if u}
+
+
+def _check_register(doc):
+    register = _get(doc, "pos_register")
+    if not register:
+        return
+    cashier = _get(doc, "cashier")
+    if cashier and cashier not in _register_cashiers(register):
+        frappe.throw(NOT_CASHIER.format(cashier, _register_value(doc, "title") or register))
+    if _get(doc, "receipt_status") in (None, "", "draft", "awaiting_payment") and not _open_shift(register):
+        frappe.throw(REGISTER_CLOSED.format(_register_value(doc, "title") or register))
+    shift = _get(doc, "shift")
+    if shift and frappe.db.get_value("POS Shift", shift, "pos_register") != register:
+        frappe.throw(SHIFT_FOREIGN)
+
+
+def _check_warehouse(doc):
+    warehouse = _get(doc, "warehouse")
+    register_warehouse = _register_value(doc, "warehouse")
+    if warehouse and register_warehouse and warehouse != register_warehouse:
+        frappe.throw(WAREHOUSE_MISMATCH)
+
+
+def _check_customer(doc):
+    counterparty = _get(doc, "counterparty")
+    if counterparty and not frappe.db.get_value("Counterparty", counterparty, "is_customer"):
+        frappe.throw(NOT_CUSTOMER.format(frappe.db.get_value("Counterparty", counterparty, "title") or counterparty))
+    contract = _get(doc, "contract")
+    if not contract:
+        return
+    values = frappe.db.get_value(
+        "Counterparty Contract", contract, ["counterparty", "organization", "contract_kind", "contract_name"], as_dict=True
+    )
+    if values and (
+        values.counterparty != counterparty
+        or values.organization != _get(doc, "organization")
+        or values.contract_kind != CONTRACT_KIND
+    ):
+        frappe.throw(CONTRACT_FOREIGN.format(values.contract_name or contract))
+
+
+def _check_discount_card(doc):
+    card = _get(doc, "discount_card")
+    if not card:
+        return
+    values = frappe.db.get_value("Discount Card", card, ["card_code", "disabled", "valid_until"], as_dict=True)
+    if not values:
+        return
+    day = _date_of(doc)
+    if values.disabled or (values.valid_until and getdate(values.valid_until) < day):
+        frappe.throw(CARD_INVALID.format(values.card_code or card, day.strftime("%d.%m.%Y")))
+
+
+def _check_price_type(doc):
+    price_type = _get(doc, "price_type")
+    if not price_type or _is_manager():
+        return
+    before = doc.get_doc_before_save() if hasattr(doc, "get_doc_before_save") else None
+    previous = _get(before, "price_type") if before else _register_value(doc, "price_type")
+    if previous and previous != price_type:
+        frappe.throw(PRICE_TYPE_MANAGER_ONLY, exc=frappe.PermissionError)
+
+
+def _check_vat_taxation(doc):
+    if _get(doc, "vat_taxation") == "taxable" and _get(doc, "organization") and not _payer_on_date(doc):
+        frappe.throw(NOT_VAT_PAYER)
+
+
+def _check_acquiring(doc):
+    contract = _get(doc, "acquiring_contract")
+    if contract and frappe.db.get_value("Acquiring Terminal", contract, "organization") != _get(doc, "organization"):
+        frappe.throw(ACQUIRING_FOREIGN.format(frappe.db.get_value("Acquiring Terminal", contract, "title") or contract))
+
+
+def _check_row(doc, row, number):
+    item = _get(row, "item")
+    if not item:
+        return
+    values = frappe.db.get_value("Item", item, ["item_type", "is_group", "item_name"], as_dict=True) or {}
+    marked = _has("Item", "deletion_mark") and frappe.db.get_value("Item", item, "deletion_mark")
+    if values.get("item_type") not in ITEM_TYPES or values.get("is_group") or marked:
+        frappe.throw(ITEM_NOT_STOCK.format(number, values.get("item_name") or item))
+    uom = _get(row, "uom")
+    if uom and uom not in _item_uoms(item):
+        frappe.throw(UOM_FOREIGN.format(number, values.get("item_name") or item))
+    code = _get(row, "barcode")
+    if code and not frappe.db.exists("Item Barcode", {"barcode": code, "item": item}):
+        frappe.throw(BARCODE_FOREIGN.format(code, number))
+
+
+def _check_payments(doc):
+    kinds = [_get(p, "payment_kind") for p in _payments(doc)]
+    if BONUS in kinds:
+        frappe.throw(BONUS_UNUSED)
+    if CARD in kinds and not (_get(doc, "acquiring_contract") or _register_value(doc, "acquiring_contract")):
+        frappe.throw(NO_ACQUIRING)
+
+
+@totals(DOCTYPE)
+def check_choices(doc):
+    """The server checks of the choices; they run at save only."""
+    if getattr(doc, "_action", None) in (None, "cancel"):
+        return
+    _check_register(doc)
+    _check_warehouse(doc)
+    _check_customer(doc)
+    _check_discount_card(doc)
+    _check_price_type(doc)
+    _check_vat_taxation(doc)
+    _check_acquiring(doc)
+    for number, row in enumerate(_get(doc, "inventory", []) or [], start=1):
+        _check_row(doc, row, number)
+    _check_payments(doc)
