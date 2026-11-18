@@ -12,7 +12,7 @@ import frappe
 from frappe.utils import getdate, nowdate, nowtime
 
 from hivefirm.core.forms import on_change, on_copy, on_create, totals
-from hivefirm.retail import amounts
+from hivefirm.retail import amounts, barcodes, pricing_adapter
 
 DOCTYPE = "POS Receipt"
 MANAGER_ROLE = "Керівник"
@@ -21,6 +21,9 @@ REGISTER_FIELDS = ("organization", "store", "warehouse", "price_type", "acquirin
 COPY_CLEARED = (
     "fiscal_code", "fiscal_datetime", "fiscal_qr", "provider_message", "cash_received", "change", "retail_report",
 )
+PRICE_EDITOR_ROLES = ("Керівник", "Менеджер з цін", "Адміністратор")  # roles with the right «Зміна цін» (change_prices)
+PRICE_MANAGER_ONLY = "Змінювати ціну в чеку може лише керівник"
+NO_PRICE = "Для „{0}“ не задано ціну (вид цін „{1}“)"
 VAT_RATE_MANAGER_ONLY = "Змінювати ставку ПДВ у чеку може лише керівник"
 
 
@@ -79,8 +82,12 @@ def on_change_qty(doc, row=None):
 
 @on_change(DOCTYPE, "inventory.price")
 def on_change_price(doc, row=None):
-    if row is not None:
-        _recalc_row_by_percent(row)
+    if row is None:
+        return
+    if frappe.session.user != "Administrator" and not set(PRICE_EDITOR_ROLES) & set(frappe.get_roles()):
+        frappe.throw(PRICE_MANAGER_ONLY, exc=frappe.PermissionError)
+    _recalc_row_by_percent(row)
+    _recalc_totals(doc)
 
 
 @on_change(DOCTYPE, "inventory.discount_percent")
@@ -203,14 +210,202 @@ def fill_from_register(doc):
         _set(doc, "vat_taxation", taxation)
 
 
-def recalc_prices(doc):
-    """Recalculate the prices of «Запаси» after the register (price type) changed.
+def _price_type_title(price_type):
+    return (frappe.db.get_value("Price Type", price_type, "title") if price_type else None) or price_type
 
-    The price fill of the rows is ROZ-072; until it is registered the amounts and the totals of the rows are recomputed.
+
+def _item_title(item):
+    return frappe.db.get_value("Item", item, "item_name") or item
+
+
+def _row_price(doc, row, throw=False):
+    """А2: price of the row by the price type of the receipt, the date, the UOM and the variant."""
+    price_type = _get(doc, "price_type")
+    price = pricing_adapter.get_price(
+        price_type, _get(row, "item"), _get(row, "item_variant"), _get(row, "uom"), _get(doc, "posting_date") or nowdate()
+    )
+    if price is None and throw:
+        frappe.throw(NO_PRICE.format(_item_title(_get(row, "item")), _price_type_title(price_type)))
+    return price
+
+
+def _fill_price(doc, row, throw=False):
+    price = _row_price(doc, row, throw)
+    if price is not None:
+        _set(row, "price", float(amounts.round2(price)))
+    return price
+
+
+def recalc_prices(doc):
+    """А2: every row gets its price by the price type of the receipt and its UOM, then amounts and totals.
+
+    A row without a price in the price type keeps its current price.
     """
     for row in _get(doc, "inventory", []):
-        _recalc_amounts(row)
+        _fill_price(doc, row)
+        _recalc_row_by_percent(row)
     _recalc_totals(doc)
+
+
+def _uom_factor(item, uom):
+    if not item or not uom:
+        return 1
+    if uom == frappe.db.get_value("Item", item, "stock_uom"):
+        return 1
+    return frappe.db.get_value("Item UOM", {"item": item, "uom": uom}, "conversion_factor") or 1
+
+
+def _main_barcode(item):
+    found = frappe.get_all(
+        "Item Barcode", filters={"item": item}, pluck="barcode", order_by="creation asc", limit=1, ignore_permissions=True
+    )
+    return found[0] if found else None
+
+
+def _vat_rate_of_item(doc, item):
+    if _get(doc, "vat_taxation") == "not_taxable":
+        exempt = frappe.db.get_value("VAT Rate", {"vat_kind": "exempt"}, "name")
+        if exempt:
+            return exempt
+    return frappe.db.get_value("Item", item, "vat_rate")
+
+
+def _barcode_uom(row):
+    """UOM of the barcode of the row when it belongs to the item of the row."""
+    code = _get(row, "barcode")
+    if not code:
+        return None
+    return frappe.db.get_value("Item Barcode", {"barcode": code, "item": _get(row, "item")}, "uom")
+
+
+def _fill_row_by_item(doc, row, uom=None, barcode=None, throw=True):
+    item = _get(row, "item")
+    if not item:
+        return
+    uom = uom or _barcode_uom(row) or frappe.db.get_value("Item", item, "stock_uom")
+    _set(row, "uom", uom)
+    _set(row, "conversion_factor", _uom_factor(item, uom))
+    _set(row, "item_variant", None)
+    _set(row, "batch", None)
+    _set(row, "barcode", barcode or _main_barcode(item))
+    _set(row, "vat_rate", _vat_rate_of_item(doc, item))
+    if not _get(row, "qty"):
+        _set(row, "qty", 1)
+    _fill_price(doc, row, throw=throw)
+
+
+def _recalc_row_and_totals(doc, row):
+    card = _get(doc, "discount_card")
+    percent = float(frappe.db.get_value("Discount Card", card, "current_percent") or 0) if card else 0
+    _set(row, "discount_percent", percent)
+    _recalc_row_by_percent(row)
+    _recalc_totals(doc)
+
+
+@on_change(DOCTYPE, "inventory.item")
+def on_change_item(doc, row=None):
+    if row is None:
+        return
+    _fill_row_by_item(doc, row)
+    _recalc_row_and_totals(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.barcode")
+def on_change_barcode(doc, row=None):
+    if row is None or not _get(row, "barcode"):
+        return
+    parsed = barcodes.parse_barcode(_get(row, "barcode"))
+    _set(row, "item", parsed["item"])
+    _set(row, "item_variant", parsed["item_variant"])
+    _set(row, "uom", parsed["uom"])
+    _set(row, "conversion_factor", _uom_factor(parsed["item"], parsed["uom"]))
+    _set(row, "batch", parsed["batch"])
+    _set(row, "vat_rate", _vat_rate_of_item(doc, parsed["item"]))
+    if not _get(row, "qty"):
+        _set(row, "qty", 1)
+    _fill_price(doc, row, throw=True)
+    _recalc_row_and_totals(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.uom")
+def on_change_uom(doc, row=None):
+    if row is None:
+        return
+    _set(row, "conversion_factor", _uom_factor(_get(row, "item"), _get(row, "uom")))
+    _fill_price(doc, row)
+    _recalc_row_by_percent(row)
+    _recalc_totals(doc)
+
+
+def _card_percent(doc):
+    card = _get(doc, "discount_card")
+    return float(frappe.db.get_value("Discount Card", card, "current_percent") or 0) if card else 0
+
+
+def _has_serials(doc, row):
+    index = _get(row, "idx")
+    return any(str(_get(s, "inventory_row")) == str(index) for s in _get(doc, "serial_numbers", []) or [])
+
+
+def _mergeable(doc, row, parsed, price):
+    """А1: the scanned row is added to an existing one when item, variant, UOM and price are equal,
+    the row has no serial numbers and no manual discount."""
+    if (_get(row, "item"), _get(row, "item_variant") or None, _get(row, "uom")) != (
+        parsed["item"], parsed["item_variant"] or None, parsed["uom"]
+    ):
+        return False
+    if amounts.dec(_get(row, "price")) != amounts.round2(price):
+        return False
+    if _has_serials(doc, row):
+        return False
+    return amounts.dec(_get(row, "discount_percent")) == amounts.dec(_card_percent(doc))
+
+
+def _append_row(doc, values):
+    rows = _get(doc, "inventory", None)
+    if hasattr(doc, "append") and not isinstance(doc, dict):
+        return doc.append("inventory", values)
+    if rows is None:
+        rows = []
+        _set(doc, "inventory", rows)
+    rows.append(values)
+    return values
+
+
+def add_by_barcode(doc, code, qty=1):
+    """А1: add the scanned item to «Запаси» or increase the quantity of an equal row."""
+    parsed = barcodes.parse_barcode(code)
+    probe = {"item": parsed["item"], "item_variant": parsed["item_variant"], "uom": parsed["uom"]}
+    price = pricing_adapter.get_price(
+        _get(doc, "price_type"), parsed["item"], parsed["item_variant"], parsed["uom"],
+        _get(doc, "posting_date") or nowdate(),
+    )
+    if price is None:
+        frappe.throw(NO_PRICE.format(_item_title(parsed["item"]), _price_type_title(_get(doc, "price_type"))))
+    quantity = float(parsed["qty"]) if parsed["weighed"] else float(qty)
+    for row in _get(doc, "inventory", []) or []:
+        if _mergeable(doc, row, probe, price):
+            _set(row, "qty", float(amounts.dec(_get(row, "qty")) + amounts.dec(quantity)))
+            _recalc_row_by_percent(row)
+            _recalc_totals(doc)
+            return row
+    row = _append_row(
+        doc,
+        {
+            "item": parsed["item"],
+            "item_variant": parsed["item_variant"],
+            "uom": parsed["uom"],
+            "conversion_factor": _uom_factor(parsed["item"], parsed["uom"]),
+            "batch": parsed["batch"],
+            "barcode": str(code).strip(),
+            "qty": quantity,
+            "price": float(amounts.round2(price)),
+            "vat_rate": _vat_rate_of_item(doc, parsed["item"]),
+        },
+    )
+    _recalc_row_and_totals(doc, row)
+    _renumber(doc)
+    return row
 
 
 @on_create(DOCTYPE)
