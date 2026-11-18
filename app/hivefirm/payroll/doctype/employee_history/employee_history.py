@@ -24,6 +24,7 @@ def ensure_register():
         {"doctype": "Register Field", "fieldname": "department", "role": "Resource"},
         {"doctype": "Register Field", "fieldname": "position", "role": "Resource"},
         {"doctype": "Register Field", "fieldname": "employment_type", "role": "Resource"},
+        {"doctype": "Register Field", "fieldname": "work_schedule", "role": "Resource"},
     ]
     values = {
         "register_kind": "Information: Periodic",

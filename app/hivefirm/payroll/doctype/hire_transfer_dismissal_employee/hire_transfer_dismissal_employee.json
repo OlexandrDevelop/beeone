@@ -1,0 +1,74 @@
+{
+ "doctype": "DocType",
+ "name": "Hire Transfer Dismissal Employee",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "effective_date",
+  "department",
+  "position",
+  "work_schedule",
+  "employment_type",
+  "dismissal_reason",
+  "salary_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_date",
+   "fieldtype": "Date",
+   "label": "Effective Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "position",
+   "fieldtype": "Link",
+   "label": "Position",
+   "options": "Position",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "work_schedule",
+   "fieldtype": "Link",
+   "label": "Work Schedule",
+   "options": "Work Schedule"
+  },
+  {
+   "fieldname": "employment_type",
+   "fieldtype": "Select",
+   "label": "Employment Type",
+   "options": "\nmain\npart_time\ncivil_contract"
+  },
+  {
+   "fieldname": "dismissal_reason",
+   "fieldtype": "Data",
+   "label": "Dismissal Reason",
+   "length": 250
+  },
+  {
+   "fieldname": "salary_amount",
+   "fieldtype": "Currency",
+   "label": "Salary Amount",
+   "precision": "2",
+   "length": 15
+  }
+ ]
+}

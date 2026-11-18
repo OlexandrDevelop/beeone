@@ -375,3 +375,13 @@ Total Hours,Всього годин
 Дата видачі документа в рядку {0} пізніше за поточну,Дата видачі документа в рядку {0} пізніше за поточну,payroll
 Строк дії документа раніше за дату видачі,Строк дії документа раніше за дату видачі,payroll
 Документ уже належить особі „{0}“,Документ уже належить особі „{0}“,payroll
+Hire Transfer Dismissal,Кадрове переміщення
+Hire Transfer Dismissal Employee,Кадрове переміщення: співробітники
+Operation Kind,Вид операції
+Effective Date,Дата набрання чинності
+Dismissal Reason,Підстава звільнення
+Salary Amount,Оклад
+Basis Document,Документ-підстава
+Posting Date,Дата
+Posting Time,Час
+Responsible,Відповідальний

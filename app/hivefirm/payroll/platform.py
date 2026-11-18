@@ -6,7 +6,7 @@
 Функціональна опція: use_payroll (константа — задача компанія/константи.md).
 """
 
-POSTED_EDITABLE: list[str] = ["Payroll Accrual", "Timesheet"]
+POSTED_EDITABLE: list[str] = ["Payroll Accrual", "Timesheet", "Hire Transfer Dismissal"]
 STATUS_MACHINES: dict = {}
 BASIS: list[dict] = []
 CHANGE_LOG: list[str] = []
@@ -15,6 +15,7 @@ DESK = {
         "Earning Deduction Kind",
         {"doctype": "Position", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Employee History", "subsection": "Співробітники і кадрові документи"},
+        {"doctype": "Hire Transfer Dismissal", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Individual", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Employee", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Work Schedule", "subsection": "Табель"},

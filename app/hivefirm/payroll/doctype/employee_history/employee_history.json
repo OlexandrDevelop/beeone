@@ -11,6 +11,8 @@
   "department",
   "position",
   "employment_type",
+  "work_schedule",
+  "basis_document",
   "registrar"
  ],
  "fields": [
@@ -54,6 +56,18 @@
    "fieldtype": "Select",
    "label": "Employment Type",
    "options": "main\npart_time\ncivil_contract"
+  },
+  {
+   "fieldname": "work_schedule",
+   "fieldtype": "Link",
+   "label": "Work Schedule",
+   "options": "Work Schedule"
+  },
+  {
+   "fieldname": "basis_document",
+   "fieldtype": "Link",
+   "label": "Basis Document",
+   "options": "Hire Transfer Dismissal"
   },
   {
    "fieldname": "registrar",
