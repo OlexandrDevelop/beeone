@@ -369,3 +369,8 @@ Balance Total,Разом,ledger
 Обороти за період,Обороти за період
 Сальдо на кінець,Сальдо на кінець
 {0} {1} від {2},{0} {1} від {2}
+Subconto / Subaccount,Субконто / субрахунок,ledger
+Opening Balance,Сальдо на початок,ledger
+Turnover,Оборот,ledger
+Closing Balance,Сальдо на кінець,ledger
+{0} {1},{0} {1},ledger
