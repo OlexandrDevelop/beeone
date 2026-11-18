@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 DOCTYPE = "Ledger Account Mapping"
@@ -34,6 +35,94 @@ class LedgerAccountMapping(Document):
                 self.set(name, None)
 
     def validate(self):
+        self._check_object()
+        self._check_account()
+        self._check_currency_account()
+        self._check_warehouse()
+        self._check_expense_element()
+        self._check_unique()
+
+    def _object_title(self):
+        meta = frappe.get_meta(self.object_type)
+        title = meta.get_title_field() if meta.title_field else None
+        return (frappe.db.get_value(self.object_type, self.object, title) if title else None) or self.object
+
+    def _check_object(self):
+        from hivefirm.ledger.doctype.ledger_account_mapping.ledger_account_mapping_form import (
+            _filters_for,
+            _object_type_allowed,
+        )
+
+        if not self.object:
+            return
+        allowed = _object_type_allowed(self.object_type, self.account_purpose)
+        if allowed:
+            filters = {k: v for k, v in _filters_for(self.account_purpose, self.object_type).items() if k != "deletion_mark"}
+            allowed = bool(frappe.db.exists(self.object_type, {"name": self.object, **filters}))
+        if not allowed:
+            frappe.throw(
+                _("Object «{0}» cannot have the account purpose «{1}»").format(
+                    self._object_title(), _(self.account_purpose)
+                )
+            )
+
+    def _check_account(self):
+        from hivefirm.ledger.doctype.ledger_account_mapping.ledger_account_mapping_form import _account_allowed
+
+        if not self.account:
+            return
+        flags = frappe.db.get_value("Ledger Account", self.account, ["is_group", "off_balance"], as_dict=True)
+        if flags is None or flags.is_group or flags.off_balance or not _account_allowed(self.account, self.account_purpose):
+            frappe.throw(
+                _("Account {0} cannot be used as «{1}»").format(self.account, _(self.account_purpose))
+            )
+        if self.account_purpose == "stock":
+            account = frappe.get_doc("Ledger Account", self.account)
+            if not account.quantity_accounting or "item" not in [row.subconto_kind for row in account.subconto]:
+                frappe.throw(_("Account {0} does not keep records by item").format(self.account))
+
+    def _check_currency_account(self):
+        from hivefirm.ledger.doctype.ledger_account_mapping.ledger_account_mapping_form import (
+            CURRENCY_ACCOUNT_PREFIXES,
+        )
+
+        if not self.currency_account:
+            return
+        flags = frappe.db.get_value(
+            "Ledger Account", self.currency_account, ["is_group", "currency_accounting"], as_dict=True
+        )
+        if flags is None or flags.is_group or not flags.currency_accounting or not str(
+            self.currency_account
+        ).startswith(CURRENCY_ACCOUNT_PREFIXES):
+            frappe.throw(_("Account {0} does not keep currency records").format(self.currency_account))
+
+    def _check_warehouse(self):
+        from hivefirm.ledger.doctype.ledger_account_mapping.ledger_account_mapping_form import (
+            STOCK,
+            WAREHOUSE_TYPES,
+        )
+
+        if self.account_purpose not in STOCK:
+            self.warehouse = None
+        if not self.warehouse:
+            return
+        unit = frappe.db.get_value("Business Unit", self.warehouse, ["unit_type", "organization"], as_dict=True)
+        if unit is None or unit.unit_type not in WAREHOUSE_TYPES:
+            frappe.throw(_("Business unit «{0}» is not a warehouse").format(self.warehouse))
+        if unit.organization and self.organization and unit.organization != self.organization:
+            frappe.throw(
+                _("Warehouse «{0}» does not belong to organization «{1}»").format(self.warehouse, self.organization)
+            )
+
+    def _check_expense_element(self):
+        if self.account_purpose != "income_expense" or self.expense_element or not self.object:
+            return
+        if self.object_type == "Income Expense Item" and (
+            frappe.db.get_value("Income Expense Item", self.object, "item_kind") == "expense"
+        ):
+            frappe.throw(_("Expense element is required for an expense item"), frappe.MandatoryError)
+
+    def _check_unique(self):
         # raised here, not by the unique index, so that the database transaction stays usable
         where = " and ".join(f'coalesce("{name}", \'\') = %s' for name in KEY)
         values = [self.get(name) or "" for name in KEY]
@@ -42,7 +131,12 @@ class LedgerAccountMapping(Document):
         )
         if found:
             frappe.throw(
-                frappe._("Ledger Account Mapping {0} with the same key already exists").format(found[0][0]),
+                _("An account is already specified for {0} / {1} / {2} / {3}").format(
+                    _(self.account_purpose),
+                    self.organization or _("all organizations"),
+                    self.object or _("by default"),
+                    self.warehouse or "",
+                ),
                 frappe.DuplicateEntryError,
             )
 

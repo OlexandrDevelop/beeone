@@ -292,3 +292,13 @@ Specify a single organization,Вкажіть одну організацію,led
 Period From must not be after Period To,Початок періоду не може бути пізніше за кінець,ledger
 Invalid side: {0},Некоректна сторона: {0},ledger
 Row limit must be positive,Ліміт рядків має бути додатним,ledger
+Object «{0}» cannot have the account purpose «{1}»,Об'єкт «{0}» не може мати рахунок призначення «{1}»,ledger
+Account {0} cannot be used as «{1}»,Рахунок {0} не можна використовувати як «{1}»,ledger
+Account {0} does not keep records by item,Рахунок {0} не веде облік за номенклатурою,ledger
+Account {0} does not keep currency records,Рахунок {0} не веде валютний облік,ledger
+Business unit «{0}» is not a warehouse,Структурна одиниця «{0}» не є складом,ledger
+Warehouse «{0}» does not belong to organization «{1}»,Склад «{0}» не належить організації «{1}»,ledger
+Expense element is required for an expense item,Для статті витрат потрібно вказати елемент витрат,ledger
+An account is already specified for {0} / {1} / {2} / {3},Для {0} / {1} / {2} / {3} уже вказано рахунок,ledger
+all organizations,усіх організацій,ledger
+by default,за замовчуванням,ledger
