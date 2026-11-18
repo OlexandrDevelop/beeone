@@ -3,8 +3,9 @@
 
 """Controller for the Time Sheet Entry document (ROB-007): structure, numbering, checks, totals.
 
-Source: docs/роботи-і-послуги/облік-робочого-часу.md (Перевірки при записі і проведенні). The register
-movements are written by ROB-012.
+Source: docs/роботи-і-послуги/облік-робочого-часу.md (Перевірки при записі і проведенні, Рухи по регістрах).
+ROB-012: one receipt per row of the table «Час» into the register «Worked Time Register»; unposting and editing in
+place are guarded by the payroll and period checks below.
 """
 
 import frappe
@@ -18,7 +19,29 @@ from hivefirm.payroll.employee_history import current_fields, state_on
 
 DEFAULT_PREFIX = "ОЧ"
 PERIOD_MESSAGE = "Дата документа в закритому періоді"
+REGISTER = "Worked Time Register"
+MOVEMENT_REGISTERS = [REGISTER]
+WORKED_TIME_KINDS_HOURLY = "hourly"
 HEADER_REQUIRED = (("organization", "Організація"), ("employee", "Співробітник"), ("department", "Підрозділ"))
+
+
+def ensure_movement_registers():
+    """Declare the register the document writes (idempotent; the register must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Time Sheet Entry")
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Time Sheet Entry", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 def permission_query_conditions(user=None):
@@ -62,6 +85,7 @@ class TimeSheetEntry(HiveFirmDocument):
         self.recalculate()
 
     def before_submit(self):
+        ensure_movement_registers()
         if not self.entries:
             frappe.throw(_("Не заповнено список „Час“"))
         self.check_period_open()
@@ -81,6 +105,31 @@ class TimeSheetEntry(HiveFirmDocument):
         self.check_payroll_free(old_dates | set(self.work_dates()))
         self.check_employee_working_on_dates()
         self.check_daily_hours()
+
+    def make_movements(self):
+        """One receipt of the worked time per row of «Час»; the dimension «Order» is a Customer Order."""
+        item_of = {}
+        rows = []
+        for row in self.entries:
+            if row.work_kind not in item_of:
+                item_of[row.work_kind] = frappe.db.get_value("Work Kind", row.work_kind, "item")
+            rows.append(
+                {
+                    "organization": self.organization,
+                    "employee": self.employee,
+                    "department": self.department,
+                    "record_kind": WORKED_TIME_KINDS_HOURLY,
+                    "work_kind": row.work_kind,
+                    "item": item_of[row.work_kind] or None,
+                    "order_type": "Customer Order" if row.customer_order else None,
+                    "order": row.customer_order or None,
+                    "posting_date": row.work_date,
+                    "hours": flt(row.hours),
+                    "is_billable": 1 if row.is_billable else 0,
+                    "direction": "receipt",
+                }
+            )
+        return {REGISTER: rows}
 
     def work_dates(self):
         return sorted({getdate(r.work_date) for r in self.entries if r.work_date})
