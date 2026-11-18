@@ -314,3 +314,5 @@ for _job in _hf_platform.get_scheduled_jobs():
     _methods = scheduler_events.setdefault("cron", {}).setdefault(_job["cron"], [])
     if _job["method"] not in _methods:
         _methods.append(_job["method"])
+# KOM-041: the command «Створити контрагента банку» lives in bank_list.js; load it on the Bank form too
+doctype_js = {**globals().get("doctype_js", {}), "Bank": "company/doctype/bank/bank_list.js"}
