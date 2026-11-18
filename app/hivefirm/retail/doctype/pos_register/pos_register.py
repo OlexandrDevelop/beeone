@@ -16,6 +16,71 @@ from hivefirm.core.catalog import HiveFirmCatalog
 
 UNCLOSED_STATES = ("open", "closing", "close_error")
 HEAD_ROLE = "Керівник"
+CASHIER_ROLE = "Касир"
+WIDE_ROLES = {"Адміністратор", "Бухгалтер-обліковець", "Керівник", "System Manager"}
+LIST_STATES = ("open", "closing", "close_error")
+
+
+def shift_state_of(pos_register) -> str:
+    """State of the latest shift of the register (ROZ-044), `closed` when it has no shifts."""
+    state = frappe.db.get_value(
+        "POS Shift",
+        {"pos_register": pos_register},
+        "shift_state",
+        order_by="posting_date desc, posting_time desc, creation desc",
+    )
+    return state or "closed"
+
+
+@frappe.whitelist()
+def shift_states_of(registers=None):
+    """`{register: state}` for the list: `open` / `closing` / `close_error`, otherwise `closed` (one query)."""
+    registers = frappe.parse_json(registers) if isinstance(registers, str) else registers
+    registers = list(registers or [])
+    if not registers:
+        return {}
+    shifts = frappe.get_all(
+        "POS Shift",
+        filters={"pos_register": ["in", registers]},
+        fields=["pos_register", "shift_state"],
+        order_by="posting_date desc, posting_time desc, creation desc",
+    )
+    result = {name: "closed" for name in registers}
+    seen = set()
+    for shift in shifts:
+        if shift.pos_register not in seen:
+            seen.add(shift.pos_register)
+            result[shift.pos_register] = shift.shift_state if shift.shift_state in LIST_STATES else "closed"
+    return result
+
+
+def _own_only(user) -> bool:
+    """A cashier without a wide role sees only the registers where they are in the «Касири» table."""
+    if not user or user == "Administrator":
+        return False
+    roles = set(frappe.get_roles(user))
+    return CASHIER_ROLE in roles and not (roles & WIDE_ROLES)
+
+
+def _own_registers(user) -> list[str]:
+    return frappe.get_all("POS Register Cashier", filters={"user": user, "parenttype": "POS Register"}, pluck="parent", ignore_permissions=True)
+
+
+def permission_query_conditions(user=None):
+    user = user or frappe.session.user
+    if not _own_only(user):
+        return ""
+    names = _own_registers(user)
+    if not names:
+        return "1=0"
+    return "`tabPOS Register`.`name` in ({})".format(", ".join(frappe.db.escape(n) for n in names))
+
+
+def has_permission(doc, ptype=None, user=None, **kwargs):
+    user = user or frappe.session.user
+    if not _own_only(user):
+        return True
+    return doc.get("name") in _own_registers(user)
 
 
 class POSRegister(HiveFirmCatalog):
