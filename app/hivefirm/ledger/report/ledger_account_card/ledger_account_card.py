@@ -1,6 +1,6 @@
 """Script Report «Ledger Account Card» (BUH-011): parameters and access; BUH-135: entry rows, running balance, totals.
 
-Quantity/currency columns belong to BUH-136, the variants and checks to BUH-137.
+BUH-136: quantity and currency columns. The variants and checks belong to BUH-137.
 """
 
 import json
@@ -22,6 +22,7 @@ SIDE_COLUMNS = {"debit": ("dr", "cr"), "credit": ("cr", "dr")}
 ENTRY_FIELDS = (
     "name", "registrar_type", "registrar", "line_no", "posting_date", "posting_time",
     "account_dr", "account_cr", "currency_dr", "currency_cr", "amount", "content",
+    "qty_dr", "qty_cr", "currency_amount_dr", "currency_amount_cr",
     *(f"subconto_{side}_{i}" for side in ("dr", "cr") for i in SLOTS),
     *(f"subconto_{side}_doctype_{i}" for side in ("dr", "cr") for i in SLOTS),
 )
@@ -40,7 +41,7 @@ def execute(filters=None):
     validate_filters(filters)
     data, truncated = get_data(filters)
     message = _(TRUNCATED).format(int(filters.limit)) if truncated else None
-    return get_columns(), data, message
+    return get_columns(filters), data, message
 
 
 def check_access():
@@ -71,10 +72,22 @@ def validate_filters(filters):
         frappe.throw(_("Invalid side: {0}").format(filters.side))
     if int(filters.limit) <= 0:
         frappe.throw(_("Row limit must be positive"))
+    if filters.get("currency") and not _keeps(filters.account, "currency_accounting"):
+        frappe.throw(_("Account {0} does not keep currency records").format(filters.account))
+    if filters.get("with_quantity") in (None, ""):
+        filters.with_quantity = _keeps(filters.account, "quantity_accounting")
 
 
-def get_columns():
-    return [
+def _keeps(account, flag):
+    """The account or one of its subaccounts keeps quantity/currency records."""
+    return bool(
+        frappe.get_all("Ledger Account", filters={"name": ["in", _with_subaccounts(account)], flag: 1}, limit=1)
+    )
+
+
+def get_columns(filters=None):
+    filters = filters or {}
+    columns = [
         {"fieldname": "posting_date", "label": _("Date"), "fieldtype": "Date", "width": 100},
         {"fieldname": "registrar", "label": _("Document"), "fieldtype": "Data", "width": 240},
         {"fieldname": "content", "label": _("Operation"), "fieldtype": "Data", "width": 200},
@@ -85,6 +98,23 @@ def get_columns():
         {"fieldname": "credit", "label": _("Credit"), "fieldtype": "Currency", "width": 120},
         {"fieldname": "running_balance", "label": _("Balance"), "fieldtype": "Data", "width": 140},
     ]
+    if _on(filters.get("with_quantity")):
+        columns += [
+            {"fieldname": "qty_dr", "label": _("Quantity Debit"), "fieldtype": "Float", "precision": 3, "width": 110},
+            {"fieldname": "qty_cr", "label": _("Quantity Credit"), "fieldtype": "Float", "precision": 3, "width": 110},
+            {"fieldname": "running_qty", "label": _("Quantity Balance"), "fieldtype": "Data", "width": 130},
+        ]
+    if filters.get("currency"):
+        columns += [
+            {"fieldname": "cur_dr", "label": _("Currency Debit"), "fieldtype": "Currency", "precision": 2, "width": 120},
+            {"fieldname": "cur_cr", "label": _("Currency Credit"), "fieldtype": "Currency", "precision": 2, "width": 120},
+            {"fieldname": "running_cur", "label": _("Currency Balance"), "fieldtype": "Data", "width": 140},
+        ]
+    return columns
+
+
+def _on(value):
+    return value not in (None, "", 0, "0", False)
 
 
 def _organization(filters):
@@ -167,19 +197,23 @@ def _read_side(filters, organization, accounts, side, limit):
 
 def _side_sum(filters, organization, accounts, side, with_corr, date_from=None, date_to=None):
     where, params = _side_where(filters, organization, accounts, side, with_corr, date_from, date_to)
-    return flt(frappe.db.sql(f"SELECT SUM(amount) FROM `tab{REGISTER}` WHERE {where}", params)[0][0])
+    own = SIDE_COLUMNS[side][0]
+    row = frappe.db.sql(
+        f"SELECT SUM(amount), SUM(qty_{own}), SUM(currency_amount_{own}) FROM `tab{REGISTER}` WHERE {where}",
+        params,
+    )[0]
+    return [flt(value) for value in row]
 
 
 def _opening_balance(filters, organization, accounts):
-    """Debit minus credit at the end of date_from - 1 with the same account, subconto and currency selections."""
+    """[amount, quantity, currency amount] (debit minus credit) at the end of date_from - 1 with the same selections."""
     day = add_days(getdate(filters.date_from), -1)
     if not _subconto_filters(filters.get("subconto_filters")) and not filters.get("currency"):
         result = aq.acc_balance(REGISTER, day, [aq.Group(accounts)], organizations=[organization])
-        return sum(values["amount"] for values in result.values())
-    end = add_days(getdate(filters.date_from), -1)
-    return _side_sum(filters, organization, accounts, "debit", False, None, end) - _side_sum(
-        filters, organization, accounts, "credit", False, None, end
-    )
+        return [sum(values[key] for values in result.values()) for key in ("amount", "quantity", "currency_amount")]
+    debit = _side_sum(filters, organization, accounts, "debit", False, None, day)
+    credit = _side_sum(filters, organization, accounts, "credit", False, None, day)
+    return [d - c for d, c in zip(debit, credit)]
 
 
 def _subconto_text(row, side):
@@ -201,11 +235,11 @@ def _registrar_text(row):
     )
 
 
-def format_balance(value):
+def format_balance(value, precision=2):
     """«1000,00 Д» / «150,00 К»; the zero balance has no mark."""
-    value = flt(value, 2)
+    value = flt(value, precision)
     mark = " Д" if value > 0 else " К" if value < 0 else ""
-    return f"{abs(value):.2f}".replace(".", ",") + mark
+    return f"{abs(value):.{precision}f}".replace(".", ",") + mark
 
 
 def _line(row, side):
@@ -222,6 +256,10 @@ def _line(row, side):
         corr_subconto=_subconto_text(row, other),
         debit=amount if side == "debit" else 0.0,
         credit=amount if side == "credit" else 0.0,
+        qty_dr=flt(row.qty_dr) if side == "debit" else 0.0,
+        qty_cr=flt(row.qty_cr) if side == "credit" else 0.0,
+        cur_dr=flt(row.currency_amount_dr) if side == "debit" else 0.0,
+        cur_cr=flt(row.currency_amount_cr) if side == "credit" else 0.0,
         _key=(row.posting_date, row.posting_time, row.registrar or "", row.line_no or 0, row.name, side != "debit"),
     )
 
@@ -240,24 +278,54 @@ def get_data(filters):
     truncated = len(lines) > limit
     lines = lines[:limit]
 
-    opening = flt(_opening_balance(filters, organization, accounts), 2)
-    balance = opening
+    with_qty, with_cur = _on(filters.get("with_quantity")), bool(filters.get("currency"))
+    opening = [flt(value, 2) for value in _opening_balance(filters, organization, accounts)]
+    opening[1] = flt(opening[1], 3)
+    balance = list(opening)
     for line in lines:
-        balance = flt(balance + flt(line.debit) - flt(line.credit), 2)
-        line.running_balance = format_balance(balance)
+        balance[0] = flt(balance[0] + flt(line.debit) - flt(line.credit), 2)
+        balance[1] = flt(balance[1] + flt(line.qty_dr) - flt(line.qty_cr), 3)
+        balance[2] = flt(balance[2] + flt(line.cur_dr) - flt(line.cur_cr), 2)
+        line.running_balance = format_balance(balance[0])
+        line.running_qty = format_balance(balance[1], 3)
+        line.running_cur = format_balance(balance[2])
         del line["_key"]
 
     if truncated:
         # the totals cover the whole period, not only the shown rows
-        debit = _side_sum(filters, organization, accounts, "debit", True, filters.date_from, filters.date_to) if "debit" in sides else 0.0
-        credit = _side_sum(filters, organization, accounts, "credit", True, filters.date_from, filters.date_to) if "credit" in sides else 0.0
+        zero = [0.0, 0.0, 0.0]
+        dr = _side_sum(filters, organization, accounts, "debit", True, filters.date_from, filters.date_to) if "debit" in sides else zero
+        cr = _side_sum(filters, organization, accounts, "credit", True, filters.date_from, filters.date_to) if "credit" in sides else zero
+        debit, credit, qty_dr, qty_cr, cur_dr, cur_cr = dr[0], cr[0], dr[1], cr[1], dr[2], cr[2]
     else:
         debit = sum(flt(line.debit) for line in lines)
         credit = sum(flt(line.credit) for line in lines)
-    closing = flt(opening + debit - credit, 2)
+        qty_dr = sum(flt(line.qty_dr) for line in lines)
+        qty_cr = sum(flt(line.qty_cr) for line in lines)
+        cur_dr = sum(flt(line.cur_dr) for line in lines)
+        cur_cr = sum(flt(line.cur_cr) for line in lines)
+    closing = [
+        flt(opening[0] + debit - credit, 2),
+        flt(opening[1] + qty_dr - qty_cr, 3),
+        flt(opening[2] + cur_dr - cur_cr, 2),
+    ]
 
-    data = [frappe._dict(registrar=_(OPENING), running_balance=format_balance(opening))]
+    data = [_balance_row(OPENING, opening)]
     data.extend(lines)
-    data.append(frappe._dict(registrar=_(TURNOVER), debit=flt(debit, 2), credit=flt(credit, 2)))
-    data.append(frappe._dict(registrar=_(CLOSING), running_balance=format_balance(closing)))
+    data.append(
+        frappe._dict(
+            registrar=_(TURNOVER), debit=flt(debit, 2), credit=flt(credit, 2),
+            qty_dr=flt(qty_dr, 3), qty_cr=flt(qty_cr, 3), cur_dr=flt(cur_dr, 2), cur_cr=flt(cur_cr, 2),
+        )
+    )
+    data.append(_balance_row(CLOSING, closing))
     return data, truncated
+
+
+def _balance_row(title, values):
+    return frappe._dict(
+        registrar=_(title),
+        running_balance=format_balance(values[0]),
+        running_qty=format_balance(values[1], 3),
+        running_cur=format_balance(values[2]),
+    )
