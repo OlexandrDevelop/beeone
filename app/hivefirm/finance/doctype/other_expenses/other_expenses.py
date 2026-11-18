@@ -9,6 +9,8 @@ Defaults, checks, sums and movements are added by FIN-400…FIN-414.
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
+from frappe import _
+from frappe.utils import cint
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -73,7 +75,20 @@ class OtherExpenses(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
+    @property
+    def document_state(self) -> str:
+        """FIN-412: «Позначений на видалення» / «Проведений» / «Не проведений» (docs: Статуси)."""
+        if cint(self.get("deletion_mark")):
+            return _("Позначений на видалення")
+        return _("Проведений") if cint(self.get("docstatus")) == 1 else _("Не проведений")
+
+    def check_deletion_mark(self):
+        """Marking for deletion is a transition of an unposted document only (and back)."""
+        if cint(self.get("deletion_mark")) and cint(self.get("docstatus")) == 1:
+            frappe.throw(_("Проведений документ не можна позначити на видалення"))
+
     def validate(self):
+        self.check_deletion_mark()
         self.check_mandatory_header()
         self.check_counterparty()
         self.check_contract()
@@ -97,6 +112,8 @@ class OtherExpenses(HiveFirmDocument):
         self.check_expense_rows()
 
     def before_submit(self):
+        if cint(self.get("deletion_mark")):
+            frappe.throw(_("Документ позначено на видалення"))
         ensure_movement_registers()
         self.check_expenses_on_submit()
         self.check_amount()
@@ -109,6 +126,7 @@ class OtherExpenses(HiveFirmDocument):
     def before_update_after_submit(self):
         """Editing a posted document in place (П17): the base class reposts it in the same transaction, the set of
         movements is replaced; a change of the counterparty or contract must not break the debt that is paid."""
+        self.check_deletion_mark()
         ensure_movement_registers()
         self.check_period()
         old = self.get_doc_before_save()
