@@ -19,6 +19,7 @@
   "is_consignor",
   "is_commission_agent",
   "branch_code",
+  "main_bank_account",
   "access_group",
   "responsible",
   "lead_source",
@@ -124,6 +125,14 @@
    "fieldtype": "Data",
    "label": "Branch Code",
    "length": 4
+  },
+  {
+   "fieldname": "main_bank_account",
+   "fieldtype": "Link",
+   "label": "Main Bank Account",
+   "options": "Bank Account",
+   "no_copy": 1,
+   "depends_on": "eval:!doc.is_group"
   },
   {
    "fieldname": "access_group",

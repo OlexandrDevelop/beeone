@@ -38,6 +38,7 @@ _GROUP_CLEARED = {
     "access_group": None,
     "responsible": None,
     "lead_source": None,
+    "main_bank_account": None,
 }
 
 
@@ -88,6 +89,7 @@ def on_create_counterparty(doc):
     # KNT-015: the employee of the current user; the source is empty (basis: KNT-051 fills both)
     _set(doc, "responsible", _user_employee())
     _set(doc, "lead_source", None)
+    _set(doc, "main_bank_account", None)
 
 
 def _user_employee():
@@ -123,6 +125,7 @@ def on_copy_counterparty(doc, source):
     _set(doc, "access_group", _get(source, "access_group") or None)
     _set(doc, "responsible", _get(source, "responsible") or None)
     _set(doc, "lead_source", None)
+    _set(doc, "main_bank_account", None)
     # KNT-038: all rows of the source are copied; the main values are recomputed on save
     if not int(_get(source, "is_group", 0) or 0):
         rows = _copy_rows(_get(source, "name"))
@@ -204,6 +207,26 @@ def lead_source_choice(doc, row=None):
     return {"deletion_mark": 0}
 
 
+@choice("Counterparty", "main_bank_account")
+def main_bank_account_choice(doc, row=None):
+    """Live bank accounts owned by this counterparty."""
+    return {"owner_type": "counterparty", "owner": _get(doc, "name") or "", "deletion_mark": 0}
+
+
+def check_main_bank_account(doc, method=None):
+    """Server check: the main bank account belongs to this counterparty (runs before the generic choice check)."""
+    account = _get(doc, "main_bank_account")
+    if not account:
+        return
+    row = frappe.db.get_value("Bank Account", account, ["owner_type", "owner", "title"], as_dict=True)
+    if row and row.owner_type == "counterparty" and row.owner == _get(doc, "name"):
+        return
+    label = (row.title if row else None) or account
+    frappe.throw(
+        f"Банківський рахунок „{label}“ не належить контрагенту „{_get(doc, 'counterparty_name') or _get(doc, 'name')}“"
+    )
+
+
 MESSAGE_LOSE_ACCESS = "Після зміни ви не матимете доступу до контрагента. Продовжити?"
 
 
@@ -244,6 +267,7 @@ def visible_fields(doc) -> set:
     visible |= {"counterparty_kind", "edrpou", "itn"}
     if can_change_access_group():
         visible.add("access_group")
+    visible.add("main_bank_account")
     visible.add("responsible")
     if is_enabled("use_crm"):
         visible.add("lead_source")
