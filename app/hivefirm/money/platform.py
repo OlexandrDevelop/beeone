@@ -32,3 +32,9 @@ from hivefirm.money.bank_exchange.handlers import EXCHANGE_HANDLERS  # noqa: E40
 
 # GRO-284: file parsers (iBank2, general) replace the stubs in the registry of GRO-283.
 import hivefirm.money.bank_exchange.parsers  # noqa: E402,F401
+
+# GRO-285: API parsers (privat24, monobank), Monobank rate limit and the scheduled `refresh_status` of the bank exchange.
+from hivefirm.money.bank_exchange import rate_limit as _bank_rate_limit  # noqa: E402
+
+_bank_rate_limit.register()
+EXCHANGE_HANDLERS = {**EXCHANGE_HANDLERS, "bank_exchange": "hivefirm.money.bank_exchange.refresh_status.handler"}
