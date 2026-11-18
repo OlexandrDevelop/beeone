@@ -7,6 +7,7 @@ Source of truth: docs/компанія/організації.md, "Поведі�
 """
 
 from hivefirm.core import forms
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Organization"
@@ -93,3 +94,9 @@ def on_change_refused_rnokpp(doc, row=None):
         doc.rnokpp = None
     else:
         doc.passport_series_number = None
+
+
+@choice(DOCTYPE, "main_kved", message="Код КВЕД „{значення}“ не можна обрати: потрібен діючий клас NN.NN")
+def main_kved_choice(doc, row=None):
+    """Only classes (not groups), active, not marked for deletion."""
+    return {"is_group": 0, "is_active": 1, "deletion_mark": 0}

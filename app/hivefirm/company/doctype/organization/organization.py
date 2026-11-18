@@ -1,14 +1,25 @@
 """Organization catalog."""
 
+import re
+
 import frappe
 from frappe import _
+from frappe.utils import getdate, today, validate_email_address
 
 from hivefirm.core.catalog import HiveFirmCatalog
-from hivefirm.company.utils import is_used, next_code
+from hivefirm.company.utils import first_document_date, is_used, next_code, used_in
 
 LEGAL_ENTITY = "legal_entity"
 INDIVIDUAL_ENTREPRENEUR = "individual_entrepreneur"
 VAT_NUMBER_LENGTH = 12
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+IMAGE_FIELDS = ("logo", "stamp_image", "signature_image")
+IMAGE_SIGNATURES = {
+    "png": (b"\x89PNG\r\n\x1a\n",),
+    "jpg": (b"\xff\xd8\xff",),
+    "jpeg": (b"\xff\xd8\xff",),
+}
+KVED_CLASS = re.compile(r"^\d{2}\.\d{2}$")
 
 
 def _is_valid(validator, code) -> bool:
@@ -23,6 +34,32 @@ def _is_valid(validator, code) -> bool:
         frappe.local.message_log = log
 
 
+def _file_name(url) -> str:
+    name = frappe.db.get_value("File", {"file_url": url}, "file_name")
+    return name or str(url).rsplit("/", 1)[-1]
+
+
+def _is_valid_image(url) -> bool:
+    """PNG or JPG by extension and by signature, not larger than MAX_IMAGE_BYTES.
+
+    The content is inspected when the File record exists; a bare URL is checked by extension only.
+    """
+    extension = _file_name(url).rsplit(".", 1)[-1].lower()
+    signatures = IMAGE_SIGNATURES.get(extension)
+    if not signatures:
+        return False
+    name = frappe.db.get_value("File", {"file_url": url}, "name")
+    if not name:
+        return True
+    try:
+        content = frappe.get_doc("File", name).get_content()
+    except Exception:
+        return False
+    if isinstance(content, str):
+        content = content.encode("latin-1", "ignore")
+    return len(content) <= MAX_IMAGE_BYTES and content.startswith(signatures)
+
+
 class Organization(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
@@ -34,11 +71,27 @@ class Organization(HiveFirmCatalog):
     def validate(self):
         super().validate()
         self._check_code_unique()
+        self._check_names()
+        self._check_email()
+        self._check_main_kved()
+        self._check_activity_start()
+        self._check_images()
+        self._check_kind_unchanged()
+        self._check_deletion_mark()
         if self.legal_entity_kind == LEGAL_ENTITY:
             self._check_edrpou()
         elif self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR:
             self._check_proprietor()
         self._check_vat_number()
+
+    def on_trash(self):
+        referenced = used_in(self.doctype, self.name)
+        if referenced:
+            frappe.throw(
+                _("Організацію „{0}“ не можна видалити: на неї є посилання ({1})").format(
+                    self.title or self.name, ", ".join(referenced)
+                )
+            )
 
     def _other_with(self, field, value):
         """Name of another organization (not this one) with the same value of the field."""
@@ -94,6 +147,77 @@ class Organization(HiveFirmCatalog):
         if not (vat.isdigit() and len(vat) == VAT_NUMBER_LENGTH):
             frappe.throw(_("ІПН має містити 12 цифр"))
         self._check_unique("vat_number", vat, "Організація з ІПН „{0}“ уже існує: „{1}“")
+
+    def _check_names(self):
+        title = (self.title or "").strip()
+        if not title:
+            frappe.throw(_("Не заповнено поле „Найменування“"))
+        if not (self.full_name or "").strip():
+            frappe.throw(_("Не заповнено поле „Повне найменування“"))
+        if not (self.legal_address or "").strip():
+            frappe.throw(_("Не заповнено поле „Юридична адреса“"))
+        filters = {"title": title, "deletion_mark": 0}
+        if self.name:
+            filters["name"] = ("!=", self.name)
+        if not self.get("deletion_mark") and frappe.db.exists(self.doctype, filters):
+            frappe.throw(_("Організація з найменуванням „{0}“ уже існує").format(title))
+
+    def _check_email(self):
+        email = (self.email or "").strip()
+        if email and not validate_email_address(email, throw=False):
+            frappe.throw(_("Некоректна адреса електронної пошти „{0}“").format(email))
+
+    def _check_main_kved(self):
+        kved = self.main_kved
+        if not kved:
+            return
+        row = frappe.db.get_value("Economic Activity", kved, ["is_group", "code"], as_dict=True)
+        if not row:
+            frappe.throw(_("Код КВЕД „{0}“ відсутній у класифікаторі").format(kved))
+        if row.is_group or not KVED_CLASS.match(row.code or kved):
+            frappe.throw(_("Оберіть клас КВЕД формату NN.NN"))
+
+    def _check_activity_start(self):
+        start = self.activity_start_date
+        if not start:
+            if self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR:
+                frappe.throw(_("Вкажіть дату початку діяльності ФОП"))
+            return
+        start = getdate(start)
+        if start > getdate(today()):
+            frappe.throw(_("Дата початку діяльності не може бути в майбутньому"))
+        if self.is_new():
+            return
+        first = first_document_date(self.name)
+        if first and start > getdate(first):
+            frappe.throw(_("Є документи раніше дати початку діяльності"))
+
+    def _changed(self, fieldname):
+        before = self.get_doc_before_save()
+        return self.is_new() or not before or before.get(fieldname) != self.get(fieldname)
+
+    def _check_images(self):
+        for fieldname in IMAGE_FIELDS:
+            url = self.get(fieldname)
+            if url and self._changed(fieldname) and not _is_valid_image(url):
+                file_name = _file_name(url)
+                frappe.throw(_("Файл „{0}“ не є зображенням допустимого формату або завеликий").format(file_name))
+
+    def _check_kind_unchanged(self):
+        before = self.get_doc_before_save()
+        if self.is_new() or not before:
+            return
+        if before.legal_entity_kind != self.legal_entity_kind and is_used(self.doctype, self.name):
+            frappe.throw(_("Вид особи не можна змінити: за організацією є документи"))
+
+    def _check_deletion_mark(self):
+        if not self.get("deletion_mark") or not self._changed("deletion_mark"):
+            return
+        filters = {"deletion_mark": 0}
+        if self.name:
+            filters["name"] = ("!=", self.name)
+        if not frappe.db.exists(self.doctype, filters):
+            frappe.throw(_("Не можна позначити на видалення єдину організацію"))
 
     def actual_address_for_print(self):
         return self.actual_address or self.legal_address

@@ -34,3 +34,18 @@ def used_in(doctype, name):
 def is_used(doctype, name, ignore=()):
     """Whether another record refers to this catalog entry."""
     return bool(set(used_in(doctype, name)) - set(ignore))
+
+
+def first_document_date(organization):
+    """Earliest posting_date among documents of the organization, or None."""
+    dates = []
+    for source in frappe.get_all("DocType", filters={"issingle": 0, "istable": 0, "is_virtual": 0}, pluck="name"):
+        meta = frappe.get_meta(source)
+        if not (meta.has_field("organization") and meta.has_field("posting_date")):
+            continue
+        if not frappe.db.table_exists(source):
+            continue
+        value = frappe.db.get_value(source, {"organization": organization}, "min(posting_date)")
+        if value:
+            dates.append(value)
+    return min(dates) if dates else None
