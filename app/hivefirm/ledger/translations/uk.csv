@@ -244,3 +244,8 @@ Subconto kind is not filled in row {0},Не заповнено вид субко
 Subconto kind «{0}» is specified twice,Вид субконто «{0}» указано двічі,ledger
 Account {0} is used in entries; the subconto composition cannot be changed,Рахунок {0} використовується в проводках; склад субконто змінити не можна,ledger
 Rebuild the register totals (processing «Register check») after changing «Turnover only»,Після зміни «Лише обороти» перебудуйте підсумки регістру (обробка «Перевірка регістрів»),ledger
+Cannot change ledger policy for a closed period (until {0}),Не можна змінювати параметри бухобліку за закритий період (до {0}),ledger
+"Organization '{1}' has ledger entries since {0}; the ledger cannot be disabled",За період з {0} є бухгалтерські проводки організації «{1}»; вимкнути бухоблік не можна,ledger
+Statutory ledger is not kept for an individual entrepreneur,Для ФОП регламентований бухоблік не ведеться,ledger
+The ledger cannot be disabled for a legal entity,Для юридичної особи бухоблік вимкнути не можна,ledger
+The period changes not from the start of the year; account 79 may have a balance at the end of a quarter,Періодичність змінюється не з початку року; рахунок 79 може мати сальдо на кінець кварталу,ledger

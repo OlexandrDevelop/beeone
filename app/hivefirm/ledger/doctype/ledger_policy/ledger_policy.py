@@ -4,7 +4,32 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import cint, getdate
+
+MONTHS_GENITIVE = (
+    "січня", "лютого", "березня", "квітня", "травня", "червня",
+    "липня", "серпня", "вересня", "жовтня", "листопада", "грудня",
+)
+
+
+def _month_label(value):
+    d = getdate(value)
+    return f"{MONTHS_GENITIVE[d.month - 1]} {d.year}"
+
+
+def _lock_date(probe, day):
+    """The latest closing date that covers `day` for the record (Period Lock records, then the app hook)."""
+    organization = probe.get("organization")
+    filters = {"organization": organization} if organization else None
+    records = frappe.get_all("Period Lock", filters=filters, pluck="lock_date") if filters else []
+    if not records:
+        records = frappe.get_all("Period Lock", filters=[["organization", "is", "not set"]], pluck="lock_date")
+    dates = [getdate(d) for d in records if d and getdate(d) >= day]
+    for hook_method in frappe.get_hooks("beeone_lock_date") or []:
+        value = frappe.call(hook_method, doc=probe)
+        if value and getdate(value) >= day:
+            dates.append(getdate(value))
+    return max(dates) if dates else None
 
 
 def ensure_register():
@@ -95,10 +120,84 @@ class LedgerPolicy(Document):
             if duplicate:
                 frappe.throw(
                     _("For organization '{0}' policy effective from {1} already exists").format(
-                        self.organization, self.period
+                        self.organization, _month_label(self.period)
                     ),
                     frappe.DuplicateEntryError,
                 )
+
+        if not (self.organization and self.period):
+            return
+        self._check_period_open()
+        self._check_not_disabled_with_entries()
+        self._check_person_kind()
+        self._check_required_when_enabled()
+        self._warn_mid_year_period_change()
+
+    def _before(self):
+        return None if self.is_new() else self.get_doc_before_save()
+
+    def _check_period_open(self):
+        """The month of the record must not be in a closed period of the organization."""
+        from frappe.beeone.registers import posting
+
+        probe = frappe._dict(
+            doctype=self.doctype, organization=self.organization, posting_date=self.period
+        )
+        if not posting.period_locked(probe):
+            return
+        lock_date = _lock_date(probe, getdate(self.period))
+        frappe.throw(
+            _("Cannot change ledger policy for a closed period (until {0})").format(
+                lock_date.strftime("%d.%m.%Y") if lock_date else ""
+            )
+        )
+
+    def _check_not_disabled_with_entries(self):
+        before = self._before()
+        if not (before and cint(before.ledger_enabled) and not cint(self.ledger_enabled)):
+            return
+        # the date of the record before the change is the date the entries are looked for from
+        start = getdate(before.period)
+        if frappe.db.exists("Ledger Entry", {"organization": self.organization, "posting_date": [">=", start]}):
+            frappe.throw(
+                _("Organization '{1}' has ledger entries since {0}; the ledger cannot be disabled").format(
+                    _month_label(start), self.organization
+                )
+            )
+
+    def _check_person_kind(self):
+        kind = frappe.db.get_value("Organization", self.organization, "legal_entity_kind")
+        if kind == "individual_entrepreneur" and cint(self.ledger_enabled):
+            frappe.throw(_("Statutory ledger is not kept for an individual entrepreneur"))
+        if kind == "legal_entity" and not cint(self.ledger_enabled):
+            frappe.throw(_("The ledger cannot be disabled for a legal entity"))
+
+    def _check_required_when_enabled(self):
+        if not cint(self.ledger_enabled):
+            return
+        for fieldname in ("statement_form", "result_closing_period"):
+            if not self.get(fieldname):
+                label = _(self.meta.get_label(fieldname))
+                frappe.throw(_("Value missing for: {0}").format(label), frappe.MandatoryError)
+
+    def _warn_mid_year_period_change(self):
+        if not cint(self.ledger_enabled) or getdate(self.period).month == 1:
+            return
+        before = self._before()
+        if before:
+            previous = before.result_closing_period
+        else:
+            previous = frappe.db.get_value(
+                "Ledger Policy",
+                {"organization": self.organization, "period": ["<", self.period]},
+                "result_closing_period",
+                order_by="period desc",
+            )
+        if previous and previous != self.result_closing_period:
+            frappe.msgprint(
+                _("The period changes not from the start of the year; account 79 may have a balance at the end of a quarter"),
+                indicator="orange",
+            )
 
     def on_update(self):
         if hasattr(frappe.local, "ledger_policy_cache"):
