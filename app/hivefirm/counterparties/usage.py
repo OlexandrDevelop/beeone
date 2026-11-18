@@ -70,3 +70,42 @@ def has_documents(contract):
 def has_settlement_movements(contract):
     """True when a register with the `contract` dimension has a movement of the contract (False if none exist)."""
     return any(_rows(doctype, DIMENSION, contract, limit=1) for doctype in _register_doctypes())
+
+
+SEGMENT = "Counterparty Segment"
+
+
+def segment_usage(segment, limit=None):
+    """All records that refer to the segment (mailings, automatic discounts), as a list of (doctype, name).
+
+    The sources are found by the metadata: every Link field to `Counterparty Segment`, including
+    the child tables (the parent document is reported), except the segment itself.
+    """
+    rows = frappe.get_all(
+        "DocField", filters={"fieldtype": "Link", "options": SEGMENT, "parenttype": "DocType"}, fields=["parent", "fieldname"]
+    )
+    rows += frappe.get_all(
+        "Custom Field", filters={"fieldtype": "Link", "options": SEGMENT}, fields=["dt as parent", "fieldname"]
+    )
+    found = []
+    seen = set()
+    for row in rows:
+        key = (row.parent, row.fieldname)
+        if row.parent == SEGMENT or key in seen:
+            continue
+        seen.add(key)
+        if not frappe.db.table_exists(row.parent) or not frappe.db.has_column(row.parent, row.fieldname):
+            continue
+        for name in frappe.get_all(row.parent, filters={row.fieldname: segment}, pluck="name", limit=limit, order_by="creation asc"):
+            holder = row.parent
+            if frappe.get_meta(row.parent).istable:
+                parent = frappe.db.get_value(row.parent, name, ["parent", "parenttype"], as_dict=True)
+                if not parent or not parent.parenttype:
+                    continue
+                holder, name = parent.parenttype, parent.parent
+            if (holder, name) not in seen:
+                seen.add((holder, name))
+                found.append((holder, name))
+        if limit and len(found) >= limit:
+            break
+    return found
