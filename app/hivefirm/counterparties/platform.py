@@ -171,3 +171,19 @@ BASIS = [
 SCHEDULED_JOBS = [
     {"cron": "0 3 * * *", "method": "hivefirm.counterparties.segments.refresh_all_dynamic"},
 ]
+
+# Create a segment from the selection of the counterparty list (KNT-048).
+BASIS = [
+    {
+        "source": "Counterparty",
+        "target": "Counterparty Segment",
+        "label": label,
+        "method": "hivefirm.counterparties.segments.segment_from_filters",
+        "args": args,
+        "submitted": False,
+    }
+    for label, args in (
+        ("Зберегти відбір як сегмент", {"filters": "{filters}", "kind": "dynamic"}),
+        ("Зберегти відбір як статичний сегмент", {"filters": "{filters}", "kind": "static"}),
+    )
+]

@@ -196,3 +196,91 @@ def refresh_all_dynamic(now=None) -> int:
         except Exception:
             frappe.log_error(frappe.get_traceback(), f"Segment refresh failed: {name}")
     return processed
+
+
+# --- Create a segment from the selection of the counterparty list (KNT-048) ---
+# Source of truth: docs/контрагенти/сегменти-контрагентів.md, "Поведінка полів › Найменування" and "Склад сегмента".
+
+STATIC = "static"
+# selection field of the list -> default comparison of the condition
+FILTER_COMPARISONS = {
+    "counterparty_kind": "eq",
+    "parent_counterparty": "in_group",
+    "is_customer": "eq",
+    "is_supplier": "eq",
+    "is_other_party": "eq",
+    "responsible": "eq",
+    "access_group": "eq",
+}
+
+
+def _filter_label(field):
+    meta = frappe.get_meta("Counterparty")
+    if field in segment_fields.FIELD_LABELS:
+        return segment_fields.field_label(field)
+    label = meta.get_label(field) if meta.has_field(field) else None
+    return label or field
+
+
+def _filter_value(value):
+    """A list filter `[operator, value]` carries the value in the second place."""
+    if isinstance(value, (list, tuple)) and len(value) == 2 and isinstance(value[0], str):
+        return value[1]
+    return value
+
+
+def segment_from_filters(filters, kind="dynamic") -> dict:
+    """Draft of a segment for the form from the active selection of the counterparty list; nothing is saved.
+
+    Dynamic: the selection becomes the conditions. Static: the current matching counterparties visible to
+    the user become the composition (no conditions). A selection outside the field table is reported.
+    """
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters) if filters.strip() else {}
+    filters = filters or {}
+    kind = STATIC if kind == STATIC else DYNAMIC
+
+    conditions, messages = [], []
+    for field, raw in filters.items():
+        value = _filter_value(raw)
+        if field not in FILTER_COMPARISONS or not _filled(value):
+            messages.append(f"Відбір „{_filter_label(field)}“ не можна перенести в умови сегмента")
+            continue
+        if segment_fields.value_type(field) == segment_fields.BOOL:
+            value = int(value)
+        conditions.append(
+            {
+                "condition_field": field,
+                "comparison": FILTER_COMPARISONS[field],
+                "value": segment_fields.serialize(value),
+            }
+        )
+
+    draft = {
+        "doctype": DOCTYPE,
+        "segment_kind": kind,
+        "combine_mode": "all",
+        "author": frappe.session.user,
+        "conditions": [],
+        "members": [],
+    }
+    if kind == DYNAMIC:
+        for number, row in enumerate(conditions, start=1):
+            row["idx"] = number
+        draft["conditions"] = conditions
+    else:
+        from hivefirm.counterparties.access import visible_counterparties_condition
+
+        if conditions:
+            names = matching_counterparties(
+                frappe._dict(combine_mode="all", conditions=[frappe._dict(c) for c in conditions])
+            )
+        else:
+            names = sorted(el.name for el in _elements()[0])
+        condition = visible_counterparties_condition()
+        if condition is not None and names:
+            visible = {r[0] for r in frappe.db.sql(f"SELECT name FROM `tabCounterparty` WHERE {condition}")}  # noqa: S608
+            names = [n for n in names if n in visible]
+        now = now_datetime()
+        draft["members"] = [{"counterparty": n, "added_on": now, "idx": i} for i, n in enumerate(names, 1)]
+    return {"doc": draft, "messages": messages}

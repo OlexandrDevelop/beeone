@@ -333,3 +333,12 @@ def segment_members(segment):
 
     frappe.get_doc(SEGMENT, segment).check_permission("read")
     return segment_members_view(segment)
+
+
+@frappe.whitelist()
+def segment_from_filters_api(filters=None, kind="dynamic"):
+    """Commands "Зберегти відбір як (статичний) сегмент" of the counterparty list (KNT-048); saves nothing."""
+    from hivefirm.counterparties.segments import segment_from_filters
+
+    frappe.has_permission("Counterparty Segment", "create", throw=True)
+    return segment_from_filters(filters or {}, kind)
