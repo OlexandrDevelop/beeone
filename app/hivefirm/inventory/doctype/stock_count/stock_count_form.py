@@ -605,3 +605,73 @@ def check_on_post(doc):
             stale = True
     if stale:
         frappe.msgprint(STALE_WARNING, indicator="orange")
+
+
+# ---------------------------------------------------------------- posting without movements, status (SKL-024)
+# Source: docs/склад/інвентаризація-запасів.md (Рухи по регістрах, Статуси).
+
+CONSEQUENCES_EXIST = "За інвентаризацією є оприбуткування/списання — скасувати проведення неможливо"
+CONSEQUENCE_DOCTYPES = ("Stock Surplus", "Stock Write-off")
+
+
+def _consequences(doc):
+    """Posted consequence documents of the count: {doctype: [names]}."""
+    found = {}
+    for doctype in CONSEQUENCE_DOCTYPES:
+        names = frappe.get_all(doctype, filters={"stock_count": _get(doc, "name"), "docstatus": 1}, pluck="name")
+        if names:
+            found[doctype] = names
+    return found
+
+
+def check_no_consequences(doc):
+    """Cancelling or editing in place is refused while a posted Stock Surplus / Stock Write-off refers to the count."""
+    if not _get(doc, "name"):
+        return
+    if _consequences(doc):
+        frappe.throw(CONSEQUENCES_EXIST)
+
+
+def _position(row):
+    return (_get(row, "item"), _get(row, "item_variant") or None, _get(row, "batch") or None)
+
+
+def _covered(doc, doctype, child):
+    """Σ qty × conversion_factor of the posted documents by position."""
+    names = _consequences(doc).get(doctype) or []
+    total = {}
+    if not names:
+        return total
+    for r in frappe.get_all(
+        child, filters={"parent": ["in", names], "parenttype": doctype},
+        fields=["item", "item_variant", "batch", "qty", "conversion_factor"],
+    ):
+        key = _position(r)
+        total[key] = total.get(key, 0.0) + float(r.qty or 0) * float(r.conversion_factor or 1)
+    return total
+
+
+def count_status(doc):
+    """Calculated list mark: not_posted / posted_not_processed / processed (the document has no states)."""
+    if int(_get(doc, "docstatus", 0) or 0) != 1:
+        return "not_posted"
+    deviation = {}
+    for row in _rows(doc):
+        qty = float(_get(row, "deviation_qty", 0) or 0) * _num(row, "conversion_factor", 1.0)
+        key = _position(row)
+        deviation[key] = deviation.get(key, 0.0) + qty
+    surplus = _covered(doc, "Stock Surplus", "Stock Surplus Item")
+    written_off = _covered(doc, "Stock Write-off", "Stock Write-off Item")
+    for key, dev in deviation.items():
+        if dev > EPSILON and surplus.get(key, 0.0) < dev - EPSILON:
+            return "posted_not_processed"
+        if dev < -EPSILON and written_off.get(key, 0.0) < -dev - EPSILON:
+            return "posted_not_processed"
+    return "processed"
+
+
+STATUS_LABELS = {
+    "not_posted": "Не проведено",
+    "posted_not_processed": "Проведено, не оформлено",
+    "processed": "Оформлено",
+}

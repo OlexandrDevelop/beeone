@@ -4,6 +4,9 @@
 """Controller for the Stock Count document, «Інвентаризація запасів» (SKL-020): structure, numbering, rights.
 
 Header and row behavior and the checks (stock_count_form.py) are SKL-021…SKL-023; posting is SKL-024.
+
+States: none (STATUS_MACHINES entry: «немає»); the calculated list mark is form.count_status (not_posted /
+posted_not_processed / processed). Posting writes no registers (make_movements is empty).
 """
 
 import frappe
@@ -35,6 +38,23 @@ class StockCount(HiveFirmDocument):
         from hivefirm.inventory.doctype.stock_count import stock_count_form as form
 
         form.check_on_post(self)
+
+    def make_movements(self):
+        # the document writes to no register: posting only fixes the result
+        return {}
+
+    def before_cancel(self):
+        from hivefirm.inventory.doctype.stock_count import stock_count_form as form
+
+        form.check_no_consequences(self)
+
+    def before_update_after_submit(self):
+        # editing a posted count in place (П17) is allowed only without posted consequence documents
+        from hivefirm.inventory.doctype.stock_count import stock_count_form as form
+
+        form.check_no_consequences(self)
+        form.check_rows(self)
+        form.calc_stock_count_totals(self)
 
     def before_insert(self):
         # the author is the current user and is never taken from the caller
