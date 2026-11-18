@@ -69,6 +69,7 @@ DESK = {
         {"doctype": "Customer Return", "subsection": "Повернення від покупців"},
         {"doctype": "Commission Agent Report", "subsection": "Відвантаження і акти"},
         "Customer Orders Analysis",
+        {"doctype": "Sales Manager Workplace", "type": "page", "target": "sales-manager-workplace", "subsection": "Замовлення покупців"},
         {"doctype": "Gross Profit Report", "subsection": "Звіти", "column": "reps"},
     ],
 }

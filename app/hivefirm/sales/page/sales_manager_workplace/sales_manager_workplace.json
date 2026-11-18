@@ -1,0 +1,19 @@
+{
+ "doctype": "Page",
+ "module": "Sales",
+ "name": "sales-manager-workplace",
+ "page_name": "sales-manager-workplace",
+ "roles": [
+  {
+   "role": "Менеджер з продажу"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Адміністратор"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Робоче місце менеджера"
+}
