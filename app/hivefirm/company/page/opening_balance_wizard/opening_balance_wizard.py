@@ -15,8 +15,9 @@ STEPS = [
     {"fieldname": "cash", "label": "Грошові кошти", "option": None},
     {"fieldname": "customers", "label": "Розрахунки з покупцями", "option": None},
     {"fieldname": "suppliers", "label": "Розрахунки з постачальниками", "option": None},
-    {"fieldname": "fixed_assets", "label": "Необоротні активи", "option": "use_fixed_assets"},
+    {"fieldname": "advance_holders", "label": "Підзвітні особи", "option": "use_advance_holders"},
     {"fieldname": "payroll", "label": "Розрахунки з персоналом", "option": "use_payroll"},
+    {"fieldname": "fixed_assets", "label": "Майно", "option": "use_fixed_assets"},
     {"fieldname": "summary", "label": "Підсумок і контроль балансу"},
 ]
 
