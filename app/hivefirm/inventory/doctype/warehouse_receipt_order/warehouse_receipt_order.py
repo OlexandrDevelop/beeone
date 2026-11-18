@@ -4,6 +4,7 @@
 """Controller for the Warehouse Receipt Order document, «Прибутковий ордер на склад» (SKL-059): structure, numbering, rights.
 
 Header and row behavior, checks and posting are added by SKL-060…SKL-064.
+SKL-061: «Очікувалось» (expected_qty) is read-only and is recalculated by the server at every save.
 """
 
 import frappe
@@ -30,3 +31,11 @@ class WarehouseReceiptOrder(HiveFirmDocument):
                 _("Basis document type {0} is not allowed").format(self.basis_doctype),
                 frappe.ValidationError,
             )
+
+        if self.docstatus != 1:
+            # a posted order has already closed its own part of the expected remainder: its figures stay as they were
+            from hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order_form import (
+                recalculate_all_expected,
+            )
+
+            recalculate_all_expected(self)

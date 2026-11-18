@@ -5,11 +5,12 @@
 and the algorithm А24 «Заповнення за підставою».
 
 Source: docs/склад/прибутковий-ордер.md (Алгоритми А24; Поведінка полів › Шапка; Підсумки документа).
-The rows are SKL-061, the checks are SKL-062.
+The rows «Запаси» and «Серійні номери» are SKL-061 (below), the checks are SKL-062.
 """
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create, totals
 
 DOCTYPE = "Warehouse Receipt Order"
@@ -230,6 +231,272 @@ def _transfer_serials(doc, row_of):
         doc.append(SERIALS, {"inventory_row": target.idx, "serial_number": serial})
 
 
+# ---------------------------------------------------------------- rows «Запаси» and «Серійні номери» (SKL-061)
+# Source: docs/склад/прибутковий-ордер.md (Поведінка полів › ТЧ «Запаси», ТЧ «Серійні номери»).
+
+
+def _set(row, field, value):
+    if hasattr(row, "set"):
+        row.set(field, value)
+    else:
+        setattr(row, field, value)
+
+
+def _num(row, field, default=0.0):
+    return float(_get(row, field, default) or default)
+
+
+def _row_factor(row):
+    """The factor of the unit of the row: 1 for the main unit, the one of the item unit otherwise."""
+    if _get(row, "uom_doctype") == "Item UOM" and _get(row, "uom"):
+        return float(frappe.db.get_value("Item UOM", row.uom, "conversion_factor") or 1)
+    return 1.0
+
+
+def expected_qty(doc, row):
+    """The remainder of the expected receipt of the basis for the position of the row, in the unit of the row.
+
+    The variant and the batch narrow the remainder only when they are set in the row."""
+    item = _get(row, "item")
+    basis = _get(doc, "basis_document")
+    if not (item and basis):
+        return 0.0
+    variant, batch = _get(row, "item_variant") or None, _get(row, "batch") or None
+    base = sum(
+        qty
+        for (r_item, r_variant, r_batch), qty in _remainders(basis, _get(doc, "warehouse") or _basis_warehouse(doc)).items()
+        if r_item == item and (not variant or r_variant == variant) and (not batch or r_batch == batch)
+    )
+    return round(float(base) / (_num(row, "conversion_factor", 1.0) or 1.0), 3)
+
+
+def recalculate_expected(doc, row):
+    _set(row, "expected_qty", expected_qty(doc, row))
+
+
+def recalculate_all_expected(doc):
+    """The server recalculates the read-only «Очікувалось» of every row at the save."""
+    for row in _rows(doc):
+        recalculate_expected(doc, row)
+
+
+def fill_row_by_item(doc, row):
+    item = _get(row, "item")
+    stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
+    if not stock_uom:
+        return
+    for field in ("item_variant", "batch", "bin"):
+        _set(row, field, None)
+    _set(row, "uom_doctype", "UOM")
+    _set(row, "uom", stock_uom)
+    _set(row, "conversion_factor", 1)
+    _set(row, "qty", 1)
+    _set(row, "bin", _default_bin(_get(doc, "warehouse")))
+    recalculate_expected(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.item")
+def on_change_item(doc, row=None):
+    if row is not None:
+        fill_row_by_item(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.item_variant")
+def on_change_item_variant(doc, row=None):
+    if row is None:
+        return
+    batch = _get(row, "batch")
+    if batch and frappe.db.get_value("Item Batch", batch, "item") != _get(row, "item"):
+        _set(row, "batch", None)
+    recalculate_expected(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.batch")
+def on_change_batch(doc, row=None):
+    if row is not None:
+        recalculate_expected(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.bin")
+def on_change_bin(doc, row=None):
+    """The bin comes from the picker or from the scanner (scan_bin); nothing else depends on it."""
+
+
+def scan_bin(doc, row, barcode):
+    """Scanner of the bin barcode: sets the bin of the current row (the bin of the warehouse of the order)."""
+    found = frappe.db.get_value(
+        "Storage Bin",
+        {"barcode": (barcode or "").strip(), "warehouse": _get(doc, "warehouse"), "deletion_mark": 0, "is_group": 0},
+        "name",
+    )
+    if not found:
+        frappe.throw(f"Комірку зі штрихкодом „{barcode}“ не знайдено на складі „{_get(doc, 'warehouse')}“")
+    _set(row, "bin", found)
+    return found
+
+
+def _serial_count_hint(doc, row):
+    number = _get(row, "idx")
+    count = sum(1 for s in _get(doc, SERIALS, []) or [] if _get(s, "inventory_row") == number)
+    if not count:
+        return
+    expected = _num(row, "qty") * _num(row, "conversion_factor", 1.0)
+    if abs(count - expected) > 1e-9:
+        frappe.msgprint(
+            f"Кількість серійних номерів ({count}) має збігатися з кількістю в рядку {number} ({expected:g})",
+            indicator="orange",
+        )
+
+
+@on_change(DOCTYPE, "inventory.qty")
+def on_change_qty(doc, row=None):
+    if row is not None:
+        _serial_count_hint(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.uom")
+def on_change_uom(doc, row=None):
+    """The factor comes from the catalog of the item units; «Очікувалось» is shown in the units of the row."""
+    if row is None:
+        return
+    _set(row, "conversion_factor", _row_factor(row))
+    recalculate_expected(doc, row)
+    _serial_count_hint(doc, row)
+
+
+# ---------------------------------------------------------------- picking and scanner
+
+
+def picking_items(doc):
+    """Picking: only the items with a remainder in «Stock To Receive» for the basis."""
+    basis = _get(doc, "basis_document")
+    if not basis:
+        return []
+    return sorted({item for (item, _variant, _batch) in _remainders(basis, _get(doc, "warehouse") or _basis_warehouse(doc))})
+
+
+def add_item(doc, item, item_variant=None, batch=None, uom=None):
+    """Picking and scanner: the row of the same position gets `qty` + 1, otherwise a new row is added."""
+    if item not in picking_items(doc):
+        frappe.throw(f"Номенклатуру „{item}“ не очікується за документом „{_get(doc, 'basis_document')}“")
+    for row in _rows(doc):
+        if (
+            _get(row, "item") == item
+            and (_get(row, "item_variant") or None) == (item_variant or None)
+            and (_get(row, "batch") or None) == (batch or None)
+            and (not uom or _get(row, "uom") == uom)
+        ):
+            _set(row, "qty", _num(row, "qty") + 1)
+            _serial_count_hint(doc, row)
+            return row
+    row = doc.append(TABLE, {"item": item})
+    fill_row_by_item(doc, row)
+    if item_variant:
+        _set(row, "item_variant", item_variant)
+    if batch:
+        _set(row, "batch", batch)
+    if uom:
+        _set(row, "uom", uom)
+        _set(row, "conversion_factor", _row_factor(row))
+    recalculate_expected(doc, row)
+    for idx, r in enumerate(_rows(doc), 1):
+        r.idx = idx
+    return row
+
+
+def pick(doc, item, **kwargs):
+    return add_item(doc, item, kwargs.get("item_variant"), kwargs.get("batch"), kwargs.get("uom"))
+
+
+def add_by_barcode(doc, barcode):
+    """Scanner of the item barcode: finds the position and adds it like the picking does."""
+    found = frappe.db.get_value(
+        "Item Barcode", {"barcode": barcode}, ["item", "item_variant", "batch", "uom"], as_dict=True
+    )
+    if not found:
+        frappe.throw(f"Штрихкод „{barcode}“ не знайдено")
+    return add_item(doc, found.item, found.item_variant, found.batch, found.uom)
+
+
+def add_serial(doc, row, code):
+    """Scanner (barcode / QR) of «Серійні номери»: adds the number to the row; it must belong to the item and be new
+    to the document."""
+    value = frappe.db.get_value("Serial Number", {"serial_number": code}, "name") or (
+        code if frappe.db.exists("Serial Number", code) else None
+    )
+    if not value:
+        frappe.throw(f"Серійний номер „{code}“ не знайдено")
+    if frappe.db.get_value("Serial Number", value, "item") != _get(row, "item"):
+        frappe.throw(f"Серійний номер „{value}“ не належить номенклатурі „{_get(row, 'item')}“")
+    if value in {_get(s, "serial_number") for s in _get(doc, SERIALS, []) or []}:
+        frappe.throw(f"Серійний номер „{value}“ вже є в документі")
+    return doc.append(SERIALS, {"inventory_row": _get(row, "idx"), "serial_number": value})
+
+
+# ---------------------------------------------------------------- choices
+
+
+@choice(DOCTYPE, "inventory.item")
+def item_choice(doc, row=None):
+    filters = {"is_group": 0, "disabled": 0}
+    items = picking_items(doc)
+    if items:
+        filters["name"] = ["in", items]
+    return filters
+
+
+@choice(DOCTYPE, "inventory.item_variant")
+def item_variant_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    basis = _get(doc, "basis_document")
+    if not (item and basis):
+        return {"disabled": 0}
+    names = {v for (i, v, _b) in _remainders(basis, _get(doc, "warehouse") or _basis_warehouse(doc)) if i == item and v}
+    return {"disabled": 0, "name": ["in", sorted(names) or [""]]}
+
+
+@choice(DOCTYPE, "inventory.batch")
+def batch_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    basis = _get(doc, "basis_document")
+    if not (item and basis):
+        return {"disabled": 0}
+    names = {b for (i, _v, b) in _remainders(basis, _get(doc, "warehouse") or _basis_warehouse(doc)) if i == item and b}
+    return {"disabled": 0, "item": item, "name": ["in", sorted(names) or [""]]}
+
+
+@choice(DOCTYPE, "inventory.bin")
+def bin_choice(doc, row=None):
+    return {"warehouse": _get(doc, "warehouse") or "", "deletion_mark": 0, "is_group": 0}
+
+
+@choice(DOCTYPE, "serial_numbers.serial_number")
+def serial_number_choice(doc, row=None):
+    """The numbers entered in the basis, or new ones (not in stock yet); the ones already taken in the document are out."""
+    number = _get(row, "inventory_row") if row is not None else None
+    inventory = next((r for r in _rows(doc) if _get(r, "idx") == number), None)
+    if inventory is None:
+        return {"disabled": 0, "name": ["in", [""]]}
+    from_basis = {value for _idx, value in _basis_serials(doc)}
+    taken = {_get(s, "serial_number") for s in _get(doc, SERIALS, []) or [] if s is not row}
+    names = []
+    for name in frappe.get_all("Serial Number", filters={"item": _get(inventory, "item"), "disabled": 0}, pluck="name"):
+        if name in taken:
+            continue
+        if name in from_basis or not _serial_in_stock(name):
+            names.append(name)
+    return {"item": _get(inventory, "item"), "disabled": 0, "name": ["in", names or [""]]}
+
+
+def _serial_in_stock(serial_number):
+    result = frappe.db.sql(
+        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        "from `tabSerial Numbers Stock` where serial_number = %s",
+        (serial_number,),
+    )
+    return bool(result) and float(result[0][0]) > 0
+
+
 # ---------------------------------------------------------------- totals
 
 
@@ -254,7 +521,7 @@ def field_state(doc, field):
         hidden = not is_enabled("use_multiple_organizations")
     elif field == "warehouse":
         read_only = bool(_get(doc, "basis_document"))
-    elif field in ("name", "owner", "counterparty", "rows_count", "total_base_qty"):
+    elif field in ("name", "owner", "counterparty", "rows_count", "total_base_qty", "expected_qty"):
         read_only = True
     return {"read_only": read_only, "hidden": hidden}
 
