@@ -356,3 +356,64 @@ def check_tax_resources(doc):
     check_tax_system(doc)
     check_single_tax_rate(doc)
     check_vat_payer(doc)
+
+
+# --- KOM-136: cost method ----------------------------------------------------------------------------
+
+SUPPORTED_COST_METHODS = ("average_month", "fifo")
+DEFAULT_COST_METHOD = "average_month"
+
+
+def first_closed_month(organization, valid_from):
+    """The earliest posted Month Closing month of the organization on or after the month of valid_from; None if none."""
+    if not organization or not valid_from:
+        return None
+    rows = frappe.get_all(
+        "Month Closing",
+        filters={
+            "organization": organization,
+            "docstatus": 1,
+            "deletion_mark": 0,
+            "period_month": [">=", first_of_month(valid_from)],
+        },
+        pluck="period_month",
+        order_by="period_month asc",
+        limit=1,
+    )
+    return getdate(rows[0]) if rows else None
+
+
+def cost_method_on_date(organization, date):
+    """Cost method of the organization on the date (slice last, KOM-138); average_month without a policy."""
+    values = last_values(organization, date)
+    return (values.get("cost_method") if values else None) or DEFAULT_COST_METHOD
+
+
+def _previous_cost_method(doc):
+    if not doc.is_new() and doc.name:
+        stored = frappe.db.get_value(DOCTYPE, doc.name, "cost_method")
+        if stored:
+            return stored
+    rows = frappe.get_all(
+        DOCTYPE,
+        filters={"organization": doc.organization, "valid_from": ["<", doc.valid_from], "name": ["!=", doc.name or ""]},
+        fields=["cost_method"],
+        order_by="valid_from desc",
+        limit=1,
+    )
+    return rows[0].cost_method if rows else DEFAULT_COST_METHOD
+
+
+def check_cost_method(doc):
+    from frappe import _
+
+    method = doc.cost_method
+    if not method:
+        frappe.throw(_("Не заповнено поле „Метод собівартості“"), frappe.MandatoryError)
+    if method not in SUPPORTED_COST_METHODS:
+        frappe.throw(_("Метод собівартості „{0}“ не підтримується").format(_(method)))
+    if method == _previous_cost_method(doc):
+        return
+    closed = first_closed_month(doc.organization, doc.valid_from)
+    if closed:
+        frappe.throw(_("Метод собівартості не можна змінити: місяць {0} закрито").format(closed.strftime("%m.%Y")))

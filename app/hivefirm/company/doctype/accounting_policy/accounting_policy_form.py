@@ -16,6 +16,7 @@ from hivefirm.company.policy import (
     VAT_LOCKED_SYSTEMS,
     allowed_tax_systems,
     date_text,
+    first_closed_month,
     default_single_tax_rate,
     first_of_month,
     values_for_new_record,
@@ -103,6 +104,19 @@ def on_change_tax_system(doc, row=None):
         doc.single_tax_rate = None
 
 
+@on_change(DOCTYPE, "cost_method")
+def on_change_cost_method(doc, row=None):
+    valid_from = _get(doc, "valid_from")
+    if not valid_from:
+        return
+    frappe.msgprint(
+        frappe._("Зміна методу діє з {0}. Закриття наступних місяців виконується за новим методом").format(
+            date_text(valid_from)
+        ),
+        indicator="orange",
+    )
+
+
 @on_change(DOCTYPE, "organization")
 def on_change_organization(doc, row=None):
     organization = _get(doc, "organization")
@@ -165,6 +179,10 @@ def field_state(doc, field):
         read_only = _is_saved(doc)
     elif field == "single_tax_rate":
         hidden = _get(doc, "tax_system") != RATE_SYSTEM
+    elif field == "cost_method":
+        read_only = bool(_get(doc, "organization") and _get(doc, "valid_from")) and bool(
+            first_closed_month(_get(doc, "organization"), _get(doc, "valid_from"))
+        )
     elif field == "vat_payer":
         read_only = _get(doc, "tax_system") in VAT_LOCKED_SYSTEMS
     return {"read_only": read_only, "hidden": hidden}
