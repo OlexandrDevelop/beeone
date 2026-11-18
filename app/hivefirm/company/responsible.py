@@ -1,10 +1,10 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Responsible person on a document date (KOM-155)."""
+"""Responsible person on a document date (KOM-155); list, item form and organization tab data (KOM-156)."""
 
 import frappe
-from frappe.utils import getdate
+from frappe.utils import formatdate, getdate, nowdate
 from hivefirm.company import enums
 from hivefirm.company.doctype.responsible_person.responsible_person import short_signature
 
@@ -87,4 +87,77 @@ def _proprietor(organization):
     return _result(
         {"person_name": values.proprietor_name, "position_name": HEAD_POSITION, "employee": None},
         "organization",
+    )
+
+
+LIST_FIELDS = ["name", "organization", "responsible_kind", "person_name", "position_name", "valid_from", "employee"]
+
+
+@frappe.whitelist()
+def footer_hint(valid_from):
+    """Item form footer: «Запис діє з ДД.ММ.РРРР до наступного призначення цього виду»."""
+    if not valid_from:
+        return ""
+    return frappe._("Record is effective from {0} until the next assignment of this kind").format(
+        formatdate(valid_from, "dd.mm.yyyy")
+    )
+
+
+def _current_rows(organization=None):
+    """Per (organization, kind) the record effective today: the greatest valid_from <= today."""
+    filters = {"deletion_mark": 0, "valid_from": ["<=", getdate(nowdate())]}
+    if organization:
+        filters["organization"] = organization
+    rows = frappe.get_all(
+        "Responsible Person",
+        filters=filters,
+        fields=LIST_FIELDS,
+        order_by="valid_from desc, creation desc",
+    )
+    seen, current = set(), []
+    for row in rows:
+        key = (row.organization, row.responsible_kind)
+        if key not in seen:
+            seen.add(key)
+            current.append(row)
+    return current
+
+
+@frappe.whitelist()
+def current_names(organization=None):
+    """Names of the records effective today (the calculated is_current of the list form)."""
+    frappe.has_permission("Responsible Person", "read", throw=True)
+    return [row.name for row in _current_rows(organization)]
+
+
+@frappe.whitelist()
+def is_current(name):
+    """True for the record effective today for its organization and kind; a future or marked record is not."""
+    frappe.has_permission("Responsible Person", "read", throw=True)
+    organization = frappe.db.get_value("Responsible Person", name, "organization")
+    return bool(organization) and name in [row.name for row in _current_rows(organization)]
+
+
+@frappe.whitelist()
+def current_composition(organization):
+    """One record per kind, the one effective today: the organization tab «Відповідальні особи»."""
+    frappe.has_permission("Responsible Person", "read", throw=True)
+    order = enums.options("responsible_kind").split("\n")
+    rows = _current_rows(organization)
+    rows.sort(key=lambda row: order.index(row.responsible_kind) if row.responsible_kind in order else len(order))
+    return rows
+
+
+@frappe.whitelist()
+def history(organization, kind=None):
+    """All assignments of the organization (of the kind), the latest first; marked records are dropped."""
+    frappe.has_permission("Responsible Person", "read", throw=True)
+    filters = {"organization": organization, "deletion_mark": 0}
+    if kind:
+        filters["responsible_kind"] = kind
+    return frappe.get_all(
+        "Responsible Person",
+        filters=filters,
+        fields=LIST_FIELDS,
+        order_by="valid_from desc, creation desc",
     )

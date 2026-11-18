@@ -624,3 +624,7 @@ Quick filters,Швидкі відбори,company
 Налаштування обліку: помилка журналу змін,Налаштування обліку: помилка журналу змін,company
 Дозвольте спливаючі вікна для перегляду друку,Дозвольте спливаючі вікна для перегляду друку,company
 Друк,Друк,company
+Current Only,Лише діючі,company
+Current,Діє,company
+Future,Майбутній,company
+"Record is effective from {0} until the next assignment of this kind","Запис діє з {0} до наступного призначення цього виду",company
