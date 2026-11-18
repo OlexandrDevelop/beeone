@@ -47,9 +47,23 @@ def _department_allowed(doc, user) -> bool:
 
 
 def permission_query_conditions(user=None):
+    user = user or frappe.session.user
     if _own_card_only(user):
-        return f"`tabEmployee`.`user` = {frappe.db.escape(user or frappe.session.user)}"
-    return ""
+        return f"`tabEmployee`.`user` = {frappe.db.escape(user)}"
+    return _department_conditions(user)
+
+
+def _department_conditions(user) -> str:
+    """A department head sees the employees of the departments allowed to them (and cards without a department)."""
+    if user == "Administrator":
+        return ""
+    from frappe.core.doctype.user_permission.user_permission import get_user_permissions
+
+    allowed = sorted({p.get("doc") for p in get_user_permissions(user).get("Business Unit", [])})
+    if not allowed:
+        return ""
+    values = ", ".join(frappe.db.escape(d) for d in allowed)
+    return f"(`tabEmployee`.`department` is null or `tabEmployee`.`department` = '' or `tabEmployee`.`department` in ({values}))"
 
 
 class Employee(HiveFirmCatalog):
