@@ -146,6 +146,10 @@ def run_after_migrate():
 
     ensure_management_ledger()
 
+    from hivefirm.money.doctype.bank_exchange_run.bank_exchange_run import ensure_exchange_log_permissions
+
+    ensure_exchange_log_permissions()
+
 
 after_migrate = "hivefirm.hooks.run_after_migrate"
 
@@ -222,6 +226,7 @@ has_permission = {
     "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.has_permission",
     "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.has_permission",
     "Page": "hivefirm.money.page.bank_exchange.bank_exchange.has_permission",
+    "Exchange Log": "hivefirm.money.doctype.bank_exchange_run.bank_exchange_run.has_permission_exchange_log",
 }
 permission_query_conditions = {
     "POS Register": "hivefirm.retail.doctype.pos_register.pos_register.permission_query_conditions",

@@ -2,17 +2,18 @@
 # License: MIT. See LICENSE
 
 """Bank Exchange Run: behaviour of the processing parameters — mode, organization, bank account, format, rule,
-period, flags (GRO-281).
+period, flags (GRO-281). Choice restrictions and validations are GRO-282.
 
-Source: docs/гроші/обмін-з-банком.md (Поведінка полів › Параметри обробки). Checks and choice limits are GRO-282.
+Source: docs/гроші/обмін-з-банком.md (Поведінка полів › Параметри обробки).
 """
 
 import frappe
 from frappe.utils import add_days, getdate, today
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_create
 from hivefirm.money.bank_exchange.settings import find_rule, get_settings
-from hivefirm.money.doctype.cash_payment.cash_payment_form import main_bank_account
+from hivefirm.money.doctype.cash_payment.cash_payment_form import allowed_values, main_bank_account
 
 DOCTYPE = "Bank Exchange Run"
 MODE_KEY = "bank_exchange_mode"
@@ -174,3 +175,80 @@ def visible_fields(doc, roles=None):
     if mode != "export_payments":
         hidden.add("payment_orders")
     return {df.fieldname for df in frappe.get_meta(DOCTYPE).fields} - hidden
+
+
+# ---------------------------------------------------------------- GRO-282: choices
+
+MESSAGE_ORGANIZATION = "Немає доступу до організації"
+MESSAGE_ACCOUNT = "Для рахунку не налаштовано обмін з банком"
+MESSAGE_RULE = "Правило не відповідає рахунку"
+MESSAGE_FORMAT = "Формат {значення} не підтримується правилом обміну"
+
+
+def _configured_bank_accounts():
+    """Names of bank accounts that have an exchange rule configured."""
+    from hivefirm.money.bank_exchange.settings import _options
+
+    rows = frappe.get_all(
+        "Exchange Rule",
+        filters={"handler": "bank_exchange"},
+        fields=["name", "options"],
+    )
+    accounts = set()
+    for row in rows:
+        acc = _options(row).get("bank_account")
+        if acc:
+            accounts.add(acc)
+    return accounts
+
+
+@choice(DOCTYPE, "organization", message=MESSAGE_ORGANIZATION)
+def organization_choice(doc, row=None):
+    """The organizations of the access kind «Організації» (User Permission) of the session user."""
+    allowed = allowed_values("Organization")
+    return {} if allowed is None else {"name": ["in", allowed or [""]]}
+
+
+@choice(DOCTYPE, "bank_account", message=MESSAGE_ACCOUNT)
+def bank_account_choice(doc, row=None):
+    """Open bank accounts of the organization that have an exchange rule configured."""
+    filters = {"is_closed": 0}
+    org = _get(doc, "organization")
+    if org:
+        filters["owner"] = org
+    accounts = _configured_bank_accounts()
+    filters["name"] = ["in", list(accounts) or [""]]
+    return filters
+
+
+@choice(DOCTYPE, "exchange_rule", message=MESSAGE_RULE)
+def exchange_rule_choice(doc, row=None):
+    """Active exchange rules of the chosen bank account and format."""
+    from hivefirm.money.bank_exchange.settings import _options
+
+    account = _get(doc, "bank_account")
+    fmt = _get(doc, "statement_format")
+    filters = {"handler": "bank_exchange", "enabled": 1}
+    rows = frappe.get_all("Exchange Rule", filters=filters, fields=["name", "options", "enabled"])
+    matching = []
+    for r in rows:
+        opts = _options(r)
+        if account and opts.get("bank_account") != account:
+            continue
+        if fmt and opts.get("statement_format") != fmt:
+            continue
+        matching.append(r["name"])
+    return {"name": ["in", matching or [""]]}
+
+
+@choice(DOCTYPE, "statement_format", message=MESSAGE_FORMAT)
+def statement_format_choice(doc, row=None):
+    """Formats for which an exchange handler is registered."""
+    from frappe.beeone.exchange import handlers
+    from hivefirm.money.enums import BANK_STATEMENT_FORMAT
+
+    registered = handlers()
+    all_formats = [code for code, _label in BANK_STATEMENT_FORMAT]
+    allowed = [code for code in all_formats if code in registered]
+    return {"name": ["in", allowed or [""]]}
+
