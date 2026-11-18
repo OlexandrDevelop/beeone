@@ -10,7 +10,7 @@
  "is_tree": 0,
  "is_submittable": 0,
  "engine": "InnoDB",
- "field_order": ["code", "title", "periodicity", "is_default", "is_active", "description", "deletion_mark"],
+ "field_order": ["code", "title", "periodicity", "is_default", "is_active", "description", "deletion_mark", "predefined_id"],
  "fields": [
   {"fieldname": "code", "fieldtype": "Data", "label": "Code", "length": 9, "reqd": 1, "read_only": 1, "unique": 1},
   {"fieldname": "title", "fieldtype": "Data", "label": "Title", "length": 100, "reqd": 1, "in_list_view": 1},
@@ -18,7 +18,8 @@
   {"fieldname": "is_default", "fieldtype": "Check", "label": "Is Default", "default": "0", "in_list_view": 1},
   {"fieldname": "is_active", "fieldtype": "Check", "label": "Is Active", "default": "1", "in_list_view": 1},
   {"fieldname": "description", "fieldtype": "Text", "label": "Description"},
-  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0", "permlevel": 1}
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0", "permlevel": 1},
+  {"fieldname": "predefined_id", "fieldtype": "Data", "label": "Predefined ID", "read_only": 1, "hidden": 1}
  ],
  "permissions": [
   {"role": "Менеджер", "read": 1},

@@ -150,6 +150,10 @@ def run_after_migrate():
 
     ensure_exchange_log_permissions()
 
+    from hivefirm.budgeting.setup import ensure_scenario_catalog
+
+    ensure_scenario_catalog()
+
 
 after_migrate = "hivefirm.hooks.run_after_migrate"
 
