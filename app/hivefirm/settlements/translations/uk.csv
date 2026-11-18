@@ -77,3 +77,19 @@ Advance Document Type,Тип документа-оплати,settlements
 Debt Document Type,Тип документа боргу,settlements
 To Document Type,Тип документа (куди),settlements
 Counterparty is required,Контрагент обов'язковий,settlements
+Reconciliation Act,Акт звірки,settlements
+Reconciliation Act Row,Акт звірки: дані обліку,settlements
+Reconciliation Act Counterparty Row,Акт звірки: дані контрагента,settlements
+Sent Date,Дата відправлення,settlements
+Agreed Date,Дата погодження,settlements
+Signed By,Підписав (керівник),settlements
+Opening Balance (Ours),Сальдо на початок (наше),settlements
+Closing Balance (Ours),Сальдо на кінець (наше),settlements
+Closing Balance (Counterparty),Сальдо на кінець (контрагента),settlements
+Difference,Розбіжність,settlements
+Accounting Data,Дані обліку,settlements
+Counterparty Data,Дані контрагента,settlements
+Our Debit,Наш дебет,settlements
+Our Credit,Наш кредит,settlements
+Their Debit,Їх дебет,settlements
+Their Credit,Їх кредит,settlements
