@@ -130,7 +130,7 @@ def check_state(doc):
     elif group == "in_progress":
         if doc.get("operation_kind") == "work_order":
             if _table_changed(doc, before, "works", ignore=("qty",)):
-                frappe.throw(f"У стані „{_title(old)}“ у рядках робіт можна змінювати лише кількість")
+                frappe.throw(f"У стані „{_title(old)}“ у списку „Роботи і послуги“ можна змінювати лише кількість")
         elif _table_changed(doc, before, "inventory"):
             frappe.throw(f"У стані „{_title(old)}“ рядки змінювати не можна")
 
