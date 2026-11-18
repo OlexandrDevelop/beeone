@@ -4,8 +4,10 @@
 """Controller for the Tax Invoice document (PDV-005): structure and numbering; the invoice number, the dates, the
 rate and the filling by the base (PDV-010: «Нумерація і дата», A1, A2, A5).
 
-Checks (PDV-012), calculation of rows (PDV-011), movements and ERPN exchange are added by later tasks.
+Calculation of rows and totals (PDV-011: A3, A4, A4a, «Підсумки документа»). Checks (PDV-012), movements and ERPN exchange are added by later tasks.
 """
+
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe import _
@@ -45,6 +47,7 @@ class TaxInvoice(HiveFirmDocument):
         self.fill_dates()
         self.check_dates()
         self.fill_exchange_rate()
+        self.calculate()
         self.check_invoice_number_unchanged()
         _check(self.get("base_document_type"), BASE_DOCUMENT_TYPES, "Base Document Type")
         for row in self.get("items") or []:
@@ -111,6 +114,14 @@ class TaxInvoice(HiveFirmDocument):
     def to_uah(self, amount):
         """A2: an amount of the base document in hryvnias, rounded to 0.01."""
         return round(flt(amount) * flt(self.get("exchange_rate") or 1), 2)
+
+    # ------------------------------------------------------------------ PDV-011: rows and totals
+
+    def calculate(self):
+        """A3/A4a and «Підсумки документа»: every row is recalculated, the totals are the sums of the rounded rows."""
+        for row in self.get("items") or []:
+            calculate_row(row, self.get("operation_kind"))
+        set_totals(self)
 
     # ------------------------------------------------------------------ the invoice number
 
@@ -341,6 +352,155 @@ def _prepayment_rows(organization, doc):
                 "total": round(base + vat_amount, 2),
                 "event_document_type": doc.doctype,
                 "event_document": doc.name,
+            }
+        )
+    return result
+
+
+# ---------------------------------------------------------------------- PDV-011: rows, totals, summary grouping
+
+CENT = Decimal("0.01")
+
+
+def dec(value):
+    return Decimal(str(value or 0))
+
+
+def round2(value):
+    return dec(value).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def vat_kind_and_percent(vat_rate):
+    """(vat_kind, percent) of the rate; a missing rate has no VAT."""
+    if not vat_rate:
+        return None, Decimal(0)
+    kind, rate = frappe.db.get_value("VAT Rate", vat_rate, ["vat_kind", "rate"]) or (None, 0)
+    return kind, dec(rate)
+
+
+def line_vat(base, vat_rate):
+    """A3: `round(base × rate / 100, 2)`; «Без ПДВ», «Не об'єкт» and the zero rate give 0."""
+    kind, percent = vat_kind_and_percent(vat_rate)
+    if kind in ("exempt", "not_object") or percent <= 0:
+        return Decimal(0)
+    return round2(dec(base) * percent / 100)
+
+
+def vat_inside(total, vat_rate):
+    """The advance: VAT is a part `total × rate / (100 + rate)` of the amount that includes VAT."""
+    kind, percent = vat_kind_and_percent(vat_rate)
+    if kind in ("exempt", "not_object") or percent <= 0:
+        return Decimal(0)
+    return round2(dec(total) * percent / (100 + percent))
+
+
+def calculate_row(row, operation_kind):
+    """A3 for a row (a document row, a dict or a form row); returns the row.
+
+    shipment: `base = round(qty × price, 2)` when both are set (otherwise the base stays as given);
+    prepayment: no qty/price, the base is kept, and when only the amount with VAT is given the VAT is taken from inside it.
+    `vat_amount` and `total` follow the base (a summary row keeps the summed VAT); `exemption_code` is kept only for the «Без ПДВ» rate."""
+    get = row.get if hasattr(row, "get") else (lambda k, d=None: getattr(row, k, d))
+
+    def put(field, value):
+        if hasattr(row, "set") and callable(row.set):
+            row.set(field, value)
+        elif isinstance(row, dict):
+            row[field] = value
+        else:
+            setattr(row, field, value)
+
+    vat_rate = get("vat_rate")
+    if operation_kind == "prepayment":
+        put("qty", None)
+        put("price", None)
+        if not dec(get("base")) and dec(get("total")):
+            vat = vat_inside(get("total"), vat_rate)
+            put("base", float(round2(dec(get("total")) - vat)))
+    elif operation_kind == "shipment" and dec(get("qty")) and get("price") is not None and get("qty") is not None:
+        put("base", float(round2(dec(get("qty")) * dec(get("price")))))
+    base = round2(get("base"))
+    # A4: the VAT of a summary row is the sum of the VAT of the documents, not recalculated from the base
+    vat = round2(get("vat_amount")) if operation_kind == "summary_month" else line_vat(base, vat_rate)
+    put("base", float(base))
+    put("vat_amount", float(vat))
+    put("total", float(base + vat))
+    if vat_kind_and_percent(vat_rate)[0] != "exempt":
+        put("exemption_code", None)
+    return row
+
+
+def set_totals(doc):
+    """`total_base`, `total_vat`, `total_amount` = the sums of the already rounded rows, no float drift."""
+    rows = doc.get("items") or []
+    for field, column in (("total_base", "base"), ("total_vat", "vat_amount"), ("total_amount", "total")):
+        value = float(sum((round2(r.get(column)) for r in rows), Decimal(0)))
+        if hasattr(doc, "set") and callable(doc.set):
+            doc.set(field, value)
+        else:
+            doc[field] = value
+    return doc
+
+
+def item_fill(item, vat_rate=None):
+    """«Номенклатура › При зміні»: description, UKTZED (goods) or DKPP (service) code, unit and VAT rate of the item.
+    The UKTZED code is 4 digits for a domestic supply and the whole 10 for an export (a taxable zero rate)."""
+    if not item:
+        return {}
+    meta = frappe.get_meta("Item")
+    wanted = ["item_name", "full_name", "item_type", "stock_uom", "vat_rate", "service_code"]
+    wanted += [f for f in ("customs_code", "exemption_code") if meta.has_field(f)]
+    values = frappe.db.get_value("Item", item, wanted, as_dict=True) or {}
+    rate = values.get("vat_rate")
+    kind, percent = vat_kind_and_percent(rate)
+    if values.get("item_type") == "service":
+        code = values.get("service_code")
+    else:
+        code = values.get("customs_code")
+        if code and meta.get_field("customs_code").fieldtype == "Link":
+            code = frappe.db.get_value("Customs Code", code, "customs_code") or code
+        code = "".join(ch for ch in str(code or "") if ch.isdigit())
+        if code and not (kind == "taxable" and percent == 0):
+            code = code[:4]
+    return {
+        "item_description": values.get("full_name") or values.get("item_name"),
+        "uktzed_code": code or None,
+        "uom": values.get("stock_uom"),
+        "vat_rate": rate,
+        "exemption_code": values.get("exemption_code") if kind == "exempt" else None,
+    }
+
+
+def rows_by_bases(bases):
+    """A4: the rows of a summary invoice grouped by (VAT rate, exemption code); `base` and `vat_amount` are the sums
+    of the rows of the documents of «Основи» with this rate, `item` is empty."""
+    groups = {}
+    for entry in bases or []:
+        document_type, document = entry.get("document_type"), entry.get("document")
+        if not (document_type and document and document_type in SUMMARY_DOCUMENT_TYPES):
+            continue
+        doc = frappe.get_doc(document_type, document)
+        table = next((t for t in ("inventory", "services") if doc.meta.has_field(t)), None)
+        for row in (doc.get(table) or []) if table else []:
+            kind = vat_kind_and_percent(row.vat_rate)[0] if row.vat_rate else None
+            if kind == "not_object":
+                continue
+            exemption = item_fill(row.get("item"))["exemption_code"] if row.get("item") and kind == "exempt" else None
+            group = groups.setdefault((row.vat_rate, exemption), [Decimal(0), Decimal(0), document_type, document])
+            group[0] += dec(row.total) - dec(row.vat_amount)
+            group[1] += dec(row.vat_amount)
+    result = []
+    for (vat_rate, exemption), (base, vat, document_type, document) in groups.items():
+        base, vat = round2(base), round2(vat)
+        result.append(
+            {
+                "vat_rate": vat_rate,
+                "exemption_code": exemption,
+                "base": float(base),
+                "vat_amount": float(vat),
+                "total": float(base + vat),
+                "event_document_type": document_type,
+                "event_document": document,
             }
         )
     return result
