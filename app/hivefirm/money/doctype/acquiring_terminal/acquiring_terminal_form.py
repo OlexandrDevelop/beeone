@@ -10,7 +10,8 @@ Server checks, choice limits and prohibitions are GRO-265.
 
 import frappe
 
-from hivefirm.core.forms import on_change, on_copy, on_create
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import on_change, on_copy, on_create, totals
 
 DOCTYPE = "Acquiring Terminal"
 OTHER_KIND = "other"
@@ -159,3 +160,231 @@ def visible_fields(doc, roles=None):
     if not set(roles) & set(DELETION_ROLES):
         hidden.add("deletion_mark")
     return {df.fieldname for df in frappe.get_meta(DOCTYPE).fields} - hidden
+
+
+# ---------------------------------------------------------------- choices and server checks (GRO-265)
+#
+# Every @choice gives the filter of the form. At save the platform applies the same filter with the bare name of the
+# value, which cannot carry the verbatim messages of the docs; so the filters answer «no restriction» while the
+# document is being saved (_action is set by Frappe only in save) and `check_choices` throws the messages of the docs.
+
+
+def _saving(doc):
+    return bool(getattr(doc, "_action", None))
+
+
+def _choice(fieldname):
+    def decorator(fn):
+        def wrapper(doc, row=None):
+            return {} if _saving(doc) else fn(doc)
+
+        wrapper.__name__ = fn.__name__
+        choice(DOCTYPE, fieldname)(wrapper)
+        return fn
+
+    return decorator
+
+
+def _title(doctype, name, field="title"):
+    meta = frappe.get_meta(doctype)
+    return (frappe.db.get_value(doctype, name, field) if meta.has_field(field) else None) or name
+
+
+def _allowed_organizations():
+    """The organizations the session user may use (User Permission); None when the user is not restricted."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return None
+    from frappe.permissions import get_user_permissions
+
+    entries = (get_user_permissions(user) or {}).get("Organization")
+    return [entry.get("doc") for entry in entries] if entries else None
+
+
+@_choice("organization")
+def organization_choice(doc, row=None):
+    allowed = _allowed_organizations()
+    return {} if allowed is None else {"name": ["in", allowed or [""]]}
+
+
+@_choice("acquirer")
+def acquirer_choice(doc, row=None):
+    return {"is_group": 0, "deletion_mark": 0, "counterparty_kind": "legal_entity"}
+
+
+@_choice("acquirer_contract")
+def acquirer_contract_choice(doc, row=None):
+    return {
+        "counterparty": _get(doc, "acquirer") or "",
+        "organization": _get(doc, "organization") or "",
+        "deletion_mark": 0,
+    }
+
+
+@_choice("bank_account")
+def bank_account_choice(doc, row=None):
+    return {
+        "owner_doctype": "Organization",
+        "owner": _get(doc, "organization") or "",
+        "is_closed": 0,
+        "deletion_mark": 0,
+    }
+
+
+@_choice("currency")
+def currency_choice(doc, row=None):
+    currency = _account_currency(_get(doc, "bank_account"))
+    return {"name": currency} if currency else {}
+
+
+@_choice("commission_expense_item")
+def commission_item_choice(doc, row=None):
+    return {"item_kind": "expense", "is_group": 0}
+
+
+@_choice("retail_point")
+def retail_point_choice(doc, row=None):
+    return {"unit_type": "retail_store"}
+
+
+def _check_organization(doc):
+    organization = _get(doc, "organization")
+    if not organization:
+        frappe.throw("Не заповнено поле „Організація“")
+    allowed = _allowed_organizations()
+    if allowed is not None and organization not in allowed:
+        frappe.throw("Немає доступу до організації", frappe.PermissionError)
+    if not _is_new(doc):
+        stored = frappe.db.get_value(DOCTYPE, doc.name, "organization")
+        if stored and stored != organization and _has_documents(doc):
+            frappe.throw("За терміналом є документи, змінити організацію не можна")
+
+
+def _check_acquirer(doc):
+    acquirer = _get(doc, "acquirer")
+    if not acquirer:
+        frappe.throw("Не заповнено поле „Еквайр“")
+    if frappe.db.get_value("Counterparty", acquirer, "is_group"):
+        frappe.throw("Еквайр має бути елементом довідника контрагентів, а не групою")
+
+
+def _check_contract(doc):
+    contract = _get(doc, "acquirer_contract")
+    if not contract:
+        return
+    values = frappe.db.get_value("Counterparty Contract", contract, ["counterparty", "organization"], as_dict=True)
+    if not values:
+        return
+    name = _title("Counterparty Contract", contract, "contract_name")
+    if values.counterparty != _get(doc, "acquirer"):
+        frappe.throw(f"Договір „{name}“ не належить еквайру „{_title('Counterparty', doc.acquirer)}“")
+    if values.organization != _get(doc, "organization"):
+        frappe.throw(f"Договір „{name}“ не належить організації „{_title('Organization', doc.organization)}“")
+
+
+def _check_bank_account(doc):
+    account = _get(doc, "bank_account")
+    if not account:
+        frappe.throw("Не заповнено поле „Банківський рахунок“")
+    values = frappe.db.get_value(
+        "Bank Account", account, ["owner_doctype", "owner", "is_closed", "deletion_mark", "currency"], as_dict=True
+    )
+    if not values:
+        return
+    if values.owner_doctype != "Organization" or values.owner != _get(doc, "organization"):
+        name = _title("Bank Account", account, "iban")
+        frappe.throw(f"Рахунок „{name}“ не належить організації „{_title('Organization', doc.organization)}“")
+    changed = _is_new(doc) or frappe.db.get_value(DOCTYPE, doc.name, "bank_account") != account
+    if changed and (values.is_closed or values.deletion_mark):
+        frappe.throw(f"Рахунок „{_title('Bank Account', account, 'iban')}“ закритий або позначений на видалення")
+
+
+def _check_currency(doc):
+    account = _get(doc, "bank_account")
+    if not account:
+        return
+    if _get(doc, "currency") != _account_currency(account):
+        frappe.throw("Валюта терміналу має збігатися з валютою банківського рахунку")
+
+
+def _check_terminal_id(doc):
+    terminal_id = _get(doc, "terminal_id")
+    if not terminal_id:
+        return
+    other = frappe.db.exists(
+        DOCTYPE, {"acquirer": _get(doc, "acquirer"), "terminal_id": terminal_id, "name": ["!=", _get(doc, "name") or ""]}
+    )
+    if other:
+        frappe.throw(f"Термінал з ідентифікатором {terminal_id} вже існує")
+
+
+def _check_commission(doc):
+    percents = [float(_get(doc, field, 0) or 0) for field in ("commission_percent", "commission_percent_debit", "commission_percent_credit")]
+    if any(value < 0 or value > 100 for value in percents):
+        frappe.throw("Комісія має бути в межах від 0 до 100")
+    item = _get(doc, "commission_expense_item")
+    if any(value > 0 for value in percents) and not item:
+        frappe.throw("Вкажіть статтю витрат на комісію")
+    if item:
+        values = frappe.db.get_value("Income Expense Item", item, ["item_kind", "is_group"], as_dict=True)
+        if values and (values.item_kind != "expense" or values.is_group):
+            frappe.throw("Стаття комісії має бути статтею витрат")
+
+
+def _check_retail_point(doc):
+    point = _get(doc, "retail_point")
+    if point and frappe.db.get_value("Business Unit", point, "unit_type") != "retail_store":
+        frappe.throw("Вказана точка не є роздрібним магазином")
+
+
+def _check_title_and_code(doc):
+    title = (_get(doc, "title") or "").strip()
+    if not title:
+        frappe.throw("Не заповнено поле „Найменування“")
+    if frappe.db.exists(
+        DOCTYPE, {"organization": _get(doc, "organization"), "title": title, "name": ["!=", _get(doc, "name") or ""]}
+    ):
+        frappe.throw(f"Договір еквайрингу „{title}“ вже існує в організації")
+    code = _get(doc, "code")
+    if code and frappe.db.exists(DOCTYPE, {"code": code, "name": ["!=", _get(doc, "name") or ""]}):
+        frappe.throw(f"Код {code} вже використовується")
+
+
+@totals(DOCTYPE)
+def check_choices(doc):
+    """The server checks of the choices and of the save; they run at save only."""
+    if getattr(doc, "_action", None) in (None, "cancel"):
+        return
+    _check_title_and_code(doc)
+    _check_organization(doc)
+    _check_acquirer(doc)
+    _check_contract(doc)
+    _check_bank_account(doc)
+    _check_currency(doc)
+    _check_terminal_id(doc)
+    _check_commission(doc)
+    _check_retail_point(doc)
+
+
+def check_terminal_usable(name):
+    """For the documents: an inactive terminal or one marked for deletion cannot be used."""
+    values = frappe.db.get_value(DOCTYPE, name, ["title", "is_inactive", "deletion_mark"], as_dict=True)
+    if values and (values.is_inactive or values.deletion_mark):
+        frappe.throw(f"Договір еквайрингу „{values.title or name}“ не використовується")
+
+
+def has_settlement_balance(name):
+    """The balance of the settlements with the acquirer for the terminal is not zero."""
+    rows = frappe.get_all(
+        "Acquiring Settlements",
+        filters={"acquiring_terminal": name},
+        fields=["direction", "amount_currency"],
+        ignore_permissions=True,
+    )
+    balance = sum(float(r.amount_currency or 0) * (1 if r.direction == "receipt" else -1) for r in rows)
+    return abs(balance) > 1e-9
+
+
+def check_deletable(doc):
+    if _has_documents(doc) or has_settlement_balance(doc.name):
+        frappe.throw("Термінал використовується, видалити не можна")

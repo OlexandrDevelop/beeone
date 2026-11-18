@@ -29,3 +29,8 @@ class AcquiringTerminal(HiveFirmCatalog):
         # The currency is not chosen by hand: it is the currency of the settlement bank account.
         if self.bank_account:
             self.currency = frappe.db.get_value("Bank Account", self.bank_account, "currency")
+
+    def on_trash(self):
+        from hivefirm.money.doctype.acquiring_terminal.acquiring_terminal_form import check_deletable
+
+        check_deletable(self)
