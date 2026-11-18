@@ -3,6 +3,8 @@
 
 """Opening Balance Entry: server checks of the «Запаси» table on save (KOM-195); header checks (KOM-207).
 
+«Підзвітні особи» and «Розрахунки з персоналом» (KOM-204).
+
 Source: docs/компанія/введення-початкових-залишків.md (ТЧ «Запаси» › Перевірки при записі;
 Поведінка полів › Шапка; Перевірки при записі і проведенні).
 """
@@ -14,6 +16,8 @@ from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import 
     TOTAL_COLUMNS,
     _format_date,
     _round2,
+    accounting_amount,
+    rate_on,
     recalc_document_amount,
 )
 
@@ -196,6 +200,7 @@ def check_on_validate(doc):
     """Save: required fields, date against the start of accounting, totals from the rows."""
     check_required_fields(doc)
     check_date_before_start(doc)
+    check_advance_on_save(doc)
     recalc_document_amount(doc)
 
 
@@ -206,6 +211,8 @@ def check_before_submit(doc):
     check_required_fields(doc)
     check_period_open(doc)
     check_table_not_empty(doc)
+    check_advance_on_submit(doc)
+    check_payroll_on_submit(doc)
     recalc_document_amount(doc)
     warn_repeated_inventory(doc)
 
@@ -213,3 +220,88 @@ def check_before_submit(doc):
 def check_before_cancel(doc):
     """Unposting: the date is not in a closed period."""
     check_period_open(doc)
+
+
+# ---------------------------------------------------------------- «Підзвітні особи», «Розрахунки з персоналом» (KOM-204)
+
+MONTHS = (
+    "січень", "лютий", "березень", "квітень", "травень", "червень",
+    "липень", "серпень", "вересень", "жовтень", "листопад", "грудень",
+)
+
+
+def _month_label(date):
+    date = frappe.utils.getdate(date)
+    return f"{MONTHS[date.month - 1]} {date.year}"
+
+
+def _employee_name(employee):
+    return _title("Employee", employee, "title")
+
+
+def _doc_date(doc):
+    return str(doc.get("posting_date") or frappe.utils.today())[:10]
+
+
+def check_advance_on_save(doc):
+    """Save: rate and multiplicity are positive, amount agrees with А2 (a rate not found yet is reported on posting)."""
+    if doc.get("operation_kind") != "advance_holders":
+        return
+    date = _doc_date(doc)
+    for row in doc.get("advance_holders") or []:
+        n = row.idx
+        if row.exchange_rate in (None, "") and rate_on(row.currency, date) is None:
+            continue
+        if flt(row.exchange_rate) <= 0:
+            frappe.throw(f"Курс у рядку {n} має бути більше нуля")
+        if flt(row.exchange_multiplicity) <= 0:
+            frappe.throw(f"Кратність у рядку {n} має бути більше нуля")
+        expected = accounting_amount(row.amount_currency, row.exchange_rate, row.exchange_multiplicity)
+        if abs(flt(row.amount) - expected) > AMOUNT_TOLERANCE + 1e-9:
+            frappe.throw(f"Сума у валюті обліку в рядку {n} не відповідає курсу")
+
+
+def check_advance_on_submit(doc):
+    """Posting: employee and amount filled, rate known, one employee once per currency."""
+    if doc.get("operation_kind") != "advance_holders":
+        return
+    date = _doc_date(doc)
+    seen = {}
+    for row in doc.get("advance_holders") or []:
+        n = row.idx
+        if not row.employee:
+            frappe.throw(f"Не заповнено колонку «Підзвітна особа» у рядку {n}")
+        if not flt(row.amount_currency):
+            frappe.throw(f"Не заповнено колонку «Сума» у рядку {n}")
+        if not flt(row.exchange_rate) or rate_on(row.currency, date) is None:
+            frappe.throw(f"Не встановлено курс валюти «{row.currency}» на {_format_date(date)}")
+        key = (row.employee, row.currency)
+        if key in seen:
+            frappe.throw(f"У рядках {seen[key]} і {n} повторюються дані")
+        seen[key] = n
+
+
+def check_payroll_on_submit(doc):
+    """Posting: employee, month and amount filled; the month is not later than the document month; pairs are unique."""
+    if doc.get("operation_kind") != "payroll_settlements":
+        return
+    limit = frappe.utils.getdate(_doc_date(doc)).replace(day=1)
+    seen = {}
+    for row in doc.get("payroll_settlements") or []:
+        n = row.idx
+        if not row.employee:
+            frappe.throw(f"Не заповнено колонку «Співробітник» у рядку {n}")
+        if not row.pay_period:
+            frappe.throw(f"Не заповнено колонку «Місяць розрахунку» у рядку {n}")
+        period = frappe.utils.getdate(row.pay_period).replace(day=1)
+        if period > limit:
+            frappe.throw(f"Місяць розрахунку в рядку {n} пізніший за дату документа")
+        if not flt(row.amount):
+            frappe.throw(f"Не заповнено колонку «Сума» у рядку {n}")
+        key = (row.employee, period)
+        if key in seen:
+            frappe.throw(
+                f"Співробітник «{_employee_name(row.employee)}» за {_month_label(period)} "
+                f"вказано в рядках {seen[key]} і {n}"
+            )
+        seen[key] = n

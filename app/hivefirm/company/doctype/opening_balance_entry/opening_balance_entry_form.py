@@ -5,7 +5,8 @@
 the header «Вид операції», «Організація», «Склад» (KOM-192);
 the «Запаси» columns №, Номенклатура, Характеристика, Партія, Комірка (KOM-193);
 the header «Номер», «Відповідальний», «Автор», «Коментар» (KOM-190);
-the «Гроші» columns Тип, Каса, Рахунок, Валюта, Сума, Курс, Кратність (KOM-198).
+the «Гроші» columns Тип, Каса, Рахунок, Валюта, Сума, Курс, Кратність (KOM-198);
+the «Підзвітні особи» and «Розрахунки з персоналом» columns (KOM-204).
 
 Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата; Поведінка полів › Шапка › Дата, Вид операції, Організація, Склад; А2–А4).
 """
@@ -539,3 +540,127 @@ def _on_cash_amount_columns(doc, row=None):
 
 for _column in ("amount", "exchange_rate", "exchange_multiplicity"):
     on_change(DOCTYPE, f"cash.{_column}")(_on_cash_amount_columns)
+
+
+
+# ---------------------------------------------------------------- «Підзвітні особи» (KOM-204)
+
+ADVANCE_TABLE = "advance_holders"
+PAYROLL_TABLE = "payroll_settlements"
+EMPLOYEE_MESSAGE = "Співробітник «{значення}» не належить організації або звільнений"
+
+
+def _advance_rate(doc, row):
+    """А3 + А2 for an «Підзвітні особи» row; a missing rate is reported and the rate columns are cleared."""
+    date = str(doc.get("posting_date") or frappe.utils.today())[:10]
+    found = rate_on(_get(row, "currency"), date)
+    if not found:
+        _set(row, "exchange_rate", None)
+        _set(row, "exchange_multiplicity", None)
+        _set(row, "amount", 0)
+        frappe.msgprint(
+            frappe._("Не встановлено курс валюти «{0}» на {1}").format(
+                _get(row, "currency"), frappe.utils.getdate(date).strftime("%d.%m.%Y")
+            ),
+            indicator="orange",
+        )
+        return
+    _set(row, "exchange_rate", found[0])
+    _set(row, "exchange_multiplicity", found[1])
+    _recalc_advance_row(row)
+
+
+def _recalc_advance_row(row):
+    """А2: amount = round(amount_currency × rate / multiplicity, 2); 0 without a rate."""
+    if not _get(row, "exchange_rate"):
+        _set(row, "amount", 0)
+    else:
+        _set(
+            row,
+            "amount",
+            accounting_amount(_get(row, "amount_currency"), _get(row, "exchange_rate"), _get(row, "exchange_multiplicity")),
+        )
+
+
+@on_create(DOCTYPE)
+def init_advance_rows(doc):
+    """Rows of «Підзвітні особи» present at creation get the defaults of a new row."""
+    for row in _rows(doc, ADVANCE_TABLE):
+        if not _get(row, "currency"):
+            _set(row, "currency", _accounting_currency())
+            _set(row, "amount_currency", 0)
+            _advance_rate(doc, row)
+    recalc_document_amount(doc)
+
+
+@on_change(DOCTYPE, "advance_holders.currency")
+def on_advance_currency_change(doc, row=None):
+    if row is None:
+        return
+    _advance_rate(doc, row)
+    recalc_document_amount(doc)
+
+
+def _on_advance_amount_columns(doc, row=None):
+    if row is None:
+        return
+    _recalc_advance_row(row)
+    recalc_document_amount(doc)
+
+
+for _column in ("amount_currency", "exchange_rate", "exchange_multiplicity"):
+    on_change(DOCTYPE, f"advance_holders.{_column}")(_on_advance_amount_columns)
+
+
+@choice(DOCTYPE, "advance_holders.employee", message=EMPLOYEE_MESSAGE)
+def advance_employee_choice(doc, row=None):
+    return {"organization": doc.get("organization") or "", "state": ["!=", "dismissed"], "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "advance_holders.currency")
+def advance_currency_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+# ---------------------------------------------------------------- «Розрахунки з персоналом» (KOM-204)
+
+
+def _month_start(value):
+    return getdate(value).replace(day=1)
+
+
+@on_create(DOCTYPE)
+def init_payroll_rows(doc):
+    """Rows of «Розрахунки з персоналом» present at creation: the month before the document date, amount 0."""
+    for row in _rows(doc, PAYROLL_TABLE):
+        if not _get(row, "pay_period"):
+            _set(row, "pay_period", default_pay_period(doc))
+            _set(row, "amount", 0)
+
+
+def default_pay_period(doc):
+    """The first day of the month that precedes the document date."""
+    return _month_start(add_days(_month_start(doc.get("posting_date") or frappe.utils.today()), -1))
+
+
+@on_change(DOCTYPE, "payroll_settlements.pay_period")
+def on_pay_period_change(doc, row=None):
+    if row is None or not _get(row, "pay_period"):
+        return
+    _set(row, "pay_period", _month_start(_get(row, "pay_period")))
+
+
+@on_change(DOCTYPE, "payroll_settlements.amount")
+def on_payroll_amount_change(doc, row=None):
+    recalc_document_amount(doc)
+
+
+@choice(DOCTYPE, "payroll_settlements.employee", message=EMPLOYEE_MESSAGE)
+def payroll_employee_choice(doc, row=None):
+    return {"organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "payroll_settlements.pay_period", message="Місяць розрахунку «{значення}» пізніший за дату документа")
+def payroll_period_choice(doc, row=None):
+    """The date is not a Link: the upper bound (the first day of the document month) is kept for the client."""
+    return {"max": str(_month_start(doc.get("posting_date") or frappe.utils.today()))}
