@@ -84,7 +84,7 @@ def _segments(filters):
 
 def _turnover_60(organization, start, end, closed):
     from hivefirm.finance.report.trial_balance import calc
-    from hivefirm.finance.report.trial_balance.trial_balance import validate_filters
+    from hivefirm.finance.report.trial_balance.trial_balance import SHOW_BOTH, validate_filters
 
     account = frappe.db.get_value("Management Account", {"code": INCOME_ACCOUNT}, "name") or INCOME_ACCOUNT
     tb_filters = validate_filters(
@@ -93,7 +93,7 @@ def _turnover_60(organization, start, end, closed):
             "account": account, "subconto_levels": "0",
         }
     )
-    tb_filters.show = calc.SHOW_BOTH
+    tb_filters.show = SHOW_BOTH
     tb_filters.only_with_movement = 0
     rows = calc.calculate(tb_filters)
     row = next((r for r in rows if r.get("account") == account and not r.get("is_total")), None)
