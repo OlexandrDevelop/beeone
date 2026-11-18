@@ -61,6 +61,10 @@ def _list_context(doc):
 def on_create_counterparty(doc):
     """Flags by the list the element is created from; no dependency between flags."""
     list_name = _list_context(doc)
+    # The code is assigned on the first write; the name may hold the quick-create text and is kept
+    _set(doc, "code", "")
+    _set(doc, "full_name", "")
+    _set(doc, "comment", "")
     values = {"is_customer": 0, "is_supplier": 0, "is_other_party": 0}
     if list_name == "suppliers":
         values["is_supplier"] = 1
@@ -92,6 +96,9 @@ def _default_access_group(context):
 @on_copy("Counterparty")
 def on_copy_counterparty(doc, source):
     """Flags are copied from the source; the branch code is not."""
+    _set(doc, "code", "")
+    for field in ("counterparty_name", "full_name", "comment"):
+        _set(doc, field, _get(source, field, ""))
     for field in FLAGS + ("is_consignor", "is_commission_agent"):
         _set(doc, field, int(_get(source, field, 0) or 0))
     _set(doc, "branch_code", "")
@@ -247,6 +254,27 @@ def check_codes(doc) -> list:
 def _report_codes(doc):
     for message in check_codes(doc):
         frappe.msgprint(message, indicator="orange")
+
+
+@on_change("Counterparty", "counterparty_name")
+def on_change_counterparty_name(doc, row=None):
+    """Edge spaces are trimmed; full_name follows the name while it is empty or equal to the old name.
+
+    Bank accounts and contracts are not touched. The old name is the stored one.
+    """
+    name = _get(doc, "counterparty_name")
+    if isinstance(name, str):
+        name = name.strip()
+        _set(doc, "counterparty_name", name)
+    if int(_get(doc, "is_group", 0) or 0):
+        return
+    old = ""
+    doc_name = _get(doc, "name")
+    if doc_name and frappe.db.exists("Counterparty", doc_name):
+        old = frappe.db.get_value("Counterparty", doc_name, "counterparty_name") or ""
+    full_name = (_get(doc, "full_name") or "").strip()
+    if not full_name or full_name == old.strip():
+        _set(doc, "full_name", name)
 
 
 @on_change("Counterparty", "counterparty_kind")

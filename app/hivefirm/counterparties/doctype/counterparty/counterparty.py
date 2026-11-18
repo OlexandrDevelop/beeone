@@ -14,14 +14,49 @@ class Counterparty(HiveFirmCatalog):
     """Hierarchical catalog of counterparties (groups and elements)."""
 
     def autoname(self):
+        # A code typed by a user without the right is ignored on the first write
+        if self.code and not self._can_change_code():
+            self.code = None
         if not self.code:
             self.code = self._next_code()
+        else:
+            self._check_code_unique()
         self.name = self.code
 
     def validate(self):
+        self._check_code()
+        self._fill_names()
         self._check_predefined()
         self._check_access_group()
         super().validate()
+
+    @staticmethod
+    def _can_change_code() -> bool:
+        """The right "Зміна коду довідників": the role Адміністратор."""
+        return frappe.session.user == "Administrator" or "Адміністратор" in frappe.get_roles()
+
+    def _check_code(self):
+        """The code of a saved element changes only with the right; the code stays unique."""
+        if self.is_new():
+            return
+        stored = frappe.db.get_value(self.doctype, self.name, "code")
+        if (self.code or "") == (stored or ""):
+            return
+        if not (self.flags.ignore_permissions or self._can_change_code()) or not self.code:
+            self.code = stored
+            return
+        self._check_code_unique()
+
+    def _check_code_unique(self):
+        if frappe.db.exists("Counterparty", {"code": self.code, "name": ["!=", self.name or ""]}):
+            frappe.throw(_("Контрагент з кодом „{0}“ уже існує").format(self.code))
+
+    def _fill_names(self):
+        """Edge spaces of the name are trimmed; an empty full name takes the name (an element only)."""
+        if isinstance(self.counterparty_name, str):
+            self.counterparty_name = self.counterparty_name.strip()
+        if not self.is_group and not (self.full_name or "").strip():
+            self.full_name = self.counterparty_name
 
     def before_delete(self):
         self._forbid_delete_predefined()
