@@ -17,7 +17,7 @@ from hivefirm.sales.doctype.customer_order import pricing
 
 DOCTYPE = "Stock Reservation"
 TABLE = "inventory"
-STOCK_ITEM_TYPES = ("stock", "bundle")
+STOCK_ITEM_TYPES = balances.STOCK_ITEM_TYPES
 
 CONFIRM_ORGANIZATION = "Замовлення іншої організації буде очищено. Продовжити?"
 ORDER_FIELDS = ("order_from", "order_to")
@@ -219,6 +219,44 @@ def on_change_posting_date(doc, row=None):
 @choice(DOCTYPE, "inventory.item")
 def item_choice(doc, row=None):
     return {"is_group": 0, "disabled": 0, "item_type": ["in", list(STOCK_ITEM_TYPES)]}
+
+
+@choice(DOCTYPE, "warehouse", message="Структурна одиниця „{значення}“ не є складом")
+def warehouse_choice(doc, row=None):
+    return {"unit_type": ["in", list(balances.WAREHOUSE_TYPES)], "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "inventory.batch", message="Партія „{значення}“ не належить номенклатурі або не має залишку")
+def batch_choice(doc, row=None):
+    if row is None or not pricing._get(row, "item"):
+        return {"disabled": 0}
+    names = balances.batches_with_balance(doc, row)
+    return {"disabled": 0, "item": pricing._get(row, "item"), "name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "inventory.order_to", message="Замовлення „{значення}“ закрите або не містить номенклатури")
+def order_to_choice(doc, row=None):
+    item = pricing._get(row, "item") if row is not None else None
+    if not item:
+        return {}
+    names = balances.customer_orders_with_item(item, doc.get("organization"))
+    return {"name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "inventory.order_from", message="Під замовлення „{значення}“ немає резерву цієї позиції")
+def order_from_choice(doc, row=None):
+    if row is None or not pricing._get(row, "item"):
+        return {}
+    names = balances.orders_with_reserve(doc, row)
+    return {"name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "inventory.uom")
+def uom_choice(doc, row=None):
+    item = pricing._get(row, "item") if row is not None else None
+    if not item:
+        return {"name": ["in", [""]]}
+    return {"item": item}
 
 
 def picking(doc):
