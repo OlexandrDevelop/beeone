@@ -200,47 +200,135 @@ def _collect(filters, balances):
     return tree
 
 
+def _add_current_result(tree, balances):
+    result = flt(current_result(balances), 2)
+    if result:
+        item = {"account": None, "amount": result, "quantity": None, "children": []}
+        tree.setdefault(LIABILITY, {}).setdefault(CAPITAL, {}).setdefault(None, []).append(item)
+
+
+def _tree_on(filters, include_result):
+    balances = get_balances(filters)
+    tree = _collect(filters, balances)
+    if include_result:
+        _add_current_result(tree, balances)
+    return tree
+
+
+def _leaves(tree):
+    """{(account, subconto label or None): (section, category, group, amount, quantity)} of one date."""
+    no_subconto = _(NO_SUBCONTO)
+    leaves = {}
+    for section, categories in tree.items():
+        for category, groups in categories.items():
+            for group, items in groups.items():
+                for item in items:
+                    place = (section, category, group)
+                    if not item["children"]:
+                        leaves[(item["account"], None)] = place + (item["amount"], item["quantity"])
+                    for child in item["children"]:
+                        sub = None if child["label"] == no_subconto else child["label"]
+                        leaves[(item["account"], sub)] = place + (child["amount"], child["quantity"])
+    return leaves
+
+
+def _merge_trees(tree, compare_tree):
+    """Join the two dates by (account, subconto); a row is shown in the section of its sign on the balance date
+    (on the compare date when the balance is 0), the other date is expressed in that section."""
+    now, before = _leaves(tree), _leaves(compare_tree)
+    items = {}
+    for key in sorted(set(now) | set(before), key=lambda k: (k[0] is None, k[0] or "", k[1] is None, k[1] or "")):
+        a, b = now.get(key), before.get(key)
+        base = a if a and a[3] else (b or a)
+        amount = flt(a[3], 2) if a else 0.0
+        compare = 0.0
+        if b:
+            compare = flt(b[3] if b[0] == base[0] else -b[3], 2)
+        if not amount and not compare:
+            continue
+        place = base[:3] + (key[0],)
+        item = items.setdefault(place, {"account": key[0], "leaves": []})
+        item["leaves"].append((key[1], amount, compare, a[4] if a else None))
+
+    merged = {}
+    for (section, category, group, _account), item in items.items():
+        leaves = item["leaves"]
+        quantities = [q for _s, _a, _c, q in leaves if q is not None]
+        children = []
+        if any(sub is not None for sub, *_rest in leaves):
+            for sub, amount, compare, quantity in leaves:
+                label = _subconto_label(sub)
+                children.append({"label": label, "amount": amount, "compare": compare, "quantity": quantity})
+        merged.setdefault(section, {}).setdefault(category, {}).setdefault(group, []).append(
+            {
+                "account": item["account"],
+                "amount": flt(sum(x[1] for x in leaves), 2),
+                "compare": flt(sum(x[2] for x in leaves), 2),
+                "quantity": flt(sum(quantities), 3) if quantities else None,
+                "children": children,
+            }
+        )
+    return merged
+
+
 def build_rows(filters):
     """Rows of the «Скорочений» and, with expand_by = Субконто, «Детальний» variants.
 
-    Dicts with label, balance, share, quantity, indent, section, account, bold, negative.
+    Dicts with label, balance, share, quantity, indent, section, account, bold, negative; with compare_date also
+    balance_compare and change (balance - balance_compare, no sign change for the liability).
     """
-    balances = get_balances(filters)
-    tree = _collect(filters, balances)
-
-    if filters.get("include_current_result"):
-        result = flt(current_result(balances), 2)
-        if result:
-            item = {"account": None, "amount": result, "quantity": None, "children": []}
-            tree.setdefault(LIABILITY, {}).setdefault(CAPITAL, {}).setdefault(None, []).append(item)
+    include_result = filters.get("include_current_result")
+    tree = _tree_on(filters, include_result)
+    compare = bool(filters.get("compare_date"))
+    if compare:
+        compare_filters = frappe._dict(filters)
+        compare_filters.as_of_date = filters.compare_date
+        tree = _merge_trees(tree, _tree_on(compare_filters, include_result))
 
     def amount_of(items):
         return flt(sum(i["amount"] for i in items), 2)
 
+    def compare_of(items):
+        return flt(sum(i.get("compare") or 0 for i in items), 2) if compare else None
+
+    def sum_over(categories, of):
+        return flt(sum(of(items) for groups in categories.values() for items in groups.values()), 2)
+
     rows = []
     totals = {}
+    compare_totals = {}
     for section in (ASSET, LIABILITY):
         categories = tree.get(section, {})
-        total = flt(sum(amount_of(items) for groups in categories.values() for items in groups.values()), 2)
+        total = sum_over(categories, amount_of)
         totals[section] = total
-        rows.append(_row(section, total, 0, section, bold=1))
+        compare_totals[section] = sum_over(categories, compare_of) if compare else None
+        rows.append(_row(section, total, 0, section, bold=1, compare=compare_totals[section]))
         for category in sorted(categories, key=lambda c: (c is None, c or "")):
             groups = categories[category]
             cat_total = flt(sum(amount_of(items) for items in groups.values()), 2)
+            cat_compare = flt(sum(compare_of(items) for items in groups.values()), 2) if compare else None
             indent = 1
             if category:
-                rows.append(_row(category, cat_total, 1, section, bold=1))
+                rows.append(_row(category, cat_total, 1, section, bold=1, compare=cat_compare))
                 indent = 2
             for group in sorted(groups, key=lambda g: (g is None, g or "")):
                 items = groups[group]
                 if group:
-                    rows.append(_row(group, amount_of(items), indent, section, bold=1))
+                    rows.append(_row(group, amount_of(items), indent, section, bold=1, compare=compare_of(items)))
                 level = indent + (1 if group else 0)
                 for item in items:
                     code = item["account"]
                     label = ROW_CURRENT_RESULT if code is None else code
                     rows.append(
-                        _row(label, flt(item["amount"], 2), level, section, account=code, quantity=item["quantity"])
+                        _row(
+                            label,
+                            flt(item["amount"], 2),
+                            level,
+                            section,
+                            account=code,
+                            quantity=item["quantity"],
+                            compare=item.get("compare") if compare else None,
+                        )
                     )
                     for child in item["children"]:
                         rows.append(
@@ -252,20 +340,24 @@ def build_rows(filters):
                                 account=code,
                                 quantity=child["quantity"],
                                 subconto=1,
+                                compare=child.get("compare") if compare else None,
                             )
                         )
 
     for section in (ASSET, LIABILITY):
-        rows.append(_row("Σ " + section, totals[section], 0, section, bold=1))
-    rows.append(_row("Актив − Пасив", flt(totals[ASSET] - totals[LIABILITY], 2), 0, None, bold=1, control=1))
+        rows.append(_row("Σ " + section, totals[section], 0, section, bold=1, compare=compare_totals[section]))
+    control_compare = flt(compare_totals[ASSET] - compare_totals[LIABILITY], 2) if compare else None
+    rows.append(
+        _row("Актив − Пасив", flt(totals[ASSET] - totals[LIABILITY], 2), 0, None, bold=1, control=1, compare=control_compare)
+    )
     for row in rows:
         total = totals.get(row["section"])
         row["share"] = flt(row["balance"] / total * 100, 1) if total and not row["control"] else None
     return rows
 
 
-def _row(label, balance, indent, section, bold=0, account=None, control=0, quantity=None, subconto=0):
-    return {
+def _row(label, balance, indent, section, bold=0, account=None, control=0, quantity=None, subconto=0, compare=None):
+    row = {
         "label": _(label) if not account else label,
         "quantity": quantity,
         "subconto": subconto,
@@ -277,3 +369,7 @@ def _row(label, balance, indent, section, bold=0, account=None, control=0, quant
         "control": control,
         "negative": 1 if balance < 0 else 0,
     }
+    if compare is not None:
+        row["balance_compare"] = compare
+        row["change"] = flt(balance - compare, 2)
+    return row
