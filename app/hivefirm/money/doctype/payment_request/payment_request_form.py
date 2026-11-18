@@ -3,14 +3,15 @@
 
 """Payment Request: behaviour of the header — creation, copy, date, organization, requester, payment form,
 cash box / bank account, currency, rate (GRO-230); counterparty, contract, basis document, cash flow item,
-amount, payment date, purpose, comment (GRO-231).
+amount, payment date, purpose, comment (GRO-231); choices of the header fields with server checks (GRO-232).
 
 Source: docs/гроші/заявка-на-витрачання-коштів.md (Поведінка полів › Шапка), docs/гроші/надходження-в-касу.md#алгоритми (А1).
 """
 
 import frappe
 
-from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate, main_bank_account, main_cash_box
 
 DOCTYPE = "Payment Request"
@@ -385,3 +386,166 @@ def on_change_currency(doc, row=None):
 # cash_flow_item: при зміні нічого не перераховується (no handlers registered)
 # document_amount: при зміні нічого не перераховується (no handlers registered)
 # payment_purpose / comment: без впливу на інші поля (no handlers registered)
+
+
+# ---------------------------------------------------------------- GRO-232: choices of the header and server checks
+#
+# The filters drive the form; the registered choices are checked at save before the header checks below, so the ones
+# whose message differs from the generic filter message (cash box / bank account / currency) answer «no restriction»
+# while a document is being saved and the checks throw the exact messages.
+
+BASIS_TYPES = tuple(DOC_LABELS)
+CASH_KINDS = ("cash", "bank")
+MESSAGE_ORGANIZATION = "Немає доступу до організації"
+MESSAGE_CONTRACT = "Договір не належить контрагенту / організації"
+MESSAGE_BASIS = "Документ не належить контрагенту"
+MESSAGE_CASH_BOX = "Каса не належить організації"
+MESSAGE_BANK_ACCOUNT = "Рахунок не належить організації"
+MESSAGE_ACCOUNT_CLOSED = "Рахунок закрито"
+MESSAGE_CURRENCY = "Валюта має збігатися з валютою каси/рахунку"
+MESSAGE_ITEM_DIRECTION = "Стаття руху має відповідати напряму виплати"
+
+
+def _saving(doc):
+    return bool(getattr(doc, "_action", None))
+
+
+def _basis_filters(doc):
+    filters = {"docstatus": 1}
+    if doc.get("counterparty"):
+        filters["counterparty"] = doc.counterparty
+    if doc.get("contract"):
+        filters["contract"] = doc.contract
+    return filters
+
+
+def _basis_names(doc):
+    """The names of the posted documents of the type for the counterparty and contract with a balance to pay > 0."""
+    basis_type = doc.get("basis_document_type")
+    if basis_type not in BASIS_TYPES:
+        return []
+    names = frappe.get_all(basis_type, filters=_basis_filters(doc), pluck="name")
+    return [n for n in names if _calculate_basis_balance(basis_type, n) > 0]
+
+
+@choice(DOCTYPE, "organization", message=MESSAGE_ORGANIZATION)
+def organization_choice(doc, row=None):
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import _restricted
+
+    return _restricted("Organization", {})
+
+
+@choice(DOCTYPE, "requester", message="Співробітник не працює в організації")
+def requester_choice(doc, row=None):
+    return {"organization": doc.get("organization") or ""}
+
+
+@choice(DOCTYPE, "counterparty", message="Контрагент недоступний для вибору")
+def counterparty_choice(doc, row=None):
+    from hivefirm.counterparties.access import allowed_access_groups
+
+    filters = {"is_group": 0, "deletion_mark": 0}
+    groups = allowed_access_groups()
+    if groups is not None:
+        filters["access_group"] = ["in", list(groups) + [""]]
+    return filters
+
+
+@choice(DOCTYPE, "contract", message=MESSAGE_CONTRACT)
+def contract_choice(doc, row=None):
+    return {
+        "counterparty": doc.get("counterparty") or "",
+        "organization": doc.get("organization") or "",
+        "deletion_mark": 0,
+    }
+
+
+@choice(DOCTYPE, "basis_document", message=MESSAGE_BASIS)
+def basis_document_choice(doc, row=None):
+    return {"name": ["in", _basis_names(doc) or [""]]}
+
+
+@choice(DOCTYPE, "cash_box", message=MESSAGE_CASH_BOX)
+def cash_box_choice(doc, row=None):
+    return {"organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "bank_account")
+def bank_account_choice(doc, row=None):
+    if _saving(doc):
+        return {}
+    return {"owner": doc.get("organization") or "", "is_closed": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "currency")
+def currency_choice(doc, row=None):
+    if _saving(doc):
+        return {}
+    currency = _source_currency(doc)
+    if currency:
+        return {"name": currency}
+    return {}
+
+
+@choice(DOCTYPE, "cash_flow_item", message=MESSAGE_ITEM_DIRECTION)
+def cash_flow_item_choice(doc, row=None):
+    items = frappe.get_all(
+        "Cash Flow Item", or_filters=[["direction", "=", "payment"], ["direction", "is", "not set"]], pluck="name"
+    )
+    return {"name": ["in", items or [""]], "deletion_mark": 0}
+
+
+def check_choices(doc):
+    """The server side of the choices that the registered Link choices do not cover or must word differently."""
+    if doc.get("cash_kind") not in CASH_KINDS:
+        frappe.throw("Форма оплати має бути «Готівка» або «Безготівкові»")
+
+    basis_type = doc.get("basis_document_type")
+    basis = doc.get("basis_document")
+    if basis:
+        if basis_type not in BASIS_TYPES:
+            frappe.throw(MESSAGE_BASIS)
+        if not frappe.db.exists(basis_type, basis):
+            frappe.throw(MESSAGE_BASIS)
+        values = frappe.db.get_value(basis_type, basis, ["counterparty", "contract", "docstatus"], as_dict=True)
+        if values.counterparty != doc.get("counterparty"):
+            frappe.throw(MESSAGE_BASIS)
+        if values.docstatus != 1:
+            frappe.throw("Документ-підстава не проведений")
+        if doc.get("contract") and values.contract and values.contract != doc.contract:
+            frappe.throw(MESSAGE_BASIS)
+
+    if doc.get("cash_box") and doc.cash_kind == "cash":
+        if frappe.db.get_value("Cash Box", doc.cash_box, "organization") != doc.get("organization"):
+            frappe.throw(MESSAGE_CASH_BOX)
+
+    if doc.get("bank_account") and doc.cash_kind == "bank":
+        values = frappe.db.get_value("Bank Account", doc.bank_account, ["owner", "is_closed"], as_dict=True)
+        if values:
+            if values.owner != doc.get("organization"):
+                frappe.throw(MESSAGE_BANK_ACCOUNT)
+            if values.is_closed and (doc.is_new() or doc.has_value_changed("bank_account")):
+                frappe.throw(MESSAGE_ACCOUNT_CLOSED)
+
+    source_currency = _source_currency(doc)
+    if source_currency:
+        if doc.get("currency") != source_currency:
+            frappe.throw(MESSAGE_CURRENCY)
+    elif doc.get("currency") and not _multi_currency_allowed(doc):
+        frappe.throw(MESSAGE_CURRENCY)
+
+
+def _multi_currency_allowed(doc):
+    """Without a cash box / bank account any currency is allowed with use_multi_currency; otherwise the contract's."""
+    from hivefirm.company.settings import get_setting
+
+    if get_setting("use_multi_currency"):
+        return True
+    contract = doc.get("contract")
+    contract_currency = contract and frappe.db.get_value("Counterparty Contract", contract, "settlement_currency")
+    return not contract_currency or contract_currency == doc.get("currency")
+
+
+@totals(DOCTYPE)
+def validate_payment_request_choices(doc):
+    check_choices(doc)
