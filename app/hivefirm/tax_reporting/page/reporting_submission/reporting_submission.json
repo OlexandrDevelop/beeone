@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "module": "Tax Reporting",
+ "name": "reporting-submission",
+ "page_name": "reporting-submission",
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Бухгалтер"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Подання звітності"
+}
