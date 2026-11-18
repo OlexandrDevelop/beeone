@@ -19,6 +19,7 @@ MAIN_CONTACTS = {
 }
 FULL_ACCESS_ROLES = {"System Manager", "Адміністратор", "Керівник"}
 CLOSED_STATUSES = ("converted", "lost")
+QUALIFICATION_TITLE = "Кваліфікація"
 
 
 SAVEPOINT = "lead_conversion"
@@ -30,6 +31,44 @@ def convert_to_counterparty(lead):
     doc = frappe.get_doc("Lead", lead)
     doc.check_permission("write")
     return doc.convert_to_counterparty()
+
+
+def register_activity(lead):
+    """A3: a done event / task of the lead — «Новий» → «В роботі», `last_activity` = now."""
+    now = now_datetime()
+    status = frappe.db.get_value("Lead", lead, "status")
+    values = {"last_activity": now}
+    if status == "new":
+        values["status"] = "in_progress"
+    frappe.db.set_value("Lead", lead, values, update_modified=False)
+    if status == "new":
+        doc = frappe.get_doc("Lead", lead)
+        doc._write_register(None)
+
+
+@frappe.whitelist()
+def set_state(lead, command, reason=None):
+    """Commands «Кваліфікувати», «Втрачений», «Відновити»; all rules run in Lead.validate."""
+    doc = frappe.get_doc("Lead", lead)
+    doc.check_permission("write")
+    if command == "qualify":
+        doc.status = "qualified"
+    elif command == "lose":
+        doc.status = "lost"
+        doc.lost_reason = reason or doc.get("lost_reason")
+    elif command == "restore":
+        if not _is_full_access(frappe.session.user):
+            frappe.throw(_("Відновити ліда може лише керівник"), frappe.PermissionError)
+        doc.flags.lead_state_command = "restore"
+        doc.status = "new"
+        first = doc._open_stage_bounds()[2]
+        stage = doc._stage_info(doc.stage)
+        if not stage or stage.stage_kind != "open":
+            doc.stage = first
+    else:
+        frappe.throw(_("Невідома команда"))
+    doc.save()
+    return doc.status
 
 
 def _is_full_access(user):
@@ -81,8 +120,8 @@ class Lead(HiveFirmCatalog):
         self.check_source_and_stage()
         self.check_responsible()
         self.check_amount_and_date()
+        self.apply_state_rules()
         self.check_lost_reason()
-        self.check_restore()
         self.warn_duplicates()
 
     def _changed(self, field):
@@ -151,15 +190,134 @@ class Lead(HiveFirmCatalog):
         if self._is_lost() and not (self.get("lost_reason") or "").strip():
             frappe.throw(_("Вкажіть причину втрати"))
 
-    def check_restore(self):
-        """Back from «Перетворений» / «Втрачений» to an open lead — only the head («Відновити»)."""
-        before = self.get_doc_before_save()
-        if before is None or before.get("status") not in CLOSED_STATUSES:
+    # ---- A3. Стани, етапи, регістр воронки (CRM-017) ----
+
+    def _stage_info(self, stage):
+        if not stage:
+            return None
+        return frappe.db.get_value("Lead Stage", stage, ["stage_kind", "sort_order"], as_dict=True)
+
+    def _open_stage_bounds(self):
+        """(sort_order of the first open stage, sort_order of «Кваліфікація», name of the first open stage)."""
+        first = frappe.get_all(
+            "Lead Stage", filters={"stage_kind": "open", "is_inactive": 0},
+            fields=["name", "sort_order"], order_by="sort_order asc", limit_page_length=1)
+        qualification = frappe.db.get_value("Lead Stage", {"title": QUALIFICATION_TITLE}, "sort_order")
+        return (first[0].sort_order if first else None, qualification, first[0].name if first else None)
+
+    def apply_state_rules(self):
+        """Stage → status (A3), restore rights, lost / won handling; rejects invalid transitions on the server."""
+        before = None if self.is_new() else self.get_doc_before_save()
+        old_status = before.get("status") if before else None
+        old_stage = before.get("stage") if before else None
+        stage_changed = bool(before) and (old_stage or None) != (self.get("stage") or None)
+        info = self._stage_info(self.get("stage"))
+        kind = info.stage_kind if info else None
+        first_sort, qualification_sort, first_stage = self._open_stage_bounds()
+        head = _is_full_access(frappe.session.user)
+
+        if before is None:
+            # a new lead is always «Новий» on an open stage; «Виграно» / «Втрачено» are reached later
+            self.status = "new"
+            if not self.get("stage") or kind != "open":
+                self.stage = first_stage or self.get("stage")
+            self.last_activity = self.get("last_activity") or self.get("created_on") or now_datetime()
             return
-        if self.get("status") in CLOSED_STATUSES or _is_full_access(frappe.session.user):
-            return
-        if self.get("status") != before.get("status"):
+
+        if self.flags.get("lead_state_command") == "restore":
+            requested = "restore"
+        else:
+            requested = self.get("status") if self.get("status") != old_status else None
+
+        if old_status == "converted":
+            if not head and (stage_changed or requested):
+                frappe.throw(_("Перетворений лід змінювати не можна"), frappe.PermissionError)
+            if requested == "converted":
+                requested = None
+
+        # direct writes of the status are limited to the commands
+        if requested == "converted":
+            frappe.throw(_("Стан «Перетворений» встановлюється лише перетворенням на контрагента"))
+        if requested == "qualified":
+            if not self._has_contact() or not self.get("responsible"):
+                frappe.throw(_("Для кваліфікації потрібні контакт і відповідальний"))
+        elif requested in ("new", "in_progress") and old_status not in CLOSED_STATUSES:
+            self.status = old_status  # computed by events and stages, not by hand
+            requested = None
+
+        # closed → open: only the head («Відновити»)
+        reopening = old_status in CLOSED_STATUSES and (
+            requested in ("restore", "new", "in_progress", "qualified") or (stage_changed and kind == "open"))
+        if reopening and not head:
             frappe.throw(_("Відновити ліда може лише керівник"), frappe.PermissionError)
+
+        if kind == "lost" or requested == "lost":
+            self.status = "lost"
+            if kind != "lost":
+                lost = frappe.get_all(
+                    "Lead Stage", filters={"stage_kind": "lost", "is_inactive": 0}, pluck="name",
+                    order_by="sort_order asc", limit_page_length=1)
+                if lost:
+                    self.stage = lost[0]
+        elif kind == "won":
+            # «Виграно» only through the conversion (A2): the stage and status are written there
+            self.flags.pending_conversion = True
+            self.stage = old_stage
+            self.status = old_status
+        elif reopening:
+            self.status = "new"
+            self._status_by_stage(info, first_sort, qualification_sort)
+        elif old_status in CLOSED_STATUSES:
+            self.status = old_status
+        else:
+            if requested == "qualified":
+                self.status = "qualified"
+            if stage_changed:
+                self._status_by_stage(info, first_sort, qualification_sort)
+
+        if self.flags.get("pending_conversion"):
+            self.last_activity = now_datetime()
+        elif stage_changed or self.get("status") != old_status or self._changed("responsible"):
+            self.last_activity = now_datetime()
+
+    def _status_by_stage(self, info, first_sort, qualification_sort):
+        """A3: an open stage above «Кваліфікація» → «Кваліфікований»; a moved lead is at least «В роботі»."""
+        if not info or info.stage_kind != "open":
+            return
+        if qualification_sort is not None and info.sort_order > qualification_sort:
+            self.status = "qualified"
+        elif self.get("status") == "new" and first_sort is not None and info.sort_order > first_sort:
+            self.status = "in_progress"
+
+    def _has_contact(self):
+        phone, email = self._contact_values()
+        return bool(phone or email)
+
+    def _write_register(self, before):
+        """One row per change of stage / responsible / amount / status; a retry with no change adds nothing."""
+        last = frappe.get_all(
+            "Lead Stage Register", filters={"lead": self.name},
+            fields=["stage", "status", "responsible", "expected_amount"],
+            order_by="period desc, name desc", limit_page_length=1)
+        current = (self.get("stage"), self.get("status"), self.get("responsible") or None,
+                   flt(self.get("expected_amount")))
+        if last and (last[0].stage, last[0].status, last[0].responsible or None,
+                     flt(last[0].expected_amount)) == current:
+            return
+        previous = (last[0].stage if last else None) or (before.get("stage") if before else None)
+        frappe.get_doc({
+            "doctype": "Lead Stage Register",
+            "period": now_datetime(),
+            "lead": self.name,
+            "stage": self.stage,
+            "previous_stage": previous if previous != self.stage else None,
+            "status": self.status,
+            "responsible": self.get("responsible"),
+            "expected_amount": self.get("expected_amount"),
+            "source": self.get("source"),
+            "author": frappe.session.user,
+            "comment": ((self.get("lost_reason") or "")[:250] if self.status == "lost" else ""),
+        }).insert(ignore_permissions=True)
 
     def warn_duplicates(self):
         """A1: similar leads by phone / e-mail / name — a warning only, never blocks."""
@@ -190,6 +348,10 @@ class Lead(HiveFirmCatalog):
 
     def on_update(self):
         self._sync_contacts()
+        self._write_register(self.get_doc_before_save())
+        if self.flags.get("pending_conversion"):
+            self.flags.pending_conversion = False
+            self.convert_to_counterparty()
 
     def on_trash(self):
         frappe.db.delete("Contact Info", {"owner_type": OWNER_TYPE, "owner": self.name})
