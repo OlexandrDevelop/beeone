@@ -5,11 +5,13 @@
 
 Source of truth: docs/склад/звіт-резерви.md. Defines the parameters, their defaults and
 behaviour (form handlers, FND-004), the grouping and the server checks. The measures
-(columns, rows) and the variants are SKL-085.
+X
 """
 
 import frappe
-from frappe.utils import today
+from frappe import _
+from frappe.beeone.registers.query import balance
+from frappe.utils import flt, getdate, today
 
 from hivefirm.core.forms import on_create
 
@@ -24,6 +26,21 @@ GROUP_DIMENSIONS = (
 DEFAULT_GROUPING = ("item", "warehouse", "customer_order")
 SORT_ORDER = ("item", "order_date")
 
+PRECISION = 3
+STOCK_REGISTER = "Stock"
+ORDERS_REGISTER = "Customer Orders Register"
+EXCESS_NOTE = "⚠ надлишковий резерв"
+NO_ORDER = "Без замовлення"
+
+# Report variants (docs "Варіанти звіту"): name → grouping, extra parameters.
+VARIANTS = {
+    "За замовленнями": {"grouping": ("customer_order", "item"), "only_shortage": 0},
+    "За номенклатурою": {"grouping": ("item", "customer_order"), "only_shortage": 0},
+    "Нестача резерву": {"grouping": ("item", "customer_order"), "only_shortage": 1},
+}
+DEFAULT_VARIANT = "За номенклатурою"
+
+MESSAGE_VARIANT = "Невідомий варіант звіту"
 MESSAGE_DISABLED = "Резервування запасів вимкнено"
 MESSAGE_DATE_REQUIRED = "Вкажіть дату звіту"
 MESSAGE_ORGANIZATION = "Організація недоступна"
@@ -157,11 +174,316 @@ def validate_filters(filters):
     return filters
 
 
+def get_variants():
+    """Variants of the report with their grouping and the forced `only_shortage`."""
+    return [
+        {"name": name, "grouping": list(v["grouping"]), "only_shortage": v["only_shortage"]}
+        for name, v in VARIANTS.items()
+    ]
+
+
+def apply_variant(filters):
+    """A chosen variant sets the grouping and, for «Нестача резерву», `only_shortage`; explicit grouping wins otherwise."""
+    variant = filters.get("variant")
+    if not variant:
+        return filters
+    if variant not in VARIANTS:
+        frappe.throw(MESSAGE_VARIANT)
+    spec = VARIANTS[variant]
+    filters.grouping = list(spec["grouping"])
+    if spec["only_shortage"]:
+        filters.only_shortage = 1
+    return filters
+
+
 def get_columns(filters=None):
-    return []
+    def number(fieldname, label):
+        return {"fieldname": fieldname, "label": _(label), "fieldtype": "Float", "precision": PRECISION, "width": 120}
+
+    return [
+        {"fieldname": "group", "label": _("Group"), "fieldtype": "Data", "width": 240},
+        {"fieldname": "customer_order", "label": _("Customer Order"), "fieldtype": "Link", "options": "Customer Order", "width": 160},
+        number("demand_qty", "Demand (unshipped)"),
+        number("reserved_qty", "Reserved"),
+        number("shortage_qty", "Reserve Shortage"),
+        number("free_qty", "Free Balance"),
+        {"fieldname": "shipment_date", "label": _("Shipment Date"), "fieldtype": "Date", "width": 110},
+        {"fieldname": "note", "label": _("Note"), "fieldtype": "Data", "width": 170},
+    ]
+
+
+def _order_scope(filters):
+    """Orders selected by the order, counterparty and responsible parameters; None when none of them is set."""
+    if not (filters.get("customer_order") or filters.get("counterparty") or filters.get("responsible")):
+        return None
+    conditions = {"docstatus": ["<", 2]}
+    if filters.get("customer_order"):
+        conditions["name"] = ["in", _as_list(filters.customer_order)]
+    if filters.get("counterparty"):
+        conditions["counterparty"] = filters.counterparty
+    if filters.get("responsible"):
+        conditions["responsible"] = filters.responsible
+    return frappe.get_all("Customer Order", filters=conditions, pluck="name")
+
+
+def _order_info(names):
+    if not names:
+        return {}
+    rows = frappe.get_all(
+        "Customer Order",
+        filters={"name": ["in", list(names)]},
+        fields=["name", "counterparty", "responsible", "shipment_date", "posting_date", "reserve_warehouse", "order_state"],
+        limit_page_length=0,
+    )
+    return {row.name: row for row in rows}
+
+
+def _register_filters(filters, scope, extra=None):
+    result = dict(extra or {})
+    if filters.get("organization"):
+        result["organization"] = filters.organization
+    if filters.get("item"):
+        result["item"] = list(filters.item)
+    if scope is not None:
+        result["customer_order"] = scope or ["__none__"]
+    return result
+
+
+def _stock_balance(filters):
+    """Stock balance at the end of the date by (warehouse, item, variant, batch, customer order, production order)."""
+    query = _register_filters(filters, None)
+    if filters.get("warehouse"):
+        query["warehouse"] = _as_list(filters.warehouse)
+    rows = balance(
+        STOCK_REGISTER,
+        at=filters.date,
+        filters=query,
+        group_by=["warehouse", "item", "item_variant", "batch", "customer_order", "production_order"],
+        resources=["qty"],
+    )
+    return [row for row in rows if flt(row.get("qty"), PRECISION)]
+
+
+def _demand_balance(filters, scope):
+    rows = balance(
+        ORDERS_REGISTER,
+        at=filters.date,
+        filters=_register_filters(filters, scope),
+        group_by=["customer_order", "item", "item_variant"],
+        resources=["qty"],
+    )
+    return [row for row in rows if flt(row.get("qty"), PRECISION)]
+
+
+def build_records(filters):
+    """Leaf records (warehouse, item, variant, batch, order) with demand, reserved, free and the order data."""
+    scope = _order_scope(filters)
+    stock = _stock_balance(filters)
+    demand = _demand_balance(filters, scope)
+    if scope is not None:
+        stock = [r for r in stock if not r.get("customer_order") or r.customer_order in scope]
+    orders = _order_info({r.get("customer_order") for r in stock if r.get("customer_order")} | {r.customer_order for r in demand})
+
+    records = {}
+
+    def record(warehouse, item, variant, batch, order):
+        key = (warehouse, item, variant or None, batch or None, order or None)
+        if key not in records:
+            info = orders.get(order) or {}
+            records[key] = {
+                "warehouse": warehouse,
+                "item": item,
+                "item_variant": variant or None,
+                "batch": batch or None,
+                "customer_order": order or None,
+                "counterparty": info.get("counterparty"),
+                "responsible": info.get("responsible"),
+                "order_date": info.get("posting_date"),
+                "shipment_date": info.get("shipment_date"),
+                "demand_qty": 0.0,
+                "reserved_qty": 0.0,
+                "free_qty": 0.0,
+            }
+        return records[key]
+
+    reserved_keys = {}
+    for row in stock:
+        qty = flt(row.get("qty"), PRECISION)
+        if row.get("customer_order"):
+            record(row.warehouse, row.item, row.item_variant, row.batch, row.customer_order)["reserved_qty"] += qty
+            reserved_keys.setdefault((row.customer_order, row.item, row.item_variant or None), []).append(row.warehouse)
+        elif not row.get("production_order"):
+            record(row.warehouse, row.item, row.item_variant, row.batch, None)["free_qty"] += qty
+
+    # the register of orders has no warehouse: the demand goes to the warehouse of the order's reserve,
+    # else to the first warehouse where the position is reserved
+    for row in demand:
+        info = orders.get(row.customer_order) or {}
+        warehouses = reserved_keys.get((row.customer_order, row.item, row.item_variant or None)) or []
+        warehouse = info.get("reserve_warehouse") or (warehouses[0] if warehouses else None)
+        if warehouses and warehouse not in warehouses:
+            warehouse = warehouses[0]
+        if filters.get("warehouse") and warehouse not in _as_list(filters.warehouse):
+            continue
+        record(warehouse, row.item, row.item_variant, None, row.customer_order)["demand_qty"] += flt(row.qty, PRECISION)
+
+    if scope is not None:
+        items = {key[1] for key, rec in records.items() if rec["customer_order"]}
+        for key in [k for k, rec in records.items() if not rec["customer_order"] and rec["item"] not in items]:
+            del records[key]
+
+    result = list(records.values())
+    for rec in result:
+        rec["shortage_qty"] = max(0.0, flt(rec["demand_qty"] - rec["reserved_qty"], PRECISION))
+    return result
+
+
+def _sort_key(dimension):
+    def key(rec):
+        if dimension == "customer_order":
+            return (rec.get("order_date") is None, str(rec.get("order_date") or ""), rec.get("customer_order") or "")
+        return (rec.get(dimension) is None, str(rec.get(dimension) or ""))
+
+    return key
+
+
+def _summarise(recs):
+    dates = [r["shipment_date"] for r in recs if r.get("shipment_date")]
+    row = {
+        "demand_qty": flt(sum(r["demand_qty"] for r in recs), PRECISION),
+        "reserved_qty": flt(sum(r["reserved_qty"] for r in recs), PRECISION),
+        "shortage_qty": flt(sum(r["shortage_qty"] for r in recs), PRECISION),
+        "free_qty": flt(sum(r["free_qty"] for r in recs), PRECISION),
+        "shipment_date": min(dates) if dates else None,
+    }
+    row["tone"], row["note"] = _tone(row)
+    return row
+
+
+def _tone(row):
+    """Shortage is red; a reserve above the demand is yellow with the mark."""
+    if flt(row["shortage_qty"], PRECISION) > 0:
+        return "tone-danger", None
+    if flt(row["reserved_qty"], PRECISION) > flt(row["demand_qty"], PRECISION):
+        return "tone-warning", _(EXCESS_NOTE)
+    return None, None
+
+
+def _label(dimension, value):
+    if value is None:
+        return _(NO_ORDER) if dimension == "customer_order" else "—"
+    if dimension == "item":
+        return frappe.db.get_value("Item", value, "item_name") or value
+    if dimension == "warehouse":
+        return frappe.db.get_value("Business Unit", value, "title") or value
+    return value
+
+
+def build_rows(filters, records):
+    """The tree of groups by `filters.grouping`: group rows carry the sums, the deepest level is the result row."""
+    levels = list(filters.grouping)
+    rows = []
+
+    def walk(recs, depth, path):
+        dimension = levels[depth]
+        groups = {}
+        for rec in sorted(recs, key=_sort_key(dimension)):
+            groups.setdefault(rec.get(dimension), []).append(rec)
+        for value, members in groups.items():
+            row = _summarise(members)
+            row.update(
+                {
+                    "group": _label(dimension, value),
+                    "indent": depth,
+                    "has_value": 1,
+                    "customer_order": value if dimension == "customer_order" else None,
+                }
+            )
+            current = {**path, dimension: value}
+            # drill-down parameters of the row
+            row.update({f"drill_{k}": v for k, v in current.items() if v})
+            row["drill_date"] = str(getdate(filters.date))
+            if filters.get("organization"):
+                row["drill_organization"] = filters.organization
+            rows.append(row)
+            if depth + 1 < len(levels):
+                walk(members, depth + 1, current)
+
+    if records:
+        walk(records, 0, {})
+    return rows
+
+
+def _only_shortage(records):
+    return [r for r in records if flt(r["shortage_qty"], PRECISION) > 0]
+
+
+def self_check(filters):
+    """Violations of the report against the registers (docs "Перевірка правильності"); an empty list is a pass."""
+    filters = validate_filters(filters) if not isinstance(filters, frappe._dict) or "grouping" not in filters else filters
+    scope = _order_scope(filters)
+    stock = _stock_balance(filters)
+    reserved_rows = [r for r in stock if r.get("customer_order") and (scope is None or r.customer_order in scope)]
+    records = build_records(filters)
+    violations = []
+
+    register_total = flt(sum(flt(r.qty) for r in reserved_rows), PRECISION)
+    report_total = flt(sum(r["reserved_qty"] for r in records), PRECISION)
+    if register_total != report_total:
+        violations.append(
+            _("Σ зарезервовано ({0}) не дорівнює залишку регістру «Запаси» з замовленням ({1})").format(report_total, register_total)
+        )
+
+    orders = _order_info({r["customer_order"] for r in records if r["customer_order"]})
+    closed = set(frappe.get_all("Customer Order State", filters={"state_group": ["in", CLOSED_STATE_GROUPS]}, pluck="name"))
+    per_order = {}
+    for rec in records:
+        if rec["customer_order"]:
+            totals = per_order.setdefault(rec["customer_order"], [0.0, 0.0])
+            totals[0] += rec["demand_qty"]
+            totals[1] += rec["reserved_qty"]
+    for order, (demand, reserved) in per_order.items():
+        if (orders.get(order) or {}).get("order_state") in closed:
+            if flt(reserved, PRECISION):
+                violations.append(_("Замовлення {0} завершене або скасоване, але резерв {1} ≠ 0").format(order, reserved))
+        elif flt(reserved, PRECISION) > flt(demand, PRECISION):
+            violations.append(_("Замовлення {0}: надлишковий резерв ({1} > {2})").format(order, reserved, demand))
+    return violations
+
+
+@frappe.whitelist()
+def get_variant_list():
+    return get_variants()
+
+
+@frappe.whitelist()
+def get_reservation_movements(customer_order, item=None, warehouse=None, item_variant=None, date=None, organization=None):
+    """Drill-down of «Зарезервовано»: the register rows of the reserve with their registrar documents."""
+    if not reservation_enabled():
+        frappe.throw(MESSAGE_DISABLED)
+    filters = {"customer_order": customer_order}
+    for key, value in (("item", item), ("warehouse", warehouse), ("item_variant", item_variant), ("organization", organization)):
+        if value:
+            filters[key] = value
+    if date:
+        filters["posting_date"] = ["<=", getdate(date)]
+    return frappe.get_list(
+        STOCK_REGISTER,
+        filters=filters,
+        fields=["registrar_type", "registrar", "posting_date", "warehouse", "item", "item_variant", "qty"],
+        order_by="posting_date asc, posting_time asc",
+        limit_page_length=0,
+    )
 
 
 def execute(filters=None):
-    """Return the validated empty set; columns and rows are produced by SKL-085."""
+    """Columns and rows of the chosen variant; the self-check violations go to the message of the report."""
     filters = validate_filters(filters)
-    return get_columns(filters), []
+    filters = apply_variant(filters)
+    records = build_records(filters)
+    violations = self_check(filters)
+    if filters.only_shortage:
+        records = _only_shortage(records)
+    rows = build_rows(filters, records)
+    message = "<br>".join(violations) if violations else None
+    return get_columns(filters), rows, message

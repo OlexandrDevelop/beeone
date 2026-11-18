@@ -174,3 +174,11 @@ Only Shortage,Тільки з нестачею резерву,inventory
 Warehouse Stock Report,Запаси на складах,inventory
 Show Bins,Показувати комірки,inventory
 Show Pending,Показувати очікуване,inventory
+Report Variant,Варіант звіту,inventory
+Group,Групування,inventory
+Demand (unshipped),Потреба (невідвантажено),inventory
+Reserved,Зарезервовано,inventory
+Reserve Shortage,Нестача резерву,inventory
+Free Balance,Вільний залишок,inventory
+Shipment Date,Дата відвантаження,inventory
+Note,Позначка,inventory
