@@ -211,3 +211,15 @@ DOC_EVENTS["Currency Rate"] = {
 }
 
 BOOT = "hivefirm.company.settings.boot_options"
+
+# KOM-159: roles only through access groups; a user without a group gets no_access_message in boot
+BOOT = "hivefirm.company.user_roles.boot"
+
+_ensure_numbering_setting_159 = ensure_numbering_setting
+
+
+def ensure_numbering_setting():
+    _ensure_numbering_setting_159()
+    from hivefirm.company.user_roles import ensure_roles_not_copied
+
+    ensure_roles_not_copied()

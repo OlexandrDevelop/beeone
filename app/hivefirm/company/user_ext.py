@@ -4,6 +4,8 @@ import re
 import frappe
 from frappe.utils import validate_email_address
 
+from hivefirm.company import user_roles
+
 ADMIN_ROLE = "Адміністратор"
 PHONE_RE = re.compile(r"^\+380\d{9}$")
 
@@ -81,7 +83,12 @@ class User:
         self.check_language()
         self.check_employee()
         self.check_disable()
+        user_roles.check_roles(self)
         super().validate()
+
+    def on_trash(self):
+        user_roles.check_deletable(self)
+        super().on_trash()
 
     def check_email(self):
         email = (self.email or "").strip().lower()
