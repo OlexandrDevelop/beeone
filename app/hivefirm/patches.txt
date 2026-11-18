@@ -21,3 +21,4 @@ hivefirm.company.patches.create_uah
 
 hivefirm.company.patches.add_user_fields
 execute:from hivefirm.company.data import ensure_predefined_business_units; ensure_predefined_business_units()
+hivefirm.money.patches.seed_cash_limits
