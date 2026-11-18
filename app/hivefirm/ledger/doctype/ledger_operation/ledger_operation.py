@@ -9,12 +9,16 @@ Source: docs/бухоблік/операція-бухгалтерська.md (П
 
 import frappe
 from frappe.beeone.registers import posting
+from frappe.beeone.registers.record_set import RecordSet, register_write
 from frappe.utils import flt, formatdate, getdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.ledger.chart import LEDGER_ENTRY
+from hivefirm.ledger.entry_writer import write_entries
 
 DEFAULT_PREFIX = "БО"
+RULE_CODE = "ОБ"
 SIDES = (("dr", "Дт"), ("cr", "Кт"))
 
 
@@ -56,6 +60,40 @@ class LedgerOperation(HiveFirmDocument):
         chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Ledger Account"})
         for row in rows:
             _check_row(chart, row)
+
+    def make_movements(self):
+        """BUH-105: every row of «Проводки» is one entry of the ledger, no collapsing, no balance control."""
+        entries = []
+        for row in self.get("entries") or []:
+            entry = {
+                # a distinct key keeps equal rows apart: write_entries collapses entries equal in all fields but the sums
+                "line_no": row.idx,
+                "content": row.get("content") or self.operation_content,
+                "rule_code": RULE_CODE,
+                "is_manual": 1,
+                "amount": flt(row.amount),
+                "subconto_dr": _subconto(row, "dr"),
+                "subconto_cr": _subconto(row, "cr"),
+            }
+            for side, _title in SIDES:
+                entry[f"account_{side}"] = row.get(f"account_{side}")
+                entry[f"currency_{side}"] = row.get(f"currency_{side}")
+                entry[f"qty_{side}"] = flt(row.get(f"qty_{side}"))
+                entry[f"currency_amount_{side}"] = flt(row.get(f"currency_amount_{side}"))
+            entries.append(entry)
+        return {LEDGER_ENTRY: entries}
+
+    def _post_movements(self):
+        # posting and writing a posted document in place replace the whole set; the closed period is refused by write_entries
+        from hivefirm.ledger.postings.engine import _ensure_movements
+
+        _ensure_movements(self.doctype)
+        write_entries(self, self.make_movements()[LEDGER_ENTRY])
+
+    def _unpost_movements(self):
+        with register_write():
+            RecordSet(LEDGER_ENTRY, self.doctype, self.name).delete()
+        super()._unpost_movements()
 
     def check_period(self):
         if posting.period_locked(self):
