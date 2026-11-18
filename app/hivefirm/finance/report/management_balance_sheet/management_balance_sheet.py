@@ -139,7 +139,7 @@ def execute(filters=None):
     message = validate_filters(filters)
     from hivefirm.finance.report.management_balance_sheet.layout import build_rows
 
-    data = build_rows(filters) if filters.get("expand_by") == EXPAND_BY[0] else []
+    data = build_rows(filters) if filters.get("expand_by") in EXPAND_BY else []
     result = [get_columns(filters), data]
     if message:
         result.append(message)
