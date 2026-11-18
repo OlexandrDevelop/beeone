@@ -178,6 +178,10 @@ def add_closing_allocations(lines, filters):
 
 def calculate(filters):
     """{business_line: {"title", "items": [{group, sign, amount, item, item_title}]}} ordered by title."""
+    if filters.get("source") == "Фінансовий результат":
+        from hivefirm.finance.report.profit_and_loss.fin_result_source import calculate as calculate_fin_result
+
+        return calculate_fin_result(filters)
     lines = {}
     for record in fetch_register_totals(filters):
         group, sign, amount = classify(record)
@@ -231,3 +235,11 @@ def calculate_periods(filters):
     for key, _label, period_from, period_to in period_parts(filters):
         result[key] = calculate(frappe._dict(filters, period_from=period_from, period_to=period_to))
     return result
+
+
+def compare_sources(filters=None):
+    """Compare net financial result between «Доходи і витрати» and «Фінансовий результат» (FIN-364)."""
+    from hivefirm.finance.report.profit_and_loss.fin_result_source import compare_sources as compare
+
+    return compare(filters)
+

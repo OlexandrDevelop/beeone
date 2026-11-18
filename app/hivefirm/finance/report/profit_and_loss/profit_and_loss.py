@@ -112,5 +112,8 @@ def execute(filters=None):
         from hivefirm.finance.report.profit_and_loss.columns import build_data
 
         data = build_data(filters)
-    # allocation of indirect expenses is FIN-362/363, «Фінансовий результат» FIN-364
+    elif filters.get("source") == FINANCIAL_RESULT:
+        from hivefirm.finance.report.profit_and_loss.fin_result_source import build_data
+
+        data = build_data(filters)
     return get_columns(filters), data, message
