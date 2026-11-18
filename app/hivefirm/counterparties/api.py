@@ -207,3 +207,129 @@ def refresh_segment_api(segment):
     doc = frappe.get_doc("Counterparty Segment", segment)
     doc.check_permission("write")
     return refresh_segment(doc)
+
+
+# --- Сегменти: списки, форма елемента, форма вибору (KNT-049) ---
+# Джерело істини: docs/контрагенти/сегменти-контрагентів.md, «Форми», «Права».
+
+SEGMENT = "Counterparty Segment"
+SEGMENT_COLUMNS = (
+    ("segment_name", "Найменування"),
+    ("segment_kind", "Вид"),
+    ("members_count", "Кількість контрагентів"),
+    ("last_refresh", "Склад оновлено"),
+    ("author", "Автор"),
+)
+SEGMENT_PICK_COLUMNS = (
+    ("segment_name", "Найменування"),
+    ("members_count", "Кількість контрагентів"),
+)
+SEGMENT_TABS = (
+    ("conditions", "Умови"),
+    ("members", "Склад"),
+    ("additional", "Додатково"),
+)
+SEGMENT_COMMANDS = (
+    ("refresh", "Оновити склад"),
+    ("pick", "Підбір"),
+    ("clear", "Очистити"),
+    ("mailing", "Розсилка по сегменту"),
+)
+
+
+@frappe.whitelist()
+def segment_list_columns():
+    return _column_defs(SEGMENT_COLUMNS)
+
+
+def list_columns():
+    """Колонки форми списку сегментів (п'ять)."""
+    return segment_list_columns()
+
+
+@frappe.whitelist()
+def segment_pick_columns():
+    return _column_defs(SEGMENT_PICK_COLUMNS)
+
+
+@frappe.whitelist()
+def segment_list(segment_kind=None, author=None, txt=None):
+    """Рядки списку сегментів; відбори «Вид», «Автор»; сортування за найменуванням; позначені приховані.
+
+    Сегмент видимий усім з правом читання (звужується лише склад, не сам сегмент).
+    """
+    filters = {"deletion_mark": 0}
+    if segment_kind:
+        filters["segment_kind"] = segment_kind
+    if author:
+        filters["author"] = author
+    or_filters = {"segment_name": ["like", f"%{txt.strip()}%"]} if txt and txt.strip() else None
+    rows = frappe.get_list(
+        SEGMENT,
+        filters=filters,
+        or_filters=or_filters,
+        fields=["name"] + [field for field, _label in SEGMENT_COLUMNS],
+        limit_page_length=0,
+    )
+    return sorted(rows, key=lambda r: (r.segment_name or "").casefold())
+
+
+@frappe.whitelist()
+def segment_pick_list(txt=None):
+    """Форма вибору: «Найменування», «Кількість контрагентів»; швидкий пошук за найменуванням."""
+    return [
+        {"name": r.name, "segment_name": r.segment_name, "members_count": r.members_count}
+        for r in segment_list(txt=txt)
+    ]
+
+
+def form_layout(segment_kind):
+    """Вкладки форми елемента: «Умови» лише для динамічного."""
+    return [
+        {"fieldname": field, "label": frappe._(label)}
+        for field, label in SEGMENT_TABS
+        if field != "conditions" or segment_kind == "dynamic"
+    ]
+
+
+def available_commands(segment_kind):
+    """Команди форми елемента; «Очистити» і «Підбір» лише для статичного, «Оновити склад» лише для динамічного."""
+    static_only = {"clear", "pick"}
+    dynamic_only = {"refresh"}
+    return [
+        {"command": command, "label": frappe._(label)}
+        for command, label in SEGMENT_COMMANDS
+        if (command not in static_only or segment_kind == "static")
+        and (command not in dynamic_only or segment_kind == "dynamic")
+    ]
+
+
+@frappe.whitelist()
+def segment_form_layout(segment_kind):
+    return form_layout(segment_kind)
+
+
+@frappe.whitelist()
+def segment_available_commands(segment_kind):
+    return available_commands(segment_kind)
+
+
+@frappe.whitelist()
+def clear_segment_api(segment):
+    """Команда «Очистити»: лише статичний сегмент; право — право редагування сегмента."""
+    doc = frappe.get_doc(SEGMENT, segment)
+    doc.check_permission("write")
+    if doc.segment_kind != "static":
+        frappe.throw("Очищення доступне лише для статичного сегмента")
+    doc.set("members", [])
+    doc.save()
+    return {"total": 0}
+
+
+@frappe.whitelist()
+def segment_members(segment):
+    """Склад сегмента, звужений видимістю контрагентів користувача (KNT-053)."""
+    from hivefirm.counterparties.segments import segment_members_view
+
+    frappe.get_doc(SEGMENT, segment).check_permission("read")
+    return segment_members_view(segment)
