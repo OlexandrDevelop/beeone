@@ -294,3 +294,62 @@ def confirmation_text(changed_fields):
     if any(name in CONFIRM_OPTIONS for name in changed_fields or ()):
         return CONFIRMATION_TEXT
     return None
+
+
+# KOM-109: options and constants passed to every form through boot (frappe.boot.hivefirm_settings)
+BOOT_CONSTANTS = (
+    "accounting_currency",
+    "default_organization",
+    "default_department",
+    "default_warehouse",
+    "rate_min_date",
+    "rate_max_days_ahead",
+    "rate_deviation_percent",
+    "credit_limit_control",
+)
+BOOT_OPTIONS = CONFIRM_OPTIONS + ("block_expired_batch_sale",)
+
+
+def boot_options(bootinfo=None):
+    """Boolean options and the constants the forms need; no role check, the values hold no secrets.
+
+    Called by the BOOT hook of hivefirm.core.platform with the bootinfo, which receives the result.
+    """
+    values = {name: get_setting(name) for name in BOOT_OPTIONS + BOOT_CONSTANTS}
+    for name in BOOT_OPTIONS:
+        values[name] = 1 if values[name] else 0
+    for name, value in values.items():
+        if value is not None and not isinstance(value, (int, float, str)):
+            values[name] = str(value)
+    if bootinfo is not None:
+        bootinfo["hivefirm_settings"] = values
+    return values
+
+
+# KOM-109: visibility conditions that depend on the data, not on a constant
+def show_organization_field():
+    return is_enabled("use_multiple_organizations")
+
+
+def show_department_field():
+    return _count_units(["department"]) > 1
+
+
+def show_warehouse_field():
+    return _count_units(list(WAREHOUSE_TYPES)) > 1
+
+
+def single_value(kind):
+    """The value for a hidden field: the only element, otherwise the default constant (organization, department, warehouse)."""
+    if kind == "organization":
+        return _single_organization() or get_setting("default_organization")
+    unit_types = {"department": ["department"], "warehouse": list(WAREHOUSE_TYPES)}[kind]
+    names = frappe.get_all(
+        "Business Unit",
+        filters={"unit_type": ("in", unit_types), "is_group": 0, "deletion_mark": 0},
+        pluck="name",
+        limit=2,
+    )
+    if len(names) == 1:
+        return names[0]
+    return get_setting(f"default_{kind}")

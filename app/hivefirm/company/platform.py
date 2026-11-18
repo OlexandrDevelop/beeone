@@ -209,3 +209,5 @@ DOC_EVENTS["Numbering Setting"]["on_trash"] = "hivefirm.company.numbering.check_
 DOC_EVENTS["Currency Rate"] = {
     "validate": "hivefirm.company.doctype.currency_rate.currency_rate_checks.validate",
 }
+
+BOOT = "hivefirm.company.settings.boot_options"
