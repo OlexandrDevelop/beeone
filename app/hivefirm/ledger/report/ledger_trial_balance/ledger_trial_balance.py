@@ -5,13 +5,16 @@
 
 Parameters, defaults, period presets and access (BUH-012); the six sums per
 balance account and the «Разом» row (BUH-139); the expanded balance, off-balance
-accounts and the department filter (BUH-140); quantity and currency columns (BUH-141).
+accounts and the department filter (BUH-140); quantity and currency columns (BUH-141);
+variants, drill-down, header, red marks, Excel/PDF files and the checks (BUH-142).
 """
+
+import json
 
 import frappe
 from frappe import _
 from frappe.beeone import accounting_query as aq
-from frappe.utils import add_days, add_months, flt, get_first_day, get_last_day, getdate, today
+from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, get_last_day, getdate, today
 
 from hivefirm.ledger import queries
 from hivefirm.ledger.policy import organizations_with_ledger
@@ -25,6 +28,21 @@ EXPANDED_KINDS = ("counterparty", "employee")  # «Контрагенти», «�
 
 PERIOD_ORDER = "Початок періоду не може бути пізніше за кінець періоду"
 NO_ACCESS = "Немає доступу до звіту «Оборотно-сальдова відомість»"
+
+VARIANT_MAIN = "ОСВ"
+VARIANT_QTY_CURRENCY = "ОСВ з кількістю і валютами"
+VARIANT_LEVEL_ONE = "ОСВ по рахунках першого рівня"
+VARIANTS = (VARIANT_MAIN, VARIANT_QTY_CURRENCY, VARIANT_LEVEL_ONE)
+VARIANT_PARAMS = {
+    VARIANT_QTY_CURRENCY: {"with_quantity": 1, "by_currency": 1},
+    VARIANT_LEVEL_ONE: {"detail_level": DETAIL_ACCOUNTS, "expanded_balance": 0},
+}
+HEADER = "Оборотно-сальдова відомість за {0} – {1}"
+ORGANIZATIONS_LINE = "Організації: {0}"
+GENERATED_LINE = "Дата формування: {0}"
+OPPOSITE_HINT = "Сальдо протилежне виду рахунку"
+UNBALANCED_HINT = "Порушено баланс: дебет не дорівнює кредиту"
+INVALID_VARIANT = "Невідомий варіант звіту: {0}"
 
 
 def _user_default(field):
@@ -106,6 +124,22 @@ def defaults(on_date=None):
     }
 
 
+def variant_values(variant):
+    """Parameters a variant sets; the main variant is the defaults of the same parameters."""
+    if variant in (None, "", VARIANT_MAIN):
+        base = defaults()
+        return {key: base[key] for key in ("detail_level", "expanded_balance", "off_balance", "by_currency", "with_quantity", "hide_empty")}
+    if variant not in VARIANT_PARAMS:
+        frappe.throw(_(INVALID_VARIANT).format(variant))
+    return dict(VARIANT_PARAMS[variant])
+
+
+@frappe.whitelist()
+def get_variant_values(variant=None):
+    check_access()
+    return variant_values(variant)
+
+
 def check_access():
     if frappe.session.user != "Administrator" and not set(ROLES) & set(frappe.get_roles()):
         frappe.throw(_(NO_ACCESS), frappe.PermissionError)
@@ -123,7 +157,120 @@ def execute(filters=None):
         if filters.get(key) in (None, "", []):
             filters[key] = value
     validate_filters(filters)
-    return columns(filters), data(filters)
+    _apply_variant(filters)
+    return columns(filters), data(filters), header_lines(filters)
+
+
+def _apply_variant(filters):
+    """The variants 2 and 3 set their parameters; the main variant keeps the parameters as the user set them."""
+    variant = filters.get("variant")
+    if variant in VARIANT_PARAMS:
+        filters.update(variant_values(variant))
+    elif variant not in (None, "", VARIANT_MAIN):
+        frappe.throw(_(INVALID_VARIANT).format(variant))
+
+
+def _prepared(filters):
+    """Filters of a whitelisted call: parsed, with the defaults and the variant applied."""
+    check_access()
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    filters = frappe._dict(filters or {})
+    if isinstance(filters.get("organizations"), str):
+        filters.organizations = json.loads(filters.organizations) if filters.organizations.startswith("[") else [filters.organizations]
+    for key, value in defaults().items():
+        if filters.get(key) in (None, "", []):
+            filters[key] = value
+    validate_filters(filters)
+    _apply_variant(filters)
+    return filters
+
+
+def header_text(filters):
+    return _(HEADER).format(formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy"))
+
+
+def header_lines(filters):
+    """Lines above the report: the title with the period, the organizations, the date of generation."""
+    return [
+        header_text(filters),
+        _(ORGANIZATIONS_LINE).format(", ".join(filters.organizations)),
+        _(GENERATED_LINE).format(formatdate(today(), "dd.mm.yyyy")),
+    ]
+
+
+@frappe.whitelist()
+def get_header(filters=None):
+    lines = header_lines(_prepared(filters))
+    return {"title": lines[0], "lines": lines[1:]}
+
+
+@frappe.whitelist()
+def drill_balance(filters, account):
+    """Filters of «Ledger Account Trial Balance» for a balance cell: the same period and organizations, the account."""
+    filters = _prepared(filters)
+    return {
+        "date_from": str(getdate(filters.date_from)),
+        "date_to": str(getdate(filters.date_to)),
+        "organizations": list(filters.organizations),
+        "account": account,
+    }
+
+
+@frappe.whitelist()
+def drill_turnover(filters, account, subconto_kind=None, subconto_value=None):
+    """Filters of «Ledger Account Card» for a turnover cell; a subconto row of the expanded balance adds the subconto selection."""
+    filters = _prepared(filters)
+    result = {
+        "date_from": str(getdate(filters.date_from)),
+        "date_to": str(getdate(filters.date_to)),
+        "organization": filters.organizations[0],
+        "account": account,
+        "side": "both",
+    }
+    if subconto_kind and subconto_value:
+        result["subconto_filters"] = json.dumps({subconto_kind: subconto_value})
+    return result
+
+
+def table_model(filters):
+    """Table model of the platform (`frappe.beeone.report_export`); its files are landscape A4."""
+    filters = _prepared(filters)
+    rows = [
+        {
+            "kind": "total" if row.get("is_total") else ("group" if not row.get("indent") else "item"),
+            "level": row.get("indent") or 0,
+            "cells": dict(row),
+            "format": {name: "negative" for name in row.get("red", [])},
+        }
+        for row in data(filters)
+    ]
+    return {
+        "title": header_text(filters),
+        "lines": header_lines(filters)[1:],
+        "columns": [
+            {
+                "key": col["fieldname"],
+                "label": col["label"],
+                "kind": "text" if col["fieldname"] == "account" else ("qty" if "_qty_" in col["fieldname"] else "money"),
+            }
+            for col in columns(filters)
+        ],
+        "rows": rows,
+        "message": None,
+    }
+
+
+@frappe.whitelist()
+def export_file(filters=None, file_type="xlsx"):
+    """Excel/PDF file of the trial balance as the screen shows it."""
+    from frappe.beeone import report_export as export
+
+    table = table_model(filters)
+    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    frappe.response["filename"] = f"ledger_trial_balance.{'pdf' if file_type == 'pdf' else 'xlsx'}"
+    frappe.response["filecontent"] = content
+    frappe.response["type"] = "binary"
 
 
 def columns(filters=None):
@@ -403,6 +550,14 @@ def _six_values(infix, vec, digits):
     return values
 
 
+def _opposite_columns(kind, row):
+    """Columns whose balance is opposite to the kind of the account: active with Кт, passive with Дт."""
+    side = {"active": "cr", "passive": "dr"}.get(kind)
+    if not side:
+        return []
+    return [f"{stage}_{side}" for stage in ("opening", "closing") if row[f"{stage}_{side}"]]
+
+
 def _row(label, indent, opening, dr, cr, opening_extra=0.0, closing_extra=0.0):
     closing = opening + dr - cr
     opening_dr, opening_cr = _side(opening)
@@ -438,6 +593,13 @@ def _block(filters, total_label, off_balance):
 
     def add(code, indent):
         row = _row(accounts[code]["title"], indent, *rolled.get(code, [0.0] * 5))
+        row["account_code"] = code
+        if not indent:
+            row["bold"] = 1  # first-level accounts in bold, subaccounts are indented
+        red = _opposite_columns(accounts[code]["kind"], row)
+        if red:
+            row["red"] = red
+            row["hint"] = _(OPPOSITE_HINT)
         if not (filters.hide_empty and not any(row[k] for k in SUM_FIELDS)):
             if filters.with_quantity and _keeps(accounts, code, "quantity"):
                 row.update(_six_values("qty", qty_rolled.get(code, [0.0] * 3), 3))
@@ -457,7 +619,11 @@ def _block(filters, total_label, off_balance):
         for i, value in enumerate(rolled.get(root, [0.0] * 5)):
             total[i] += value  # first level only: subaccounts are inside their parents
     if rows:
-        rows.append({**_row(total_label, 0, *total), "bold": 1})
+        total_row = {**_row(total_label, 0, *total), "bold": 1, "is_total": 1}
+        if any(flt(total_row[f"{stage}_dr"], 2) != flt(total_row[f"{stage}_cr"], 2) for stage in ("opening", "turnover", "closing")):
+            total_row["unbalanced"] = 1
+            total_row["hint"] = _(UNBALANCED_HINT)
+        rows.append(total_row)
     return rows
 
 

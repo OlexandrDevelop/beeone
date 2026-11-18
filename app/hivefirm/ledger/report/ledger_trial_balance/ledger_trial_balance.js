@@ -1,6 +1,31 @@
 // BUH-012: parameters of the ledger trial balance.
+// BUH-142: variants, drill-down, header, red marks, Excel/PDF export (the print dialog is landscape A4).
+const LTB = "hivefirm.ledger.report.ledger_trial_balance.ledger_trial_balance.";
+const BALANCE_FIELDS = ["opening_dr", "opening_cr", "closing_dr", "closing_cr"];
+const TURNOVER_FIELDS = ["turnover_dr", "turnover_cr"];
+let show_header_now = null;
+
 frappe.query_reports["Ledger Trial Balance"] = {
     filters: [
+        {
+            fieldname: "variant",
+            label: __("Report Variant"),
+            fieldtype: "Select",
+            options: ["ОСВ", "ОСВ з кількістю і валютами", "ОСВ по рахунках першого рівня"],
+            default: "ОСВ",
+            on_change: () => {
+                // a variant sets its parameters; the main one restores the defaults
+                const report = frappe.query_report;
+                frappe
+                    .call({ method: LTB + "get_variant_values", args: { variant: report.get_filter_value("variant") } })
+                    .then((r) => {
+                        const values = r.message || {};
+                        Promise.all(Object.keys(values).map((k) => report.set_filter_value(k, values[k]))).then(() =>
+                            report.refresh()
+                        );
+                    });
+            },
+        },
         { fieldname: "date_from", label: __("Period Start"), fieldtype: "Date", reqd: 1,
             default: frappe.datetime.month_start(),
             on_change: () => {
@@ -62,7 +87,56 @@ frappe.query_reports["Ledger Trial Balance"] = {
             }),
         },
     ],
+    after_datatable_render() {
+        if (show_header_now) show_header_now();
+    },
+    formatter(value, row, column, data, default_formatter) {
+        let html = default_formatter(value, row, column, data);
+        if (!data || !(data.is_total || data.account_code)) {
+            return html;
+        }
+        const name = column.fieldname;
+        const red = (data.red || []).includes(name) || (data.is_total && data.unbalanced);
+        if (data.account_code && value) {
+            const code = frappe.utils.escape_html(data.account_code);
+            if (BALANCE_FIELDS.includes(name)) {
+                html = `<a class="ltb-drill" data-kind="balance" data-account="${code}">${html}</a>`;
+            } else if (TURNOVER_FIELDS.includes(name)) {
+                html = `<a class="ltb-drill" data-kind="turnover" data-account="${code}">${html}</a>`;
+            }
+        }
+        if (data.bold && !data.is_total) html = `<b>${html}</b>`;
+        if (data.indent && name === "account") {
+            html = `<span style="padding-left: ${data.indent * 16}px">${html}</span>`;
+        }
+        if (red) {
+            const hint = frappe.utils.escape_html(data.hint || "");
+            html = `<span style="color: red" title="${hint}">${html}</span>`;
+        }
+        return html;
+    },
     onload(report) {
+        report.page.add_inner_button(__("Excel"), () => export_file(report, "xlsx"), __("Export"));
+        report.page.add_inner_button(__("PDF"), () => export_file(report, "pdf"), __("Export"));
+        report.page.main.off("click", "a.ltb-drill").on("click", "a.ltb-drill", (e) => {
+            const account = $(e.currentTarget).attr("data-account");
+            const balance = $(e.currentTarget).attr("data-kind") === "balance";
+            frappe
+                .call({
+                    method: LTB + (balance ? "drill_balance" : "drill_turnover"),
+                    args: { filters: report.get_values(), account },
+                })
+                .then((r) => {
+                    frappe.route_options = r.message;
+                    frappe.set_route("query-report", balance ? "Ledger Account Trial Balance" : "Ledger Account Card");
+                });
+        });
+        show_header_now = () =>
+            frappe.call({ method: LTB + "get_header", args: { filters: report.get_values() } }).then((r) => {
+                const h = r.message || {};
+                report.page.set_title(h.title || __("Ledger Trial Balance"));
+                report.page.set_title_sub((h.lines || []).join(" · "));
+            });
         // Quick period choice: month, quarter, year, year to date.
         const set = (preset) =>
             frappe
@@ -78,3 +152,7 @@ frappe.query_reports["Ledger Trial Balance"] = {
         report.page.add_inner_button(__("Year to Date"), () => set("year_to_date"), group);
     },
 };
+
+function export_file(report, file_type) {
+    open_url_post(frappe.request.url, { cmd: LTB + "export_file", filters: JSON.stringify(report.get_values()), file_type });
+}
