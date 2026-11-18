@@ -19,7 +19,7 @@
   {"fieldname": "customer_order", "fieldtype": "Link", "label": "Customer Order", "options": "Customer Order"},
   {"fieldname": "hours", "fieldtype": "Float", "label": "Hours", "precision": "2", "default": "1", "reqd": 1, "in_list_view": 1},
   {"fieldname": "is_billable", "fieldtype": "Check", "label": "Is Billable"},
-  {"fieldname": "description", "fieldtype": "Data", "label": "Description", "length": 1024}
+  {"fieldname": "description", "fieldtype": "Small Text", "label": "Description"}
  ],
  "permissions": []
 }

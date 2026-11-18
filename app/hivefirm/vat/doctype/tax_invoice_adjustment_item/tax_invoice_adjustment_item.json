@@ -25,9 +25,8 @@
   },
   {
    "fieldname": "item_description",
-   "fieldtype": "Data",
+   "fieldtype": "Small Text",
    "label": "Supply Description",
-   "length": 1024,
    "reqd": 1,
    "read_only": 1,
    "in_list_view": 1

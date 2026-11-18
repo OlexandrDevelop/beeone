@@ -121,9 +121,8 @@
   },
   {
    "fieldname": "content",
-   "fieldtype": "Data",
-   "label": "Content",
-   "length": 1024
+   "fieldtype": "Small Text",
+   "label": "Content"
   }
  ],
  "permissions": [],
