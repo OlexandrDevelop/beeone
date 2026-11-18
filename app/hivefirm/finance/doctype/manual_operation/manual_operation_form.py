@@ -1,0 +1,289 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Manual Operation: behaviour of the «Проводки» columns №, Рахунок Дт/Кт, Субконто Дт/Кт 1–3, Зміст (FIN-471).
+
+Source: docs/фінанси/операція.md (Поведінка полів › ТЧ Проводки › №, Рахунок Дт і Рахунок Кт, Субконто, Зміст).
+Amounts, quantity and currency values are FIN-472; server-side checks of the choice are FIN-473.
+"""
+
+import frappe
+
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import on_change, on_create, totals
+
+DOCTYPE = "Manual Operation"
+TABLE = "entries"
+MAX_SUBCONTO = 3
+SIDES = ("debit", "credit")
+DYNAMIC_TITLE = "Документ розрахунків"
+COUNTERPARTY = "Counterparty"
+CONTRACT = "Counterparty Contract"
+
+
+def _get(row, key):
+    return row.get(key) if isinstance(row, dict) else getattr(row, key, None)
+
+
+def _set(row, key, value):
+    if isinstance(row, dict):
+        row[key] = value
+    else:
+        setattr(row, key, value)
+
+
+def _rows(doc):
+    return list(_get(doc, TABLE) or [])
+
+
+def _setting(key):
+    from hivefirm.company.settings import get_setting
+
+    return bool(int(get_setting(key) or 0))
+
+
+# ---------------------------------------------------------------- account definition
+
+
+def account_subconto(account):
+    """[(reference_doctype, is_dynamic)] of the account in the order of its «Субконто» table, at most three."""
+    if not account:
+        return []
+    rows = frappe.get_all(
+        "Management Account Subconto",
+        filters={"parent": account, "parenttype": "Management Account"},
+        fields=["reference_doctype", "is_dynamic"],
+        order_by="idx asc",
+        limit=MAX_SUBCONTO,
+        ignore_permissions=True,
+    )
+    return [(r.reference_doctype, bool(r.is_dynamic)) for r in rows]
+
+
+def _flags(account):
+    if not account:
+        return {"quantity_accounting": 0, "currency_accounting": 0}
+    values = frappe.db.get_value(
+        "Management Account", account, ["quantity_accounting", "currency_accounting"], as_dict=True
+    )
+    values = values or {}
+    return {
+        "quantity_accounting": int(values.get("quantity_accounting") or 0),
+        "currency_accounting": int(values.get("currency_accounting") or 0),
+    }
+
+
+def _title(reference_doctype, is_dynamic):
+    return DYNAMIC_TITLE if is_dynamic or not reference_doctype else reference_doctype
+
+
+def side_visibility(account):
+    """Description of one side: count, titles and DocTypes of the subconto, accounting flags."""
+    kinds = account_subconto(account)
+    flags = _flags(account)
+    return {
+        "count": len(kinds),
+        "titles": [_title(doctype, dynamic) for doctype, dynamic in kinds],
+        "types": [None if dynamic else doctype for doctype, dynamic in kinds],
+        "dynamic": [dynamic for _doctype, dynamic in kinds],
+        **flags,
+    }
+
+
+def visibility(row):
+    """What the form shows for the row: subconto of each side, `quantity`, `currency`, `currency_amount`."""
+    debit = side_visibility(_get(row, "debit_account"))
+    credit = side_visibility(_get(row, "credit_account"))
+    quantity = bool(debit["quantity_accounting"] or credit["quantity_accounting"])
+    currency = bool(debit["currency_accounting"] or credit["currency_accounting"]) and _setting("use_multi_currency")
+    return {
+        "debit": debit,
+        "credit": credit,
+        "quantity": quantity,
+        "currency": currency,
+        "currency_amount": currency,
+    }
+
+
+def visible_row_fields(doc, row):
+    """Set of the visible columns of the row."""
+    info = visibility(row)
+    shown = {"idx", "debit_account", "credit_account", "amount", "entry_content"}
+    for side in SIDES:
+        shown |= {f"subconto_{side}_{n}" for n in range(1, info[side]["count"] + 1)}
+    if info["quantity"]:
+        shown.add("quantity")
+    if info["currency"]:
+        shown |= {"currency", "currency_amount"}
+    return shown
+
+
+# ---------------------------------------------------------------- idx, new row
+
+
+def renumber(doc):
+    for number, row in enumerate(_rows(doc), start=1):
+        _set(row, "idx", number)
+
+
+def fill_new_row(doc, row):
+    """A new row: the next `idx`, accounts of the previous row, empty subconto, amount 0, content of the header."""
+    rows = _rows(doc)
+    previous = None
+    for candidate in rows:
+        if candidate is row:
+            break
+        previous = candidate
+    _set(row, "idx", rows.index(row) + 1)
+    for side in SIDES:
+        _set(row, f"{side}_account", _get(previous, f"{side}_account") if previous is not None else None)
+        for number in range(1, MAX_SUBCONTO + 1):
+            _set(row, f"subconto_{side}_{number}", None)
+            _set(row, f"subconto_{side}_type_{number}", None)
+    _set(row, "amount", 0)
+    _set(row, "entry_content", _get(doc, "content"))
+    for side in SIDES:
+        _apply_types(row, side)
+
+
+@on_create(DOCTYPE)
+def fill_rows_on_create(doc):
+    """Rows added together with a new document get the same defaults."""
+    for row in _rows(doc):
+        if not _get(row, "idx") or not _get(row, "entry_content"):
+            if not _get(row, "debit_account") and not _get(row, "credit_account") and not _get(row, "amount"):
+                fill_new_row(doc, row)
+
+
+@on_change(DOCTYPE, "entries")
+def on_row_added(doc, row=None):
+    """A row without any value has just been added."""
+    if row is None:
+        renumber(doc)
+        return
+    untouched = not any(
+        _get(row, key)
+        for key in ("debit_account", "credit_account", "amount", "quantity", "currency_amount", "entry_content")
+    )
+    if untouched:
+        fill_new_row(doc, row)
+    renumber(doc)
+
+
+@totals(DOCTYPE)
+def renumber_totals(doc):
+    renumber(doc)
+
+
+# ---------------------------------------------------------------- accounts
+
+
+def _apply_types(row, side):
+    """The DocType of the value of each subconto from the definition of the account; none for a dynamic one."""
+    kinds = account_subconto(_get(row, f"{side}_account"))
+    for number in range(1, MAX_SUBCONTO + 1):
+        kind = kinds[number - 1] if number <= len(kinds) else None
+        doctype = kind[0] if kind and not kind[1] else None
+        if kind is None or kind[1]:
+            # a dynamic subconto keeps the pair chosen by the user; an extra one is cleared
+            if kind is None:
+                _set(row, f"subconto_{side}_{number}", None)
+                _set(row, f"subconto_{side}_type_{number}", None)
+            continue
+        _set(row, f"subconto_{side}_type_{number}", doctype)
+
+
+def _on_account_change(row, side):
+    for number in range(1, MAX_SUBCONTO + 1):
+        _set(row, f"subconto_{side}_{number}", None)
+        _set(row, f"subconto_{side}_type_{number}", None)
+    _apply_types(row, side)
+    _set_visibility(row)
+
+
+def _set_visibility(row):
+    """The description returned to the form is kept in the row's flags as well as returned by `visibility`."""
+    info = visibility(row)
+    flags = getattr(row, "flags", None)
+    if flags is not None:
+        flags.visibility = info
+    return info
+
+
+@on_change(DOCTYPE, "entries.debit_account")
+def on_debit_account_change(doc, row=None):
+    if row is not None:
+        _on_account_change(row, "debit")
+
+
+@on_change(DOCTYPE, "entries.credit_account")
+def on_credit_account_change(doc, row=None):
+    if row is not None:
+        _on_account_change(row, "credit")
+
+
+# ---------------------------------------------------------------- subconto
+
+
+def _counterparty_before(row, side, number):
+    """The value of the «Контрагент» subconto that precedes the position `number`."""
+    for n in range(number - 1, 0, -1):
+        if _get(row, f"subconto_{side}_type_{n}") == COUNTERPARTY:
+            return _get(row, f"subconto_{side}_{n}")
+    return None
+
+
+def _contract_matches(contract, counterparty):
+    owner = frappe.db.get_value(CONTRACT, contract, "counterparty")
+    return owner == counterparty
+
+
+def _clear_dependent(row, side, changed):
+    """Later subconto that stopped matching the changed one (a contract of another counterparty) are cleared."""
+    for number in range(changed + 1, MAX_SUBCONTO + 1):
+        value = _get(row, f"subconto_{side}_{number}")
+        if value and _get(row, f"subconto_{side}_type_{number}") == CONTRACT:
+            counterparty = _counterparty_before(row, side, number)
+            if not counterparty or not _contract_matches(value, counterparty):
+                _set(row, f"subconto_{side}_{number}", None)
+
+
+def _on_subconto_change(row, side, number):
+    if row is None:
+        return
+    _clear_dependent(row, side, number)
+
+
+def _register_subconto():
+    for side in SIDES:
+        for number in range(1, MAX_SUBCONTO):
+            def handler(doc, row=None, _side=side, _number=number):
+                _on_subconto_change(row, _side, _number)
+
+            on_change(DOCTYPE, f"entries.subconto_{side}_{number}")(handler)
+
+
+_register_subconto()
+
+
+def subconto_filters(row, side, number):
+    """Filter of the choice of subconto `number`: contracts of the counterparty of the preceding «Контрагент»."""
+    if row is None:
+        return {}
+    doctype = _get(row, f"subconto_{side}_type_{number}")
+    if doctype == CONTRACT:
+        counterparty = _counterparty_before(row, side, number)
+        return {"counterparty": counterparty} if counterparty else {}
+    return {}
+
+
+def _register_choices():
+    for side in SIDES:
+        for number in range(1, MAX_SUBCONTO + 1):
+            def provider(doc, row=None, _side=side, _number=number):
+                return subconto_filters(row, _side, _number)
+
+            choice(DOCTYPE, f"entries.subconto_{side}_{number}")(provider)
+
+
+_register_choices()
