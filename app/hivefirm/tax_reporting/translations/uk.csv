@@ -139,3 +139,14 @@ Regulated Report Appendix Row,Рядок додатка регламентова
 Regulated Report Check,Перевірка регламентованого звіту,tax_reporting
 SSC Self Calculation,Розрахунок ЄСВ ФОП за себе,tax_reporting
 SSC Self Calculation Month,Місяць розрахунку ЄСВ ФОП за себе,tax_reporting
+Income Book,Книга обліку доходів,tax_reporting
+Year,Рік,tax_reporting
+Quarter,Квартал,tax_reporting
+Show Non-Income Entries,Показувати записи «Не дохід»,tax_reporting
+Entry No,№ запису,tax_reporting
+Income,Дохід (грн),tax_reporting
+Including VAT,У т. ч. ПДВ,tax_reporting
+Document,Документ,tax_reporting
+Description / Counterparty,Опис / контрагент,tax_reporting
+Cumulative Income From Year Start,Нарост. дохід з початку року,tax_reporting
+Quarter / Year Total,Підсумок кварталу / року,tax_reporting
