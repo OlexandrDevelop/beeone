@@ -110,6 +110,8 @@
    "fieldname": "closing_date",
    "fieldtype": "Date",
    "label": "Closing Date",
+   "depends_on": "eval:doc.is_closed",
+   "mandatory_depends_on": "eval:doc.is_closed",
    "no_copy": 1
   },
   {

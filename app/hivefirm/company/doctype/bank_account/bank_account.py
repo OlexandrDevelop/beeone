@@ -7,8 +7,10 @@ import re
 
 import frappe
 from frappe import _
-from hivefirm.company.utils import next_code
+from frappe.utils import getdate
+from hivefirm.company.utils import cash_balance, last_cash_movement_date, next_code
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.core.localization import format_date, format_number
 
 OWNER_DOCTYPES = {"organization": "Organization", "counterparty": "Counterparty"}
 OWNER_ABLATIVE = {"organization": "організацією", "counterparty": "контрагентом"}
@@ -62,7 +64,35 @@ class BankAccount(HiveFirmCatalog):
         self._check_unique_iban()
         self._check_bank_active()
         self._check_owner_choice()
+        self._check_closing()
         super().validate()
+
+    def _check_closing(self):
+        """Closing (KOM-092): the date is filled, no balance, the date is not before the last movement."""
+        if not int(self.is_closed or 0):
+            return
+        if not self.closing_date:
+            frappe.throw(_("Не заповнено поле „{0}“").format(_("Дата закриття")), frappe.MandatoryError)
+        balance = cash_balance("bank", self.name)
+        if balance["amount_currency"] or balance["amount"]:
+            frappe.throw(
+                _("На рахунку „{0}“ є залишок {1} {2}").format(
+                    self.title, format_number(balance["amount_currency"]), self.currency
+                )
+            )
+        last = last_cash_movement_date("bank", self.name)
+        if last and getdate(self.closing_date) < getdate(last):
+            frappe.throw(_("Є рухи по рахунку після {0}").format(format_date(last)))
+
+    def on_update(self):
+        """A closed account stops being the main account of its owner, also without the form."""
+        if not int(self.is_closed or 0):
+            return
+        from hivefirm.company.doctype.bank_account.bank_account_form import main_owner_doctypes
+
+        found = main_owner_doctypes(self)
+        if found:
+            frappe.db.set_value(found[0], found[1], "main_bank_account", None)
 
     def _normalize_iban(self):
         if self.iban:
@@ -181,3 +211,17 @@ class BankAccount(HiveFirmCatalog):
             if current != stored:
                 frappe.throw(_("Not permitted to change Deletion Mark"), frappe.PermissionError)
         super().validate_higher_perm_levels()
+
+
+def check_account_open(bank_account, date):
+    """For money documents: a closed account takes no documents dated after its closing date."""
+    if not bank_account or not date:
+        return
+    values = frappe.db.get_value("Bank Account", bank_account, ["is_closed", "closing_date", "title"], as_dict=True)
+    if values and int(values.is_closed or 0) and values.closing_date and getdate(date) > getdate(values.closing_date):
+        frappe.throw(_("Рахунок „{0}“ закрито {1}").format(values.title, format_date(values.closing_date)))
+
+
+def is_open_account_filter():
+    """Filter of the choice forms of new documents: closed accounts are not offered."""
+    return {"is_closed": 0}

@@ -78,3 +78,13 @@ def cash_balance(cash_kind, account) -> dict:
         (cash_kind, account),
     )[0]
     return {"amount_currency": row[0], "amount": row[1]}
+
+
+def last_cash_movement_date(cash_kind, account):
+    """Date of the last record of the cash account in the register Cash Balance, or None."""
+    if not account:
+        return None
+    return frappe.db.sql(
+        "select max(posting_date) from `tabCash Balance` where cash_kind = %s and cash_account = %s",
+        (cash_kind, account),
+    )[0][0]

@@ -16,6 +16,7 @@ from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Bank Account"
 OWNER_DOCTYPES = {"organization": "Organization", "counterparty": "Counterparty"}
+CONFIRM_MAIN = "Рахунок вказано основним. Зняти ознаку основного?"
 CONFIRM_OWNER = "Власника буде очищено. Продовжити?"
 WARNING_MFO = "Код банку в IBAN (МФО {0}) не збігається з МФО банку „{1}“ ({2})"
 COPY_KEPT = ("owner_type", "owner", "bank", "currency", "payment_purpose_default", "payment_limit", "comment")
@@ -123,6 +124,28 @@ def on_change_owner_type(doc, row=None):
         doc.currency = accounting_currency()
         doc.owner = main_organization()
     set_owner_doctype(doc)
+
+
+def main_owner_doctypes(doc):
+    """(doctype, name) of the owner when this account is its main bank account, else None."""
+    owner_doctype = OWNER_DOCTYPES.get(_get(doc, "owner_type"))
+    name, owner = _get(doc, "name"), _get(doc, "owner")
+    if not (owner_doctype and name and owner and frappe.get_meta(owner_doctype).has_field("main_bank_account")):
+        return None
+    if frappe.db.get_value(owner_doctype, owner, "main_bank_account") == name:
+        return owner_doctype, owner
+    return None
+
+
+@on_change(DOCTYPE, "is_closed")
+def on_change_is_closed(doc, row=None):
+    if not int(_get(doc, "is_closed", 0) or 0):
+        _set(doc, "closing_date", None)
+        return
+    if main_owner_doctypes(doc):
+        confirm(CONFIRM_MAIN)
+    if not _get(doc, "closing_date"):
+        _set(doc, "closing_date", frappe.utils.nowdate())
 
 
 @on_change(DOCTYPE, "owner")
