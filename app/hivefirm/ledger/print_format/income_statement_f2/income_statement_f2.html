@@ -1,0 +1,45 @@
+{%- set p = frappe.call("hivefirm.ledger.report.income_statement_f2.income_statement_f2.get_print_context", filters or frappe.form_dict.get("filters")) -%}
+<div class="income-statement-f2">
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:60%"></td><td style="text-align:right">{{ p.labels.date }}: <b>{{ p.date }}</b></td></tr>
+    <tr><td>{{ p.labels.enterprise }}: <b>{{ p.enterprise }}</b></td><td style="text-align:right">{{ p.labels.edrpou }}: <b>{{ p.edrpou }}</b></td></tr>
+  </table>
+  <h3 style="text-align:center;margin:0">{{ p.title }}</h3>
+  {%- if p.form %}<div style="text-align:center">{{ p.form }}</div>{% endif %}
+  <div style="text-align:center">{{ p.period }}</div>
+  <div style="text-align:right;margin-bottom:6px">{{ p.labels.unit }}: {{ p.unit }}</div>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>{{ p.labels.line_name }}</th>
+        <th style="width:8%">{{ p.labels.line_code }}</th>
+        <th style="width:18%;text-align:right">{{ p.labels.current }}</th>
+        <th style="width:18%;text-align:right">{{ p.labels.previous }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for block in p.blocks %}
+      {%- if block.title %}
+      <tr><td colspan="4" style="text-align:center"><b>{{ block.title }}</b></td></tr>
+      {%- endif %}
+      {%- if block.note %}
+      <tr><td colspan="4" style="text-align:center">{{ block.note }}</td></tr>
+      {%- endif %}
+      {%- for r in block.rows %}
+      <tr>
+        <td>{{ r.name }}</td>
+        <td style="text-align:center">{{ r.code }}</td>
+        <td style="text-align:right">{{ r.current }}</td>
+        <td style="text-align:right">{{ r.previous }}</td>
+      </tr>
+      {%- endfor %}
+      {%- endfor %}
+    </tbody>
+  </table>
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%">{{ p.labels.head }}: ____________ {{ p.head }}</td>
+      <td>{{ p.labels.chief_accountant }}: ____________ {{ p.chief_accountant }}</td>
+    </tr>
+  </table>
+</div>

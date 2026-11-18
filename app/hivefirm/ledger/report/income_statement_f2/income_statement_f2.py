@@ -1,9 +1,12 @@
 """Script Report «Income Statement F2» (BUH-015): skeleton; section I values BUH-164; sections II–III BUH-165, units and rounding BUH-166 (rounding.py)."""
 
+import json
+
 import frappe
 from frappe import _
-from frappe.utils import add_years, flt, getdate
+from frappe.utils import add_years, flt, formatdate, getdate
 
+from hivefirm.ledger.report.income_statement_f2 import checks
 from hivefirm.ledger.report.income_statement_f2.rounding import round_rows
 
 ROLES = ("Бухгалтер", "Керівник")
@@ -177,12 +180,271 @@ def small_rows(organization, report_date, unit):
     ]
 
 
+@frappe.whitelist()
+def get_checks(filters):
+    """The messages of the checks (BUH-168) for the report parameters."""
+    filters = _parse_filters(filters)
+    report_date = validate_filters(filters)
+    return checks.run(frappe._dict(filters, report_date=report_date))
+
+
+def _parse_filters(filters):
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    frappe.only_for(ROLES)
+    return frappe._dict(filters or {})
+
+
+# ---------------------------------------------------------------- drill-down (BUH-168)
+
+CLOSING_ACCOUNT = "79"
+JOURNAL_EXCLUDED_CORR = "79"
+
+
+def _formula_terms(code, lines_by_code, seen=None):
+    """[(side, account, item)] of the formula of the line with the references to other lines resolved, in formula order.
+
+    ``side`` is ``account_cr`` for ЧК and ``account_dr`` for ЧД.
+    """
+    from hivefirm.ledger.report.income_statement_f2.formulas import _TOKEN
+
+    seen = seen if seen is not None else set()
+    if code in seen:
+        return []
+    seen.add(code)
+    formula, line_item = lines_by_code[code]
+    terms = []
+    for match in _TOKEN.finditer(formula):
+        if match.group("ref"):
+            terms.extend(_formula_terms(match.group("ref"), lines_by_code, seen))
+        elif match.group("turn"):
+            side = "account_cr" if match.group("turn") == "ЧК" else "account_dr"
+            terms.append((side, match.group("acc"), match.group("item") or line_item))
+    return terms
+
+
+def _journal_item(item):
+    """Name of the Income Expense Item of a predefined id (the 2241 line), else the value itself."""
+    names = frappe.get_all("Income Expense Item", filters={"predefined_id": item}, pluck="name")
+    return names[0] if names else item
+
+
+@frappe.whitelist()
+def drill_filters(line, column, filters):
+    """Route of the drill-down of a line amount: ``{"report": …, "filters": …}``.
+
+    Sections I–II (and the small forms): «Ledger Journal» by the accounts of the formula (the side of its first term: Кт of ЧК,
+    Дт of ЧД) with their subaccounts, the period of the column and without the entries of the period closing
+    (``exclude_corr_account`` = 79); the lines 2241 adds the item of the formula. Section III: «Ledger Account Trial Balance»
+    by the expense accounts grouped by the items of the subconto «Статті доходів і витрат».
+    """
+    from hivefirm.ledger.data.f2_lines_section1 import F2_SECTION1_LINES
+    from hivefirm.ledger.data.f2_lines_section2_3 import F2_SECTION2_LINES, F2_SECTION3_LINES, F2_SMALL_LINES
+    from hivefirm.ledger.report.income_statement_f2.expenses_by_element import EXPENSE_ACCOUNTS
+    from hivefirm.ledger.report.income_statement_f2.formulas import ITEM_KIND, SECTION_ELEMENTS, _normalize
+
+    filters = _parse_filters(filters)
+    report_date = validate_filters(filters)
+    if column not in ("current", "previous"):
+        frappe.throw(_("Невідома колонка {0}").format(column))
+    line = str(line)
+    date_from, date_to = period_range(report_date)[:2] if column == "current" else period_range(report_date)[2:]
+    common = {"date_from": str(date_from), "date_to": str(date_to), "organizations": [filters.organization]}
+
+    if line in {row[0] for row in F2_SECTION3_LINES}:
+        accounts = list(EXPENSE_ACCOUNTS)
+        return {
+            "report": "Ledger Account Trial Balance",
+            "filters": {**common, "account": accounts[0], "accounts": accounts, "levels": [ITEM_KIND]},
+        }
+
+    catalog = F2_SMALL_LINES if filters.statement_form != "full" else []
+    lines = _normalize(catalog + F2_SECTION1_LINES + F2_SECTION2_LINES)
+    by_code = {code: (formula, item) for code, formula, item in lines}
+    if line not in by_code:
+        frappe.throw(_("Невідомий рядок {0}").format(line))
+    terms = _formula_terms(line, by_code)
+    if not terms:
+        frappe.throw(_("Рядок {0} не має оборотів для розшифровки").format(line))
+    side = terms[0][0]
+    accounts = list(dict.fromkeys(account for term_side, account, _item in terms if term_side == side))
+    result = {
+        **common,
+        "organization": filters.organization,
+        side: accounts,
+        "exclude_corr_account": JOURNAL_EXCLUDED_CORR,
+    }
+    items = {item for _side, _account, item in terms if item}
+    if len(items) == 1:
+        result["subconto_value"] = _journal_item(items.pop())
+    return {"report": "Ledger Journal", "filters": result}
+
+
+# ---------------------------------------------------------------- Excel / PDF and print form (BUH-168)
+
+def _amount_text(value, brackets, unit):
+    """«600» / «(600)» (expense and loss lines in brackets); «грн» keeps the kopecks: «1 234,50»."""
+    value = flt(value)
+    text = f"{abs(value):,.2f}" if unit == UNITS[1] else f"{abs(round(value)):,.0f}"
+    text = text.replace(",", " ").replace(".", ",")
+    return f"({text})" if brackets and value else text
+
+
+def _sections(filters):
+    """{line code: section} of the full form."""
+    from hivefirm.ledger.data.f2_lines_section1 import F2_SECTION1_LINES
+    from hivefirm.ledger.data.f2_lines_section2_3 import F2_SECTION2_LINES, F2_SECTION3_LINES
+
+    return {line[0]: line[3] for line in F2_SECTION1_LINES + F2_SECTION2_LINES + F2_SECTION3_LINES}
+
+
+SECTION_TITLES = (
+    ("I", "I. ФІНАНСОВІ РЕЗУЛЬТАТИ"),
+    ("II", "II. СУКУПНИЙ ДОХІД"),
+    ("III", "III. ЕЛЕМЕНТИ ОПЕРАЦІЙНИХ ВИТРАТ"),
+    ("IV", "IV. РОЗРАХУНОК ПОКАЗНИКІВ ПРИБУТКОВОСТІ АКЦІЙ"),
+)
+SECTION_IV_NOTE = "Не заповнюється"
+
+
+def _prepared(filters):
+    filters = _parse_filters(filters)
+    report_date = validate_filters(filters)
+    return filters, report_date
+
+
+def responsible_name(organization, kind, date):
+    """Person of the responsible kind valid on the date (latest `valid_from` not after it), else ''."""
+    rows = frappe.get_all(
+        "Responsible Person",
+        filters={"organization": organization, "responsible_kind": kind, "deletion_mark": 0, "valid_from": ("<=", date)},
+        fields=["person_name", "employee"],
+        order_by="valid_from desc, creation desc",
+        limit=1,
+    )
+    if not rows:
+        return ""
+    return rows[0].person_name or (frappe.db.get_value("Employee", rows[0].employee, "title") if rows[0].employee else "") or ""
+
+
+@frappe.whitelist()
+def get_print_context(filters, lang="uk"):
+    """Everything of the print form: header, period, unit, sections with the lines, signatures. Text in Ukrainian only."""
+    filters, report_date = _prepared(filters)
+    previous_lang = frappe.local.lang
+    frappe.local.lang = lang  # the line names are translated by execute
+    try:
+        _columns, data, _message = execute(dict(filters, report_date=str(report_date)))
+    finally:
+        frappe.local.lang = previous_lang
+
+    def t(text):
+        return _(text, lang)
+
+    sections = _sections(filters) if filters.statement_form == "full" else {}
+    blocks, current = [], None
+    for row in data:
+        section = sections.get(row["line_code"])
+        if current is None or current["section"] != section:
+            current = {"section": section, "rows": []}
+            blocks.append(current)
+        current["rows"].append(
+            {
+                "name": row["line_name"],
+                "code": row["line_code"],
+                "current": _amount_text(row["current"], row.get("brackets"), filters.unit),
+                "previous": _amount_text(row["previous"], row.get("brackets"), filters.unit),
+            }
+        )
+    titles = dict(SECTION_TITLES)
+    if sections:
+        blocks.append({"section": "IV", "rows": []})
+    for block in blocks:
+        block["title"] = t(titles[block["section"]]) if block["section"] else ""
+        block["note"] = t(SECTION_IV_NOTE) if block["section"] == "IV" else ""
+
+    org = frappe.db.get_value("Organization", filters.organization, ["title", "full_name", "edrpou"], as_dict=True) or {}
+    return frappe._dict(
+        title=t("Звіт про фінансові результати (Звіт про сукупний дохід)"),
+        form=t(SMALL_TITLE).format(SMALL_FORM_NUMBER[filters.statement_form]) if filters.statement_form != "full" else "",
+        period=f"{t('за')} {period_label(report_date)}",
+        labels=frappe._dict(
+            date=t("Дата"),
+            enterprise=t("Підприємство"),
+            edrpou=t("за ЄДРПОУ"),
+            unit=t("Одиниця виміру"),
+            line_name=t("Стаття"),
+            line_code=t("Код рядка"),
+            current=t("За звітний період"),
+            previous=t("За аналогічний період попереднього року"),
+            head=t("Керівник"),
+            chief_accountant=t("Головний бухгалтер"),
+        ),
+        date=formatdate(report_date, "dd.mm.yyyy"),
+        enterprise=org.get("full_name") or org.get("title") or filters.organization,
+        edrpou=org.get("edrpou") or "",
+        unit=t(filters.unit),
+        blocks=blocks,
+        head=responsible_name(filters.organization, "head", report_date),
+        chief_accountant=responsible_name(filters.organization, "chief_accountant", report_date),
+    )
+
+
+def table_model(filters):
+    """Table model of the platform (`frappe.beeone.report_export`) with the header of the form and expenses in brackets."""
+    context = get_print_context(filters)
+    filters, _report_date = _prepared(filters)
+    rows = []
+    for block in context.blocks:
+        if block["title"]:
+            rows.append({"kind": "group", "level": 0, "cells": {"line_name": block["title"]}})
+        rows += [
+            {"kind": "item", "level": 1, "cells": {"line_name": r["name"], "line_code": r["code"], "current": r["current"], "previous": r["previous"]}}
+            for r in block["rows"]
+        ]
+    lines = [
+        context.form or "",
+        f"{context.labels.date}: {context.date}",
+        f"{context.labels.enterprise}: {context.enterprise}",
+        f"{context.labels.edrpou}: {context.edrpou}",
+        f"{context.labels.unit}: {context.unit}",
+        f"{context.labels.head}: {context.head}",
+        f"{context.labels.chief_accountant}: {context.chief_accountant}",
+    ]
+    columns = [
+        {"key": "line_name", "label": context.labels.line_name, "kind": "text"},
+        {"key": "line_code", "label": context.labels.line_code, "kind": "text"},
+        {"key": "current", "label": context.labels.current, "kind": "text", "align": "right"},
+        {"key": "previous", "label": context.labels.previous, "kind": "text", "align": "right"},
+    ]
+    return {
+        "title": f"{context.title} {context.period}",
+        "lines": [line for line in lines if line],
+        "columns": columns,
+        "rows": rows,
+        "message": None,
+    }
+
+
+@frappe.whitelist()
+def export_file(filters=None, file_type="xlsx"):
+    """Excel/PDF file of the statement: the header of the form, the sections, expenses and losses in brackets."""
+    from frappe.beeone import report_export as export
+
+    table = table_model(filters)
+    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    frappe.response["filename"] = f"income_statement_f2.{'pdf' if file_type == 'pdf' else 'xlsx'}"
+    frappe.response["filecontent"] = content
+    frappe.response["type"] = "binary"
+
+
 def execute(filters=None):
     frappe.only_for(ROLES)
     filters = frappe._dict(filters or {})
     report_date = validate_filters(filters)
     data = []
     message = None
+    section1_values = None
     # section IV (2600–2650) is never filled
     if filters.statement_form != "full":
         data = small_rows(filters.organization, report_date, filters.unit)
@@ -190,6 +452,9 @@ def execute(filters=None):
     else:
         data = section1_rows(filters.organization, report_date)
         by_code = {row["line_code"]: row for row in data}
+        section1_values = {
+            column: {code: row[column] for code, row in by_code.items()} for column in ("current", "previous")
+        }
         rows, warn = section2_3_rows(
             filters.organization,
             report_date,
@@ -205,4 +470,7 @@ def execute(filters=None):
                 indicator="orange",
                 alert=True,
             )
+    messages = checks.run(frappe._dict(filters), section1_values)
+    if messages:
+        message = (message or "") + checks.render_message(messages)
     return get_columns(), data, message
