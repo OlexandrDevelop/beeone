@@ -128,3 +128,15 @@ PURCHASE_PICKER_DOCTYPES = [
 ]
 PURCHASE_PRICE_RIGHT = "Бачити ціни закупівлі"
 COST_RIGHT = "Бачити собівартість"
+
+# Create a Stock Reservation on the basis of a posted Customer Order (SKL-057).
+BASIS = [
+    {
+        "source": "Customer Order",
+        "target": "Stock Reservation",
+        "label": "Резервування запасів",
+        "method": "hivefirm.inventory.doctype.stock_reservation.stock_reservation.make_from_customer_order",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    }
+]

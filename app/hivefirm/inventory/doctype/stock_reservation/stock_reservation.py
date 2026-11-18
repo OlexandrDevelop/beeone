@@ -334,3 +334,49 @@ def check_post(doc):
             _check_demand(doc, rows, errors)
     check_period(doc, errors)
     _throw(errors)
+
+
+# ---------------------------------------------------------------- create on the basis of a Customer Order (SKL-057)
+
+
+@frappe.whitelist()
+def make_from_customer_order(source_name):
+    """Stock Reservation for the shortage of the reserve of a posted Customer Order (free balance → `order_to`)."""
+    from hivefirm.company.settings import get_setting, is_enabled
+    from hivefirm.sales.doctype.customer_order import customer_order_orders_movements as movements
+
+    if not is_enabled("use_reservation"):
+        frappe.throw("Резервування запасів вимкнено")
+    order = frappe.get_doc("Customer Order", source_name)
+    if order.docstatus != 1:
+        frappe.throw(f"Замовлення „{order.name}“ не проведене")
+    if movements.state_group(order) in ("canceled", "completed"):
+        frappe.throw(f"Замовлення „{order.name}“ у стані „Скасоване“ або „Завершене“: введення на підставі недоступне")
+
+    doc = frappe.new_doc("Stock Reservation")
+    doc.organization = order.organization
+    doc.warehouse = order.get("reserve_warehouse") or get_setting("default_warehouse")
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    for row in order.get("inventory") or []:
+        if not row.get("item") or frappe.db.get_value("Item", row.item, "item_type") not in STOCK_ITEM_TYPES:
+            continue
+        shortage = round(float(row.get("qty") or 0) - float(row.get("reserve") or 0), 3)
+        if shortage <= 0:
+            continue
+        doc.append(
+            TABLE,
+            {
+                "item": row.item,
+                "item_variant": row.get("item_variant"),
+                "uom_doctype": row.get("uom_doctype"),
+                "uom": row.get("uom"),
+                "conversion_factor": row.get("conversion_factor") or 1,
+                "qty": shortage,
+                "order_to": order.name,
+                "order_from": None,
+            },
+        )
+    if not doc.get(TABLE):
+        frappe.throw(f"Немає нестачі резерву для замовлення „{order.name}“")
+    return doc
