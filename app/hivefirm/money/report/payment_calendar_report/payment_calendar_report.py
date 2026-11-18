@@ -305,6 +305,7 @@ def _overdue_execute(filters, organizations, convert):
                 "payment_date": node["payment_date"],
                 "overdue_days": date_diff(today, node["payment_date"]),
                 "amount": round(convert(node["amount"]), 2),
+                "tones": {"label": ORANGE, "amount": ORANGE},
             }
         )
     return columns, rows
@@ -434,7 +435,187 @@ def execute(filters=None):
                 **cells(bottom[metric]),
             }
         )
-    return columns, rows
+    for row in rows:
+        row_tones = tones_of(row, periods)
+        if row_tones:
+            row["tones"] = row_tones
+    return columns, rows, None, build_chart(columns, rows)
+
+
+RED = "red"
+ORANGE = "orange"
+
+
+def tones_of(row, periods):
+    """Conditional format of a row: {fieldname: tone}. A cash gap (`closing` < 0) is red, overdue payments are orange."""
+    result = {}
+    if row.get("row_type") == "closing":
+        for period in periods:
+            if flt(row.get(period["fieldname"])) < 0:
+                result[period["fieldname"]] = RED
+    elif row.get("overdue"):
+        result["label"] = ORANGE
+        for period in periods:
+            if flt(row.get(period["fieldname"])):
+                result[period["fieldname"]] = ORANGE
+    return result
+
+
+def build_chart(columns, rows):
+    """Line chart of `Кінцевий залишок` over the period columns."""
+    closing = next((row for row in rows if row.get("row_type") == "closing"), None)
+    period_columns = columns[1:]
+    if not closing or not period_columns:
+        return None
+    return {
+        "type": "line",
+        "data": {
+            "labels": [column["label"] for column in period_columns],
+            "datasets": [
+                {"name": _(METRIC_LABELS["closing"]), "values": [flt(closing.get(c["fieldname"])) for c in period_columns]}
+            ],
+        },
+    }
+
+
+def table_model(filters):
+    """Table model of the platform (`frappe.beeone.report_export`): the report as the screen shows it."""
+    filters = validate_filters(filters)
+    columns, rows = execute(filters)[:2]
+    model_rows = []
+    for row in rows:
+        row_tones = row.get("tones") or {}
+        kind = "total" if row.get("row_type") in METRICS else ("group" if not row.get("indent") else "item")
+        model_rows.append(
+            {
+                "kind": kind,
+                "level": row.get("indent") or 0,
+                "cells": dict(row),
+                "format": {
+                    name: {"color": "#a50e0e" if tone == RED else "#e65100"} for name, tone in row_tones.items()
+                },
+            }
+        )
+    return {
+        "title": _("Платіжний календар"),
+        "lines": [
+            f"{_('Період')}: {getdate(filters.period_from).strftime('%d.%m.%Y')} – {getdate(filters.period_to).strftime('%d.%m.%Y')}",
+            f"{_('Валюта')}: {filters.currency}",
+        ],
+        "columns": [
+            {"key": c["fieldname"], "label": c["label"], "kind": "text" if c["fieldname"] in ("label", "planning_document") else (
+                "date" if c.get("fieldtype") == "Date" else "money")}
+            for c in columns
+        ],
+        "rows": model_rows,
+        "message": None,
+    }
+
+
+@frappe.whitelist()
+def export_file(filters=None, file_type="xlsx"):
+    """Excel/PDF file of the report as the screen shows it, through the platform `report_export`."""
+    import json
+
+    from frappe.beeone import report_export as export
+
+    if isinstance(filters, str):
+        filters = json.loads(filters)
+    table = table_model(filters)
+    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    frappe.response["filename"] = f"payment_calendar.{'pdf' if file_type == 'pdf' else 'xlsx'}"
+    frappe.response["filecontent"] = content
+    frappe.response["type"] = "binary"
+
+
+CHECK_TOLERANCE = 0.01
+
+
+def _check(name, ok, expected, actual, period=None):
+    return {"check": name, "ok": bool(ok), "expected": expected, "actual": actual, "period": period}
+
+
+@frappe.whitelist()
+def verify(filters=None, report=None):
+    """Control ratios of docs/гроші/звіт-платіжний-календар.md, "Перевірка правильності".
+
+    1. `closing(n) = opening(n+1)` for neighbour periods;
+    2. Σ(receipt_plan − payment_plan) of a period (without overdue) = the rest of the `Payment Calendar` register
+       by `payment_date` in the period;
+    3. `opening` of the first period = `closing` of «Залишки грошових коштів» (GRO-311) before `period_from`,
+       in the report currency.
+
+    `report` (optional, (columns, rows)) is the report to check instead of a fresh one; it lets a tampered
+    result be detected. Returns {"ok": bool, "checks": [...]}."""
+    import json
+
+    if isinstance(filters, str):
+        filters = json.loads(filters)
+    if isinstance(report, str):
+        report = json.loads(report)
+    filters = validate_filters(filters)
+    filters.periodicity = filters.periodicity or "day"
+    if filters.get("variant") == "Прострочені платежі":
+        frappe.throw(_("Перевірка неможлива для варіанта без колонок періодів"))
+    organizations = _allowed_organizations(filters)
+    convert = _converter(filters)
+    periods = _periods(filters)
+    today = getdate(nowdate())
+
+    if report:
+        rows = report[1]
+    else:
+        # the plan rows are checked without overdue ones; the chain and the opening on the full report
+        rows = execute(filters)[1]
+    by_metric = {row["metric"]: row for row in rows if row.get("metric")}
+    checks = []
+
+    for left, right in zip(periods, periods[1:]):
+        closing = flt(by_metric["closing"].get(left["fieldname"]))
+        opening = flt(by_metric["opening"].get(right["fieldname"]))
+        checks.append(_check("closing_equals_next_opening", abs(closing - opening) <= CHECK_TOLERANCE, closing, opening, right["fieldname"]))
+
+    plan_rows = _plan_rows(filters, organizations)
+    for period in periods:
+        register = 0.0
+        for row in plan_rows:
+            if not (period["from"] <= row["payment_date"] <= period["to"]) or row["amount"] < 0:
+                continue
+            if row["payment_date"] < today:
+                continue  # overdue
+            register += row["amount"] if row.get("direction") == "receipt" else -row["amount"]
+        register = round(convert(register), 2)
+        report_sum = flt(by_metric["receipt_plan"].get(period["fieldname"])) - flt(by_metric["payment_plan"].get(period["fieldname"]))
+        overdue = 0.0
+        if period is periods[0] and cint(filters.include_overdue):
+            for row in plan_rows:
+                if row["payment_date"] < today and row["amount"] > 0:
+                    overdue += row["amount"] if row.get("direction") == "receipt" else -row["amount"]
+        report_sum = round(report_sum - round(convert(overdue), 2), 2)
+        checks.append(_check("plan_equals_register", abs(report_sum - register) <= CHECK_TOLERANCE, register, report_sum, period["fieldname"]))
+
+    if periods:
+        # the «Залишки грошових коштів» (GRO-311) opening: Cash Balance rows before the start of `period_from`,
+        # receipts minus expenses, in the accounting currency (the same rule as its `_collect`)
+        conditions = [["posting_date", "<", filters.period_from]]
+        if filters.organization:
+            conditions.append(["organization", "=", filters.organization])
+        cash_opening = 0.0
+        for row in frappe.get_list(
+            "Cash Balance",
+            filters=conditions,
+            fields=["organization", "direction", {"SUM": "amount", "as": "total"}],
+            group_by="organization, direction",
+            limit_page_length=0,
+        ):
+            if organizations is not None and row.get("organization") not in organizations:
+                continue
+            cash_opening += (1 if row.get("direction") == "receipt" else -1) * flt(row.get("total"))
+        expected = round(convert(cash_opening), 2)
+        actual = flt(by_metric["opening"].get(periods[0]["fieldname"]))
+        checks.append(_check("opening_equals_cash_balance", abs(expected - actual) <= CHECK_TOLERANCE, expected, actual, periods[0]["fieldname"]))
+
+    return {"ok": all(c["ok"] for c in checks), "checks": checks}
 
 
 def _resolve_period(periods, column):
