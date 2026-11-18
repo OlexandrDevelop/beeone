@@ -6,10 +6,55 @@
 Defaults, checks, sums and movements are added by FIN-400…FIN-414.
 """
 
+from decimal import ROUND_HALF_UP, Decimal
+
+import frappe
+
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
 DEFAULT_PREFIX = "ІВ"
+DOCTYPE = "Other Expenses"
+SUPPLIER_SETTLEMENTS = "Supplier Settlements"
+BY_DOCUMENTS = "by_documents"
+CENT = Decimal("0.01")
+
+
+def _d(value):
+    return Decimal(str(value or 0))
+
+
+def _round(value):
+    return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def ensure_movement_registers():
+    """FIN-407: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = current + [name for name in (SUPPLIER_SETTLEMENTS,) if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in (SUPPLIER_SETTLEMENTS,)):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
+def _factor(currency, date) -> Decimal:
+    """`rate / multiplicity` of the currency on the date (the accounting currency is 1)."""
+    from hivefirm.money.doctype.cash_receipt.cash_receipt_form import get_rate
+
+    found = get_rate(currency, date)
+    if not found:
+        frappe.throw(f"Не задано курс валюти {currency} на {str(date)[:10]}")
+    return _d(found[0]) / _d(found[1] or 1)
 
 
 class OtherExpenses(HiveFirmDocument):
@@ -17,4 +62,37 @@ class OtherExpenses(HiveFirmDocument):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def make_movements(self):
-        return {}
+        return {SUPPLIER_SETTLEMENTS: self.supplier_settlements_rows()}
+
+    def supplier_settlements_rows(self) -> list[dict]:
+        """One receipt «Борг» for the document: the amount with VAT in the settlement currency of the contract (А8)
+        and in the accounting currency; the settlement document is this one only under «by documents»."""
+        amount = _d(self.get("document_amount"))
+        contract = (
+            frappe.db.get_value(
+                "Counterparty Contract", self.contract, ["settlement_currency", "settlement_mode"], as_dict=True
+            )
+            if self.get("contract")
+            else None
+        )
+        accounting_factor = _d(self.get("exchange_rate") or 1) / _d(self.get("exchange_multiplicity") or 1)
+        currency = contract.settlement_currency if contract else None
+        if not currency or currency == self.get("currency"):
+            in_contract = amount
+        else:
+            in_contract = amount * accounting_factor / _factor(currency, self.posting_date)
+        by_documents = bool(contract) and contract.settlement_mode == BY_DOCUMENTS
+        return [
+            {
+                "organization": self.organization,
+                "counterparty": self.get("counterparty"),
+                "contract": self.get("contract"),
+                "settlement_document_type": DOCTYPE if by_documents else None,
+                "settlement_document": self.name if by_documents else None,
+                "supplier_order": None,
+                "settlement_type": "debt",
+                "amount_currency": float(_round(in_contract)),
+                "amount": float(_round(amount * accounting_factor)),
+                "direction": "receipt",
+            }
+        ]
