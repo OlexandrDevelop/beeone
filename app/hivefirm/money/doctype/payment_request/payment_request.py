@@ -5,6 +5,7 @@
 
 Field behaviour, checks, states, movements and «paid» are added by GRO-230…GRO-240.
 GRO-233: checks of the save and the posting (mandatory fields, amount, payment date, rate, closed period, contract, number).
+GRO-234: states, commands of the approval, rejection reason, field locks, rights (the machine is in money/platform.py).
 """
 
 import frappe
@@ -13,6 +14,7 @@ from frappe.beeone.registers import posting
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.money.platform import STATUS_MACHINES
 
 DEFAULT_PREFIX = "ЗВ"
 DEFAULT_DIGITS = 5
@@ -34,6 +36,125 @@ MANDATORY = ("organization", "requester", "counterparty", "contract", "cash_kind
 SOURCE_FIELD = {"cash": "cash_box", "bank": "bank_account"}
 MESSAGE_PERIOD = "Дата документа в закритому періоді"
 
+# GRO-234
+DOCTYPE = "Payment Request"
+STATE_TITLES = {
+    "draft": "Чернетка",
+    "pending": "На погодженні",
+    "approved": "Погоджено",
+    "rejected": "Відхилено",
+    "paid": "Оплачено",
+}
+MESSAGE_ONLY_HEAD = "Погодити може лише Керівник"
+MESSAGE_REASON = "Вкажіть причину відхилення"
+MESSAGE_PAYMENTS = "За заявкою є оплати, скасування неможливе"
+MESSAGE_MARKED = "Документ позначено на видалення"
+MESSAGE_POSTED = "Спочатку скасуйте проведення"
+# the fields that change by the commands only; the rest are the data of the document and are locked outside the draft
+STATE_FIELDS = ("approval_state", "approved_by", "approved_at", "rejection_reason", "paid_amount")
+# fields still editable in place while the request is approved and not paid (GRO-235)
+EDITABLE_APPROVED = ("document_amount", "payment_date", "payment_purpose", "comment")
+NO_VALUE_TYPES = frozenset(
+    ("Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Table", "Table MultiSelect")
+)
+
+
+def _title(state):
+    return STATE_TITLES.get(state, state)
+
+
+def _transitions() -> dict:
+    return STATUS_MACHINES[DOCTYPE]["transitions"]
+
+
+def transition_allowed(from_state, to_state) -> bool:
+    return (from_state, to_state) in _transitions()
+
+
+def commands(state) -> list:
+    """Commands offered for a request in the state."""
+    return list(STATUS_MACHINES[DOCTYPE]["commands"].get(state, []))
+
+
+def _check_transition(old, new):
+    if not transition_allowed(old, new):
+        frappe.throw(f"Перехід зі стану „{_title(old)}“ у „{_title(new)}“ неможливий")
+
+
+def _check_roles(old, new, user=None):
+    roles = set(frappe.get_roles(user or frappe.session.user))
+    needed = set(_transitions()[(old, new)]["roles"])
+    if needed and not needed & roles:
+        frappe.throw(MESSAGE_ONLY_HEAD if "Керівник" in needed else f"Команда доступна лише ролі {', '.join(sorted(needed))}")
+
+
+def _run_command(name, new_state, reason=None):
+    """Move the request by a command: check the transition and the role, then apply the effect."""
+    doc = frappe.get_doc(DOCTYPE, name)
+    old = doc.approval_state
+    _check_transition(old, new_state)
+    _check_roles(old, new_state)
+    doc.flags.approval_command = True
+    doc.flags.ignore_permissions = True
+    if new_state == "approved":
+        if doc.get("deletion_mark"):
+            frappe.throw(MESSAGE_MARKED)
+        doc.approval_state = new_state
+        doc.approved_by = frappe.session.user
+        doc.approved_at = frappe.utils.now_datetime()
+        doc.submit()
+    elif new_state == "rejected":
+        if not (reason or "").strip():
+            frappe.throw(MESSAGE_REASON)
+        doc.approval_state = new_state
+        doc.rejection_reason = reason.strip()
+        doc.save()
+    elif old == "approved":  # unapprove: unpost and return to the draft
+        doc.unapprove()
+    else:  # submit for approval, return the rejected one to the draft
+        doc.approval_state = new_state
+        if old == "rejected":
+            doc.rejection_reason = None
+        doc.save()
+    return doc
+
+
+@frappe.whitelist()
+def submit_for_approval(name):
+    return _run_command(name, "pending").approval_state
+
+
+@frappe.whitelist()
+def approve(name):
+    return _run_command(name, "approved").approval_state
+
+
+@frappe.whitelist()
+def reject(name, reason=None):
+    return _run_command(name, "rejected", reason).approval_state
+
+
+@frappe.whitelist()
+def unapprove(name):
+    return _run_command(name, "draft").approval_state
+
+
+@frappe.whitelist()
+def return_to_draft(name):
+    return _run_command(name, "draft").approval_state
+
+
+@frappe.whitelist()
+def get_commands(name):
+    """Commands available to the current user for the request in its state."""
+    state = frappe.db.get_value(DOCTYPE, name, "approval_state")
+    roles = set(frappe.get_roles())
+    result = []
+    for (source, _target), rule in _transitions().items():
+        if source == state and rule["command"] and (not rule["roles"] or set(rule["roles"]) & roles):
+            result.append(rule["command"])
+    return result
+
 
 class PaymentRequest(HiveFirmDocument):
     def autoname(self):
@@ -54,9 +175,67 @@ class PaymentRequest(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    def check_permission(self, permtype="write", *args, **kwargs):
+        """A posted document is not deleted; the platform text is replaced with the HiveFirm one."""
+        if permtype == "delete" and self.docstatus == 1:
+            frappe.throw(MESSAGE_POSTED)
+        return super().check_permission(permtype, *args, **kwargs)
+
+    def on_trash(self):
+        if self.docstatus == 1:
+            frappe.throw(MESSAGE_POSTED)
+
+    # ------------------------------------------------------------ GRO-234: states, locks, commands
+
+    def check_state(self):
+        before = None if self.is_new() else self.get_doc_before_save()
+        if not self.get("approval_state"):
+            self.approval_state = "draft"
+        if before is None:
+            if self.approval_state != "draft":
+                _check_transition("draft", self.approval_state)
+            return
+        old, new = before.approval_state, self.approval_state
+        if old != new and not (self.flags.approval_command or self.flags.approval_system):
+            _check_transition(old, new)  # a manual change of an allowed move is refused too: commands only
+            frappe.throw(f"Перехід зі стану „{_title(old)}“ у „{_title(new)}“ неможливий")
+        if old != new and self.flags.approval_system and not _transitions().get((old, new), {}).get("system"):
+            _check_transition(old, new)
+        if not self.flags.approval_command and not self.flags.approval_system:
+            for fieldname in ("approved_by", "approved_at", "rejection_reason"):
+                if self.has_value_changed(fieldname):
+                    frappe.throw(f"Поле „{self.meta.get_label(fieldname)}“ змінюється лише командами")
+        if new == "rejected" and not (self.get("rejection_reason") or "").strip():
+            frappe.throw(MESSAGE_REASON)
+        self.check_locked_fields(old)
+
+    def check_locked_fields(self, state):
+        """Outside the draft the data fields are locked; an approved request keeps a few editable in place."""
+        if state == "draft" or self.flags.approval_command or self.flags.approval_system:
+            return
+        allowed = set(STATE_FIELDS)
+        if state == "approved":
+            allowed |= set(EDITABLE_APPROVED)
+        for df in self.meta.fields:
+            if df.fieldtype in NO_VALUE_TYPES or df.fieldname in allowed:
+                continue
+            if self.has_value_changed(df.fieldname):
+                frappe.throw(f"Поле „{df.label or df.fieldname}“ заблоковане в стані „{_title(state)}“")
+
+    def unapprove(self):
+        """«Скасувати погодження»: remove the movements and return the document to the draft."""
+        if frappe.utils.flt(self.get("paid_amount")) > 0:
+            frappe.throw(MESSAGE_PAYMENTS)
+        self.check_period_open()
+        self.unpost_movements()
+        values = {"docstatus": 0, "approval_state": "draft", "approved_by": None, "approved_at": None}
+        self.db_set(values, update_modified=True)
+        self.reload()
+
     # ------------------------------------------------------------ GRO-233: checks of the save and the posting
 
     def validate(self):
+        self.check_state()
         self.check_mandatory_header()
         self.check_amount()
         self.check_payment_date()

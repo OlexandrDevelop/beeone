@@ -38,3 +38,28 @@ from hivefirm.money.bank_exchange import rate_limit as _bank_rate_limit  # noqa:
 
 _bank_rate_limit.register()
 EXCHANGE_HANDLERS = {**EXCHANGE_HANDLERS, "bank_exchange": "hivefirm.money.bank_exchange.refresh_status.handler"}
+
+# GRO-234: Payment Request states and commands (docs/гроші/заявка-на-витрачання-коштів.md, «Статуси»);
+# the checks and the commands are in hivefirm.money.doctype.payment_request.payment_request.
+_HEAD = "Керівник"
+STATUS_MACHINES = {
+    "Payment Request": {
+        "field": "approval_state",
+        "transitions": {
+            ("draft", "pending"): {"command": "Подати на погодження", "roles": ["Ініціатор", "Бухгалтер-обліковець", _HEAD]},
+            ("pending", "approved"): {"command": "Погодити", "roles": [_HEAD]},
+            ("pending", "rejected"): {"command": "Відхилити", "roles": [_HEAD]},
+            ("approved", "draft"): {"command": "Скасувати погодження", "roles": [_HEAD]},
+            ("rejected", "draft"): {"command": "Повернути в чернетку", "roles": ["Ініціатор"]},
+            ("approved", "paid"): {"command": None, "roles": [], "system": True},
+            ("paid", "approved"): {"command": None, "roles": [], "system": True},
+        },
+        "commands": {
+            "draft": ["Подати на погодження"],
+            "pending": ["Погодити", "Відхилити"],
+            "approved": ["Скасувати погодження"],
+            "rejected": ["Повернути в чернетку"],
+            "paid": [],
+        },
+    },
+}

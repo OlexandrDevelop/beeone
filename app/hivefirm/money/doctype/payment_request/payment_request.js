@@ -6,9 +6,46 @@
 // contract by use_contracts, date, requester, payment form, counterparty, contract, basis document,
 // cash flow item and document amount are read-only outside the draft state,
 // payment date is editable up to full payment (read-only in paid state).
+// GRO-234: commands of the approval by state, the rejection reason (visible and mandatory only when rejected),
+// the state, approved by and approved at are read-only (changed by the commands only); in the approved state
+// the amount, payment date, purpose and comment stay editable in place, in the other non-draft states they are locked.
+const COMMANDS = {
+	"Подати на погодження": "submit_for_approval",
+	"Погодити": "approve",
+	"Відхилити": "reject",
+	"Скасувати погодження": "unapprove",
+	"Повернути в чернетку": "return_to_draft",
+};
+const PATH = "hivefirm.money.doctype.payment_request.payment_request.";
+
 frappe.ui.form.on("Payment Request", {
 	refresh(frm) {
 		frm.trigger("toggle_header_fields");
+		frm.trigger("add_commands");
+	},
+	async add_commands(frm) {
+		if (frm.is_new()) {
+			return;
+		}
+		const names = await frappe.xcall(PATH + "get_commands", { name: frm.doc.name });
+		for (const label of names) {
+			frm.add_custom_button(__(label), () => frm.trigger("run_command", label), __("Команди"));
+		}
+	},
+	run_command(frm, label) {
+		const call = (args) =>
+			frappe
+				.xcall(PATH + COMMANDS[label], { name: frm.doc.name, ...args })
+				.then(() => frm.reload_doc());
+		if (label === "Відхилити") {
+			frappe.prompt(
+				{ fieldname: "reason", fieldtype: "Data", label: __("Причина відхилення"), reqd: 1 },
+				(values) => call({ reason: values.reason }),
+				__("Відхилити")
+			);
+		} else {
+			call({});
+		}
 	},
 	currency(frm) {
 		frm.trigger("toggle_header_fields");
@@ -29,7 +66,8 @@ frappe.ui.form.on("Payment Request", {
 		frm.toggle_display("currency", !!multi_currency);
 		frm.toggle_display(["exchange_rate", "exchange_multiplicity"], !!multi_currency && foreign);
 		frm.toggle_display("contract", !!use_contracts);
-		const locked = frm.doc.approval_state && frm.doc.approval_state !== "draft" ? 1 : 0;
+		const state = frm.doc.approval_state;
+		const locked = state && state !== "draft" ? 1 : 0;
 		for (const name of [
 			"posting_date",
 			"requester",
@@ -39,10 +77,21 @@ frappe.ui.form.on("Payment Request", {
 			"basis_document_type",
 			"basis_document",
 			"cash_flow_item",
-			"document_amount",
 		]) {
 			frm.set_df_property(name, "read_only", locked);
 		}
-		frm.set_df_property("payment_date", "read_only", frm.doc.approval_state === "paid" ? 1 : 0);
+		// editable in place while approved, locked in pending, rejected and paid
+		const inPlace = state === "approved" ? 0 : locked;
+		frm.set_df_property("document_amount", "read_only", inPlace);
+		frm.set_df_property("payment_purpose", "read_only", inPlace);
+		frm.set_df_property("comment", "read_only", inPlace);
+		frm.set_df_property("payment_date", "read_only", state === "paid" ? 1 : 0);
+		for (const name of ["approval_state", "approved_by", "approved_at"]) {
+			frm.set_df_property(name, "read_only", 1);
+		}
+		const rejected = state === "rejected";
+		frm.toggle_display("rejection_reason", rejected);
+		frm.toggle_reqd("rejection_reason", rejected);
+		frm.set_df_property("rejection_reason", "read_only", 1);
 	},
 });
