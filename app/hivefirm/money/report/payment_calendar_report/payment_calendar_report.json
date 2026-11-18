@@ -1,0 +1,80 @@
+{
+  "doctype": "Report",
+  "name": "Payment Calendar Report",
+  "report_name": "Payment Calendar Report",
+  "module": "Money",
+  "report_type": "Script Report",
+  "ref_doctype": "Payment Calendar",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Бухгалтер-обліковець"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Менеджер з продажу"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "period_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "period_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency",
+      "reqd": 1
+    },
+    {
+      "fieldname": "periodicity",
+      "label": "Periodicity",
+      "fieldtype": "Select",
+      "options": "day\nweek\nmonth",
+      "default": "day",
+      "reqd": 1
+    },
+    {
+      "fieldname": "counterparty",
+      "label": "Counterparty",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "cash_flow_item",
+      "label": "Cash Flow Item",
+      "fieldtype": "Link",
+      "options": "Cash Flow Item"
+    },
+    {
+      "fieldname": "include_overdue",
+      "label": "Include Overdue",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "direction",
+      "label": "Direction",
+      "fieldtype": "Select",
+      "options": "\nreceipt\npayment"
+    }
+  ]
+}
