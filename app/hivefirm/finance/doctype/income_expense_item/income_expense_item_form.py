@@ -11,11 +11,17 @@ type, class, distribution, account and element behaviour is FIN-532.
 import frappe
 
 from hivefirm.core.forms import on_change, on_copy, on_create
+from hivefirm.finance.data.income_expense_items import EXPENSE_ACCOUNT, EXPENSE_ELEMENTS, INCOME_ACCOUNT
 
 DOCTYPE = "Income Expense Item"
 DEFAULT_KIND = "expense"
 CODE_DIGITS = 9
 COPY_KEPT = ("is_group", "parent_item", "item_kind", "expense_class")
+DEFAULT_CLASS = "direct"
+DEFAULT_DISTRIBUTION = "by_revenue"
+DEFAULT_ELEMENT = EXPENSE_ELEMENTS[-1]  # "Інші операційні витрати"
+ELEMENT_CLASSES = ("direct", "indirect")
+PREDEFINED_READ_ONLY = ("item_kind", "expense_class", "management_account", "expense_element")
 GROUP_CLEARED = ("expense_class", "distribution_method", "management_account", "expense_element")
 
 
@@ -37,6 +43,19 @@ def _group_kind(group):
     return frappe.db.get_value(DOCTYPE, group, "item_kind") or None
 
 
+def _account(code):
+    """Management account by its code (the name of a Management Account may differ from the code)."""
+    return frappe.db.get_value("Management Account", {"code": code}, "name") or frappe.db.get_value(
+        "Management Account", code, "name"
+    )
+
+
+def _fill_expense_defaults(doc):
+    doc.expense_class = DEFAULT_CLASS
+    doc.management_account = _account(EXPENSE_ACCOUNT)
+    doc.expense_element = DEFAULT_ELEMENT
+
+
 @on_create(DOCTYPE)
 def on_create_item(doc):
     """parent_item is the current list group passed as the create parameter; 'Create group' sets is_group = 1."""
@@ -46,6 +65,10 @@ def on_create_item(doc):
         doc.is_group = 0
     doc.item_kind = _group_kind(_get(doc, "parent_item")) or DEFAULT_KIND
     doc.deletion_mark = 0
+    if not _get(doc, "is_group") and doc.item_kind == DEFAULT_KIND:
+        _fill_expense_defaults(doc)
+    elif not _get(doc, "is_group"):
+        doc.management_account = _account(INCOME_ACCOUNT)
 
 
 @on_copy(DOCTYPE)
@@ -74,6 +97,49 @@ def on_change_parent_item(doc, row=None):
             doc.item_kind = kind
 
 
+@on_change(DOCTYPE, "item_kind")
+def on_change_item_kind(doc, row=None):
+    if _get(doc, "is_group"):
+        return
+    if _get(doc, "item_kind") == "income":
+        for field in ("expense_class", "distribution_method", "expense_element"):
+            doc.set(field, None)
+        doc.management_account = _account(INCOME_ACCOUNT)
+    elif _get(doc, "item_kind") == "expense":
+        _fill_expense_defaults(doc)
+
+
+@on_change(DOCTYPE, "expense_class")
+def on_change_expense_class(doc, row=None):
+    if _get(doc, "is_group"):
+        return
+    expense_class = _get(doc, "expense_class")
+    if expense_class == "indirect":
+        if not _get(doc, "distribution_method"):
+            doc.distribution_method = DEFAULT_DISTRIBUTION
+    else:
+        doc.distribution_method = None
+    if expense_class in ELEMENT_CLASSES:
+        if not _get(doc, "expense_element"):
+            doc.expense_element = DEFAULT_ELEMENT
+    else:
+        doc.expense_element = None
+
+
+def visible_fields(doc):
+    """Dependent fields shown for the current type and class; returned with field_changed as `visible`."""
+    visible = set()
+    if _get(doc, "is_group") or _get(doc, "item_kind") != "expense":
+        return visible
+    visible.add("expense_class")
+    expense_class = _get(doc, "expense_class")
+    if expense_class == "indirect":
+        visible.add("distribution_method")
+    if expense_class in ELEMENT_CLASSES:
+        visible.add("expense_element")
+    return visible
+
+
 def _is_saved(doc):
     name = _get(doc, "name")
     return bool(name) and bool(frappe.db.exists(DOCTYPE, name))
@@ -90,5 +156,12 @@ def field_state(doc, field):
     elif field == "parent_item":
         read_only = predefined
     elif field == "item_kind":
+        hidden = bool(_get(doc, "is_group"))
+        read_only = predefined
+    elif field in PREDEFINED_READ_ONLY:
+        read_only = predefined
+    if field in ("expense_class", "distribution_method", "expense_element"):
+        hidden = field not in visible_fields(doc)
+    if field == "management_account":
         hidden = bool(_get(doc, "is_group"))
     return {"read_only": read_only, "hidden": hidden}
