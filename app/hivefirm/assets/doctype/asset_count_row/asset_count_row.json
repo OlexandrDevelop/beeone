@@ -1,0 +1,85 @@
+{
+ "doctype": "DocType",
+ "name": "Asset Count Row",
+ "module": "Assets",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "asset",
+  "department",
+  "responsible",
+  "accounting_qty",
+  "actual_qty",
+  "deviation_qty",
+  "residual_value",
+  "deviation_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Asset",
+   "options": "Fixed Asset",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department (Accounting)",
+   "options": "Business Unit",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "responsible",
+   "fieldtype": "Link",
+   "label": "Responsible (Accounting)",
+   "options": "Employee",
+   "read_only": 1
+  },
+  {
+   "fieldname": "accounting_qty",
+   "fieldtype": "Float",
+   "label": "Accounting Qty",
+   "precision": "3",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "actual_qty",
+   "fieldtype": "Float",
+   "label": "Actual Qty",
+   "precision": "3",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "deviation_qty",
+   "fieldtype": "Float",
+   "label": "Deviation Qty",
+   "precision": "3",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "residual_value",
+   "fieldtype": "Currency",
+   "label": "Residual Value",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "deviation_amount",
+   "fieldtype": "Currency",
+   "label": "Deviation Amount",
+   "precision": "2",
+   "reqd": 1,
+   "read_only": 1
+  }
+ ]
+}

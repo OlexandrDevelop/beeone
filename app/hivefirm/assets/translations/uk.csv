@@ -65,3 +65,11 @@ Total Production Volume,Загальний обсяг продукції,assets
 Cost Department,Підрозділ витрат,assets
 Expense Item,Стаття витрат,assets
 Business Line,Напрям діяльності,assets
+Asset Count,Інвентаризація майна,assets
+Asset Count Row,Рядок інвентаризації майна,assets
+Count Basis,Підстава інвентаризації,assets
+Commission Head,Голова комісії,assets
+Surplus Total,"Лишок, всього",assets
+Shortage Total,"Нестача, всього",assets
+Department (Accounting),Підрозділ (за обліком),assets
+Responsible (Accounting),МВО (за обліком),assets
