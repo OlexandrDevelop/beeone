@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 
 from hivefirm.core.catalog import HiveFirmCatalog
-from hivefirm.counterparties import contract_warnings, roles, usage
+from hivefirm.counterparties import contract_warnings, contracts, roles, usage
 from hivefirm.counterparties.doctype.counterparty_contract.counterparty_contract_form import (
     COMMISSION_AGENT,
     CONSIGNOR,
@@ -208,6 +208,7 @@ class CounterpartyContract(HiveFirmCatalog):
 
     def after_insert(self):
         self._set_commission_role()
+        contracts.set_main_if_empty(self)
 
     def on_update(self):
         self._set_commission_role()
@@ -219,7 +220,14 @@ class CounterpartyContract(HiveFirmCatalog):
             roles.ensure_role(self.counterparty, role)
 
     def on_trash(self):
-        """A contract used in documents or registers cannot be deleted (main_contract: KNT-024)."""
+        """A contract used in documents or registers, or the main contract of its counterparty, cannot be deleted."""
+        if frappe.db.get_value("Counterparty", self.counterparty, "main_contract") == self.name:
+            frappe.throw(
+                _("Договір „{0}“ використовується в „{1}“ — видалення неможливе").format(
+                    self.contract_name or self.name, _("Контрагент")
+                ),
+                frappe.LinkExistsError,
+            )
         used = usage.contract_usage(self.name, limit=1)
         if used:
             frappe.throw(

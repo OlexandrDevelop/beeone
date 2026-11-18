@@ -39,6 +39,7 @@ _GROUP_CLEARED = {
     "responsible": None,
     "lead_source": None,
     "main_bank_account": None,
+    "main_contract": None,
 }
 
 
@@ -90,6 +91,7 @@ def on_create_counterparty(doc):
     _set(doc, "responsible", _user_employee())
     _set(doc, "lead_source", None)
     _set(doc, "main_bank_account", None)
+    _set(doc, "main_contract", None)
 
 
 def _user_employee():
@@ -126,6 +128,7 @@ def on_copy_counterparty(doc, source):
     _set(doc, "responsible", _get(source, "responsible") or None)
     _set(doc, "lead_source", None)
     _set(doc, "main_bank_account", None)
+    _set(doc, "main_contract", None)
     # KNT-038: all rows of the source are copied; the main values are recomputed on save
     if not int(_get(source, "is_group", 0) or 0):
         rows = _copy_rows(_get(source, "name"))
@@ -213,6 +216,26 @@ def main_bank_account_choice(doc, row=None):
     return {"owner_type": "counterparty", "owner": _get(doc, "name") or "", "deletion_mark": 0}
 
 
+@choice("Counterparty", "main_contract")
+def main_contract_choice(doc, row=None):
+    """Live contracts owned by this counterparty; an unsaved counterparty has none to choose."""
+    return {"counterparty": _get(doc, "name") or "", "deletion_mark": 0}
+
+
+def check_main_contract(doc, method=None):
+    """Server check: the main contract belongs to this counterparty (runs before the generic choice check)."""
+    contract = _get(doc, "main_contract")
+    if not contract:
+        return
+    row = frappe.db.get_value("Counterparty Contract", contract, ["counterparty", "contract_name"], as_dict=True)
+    if row and row.counterparty == _get(doc, "name"):
+        return
+    label = (row.contract_name if row else None) or contract
+    frappe.throw(
+        f"Договір „{label}“ не належить контрагенту „{_get(doc, 'counterparty_name') or _get(doc, 'name')}“"
+    )
+
+
 def check_main_bank_account(doc, method=None):
     """Server check: the main bank account belongs to this counterparty (runs before the generic choice check)."""
     account = _get(doc, "main_bank_account")
@@ -267,6 +290,8 @@ def visible_fields(doc) -> set:
     visible |= {"counterparty_kind", "edrpou", "itn"}
     if can_change_access_group():
         visible.add("access_group")
+    if is_enabled("use_contracts"):
+        visible.add("main_contract")
     visible.add("main_bank_account")
     visible.add("responsible")
     if is_enabled("use_crm"):

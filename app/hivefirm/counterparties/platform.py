@@ -27,6 +27,7 @@ DOC_EVENTS = {
         "before_validate": [
             "hivefirm.counterparties.doctype.counterparty.counterparty_form.clear_group_fields",
             "hivefirm.counterparties.doctype.counterparty.counterparty_form.check_main_bank_account",
+            "hivefirm.counterparties.doctype.counterparty.counterparty_form.check_main_contract",
         ],
     },
     "Bank Account": {

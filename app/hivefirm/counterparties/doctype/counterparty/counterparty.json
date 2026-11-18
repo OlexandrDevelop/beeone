@@ -19,6 +19,7 @@
   "is_consignor",
   "is_commission_agent",
   "branch_code",
+  "main_contract",
   "main_bank_account",
   "access_group",
   "responsible",
@@ -125,6 +126,14 @@
    "fieldtype": "Data",
    "label": "Branch Code",
    "length": 4
+  },
+  {
+   "fieldname": "main_contract",
+   "fieldtype": "Link",
+   "label": "Main Contract",
+   "options": "Counterparty Contract",
+   "no_copy": 1,
+   "depends_on": "eval:!doc.is_group"
   },
   {
    "fieldname": "main_bank_account",
