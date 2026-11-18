@@ -29,6 +29,7 @@ DESK = {
         {"doctype": "Stock Balance Report", "subsection": "Звіти", "column": "reps"},
         {"doctype": "Warehouse Stock Report", "subsection": "Звіти", "column": "reps"},
         {"doctype": "Stock Reservations Report", "subsection": "Звіти", "column": "reps"},
+        {"doctype": "Serial Number History", "subsection": "Звіти", "column": "reps"},
     ],
 }
 

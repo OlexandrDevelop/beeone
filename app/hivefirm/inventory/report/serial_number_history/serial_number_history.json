@@ -1,0 +1,23 @@
+{
+  "doctype": "Report",
+  "name": "Serial Number History",
+  "report_name": "Serial Number History",
+  "module": "Inventory",
+  "report_type": "Script Report",
+  "ref_doctype": "Serial Numbers Stock",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Комірник"},
+    {"role": "Керівник"},
+    {"role": "Сервіс"}
+  ],
+  "filters": [
+    {"fieldname": "serial_number", "label": "Serial Number", "fieldtype": "Link", "options": "Serial Number"},
+    {"fieldname": "item", "label": "Item", "fieldtype": "Link", "options": "Item"},
+    {"fieldname": "date_from", "label": "Period From", "fieldtype": "Date"},
+    {"fieldname": "date_to", "label": "Period To", "fieldtype": "Date"},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "warehouse", "label": "Warehouse", "fieldtype": "Link", "options": "Business Unit"}
+  ]
+}
