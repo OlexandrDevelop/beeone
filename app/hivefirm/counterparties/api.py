@@ -342,3 +342,102 @@ def segment_from_filters_api(filters=None, kind="dynamic"):
 
     frappe.has_permission("Counterparty Segment", "create", throw=True)
     return segment_from_filters(filters or {}, kind)
+
+
+# --- Контрагенти: форма списку (KNT-050) ---
+# Джерело істини: docs/контрагенти/контрагенти.md, «Форми».
+
+COUNTERPARTY_COLUMNS = (
+    ("counterparty_name", "Найменування"),
+    ("code", "Код"),
+    ("edrpou", "ЄДРПОУ/РНОКПП"),
+    ("itn", "ІПН"),
+    ("main_phone", "Телефон"),
+    ("responsible", "Відповідальний"),
+    ("access_group", "Група доступу"),
+)
+COUNTERPARTY_COMMANDS = (
+    ("create", "Створити"),
+    ("create_group", "Створити групу"),
+    ("dossier", "Досьє"),
+    ("create_based_on", "Створити на підставі"),
+    ("mark_for_deletion", "Позначити на видалення"),
+)
+# Відбори за ознаками форми списку: «Покупці», «Постачальники», «Інше».
+COUNTERPARTY_FLAGS = ("is_customer", "is_supplier", "is_other_party")
+
+
+@frappe.whitelist()
+def counterparty_list_columns():
+    """Колонки форми списку контрагентів (сім)."""
+    return _column_defs(COUNTERPARTY_COLUMNS)
+
+
+@frappe.whitelist()
+def list_commands():
+    """Команди форми списку контрагентів."""
+    return [{"command": command, "label": frappe._(label)} for command, label in COUNTERPARTY_COMMANDS]
+
+
+@frappe.whitelist()
+def counterparty_list(
+    parent=None, flags=None, responsible=None, segment=None, access_group=None, show_marked=False
+):
+    """Рядки списку контрагентів: групи першими, далі за найменуванням.
+
+    `parent` — відкрита група (її підгрупи й елементи); без неї й без відборів — корінь дерева,
+    з відбором — плоский список усіх підходящих рядків. `flags` — ознаки («Покупці», «Постачальники»,
+    «Інше»); рядок має мати хоч одну з обраних. Позначені на видалення приховані без `show_marked`.
+    Видимість звужується групами доступу користувача (KNT-053).
+    """
+    from hivefirm.counterparties.access import visible_counterparties_condition
+
+    flags = [f for f in (frappe.parse_json(flags) or []) if f in COUNTERPARTY_FLAGS]
+    conditions, params = [], []
+    if not frappe.parse_json(show_marked):
+        conditions.append("IFNULL(c.deletion_mark, 0) = 0")
+    if parent:
+        conditions.append("c.parent_counterparty = %s")
+        params.append(parent)
+    elif not (flags or responsible or segment or access_group):
+        conditions.append("IFNULL(c.parent_counterparty, '') = ''")
+    if flags:
+        conditions.append("(" + " OR ".join(f"IFNULL(c.{f}, 0) = 1" for f in flags) + ")")
+    if responsible:
+        conditions.append("c.responsible = %s")
+        params.append(responsible)
+    if access_group:
+        conditions.append("c.access_group = %s")
+        params.append(access_group)
+    if segment:
+        conditions.append(
+            "c.name IN (SELECT m.counterparty FROM `tabCounterparty Segment Member` m"
+            " WHERE m.parent = %s AND m.parenttype = 'Counterparty Segment')"
+        )
+        params.append(segment)
+    visible = visible_counterparties_condition(column="c.access_group")
+    if visible:
+        conditions.append(visible)
+    fields = ", ".join(f"c.{field}" for field, _label in COUNTERPARTY_COLUMNS)
+    where = " AND ".join(conditions) or "1 = 1"
+    rows = frappe.db.sql(
+        f"""
+        SELECT c.name, c.is_group, c.deletion_mark, {fields}
+        FROM `tabCounterparty` c
+        WHERE {where}
+        """,  # noqa: S608
+        params,
+        as_dict=True,
+    )
+    for row in rows:
+        row["is_group"] = bool(row.is_group)
+        row["deletion_mark"] = bool(row.deletion_mark)
+    return sorted(rows, key=lambda r: (not r.is_group, (r.counterparty_name or "").casefold()))
+
+
+@frappe.whitelist()
+def counterparty_pick_list(text=None, purpose=None, all_counterparties=False, limit=20):
+    """Форма вибору: «Найменування», `edrpou`, `main_phone`; м'який відбір за ознакою (KNT-050)."""
+    from hivefirm.counterparties.search import pick_counterparties
+
+    return pick_counterparties(text, purpose, all_counterparties, limit)
