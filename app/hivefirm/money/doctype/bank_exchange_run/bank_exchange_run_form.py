@@ -147,6 +147,60 @@ def on_change_period_to(doc, row=None):
     _correct_period(doc)
 
 
+PREVIEW_FIELDS = (
+    "preview_rows",
+    "preview_period_from",
+    "preview_period_to",
+    "preview_receipts",
+    "preview_payments",
+    "preview_warnings",
+    "preview_error",
+)
+
+
+def _set_preview(doc, preview=None, error=None):
+    """Read-only preview of the file: rows, period, turnovers, warnings; the DocType has no columns for it, so the
+    values live on the document object for the form and are not saved."""
+    preview = preview or {}
+    values = {
+        "preview_rows": preview.get("rows"),
+        "preview_period_from": preview.get("period_from"),
+        "preview_period_to": preview.get("period_to"),
+        "preview_receipts": preview.get("receipts"),
+        "preview_payments": preview.get("payments"),
+        "preview_warnings": preview.get("warnings") or [],
+        "preview_error": error,
+    }
+    for key, value in values.items():
+        setattr(doc, key, value)
+
+
+@on_change(DOCTYPE, "statement_file")
+def on_change_statement_file(doc, row=None):
+    """Parse the chosen file and fill the preview; an error of the file check clears the field and is returned."""
+    from hivefirm.money.bank_exchange.file_check import read_statement
+
+    _set_preview(doc)
+    if not _get(doc, "statement_file"):
+        return None
+    try:
+        statement = read_statement(doc)
+    except frappe.ValidationError as e:
+        text = _error_text(e)
+        doc.statement_file = None
+        _set_preview(doc, error=text)
+        frappe.msgprint(text, indicator="red")
+        return text
+    _set_preview(doc, statement.preview())
+    for warning in statement.warnings:
+        frappe.msgprint(warning, indicator="orange")
+    return None
+
+
+def _error_text(exc):
+    return str(exc) or exc.__class__.__name__
+
+
 def _correct_period(doc):
     """`period_from` after `period_to`: `period_to` is set equal to `period_from` (the error is GRO-282)."""
     start, end = _get(doc, "period_from"), _get(doc, "period_to")

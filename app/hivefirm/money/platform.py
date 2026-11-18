@@ -29,3 +29,6 @@ for _item in DESK.get("money", []):
 
 # GRO-283: statement format handlers of the bank exchange (hook beeone_exchange_handlers).
 from hivefirm.money.bank_exchange.handlers import EXCHANGE_HANDLERS  # noqa: E402
+
+# GRO-284: file parsers (iBank2, general) replace the stubs in the registry of GRO-283.
+import hivefirm.money.bank_exchange.parsers  # noqa: E402,F401
