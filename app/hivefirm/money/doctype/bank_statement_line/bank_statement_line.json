@@ -4,7 +4,7 @@
  "autoname": "ВИП-.#######",
  "doctype": "DocType",
  "engine": "InnoDB",
- "field_order": ["bank_account", "operation_date", "amount", "currency", "counterparty_iban", "counterparty_code", "counterparty_name", "bank_document_number", "payment_purpose", "external_id", "line_state", "counterparty", "contract", "document_type", "document", "error_message", "deletion_mark"],
+ "field_order": ["bank_account", "operation_date", "amount", "currency", "counterparty_iban", "counterparty_code", "counterparty_name", "bank_document_number", "payment_purpose", "external_id", "line_state", "counterparty", "contract", "document_type", "document", "error_message", "deletion_mark", "archived"],
  "fields": [
   {"fieldname": "bank_account", "fieldtype": "Link", "label": "Statement Bank Account", "options": "Bank Account", "reqd": 1, "in_list_view": 1},
   {"fieldname": "operation_date", "fieldtype": "Date", "label": "Operation Date", "reqd": 1, "in_list_view": 1},
@@ -22,7 +22,8 @@
   {"fieldname": "document_type", "fieldtype": "Link", "label": "Document Type", "options": "DocType"},
   {"fieldname": "document", "fieldtype": "Dynamic Link", "label": "Created Document", "options": "document_type"},
   {"fieldname": "error_message", "fieldtype": "Text", "label": "Error Message"},
-  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"}
+  {"default": "0", "fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark"},
+  {"default": "0", "fieldname": "archived", "fieldtype": "Check", "label": "Archived", "read_only": 1, "hidden": 1, "no_copy": 1}
  ],
  "is_submittable": 0,
  "is_tree": 0,
