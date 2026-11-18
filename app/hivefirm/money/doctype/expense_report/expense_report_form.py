@@ -47,6 +47,19 @@ def _rate_percent(row) -> float:
     return frappe.db.get_value("VAT Rate", rate, "rate") or 0 if rate else 0
 
 
+def _rows_total(doc) -> float:
+    total = sum(_money(_get(r, "total")) for r in doc.get("inventory") or [])
+    total += sum(_money(_get(r, "total")) for r in doc.get("expenses") or [])
+    total += sum(_money(_get(r, "payment_amount")) for r in doc.get("supplier_payments") or [])
+    return round(total, 2)
+
+
+def recalc_spent_total(doc):
+    """`spent_total` = Σ of the spending tables; the advance balance follows."""
+    doc.spent_total = _rows_total(doc)
+    doc.balance_total = round(_money(doc.get("advance_total")) - doc.spent_total, 2)
+
+
 def _store(row, amount, vat, total):
     _set(row, "amount", float(amount))
     _set(row, "vat_amount", float(vat))
@@ -61,6 +74,7 @@ def recalc_row(doc, row, vat_payer=None):
     _set(row, "price", float(price))
     payer = _vat_payer(doc) if vat_payer is None else vat_payer
     _store(row, *calc_line((_get(row, "qty"), price), _rate_percent(row), doc.get("amount_includes_vat"), True, payer))
+    recalc_spent_total(doc)
 
 
 def recalc_vat(doc, row):
@@ -72,15 +86,79 @@ def recalc_vat(doc, row):
         row,
         *calc_line(_get(row, "amount"), _rate_percent(row), doc.get("amount_includes_vat"), False, payer),
     )
+    recalc_spent_total(doc)
+
+
+def _factor(item, uom) -> float:
+    """Coefficient of the unit to the main unit of the item (1 for the main unit)."""
+    if not item or not uom or uom == frappe.db.get_value("Item", item, "stock_uom"):
+        return 1.0
+    factor = frappe.db.get_value("Item UOM", {"item": item, "uom": uom, "disabled": 0}, "conversion_factor")
+    return float(factor or 1)
+
+
+def _purchase_price(doc, row) -> float:
+    """Purchase price of the row by `default_purchase_price_type` in the unit of the row; 0 when the register has none."""
+    from hivefirm.company.settings import get_setting
+    from hivefirm.sales.doctype.customer_order.pricing import _register_price
+
+    price_type = get_setting("default_purchase_price_type")
+    item = _get(row, "item")
+    if not (price_type and item):
+        return 0.0
+    date = str(doc.get("posting_date") or frappe.utils.today())[:10]
+    price = _register_price(price_type, item, _get(row, "item_variant"), date)
+    if price is None:
+        return 0.0
+    return float(round_price(float(price) * _factor(item, _get(row, "uom"))))
+
+
+@on_change(DOCTYPE, "inventory.idx")
+def on_idx_change(doc, row=None):
+    """Read-only: the number is the position of the row."""
+    for number, line in enumerate(doc.get("inventory") or [], 1):
+        _set(line, "idx", number)
 
 
 @on_change(DOCTYPE, "inventory.qty")
 def on_qty_change(doc, row=None):
+    if row is not None and _get(row, "qty") in (None, ""):
+        _set(row, "qty", 1)
     recalc_row(doc, row)
 
 
 @on_change(DOCTYPE, "inventory.price")
 def on_price_change(doc, row=None):
+    if row is not None and _get(row, "price") in (None, ""):
+        _set(row, "price", 0)
+    recalc_row(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.item_variant")
+def on_item_variant_change(doc, row=None):
+    """The price of the characteristic, when the register has it."""
+    if row is None:
+        return
+    _set(row, "price", _purchase_price(doc, row))
+    recalc_row(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.uom")
+def on_uom_change(doc, row=None):
+    """The price is converted to the new unit: price × factor(new) / factor(old); then the amount."""
+    if row is None:
+        return
+    item = _get(row, "item")
+    old = _get(row, "_previous_uom")
+    new = _get(row, "uom")
+    if item and new:
+        before = _factor(item, old) if old else None
+        if before is None:
+            # the previous unit is unknown: the register price is taken in the new unit
+            _set(row, "price", _purchase_price(doc, row))
+        else:
+            _set(row, "price", float(round_price(float(_get(row, "price") or 0) * _factor(item, new) / before)))
+    _set(row, "_previous_uom", new)
     recalc_row(doc, row)
 
 
@@ -118,12 +196,19 @@ def on_total_change(doc, row=None):
 
 @on_change(DOCTYPE, "inventory.item")
 def on_item_change(doc, row=None):
-    """The VAT rate of the row is the rate of the item (for a VAT payer); the amounts follow."""
+    """uom = main unit, VAT rate of the item (for a VAT payer), purchase price, empty variant; the row is recalculated."""
     if row is None:
         return
     item = _get(row, "item")
-    rate = frappe.db.get_value("Item", item, "vat_rate") if item else None
+    values = frappe.db.get_value("Item", item, ["vat_rate", "stock_uom"], as_dict=True) if item else None
+    rate = values.vat_rate if values else None
     _set(row, "vat_rate", rate if rate and _vat_payer(doc) else None)
+    _set(row, "item_variant", None)
+    _set(row, "uom", values.stock_uom if values else None)
+    _set(row, "_previous_uom", _get(row, "uom"))
+    if not _get(row, "qty"):
+        _set(row, "qty", 1)
+    _set(row, "price", _purchase_price(doc, row) if item else 0)
     recalc_row(doc, row)
 
 
@@ -150,10 +235,7 @@ def _spent_total(doc) -> float:
     stored = _money(doc.get("spent_total"))
     if stored:
         return stored
-    total = sum(_money(_get(r, "total")) for r in doc.get("inventory") or [])
-    total += sum(_money(_get(r, "total")) for r in doc.get("expenses") or [])
-    total += sum(_money(_get(r, "payment_amount")) for r in doc.get("supplier_payments") or [])
-    return round(total, 2)
+    return _rows_total(doc)
 
 
 def _covered(doc, skip=None) -> float:
