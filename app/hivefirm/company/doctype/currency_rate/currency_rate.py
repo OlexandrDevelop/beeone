@@ -74,3 +74,11 @@ class CurrencyRate(Document):
             clear_cache()
         except Exception:
             pass
+        from hivefirm.company.doctype.currency_rate.calculated_rates import recalculate_dependents
+
+        recalculate_dependents(self)
+
+    def on_trash(self):
+        from hivefirm.company.doctype.currency_rate.calculated_rates import remove_dependents
+
+        remove_dependents(self)
