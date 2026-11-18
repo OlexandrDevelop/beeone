@@ -15,6 +15,7 @@ from frappe.utils import getdate, today
 
 from hivefirm.ledger.data.f1_lines_asset import F1_ASSET_LINES
 from hivefirm.ledger.data.f1_lines_liability import F1_LIABILITY_LINES
+from hivefirm.ledger.data.f1_small_forms import FULL_FORM_TITLE, SMALL_FORM_ALWAYS_SHOWN, SMALL_FORM_NUMBERS
 from hivefirm.ledger.enums import STATEMENT_FORM
 from hivefirm.ledger.policy import ledger_enabled_on, policy_on
 from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns
@@ -159,12 +160,31 @@ def _number(value, unit):
     return float(value) if unit == UNITS[1] else int(value)
 
 
+def get_report_title(statement_form):
+    """«Баланс (Звіт про фінансовий стан) — форма № 1-м» / «№ 1-мс»; the full form has no number suffix."""
+    number = SMALL_FORM_NUMBERS.get(statement_form)
+    title = _(FULL_FORM_TITLE)
+    return f"{title} — {_('форма №')} {number}" if number else title
+
+
+def _is_shown(statement_form, code, values):
+    """Full form: every line. Small/micro: non-zero lines and the always shown totals and dividers."""
+    if statement_form not in SMALL_FORM_NUMBERS or code in SMALL_FORM_ALWAYS_SHOWN:
+        return True
+    return bool(values[code]["opening"] or values[code]["closing"])
+
+
 def get_data(filters):
-    """Asset (BUH-151) and liability (BUH-152) lines of the catalog with both columns, in the unit (BUH-156)."""
+    """Asset (BUH-151) and liability (BUH-152) lines of the catalog with both columns, in the unit (BUH-156).
+
+    The small and micro forms (BUH-157) keep the codes and drop the zero lines.
+    """
     exact = evaluate_columns(F1_LINES, filters.organization, filters.report_date)
     values = round_columns(F1_LINES, exact, filters.unit)
     data = []
     for code, name, _formula, _section, _brackets in F1_LINES:
+        if not _is_shown(filters.get("statement_form"), code, values):
+            continue
         data.append(
             {
                 "line_name": _(name),
