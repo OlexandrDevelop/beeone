@@ -108,3 +108,16 @@ def field_state(doc, field):
     elif field == "deletion_mark":
         read_only = predefined
     return {"read_only": read_only, "hidden": hidden}
+
+
+GROUP_LABELS = {
+    "open": "Відкрите",
+    "in_progress": "В роботі",
+    "completed": "Завершене",
+    "canceled": "Скасоване",
+}
+
+
+def color_for(doc):
+    """Colour of a state in lists and pickers: its own, else the default of its group."""
+    return _get(doc, "color") or GROUP_COLORS.get(_get(doc, "state_group"), GROUP_COLORS[DEFAULT_GROUP])

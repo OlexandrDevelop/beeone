@@ -109,3 +109,60 @@ class CustomerOrderState(HiveFirmCatalog):
 
 		if changed and "Адміністратор" not in frappe.get_roles():
 			frappe.throw(_("Only Адміністратор can change the deletion mark"), frappe.PermissionError)
+
+
+# List, picker and link presentation (PRD-153)
+GROUP_ORDER = ("open", "in_progress", "completed", "canceled")
+LIST_FIELDS = ["name", "code", "title", "state_group", "color", "sort_order", "for_work_orders", "deletion_mark"]
+
+
+def _sort_key(row):
+	group = row.get("state_group")
+	rank = GROUP_ORDER.index(group) if group in GROUP_ORDER else len(GROUP_ORDER)
+	return (rank, row.get("sort_order") or 0, row.get("title") or "")
+
+
+def list_rows(include_marked=False):
+	"""Rows of the list form: by group (open, in_progress, completed, canceled), then sort_order."""
+	filters = {} if include_marked else {"deletion_mark": 0}
+	rows = frappe.get_all("Customer Order State", filters=filters, fields=LIST_FIELDS)
+	return sorted(rows, key=_sort_key)
+
+
+def state_filters(order_kind):
+	"""Filters of the state choice: not marked; a plain sale order never gets work-order states."""
+	filters = {"deletion_mark": 0}
+	if order_kind != "work_order":
+		filters["for_work_orders"] = 0
+	return filters
+
+
+def picker_rows(doc_order_kind, search=None):
+	"""Picker rows grouped by state group: {group: [rows]}; search is by title."""
+	filters = state_filters(doc_order_kind)
+	if search:
+		filters["title"] = ["like", f"%{search}%"]
+	rows = frappe.get_all("Customer Order State", filters=filters, fields=LIST_FIELDS)
+	grouped = {}
+	for row in sorted(rows, key=_sort_key):
+		grouped.setdefault(row["state_group"], []).append(row)
+	return grouped
+
+
+@frappe.whitelist()
+def get_picker_rows(doc_order_kind="sale", search=None):
+	return picker_rows(doc_order_kind, search)
+
+
+@frappe.whitelist()
+def get_list_rows(include_marked=False):
+	return list_rows(frappe.utils.cint(include_marked))
+
+
+@frappe.whitelist()
+def get_link_title(name):
+	"""Link presentation: the title and the colour of the state."""
+	values = frappe.db.get_value("Customer Order State", name, ["title", "color"], as_dict=True)
+	if not values:
+		return None
+	return {"title": values.title, "color": values.color}
