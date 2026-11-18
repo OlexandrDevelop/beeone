@@ -1,0 +1,153 @@
+{
+  "doctype": "Report",
+  "name": "Resource Load Report",
+  "report_name": "Resource Load Report",
+  "module": "Services",
+  "report_type": "Script Report",
+  "ref_doctype": "Resource Load Register",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Диспетчер"
+    },
+    {
+      "role": "Менеджер сервісу"
+    },
+    {
+      "role": "Керівник"
+    },
+    {
+      "role": "Адміністратор"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "date_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "date_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "resource_kind",
+      "label": "Resource Kind",
+      "fieldtype": "Link",
+      "options": "Resource Kind"
+    },
+    {
+      "fieldname": "enterprise_resource",
+      "label": "Resource",
+      "fieldtype": "Link",
+      "options": "Enterprise Resource"
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Link",
+      "options": "Business Unit"
+    },
+    {
+      "fieldname": "customer_order",
+      "label": "Customer Order",
+      "fieldtype": "Link",
+      "options": "Customer Order"
+    },
+    {
+      "fieldname": "granularity",
+      "label": "Granularity",
+      "fieldtype": "Select",
+      "options": "Hour\nDay\nWeek",
+      "default": "Day",
+      "reqd": 1
+    },
+    {
+      "fieldname": "show_kind",
+      "label": "Show",
+      "fieldtype": "Select",
+      "options": "Chart\nTable",
+      "default": "Table",
+      "reqd": 1
+    },
+    {
+      "fieldname": "with_actual",
+      "label": "Include Actual",
+      "fieldtype": "Check",
+      "default": 1
+    }
+  ],
+  "columns": [
+    {
+      "fieldname": "resource_kind",
+      "label": "Resource Kind",
+      "fieldtype": "Link",
+      "width": 140,
+      "options": "Resource Kind"
+    },
+    {
+      "fieldname": "enterprise_resource",
+      "label": "Resource",
+      "fieldtype": "Link",
+      "width": 160,
+      "options": "Enterprise Resource"
+    },
+    {
+      "fieldname": "capacity_hours",
+      "label": "Capacity, h",
+      "fieldtype": "Float",
+      "width": 110,
+      "precision": 1
+    },
+    {
+      "fieldname": "planned_hours",
+      "label": "Planned, h",
+      "fieldtype": "Float",
+      "width": 110,
+      "precision": 1
+    },
+    {
+      "fieldname": "actual_hours",
+      "label": "Actual, h",
+      "fieldtype": "Float",
+      "width": 110,
+      "precision": 1
+    },
+    {
+      "fieldname": "free_hours",
+      "label": "Free, h",
+      "fieldtype": "Float",
+      "width": 100,
+      "precision": 1
+    },
+    {
+      "fieldname": "load_percent",
+      "label": "Load, %",
+      "fieldtype": "Percent",
+      "width": 100
+    },
+    {
+      "fieldname": "overload_hours",
+      "label": "Overload, h",
+      "fieldtype": "Float",
+      "width": 110,
+      "precision": 1
+    },
+    {
+      "fieldname": "fulfillment",
+      "label": "Plan Fulfillment, %",
+      "fieldtype": "Percent",
+      "width": 130
+    }
+  ]
+}
