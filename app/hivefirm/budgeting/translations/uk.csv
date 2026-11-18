@@ -48,3 +48,26 @@ scenario_step,За кроком сценарію,budgeting:Budget vs Actual Cash
 none,Без розбивки,budgeting:Budget vs Actual Cash
 Вкажіть сценарій планування,Вкажіть сценарій планування,budgeting
 Невірна періодичність,Невірна періодичність,budgeting
+Budget vs Actual P&L,План-факт доходів і витрат,budgeting
+Fact Basis,Метод факту,budgeting:Budget vs Actual P&L
+Show Deviation In,Показувати відхилення в,budgeting:Budget vs Actual P&L
+"Only Deviation Above, %","Лише відхилення понад, %",budgeting:Budget vs Actual P&L
+Plan,План,budgeting:Budget vs Actual P&L
+Actual,Факт,budgeting:Budget vs Actual P&L
+Deviation,Відхилення,budgeting:Budget vs Actual P&L
+"Deviation, %","Відхилення, %",budgeting:Budget vs Actual P&L
+"Fulfillment, %","Виконання, %",budgeting:Budget vs Actual P&L
+Cumulative Plan,Накопичено план,budgeting:Budget vs Actual P&L
+Cumulative Actual,Накопичено факт,budgeting:Budget vs Actual P&L
+accrual,За нарахуванням,budgeting:Budget vs Actual P&L
+cash,Касовий метод,budgeting:Budget vs Actual P&L
+scenario_step,За кроком сценарію,budgeting:Budget vs Actual P&L
+year,Рік,budgeting:Budget vs Actual P&L
+none,Без розбивки,budgeting:Budget vs Actual P&L
+amount,Сума,budgeting:Budget vs Actual P&L
+percent,Відсоток,budgeting:Budget vs Actual P&L
+both,Обидва,budgeting:Budget vs Actual P&L
+Невірний метод факту,Невірний метод факту
+Касовий метод звітності вимкнено,Касовий метод звітності вимкнено
+Невірний вигляд відхилення,Невірний вигляд відхилення
+Поріг відхилення має бути від 0 до 1000,Поріг відхилення має бути від 0 до 1000

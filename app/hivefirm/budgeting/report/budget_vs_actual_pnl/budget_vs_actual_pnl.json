@@ -1,0 +1,38 @@
+{
+  "doctype": "Report",
+  "name": "Budget vs Actual P&L",
+  "report_name": "Budget vs Actual P&L",
+  "module": "Budgeting",
+  "report_type": "Script Report",
+  "ref_doctype": "Budget Register",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Економіст"},
+    {"role": "Фінансовий директор"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "period_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "period_to", "label": "Period To", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "scenario", "label": "Planning Scenario", "fieldtype": "Link", "options": "Planning Scenario", "reqd": 1},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit"},
+    {"fieldname": "business_line", "label": "Business Line", "fieldtype": "Link", "options": "Business Line"},
+    {"fieldname": "income_expense_item", "label": "Income and Expense Item", "fieldtype": "Link", "options": "Income Expense Item"},
+    {"fieldname": "fact_basis", "label": "Fact Basis", "fieldtype": "Select", "options": "accrual\ncash", "default": "accrual", "reqd": 1},
+    {"fieldname": "periodicity", "label": "Periodicity", "fieldtype": "Select", "options": "scenario_step\nyear\nnone", "default": "scenario_step", "reqd": 1},
+    {"fieldname": "deviation_view", "label": "Show Deviation In", "fieldtype": "Select", "options": "amount\npercent\nboth", "default": "both", "reqd": 1},
+    {"fieldname": "threshold_percent", "label": "Only Deviation Above, %", "fieldtype": "Float", "precision": 2}
+  ],
+  "columns": [
+    {"fieldname": "item", "label": "Income and Expense Item", "fieldtype": "Link", "options": "Income Expense Item", "width": 240},
+    {"fieldname": "plan", "label": "Plan", "fieldtype": "Currency", "precision": 2, "width": 140},
+    {"fieldname": "actual", "label": "Actual", "fieldtype": "Currency", "precision": 2, "width": 140},
+    {"fieldname": "deviation", "label": "Deviation", "fieldtype": "Currency", "precision": 2, "width": 140},
+    {"fieldname": "deviation_percent", "label": "Deviation, %", "fieldtype": "Percent", "precision": 1, "width": 120},
+    {"fieldname": "fulfillment", "label": "Fulfillment, %", "fieldtype": "Percent", "precision": 1, "width": 120},
+    {"fieldname": "plan_cumulative", "label": "Cumulative Plan", "fieldtype": "Currency", "precision": 2, "width": 140},
+    {"fieldname": "actual_cumulative", "label": "Cumulative Actual", "fieldtype": "Currency", "precision": 2, "width": 140}
+  ]
+}
