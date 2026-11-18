@@ -36,7 +36,17 @@ class AccountingPolicy(Document):
                 frappe.UniqueValidationError,
             )
 
+    def on_update(self):
+        from hivefirm.company import policy
+
+        policy.clear_cache()
+
     def on_trash(self):
         from hivefirm.company import policy
 
         policy.check_last_record_free(self)
+
+    def after_delete(self):
+        from hivefirm.company import policy
+
+        policy.clear_cache()

@@ -417,3 +417,90 @@ def check_cost_method(doc):
     closed = first_closed_month(doc.organization, doc.valid_from)
     if closed:
         frappe.throw(_("Метод собівартості не можна змінити: місяць {0} закрито").format(closed.strftime("%m.%Y")))
+
+
+# --- KOM-138: policy on a date (slice last), history and controls ------------------------------------
+
+SLICE_FIELDS = ("name", "organization", "valid_from", *RESOURCES)
+CACHE_ATTR = "accounting_policy_slice_cache"
+
+
+def clear_cache():
+    """Drop the per-session slice cache (called on write and delete of Accounting Policy)."""
+    if hasattr(frappe.local, CACHE_ATTR):
+        delattr(frappe.local, CACHE_ATTR)
+
+
+def policy_on_date(organization, date):
+    """Resources of the organization's record with the greatest valid_from <= date (slice last); None if none.
+
+    System read: ignores the RLS of the user. An organization with no records at all gets its first one (KOM-130).
+    The result is cached for the session until Accounting Policy is written or deleted.
+    """
+    if not organization:
+        return None
+    day = getdate(date or nowdate())
+    cache = getattr(frappe.local, CACHE_ATTR, None)
+    if cache is None:
+        cache = {}
+        setattr(frappe.local, CACHE_ATTR, cache)
+    key = (organization, day)
+    if key in cache:
+        return cache[key]
+
+    if not frappe.db.exists(DOCTYPE, {"organization": organization}):
+        ensure_first_policy(organization)
+        clear_cache()
+        cache = {}
+        setattr(frappe.local, CACHE_ATTR, cache)
+
+    rows = frappe.get_all(
+        DOCTYPE,
+        filters={"organization": organization, "valid_from": ["<=", day]},
+        fields=list(SLICE_FIELDS),
+        order_by="valid_from desc",
+        limit=1,
+        ignore_permissions=True,
+    )
+    cache[key] = rows[0] if rows else None
+    return cache[key]
+
+
+def history(organization):
+    """All records of the organization, latest valid_from first (list on the organization card; RLS applies)."""
+    return frappe.get_list(
+        DOCTYPE,
+        filters={"organization": organization},
+        fields=list(SLICE_FIELDS),
+        order_by="valid_from desc",
+    )
+
+
+def default_policy(organization, date):
+    return frappe._dict(
+        organization=organization,
+        valid_from=None,
+        vat_payer=0,
+        cost_method=DEFAULT_COST_METHOD,
+        tax_system="general",
+    )
+
+
+def policy_or_default(organization, date):
+    """Policy on the date for creating or changing a document; without one, the default and a warning."""
+    found = policy_on_date(organization, date)
+    if found:
+        return found
+    frappe.msgprint(
+        frappe._("Для організації „{0}“ не задано облікову політику на {1}").format(organization, date_text(date)),
+        indicator="orange",
+    )
+    return default_policy(organization, date)
+
+
+def check_policy_for_posting(organization, date):
+    """Reject posting of a document when the organization has no policy on the document date."""
+    if not policy_on_date(organization, date):
+        frappe.throw(
+            frappe._("Не задано облікову політику організації „{0}“ на {1}").format(organization, date_text(date))
+        )
