@@ -1,10 +1,10 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Hire Transfer Dismissal: behaviour of the header — creation, copy, operation kind, organization, availability (ZAR-021).
+"""Hire Transfer Dismissal: behaviour of the header (ZAR-021) and of the rows employee / effective date (ZAR-022).
 
-Source: docs/зарплата/кадрове-переміщення.md (Поведінка полів › Шапка).
-The closed-period check on posting is ZAR-024; rows are ZAR-022/023.
+Source: docs/зарплата/кадрове-переміщення.md (Поведінка полів › Шапка; ТЧ «Співробітники» › №, Співробітник, Дата набрання чинності).
+The closed-period check on posting is ZAR-024; the other columns are ZAR-023.
 """
 
 import frappe
@@ -149,3 +149,170 @@ def field_state(doc, field):
 
 def read_only_fields(doc):
     return [f for f in ("name", "owner", "posting_date", "posting_time", "operation_kind") if field_state(doc, f)["read_only"]]
+
+
+# ---------------------------------------------------------------- rows: employee and effective date (ZAR-022)
+
+CONFIRM_OVERWRITE = "Перезаписати введені значення?"
+CURRENT_FIELDS = ("department", "position", "work_schedule", "employment_type")
+DEFAULT_SCHEDULE = "schedule_five_day_8"
+
+
+def _row_date(doc, row):
+    return (row.get("effective_date") if row is not None else None) or doc.get("posting_date") or frappe.utils.nowdate()
+
+
+def _title(employee):
+    return frappe.db.get_value("Employee", employee, "title") or employee
+
+
+def _date_text(value):
+    return frappe.utils.formatdate(value, "dd.mm.yyyy")
+
+
+def _is_working_on(employee, date):
+    from hivefirm.payroll.employee_history import state_on
+
+    state = state_on(employee, date)
+    return bool(state and state["is_working"])
+
+
+def _employee_state(employee):
+    return frappe.db.get_value("Employee", employee, "state")
+
+
+def _current_schedule(employee, date):
+    """Work schedule of the latest history record on the date (state_on does not return it)."""
+    rows = frappe.get_all(
+        "Employee History",
+        filters={"employee": employee, "period": ["<=", frappe.utils.getdate(date)]},
+        fields=["work_schedule"],
+        order_by="period desc, creation desc",
+        limit_page_length=1,
+        ignore_permissions=True,
+    )
+    return rows[0]["work_schedule"] if rows else None
+
+
+def _last_record_date(employee):
+    from hivefirm.payroll.employee_history import history
+
+    records = history(employee)
+    return records[-1]["period"] if records else None
+
+
+def _predefined_schedule():
+    return frappe.db.get_value("Work Schedule", {"code": DEFAULT_SCHEDULE, "deletion_mark": 0}, "name") or (
+        DEFAULT_SCHEDULE if frappe.db.exists("Work Schedule", DEFAULT_SCHEDULE) else None
+    )
+
+
+def _default_department():
+    from hivefirm.company.settings import get_setting
+
+    return get_setting("default_department") or None
+
+
+def current_values(doc, row):
+    """Initial values of a row for its employee and effective date; {} when the employee is not chosen."""
+    employee = row.get("employee")
+    if not employee:
+        return {}
+    kind = doc.get("operation_kind") or "hire"
+    date = _row_date(doc, row)
+    if kind == "hire":
+        return {
+            "employment_type": frappe.db.get_value("Employee", employee, "employment_type"),
+            "department": _default_department(),
+            "work_schedule": _predefined_schedule(),
+            "salary_amount": 0,
+        }
+    from hivefirm.payroll.employee_history import state_on
+    from hivefirm.payroll.planned import current_salary
+
+    state = state_on(employee, date) or {}
+    values = {f: state.get(f) for f in CURRENT_FIELDS}
+    values["work_schedule"] = _current_schedule(employee, date)
+    # the salary is empty for a dismissal, it is not a new condition
+    values["salary_amount"] = 0 if kind == "dismissal" else float(current_salary(employee, date) or 0)
+    return values
+
+
+def _apply(doc, row):
+    for fieldname, value in current_values(doc, row).items():
+        row.set(fieldname, value)
+
+
+@on_change(DOCTYPE, "employees.employee")
+def on_change_row_employee(doc, row=None):
+    if row is None:
+        return
+    if not row.get("effective_date"):
+        row.effective_date = doc.get("posting_date") or frappe.utils.nowdate()
+    _apply(doc, row)
+
+
+@on_change(DOCTYPE, "employees.effective_date")
+def on_change_row_effective_date(doc, row=None):
+    if row is None or not row.get("employee"):
+        return
+    # the current values are re-read for the new date
+    _apply(doc, row)
+
+
+def fill_current(doc):
+    """«Заповнити поточними значеннями»: the initial values for all rows; edited rows need a confirmation."""
+    rows = _rows(doc)
+    edited = False
+    for r in rows:
+        if not r.get("employee"):
+            continue
+        fresh = current_values(doc, r)
+        if any(_filled(r.get(f)) and (r.get(f) or None) != (fresh.get(f) or None) for f in fresh):
+            edited = True
+    if edited:
+        confirm(CONFIRM_OVERWRITE, key="overwrite_rows")
+    for r in rows:
+        _apply(doc, r)
+
+
+def pick_employees(doc, employees):
+    """«Підбір»: appends a row for each chosen employee that is not in the document yet."""
+    present = {r.get("employee") for r in _rows(doc)}
+    for employee in employees or []:
+        if employee in present:
+            continue
+        row = doc.append(TABLE, {"employee": employee, "effective_date": doc.get("posting_date") or frappe.utils.nowdate()})
+        _apply(doc, row)
+        present.add(employee)
+
+
+@choice(DOCTYPE, "employees.employee", message="Співробітник „{значення}“ недоступний для цього виду операції")
+def employee_choice(doc, row=None):
+    filters = {"organization": doc.get("organization"), "deletion_mark": 0}
+    if (doc.get("operation_kind") or "hire") == "hire":
+        filters["state"] = ["in", ["not_hired", "dismissed"]]
+        return filters
+    date = _row_date(doc, row)
+    candidates = frappe.get_all("Employee", filters=filters, pluck="name")
+    filters["name"] = ["in", [e for e in candidates if _is_working_on(e, date)] or [""]]
+    return filters
+
+
+def validate_employee_rows(doc):
+    """Server checks of the rows: no repeats; hire — not working; transfer and dismissal — working on the date."""
+    kind = doc.get("operation_kind") or "hire"
+    seen = set()
+    for r in _rows(doc):
+        employee = r.get("employee")
+        if not employee:
+            continue
+        if employee in seen:
+            frappe.throw(f"Співробітник „{_title(employee)}“ повторюється")
+        seen.add(employee)
+        date = _row_date(doc, r)
+        if kind == "hire":
+            if _employee_state(employee) == "working":
+                frappe.throw(f"Співробітник „{_title(employee)}“ вже працює")
+        elif not _is_working_on(employee, date):
+            frappe.throw(f"Співробітник „{_title(employee)}“ не працює на {_date_text(date)}")
