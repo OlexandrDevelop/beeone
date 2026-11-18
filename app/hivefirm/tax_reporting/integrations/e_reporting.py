@@ -146,6 +146,10 @@ def apply_receipt(entry, source, receipt, provider, dps_code, trusted_cas=None, 
     if number == 1:
         if not accepted:
             new_state = STATE_REJECTED
+        elif entry.get("state") == STATE_SIGNED:
+            # a timed-out send that DPS did receive: it is sent, so no resend (A4)
+            new_state = STATE_SENT
+            entry["sent_at"] = entry.get("sent_at") or _now()
     elif accepted:
         new_state = STATE_REGISTERED if is_invoice else STATE_ACCEPTED
     else:
