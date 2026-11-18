@@ -4,14 +4,16 @@
 """Controller for the Depreciation document, «Нарахування амортизації» (MAI-006): structure, numbering, rights.
 
 MAI-011 adds the monthly algorithms of docs/майно/нарахування-амортизації.md (А1 which assets are depreciated,
-А2 the amount of the month) and the register reads they need. Header behavior, checks and posting are not implemented here.
+А2 the amount of the month) and the register reads they need. MAI-012 adds the checks on writing, posting and
+cancelling («Перевірки при записі і проведенні», «Скасування проведення»). Movements are not implemented here.
 """
 
 import math
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
-from frappe.utils import add_months, getdate
+from frappe import _
+from frappe.utils import add_months, get_last_day, getdate, nowdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -22,11 +24,147 @@ CENT = Decimal("0.01")
 ZERO = Decimal("0")
 # methods that depend on the useful life
 TERM_METHODS = ("straight_line", "reducing_balance", "accelerated_reducing", "cumulative")
+HEADER_REQUIRED = (("organization", "Організація"), ("period_month", "Місяць нарахування"))
+PERIOD_MESSAGE = "Дата документа в закритому періоді"
 
 
 class Depreciation(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
+
+    def validate(self):
+        self._check_header_required()
+        # the server normalizes the month to its first day (the form may send any day)
+        self.period_month = month_start(self.period_month)
+        self._check_period_month()
+        self._check_posting_date()
+        self._check_period_open()
+        self._check_month_unique()
+        self._check_row_assets()
+        self._check_row_values()
+
+    def before_submit(self):
+        self._check_period_open()
+        self._check_month_unique()
+        self._check_rows_on_post()
+
+    def before_cancel(self):
+        self._check_period_open()
+        self._check_next_month()
+
+    def before_update_after_submit(self):
+        """Editing a posted document in place (П17) is a repost of the same checks."""
+        self._check_period_open()
+        self._check_month_unique()
+        self._check_rows_on_post()
+
+    def repost(self):
+        self._check_period_open()
+        self._check_rows_on_post()
+        super().repost()
+
+    # ------------------------------------------------------------ checks on writing
+
+    def _check_header_required(self):
+        for fieldname, label in HEADER_REQUIRED:
+            if not self.get(fieldname):
+                frappe.throw(_("Не заповнено поле „{0}“").format(_(label)), frappe.ValidationError)
+
+    def _check_period_month(self):
+        if self.period_month > month_start(nowdate()):
+            frappe.throw(_("Місяць нарахування не може бути пізнішим за поточний"), frappe.ValidationError)
+        start = frappe.db.get_single_value("HiveFirm Settings", "accounting_start_date")
+        if start and self.period_month < month_start(start):
+            frappe.throw(_("Місяць нарахування раніше за дату початку ведення обліку"), frappe.ValidationError)
+
+    def _check_posting_date(self):
+        if not self.posting_date:
+            frappe.throw(_("Не заповнено поле „{0}“").format(_("Дата")), frappe.ValidationError)
+        if getdate(self.posting_date) < get_last_day(self.period_month):
+            frappe.throw(_("Дата документа раніше за кінець місяця нарахування"), frappe.ValidationError)
+
+    def _check_period_open(self):
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(self):
+            frappe.throw(_(PERIOD_MESSAGE), frappe.ValidationError)
+
+    def _check_month_unique(self):
+        """One document per organization and month. The organization row is locked first, so two parallel writes
+        of the same month are serialized and the second one sees the first."""
+        frappe.db.sql('select name from "tabOrganization" where name = %s for update', self.organization)
+        found = frappe.db.sql(
+            """select name from "tabDepreciation"
+            where organization = %s and period_month = %s and docstatus < 2 and coalesce(deletion_mark, 0) = 0
+                and name <> %s order by creation limit 1""",
+            (self.organization, self.period_month, self.name or ""),
+        )
+        if found:
+            frappe.throw(
+                _("Амортизацію за {0} вже нараховано документом {1}").format(
+                    self.period_month.strftime("%m.%Y"), found[0][0]
+                ),
+                frappe.ValidationError,
+            )
+
+    def _check_row_assets(self):
+        seen = set()
+        for row in self.get(TABLE) or []:
+            if not row.asset:
+                frappe.throw(_("Не заповнено поле „{0}“").format(_("Майно")), frappe.ValidationError)
+            if row.asset in seen:
+                frappe.throw(_("Актив „{0}“ вже є в документі").format(row.asset), frappe.ValidationError)
+            seen.add(row.asset)
+
+    def _check_row_values(self):
+        for row in self.get(TABLE) or []:
+            if (row.cost or 0) <= 0:
+                frappe.throw(_("Первісна вартість у рядку {0} має бути більшою за нуль").format(row.idx), frappe.ValidationError)
+            if not 0 <= (row.accumulated_before or 0) <= (row.cost or 0):
+                frappe.throw(_("Накопичений знос у рядку {0} виходить за межі первісної вартості").format(row.idx), frappe.ValidationError)
+            if (row.amount or 0) < 0:
+                frappe.throw(_("Амортизація в рядку {0} не може бути від’ємною").format(row.idx), frappe.ValidationError)
+            if (row.production_volume or 0) < 0:
+                frappe.throw(_("Обсяг продукції в рядку {0} не може бути від’ємним").format(row.idx), frappe.ValidationError)
+
+    # ------------------------------------------------------------ checks on posting
+
+    def _check_rows_on_post(self):
+        for row in self.get(TABLE) or []:
+            self._check_row_on_post(row)
+
+    def _check_row_on_post(self, row):
+        n = row.idx
+        cost, accumulated = asset_balance(self.organization, row.asset, self.period_month)
+        if money(row.cost) != cost or money(row.accumulated_before) != accumulated:
+            frappe.throw(_("Дані активу „{0}“ змінилися, оновіть рядок").format(row.asset), frappe.ValidationError)
+        params = parameters(self.organization, row.asset, self.period_month)
+        method = row.depreciation_method
+        if method == "production":
+            if not (row.production_volume or 0) > 0:
+                frappe.throw(_("Вкажіть обсяг продукції за місяць у рядку {0}").format(n), frappe.ValidationError)
+            total = Decimal(str(params.get("production_volume_total") or 0))
+            used = produced_before(self.organization, row.asset, self.period_month)
+            if used + Decimal(str(row.production_volume)) > total:
+                frappe.throw(_("Обсяг перевищує загальний за параметрами"), frappe.ValidationError)
+        limit = money(row.cost) - money(row.accumulated_before) - money(params.get("liquidation_value"))
+        if money(row.amount) > max(limit, ZERO):
+            frappe.throw(_("Амортизація в рядку {0} перевищує допустиму").format(n), frappe.ValidationError)
+
+    # ------------------------------------------------------------ checks on cancelling
+
+    def _check_next_month(self):
+        later = frappe.db.sql(
+            """select name, period_month from "tabDepreciation"
+            where organization = %s and period_month > %s and docstatus = 1 and name <> %s
+            order by period_month limit 1""",
+            (self.organization, self.period_month, self.name),
+        )
+        if later:
+            frappe.throw(
+                _("Спочатку скасуйте нарахування за {0}").format(getdate(later[0][1]).strftime("%m.%Y")),
+                frappe.ValidationError,
+            )
 
 
 def money(value) -> Decimal:
