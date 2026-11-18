@@ -39,8 +39,8 @@ DOCUMENT_COLUMNS = [
 
 # Commands of the page; the sign-and-send pair runs A3 + A4 in a row.
 COMMANDS = [
-    {"command": "sign_and_send", "label": "Підписати та відправити", "role": "Бухгалтер"},
-    {"command": "refresh_receipts", "label": "Перевірити нові квитанції", "role": "Бухгалтер"},
+    {"command": "sign_and_send", "label": "Підписати і надіслати", "role": "Бухгалтер"},
+    {"command": "refresh_receipts", "label": "Оновити квитанції", "role": "Бухгалтер"},
 ]
 
 
