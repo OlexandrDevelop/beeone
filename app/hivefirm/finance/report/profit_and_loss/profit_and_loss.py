@@ -76,6 +76,9 @@ def expand_item_group(item):
 def validate_filters(filters):
     """Server checks of the parameters (FIN-360); returns warnings about open months."""
     from hivefirm.finance.choice import month_starts, open_months, report_organizations
+    from hivefirm.finance.report.profit_and_loss.variants import validate_filters as validate_variant_filters
+
+    validate_variant_filters(filters)
 
     if filters.get("period_from") and filters.get("period_to"):
         if getdate(filters.period_from) > getdate(filters.period_to):
@@ -102,7 +105,10 @@ def validate_filters(filters):
 
 
 def execute(filters=None):
+    from hivefirm.finance.report.profit_and_loss.variants import apply as apply_variant
+
     filters = frappe._dict(filters or {})
+    apply_variant(filters)
     warnings = validate_filters(filters)
     message = "<br>".join(warnings) if warnings else None
     for warning in warnings:

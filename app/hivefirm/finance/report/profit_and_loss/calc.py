@@ -1,6 +1,7 @@
 """Profit And Loss, source «Доходи і витрати» (FIN-361): register totals by business line, item and result group."""
 
 import frappe
+from frappe import _
 from frappe.utils import flt
 
 from hivefirm.finance.enums import result_group_of
@@ -29,14 +30,17 @@ def fetch_register_totals(filters):
     return frappe.db.sql(
         f"""
         select ie.business_line, bl.title as business_line_title,
+            ie.department, bu.title as department_title,
             ie.income_expense_item as item, item.title as item_title, item.code as item_code,
             item.item_kind, item.expense_class, item.predefined_id,
             sum(ie.income) as income, sum(ie.expense) as expense
         from `tabIncome Expense` ie
         join `tabIncome Expense Item` item on item.name = ie.income_expense_item
         left join `tabBusiness Line` bl on bl.name = ie.business_line
+        left join `tabBusiness Unit` bu on bu.name = ie.department
         where {" and ".join(conditions)}
-        group by ie.business_line, bl.title, ie.income_expense_item, item.title, item.code,
+        group by ie.business_line, bl.title, ie.department, bu.title,
+            ie.income_expense_item, item.title, item.code,
             item.item_kind, item.expense_class, item.predefined_id
         order by bl.title, item.code
         """,
@@ -176,14 +180,57 @@ def add_closing_allocations(lines, filters):
     return dict(sorted(lines.items(), key=lambda pair: pair[1]["title"]))
 
 
+def _merge_items(items):
+    merged = {}
+    for i in items:
+        key = (i["group"], i["item"])
+        if key in merged:
+            merged[key]["amount"] = flt(merged[key]["amount"] + i["amount"], AMOUNT_PRECISION)
+        else:
+            merged[key] = dict(i)
+    return list(merged.values())
+
+
 def calculate(filters):
-    """{business_line: {"title", "items": [{group, sign, amount, item, item_title}]}} ordered by title."""
+    """{outer_key: {"title", "items": [{group, sign, amount, item, item_title}]}} ordered by title."""
     if filters.get("source") == "Фінансовий результат":
         from hivefirm.finance.report.profit_and_loss.fin_result_source import calculate as calculate_fin_result
 
         return calculate_fin_result(filters)
+
+    from hivefirm.finance.report.profit_and_loss.variants import NO_DEPARTMENT, resolve_outer_group, validate_filters
+
+    validate_filters(filters)
+    outer = resolve_outer_group(filters)
+    records = fetch_register_totals(filters)
+
+    if outer == "department":
+        lines = {}
+        for record in records:
+            group, sign, amount = classify(record)
+            dept_key = record.department or ""
+            dept_title = record.department_title or record.department or _(NO_DEPARTMENT)
+            line = lines.setdefault(
+                dept_key, {"title": dept_title, "department": record.department, "items": []}
+            )
+            line["items"].append(
+                {"group": group, "sign": sign, "amount": amount, "item": record.item, "item_title": record.item_title}
+            )
+        for line in lines.values():
+            line["items"] = _merge_items(line["items"])
+        return dict(sorted(lines.items(), key=lambda pair: (pair[0] == "" or pair[0] is None, pair[1]["title"])))
+
+    if outer is None:
+        items = []
+        for record in records:
+            group, sign, amount = classify(record)
+            items.append(
+                {"group": group, "sign": sign, "amount": amount, "item": record.item, "item_title": record.item_title}
+            )
+        return {None: {"title": None, "items": _merge_items(items)}}
+
     lines = {}
-    for record in fetch_register_totals(filters):
+    for record in records:
         group, sign, amount = classify(record)
         line = lines.setdefault(
             record.business_line, {"title": record.business_line_title or record.business_line, "items": []}
@@ -191,10 +238,12 @@ def calculate(filters):
         line["items"].append(
             {"group": group, "sign": sign, "amount": amount, "item": record.item, "item_title": record.item_title}
         )
+    for line in lines.values():
+        line["items"] = _merge_items(line["items"])
     if allocate_indirect_enabled(filters):
         lines = add_closing_allocations(lines, filters)
         lines = apply_allocations(lines, filters)
-    return lines
+    return dict(sorted(lines.items(), key=lambda pair: pair[1]["title"]))
 
 
 def period_parts(filters):
@@ -203,7 +252,10 @@ def period_parts(filters):
 
     from hivefirm.finance.report.profit_and_loss.profit_and_loss import month_label
 
-    periodicity = filters.get("periodicity") or "month"
+    if (filters.get("variant") or "") == "Динаміка за місяцями":
+        periodicity = "month"
+    else:
+        periodicity = filters.get("periodicity") or "month"
     if periodicity == "none" or not (filters.get("period_from") and filters.get("period_to")):
         return []
     start, end = getdate(filters.period_from), getdate(filters.period_to)

@@ -41,44 +41,17 @@ def apply_indicators(rows):
 
 
 def row_key(row):
-    return (row.get("business_line"), row.get("result_group"), row.get("income_expense_item"), row["row_label"], row.get("indent"))
+    return (row.get("business_line") or row.get("department"), row.get("result_group"), row.get("income_expense_item"), row["row_label"], row.get("indent"))
 
 
 def get_columns(filters):
-    columns = [{"fieldname": "row_label", "label": _("Стаття"), "fieldtype": "Data", "width": 260}]
-    for key, label, _from, _to in period_parts(filters):
-        columns += [
-            {"fieldname": f"period_{key}", "label": label, "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 130},
-            {"fieldname": f"share_{key}", "label": f"{label}, %", "fieldtype": "Percent", "precision": PERCENT_PRECISION, "width": 100},
-            {"fieldname": f"margin_{key}", "label": f"{label}, {_('рентабельність')} %", "fieldtype": "Percent", "precision": PERCENT_PRECISION, "width": 100},
-        ]
-    columns += [
-        {"fieldname": "total", "label": _("Всього"), "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140},
-        {"fieldname": "amount", "label": _("Сума"), "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140},
-        {"fieldname": "share", "label": _("% від доходів"), "fieldtype": "Percent", "precision": PERCENT_PRECISION, "width": 120},
-        {"fieldname": "gross_profit", "label": _("Валовий прибуток"), "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140},
-        {"fieldname": "net_result", "label": _("Чистий результат"), "fieldtype": "Currency", "precision": AMOUNT_PRECISION, "width": 140},
-        {"fieldname": "margin", "label": _("Рентабельність, %"), "fieldtype": "Percent", "precision": PERCENT_PRECISION, "width": 110},
-    ]
-    return columns
+    from hivefirm.finance.report.profit_and_loss.variants import get_columns as get_variant_columns
+
+    return get_variant_columns(filters)
 
 
 def build_data(filters):
     """Rows of the whole range («Всього» and the indicators) with the values of every period beside."""
-    from hivefirm.finance.report.profit_and_loss.layout import build_rows
+    from hivefirm.finance.report.profit_and_loss.variants import build_data as build_variant_data
 
-    per_period = {key: apply_indicators(build_rows(lines)) for key, lines in calculate_periods(filters).items()}
-    data = [dict(row, total=row.get("amount")) for row in per_period.pop("total")]
-    index = {row_key(row): row for row in data}
-    for key, rows in per_period.items():
-        for row in rows:
-            target = index.get(row_key(row))
-            if target is None:  # an article that nets out in the whole range but not in this period
-                target = index[row_key(row)] = dict(row_label=row["row_label"], indent=row.get("indent"))
-                data.append(target)
-            target[f"period_{key}"] = row.get("amount")
-            target[f"share_{key}"] = row.get("share")
-            target[f"margin_{key}"] = row.get("margin")
-            if row.get("negative"):
-                target[f"negative_{key}"] = 1
-    return data
+    return build_variant_data(filters)
