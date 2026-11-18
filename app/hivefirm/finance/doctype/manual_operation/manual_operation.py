@@ -4,6 +4,7 @@
 """Controller for the Manual Operation document, «Операція (ручна)» (FIN-009): structure, numbering, rights.
 
 Field reactions, checks and posting are added by FIN-470…FIN-477.
+Source: docs/фінанси/операція.md (Рухи по регістрах › Управлінський, Скасування проведення).
 """
 
 import frappe
@@ -16,6 +17,27 @@ from hivefirm.core.numbering import name_for
 DEFAULT_PREFIX = "ОП"
 SIDES = ("debit", "credit")
 MAX_SUBCONTO = 3
+MANAGEMENT_ENTRY = "Management Entry"
+MOVEMENT_REGISTERS = [MANAGEMENT_ENTRY]
+
+
+def ensure_movement_registers():
+    """FIN-476: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not getattr(frappe, "db", None) or not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Manual Operation")
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Manual Operation", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 class ManualOperation(HiveFirmDocument):
@@ -31,13 +53,105 @@ class ManualOperation(HiveFirmDocument):
         self.check_entries()
 
     def before_submit(self):
+        ensure_movement_registers()
         self.check_post()
 
     def before_cancel(self):
+        ensure_movement_registers()
         self.check_period()
 
+    def before_repost(self):
+        ensure_movement_registers()
+        self.check_post()
+
     def before_update_after_submit(self):
+        ensure_movement_registers()
         self.check_period()
+
+    def _check_before_post(self):
+        if self.get("deletion_mark"):
+            frappe.throw(_("Документ позначено на видалення"))
+        self.check_period()
+
+    def _check_before_unpost(self):
+        self.check_period()
+
+    def _post_movements(self):
+        ensure_movement_registers()
+        super()._post_movements()
+
+    def _unpost_movements(self):
+        ensure_movement_registers()
+        super()._unpost_movements()
+
+    def make_movements(self, movements=None) -> dict[str, list[dict]]:
+        """FIN-476: returns only key 'Management Entry', one entry per row of entries (УП-ОП-1)."""
+        entries = []
+        date_value = self.get("posting_date") or frappe.utils.today()
+        time_value = self.get("posting_time")
+        posting_datetime = f"{date_value} {time_value}" if date_value and time_value else date_value
+
+        for row in self.get("entries") or []:
+            amount = flt(row.get("amount"))
+            quantity = flt(row.get("quantity"))
+            # 5. Рядки з обома нульовими (сума, кількість) на запис не потрапляють (за FIN-474 їх немає).
+            if not amount and not quantity:
+                continue
+
+            dr_acc = _account(row.get("debit_account"))
+            cr_acc = _account(row.get("credit_account"))
+
+            dr_qty = bool(dr_acc and cint(dr_acc.quantity_accounting))
+            cr_qty = bool(cr_acc and cint(cr_acc.quantity_accounting))
+            quantity_debit = quantity if dr_qty else 0.0
+            quantity_credit = quantity if cr_qty else 0.0
+
+            dr_cur = bool(dr_acc and cint(dr_acc.currency_accounting))
+            cr_cur = bool(cr_acc and cint(cr_acc.currency_accounting))
+            currency_amount = flt(row.get("currency_amount"))
+            currency_amount_debit = currency_amount if dr_cur else 0.0
+            currency_amount_credit = currency_amount if cr_cur else 0.0
+            currency = row.get("currency") if (dr_cur or cr_cur) else None
+
+            content = (row.get("entry_content") or "").strip() or (self.get("content") or "").strip() or None
+
+            entry = {
+                "organization": self.organization,
+                "posting_date": posting_datetime,
+                "debit_account": row.get("debit_account"),
+                "credit_account": row.get("credit_account"),
+                "amount": amount,
+                "quantity_debit": quantity_debit,
+                "quantity_credit": quantity_credit,
+                "currency": currency,
+                "currency_amount_debit": currency_amount_debit,
+                "currency_amount_credit": currency_amount_credit,
+                "content": content,
+            }
+
+            for side in SIDES:
+                acc_name = row.get(f"{side}_account")
+                kinds = _account_subconto_kinds(acc_name) if acc_name else []
+                for number in range(1, MAX_SUBCONTO + 1):
+                    val_field = f"subconto_{side}_{number}"
+                    type_field = f"subconto_{side}_type_{number}"
+                    val = row.get(val_field)
+                    if not val or number > len(kinds):
+                        entry[val_field] = None
+                        entry[type_field] = None
+                        continue
+                    typ = row.get(type_field)
+                    if not typ and kinds and not kinds[number - 1].get("is_dynamic"):
+                        typ = kinds[number - 1].get("reference_doctype")
+                    entry[val_field] = val
+                    entry[type_field] = typ
+
+            entries.append(entry)
+
+        result = {MANAGEMENT_ENTRY: entries}
+        if movements is not None and hasattr(movements, "set"):
+            movements.set(MANAGEMENT_ENTRY, entries)
+        return result
 
     def check_header(self):
         """Required header fields, at saving (docs: «Перевірки при записі і проведенні»)."""
@@ -86,7 +200,7 @@ class ManualOperation(HiveFirmDocument):
 
         At saving the message starts with «Рядок {n}: »; at posting it is «Не вдалося сформувати проводку {Дт} — {Кт}: {причина}».
         """
-        posting = getattr(self, "_action", None) == "submit"
+        posting = getattr(self, "_action", None) in ("submit", "repost")
         for index, row in enumerate(self.get("entries") or [], start=1):
             try:
                 _check_entry(row)
@@ -113,13 +227,26 @@ def _message(error):
 
 
 def _account(name):
-    if not name:
+    if not name or not getattr(frappe, "db", None):
         return None
     return frappe.db.get_value(
         "Management Account",
         name,
         ["code", "is_group", "off_balance", "currency_accounting", "quantity_accounting"],
         as_dict=True,
+    )
+
+
+def _account_subconto_kinds(account_name):
+    if not account_name or not getattr(frappe, "db", None):
+        return []
+    return frappe.get_all(
+        "Management Account Subconto",
+        filters={"parent": account_name, "parenttype": "Management Account"},
+        fields=["reference_doctype", "is_dynamic"],
+        order_by="idx asc",
+        limit=MAX_SUBCONTO,
+        ignore_permissions=True,
     )
 
 
@@ -177,18 +304,11 @@ def _check_subconto(row, accounts):
         account = accounts[side]
         if not account:
             continue
-        kinds = frappe.get_all(
-            "Management Account Subconto",
-            filters={"parent": row.get(f"{side}_account"), "parenttype": "Management Account"},
-            fields=["reference_doctype", "is_dynamic"],
-            order_by="idx asc",
-            limit=MAX_SUBCONTO,
-            ignore_permissions=True,
-        )
+        kinds = _account_subconto_kinds(row.get(f"{side}_account"))
         for number, kind in enumerate(kinds, start=1):
             if not row.get(f"subconto_{side}_{number}"):
-                dynamic = kind.is_dynamic or not kind.reference_doctype
-                title = _("Документ розрахунків" if dynamic else kind.reference_doctype)
+                dynamic = kind.get("is_dynamic") or not kind.get("reference_doctype")
+                title = _("Документ розрахунків" if dynamic else kind.get("reference_doctype"))
                 frappe.throw(f"Не заповнено субконто „{title}“ рахунку {account.code}")
 
 
