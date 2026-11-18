@@ -15,12 +15,14 @@ def _account(code, title):
     """Return the name of the Management Account with the code, creating it if absent."""
     name = frappe.db.get_value("Management Account", {"code": code})
     if name:
+        if frappe.db.get_value("Management Account", name, "account_type") != "result":
+            frappe.db.set_value("Management Account", name, "account_type", "result")
         return name
     doc = frappe.get_doc({
         "doctype": "Management Account",
         "code": code,
         "title": title,
-        "account_type": "active",
+        "account_type": "result",
     })
     doc.flags.ignore_permissions = True
     doc.insert()
@@ -33,6 +35,9 @@ def execute():
         "Management Account"
     ):
         return
+
+    for code in (INCOME_ACCOUNT, EXPENSE_ACCOUNT):  # existing databases: fix the account type even when no item is missing
+        _account(code, "Доходи" if code == INCOME_ACCOUNT else "Витрати")
 
     accounts = {}
     for predefined_id, title, kind, expense_class, element in PREDEFINED:
