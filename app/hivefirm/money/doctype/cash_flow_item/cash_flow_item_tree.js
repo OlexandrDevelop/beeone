@@ -13,8 +13,8 @@ frappe.treeview_settings["Cash Flow Item"] = {
 			fieldtype: "Select",
 			options: [
 				{ value: "", label: __("Any") },
-				{ value: "receipt", label: __("Receipt") },
-				{ value: "payment", label: __("Payment") },
+				{ value: "receipt", label: __("receipt") },
+				{ value: "payment", label: __("payment") },
 			],
 			label: __("Direction"),
 		},
@@ -36,7 +36,7 @@ frappe.treeview_settings["Cash Flow Item"] = {
 	get_label(node) {
 		const d = node.data || {};
 		const parts = [d.title || node.label];
-		if (d.direction) parts.push(d.direction === "receipt" ? __("Receipt") : __("Payment"));
+		if (d.direction) parts.push(__(d.direction));
 		if (d.cash_flow_activity) parts.push(__(d.cash_flow_activity));
 		return parts.join(" · ");
 	},

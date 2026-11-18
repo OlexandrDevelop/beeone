@@ -16,7 +16,7 @@ frappe.listview_settings["Cash Flow Item"] = {
 		},
 		direction(value) {
 			return frappe.utils.escape_html(
-				value === "receipt" ? __("Receipt") : value === "payment" ? __("Payment") : __("Any")
+				value ? __(value) : __("Any")
 			);
 		},
 	},
