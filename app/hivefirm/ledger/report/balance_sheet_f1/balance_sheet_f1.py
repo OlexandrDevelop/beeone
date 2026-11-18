@@ -2,7 +2,8 @@
 
 The lines (BUH-151, BUH-152), the formulas (BUH-153...158) and the parameter
 behavior (BUH-150) belong to the next tasks; this module defines the filter,
-column and fixed-structure contract; BUH-154 returns the asset lines with both columns.
+column and fixed-structure contract; BUH-154 returns the asset lines and
+BUH-155 returns the liability lines with both columns.
 """
 
 import datetime
@@ -14,9 +15,12 @@ from frappe import _
 from frappe.utils import getdate, today
 
 from hivefirm.ledger.data.f1_lines_asset import F1_ASSET_LINES
+from hivefirm.ledger.data.f1_lines_liability import F1_LIABILITY_LINES
 from hivefirm.ledger.enums import STATEMENT_FORM
 from hivefirm.ledger.policy import ledger_enabled_on, policy_on
 from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns
+
+F1_LINES = F1_ASSET_LINES + F1_LIABILITY_LINES
 
 UNITS = ["тис. грн", "грн"]
 QUARTER_ENDS = ((3, 31), (6, 30), (9, 30), (12, 31))
@@ -159,10 +163,10 @@ def _in_unit(value, unit):
 
 
 def get_data(filters):
-    """Asset lines of the catalog (BUH-151) with both columns; «Усього за розділом» and «Баланс» come from the same formulas."""
-    values = evaluate_columns(F1_ASSET_LINES, filters.organization, filters.report_date)
+    """Asset (BUH-151) and liability (BUH-152) lines of the catalog with both columns."""
+    values = evaluate_columns(F1_LINES, filters.organization, filters.report_date)
     data = []
-    for code, name, _formula, _section, _brackets in F1_ASSET_LINES:
+    for code, name, _formula, _section, _brackets in F1_LINES:
         data.append(
             {
                 "line_name": _(name),

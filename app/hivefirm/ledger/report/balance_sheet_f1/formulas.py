@@ -118,7 +118,7 @@ class _Balances:
     """Balances of one organization on one day; the rows are read once."""
 
     def __init__(self, organization, on_date, accounts):
-        self.all_accounts = accounts
+        self.all_accounts = accounts or []
         self.rows = entry_balances(organization, accounts, on_date) if accounts else []
         self._cache = {}
 
@@ -148,13 +148,9 @@ class _Balances:
 
     def unclosed_result(self) -> Decimal:
         total = ZERO
-        accounts = {
-            a
-            for prefix in _RESULT_PREFIXES
-            for a in _prefix_accounts(self.all_accounts, prefix, _RESULT_EXCLUDED)
-        }
         for row in self.rows:
-            if row["account"] in accounts:
+            acc = row["account"]
+            if any(acc.startswith(p) for p in _RESULT_PREFIXES) and not any(acc.startswith(x) for x in _RESULT_EXCLUDED):
                 total += _d(row["amount"])
         return -total
 
@@ -178,7 +174,7 @@ def _accounts_needed(parsed, all_accounts):
                 needed.update(_prefix_accounts(all_accounts, term["account"]))
             elif term.get("special"):
                 for prefix in _RESULT_PREFIXES:
-                    needed.update(_prefix_accounts(all_accounts, prefix, _RESULT_EXCLUDED if prefix == "9" else ()))
+                    needed.update(_prefix_accounts(all_accounts, prefix, _RESULT_EXCLUDED))
     return sorted(needed)
 
 
@@ -235,5 +231,11 @@ def display_values(lines, values) -> dict[str, dict]:
     for line in lines:
         code, _formula, brackets = _norm(line)
         value = values[code]
-        result[code] = {"value": abs(value), "brackets": brackets or value < 0}
+        if isinstance(value, dict):
+            result[code] = {
+                col: {"value": abs(v), "brackets": brackets or v < 0}
+                for col, v in value.items()
+            }
+        else:
+            result[code] = {"value": abs(value), "brackets": brackets or value < 0}
     return result
