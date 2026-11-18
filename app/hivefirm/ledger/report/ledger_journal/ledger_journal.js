@@ -1,6 +1,20 @@
-// BUH-010: parameters of the ledger journal.
+// BUH-010: parameters of the ledger journal; BUH-131: variants, drill-down to the account card, header, Excel/PDF.
+const LJ = "hivefirm.ledger.report.ledger_journal.ledger_journal.";
+let show_header_now = null;
+
 frappe.query_reports["Ledger Journal"] = {
     filters: [
+        {
+            fieldname: "variant",
+            label: __("Variant"),
+            fieldtype: "Select",
+            options: [
+                { value: "main", label: __("Ledger Journal") },
+                { value: "by_document", label: __("By Documents") },
+                { value: "manual", label: __("Manual Entries") },
+            ],
+            default: "main",
+        },
         { fieldname: "date_from", label: __("Period Start"), fieldtype: "Date", reqd: 1, default: frappe.datetime.month_start() },
         { fieldname: "date_to", label: __("Period End"), fieldtype: "Date", reqd: 1, default: frappe.datetime.month_end() },
         {
@@ -44,7 +58,34 @@ frappe.query_reports["Ledger Journal"] = {
         { fieldname: "subconto_value", label: __("Subconto Value"), fieldtype: "Data" },
         { fieldname: "limit", label: __("Row Limit"), fieldtype: "Int", reqd: 1, default: 5000 },
     ],
+    after_datatable_render() {
+        if (show_header_now) show_header_now();
+    },
+    // account codes drill down to the account card for the period of the report
+    formatter(value, row, column, data, default_formatter) {
+        const html = default_formatter(value, row, column, data);
+        if (!data || !value || !["account_dr", "account_cr"].includes(column.fieldname)) return html;
+        return `<a class="lj-account" data-account="${frappe.utils.escape_html(value)}">${html}</a>`;
+    },
     onload(report) {
+        report.page.add_inner_button(__("Excel"), () => export_file(report, "xlsx"), __("Export"));
+        report.page.add_inner_button(__("PDF"), () => export_file(report, "pdf"), __("Export"));
+        report.page.main.off("click", "a.lj-account").on("click", "a.lj-account", (e) => {
+            const account = $(e.currentTarget).attr("data-account");
+            frappe
+                .call({ method: LJ + "get_account_card_filters", args: { account, filters: report.get_values() } })
+                .then((r) => {
+                    frappe.route_options = r.message;
+                    frappe.set_route("query-report", "Ledger Account Card");
+                });
+        });
+        const show_header = () =>
+            frappe.call({ method: LJ + "get_header", args: { filters: report.get_values() } }).then((r) => {
+                const h = r.message || {};
+                report.page.set_title(h.title || __("Ledger Journal"));
+                report.page.set_title_sub((h.lines || []).join(" · "));
+            });
+        show_header_now = show_header;
         const apply_state = () =>
             frappe
                 .call({
@@ -66,3 +107,7 @@ frappe.query_reports["Ledger Journal"] = {
         if (frappe.route_options && frappe.route_options.registrar) setTimeout(apply_state, 0);
     },
 };
+
+function export_file(report, file_type) {
+    open_url_post(frappe.request.url, { cmd: LJ + "export_file", filters: JSON.stringify(report.get_values()), file_type });
+}

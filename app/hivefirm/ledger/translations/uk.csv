@@ -376,3 +376,11 @@ Closing Balance,Сальдо на кінець,ledger
 {0} {1},{0} {1},ledger
 Quantity Balance,Сальдо кількості,ledger
 Currency Balance,Сальдо у валюті,ledger
+Variant,Варіант,ledger
+By Documents,За документами,ledger
+Manual Entries,Ручні проводки,ledger
+Excel,Excel,ledger
+PDF,PDF,ledger
+Export,Вивантаження,ledger
+"Unknown report variant: {0}","Невідомий варіант звіту: {0}",ledger
+Журнал проводок за {0} – {1},Журнал проводок за {0} – {1},ledger

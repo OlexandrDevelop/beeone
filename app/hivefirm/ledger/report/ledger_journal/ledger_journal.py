@@ -4,14 +4,14 @@
 """BUH-010: report structure of the «Ledger Journal» (журнал проводок).
 
 Parameters, defaults, limits and access (BUH-010); the entry selection and the columns (BUH-130).
-The parameter behaviour belongs to BUH-132 and the variants/drill-down to BUH-131.
+The parameter behaviour belongs to BUH-132; BUH-131 adds the variants, the drill-down, the header and the Excel/PDF files.
 """
 
 import frappe
 from frappe import _
 from frappe.beeone import accounting_query as aq
 from frappe.desk.search import get_link_title
-from frappe.utils import add_days, add_months, flt, get_first_day, getdate, today
+from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, getdate, today
 
 from hivefirm.ledger.policy import organizations_with_ledger
 
@@ -30,6 +30,10 @@ ENTRY_FIELDS = (
 
 TRUNCATED = "Показано перші {0} проводок; звузьте період або відбори"
 TOTAL = "Разом"
+HEADER = "Журнал проводок за {0} – {1}"
+
+VARIANT_MAIN, VARIANT_BY_DOCUMENT, VARIANT_MANUAL = "main", "by_document", "manual"
+VARIANTS = (VARIANT_MAIN, VARIANT_BY_DOCUMENT, VARIANT_MANUAL)
 
 PERIOD_ORDER = "Початок періоду не може бути пізніше за кінець періоду"
 NO_ACCESS = "Немає доступу до звіту «Журнал проводок»"
@@ -225,23 +229,161 @@ def read_entries(filters, organizations, limit):
     return rows[:limit], len(rows) > limit
 
 
-def execute(filters=None):
-    check_access()
-    filters = frappe._dict(filters or {})
-    for key, value in defaults().items():
-        if filters.get(key) in (None, "", []):
-            filters[key] = value
-    validate_filters(filters)
-    organizations = _organizations(filters)
-    limit = int(filters.limit)
-    rows, truncated = read_entries(filters, organizations, limit)
-    data = []
+def _variant(filters):
+    variant = filters.get("variant") or VARIANT_MAIN
+    if variant not in VARIANTS:
+        frappe.throw(_("Unknown report variant: {0}").format(variant))
+    return variant
+
+
+def header_text(filters):
+    """«Журнал проводок за {період}»; a filled document makes the period irrelevant (all its entries are shown)."""
+    return _(HEADER).format(formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy"))
+
+
+def filter_lines(filters):
+    """Active filters as «label: value» lines under the header."""
+    labels = (
+        ("organizations", _("Organizations")), ("account_dr", _("Debit Account")), ("account_cr", _("Credit Account")),
+        ("registrar_type", _("Document Type")), ("registrar", _("Document")), ("rule_code", _("Rule Code")),
+        ("subconto_value", _("Subconto Value")),
+    )
+    lines = []
+    for key, label in labels:
+        value = filters.get(key)
+        if value:
+            lines.append(f"{label}: {', '.join(_as_list(value))}")
+    if int(filters.get("manual_only") or 0):
+        lines.append(_("Manual Only"))
+    return lines
+
+
+def account_card_filters(account, filters, organization=None):
+    """Filters that open the «Ledger Account Card» of an account for the period of the journal."""
+    organizations = _as_list(filters.get("organizations"))
+    return {
+        "account": account,
+        "date_from": str(getdate(filters.get("date_from"))),
+        "date_to": str(getdate(filters.get("date_to"))),
+        "organization": organization or (organizations[0] if organizations else None),
+    }
+
+
+def _row_tone(row):
+    return "negative" if flt(row.get("amount")) < 0 else None
+
+
+def _document_rows(entries):
+    """Group the entries by registrar: a group row with the sum of the document, then its entries."""
+    data, groups = [], {}
+    for out in entries:
+        groups.setdefault((out.registrar_type, out.registrar), []).append(out)
+    for (registrar_type, registrar), items in groups.items():
+        amount = sum(flt(r.amount) for r in items)
+        data.append(frappe._dict(
+            registrar=registrar, registrar_type=registrar_type, posting_date=items[0].posting_date,
+            amount=amount, indent=0, is_group=1, tone=_row_tone({"amount": amount}),
+        ))
+        for out in items:
+            out.indent = 1
+            data.append(out)
+    return data
+
+
+def get_data(filters, organizations):
+    """Report rows of the chosen variant and the truncation flag."""
+    variant = _variant(filters)
+    if variant == VARIANT_MANUAL:
+        filters.manual_only = 1
+    rows, truncated = read_entries(filters, organizations, int(filters.limit))
+    entries = []
     for row in rows:
         out = frappe._dict(row)
         out.subconto_dr = _subconto_text(row, "dr")
         out.subconto_cr = _subconto_text(row, "cr")
-        data.append(out)
-    if data:
-        data.append({"registrar": _(TOTAL), "amount": sum(flt(r.amount) for r in data)})
-    message = _(TRUNCATED).format(limit) if truncated else None
+        out.tone = _row_tone(out)
+        entries.append(out)
+    data = _document_rows(entries) if variant == VARIANT_BY_DOCUMENT else entries
+    if entries:
+        data.append({"registrar": _(TOTAL), "amount": sum(flt(r.amount) for r in entries), "tone": None})
+    return data, truncated
+
+
+def prepare(filters):
+    check_access()
+    filters = frappe._dict(filters or {})
+    if isinstance(filters.get("organizations"), str) and filters.organizations.startswith("["):
+        filters.organizations = frappe.parse_json(filters.organizations)
+    for key, value in defaults().items():
+        if filters.get(key) in (None, "", []):
+            filters[key] = value
+    validate_filters(filters)
+    return filters
+
+
+def execute(filters=None):
+    filters = prepare(filters)
+    organizations = _organizations(filters)
+    data, truncated = get_data(filters, organizations)
+    message = _(TRUNCATED).format(int(filters.limit)) if truncated else None
     return get_columns(len(organizations) > 1), data, message
+
+
+KINDS = {"posting_date": "date", "amount": "money", "qty_dr": "qty", "qty_cr": "qty", "line_no": "text"}
+
+
+def table_model(filters):
+    """Table model of the platform (`frappe.beeone.report_export`): header, filter lines, columns, rows."""
+    filters = prepare(filters)
+    organizations = _organizations(filters)
+    data, truncated = get_data(filters, organizations)
+    columns = [
+        {"key": c["fieldname"], "label": c["label"], "kind": KINDS.get(c["fieldname"], "text")}
+        for c in get_columns(len(organizations) > 1)
+    ]
+    rows = []
+    for row in data:
+        kind = "total" if row.get("registrar") == _(TOTAL) and not row.get("registrar_type") else (
+            "group" if row.get("is_group") else "item"
+        )
+        cells = dict(row)
+        if row.get("registrar_type") and row.get("registrar"):
+            cells["registrar"] = f"{_(row.registrar_type)} {row.registrar}"
+        rows.append({"kind": kind, "level": row.get("indent") or 0, "cells": cells})
+    return {
+        "title": header_text(filters),
+        "lines": filter_lines(filters),
+        "columns": columns,
+        "rows": rows,
+        "message": _(TRUNCATED).format(int(filters.limit)) if truncated else None,
+    }
+
+
+@frappe.whitelist()
+def export_file(filters=None, file_type="xlsx"):
+    """Excel/PDF file of the journal as the screen shows it (the first row is the header)."""
+    from frappe.beeone import report_export as export
+
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters)
+    table = table_model(filters)
+    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    frappe.response["filename"] = f"ledger_journal.{'pdf' if file_type == 'pdf' else 'xlsx'}"
+    frappe.response["filecontent"] = content
+    frappe.response["type"] = "binary"
+
+
+@frappe.whitelist()
+def get_header(filters=None):
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters)
+    filters = prepare(filters)
+    return {"title": header_text(filters), "lines": filter_lines(filters)}
+
+
+@frappe.whitelist()
+def get_account_card_filters(account, filters=None, organization=None):
+    check_access()
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters)
+    return account_card_filters(account, prepare(filters), organization)
