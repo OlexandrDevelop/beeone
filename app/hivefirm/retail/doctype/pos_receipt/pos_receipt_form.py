@@ -2,7 +2,7 @@
 # License: MIT. See LICENSE
 
 """POS Receipt: header behaviour (ROZ-070), «При зміні» of the «Запаси» columns and the document totals (ROZ-073),
-«Оплата», cash received and change (ROZ-075).
+«Оплата», cash received and change (ROZ-075), variant, batch (FIFO) and serial numbers of the rows (ROZ-076).
 
 Source of truth: docs/роздріб/чек.md, "Поведінка полів › Шапка".
 """
@@ -14,7 +14,7 @@ from frappe.utils import getdate, nowdate, nowtime
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create, totals
-from hivefirm.retail import amounts, barcodes, discounts, pricing_adapter
+from hivefirm.retail import amounts, barcodes, discounts, pricing_adapter, stock_adapter
 
 DOCTYPE = "POS Receipt"
 MANAGER_ROLE = "Керівник"
@@ -26,6 +26,8 @@ COPY_CLEARED = (
 PRICE_EDITOR_ROLES = ("Керівник", "Менеджер з цін", "Адміністратор")  # roles with the right «Зміна цін» (change_prices)
 PRICE_MANAGER_ONLY = "Змінювати ціну в чеку може лише керівник"
 NO_PRICE = "Для „{0}“ не задано ціну (вид цін „{1}“)"
+NOT_SERIAL_ROW = "Рядок {0} не потребує серійних номерів"
+SERIAL_NOT_IN_STOCK = "Серійний номер „{0}“ відсутній на складі „{1}“"
 VAT_RATE_MANAGER_ONLY = "Змінювати ставку ПДВ у чеку може лише керівник"
 
 
@@ -76,9 +78,26 @@ def _recalc_vat_only(row):
     _set(row, "total", float(result["total"]))
 
 
+def _row_serials(doc, row):
+    index = _get(row, "idx")
+    return [s for s in _get(doc, "serial_numbers", []) or [] if str(_get(s, "inventory_row")) == str(index)]
+
+
+def _trim_serials(doc, row):
+    """ROZ-076: the serial numbers beyond the new quantity of the row (the last ones) are removed."""
+    serials = _row_serials(doc, row)
+    extra = len(serials) - int(amounts.dec(_get(row, "qty")))
+    for serial in serials[len(serials) - extra:] if extra > 0 else []:
+        if hasattr(doc, "remove") and not isinstance(doc, dict):
+            doc.remove(serial)
+        else:
+            _get(doc, "serial_numbers", []).remove(serial)
+
+
 @on_change(DOCTYPE, "inventory.qty")
 def on_change_qty(doc, row=None):
     if row is not None:
+        _trim_serials(doc, row)
         _recalc_row_by_percent(row)
         recalc_discounts(doc)
 
@@ -301,6 +320,23 @@ def _fill_row_by_item(doc, row, uom=None, barcode=None, throw=True):
     if not _get(row, "qty"):
         _set(row, "qty", 1)
     _fill_price(doc, row, throw=throw)
+    _fill_batch(doc, row)
+
+
+def _fifo_batch_of(doc, item, variant):
+    """ROZ-076: the oldest batch with a balance when the item keeps batch records and is written off by FIFO."""
+    if not item or not frappe.db.get_value("Item", item, "use_batches"):
+        return None
+    if not stock_adapter.uses_fifo(item, _get(doc, "organization"), _get(doc, "posting_date") or nowdate()):
+        return None
+    return stock_adapter.fifo_batch(_get(doc, "warehouse"), item, variant)
+
+
+def _fill_batch(doc, row):
+    """The batch of the row by FIFO; without FIFO (or without a batch in stock) the cashier chooses."""
+    batch = _fifo_batch_of(doc, _get(row, "item"), _get(row, "item_variant"))
+    if batch:
+        _set(row, "batch", batch)
 
 
 def _recalc_row_and_totals(doc, row):
@@ -326,11 +362,25 @@ def on_change_barcode(doc, row=None):
     _set(row, "uom", parsed["uom"])
     _set(row, "conversion_factor", _uom_factor(parsed["item"], parsed["uom"]))
     _set(row, "batch", parsed["batch"])
+    if not parsed["batch"]:
+        _fill_batch(doc, row)
     _set(row, "vat_rate", _vat_rate_of_item(doc, parsed["item"]))
     if not _get(row, "qty"):
         _set(row, "qty", 1)
     _fill_price(doc, row, throw=True)
     _recalc_row_and_totals(doc, row)
+
+
+@on_change(DOCTYPE, "inventory.item_variant")
+def on_change_item_variant(doc, row=None):
+    """ROZ-076: the price follows the variant (А2), the batch is cleared and filled again by FIFO."""
+    if row is None:
+        return
+    _set(row, "batch", None)
+    _fill_price(doc, row)
+    _fill_batch(doc, row)
+    _recalc_row_by_percent(row)
+    recalc_discounts(doc)
 
 
 @on_change(DOCTYPE, "inventory.uom")
@@ -397,7 +447,7 @@ def add_by_barcode(doc, code, qty=1):
             "item_variant": parsed["item_variant"],
             "uom": parsed["uom"],
             "conversion_factor": _uom_factor(parsed["item"], parsed["uom"]),
-            "batch": parsed["batch"],
+            "batch": parsed["batch"] or _fifo_batch_of(doc, parsed["item"], parsed["item_variant"]),
             "barcode": str(code).strip(),
             "qty": quantity,
             "price": float(amounts.round2(price)),
@@ -407,6 +457,59 @@ def add_by_barcode(doc, code, qty=1):
     _recalc_row_and_totals(doc, row)
     _renumber(doc)
     return row
+
+
+def _inventory_row(doc, number):
+    for row in _get(doc, "inventory", []) or []:
+        if str(_get(row, "idx")) == str(number):
+            return row
+    return None
+
+
+def _uses_serials(row):
+    item = _get(row, "item") if row is not None else None
+    return bool(item and frappe.db.get_value("Item", item, "use_serial_numbers"))
+
+
+def _check_serial_in_stock(doc, serial_row):
+    number = _get(serial_row, "inventory_row")
+    row = _inventory_row(doc, number)
+    if not _uses_serials(row):
+        frappe.throw(NOT_SERIAL_ROW.format(number))
+    serial = _get(serial_row, "serial_number")
+    if not serial:
+        return
+    warehouse = _get(doc, "warehouse")
+    if serial not in stock_adapter.serials_in_stock(warehouse, _get(row, "item")):
+        title = frappe.db.get_value("Business Unit", warehouse, "title") if warehouse else None
+        frappe.throw(SERIAL_NOT_IN_STOCK.format(_serial_code(serial), title or warehouse or ""))
+
+
+def _serial_code(serial):
+    return frappe.db.get_value("Serial Number", serial, "code") or serial
+
+
+@on_change(DOCTYPE, "serial_numbers.serial_number")
+def on_change_serial_number(doc, row=None):
+    if row is not None:
+        _check_serial_in_stock(doc, row)
+
+
+def add_serial(doc, inventory_row, code):
+    """ROZ-076: a scanned serial number of the row of «Запаси» is added to «Серійні номери»."""
+    row = _inventory_row(doc, inventory_row)
+    if not _uses_serials(row):
+        frappe.throw(NOT_SERIAL_ROW.format(inventory_row))
+    serial = frappe.db.get_value("Serial Number", {"code": str(code).strip(), "item": _get(row, "item")}) or code
+    values = {"inventory_row": inventory_row, "serial_number": serial}
+    if hasattr(doc, "append") and not isinstance(doc, dict):
+        return doc.append("serial_numbers", values)
+    serials = _get(doc, "serial_numbers", None)
+    if serials is None:
+        serials = []
+        _set(doc, "serial_numbers", serials)
+    serials.append(values)
+    return values
 
 
 @on_create(DOCTYPE)
@@ -801,6 +904,35 @@ def uom_choice(doc, row=None):
     stock_uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
     names = frappe.get_all("Item UOM", filters={"item": item or ""}, pluck="uom", ignore_permissions=True)
     return {"name": ["in", [*names, stock_uom] if stock_uom else names or [""]]}
+
+
+@_choice("inventory.item_variant")
+def item_variant_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    return {"item": item or "", "disabled": 0}
+
+
+@_choice("inventory.batch")
+def batch_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    names = stock_adapter.batches_with_stock(_get(doc, "warehouse"), item, _get(row, "item_variant") or None)
+    return {"name": ["in", names or [""]]}
+
+
+@_choice("serial_numbers.inventory_row")
+def serial_inventory_row_choice(doc, row=None):
+    """Only the rows of «Запаси» whose item keeps serial records."""
+    numbers = [_get(r, "idx") for r in _get(doc, "inventory", []) or [] if _uses_serials(r)]
+    return {"idx": ["in", numbers or [0]]}
+
+
+@_choice("serial_numbers.serial_number")
+def serial_number_choice(doc, row=None):
+    inventory = _inventory_row(doc, _get(row, "inventory_row")) if row is not None else None
+    if inventory is None or not _uses_serials(inventory):
+        return {"name": ["in", [""]]}
+    names = stock_adapter.serials_in_stock(_get(doc, "warehouse"), _get(inventory, "item"))
+    return {"item": _get(inventory, "item"), "name": ["in", names or [""]]}
 
 
 def _item_uoms(item):
