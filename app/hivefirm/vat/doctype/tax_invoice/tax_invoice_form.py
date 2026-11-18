@@ -1,0 +1,144 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Tax Invoice: «При створенні», «При копіюванні», «При зміні» of the header — number, dates, base document (PDV-010).
+
+Source of truth: docs/пдв/податкова-накладна.md (sections «Нумерація і дата», «Поведінка полів › Шапка», A1, A2, A5).
+The server rules (number, dates, rate) are in `tax_invoice.py`; the calculation of rows is PDV-011.
+"""
+
+import frappe
+
+from hivefirm.core.forms import on_change, on_copy, on_create
+from hivefirm.sales.doctype.customer_order.pricing import _get, _set
+from hivefirm.vat.doctype.tax_invoice import tax_invoice as server
+
+DOCTYPE = "Tax Invoice"
+FIRST_EVENT = {
+    "Sales Shipment": "goods_shipment",
+    "Service Act": "service_document",
+    "Bank Receipt": "payment",
+    "Cash Receipt": "payment",
+}
+RESET_FIELDS = ("invoice_number", "erpn_reg_number", "erpn_reg_date", "register_deadline", "signed_document")
+
+
+def _date(doc):
+    return str(_get(doc, "invoice_date") or frappe.utils.today())[:10]
+
+
+def _read_rate(doc):
+    from hivefirm.company import currency_rates
+
+    currency = _get(doc, "currency")
+    if not currency or currency == server.accounting_currency():
+        _set(doc, "exchange_rate", 1)
+        return
+    found = currency_rates.get_rate(currency, _date(doc))
+    if not found:
+        frappe.msgprint(
+            frappe._("Не задано курс {0} на {1}").format(currency, _date(doc)), indicator="red"
+        )
+        _set(doc, "exchange_rate", None)
+        return
+    _set(doc, "exchange_rate", float(found["rate"]) / (int(found["multiplicity"]) or 1))
+
+
+def _read_deadline(doc):
+    days = server.register_days(_get(doc, "organization"), _date(doc))
+    _set(
+        doc,
+        "register_deadline",
+        frappe.utils.add_days(_date(doc), days) if days is not None else None,
+    )
+
+
+def _fill_by_base(doc):
+    """A1/A5 and the header fields taken from the base document; the document-dependent fields are read-only."""
+    document_type, document = _get(doc, "base_document_type"), _get(doc, "base_document")
+    if not (document_type and document):
+        return
+    source = frappe.db.get_value(
+        document_type, document, ["organization", "counterparty", "currency"]
+        + (["contract"] if frappe.get_meta(document_type).has_field("contract") else []),
+        as_dict=True,
+    ) or {}
+    _set(doc, "first_event_kind", FIRST_EVENT.get(document_type))
+    _set(doc, "operation_kind", "prepayment" if FIRST_EVENT.get(document_type) == "payment" else "shipment")
+    for field in ("organization", "counterparty", "currency", "contract"):
+        if source.get(field):
+            _set(doc, field, source[field])
+    counterparty = _get(doc, "counterparty")
+    if counterparty:
+        tin, name, branch = frappe.db.get_value(
+            "Counterparty", counterparty, ["itn", "full_name", "branch_code"]
+        ) or (None, None, None)
+        _set(doc, "buyer_tin", tin)
+        _set(doc, "buyer_name", name or frappe.db.get_value("Counterparty", counterparty, "counterparty_name"))
+        _set(doc, "buyer_branch", branch)
+    event_date = server.base_event_date(document_type, document)
+    if event_date:
+        _set(doc, "invoice_date", str(event_date)[:10])
+        _set(doc, "posting_date", str(event_date)[:10])
+    _read_rate(doc)
+    _read_deadline(doc)
+    rows = server.rows_by_base(
+        _get(doc, "organization"),
+        document_type,
+        document,
+        _get(doc, "operation_kind"),
+        _get(doc, "counterparty"),
+        _get(doc, "contract"),
+    )
+    if hasattr(doc, "set"):
+        doc.set("items", [])
+        for row in rows:
+            doc.append("items", row)
+    else:
+        doc["items"] = rows
+
+
+@on_create(DOCTYPE)
+def on_create_header(doc):
+    _set(doc, "name", None)
+    _set(doc, "posting_date", frappe.utils.nowdate())
+    _set(doc, "posting_time", frappe.utils.nowtime())
+    _set(doc, "invoice_date", frappe.utils.nowdate())
+    _set(doc, "invoice_number", None)
+    _set(doc, "currency", server.accounting_currency())
+    _set(doc, "exchange_rate", 1)
+    _read_deadline(doc)
+
+
+@on_copy(DOCTYPE)
+def on_copy_header(doc, source):
+    for field in RESET_FIELDS:
+        _set(doc, field, None)
+    _set(doc, "name", None)
+    _set(doc, "erpn_status", "not_registered")
+    _set(doc, "posting_date", frappe.utils.nowdate())
+    _set(doc, "posting_time", frappe.utils.nowtime())
+    _set(doc, "invoice_date", frappe.utils.nowdate())
+    _read_rate(doc)
+    _read_deadline(doc)
+
+
+@on_change(DOCTYPE, "base_document")
+def on_change_base_document(doc, row=None):
+    _fill_by_base(doc)
+
+
+@on_change(DOCTYPE, "invoice_date")
+def on_change_invoice_date(doc, row=None):
+    _read_deadline(doc)
+    _read_rate(doc)
+
+
+@on_change(DOCTYPE, "currency")
+def on_change_currency(doc, row=None):
+    _read_rate(doc)
+
+
+@on_change(DOCTYPE, "posting_date")
+def on_change_posting_date(doc, row=None):
+    _read_deadline(doc)
