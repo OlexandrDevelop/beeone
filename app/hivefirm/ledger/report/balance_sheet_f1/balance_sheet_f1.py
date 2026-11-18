@@ -7,6 +7,7 @@ BUH-155 returns the liability lines with both columns.
 """
 
 import datetime
+import json
 from copy import deepcopy
 
 import frappe
@@ -18,7 +19,8 @@ from hivefirm.ledger.data.f1_lines_liability import F1_LIABILITY_LINES
 from hivefirm.ledger.data.f1_small_forms import FULL_FORM_TITLE, SMALL_FORM_ALWAYS_SHOWN, SMALL_FORM_NUMBERS
 from hivefirm.ledger.enums import STATEMENT_FORM
 from hivefirm.ledger.policy import ledger_enabled_on, policy_on
-from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns
+from hivefirm.ledger.report.balance_sheet_f1 import checks
+from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns, opening_date, parse_formula
 from hivefirm.ledger.report.balance_sheet_f1.rounding import round_columns
 
 F1_LINES = F1_ASSET_LINES + F1_LIABILITY_LINES
@@ -153,7 +155,66 @@ def validate_filters(filters):
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     validate_filters(filters)
-    return get_columns(filters), get_data(filters)
+    exact = evaluate_columns(F1_LINES, filters.organization, filters.report_date)
+    data = _rows(filters, exact)
+    messages = checks.run(exact, filters)
+    if messages:
+        return get_columns(filters), data, checks.render_message(messages)
+    return get_columns(filters), data
+
+
+@frappe.whitelist()
+def get_checks(filters):
+    """The messages of the checks (BUH-158) for the report parameters."""
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    filters = frappe._dict(filters)
+    validate_filters(filters)
+    return checks.run(evaluate_columns(F1_LINES, filters.organization, filters.report_date), filters)
+
+
+def _line_terms(code, lines_by_code, seen=None):
+    """The account terms of a line formula, the references to other lines resolved, in the order of the formula."""
+    seen = seen if seen is not None else set()
+    if code in seen:
+        return []
+    seen.add(code)
+    terms = []
+    for term in parse_formula(lines_by_code[code][2]):
+        if "ref" in term:
+            terms.extend(_line_terms(term["ref"], lines_by_code, seen))
+        elif "account" in term:
+            terms.append(term)
+    return terms
+
+
+@frappe.whitelist()
+def drill_filters(line, column, filters):
+    """Filters of «Ledger Account Trial Balance» for the amount of a line: the accounts of the line formula on the column date.
+
+    The expanded balance (РСД/РСК) is grouped by «Контрагенти» → «Договори». ``account`` is the first account,
+    ``accounts`` all of them.
+    """
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    filters = frappe._dict(filters)
+    if column not in ("opening", "closing"):
+        frappe.throw(_("Невідома колонка {0}").format(column))
+    by_code = {str(row[0]): row for row in F1_LINES}
+    if str(line) not in by_code:
+        frappe.throw(_("Невідомий рядок {0}").format(line))
+    terms = _line_terms(str(line), by_code)
+    accounts = list(dict.fromkeys(term["account"] for term in terms))
+    expanded = any(term["func"] in ("РСД", "РСК") for term in terms)
+    day = opening_date(filters.report_date) if column == "opening" else getdate(filters.report_date)
+    return {
+        "date_from": str(datetime.date(day.year, 1, 1)),
+        "date_to": str(day),
+        "organizations": [filters.organization],
+        "account": accounts[0] if accounts else None,
+        "accounts": accounts,
+        "levels": ["counterparty", "contract"] if expanded else [],
+    }
 
 
 def _number(value, unit):
@@ -179,7 +240,10 @@ def get_data(filters):
 
     The small and micro forms (BUH-157) keep the codes and drop the zero lines.
     """
-    exact = evaluate_columns(F1_LINES, filters.organization, filters.report_date)
+    return _rows(filters, evaluate_columns(F1_LINES, filters.organization, filters.report_date))
+
+
+def _rows(filters, exact):
     values = round_columns(F1_LINES, exact, filters.unit)
     data = []
     for code, name, _formula, _section, _brackets in F1_LINES:
