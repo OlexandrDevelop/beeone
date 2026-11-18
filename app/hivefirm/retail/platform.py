@@ -5,7 +5,7 @@
 
 # A posted POS Receipt keeps only its comment editable (ROZ-006); its changes are not logged.
 # The same holds for a posted POS Return (ROZ-007).
-POSTED_EDITABLE: list[str] = ["POS Receipt", "POS Return"]
+POSTED_EDITABLE: list[str] = ["POS Receipt", "POS Return", "POS Cash Movement"]
 
 DESK = {
     "retail": [
@@ -14,6 +14,7 @@ DESK = {
         {"doctype": "POS Shift", "subsection": "Робоче місце касира"},
         {"doctype": "POS Receipt", "subsection": "Чеки"},
         {"doctype": "POS Return", "subsection": "Чеки"},
+        {"doctype": "POS Cash Movement", "subsection": "Робоче місце касира"},
     ],
 }
 
