@@ -4,13 +4,14 @@
 """Field behaviour of the Planning Scenario form (BUD-003, FND-004).
 
 Source of truth: docs/бюджетування/сценарії-планування.md, "Поведінка полів › Шапка".
-Errors and prohibitions are BUD-004; dates of draft budgets after a periodicity change are BUD-016.
+Errors and prohibitions are BUD-004 (`validate_scenario`, `scenario_choice`); dates of draft budgets after a periodicity change are BUD-016.
 `assign_code` and `enforce_single_default` are called by the controller.
 """
 
 import frappe
 from frappe.utils import cint
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "Planning Scenario"
@@ -94,3 +95,53 @@ def scenario_query(doctype=None, txt="", searchfield="title", start=0, page_len=
 		order by title limit %(page_len)s offset %(start)s""",
 		{"like": like, "page_len": page_len, "start": start},
 	)
+
+
+@choice("Budget", "scenario", message="Сценарій „{значення}“ недіючий")
+def scenario_choice(doc, row=None):
+	"""Budget scenario: active, not marked for deletion (also for reports through scenario_query)."""
+	return {"is_active": 1, "deletion_mark": 0}
+
+
+def has_budgets(name, approved_only=False):
+	"""Whether budgets of the scenario exist (only approved ones if approved_only)."""
+	if not name or not frappe.db.table_exists("Budget"):
+		return False
+	filters = {"scenario": name}
+	if approved_only:
+		filters["state"] = "approved"
+	return bool(frappe.db.exists("Budget", filters))
+
+
+def validate_scenario(doc, method=None):
+	"""Server checks on save: title, periodicity, default/active, periodicity lock, deletion mark."""
+	title = (_get(doc, "title") or "").strip()
+	if not title:
+		frappe.throw("Заповніть найменування сценарію")
+	doc.title = title
+	if not _get(doc, "periodicity"):
+		frappe.throw("Заповніть періодичність сценарію")
+
+	if not cint(_get(doc, "deletion_mark")):
+		clash = frappe.db.exists(DOCTYPE, {"title": title, "deletion_mark": 0, "name": ["!=", doc.name or ""]})
+		if clash:
+			frappe.throw(f"Сценарій „{title}“ уже існує")
+
+	is_default = cint(_get(doc, "is_default"))
+	if is_default and not cint(_get(doc, "is_active")):
+		frappe.throw("Основним може бути лише діючий сценарій")
+
+	before = None if doc.is_new() else frappe.db.get_value(
+		DOCTYPE, doc.name, ["periodicity", "is_default", "deletion_mark"], as_dict=True
+	)
+	if not before:
+		return
+
+	if cint(before.is_default) and not is_default:
+		frappe.throw("Має бути один основний сценарій")
+
+	if before.periodicity != doc.periodicity and has_budgets(doc.name, approved_only=True):
+		frappe.throw("Сценарій використовується в бюджетах; змінити періодичність не можна")
+
+	if cint(_get(doc, "deletion_mark")) and not cint(before.deletion_mark) and has_budgets(doc.name):
+		frappe.throw("Сценарій використовується в бюджетах")

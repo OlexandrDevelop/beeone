@@ -19,5 +19,9 @@ class PlanningScenario(HiveFirmCatalog):
 	def before_insert(self):
 		form.assign_code(self)
 
+	def validate(self):
+		super().validate()
+		form.validate_scenario(self)
+
 	def on_update(self):
 		form.enforce_single_default(self)
