@@ -163,6 +163,7 @@ beeone_accounting_totals = _hf_platform.get_accounting_totals()
 beeone_translation_files = _hf_translations.get_translation_files()
 beeone_validators = _hf_platform.get_beeone_validators()
 beeone_formats = _hf_platform.get_beeone_formats()
+beeone_exchange_handlers = _hf_platform.get_exchange_handlers()
 amount_in_words = _hf_platform.get_amount_in_words_hooks()
 basis_map = _hf_platform.get_basis_map()
 

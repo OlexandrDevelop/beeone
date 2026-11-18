@@ -223,3 +223,6 @@ def ensure_numbering_setting():
     from hivefirm.company.user_roles import ensure_roles_not_copied
 
     ensure_roles_not_copied()
+
+# KOM-040: exchange handlers
+EXCHANGE_HANDLERS = {"bank_classifier": "hivefirm.company.exchange_handlers.bank_classifier"}

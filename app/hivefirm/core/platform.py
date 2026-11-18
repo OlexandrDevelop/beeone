@@ -403,3 +403,13 @@ def get_movement_extenders() -> list:
             if path not in extenders:
                 extenders.append(path)
     return extenders
+
+
+def get_exchange_handlers() -> dict:
+    """beeone_exchange_handlers hook: collect EXCHANGE_HANDLERS (name -> dotted path) from all modules."""
+    handlers = {}
+    for mod in _get_platform_modules():
+        items = getattr(mod, "EXCHANGE_HANDLERS", None)
+        if isinstance(items, dict):
+            handlers.update(items)
+    return handlers
