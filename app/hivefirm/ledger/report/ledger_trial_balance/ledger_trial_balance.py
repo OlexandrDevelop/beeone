@@ -5,11 +5,12 @@
 
 Parameters, defaults, period presets and access (BUH-012); the six sums per
 balance account and the «Разом» row (BUH-139); the expanded balance, off-balance
-accounts and the department filter (BUH-140). Currency and quantity belong to BUH-141…142.
+accounts and the department filter (BUH-140); quantity and currency columns (BUH-141).
 """
 
 import frappe
 from frappe import _
+from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, add_months, flt, get_first_day, get_last_day, getdate, today
 
 from hivefirm.ledger import queries
@@ -122,10 +123,10 @@ def execute(filters=None):
         if filters.get(key) in (None, "", []):
             filters[key] = value
     validate_filters(filters)
-    return columns(), data(filters)
+    return columns(filters), data(filters)
 
 
-def columns():
+def columns(filters=None):
     result = [{"fieldname": "account", "label": _("Account"), "fieldtype": "Data", "width": 320}]
     for fieldname, label in (
         ("opening_dr", "Opening Balance, Dr"),
@@ -136,15 +137,33 @@ def columns():
         ("closing_cr", "Closing Balance, Cr"),
     ):
         result.append({"fieldname": fieldname, "label": _(label), "fieldtype": "Currency", "precision": 2, "width": 140})
+    if filters and filters.get("with_quantity"):
+        result += _six("qty", "Quantity", "Float", 3)
+    if filters and filters.get("by_currency"):
+        result += _six("cur", "Currency Amount", "Currency", 2)
     return result
 
 
+def _six(infix, label, fieldtype, precision):
+    return [
+        {
+            "fieldname": f"{stage}_{infix}_{side}",
+            "label": _("{0}: {1}, {2}").format(_(label), _(title), _(side_label)),
+            "fieldtype": fieldtype,
+            "precision": precision,
+            "width": 120,
+        }
+        for stage, title in (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
+        for side, side_label in (("dr", "Dr"), ("cr", "Cr"))
+    ]
+
+
 def _accounts(off_balance=0):
-    """Accounts of one block by code: {code: {parent, title, kind, subconto}}; subconto is the kinds in slot order."""
+    """Accounts of one block by code: {code: {parent, title, kind, quantity, currency, subconto}}; subconto is the kinds in slot order."""
     rows = frappe.get_all(
         "Ledger Account",
         filters={"off_balance": off_balance},
-        fields=["name", "parent_account", "display_title", "account_kind"],
+        fields=["name", "parent_account", "display_title", "account_kind", "quantity_accounting", "currency_accounting"],
     )
     kinds = {}
     for row in frappe.get_all(
@@ -159,6 +178,8 @@ def _accounts(off_balance=0):
             "parent": row.parent_account,
             "title": row.display_title or row.name,
             "kind": row.account_kind,
+            "quantity": int(row.quantity_accounting or 0),
+            "currency": int(row.currency_accounting or 0),
             "subconto": kinds.get(row.name, []),
         }
         for row in rows
@@ -293,6 +314,95 @@ def _side(value):
     return (value, 0.0) if value > 0 else (0.0, -value)
 
 
+def _detail_sums(filters, accounts):
+    """Quantity and currency sums per account (own postings only), by the same reads as _sums.
+
+    Returns ({code: [opening, debit, credit]}, {code: {currency: [opening, debit, credit]}}); the currency
+    rows only for the accounts that keep currency records (and only when «by_currency» is on).
+    """
+    qty, cur = {}, {}
+    if not (filters.with_quantity or filters.by_currency):
+        return qty, cur
+    opening_day = add_days(getdate(filters.date_from), -1)
+    if filters.department:
+        reads = [(codes, (slot + 1,)) for slot, codes in _department_slots(accounts).items()]
+    else:
+        reads = [(list(accounts), ())]
+    by_currency = bool(filters.by_currency)
+    for codes, levels in reads:
+        groups = [aq.Group(codes, level_slots=[level - 1 for level in levels])]
+        for organization in filters.organizations:
+            opening = aq.acc_balance(
+                queries.REGISTER, opening_day, groups, organizations=[organization],
+                by_currency=by_currency, n_levels=len(levels),
+            )
+            turnover = aq.acc_turnover(
+                queries.REGISTER, getdate(filters.date_from), add_days(getdate(filters.date_to), 1), groups,
+                organizations=[organization], by_currency=by_currency, n_levels=len(levels),
+            )
+            for (code, lvl, currency), values in opening.items():
+                if levels and lvl[0] != filters.department:
+                    continue
+                _add_detail(qty, cur, accounts, code, currency, 0, flt(values["quantity"]), flt(values["currency_amount"]))
+            for (code, lvl, currency), vec in turnover.items():
+                if levels and lvl[0] != filters.department:
+                    continue
+                _add_detail(qty, cur, accounts, code, currency, 1, flt(vec[2]), flt(vec[4]))
+                _add_detail(qty, cur, accounts, code, currency, 2, flt(vec[3]), flt(vec[5]))
+    return qty, cur
+
+
+def _add_detail(qty, cur, accounts, code, currency, slot, quantity, amount):
+    qty.setdefault(code, [0.0, 0.0, 0.0])[slot] += quantity
+    if currency and accounts[code]["currency"]:
+        cur.setdefault(code, {}).setdefault(currency, [0.0, 0.0, 0.0])[slot] += amount
+
+
+def _roll_detail(accounts, own):
+    """Add every account's vectors to all its ancestors: the same roll-up as the amounts."""
+    rolled = {}
+    for code, vec in own.items():
+        if code not in accounts:
+            continue
+        for ancestor in _ancestors(accounts, code):
+            target = rolled.setdefault(ancestor, [0.0, 0.0, 0.0])
+            for i, value in enumerate(vec):
+                target[i] += value
+    return rolled
+
+
+def _roll_currencies(accounts, own):
+    rolled = {}
+    for code, by_cur in own.items():
+        if code not in accounts:
+            continue
+        for ancestor in _ancestors(accounts, code):
+            for currency, vec in by_cur.items():
+                target = rolled.setdefault(ancestor, {}).setdefault(currency, [0.0, 0.0, 0.0])
+                for i, value in enumerate(vec):
+                    target[i] += value
+    return rolled
+
+
+def _keeps(accounts, code, key):
+    """The account or one of its subaccounts keeps quantity/currency records."""
+    return any(info[key] and code in _ancestors(accounts, other) for other, info in accounts.items())
+
+
+def _six_values(infix, vec, digits):
+    """The six columns of a [opening, debit, credit] vector (signed balances split into Дт/Кт)."""
+    opening, dr, cr = vec
+    closing = opening + dr - cr
+    values = {}
+    for stage, balance in (("opening", opening), ("closing", closing)):
+        balance = flt(balance, digits)
+        values[f"{stage}_{infix}_dr"] = balance if balance > 0 else 0.0
+        values[f"{stage}_{infix}_cr"] = -balance if balance < 0 else 0.0
+    values[f"turnover_{infix}_dr"] = flt(dr, digits)
+    values[f"turnover_{infix}_cr"] = flt(cr, digits)
+    return values
+
+
 def _row(label, indent, opening, dr, cr, opening_extra=0.0, closing_extra=0.0):
     closing = opening + dr - cr
     opening_dr, opening_cr = _side(opening)
@@ -320,6 +430,8 @@ def _block(filters, total_label, off_balance):
         closing = _expansion(filters, accounts, filters.date_to)
         extras = {code: (opening.get(code, 0.0), closing.get(code, 0.0)) for code in set(opening) | set(closing)}
     rolled = _rolled_up(accounts, _sums(filters, accounts), extras)
+    qty_own, cur_own = _detail_sums(filters, accounts)
+    qty_rolled, cur_rolled = _roll_detail(accounts, qty_own), _roll_currencies(accounts, cur_own)
     with_subaccounts = filters.detail_level == DETAIL_SUBACCOUNTS
     rows = []
     total = [0.0] * 5
@@ -327,7 +439,14 @@ def _block(filters, total_label, off_balance):
     def add(code, indent):
         row = _row(accounts[code]["title"], indent, *rolled.get(code, [0.0] * 5))
         if not (filters.hide_empty and not any(row[k] for k in SUM_FIELDS)):
+            if filters.with_quantity and _keeps(accounts, code, "quantity"):
+                row.update(_six_values("qty", qty_rolled.get(code, [0.0] * 3), 3))
             rows.append(row)
+            for currency in sorted(cur_rolled.get(code, {})):
+                currency_row = {"account": currency, "indent": indent + 1}
+                currency_row.update(_six_values("cur", cur_rolled[code][currency], 2))
+                if any(currency_row[k] for k in currency_row if k.endswith(("_dr", "_cr"))) or not filters.hide_empty:
+                    rows.append(currency_row)
         if with_subaccounts:
             for child in tree.get(code, []):
                 if child in keep:

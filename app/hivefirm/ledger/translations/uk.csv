@@ -400,3 +400,4 @@ Quantity,Кількість,ledger
 Currency Amount,Валютна сума,ledger
 {0} {1} {2},{0} {1} {2},ledger
 Off-Balance Total,Разом забалансові,ledger
+"{0}: {1}, {2}","{0}: {1}, {2}",ledger
