@@ -1,0 +1,25 @@
+{
+ "doctype": "Page",
+ "module": "Services",
+ "name": "resource_planner",
+ "page_name": "resource_planner",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Диспетчер"
+  },
+  {
+   "role": "Менеджер сервісу"
+  },
+  {
+   "role": "Керівник"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Resource Planner"
+}
