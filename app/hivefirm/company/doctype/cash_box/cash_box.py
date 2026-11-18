@@ -3,8 +3,11 @@
 
 """Cash Box (Каси) catalog (KOM-007)."""
 
+import json
+
 import frappe
 from frappe import _
+from frappe.utils import getdate
 from hivefirm.company.settings import get_setting, is_enabled
 from hivefirm.company.utils import cash_balance, has_cash_movements, next_code, used_in
 from hivefirm.core.catalog import HiveFirmCatalog
@@ -97,6 +100,25 @@ class CashBox(HiveFirmCatalog):
     def _check_cash_limit(self):
         if (self.cash_limit or 0) < 0:
             frappe.throw(_("Ліміт каси не може бути від'ємним"))
+
+    def limit_history(self) -> list[dict]:
+        """Changes of cash_limit from Version, newest first: [{date, user, old, new}]."""
+        rows = frappe.get_all(
+            "Version",
+            filters={"ref_doctype": self.doctype, "docname": self.name},
+            fields=["data", "owner", "creation"],
+            order_by="creation desc, name desc",
+        )
+        history = []
+        for row in rows:
+            try:
+                changed = json.loads(row.data or "{}").get("changed") or []
+            except ValueError:
+                continue
+            for field, old, new in changed:
+                if field == "cash_limit":
+                    history.append({"date": getdate(row.creation), "user": row.owner, "old": old, "new": new})
+        return history
 
     def _check_deletion_mark(self):
         """Marking (0 -> 1) is refused for a non-zero balance and for a cash box named as main; unmarking is free."""
