@@ -63,6 +63,7 @@ class BankAccount(HiveFirmCatalog):
         self._check_bank_active()
         self._check_owner_choice()
         self._check_closing()
+        self._check_deletion_mark()
         self._check_locks()
         self._check_currency()
         self._check_limit_and_purpose()
@@ -115,6 +116,30 @@ class BankAccount(HiveFirmCatalog):
         last = last_cash_movement_date("bank", self.name)
         if last and getdate(self.closing_date) < getdate(last):
             frappe.throw(_("Є рухи по рахунку після {0}").format(format_date(last)))
+
+    def _check_deletion_mark(self):
+        """Marking for deletion (KOM-094): no balance first, then not the main account of its owner. Unmarking is free."""
+        if not int(self.deletion_mark or 0):
+            return
+        stored = self._stored("deletion_mark")
+        if stored and int(stored.deletion_mark or 0):
+            return
+        if not self.is_new():
+            balance = cash_balance("bank", self.name)
+            if balance["amount_currency"] or balance["amount"]:
+                frappe.throw(
+                    _("На рахунку „{0}“ є залишок {1} {2}").format(
+                        self.title, format_number(balance["amount_currency"]), self.currency
+                    )
+                )
+        from hivefirm.company.doctype.bank_account.bank_account_form import main_owner_doctypes
+
+        if main_owner_doctypes(self):
+            frappe.throw(_("Рахунок „{0}“ вказано основним у „{1}“").format(self.title, self._owner_title()))
+
+    def on_trash(self):
+        if is_used(self.doctype, self.name) or has_cash_movements("bank", self.name):
+            frappe.throw(_("Рахунок „{0}“ не можна видалити: на нього є посилання").format(self.title or self.name))
 
     def on_update(self):
         """A closed account stops being the main account of its owner, also without the form."""

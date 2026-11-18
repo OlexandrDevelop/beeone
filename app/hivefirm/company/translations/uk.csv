@@ -586,3 +586,5 @@ Not permitted to access Organization {0},Немає доступу до орга
 Balances and Turnovers,Залишки і обороти,company
 Cash Box Balance,Залишок,company
 Cash Box Limit,Ліміт,company
+"Рахунок „{0}“ вказано основним у „{1}“","Рахунок „{0}“ вказано основним у „{1}“",company
+"Рахунок „{0}“ не можна видалити: на нього є посилання","Рахунок „{0}“ не можна видалити: на нього є посилання",company
