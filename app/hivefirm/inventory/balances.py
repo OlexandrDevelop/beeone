@@ -263,3 +263,65 @@ def check_serials(doc, movements):
         total = sum(flt(r.get("qty")) for r in balance if r.get("serial_number") == number and r.get("state") == IN_STOCK)
         if total > 1:
             frappe.throw(_("Серійний номер „{0}“ уже на складі").format(serial_title(number)), frappe.ValidationError)
+
+
+CONSIGNMENT_REGISTER = "Consignment Stock"
+CONSIGNMENT_KEY_DIMENSIONS = (
+    "organization",
+    "kind",
+    "state",
+    "counterparty",
+    "contract",
+    "item",
+    "item_variant",
+    "batch",
+)
+
+
+def check_consignment(doc, movements):
+    """Control of the register «Consignment Stock» (SKL-015): the quantity of a key is not below 0.
+
+    The key is kind / state / counterparty / contract / item / variant / batch (and organization).
+    The constant `allow_negative_stock` and the right «Negative Stock Poster» do not apply;
+    the amount is not controlled. The expense rows of a key are summed; `x` in the message is
+    the balance before the document.
+    """
+    from hivefirm.inventory import enums
+
+    rows = (movements or {}).get(CONSIGNMENT_REGISTER) or []
+    unposting = doc.docstatus == 2
+    expenses = {}
+    for row in rows:
+        key = tuple((row.get(d) or None) for d in CONSIGNMENT_KEY_DIMENSIONS)
+        qty = flt(row.get("qty"))
+        if unposting:
+            if qty > 0:
+                expenses[key] = expenses.get(key, 0.0) + qty
+        else:
+            expenses.setdefault(key, 0.0)
+            if qty < 0:
+                expenses[key] += -qty
+
+    for values, expense in expenses.items():
+        key = dict(zip(CONSIGNMENT_KEY_DIMENSIONS, values, strict=True))
+        filters = {d: v for d, v in key.items() if v}
+        balance = core_balances.current_balance(
+            CONSIGNMENT_REGISTER, filters=filters, lock=True, resources=["qty"]
+        )
+        exact = [
+            r for r in balance if all((r.get(d) or None) == (key.get(d) or None) for d in CONSIGNMENT_KEY_DIMENSIONS)
+        ]
+        after = sum(flt(r.get("qty")) for r in exact)
+        if after >= 0:
+            continue
+        item = frappe.db.get_value("Item", key["item"], "item_name") or key["item"]
+        counterparty = (
+            frappe.db.get_value("Counterparty", key["counterparty"], "counterparty_name") or key["counterparty"]
+        )
+        kind = _(enums.label("consignment_kind", key["kind"])) if key["kind"] else ""
+        frappe.throw(
+            _("Недостатньо комісійних запасів „{0}“ ({1}, {2}): потрібно {3}, є {4}").format(
+                item, kind, counterparty, _number(expense), _number(after + expense)
+            ),
+            frappe.ValidationError,
+        )
