@@ -9,6 +9,7 @@ Source: docs/гроші/надходження-в-касу.md (Поведінк�
 
 import frappe
 
+from hivefirm.core import forms
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.money import amounts
@@ -1002,3 +1003,183 @@ def check_choices(doc):
         return
     _check_header(doc)
     _check_rows(doc)
+
+
+# ---------------------------------------------------------------- commands: fill by debt, pick documents (GRO-119)
+#
+# Source: docs/гроші/надходження-в-касу.md (Форми › команди; А3). The debt is the balance «Борг» of the register of the
+# settlements of the kind (Customer / Supplier Settlements) of the counterparty in the organization; the oldest first.
+
+MESSAGE_NO_COUNTERPARTY = "Не заповнено поле „Контрагент“"
+MESSAGE_NO_ORGANIZATION = "Не заповнено поле „Організація“"
+MESSAGE_NOT_TABLE_KIND = "Команда доступна лише для видів «Оплата від покупця» і «Повернення від постачальника»"
+EPSILON = 0.005
+
+
+def _command_doc(doc):
+    """The document of the command: a Document, or a dict / JSON of the form."""
+    if isinstance(doc, str):
+        doc = frappe.parse_json(doc)
+    if isinstance(doc, dict):
+        doc = frappe.get_doc(doc)
+    frappe.has_permission(DOCTYPE, "read", throw=True)
+    return doc
+
+
+def _check_command(doc):
+    if doc.get("operation_kind") not in TABLE_KINDS:
+        frappe.throw(MESSAGE_NOT_TABLE_KIND)
+    if not doc.get("counterparty"):
+        frappe.throw(MESSAGE_NO_COUNTERPARTY)
+    if not doc.get("organization"):
+        frappe.throw(MESSAGE_NO_ORGANIZATION)
+
+
+def _to_document_currency(doc, contract, amount):
+    """The amount in the settlement currency of the contract -> the currency of the document (А2)."""
+    currency = frappe.db.get_value("Counterparty Contract", contract, "settlement_currency")
+    if not currency or currency == doc.get("currency"):
+        return float(amount)
+    found = get_rate(currency, _date(doc))
+    if not found:
+        frappe.throw(f"Не задано курс валюти {currency} на {_date(doc)}")
+    rate, multiplicity = float(doc.get("exchange_rate") or 1), int(doc.get("exchange_multiplicity") or 1)
+    return float(amount) * (found[0] / found[1]) / (rate / multiplicity)
+
+
+def _open_debts(doc):
+    """А3: open debts of the counterparty, the oldest first.
+
+    «За розрахунковими документами» contract: one entry per settlement document; «за договором»: one per contract.
+    Only posted documents with the balance «Борг» > 0.
+    """
+    register = SETTLEMENT_REGISTERS[doc.operation_kind]
+    order_field = "customer_order" if register == "Customer Settlements" else "supplier_order"
+    records = frappe.db.sql(
+        f"""select contract, settlement_document_type, settlement_document, max({order_field}) as `order`,
+            sum(amount_currency) as debt, min(concat(posting_date, ' ', coalesce(posting_time, '00:00:00'))) as since
+        from `tab{register}` where organization = %s and counterparty = %s and settlement_type = 'debt'
+        group by contract, settlement_document_type, settlement_document
+        having sum(amount_currency) > {EPSILON}
+        order by since, contract, settlement_document""",
+        (doc.organization, doc.counterparty),
+        as_dict=True,
+    )
+    modes = {}
+    by_contract = {}
+    result = []
+    for record in records:
+        mode = modes.setdefault(
+            record.contract, frappe.db.get_value("Counterparty Contract", record.contract, "settlement_mode")
+        )
+        if mode == "by_contract":
+            entry = by_contract.get(record.contract)
+            if entry is None:
+                entry = by_contract[record.contract] = {
+                    "contract": record.contract,
+                    "settlement_document_type": None,
+                    "settlement_document": None,
+                    "order": None,
+                    "debt": 0.0,
+                    "since": record.since,
+                }
+                result.append(entry)
+            entry["debt"] += float(record.debt)
+            continue
+        if record.settlement_document and not _is_posted(record.settlement_document_type, record.settlement_document):
+            continue
+        result.append({**record, "debt": float(record.debt)})
+    result.sort(key=lambda entry: str(entry["since"]))
+    return result
+
+
+def _is_posted(doctype, name):
+    if not (doctype and frappe.db.exists("DocType", doctype)):
+        return True
+    return frappe.db.get_value(doctype, name, "docstatus") == 1
+
+
+def _add_debt_row(doc, entry, amount):
+    row = doc.append(
+        TABLE,
+        {
+            "contract": entry["contract"],
+            "settlement_document_type": entry.get("settlement_document_type"),
+            "settlement_document": entry.get("settlement_document"),
+            "settlement_type": "debt",
+            "payment_amount": round(amount, 2),
+        },
+    )
+    if entry.get("order"):
+        row.order_type = ORDER_TYPES.get(doc.operation_kind)
+        row.order = entry["order"]
+    return row
+
+
+def _finish_command(doc):
+    _recalculate_rows(doc)
+    calculate_totals(doc)
+    return doc.as_dict()
+
+
+@frappe.whitelist()
+def fill_by_debt(doc, confirmed=None):
+    """«Заповнити за боргом»: the payment details from the open debts of the counterparty, the oldest first.
+
+    A typed document amount limits the sum of the rows; without it all the debt is taken.
+    """
+    doc = _command_doc(doc)
+    _check_command(doc)
+    confirmed = frappe.parse_json(confirmed) if isinstance(confirmed, str) else (confirmed or [])
+    old = forms._CONFIRMED_CONTEXT
+    forms._CONFIRMED_CONTEXT = confirmed
+    try:
+        if _rows(doc):
+            confirm(CONFIRM_DETAILS, key="clear_payment_details")
+    finally:
+        forms._CONFIRMED_CONTEXT = old
+    limit = float(doc.get("document_amount") or 0)
+    doc.set(TABLE, [])
+    left = limit if limit > 0 else None
+    for entry in _open_debts(doc):
+        amount = _to_document_currency(doc, entry["contract"], entry["debt"])
+        if left is not None:
+            if left <= EPSILON:
+                break
+            amount = min(amount, left)
+            left -= amount
+        _add_debt_row(doc, entry, amount)
+    return _finish_command(doc)
+
+
+@frappe.whitelist()
+def pick_settlement_documents(doc, selected=None):
+    """«Підбір документів розрахунків».
+
+    Without `selected`: the open debts of the counterparty (posted documents with «Борг» > 0) with the balances.
+    With `selected` (a list of settlement document names, or of {settlement_document, contract}): adds a row per
+    document with the sum of its debt; the rows already in the table are kept.
+    """
+    doc = _command_doc(doc)
+    _check_command(doc)
+    debts = [entry for entry in _open_debts(doc) if entry["settlement_document"]]
+    for entry in debts:
+        entry["debt"] = round(_to_document_currency(doc, entry["contract"], entry["debt"]), 2)
+    if selected is None:
+        return [
+            {
+                "contract": entry["contract"],
+                "settlement_document_type": entry["settlement_document_type"],
+                "settlement_document": entry["settlement_document"],
+                "debt": entry["debt"],
+                "date": str(entry["since"])[:10],
+            }
+            for entry in debts
+        ]
+    selected = frappe.parse_json(selected) if isinstance(selected, str) else selected
+    names = {item.get("settlement_document") if isinstance(item, dict) else item for item in selected}
+    taken = {row.get("settlement_document") for row in _rows(doc)}
+    for entry in debts:
+        if entry["settlement_document"] in names and entry["settlement_document"] not in taken:
+            _add_debt_row(doc, entry, entry["debt"])
+    return _finish_command(doc)
