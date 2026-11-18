@@ -8,6 +8,10 @@ DOC_EVENTS = {
     "User": {"validate": "hivefirm.sales.platform.grant_head_posting_roles"},
     # unposting in a closed period is refused with the Ukrainian text (PRD-093)
     "Service Act": {"before_cancel": "hivefirm.sales.doctype.service_act.service_act_post_checks.check_unpost"},
+    # unposting in a closed period is refused with the Ukrainian text (PRD-044)
+    "Sales Invoice for Payment": {
+        "before_cancel": "hivefirm.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_post_checks.check_unpost"
+    },
 }
 
 # A posted Customer Order and Sales Invoice for Payment are edited in place (П17); its changes are logged.
