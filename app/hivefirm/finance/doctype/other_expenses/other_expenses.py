@@ -19,6 +19,12 @@ SUPPLIER_SETTLEMENTS = "Supplier Settlements"
 INCOME_EXPENSE = "Income Expense"
 BY_DOCUMENTS = "by_documents"
 CENT = Decimal("0.01")
+HEADER_MANDATORY = (
+    ("organization", "Організація"),
+    ("counterparty", "Контрагент"),
+    ("contract", "Договір"),
+    ("currency", "Валюта документа"),
+)
 REGISTERS = (SUPPLIER_SETTLEMENTS, INCOME_EXPENSE)
 
 
@@ -62,6 +68,70 @@ def _factor(currency, date) -> Decimal:
 class OtherExpenses(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
+
+    def validate(self):
+        self.check_mandatory_header()
+        self.check_counterparty()
+        self.check_contract()
+        self.check_supplier_doc_date()
+        self.check_currency()
+        self.check_rate_values()
+        self.check_department()
+
+    # ------------------------------------------------------------ FIN-402: header checks
+
+    def check_mandatory_header(self):
+        for fieldname, label in HEADER_MANDATORY:
+            if not self.get(fieldname):
+                frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+
+    def check_counterparty(self):
+        if not self.get("counterparty"):
+            return
+        values = frappe.db.get_value("Counterparty", self.counterparty, ["is_group", "is_supplier"], as_dict=True)
+        if not values:
+            return
+        if values.is_group:
+            frappe.throw(f"Не можна вибрати групу „{self.counterparty}“")
+        if not values.is_supplier:
+            frappe.throw("Контрагент не є постачальником")
+
+    def check_contract(self):
+        if not self.get("contract"):
+            return
+        values = frappe.db.get_value(
+            "Counterparty Contract", self.contract, ["counterparty", "organization", "contract_kind"], as_dict=True
+        )
+        if not values:
+            return
+        if (
+            values.counterparty != self.get("counterparty")
+            or values.organization != self.get("organization")
+            or values.contract_kind != "with_supplier"
+        ):
+            frappe.throw("Договір не належить контрагенту / організації")
+
+    def check_supplier_doc_date(self):
+        if self.get("supplier_doc_date") and self.get("posting_date"):
+            if frappe.utils.getdate(self.supplier_doc_date) > frappe.utils.getdate(self.posting_date):
+                frappe.throw("Дата документа постачальника не може бути пізніше дати документа")
+
+    def check_currency(self):
+        from hivefirm.company.settings import get_setting, is_enabled
+
+        if self.get("currency") and not is_enabled("use_multi_currency"):
+            if self.currency != get_setting("accounting_currency"):
+                frappe.throw("Облік у валютах не ввімкнено")
+
+    def check_rate_values(self):
+        if float(self.get("exchange_rate") or 0) <= 0:
+            frappe.throw("Курс має бути більшим за нуль")
+        if int(self.get("exchange_multiplicity") or 0) < 1:
+            frappe.throw("Кратність має бути не меншою за 1")
+
+    def check_department(self):
+        if self.get("department") and frappe.db.get_value("Business Unit", self.department, "unit_type") != "department":
+            frappe.throw("Вибрана структурна одиниця не є підрозділом")
 
     def make_movements(self):
         return {

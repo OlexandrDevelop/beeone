@@ -4,7 +4,8 @@
 """Other Expenses: behaviour of the header Номер, Дата, Організація, Підрозділ, Коментар (FIN-400);
 the header Контрагент, Договір, Валюта, Курс, Кратність, Ціна включає ПДВ (FIN-401);
 the «Витрати» columns №, Стаття витрат, Опис, Напрям діяльності, Підрозділ, Замовлення на виробництво (FIN-403);
-the «Витрати» columns Сума, Ставка ПДВ, ПДВ, Всього and the document totals (FIN-404).
+the «Витрати» columns Сума, Ставка ПДВ, ПДВ, Всього and the document totals (FIN-404);
+the choices of the header fields (FIN-402).
 
 Source: docs/фінанси/інші-витрати.md (Підсумки документа; Алгоритми › А1; Поведінка полів › ТЧ Витрати, Шапка).
 All amounts are rounded half-up to 0.01.
@@ -14,6 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 
 DOCTYPE = "Other Expenses"
@@ -455,3 +457,59 @@ def visible_fields(doc):
         hidden.add("amount_includes_vat")
     meta = frappe.get_meta(DOCTYPE)
     return {df.fieldname for df in meta.fields} - hidden
+
+
+# ---------------------------------------------------------------- FIN-402: choices of the header
+
+MESSAGE_ORGANIZATION = "Немає доступу до організації"
+MESSAGE_COUNTERPARTY = "Контрагент не є постачальником"
+MESSAGE_CONTRACT = "Договір не належить контрагенту / організації"
+MESSAGE_CURRENCY = "Облік у валютах не ввімкнено"
+MESSAGE_DEPARTMENT = "Вибрана структурна одиниця не є підрозділом"
+
+
+@choice(DOCTYPE, "organization", message=MESSAGE_ORGANIZATION)
+def organization_choice(doc, row=None):
+    """The organizations of the access kind «Організації» (User Permission) of the session user."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import allowed_values
+
+    allowed = allowed_values("Organization")
+    return {} if allowed is None else {"name": ["in", allowed or [""]]}
+
+
+@choice(DOCTYPE, "counterparty", message=MESSAGE_COUNTERPARTY)
+def counterparty_choice(doc, row=None):
+    """Suppliers (elements, not marked for deletion — added by the platform) of the allowed access groups."""
+    from hivefirm.counterparties.access import allowed_access_groups
+
+    filters = {"is_group": 0, "is_supplier": 1}
+    groups = allowed_access_groups()
+    if groups is not None:
+        filters["access_group"] = ["in", list(groups) + [""]]
+    return filters
+
+
+@choice(DOCTYPE, "contract", message=MESSAGE_CONTRACT)
+def contract_choice(doc, row=None):
+    """The contracts «З постачальником» of the counterparty and the organization of the document."""
+    filters = {
+        "counterparty": doc.get("counterparty") or "",
+        "organization": doc.get("organization") or "",
+        "contract_kind": CONTRACT_KIND,
+    }
+    return filters
+
+
+@choice(DOCTYPE, "currency", message=MESSAGE_CURRENCY)
+def currency_choice(doc, row=None):
+    """Any active currency with `use_multi_currency`, otherwise the accounting currency only."""
+    from hivefirm.company.settings import is_enabled
+
+    if is_enabled("use_multi_currency"):
+        return {"enabled": 1}
+    return {"name": _accounting_currency() or ""}
+
+
+@choice(DOCTYPE, "department", message=MESSAGE_DEPARTMENT)
+def department_choice(doc, row=None):
+    return {"unit_type": "department", "is_group": 0}
