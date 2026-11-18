@@ -137,7 +137,10 @@ def validate_filters(filters):
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     message = validate_filters(filters)
-    result = [get_columns(filters), []]
+    from hivefirm.finance.report.management_balance_sheet.layout import build_rows
+
+    data = build_rows(filters) if filters.get("expand_by") == EXPAND_BY[0] else []
+    result = [get_columns(filters), data]
     if message:
         result.append(message)
     return tuple(result)
