@@ -27,6 +27,9 @@ class LedgerOperation(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        # at saving, before the framework mandatory check, so that the text of the docs is shown
+        if not (self.operation_content or "").strip():
+            frappe.throw("Не заповнено зміст операції")
         self.document_amount = flt(sum(flt(row.amount) for row in self.get("entries") or []), 2)
 
     def before_submit(self):
@@ -50,8 +53,6 @@ class LedgerOperation(HiveFirmDocument):
                 "документ не може бути проведений"
             )
         self.check_period()
-        if not (self.operation_content or "").strip():
-            frappe.throw("Не заповнено зміст операції")
         chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Ledger Account"})
         for row in rows:
             _check_row(chart, row)
