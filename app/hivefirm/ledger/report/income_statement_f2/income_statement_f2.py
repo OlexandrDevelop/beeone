@@ -2,7 +2,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import add_years, getdate
+from frappe.utils import add_years, flt, getdate
 
 ROLES = ("Бухгалтер", "Керівник")
 UNITS = ["тис. грн", "грн"]
@@ -102,12 +102,59 @@ def section1_rows(organization, report_date):
     ]
 
 
+def section2_3_rows(organization, report_date, section1_current, section1_previous):
+    """Rows of sections II (from 2350, 2355) and III (expense elements) with the warning of 2550 < 2130 + 2150."""
+    from hivefirm.ledger.data.f2_lines_section2_3 import F2_SECTION2_LINES, F2_SECTION3_LINES
+    from hivefirm.ledger.report.income_statement_f2.expenses_by_element import section3_values
+
+    current_from, current_to, previous_from, previous_to = period_range(report_date)
+    periods = (
+        (section1_current, current_from, current_to),
+        (section1_previous, previous_from, previous_to),
+    )
+    values = []
+    for section1, date_from, date_to in periods:
+        # other comprehensive income is not supported: 2400–2455 are 0 (docs, section II)
+        section2 = {code: 0.0 for code in ("2400", "2405", "2410", "2415", "2445", "2455")}
+        section2["2450"] = flt(sum(section2[code] for code in ("2400", "2405", "2410", "2415", "2445")), 2)
+        section2["2460"] = flt(section2["2450"] - section2["2455"], 2)
+        section2["2465"] = flt(section1["2350"] - section1["2355"] + section2["2460"], 2)
+        values.append({**section2, **section3_values(organization, date_from, date_to)})
+    current, previous = values
+    rows = [
+        {
+            "line_name": _(name),
+            "line_code": code,
+            "current": current[code],
+            "previous": previous[code],
+            "brackets": 1 if brackets else 0,
+        }
+        for code, name, _formula, _section, brackets, _element in F2_SECTION2_LINES + F2_SECTION3_LINES
+    ]
+    warn = current["2550"] < flt(section1_current["2130"] + section1_current["2150"], 2)
+    return rows, warn
+
+
 def execute(filters=None):
     frappe.only_for(ROLES)
     filters = frappe._dict(filters or {})
     report_date = validate_filters(filters)
     data = []
-    # small and micro forms (BUH-167), sections II–III (BUH-165); section IV (2600–2650) is never filled
+    # small and micro forms (BUH-167); section IV (2600–2650) is never filled
     if filters.statement_form == "full":
         data = section1_rows(filters.organization, report_date)
+        by_code = {row["line_code"]: row for row in data}
+        rows, warn = section2_3_rows(
+            filters.organization,
+            report_date,
+            {code: row["current"] for code, row in by_code.items()},
+            {code: row["previous"] for code, row in by_code.items()},
+        )
+        data += rows
+        if warn:
+            frappe.msgprint(
+                _("Перевірте статті витрат: елементи витрат менші за адміністративні витрати і витрати на збут"),
+                indicator="orange",
+                alert=True,
+            )
     return get_columns(), data
