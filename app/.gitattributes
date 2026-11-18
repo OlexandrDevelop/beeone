@@ -1,0 +1,2 @@
+# Append-only translation files: concurrent task branches add rows at the end; union merge keeps both sides.
+hivefirm/**/translations/uk.csv merge=union
