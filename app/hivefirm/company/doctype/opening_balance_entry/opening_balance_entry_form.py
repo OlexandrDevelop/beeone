@@ -6,7 +6,8 @@ the header «Вид операції», «Організація», «Склад
 the «Запаси» columns №, Номенклатура, Характеристика, Партія, Комірка (KOM-193);
 the header «Номер», «Відповідальний», «Автор», «Коментар» (KOM-190);
 the «Гроші» columns Тип, Каса, Рахунок, Валюта, Сума, Курс, Кратність (KOM-198);
-the «Підзвітні особи» and «Розрахунки з персоналом» columns (KOM-204).
+the «Підзвітні особи» and «Розрахунки з персоналом» columns (KOM-204);
+the «Розрахунки з покупцями/постачальниками» columns №, Контрагент, Договір, Тип розрахунків, Документ розрахунків, Замовлення (KOM-200).
 
 Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата; Поведінка полів › Шапка › Дата, Вид операції, Організація, Склад; А2–А4).
 """
@@ -16,6 +17,7 @@ from frappe.utils import add_days, getdate
 
 from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import (
     accounting_amount,
+    main_contract,
     rate_on,
     recalc_document_amount,
     recalc_inventory_row,
@@ -764,3 +766,105 @@ def asset_choice(doc, row=None):
 def asset_department_choice(doc, row=None):
     return {"unit_type": "department", "deletion_mark": 0}
 
+
+
+# ---------------------------------------------------------------- «Розрахунки з покупцями/постачальниками» (KOM-200)
+
+# table -> operation kind (= contract kind of the main contract, А5)
+SETTLEMENT_TABLES = {"customer_settlements": "customer", "supplier_settlements": "supplier"}
+
+
+def _settlement_currency(row):
+    """The settlement currency of the contract of the row; the accounting currency without a contract."""
+    if _get(row, "contract"):
+        return frappe.db.get_value("Counterparty Contract", _get(row, "contract"), "settlement_currency") or _accounting_currency()
+    return _accounting_currency()
+
+
+def _settlement_rate(doc, row):
+    """А3 + А2 for a settlement row; a missing rate is reported and the rate columns are cleared."""
+    date = str(doc.get("posting_date") or frappe.utils.today())[:10]
+    found = rate_on(_get(row, "currency"), date)
+    if not found:
+        _set(row, "exchange_rate", None)
+        _set(row, "exchange_multiplicity", None)
+        _set(row, "amount", 0)
+        frappe.msgprint(
+            frappe._("Не встановлено курс валюти «{0}» на {1}").format(
+                _get(row, "currency"), frappe.utils.getdate(date).strftime("%d.%m.%Y")
+            ),
+            indicator="orange",
+        )
+        return
+    _set(row, "exchange_rate", found[0])
+    _set(row, "exchange_multiplicity", found[1])
+    _recalc_advance_row(row)
+
+
+def _reset_settlement_links(row):
+    """The document and the order belong to the old counterparty / contract; a debt points at this document."""
+    _set(row, "settlement_document_type", None)
+    _set(row, "settlement_document", None)
+    _set(row, "order", None)
+    _set(row, "settlement_self", 1 if _get(row, "settlement_type") != "advance" else 0)
+
+
+def _init_settlement_row(row):
+    _set(row, "settlement_type", "debt")
+    _set(row, "settlement_self", 1)
+    _set(row, "settlement_document", None)
+    _set(row, "order", None)
+    _set(row, "payment_due_date", None)
+    _set(row, "overdue", 0)
+    _set(row, "amount_currency", 0)
+
+
+@on_create(DOCTYPE)
+def init_settlement_rows(doc):
+    """Rows present at creation get the defaults of a new row; `idx` follows the order."""
+    for table in SETTLEMENT_TABLES:
+        for row in _rows(doc, table):
+            if not _get(row, "settlement_type"):
+                _init_settlement_row(row)
+        renumber(doc, table)
+    recalc_document_amount(doc)
+
+
+def _on_settlement_counterparty(table):
+    def handler(doc, row=None):
+        if row is None:
+            return
+        _set(row, "contract", main_contract(_get(row, "counterparty"), doc.get("organization"), SETTLEMENT_TABLES[table]))
+        _reset_settlement_links(row)
+        _set(row, "currency", _settlement_currency(row))
+        _settlement_rate(doc, row)
+        recalc_document_amount(doc)
+
+    return handler
+
+
+def _on_settlement_contract(doc, row=None):
+    if row is None:
+        return
+    _set(row, "currency", _settlement_currency(row))
+    _reset_settlement_links(row)
+    _settlement_rate(doc, row)
+    recalc_document_amount(doc)
+
+
+def _on_settlement_type(doc, row=None):
+    if row is None:
+        return
+    if _get(row, "settlement_type") == "advance":
+        _set(row, "settlement_document_type", None)
+        _set(row, "settlement_document", None)
+        _set(row, "settlement_self", 0)
+    elif not _get(row, "settlement_document"):
+        _set(row, "settlement_self", 1)
+    recalc_document_amount(doc)
+
+
+for _table in SETTLEMENT_TABLES:
+    on_change(DOCTYPE, f"{_table}.counterparty")(_on_settlement_counterparty(_table))
+    on_change(DOCTYPE, f"{_table}.contract")(_on_settlement_contract)
+    on_change(DOCTYPE, f"{_table}.settlement_type")(_on_settlement_type)
