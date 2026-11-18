@@ -93,3 +93,9 @@ Our Debit,Наш дебет,settlements
 Our Credit,Наш кредит,settlements
 Their Debit,Їх дебет,settlements
 Their Credit,Їх кредит,settlements
+Debt Adjustment,Коригування боргу,settlements
+Debt Adjustment Row,Коригування боргу: заборгованість,settlements
+Debts,Заборгованість,settlements
+Adjustment Amount,Сума коригування,settlements
+Income and Expense Item,Стаття доходів і витрат,settlements
+Doubtful Debt Reserve Created,Резерв сумнівних боргів створювався,settlements
