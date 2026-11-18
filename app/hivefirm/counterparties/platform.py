@@ -158,3 +158,11 @@ DOC_EVENTS["Counterparty Segment"] = {
     "onload": "hivefirm.counterparties.permissions.segment_members_onload",
     "before_validate": "hivefirm.counterparties.permissions.segment_members_before_validate",
 }
+
+BASIS = [
+    dict(
+        source="Lead",
+        target="Counterparty",
+        method="hivefirm.counterparties.leads.counterparty_from_lead",
+    )
+]
