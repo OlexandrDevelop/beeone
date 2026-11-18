@@ -23,6 +23,8 @@ REQUIRED = (
     ("currency", "Валюта"),
     ("title", "Найменування"),
 )
+ACCOUNTING_ROLES = {"Бухгалтер-обліковець", "Керівник", "Адміністратор"}
+COUNTERPARTY_CREATE_ROLES = ACCOUNTING_ROLES | {"Менеджер з продажу", "Закупівельник"}
 SPACES = re.compile(r"[\s\u00a0\u202f]+")
 IBAN_FORMAT = re.compile(r"^[A-Z]{2}\d{2}[A-Z0-9]+$")
 
@@ -62,6 +64,7 @@ class BankAccount(HiveFirmCatalog):
     def validate(self):
         """Checks on save (KOM-091), in the order of docs/компанія/банківські-рахунки.md."""
         self._normalize_iban()
+        self._check_rights()
         self._check_code()
         self._check_required()
         self._check_owner_type()
@@ -76,6 +79,44 @@ class BankAccount(HiveFirmCatalog):
         self._check_currency()
         self._check_limit_and_purpose()
         super().validate()
+
+    def _rights_apply(self):
+        return not (
+            self.flags.ignore_permissions or frappe.flags.in_install or frappe.flags.in_migrate
+            or frappe.flags.in_patch or frappe.session.user == "Administrator"
+        )
+
+    def _check_rights(self):
+        """Rights by owner type, IBAN and payment limit (KOM-097); the rest follows the DocType permissions."""
+        if not self._rights_apply():
+            return
+        roles = set(frappe.get_roles())
+        accountant = bool(roles & ACCOUNTING_ROLES)
+        stored = self._stored("iban", "payment_limit")
+        if not stored:
+            if not creation_allowed(self.owner_type, roles):
+                frappe.throw(_("Недостатньо прав для створення рахунку"), frappe.PermissionError)
+            return
+        if not accountant:
+            if stored.iban != self.iban:
+                frappe.throw(_("Недостатньо прав для зміни номера рахунку (IBAN)"), frappe.PermissionError)
+            if (stored.payment_limit or 0) != (self.payment_limit or 0) and self.owner_type != "counterparty":
+                frappe.throw(_("Недостатньо прав для зміни ліміту платежу"), frappe.PermissionError)
+
+    def iban_history(self):
+        """IBAN changes from the change log, newest first: [{date, user, old, new}]."""
+        rows = frappe.get_all(
+            "Version",
+            filters={"ref_doctype": self.doctype, "docname": self.name},
+            fields=["owner", "creation", "data"],
+            order_by="creation desc, name desc",
+        )
+        history = []
+        for row in rows:
+            for change in (frappe.parse_json(row.data) or {}).get("changed") or []:
+                if change and change[0] == "iban":
+                    history.append({"date": getdate(row.creation), "user": row.owner, "old": change[1], "new": change[2]})
+        return history
 
     def _check_locks(self):
         """Owner type, owner, currency, IBAN and bank of a used account (documents or register movements) are fixed (KOM-093)."""
@@ -276,6 +317,24 @@ class BankAccount(HiveFirmCatalog):
             if current != stored:
                 frappe.throw(_("Not permitted to change Deletion Mark"), frappe.PermissionError)
         super().validate_higher_perm_levels()
+
+
+def creation_allowed(owner_type, roles):
+    """Organization accounts are created by accounting roles only; counterparty accounts also by sales and purchasing."""
+    if owner_type == "organization":
+        return bool(set(roles) & ACCOUNTING_ROLES)
+    if owner_type == "counterparty":
+        return bool(set(roles) & COUNTERPARTY_CREATE_ROLES)
+    return bool(set(roles) & COUNTERPARTY_CREATE_ROLES)
+
+
+def has_permission(doc, ptype=None, user=None, **kwargs):
+    """Creation of an account depends on the owner type (KOM-097); everything else follows the role permissions."""
+    if ptype == "create" and doc.get("owner_type"):
+        user = user or frappe.session.user
+        if user != "Administrator" and not creation_allowed(doc.owner_type, frappe.get_roles(user)):
+            return False
+    return True
 
 
 def check_account_open(bank_account, date):

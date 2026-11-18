@@ -179,6 +179,7 @@ doc_events = _hf_platform.get_doc_events()
 extend_doctype_class = _hf_platform.get_extend_classes()
 
 has_permission = {
+    "Bank Account": "hivefirm.company.doctype.bank_account.bank_account.has_permission",
     "POS Register": "hivefirm.retail.doctype.pos_register.pos_register.has_permission",
     "Fixed Asset": "hivefirm.assets.doctype.fixed_asset.fixed_asset.has_permission",
     "Serial Number": "hivefirm.products.doctype.serial_number.serial_number.has_permission",
