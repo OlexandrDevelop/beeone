@@ -164,6 +164,8 @@ def stock_movements(doc):
 
 def in_warehouses_movements(doc):
     """Expense from the bin; both kinds. A warehouse with the order scheme gets the receipt «Запаси до відвантаження»."""
+    if _order_warehouse(doc):
+        return []
     return [
         {
             **_base(doc, no, row),
