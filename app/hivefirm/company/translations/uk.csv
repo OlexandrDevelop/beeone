@@ -565,3 +565,14 @@ Cash Boxes,Каси,company
 Current Tax System,Поточна система оподаткування,company
 Change accounting policy,Змінити облікову політику,company
 "Залишок каси „{0}“ {1} перевищує ліміт {2}; перевищення потрібно здати в банк","Залишок каси „{0}“ {1} перевищує ліміт {2}; перевищення потрібно здати в банк",company
+User cannot be changed,Користувача змінювати не можна,company
+Insufficient permissions to change settings of another user,Недостатньо прав для зміни налаштувань іншого користувача,company
+Organization {0} is not available to user {1},"Організація ""{0}"" недоступна користувачу ""{1}""",company
+Item {0} is marked for deletion,"Елемент ""{0}"" позначено на видалення",company
+Business unit {0} is not a warehouse,"Структурна одиниця ""{0}"" не є складом",company
+Warehouse {0} is not available to user {1},"Склад ""{0}"" недоступний користувачу ""{1}""",company
+Business unit {0} is not a department,"Структурна одиниця ""{0}"" не є підрозділом",company
+Cash box {0} does not belong to organization {1},"Каса ""{0}"" не належить організації ""{1}""",company
+Bank account {0} does not belong to organization {1},"Банківський рахунок ""{0}"" не належить організації ""{1}""",company
+Price type {0} is marked for deletion,"Вид цін ""{0}"" позначений на видалення",company
+Multicurrency is off: specify the accounting currency or leave the field empty,Багатовалютність вимкнена: вкажіть валюту обліку або залиште поле порожнім,company

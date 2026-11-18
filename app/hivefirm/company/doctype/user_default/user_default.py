@@ -11,6 +11,23 @@ from frappe import _
 from frappe.model.document import Document
 
 ADMIN_ROLE = "Адміністратор"
+WAREHOUSE_TYPES = ("warehouse", "retail_store")
+
+
+def _title(doctype, name):
+    meta = frappe.get_meta(doctype)
+    field = meta.title_field
+    return (frappe.db.get_value(doctype, name, field) if field else None) or name
+
+
+def permitted_names(user, doctype):
+    """Records of the doctype the user may use by User Permission; None when not restricted."""
+    if not user or user == "Administrator":
+        return None
+    from frappe.permissions import get_user_permissions
+
+    entries = (get_user_permissions(user) or {}).get(doctype)
+    return [entry.get("doc") for entry in entries] if entries else None
 
 
 def _sees_all(user) -> bool:
@@ -36,13 +53,103 @@ class UserDefault(Document):
     """Main values for new documents, one row per user."""
 
     def validate(self):
+        self.check_user()
+        self.check_organization()
+        self.check_units()
+        self.check_cash_box_and_bank_account()
+        self.check_price_types()
+        self.check_currency()
+
+    def _changed(self, fieldname) -> bool:
+        before = self.get_doc_before_save()
+        return self.is_new() or not before or before.get(fieldname) != self.get(fieldname)
+
+    def check_user(self):
         if not self.user:
             frappe.throw(_("User is not specified"), frappe.ValidationError)
-        if self.is_new():
-            if frappe.db.exists(self.doctype, self.user):
-                frappe.throw(_("Settings already exist for user {0}").format(self.user), frappe.ValidationError)
-        elif self.user != self.name:
-            frappe.throw(_("User of the settings cannot be changed"), frappe.ValidationError)
+        if not self.is_new() and self.user != self.name:
+            frappe.throw(_("User cannot be changed"), frappe.ValidationError)
+        if not _sees_all(frappe.session.user) and self.user != frappe.session.user:
+            frappe.throw(
+                _("Insufficient permissions to change settings of another user"), frappe.PermissionError
+            )
+        if self.is_new() and frappe.db.exists(self.doctype, self.user):
+            frappe.throw(_("Settings already exist for user {0}").format(self.user), frappe.ValidationError)
+
+    def check_organization(self):
+        if not self.organization:
+            return
+        allowed = permitted_names(self.user, "Organization")
+        if allowed is not None and self.organization not in allowed:
+            frappe.throw(
+                _("Organization {0} is not available to user {1}").format(
+                    _title("Organization", self.organization), self.user
+                ),
+                frappe.ValidationError,
+            )
+        if self._changed("organization") and frappe.db.get_value("Organization", self.organization, "deletion_mark"):
+            frappe.throw(_("Item {0} is marked for deletion").format(_title("Organization", self.organization)))
+
+    def check_units(self):
+        if self.warehouse and self._changed("warehouse"):
+            unit_type = frappe.db.get_value("Business Unit", self.warehouse, "unit_type")
+            if unit_type not in WAREHOUSE_TYPES:
+                frappe.throw(
+                    _("Business unit {0} is not a warehouse").format(_title("Business Unit", self.warehouse)),
+                    frappe.ValidationError,
+                )
+            allowed = permitted_names(self.user, "Business Unit")
+            if allowed is not None and self.warehouse not in allowed:
+                frappe.throw(
+                    _("Warehouse {0} is not available to user {1}").format(
+                        _title("Business Unit", self.warehouse), self.user
+                    ),
+                    frappe.ValidationError,
+                )
+        if self.department and self._changed("department"):
+            if frappe.db.get_value("Business Unit", self.department, "unit_type") != "department":
+                frappe.throw(
+                    _("Business unit {0} is not a department").format(_title("Business Unit", self.department)),
+                    frappe.ValidationError,
+                )
+
+    def check_cash_box_and_bank_account(self):
+        if not self.organization:
+            return
+        if self.cash_box and frappe.db.get_value("Cash Box", self.cash_box, "organization") != self.organization:
+            frappe.throw(
+                _("Cash box {0} does not belong to organization {1}").format(
+                    _title("Cash Box", self.cash_box), _title("Organization", self.organization)
+                ),
+                frappe.ValidationError,
+            )
+        if self.bank_account:
+            values = frappe.db.get_value("Bank Account", self.bank_account, ["owner_type", "owner"], as_dict=True)
+            if not values or values.owner_type != "organization" or values.owner != self.organization:
+                frappe.throw(
+                    _("Bank account {0} does not belong to organization {1}").format(
+                        _title("Bank Account", self.bank_account), _title("Organization", self.organization)
+                    ),
+                    frappe.ValidationError,
+                )
+
+    def check_price_types(self):
+        for fieldname in ("sale_price_type", "purchase_price_type"):
+            value = self.get(fieldname)
+            if value and self._changed(fieldname) and frappe.db.get_value("Price Type", value, "disabled"):
+                frappe.throw(
+                    _("Price type {0} is marked for deletion").format(_title("Price Type", value)),
+                    frappe.ValidationError,
+                )
+
+    def check_currency(self):
+        from hivefirm.company.settings import get_setting, is_enabled
+
+        if self.currency and not is_enabled("use_multi_currency") and self.currency != get_setting("accounting_currency"):
+            frappe.throw(
+                _("Multicurrency is off: specify the accounting currency or leave the field empty"),
+                frappe.ValidationError,
+            )
 
 
 def ask_price_refill(user=None) -> bool:

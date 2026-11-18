@@ -4,11 +4,12 @@
 """KOM-161: User Default form behaviour — initial values of a new record and field visibility.
 
 Source: docs/компанія/налаштування-користувачів.md (Хто пише › Системне заповнення; Поведінка полів › Заповнення при створенні).
-KOM-162: cascade on organization change and copy of a record; checks are KOM-163.
+KOM-162: cascade on organization change and copy of a record; checks and choice filters are KOM-163.
 """
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "User Default"
@@ -186,3 +187,85 @@ def field_state(doc, field):
 
 def read_only_fields(doc):
     return ["user"]
+
+
+# ---------------------------------------------------------------- choices (KOM-163)
+
+
+def _target_user(doc):
+    return _get(doc, "user") or frappe.session.user
+
+
+def _allowed(doc, doctype):
+    from hivefirm.company.doctype.user_default.user_default import permitted_names
+
+    return permitted_names(_target_user(doc), doctype)
+
+
+def _allowed_organizations(doc):
+    allowed = _allowed(doc, "Organization")
+    if allowed is not None:
+        return allowed
+    return frappe.get_all("Organization", filters={"deletion_mark": 0}, pluck="name")
+
+
+@choice(DOCTYPE, "user", message="Користувач „{значення}“ не підходить для налаштувань")
+def user_choice(doc, row=None):
+    existing = frappe.get_all(DOCTYPE, pluck="name")
+    own = _get(doc, "name")
+    if _get(doc, "__islocal") or not own or own not in existing:
+        return {"enabled": 1, "name": ["not in", existing or [""]]}
+    return {"name": ["not in", [name for name in existing if name != own] or [""]]}
+
+
+@choice(DOCTYPE, "organization")
+def organization_choice(doc, row=None):
+    filters = {"deletion_mark": 0}
+    allowed = _allowed(doc, "Organization")
+    if allowed is not None:
+        filters["name"] = ["in", allowed or [""]]
+    return filters
+
+
+@choice(DOCTYPE, "warehouse", message="Структурна одиниця „{значення}“ не є складом")
+def warehouse_choice(doc, row=None):
+    filters = {"unit_type": ["in", ["warehouse", "retail_store"]], "is_group": 0, "deletion_mark": 0}
+    allowed = _allowed(doc, "Business Unit")
+    if allowed is not None:
+        filters["name"] = ["in", allowed or [""]]
+    return filters
+
+
+@choice(DOCTYPE, "department", message="Структурна одиниця „{значення}“ не є підрозділом")
+def department_choice(doc, row=None):
+    return {"unit_type": "department", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "cash_box", message="Каса „{значення}“ не належить організації")
+def cash_box_choice(doc, row=None):
+    organization = _get(doc, "organization")
+    return {
+        "organization": organization or ["in", _allowed_organizations(doc) or [""]],
+        "deletion_mark": 0,
+    }
+
+
+@choice(DOCTYPE, "bank_account", message="Банківський рахунок „{значення}“ не належить організації")
+def bank_account_choice(doc, row=None):
+    organization = _get(doc, "organization")
+    return {
+        "owner_type": "organization",
+        "owner": organization or ["in", _allowed_organizations(doc) or [""]],
+        "is_closed": 0,
+        "deletion_mark": 0,
+    }
+
+
+@choice(DOCTYPE, "sale_price_type", message="Вид цін „{значення}“ не призначений для продажу")
+def sale_price_type_choice(doc, row=None):
+    return {"for_sale": 1, "disabled": 0}
+
+
+@choice(DOCTYPE, "purchase_price_type", message="Вид цін „{значення}“ не призначений для закупівлі")
+def purchase_price_type_choice(doc, row=None):
+    return {"for_purchase": 1, "disabled": 0}
