@@ -221,3 +221,44 @@ def check_last_record_free(doc):
         frappe.throw(
             _("Не можна змінити або видалити останній запис облікової політики: є проведені документи, що від нього залежать")
         )
+
+
+# --- KOM-133: tax system behaviour -------------------------------------------------------------------
+
+DEFAULT_EP3_RATES = {"ep3_rate_no_vat": 5, "ep3_rate_vat": 3}
+DEFAULT_VAT_REGISTRATION_LIMIT = 1000000
+VAT_LOCKED_SYSTEMS = ("simplified_1", "simplified_2")
+RATE_SYSTEM = "simplified_3"
+
+
+def default_single_tax_rate(organization, vat_payer, on=None):
+    """Group 3 rate from the Tax Parameter register (5 or 3 percent if the register is empty)."""
+    from hivefirm.company.tax_parameters import tax_parameter
+
+    parameter = "ep3_rate_vat" if vat_payer else "ep3_rate_no_vat"
+    value = tax_parameter(parameter, organization, on or nowdate())
+    return DEFAULT_EP3_RATES[parameter] if value is None else value
+
+
+def annual_income(organization):
+    """Annual income of the organization; no income data exists yet, so 0 (no warning is shown)."""
+    return 0
+
+
+def vat_registration_limit(organization, on=None):
+    from hivefirm.company.tax_parameters import tax_parameter
+
+    value = tax_parameter("vat_registration_limit", organization, on or nowdate())
+    return DEFAULT_VAT_REGISTRATION_LIMIT if value is None else value
+
+
+def vat_registration_warning(organization, vat_payer, on=None):
+    """Warning text for group 3 without VAT registration over the limit; None otherwise."""
+    if vat_payer or not organization:
+        return None
+    limit = vat_registration_limit(organization, on)
+    if (annual_income(organization) or 0) <= limit:
+        return None
+    return frappe._("Дохід перевищує {0} грн: потрібна реєстрація платником ПДВ").format(
+        f"{int(limit):,}".replace(",", " ")
+    )

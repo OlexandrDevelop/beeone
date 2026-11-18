@@ -20,5 +20,16 @@ frappe.ui.form.on("Accounting Policy", {
 		const saved = !frm.is_new();
 		frm.set_df_property("organization", "read_only", saved ? 1 : 0);
 		frm.set_df_property("valid_from", "read_only", saved ? 1 : 0);
+		toggle_tax_fields(frm);
+	},
+	tax_system(frm) {
+		toggle_tax_fields(frm);
 	},
 });
+
+// KOM-133: the single tax rate is shown for group 3 only; VAT payer is locked for groups 1 and 2
+function toggle_tax_fields(frm) {
+	const system = frm.doc.tax_system;
+	frm.toggle_display("single_tax_rate", system === "simplified_3");
+	frm.set_df_property("vat_payer", "read_only", ["simplified_1", "simplified_2"].includes(system) ? 1 : 0);
+}

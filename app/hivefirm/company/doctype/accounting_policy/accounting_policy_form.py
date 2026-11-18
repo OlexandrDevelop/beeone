@@ -10,7 +10,16 @@ Date normalisation, uniqueness and the closed period are KOM-132; tax system beh
 import frappe
 from frappe.utils import add_months, get_first_day, getdate, today
 
-from hivefirm.company.policy import RESOURCES, date_text, first_of_month, values_for_new_record
+from hivefirm.company.policy import (
+    RATE_SYSTEM,
+    RESOURCES,
+    VAT_LOCKED_SYSTEMS,
+    date_text,
+    default_single_tax_rate,
+    first_of_month,
+    values_for_new_record,
+    vat_registration_warning,
+)
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
@@ -56,6 +65,7 @@ def on_create_policy(doc):
     doc.organization = organization or None
     doc.valid_from = _month_start()
     _set_resources(doc, values_for_new_record(doc.organization))
+    _fill_single_tax_rate(doc)
     doc.comment = None
 
 
@@ -66,6 +76,30 @@ def on_copy_policy(doc, source):
     doc.organization = _get(source, "organization")
     _set_resources(doc, {field: _get(source, field) for field in RESOURCES})
     doc.comment = None
+
+
+def _fill_single_tax_rate(doc):
+    """Group 3 gets the register default rate when it has none; any other group has no rate."""
+    if _get(doc, "tax_system") != RATE_SYSTEM:
+        doc.single_tax_rate = None
+    elif not _get(doc, "single_tax_rate"):
+        doc.single_tax_rate = default_single_tax_rate(_get(doc, "organization"), _get(doc, "vat_payer"), _get(doc, "valid_from"))
+
+
+@on_change(DOCTYPE, "tax_system")
+def on_change_tax_system(doc, row=None):
+    system = _get(doc, "tax_system")
+    if system in VAT_LOCKED_SYSTEMS:
+        doc.vat_payer = 0
+    if system == RATE_SYSTEM:
+        doc.single_tax_rate = default_single_tax_rate(
+            _get(doc, "organization"), _get(doc, "vat_payer"), _get(doc, "valid_from")
+        )
+        warning = vat_registration_warning(_get(doc, "organization"), _get(doc, "vat_payer"), _get(doc, "valid_from"))
+        if warning:
+            frappe.msgprint(warning, indicator="orange")
+    else:
+        doc.single_tax_rate = None
 
 
 @on_change(DOCTYPE, "organization")
@@ -121,6 +155,10 @@ def field_state(doc, field):
         read_only = _is_saved(doc)
     elif field == "valid_from":
         read_only = _is_saved(doc)
+    elif field == "single_tax_rate":
+        hidden = _get(doc, "tax_system") != RATE_SYSTEM
+    elif field == "vat_payer":
+        read_only = _get(doc, "tax_system") in VAT_LOCKED_SYSTEMS
     return {"read_only": read_only, "hidden": hidden}
 
 

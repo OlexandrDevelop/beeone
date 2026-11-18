@@ -495,3 +495,4 @@ Opening Balance Accounting Amount,Сума у валюті обліку,company
 Opening Balance Unit,Одиниця,company
 Opening Balance Head,Керівник,company
 Opening Balance Chief Accountant,Головний бухгалтер,company
+"Дохід перевищує {0} грн: потрібна реєстрація платником ПДВ","Дохід перевищує {0} грн: потрібна реєстрація платником ПДВ",company
