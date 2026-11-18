@@ -137,13 +137,57 @@ def section2_3_rows(organization, report_date, section1_current, section1_previo
     return rows, warn
 
 
+SMALL_TITLE = "Звіт про фінансові результати (Звіт про сукупний дохід) — форма № {0}"
+SMALL_FORM_NUMBER = {"small": "2-м", "micro": "2-мс"}
+
+
+def small_rows(organization, report_date, unit):
+    """Rows of forms 2-м and 2-мс (same codes): the lines of ``F2_SMALL_LINES`` folded from the section I lines.
+
+    Section II–IV are not shown. The result lines are computed from the rounded components (no adjustment of the
+    differences); 2290 and 2350 are signed single lines (a loss is negative).
+    """
+    from hivefirm.ledger.data.f2_lines_section1 import F2_SECTION1_LINES
+    from hivefirm.ledger.data.f2_lines_section2_3 import F2_SMALL_LINES
+    from hivefirm.ledger.report.income_statement_f2.formulas import evaluate
+    from hivefirm.ledger.report.income_statement_f2.rounding import round_amount
+
+    small_codes = {line[0] for line in F2_SMALL_LINES}
+    # the small lines replace the lines of section I with the same code (2290 and 2350 are signed here)
+    lines = list(F2_SMALL_LINES) + [line for line in F2_SECTION1_LINES if line[0] not in small_codes]
+    current_from, current_to, previous_from, previous_to = period_range(report_date)
+    columns = {}
+    for column, date_from, date_to in (("current", current_from, current_to), ("previous", previous_from, previous_to)):
+        exact = evaluate(lines, organization, date_from, date_to)
+        values = {code: round_amount(exact[code], unit) for code in ("2000", "2160", "2050", "2165", "2300")}
+        values["2280"] = values["2000"] + values["2160"]
+        values["2285"] = values["2050"] + values["2165"]
+        values["2290"] = values["2280"] - values["2285"]
+        values["2350"] = values["2290"] - values["2300"]
+        columns[column] = values
+    return [
+        {
+            "line_name": _(name),
+            "line_code": code,
+            "current": float(columns["current"][code]),
+            "previous": float(columns["previous"][code]),
+            "brackets": 1 if brackets else 0,
+        }
+        for code, name, _formula, _section, brackets, _item in F2_SMALL_LINES
+    ]
+
+
 def execute(filters=None):
     frappe.only_for(ROLES)
     filters = frappe._dict(filters or {})
     report_date = validate_filters(filters)
     data = []
-    # small and micro forms (BUH-167); section IV (2600–2650) is never filled
-    if filters.statement_form == "full":
+    message = None
+    # section IV (2600–2650) is never filled
+    if filters.statement_form != "full":
+        data = small_rows(filters.organization, report_date, filters.unit)
+        message = _(SMALL_TITLE).format(SMALL_FORM_NUMBER[filters.statement_form])
+    else:
         data = section1_rows(filters.organization, report_date)
         by_code = {row["line_code"]: row for row in data}
         rows, warn = section2_3_rows(
@@ -161,4 +205,4 @@ def execute(filters=None):
                 indicator="orange",
                 alert=True,
             )
-    return get_columns(), data
+    return get_columns(), data, message
