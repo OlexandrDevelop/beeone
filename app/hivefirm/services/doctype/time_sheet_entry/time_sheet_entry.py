@@ -3,19 +3,22 @@
 
 """Controller for the Time Sheet Entry document (ROB-007): structure, numbering, checks, totals.
 
-Register movements, closed-period, daily-total on submit, order and payroll checks are added with the
-objects they need.
+Source: docs/роботи-і-послуги/облік-робочого-часу.md (Перевірки при записі і проведенні). The register
+movements are written by ROB-012.
 """
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import add_days, flt, formatdate, get_first_day, getdate, nowdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 from hivefirm.payroll.doctype.employee.employee import _own_card_only
+from hivefirm.payroll.employee_history import current_fields, state_on
 
 DEFAULT_PREFIX = "ОЧ"
+PERIOD_MESSAGE = "Дата документа в закритому періоді"
+HEADER_REQUIRED = (("organization", "Організація"), ("employee", "Співробітник"), ("department", "Підрозділ"))
 
 
 def permission_query_conditions(user=None):
@@ -47,6 +50,8 @@ class TimeSheetEntry(HiveFirmDocument):
     def validate(self):
         try:
             self.check_enabled()
+            self.check_header()
+            self.check_employee()
             self.check_department()
             self.check_rows()
         except frappe.ValidationError:
@@ -59,6 +64,90 @@ class TimeSheetEntry(HiveFirmDocument):
     def before_submit(self):
         if not self.entries:
             frappe.throw(_("Не заповнено список „Час“"))
+        self.check_period_open()
+        self.check_employee_working_on_dates()
+        self.check_daily_hours()
+        self.check_payroll_free(self.work_dates())
+
+    def before_cancel(self):
+        self.check_period_open()
+        self.check_payroll_free(self.work_dates())
+
+    def before_update_after_submit(self):
+        # editing a posted document in place = repost (П17): paid dates and hours stay untouched
+        self.check_period_open()
+        old = self.get_doc_before_save()
+        old_dates = {getdate(r.work_date) for r in old.entries if r.work_date} if old else set()
+        self.check_payroll_free(old_dates | set(self.work_dates()))
+        self.check_employee_working_on_dates()
+        self.check_daily_hours()
+
+    def work_dates(self):
+        return sorted({getdate(r.work_date) for r in self.entries if r.work_date})
+
+    def check_header(self):
+        for fieldname, label in HEADER_REQUIRED:
+            if not self.get(fieldname):
+                frappe.throw(_("Не заповнено поле „{0}“").format(_(label)))
+
+    def check_employee(self):
+        message = _("Співробітник „{0}“ не працює в організації на дату документа").format(self.employee)
+        if frappe.db.get_value("Employee", self.employee, "organization") != self.organization:
+            frappe.throw(message)
+        state = state_on(self.employee, self.posting_date or nowdate())
+        if state and not state["is_working"]:
+            frappe.throw(message)
+        if _own_card_only(frappe.session.user):
+            if frappe.db.get_value("Employee", self.employee, "user") != frappe.session.user:
+                frappe.throw(_("Недостатньо прав для обліку часу інших співробітників"))
+
+    def check_period_open(self):
+        from frappe.beeone.registers import posting
+
+        for day in [getdate(self.posting_date)] + self.work_dates()[:1]:
+            probe = frappe._dict(doctype=self.doctype, organization=self.organization, posting_date=day)
+            if posting.period_locked(probe):
+                frappe.throw(_(PERIOD_MESSAGE))
+
+    def check_employee_working_on_dates(self):
+        for row in self.entries:
+            state = state_on(self.employee, row.work_date)
+            if not state or not state["is_working"]:
+                frappe.throw(
+                    _("Співробітник не працює на {0} (рядок {1})").format(formatdate(row.work_date), row.idx)
+                )
+
+    def check_daily_hours(self):
+        """Σ hours of the employee per day, with this and the other posted documents, is at most 24."""
+        totals = {}
+        for row in self.entries:
+            day = getdate(row.work_date)
+            totals[day] = totals.get(day, 0) + flt(row.hours)
+        for day, own in sorted(totals.items()):
+            other = frappe.db.sql(
+                """select coalesce(sum(r.hours), 0) from `tabTime Sheet Entry Row` r
+                join `tabTime Sheet Entry` d on d.name = r.parent
+                where d.docstatus = 1 and d.employee = %s and d.name != %s and r.work_date = %s""",
+                (self.employee, self.name or "", day),
+            )[0][0]
+            if flt(own) + flt(other) > 24:
+                frappe.throw(_("Понад 24 години за {0}").format(formatdate(day)))
+
+    def check_payroll_free(self, dates):
+        """Hours of a month already included in a posted payroll accrual (hourly row) of the employee stay untouched."""
+        if not dates:
+            return
+        months = tuple({get_first_day(d) for d in dates})
+        found = frappe.db.sql(
+            """select a.name from `tabPayroll Accrual` a
+            join `tabPayroll Accrual Item` i on i.parent = a.name
+            join `tabEarning Deduction Kind` k on k.name = i.earning_kind
+            where a.docstatus = 1 and a.organization = %s and a.pay_period in %s
+            and i.employee = %s and k.calc_method = 'hourly' limit 1""",
+            (self.organization, months, self.employee),
+        )
+        if found:
+            frappe.throw(_("Час уже включено в нарахування зарплати {0}").format(found[0][0]))
 
     def check_enabled(self):
         if not frappe.db.get_single_value("HiveFirm Settings", "use_time_tracking"):
@@ -69,13 +158,32 @@ class TimeSheetEntry(HiveFirmDocument):
             frappe.throw(_("Структурна одиниця „{0}“ не є підрозділом").format(self.department))
 
     def check_rows(self):
+        today = getdate(nowdate())
         for row in self.entries:
+            if not row.work_date:
+                frappe.throw(_("Не заповнено поле „{0}“").format(_("Дата роботи")))
+            if getdate(row.work_date) > add_days(today, 1):
+                frappe.throw(_("Дата роботи в рядку {0} пізніша за завтрашню").format(row.idx))
+            hire_date = current_fields(self.employee, row.work_date)["hire_date"]
+            if hire_date and getdate(row.work_date) < getdate(hire_date):
+                frappe.throw(_("Дата роботи в рядку {0} раніша за дату прийому співробітника").format(row.idx))
+            self.check_order(row)
             if not 0 < flt(row.hours) <= 24:
                 frappe.throw(_("Години в рядку {0} мають бути більшими за нуль і не більшими за 24").format(row.idx))
             if frappe.db.get_value("Work Kind", row.work_kind, "is_group"):
                 frappe.throw(_("Вид робіт „{0}“ (рядок {1}) — група").format(row.work_kind, row.idx))
             if not row.customer_order:
                 row.is_billable = 0
+
+    def check_order(self, row):
+        if not row.customer_order:
+            return
+        organization, order_state = frappe.db.get_value(
+            "Customer Order", row.customer_order, ["organization", "order_state"]
+        ) or (None, None)
+        state_group = frappe.db.get_value("Customer Order State", order_state, "state_group") if order_state else None
+        if state_group in ("completed", "canceled") or organization != self.organization:
+            frappe.throw(_("Замовлення „{0}“ закрите для обліку часу").format(row.customer_order))
 
     def recalculate(self):
         self.total_hours = round(sum(flt(row.hours) for row in self.entries), 2)
