@@ -25,3 +25,33 @@ def my_defaults():
         frappe.throw(frappe._("Settings are kept for named users only"), frappe.ValidationError)
     name = ensure_user_default(user)
     return frappe.get_doc("User Default", name).as_dict()
+
+
+def _check_print_permission(doctype, name=None):
+    frappe.has_permission(doctype, "read", doc=name, throw=True)
+    frappe.has_permission(doctype, "print", doc=name, throw=True)
+
+
+@frappe.whitelist()
+def print_formats(doctype):
+    """The «Друк» menu of the document type (KOM-174): enabled forms, the default one first."""
+    from hivefirm.company.printing import effective_setting, list_formats
+
+    _check_print_permission(doctype)
+    return {"formats": list_formats(doctype), "setting": effective_setting(doctype)}
+
+
+@frappe.whitelist()
+def render_print(doctype, name, print_format, language=None, copies=None, with_signature=None):
+    """HTML of the print form of a document for preview or PDF generation (KOM-174)."""
+    from hivefirm.company.printing import render
+
+    _check_print_permission(doctype, name)
+    if frappe.db.get_value("Print Format", print_format, "doc_type") != doctype:
+        frappe.throw(
+            frappe._("Print form '{0}' does not belong to document '{1}'").format(print_format, doctype),
+            frappe.ValidationError,
+        )
+    doc = frappe.get_doc(doctype, name)
+    flag = None if with_signature is None else int(frappe.parse_json(with_signature) in (1, True, "1"))
+    return render(doc, print_format, language=language, copies=copies, with_signature=flag)
