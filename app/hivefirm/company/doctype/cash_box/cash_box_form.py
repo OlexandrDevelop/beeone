@@ -4,12 +4,13 @@
 """Header field behaviour of the Cash Box form (KOM-081, FND-004).
 
 Source of truth: docs/компанія/каси.md, "Поведінка полів › Шапка".
-Checks on save are KOM-082; the cashier is not cleared when the organization changes.
+Checks on save are in cash_box.py (KOM-082); the cashier is not cleared when the organization changes.
 """
 
 import frappe
 
 from hivefirm.company.settings import get_setting
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_copy, on_create
 
 DOCTYPE = "Cash Box"
@@ -50,3 +51,34 @@ def on_copy_cash_box(doc, source):
     for field in COPY_KEPT:
         doc.set(field, _get(source, field))
     doc.deletion_mark = 0
+
+
+# ---------------------------------------------------------------- choices
+
+
+@choice(DOCTYPE, "organization")
+def organization_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "currency", message="Валюта „{значення}“ не підходить для каси")
+def currency_choice(doc, row=None):
+    from hivefirm.company.settings import is_enabled
+
+    if not is_enabled("use_multi_currency"):
+        return {"name": get_setting("accounting_currency") or ""}
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "cashier", message="Співробітник „{значення}“ не підходить для каси")
+def cashier_choice(doc, row=None):
+    """Employees of the cash box organization, not dismissed or dismissed later than today."""
+    rows = frappe.get_all(
+        "Employee",
+        filters={"organization": _get(doc, "organization") or ""},
+        fields=["name", "dismissal_date"],
+        ignore_permissions=True,
+    )
+    today = frappe.utils.getdate()
+    names = [r.name for r in rows if not (r.dismissal_date and frappe.utils.getdate(r.dismissal_date) <= today)]
+    return {"name": ["in", names or [""]]}

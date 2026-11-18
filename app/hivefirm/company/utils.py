@@ -61,3 +61,20 @@ def organization_prefix(organization) -> str:
     if not organization:
         return ""
     return frappe.db.get_value("Organization", organization, "document_prefix") or ""
+
+
+def has_cash_movements(cash_kind, account) -> bool:
+    """Whether the register Cash Balance has a record of the cash account (cash_kind: cash or bank)."""
+    if not account:
+        return False
+    return bool(frappe.db.exists("Cash Balance", {"cash_kind": cash_kind, "cash_account": account}))
+
+
+def cash_balance(cash_kind, account) -> dict:
+    """Current balance of the cash account in the register Cash Balance."""
+    row = frappe.db.sql(
+        """select coalesce(sum(amount_currency), 0), coalesce(sum(amount), 0) from `tabCash Balance`
+        where cash_kind = %s and cash_account = %s""",
+        (cash_kind, account),
+    )[0]
+    return {"amount_currency": row[0], "amount": row[1]}
