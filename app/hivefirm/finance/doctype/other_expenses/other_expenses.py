@@ -77,6 +77,74 @@ class OtherExpenses(HiveFirmDocument):
         self.check_currency()
         self.check_rate_values()
         self.check_department()
+        self.check_expense_rows()
+
+    # ------------------------------------------------------------ FIN-405: rows of «Витрати»
+
+    def check_expense_rows(self):
+        """Mandatory columns, article, business line, department, production order, amount and VAT of every row."""
+        from hivefirm.finance.choice import check_item_for_document
+
+        payer = None
+        seen = set()
+        for no, row in enumerate(self.get("expenses") or [], 1):
+            idx = row.get("idx") or no
+            if idx in seen:
+                frappe.throw(f"Номер рядка {idx} повторюється")
+            seen.add(idx)
+            item = row.get("income_expense_item")
+            if not item:
+                frappe.throw("Не заповнено поле „Стаття витрат“", frappe.MandatoryError)
+            check_item_for_document(item, "expense")
+            if not row.get("description"):
+                frappe.throw(f"У рядку {no} не заповнено опис", frappe.MandatoryError)
+            self.check_row_business_line(row, item)
+            if row.get("department") and (
+                frappe.db.get_value("Business Unit", row.department, "unit_type") != "department"
+            ):
+                frappe.throw("Вибрана структурна одиниця не є підрозділом")
+            self.check_row_production_order(row)
+            if _d(row.get("amount")) <= 0:
+                frappe.throw(f"Сума витрат у рядку {no} має бути більшою за нуль")
+            if payer is None:
+                from .other_expenses_form import _vat_payer
+
+                payer = _vat_payer(self)
+            self.check_row_vat(row, no, payer)
+
+    def check_row_business_line(self, row, item):
+        from hivefirm.finance.choice import check_business_line
+
+        line = row.get("business_line")
+        if not line:
+            frappe.throw("Не заповнено поле „Напрям діяльності“", frappe.MandatoryError)
+        check_business_line(line)
+        method = frappe.db.get_value("Income Expense Item", item, "distribution_method")
+        if method and method != "none" and not frappe.db.get_value("Business Line", line, "is_overhead"):
+            frappe.throw("Для статті з розподілом оберіть напрям «Загальновиробничі»")
+
+    def check_row_production_order(self, row):
+        order = row.get("production_order")
+        if not order:
+            return
+        values = frappe.db.get_value("Production Order", order, ["organization", "state"], as_dict=True)
+        if not values:
+            return
+        if values.organization != self.get("organization"):
+            frappe.throw("Замовлення на виробництво не належить організації")
+        if values.state in ("completed", "closed", "canceled"):
+            frappe.throw(f"Замовлення „{order}“ закрите, витрати віднести не можна")
+
+    def check_row_vat(self, row, no, payer):
+        rate = row.get("vat_rate")
+        if rate:
+            if frappe.db.get_value("VAT Rate", rate, "disabled"):
+                frappe.throw("Ставку ПДВ вимкнено")
+        elif payer:
+            frappe.throw("Не заповнено поле „Ставка ПДВ“", frappe.MandatoryError)
+        vat = _d(row.get("vat_amount"))
+        if vat < 0 or vat > _d(row.get("amount")):
+            frappe.throw(f"ПДВ у рядку {no} поза допустимим діапазоном")
 
     # ------------------------------------------------------------ FIN-402: header checks
 

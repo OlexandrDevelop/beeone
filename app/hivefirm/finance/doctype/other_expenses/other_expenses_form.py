@@ -513,3 +513,37 @@ def currency_choice(doc, row=None):
 @choice(DOCTYPE, "department", message=MESSAGE_DEPARTMENT)
 def department_choice(doc, row=None):
     return {"unit_type": "department", "is_group": 0}
+
+
+# ---------------------------------------------------------------- FIN-405: choices of the rows
+
+
+@choice(DOCTYPE, "expenses.income_expense_item", message="Стаття „{значення}“ не є статтею витрат")
+def item_choice(doc, row=None):
+    """The picker of expense articles: elements (not groups, not marked) of the kind «Витрати»."""
+    return {"item_kind": "expense", "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "expenses.business_line", message="Напрям „{значення}“ позначено на видалення")
+def business_line_choice(doc, row=None):
+    """Not marked lines; for an article with a distribution only the overhead lines."""
+    filters = {"deletion_mark": 0}
+    if row is not None and _is_indirect(_get(row, "income_expense_item")):
+        filters["is_overhead"] = 1
+    return filters
+
+
+@choice(DOCTYPE, "expenses.department", message=MESSAGE_DEPARTMENT)
+def row_department_choice(doc, row=None):
+    return {"unit_type": "department", "is_group": 0}
+
+
+@choice(DOCTYPE, "expenses.production_order", message="Замовлення на виробництво не належить організації")
+def production_order_choice(doc, row=None):
+    """Orders of the organization of the document in the states «Планується» and «У виробництві»."""
+    return {"organization": doc.get("organization") or "", "state": ["in", ["planned", "in_progress"]]}
+
+
+@choice(DOCTYPE, "expenses.vat_rate", message="Ставку ПДВ вимкнено")
+def vat_rate_choice(doc, row=None):
+    return {"disabled": 0}
