@@ -80,7 +80,32 @@ class OtherExpenses(HiveFirmDocument):
         self.check_currency()
         self.check_rate_values()
         self.check_department()
+        self.check_number()
+
+        from .other_expenses_form import recalc_row, recalc_totals
+
+        for row in self.get("expenses") or []:
+            recalc_row(self, row)
+        recalc_totals(self)
+
+        if self.docstatus == 1:
+            self.check_expenses_on_submit()
+
+        self.check_amount()
+        self.check_period()
         self.check_expense_rows()
+
+    def before_submit(self):
+        ensure_movement_registers()
+        self.check_expenses_on_submit()
+        self.check_amount()
+        self.check_period()
+
+    def before_cancel(self):
+        self.check_period()
+
+    def before_update_after_submit(self):
+        self.check_period()
 
     # ------------------------------------------------------------ FIN-405: rows of «Витрати»
 
@@ -203,6 +228,38 @@ class OtherExpenses(HiveFirmDocument):
     def check_department(self):
         if self.get("department") and frappe.db.get_value("Business Unit", self.department, "unit_type") != "department":
             frappe.throw("Вибрана структурна одиниця не є підрозділом")
+
+    def check_number(self):
+        """The number is unique within the organization and the year."""
+        if not (self.get("name") and self.is_new()):
+            return
+        year = str(self.get("posting_date") or frappe.utils.today())[:4]
+        for other in frappe.get_all(
+            self.doctype, filters={"name": self.name}, fields=["organization", "posting_date"]
+        ):
+            if other.organization == self.organization and str(other.posting_date)[:4] == year:
+                frappe.throw(f"Документ з номером {self.name} вже існує")
+
+    def check_amount(self):
+        """Amount of document must be > 0 when expenses table is not empty."""
+        if not self.get("expenses"):
+            return
+        amount = _d(self.get("document_amount"))
+        if not amount:
+            amount = sum((_d(row.get("total") or row.get("amount")) for row in self.get("expenses")), Decimal(0))
+        if amount <= 0:
+            frappe.throw("Сума документа має бути більшою за нуль")
+
+    def check_expenses_on_submit(self):
+        if not self.get("expenses"):
+            frappe.throw("Не заповнено витрати")
+
+    def check_period(self):
+        """The date is not in a closed period: saving, posting, cancelling."""
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(self):
+            frappe.throw("Дата документа в закритому періоді")
 
     def make_movements(self):
         return {
