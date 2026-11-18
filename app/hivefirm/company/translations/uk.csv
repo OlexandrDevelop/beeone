@@ -408,3 +408,8 @@ Template contains a forbidden call '{0}',Шаблон містить забор�
 A default form cannot be disabled without a replacement,Форму за замовчуванням вимкнути не можна без заміни,company
 A standard form cannot be changed; create a copy,Стандартну форму не можна змінювати; створіть копію,company
 Form '{0}' is used in print settings,Форму „{0}“ використано в налаштуваннях друку,company
+Load Rates,Завантажити курси,company
+Currency Rates,Курси валюти,company
+Pick from Classifier,Підібрати з класифікатора,company
+Currency not found in the classifier,Валюту не знайдено в класифікаторі,company
+"Code, title or numeric code","Код, найменування або цифровий код",company
