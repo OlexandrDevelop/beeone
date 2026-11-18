@@ -49,3 +49,8 @@ def first_document_date(organization):
         if value:
             dates.append(value)
     return min(dates) if dates else None
+
+
+def get_predefined(predefined: str) -> str | None:
+    """Name of the predefined Business Unit with the given identifier, or None."""
+    return frappe.db.get_value("Business Unit", {"predefined": predefined}, "name")

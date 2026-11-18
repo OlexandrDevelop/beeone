@@ -20,3 +20,4 @@ hivefirm.money.patches.create_cash_flow_items
 hivefirm.company.patches.create_uah
 
 hivefirm.company.patches.add_user_fields
+execute:from hivefirm.company.data import ensure_predefined_business_units; ensure_predefined_business_units()

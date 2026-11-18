@@ -10,7 +10,10 @@ app_license = "mit"
 
 required_apps = ["frappe"]
 
-after_install = "hivefirm.core.install.after_install"
+after_install = [
+    "hivefirm.core.install.after_install",
+    "hivefirm.company.data.ensure_predefined_business_units",
+]
 
 
 def ensure_document_movements(document_type, registers):
@@ -42,6 +45,10 @@ def run_after_migrate():
     from hivefirm.company.platform import ensure_numbering_setting
 
     ensure_numbering_setting()
+
+    from hivefirm.company.data import ensure_predefined_business_units
+
+    ensure_predefined_business_units()
 
     from hivefirm.company.platform import ensure_currency_rate_register
 

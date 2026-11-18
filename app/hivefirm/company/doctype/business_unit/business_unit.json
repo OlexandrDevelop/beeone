@@ -24,7 +24,8 @@
   "use_bins",
   "address",
   "comment",
-  "deletion_mark"
+  "deletion_mark",
+  "predefined"
  ],
  "fields": [
   {
@@ -111,6 +112,16 @@
    "label": "Deletion Mark",
    "default": "0",
    "permlevel": 1
+  },
+  {
+   "fieldname": "predefined",
+   "fieldtype": "Data",
+   "label": "Predefined",
+   "hidden": 1,
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1,
+   "reqd": 0
   }
  ],
  "permissions": [
