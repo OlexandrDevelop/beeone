@@ -3,7 +3,7 @@
 
 """Controller for the Warehouse Receipt Order document, «Прибутковий ордер на склад» (SKL-059): structure, numbering, rights.
 
-Header and row behavior, checks and posting are added by SKL-060…SKL-064.
+Header and row behavior, checks and posting are added by SKL-060…SKL-064; the checks on save and posting are SKL-062.
 SKL-061: «Очікувалось» (expected_qty) is read-only and is recalculated by the server at every save.
 """
 
@@ -39,3 +39,20 @@ class WarehouseReceiptOrder(HiveFirmDocument):
             )
 
             recalculate_all_expected(self)
+
+        from hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order_form import check_save
+
+        check_save(self)
+
+    def before_submit(self):
+        from hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order_form import check_post
+
+        check_post(self)
+
+    def before_cancel(self):
+        from hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order_form import check_period
+
+        errors = []
+        check_period(self, errors)
+        if errors:
+            frappe.throw("<br>".join(errors), frappe.ValidationError)

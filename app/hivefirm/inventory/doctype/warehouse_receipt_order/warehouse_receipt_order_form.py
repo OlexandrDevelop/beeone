@@ -5,7 +5,7 @@
 and the algorithm А24 «Заповнення за підставою».
 
 Source: docs/склад/прибутковий-ордер.md (Алгоритми А24; Поведінка полів › Шапка; Підсумки документа).
-The rows «Запаси» and «Серійні номери» are SKL-061 (below), the checks are SKL-062.
+The rows «Запаси» and «Серійні номери» are SKL-061 (below), the choice restrictions and checks are SKL-062 (below).
 """
 
 import frappe
@@ -557,3 +557,227 @@ def serials_state(doc):
 def read_only_fields(doc):
     fields = ("name", "owner", "counterparty", "warehouse", "rows_count", "total_base_qty")
     return [f for f in fields if field_state(doc, f)["read_only"]]
+
+
+# ---------------------------------------------------------------- choice restrictions and checks (SKL-062)
+# Source: docs/склад/прибутковий-ордер.md (Обмеження вибору, Перевірки; «Перевірки при записі і проведенні»).
+
+
+def _title(warehouse):
+    return frappe.db.get_value("Business Unit", warehouse, "title") or warehouse
+
+
+def _item_name(item):
+    return frappe.db.get_value("Item", item, "item_name") or item
+
+
+def _number(value):
+    number = round(float(value or 0), 3)
+    return str(int(number)) if number == int(number) else str(number)
+
+
+def _basis_candidates(doc):
+    """Posted documents of the basis type, of the organization and the warehouse, with a remainder above zero."""
+    doctype = _get(doc, "basis_doctype")
+    warehouse = _get(doc, "warehouse")
+    if not (doctype and warehouse):
+        return []
+    from hivefirm.inventory.stock_queries import _conditions, _sum_by
+
+    where, values = _conditions([("warehouse", warehouse), ("basis_document_type", doctype)])
+    rows = _sum_by(REGISTER, ["basis_document"], where, values)
+    names = [name for name, qty in rows if name and qty and qty > 0]
+    if not names:
+        return []
+    meta = frappe.get_meta(doctype)
+    filters = {"name": ["in", names], "docstatus": 1}
+    organization = _get(doc, "organization")
+    if organization and meta.has_field("organization"):
+        filters["organization"] = organization
+    return frappe.get_all(doctype, filters=filters, pluck="name")
+
+
+@choice(DOCTYPE, "warehouse", message="Склад „{значення}“ не є ордерним")
+def warehouse_choice(doc, row=None):
+    return {"unit_type": "warehouse", "use_order_scheme": 1, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "basis_document", message="За документом „{значення}“ немає очікуваного надходження на склад")
+def basis_document_choice(doc, row=None):
+    return {"name": ["in", _basis_candidates(doc) or [""]]}
+
+
+@choice(DOCTYPE, "responsible")
+def responsible_choice(doc, row=None):
+    return {"state": ["!=", "dismissed"]}
+
+
+def _check_header(doc, errors):
+    for field, label in (("organization", "Організація"), ("warehouse", "Склад"), ("basis_document", "Документ-підстава")):
+        if not _get(doc, field):
+            frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+    warehouse = _get(doc, "warehouse")
+    if not _is_order_warehouse(warehouse):
+        errors.append(f"Склад „{_title(warehouse)}“ не є ордерним")
+    responsible = _get(doc, "responsible")
+    if responsible and frappe.db.get_value("Employee", responsible, "state") == "dismissed":
+        errors.append(f"Співробітник „{responsible}“ звільнений")
+
+
+def _check_basis(doc, errors):
+    """The basis belongs to the organization and the warehouse of the order (on save)."""
+    doctype, basis = _get(doc, "basis_doctype"), _get(doc, "basis_document")
+    if not (doctype and basis) or not frappe.db.exists(doctype, basis):
+        errors.append(f"Документ-підстава „{basis}“ не знайдено")
+        return
+    organization = _basis_value(doc, "organization")
+    if (organization and organization != _get(doc, "organization")) or (
+        _basis_warehouse(doc) and _basis_warehouse(doc) != _get(doc, "warehouse")
+    ):
+        errors.append(f"За документом „{basis}“ немає очікуваного надходження на склад „{_title(_get(doc, 'warehouse'))}“")
+
+
+def _check_row_ownership(doc, row, no, errors):
+    item = _get(row, "item")
+    if not item:
+        return
+    name = _item_name(item)
+    basis = _get(doc, "basis_document")
+    expected_items = picking_items(doc)
+    if basis and item not in expected_items:
+        errors.append(f"Номенклатуру „{name}“ (рядок {no}) не очікується за документом „{basis}“")
+    batch = _get(row, "batch")
+    if batch:
+        batch_item, batch_no = frappe.db.get_value("Item Batch", batch, ["item", "batch_no"]) or (None, None)
+        if batch_item != item:
+            errors.append(f"Партія „{batch_no or batch}“ не належить номенклатурі „{name}“ (рядок {no})")
+    bin_ = _get(row, "bin")
+    if bin_:
+        owner, mark = frappe.db.get_value("Storage Bin", bin_, ["warehouse", "deletion_mark"]) or (None, 0)
+        if owner != _get(doc, "warehouse") or mark:
+            errors.append(f"Комірка „{bin_}“ не належить складу „{_title(_get(doc, 'warehouse'))}“ (рядок {no})")
+    uom = _get(row, "uom")
+    if uom:
+        if _get(row, "uom_doctype") == "Item UOM":
+            owner = frappe.db.get_value("Item UOM", uom, "item")
+        else:
+            owner = item if uom == frappe.db.get_value("Item", item, "stock_uom") else None
+        if owner != item:
+            errors.append(f"Одиниця „{uom}“ не належить номенклатурі „{name}“ (рядок {no})")
+
+
+def _check_serial_ownership(doc, errors):
+    rows = {_get(r, "idx"): r for r in _rows(doc)}
+    for serial in _get(doc, SERIALS, []) or []:
+        value = _get(serial, "serial_number")
+        row = rows.get(_get(serial, "inventory_row"))
+        if not value or row is None:
+            continue
+        if frappe.db.get_value("Serial Number", value, "item") != _get(row, "item"):
+            errors.append(f"Серійний номер „{value}“ не належить номенклатурі „{_item_name(_get(row, 'item'))}“")
+
+
+def check_save(doc):
+    """Save: required header fields, order warehouse, basis of the organization and warehouse, ownership of rows."""
+    errors = []
+    _check_header(doc, errors)
+    _check_basis(doc, errors)
+    for no, row in enumerate(_rows(doc), 1):
+        _check_row_ownership(doc, row, no, errors)
+    _check_serial_ownership(doc, errors)
+    _throw(errors)
+
+
+def _throw(errors):
+    if errors:
+        frappe.throw("<br>".join(errors), frappe.ValidationError)
+
+
+def _check_qty(doc, rows, errors):
+    """`qty` > 0 and not above the remainder of the basis (base units, shared by the rows of one position)."""
+    basis = _get(doc, "basis_document")
+    remainders = _remainders(basis, _get(doc, "warehouse") or _basis_warehouse(doc)) if basis else {}
+    used = {}
+    for no, row in enumerate(rows, 1):
+        item = _get(row, "item")
+        if not item:
+            errors.append(f"У рядку {no} не заповнено номенклатуру")
+            continue
+        qty = _num(row, "qty")
+        if qty <= 0:
+            errors.append(f"У рядку {no} кількість має бути більшою за нуль")
+            continue
+        factor = _num(row, "conversion_factor", 1.0) or 1.0
+        variant, batch = _get(row, "item_variant") or None, _get(row, "batch") or None
+        have = sum(
+            q
+            for (r_item, r_variant, r_batch), q in remainders.items()
+            if r_item == item and (not variant or r_variant == variant) and (not batch or r_batch == batch)
+        )
+        key = (item, variant, batch)
+        before = used.get(key, 0.0)
+        used[key] = before + qty * factor
+        if used[key] > have + 1e-9:
+            available = max(have - before, 0.0) / factor
+            errors.append(f"Кількість „{_item_name(item)}“ у рядку {no} більша за очікувану ({_number(available)})")
+
+
+def _check_bins(doc, rows, errors):
+    warehouse = _get(doc, "warehouse")
+    if not (warehouse and frappe.db.get_value("Business Unit", warehouse, "use_bins")):
+        return
+    for no, row in enumerate(rows, 1):
+        if not _get(row, "bin"):
+            errors.append(f"Не заповнено колонку „Комірка“ у рядку {no}")
+
+
+def _check_serials(doc, rows, errors):
+    from hivefirm.company.settings import is_enabled
+
+    counts, seen = {}, set()
+    for serial in _get(doc, SERIALS, []) or []:
+        value = _get(serial, "serial_number")
+        number = _get(serial, "inventory_row")
+        counts[number] = counts.get(number, 0) + 1
+        if value in seen:
+            errors.append(f"Серійний номер „{value}“ вже є в документі")
+        seen.add(value)
+    tracked = is_enabled("use_serial_numbers")
+    for no, row in enumerate(rows, 1):
+        number = _get(row, "idx") or no
+        count = counts.get(number, 0)
+        required = tracked and _get(row, "item") and frappe.db.get_value("Item", row.item, "use_serial_numbers")
+        if not (count or required):
+            continue
+        expected = _num(row, "qty") * _num(row, "conversion_factor", 1.0)
+        if abs(count - expected) > 1e-9:
+            errors.append(
+                f"Кількість серійних номерів ({count}) має збігатися з кількістю в рядку {no} ({_number(expected)})"
+            )
+
+
+def check_period(doc, errors):
+    from frappe.beeone.registers import posting
+
+    if posting.period_locked(doc):
+        errors.append("Дата документа в закритому періоді")
+
+
+def check_post(doc):
+    """Posting: a non-empty list, `qty` > 0 and within the expected, bins of an address warehouse, serials, dates."""
+    rows = _rows(doc)
+    errors = []
+    basis = _get(doc, "basis_document")
+    if basis and not _remainders(basis, _get(doc, "warehouse") or _basis_warehouse(doc)):
+        errors.append(f"За документом „{basis}“ немає очікуваного надходження на склад „{_title(_get(doc, 'warehouse'))}“")
+    if not rows:
+        errors.append("Не заповнено список „Запаси“")
+    else:
+        _check_qty(doc, rows, errors)
+        _check_bins(doc, rows, errors)
+        _check_serials(doc, rows, errors)
+    basis_date = _basis_value(doc, "posting_date")
+    if basis_date and str(_get(doc, "posting_date"))[:10] < str(basis_date)[:10]:
+        errors.append("Прийом раніше за оформлення надходження")
+    check_period(doc, errors)
+    _throw(errors)
