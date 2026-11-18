@@ -22,3 +22,16 @@ cash_flow,Рух грошових коштів
 balance,Баланс
 draft,Чернетка
 approved,Затверджений
+Budget Register,Бюджети,budgeting
+Planning Scenario,Сценарій планування,budgeting:Budget Register
+Budget Kind,Вид бюджету,budgeting:Budget Register
+Period,Період,budgeting:Budget Register
+Budget Direction,Напрям показника,budgeting:Budget Register
+Item Type,Тип статті,budgeting:Budget Register
+Item,Стаття,budgeting:Budget Register
+Amount,Сума,budgeting:Budget Register
+Registrar Type,Тип реєстратора,budgeting:Budget Register
+Недопустимий тип статті „{0}“,Недопустимий тип статті „{0}“
+Недопустимий вид бюджету „{0}“,Недопустимий вид бюджету „{0}“
+Недопустимий напрям показника „{0}“,Недопустимий напрям показника „{0}“
+Регістр „Бюджети“ змінюють лише документи проведення,Регістр „Бюджети“ змінюють лише документи проведення
