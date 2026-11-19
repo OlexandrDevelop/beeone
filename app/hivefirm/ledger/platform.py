@@ -26,6 +26,7 @@ MOVEMENT_EXTENDERS = ["hivefirm.ledger.postings.engine.extend_movements"]
 
 import hivefirm.ledger.postings.commission_agent_report  # noqa: F401
 import hivefirm.ledger.postings.sales_shipment_revenue  # noqa: F401
+import hivefirm.ledger.postings.sales_shipment_cost  # noqa: F401
 
 # BUH-106: Ledger Operation has no create-on-the-basis entries (docs: «Введення на підставі» — none).
 BASIS: list = []
