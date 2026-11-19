@@ -32,6 +32,28 @@ MANDATORY = [
     ("cash_flow_item", "Стаття руху грошових коштів"),
 ]
 MESSAGE_CLOSED_PERIOD = "Дата документа в закритому періоді"
+# GRO-221: the registers the document writes; «Грошові кошти» is never written (the money arrives by «Надходження на рахунок»)
+ACQUIRING_REGISTER = "Acquiring Settlements"
+MOVEMENT_REGISTERS = [ACQUIRING_REGISTER]
+
+
+def ensure_movement_registers():
+    """GRO-221: declare the registers the document writes (idempotent; keeps registers declared by other parts)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Card Payment")
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Card Payment", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 def _own_point_only(user) -> bool:
@@ -116,6 +138,7 @@ class CardPayment(HiveFirmDocument):
     # ------------------------------------------------------------ the checks of the posting
 
     def before_submit(self):
+        ensure_movement_registers()
         self.check_period_open()
         self.check_details_sum()
         self.warn_refund_over_paid()
@@ -158,5 +181,29 @@ class CardPayment(HiveFirmDocument):
                 frappe.msgprint("Повернення перевищує сплачене карткою", indicator="orange")
                 return
 
+    # ------------------------------------------------------------ GRO-221: the movements
+
     def make_movements(self):
-        return {}
+        return {ACQUIRING_REGISTER: self.acquiring_movements()}
+
+    def acquiring_movements(self) -> list[dict]:
+        """«Розрахунки з еквайрерами»: one row from the header, always; receipt for a payment, expense for a refund.
+        The commission is informative and does not change the balance; the balance is not controlled."""
+        amount = round(float(self.get("document_amount") or 0), 2)
+        rate = float(self.get("exchange_rate") or 1)
+        multiplicity = int(self.get("exchange_multiplicity") or 1)
+        percent = float(frappe.db.get_value("Acquiring Terminal", self.get("acquiring_terminal"), "commission_percent") or 0)
+        return [
+            {
+                "organization": self.get("organization"),
+                "acquiring_terminal": self.get("acquiring_terminal"),
+                "currency": self.get("currency"),
+                "settlement_document_type": self.doctype,
+                "settlement_document": self.name,
+                "amount_currency": amount,
+                "amount": round(amount * rate / multiplicity, 2),
+                "commission_currency": round(amount * percent / 100, 2),
+                "direction": "expense" if self.get("operation_kind") == "customer_refund" else "receipt",
+                "line_no": 1,
+            }
+        ]
