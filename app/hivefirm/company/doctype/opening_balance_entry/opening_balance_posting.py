@@ -483,3 +483,108 @@ def extend_movements(doc, unpost=False) -> None:
         delete_depreciation_params(doc)
     else:
         write_depreciation_params(doc)
+
+
+# ---------------------------------------------------------------- unposting and reposting: later balances (KOM-214)
+
+# register -> (resource, label of the key); inventory and cash are controlled, other kinds are not
+FUTURE_CONTROL = {
+    STOCK: ("qty", "item"),
+    STOCK_IN_WAREHOUSES: ("qty", "item"),
+    CASH_BALANCE: ("amount_currency", "cash"),
+}
+
+
+def _item_label(key: dict) -> str:
+    item = key.get("item")
+    return frappe.db.get_value("Item", item, "item_name") or item
+
+
+def _cash_label(key: dict) -> str:
+    account = key.get("cash_account")
+    if key.get("cash_account_type") == "Bank Account":
+        return frappe.db.get_value("Bank Account", account, "code") or account
+    return frappe.db.get_value("Cash Box", account, "title") or account
+
+
+LABELS = {"item": _item_label, "cash": _cash_label}
+
+
+def _moment_of(row, reg) -> tuple:
+    time = row.get(reg.time_field) if reg.time_field else None
+    return (getdate(row.get(reg.date_field)), time or 0)
+
+
+def capture_future_keys(doc) -> list[tuple]:
+    """Before the movements are removed: (register, [(key, first moment)], resource, label) of the controlled registers.
+
+    The key is the dimensions of a record the document wrote; the moment is the earliest one of its records.
+    """
+    from frappe.beeone.registers import meta, totals
+    from frappe.beeone.registers.record_set import RecordSet
+
+    captured = []
+    registered = meta.movement_registers(DOCTYPE)
+    for register, (resource, label) in FUTURE_CONTROL.items():
+        if register not in registered:
+            continue
+        reg = meta.get_register(register)
+        dimensions = totals.dimensions(reg)
+        keys = {}
+        for row in RecordSet(register, DOCTYPE, doc.name).read():
+            key = tuple((name, row.get(name) or None) for name in dimensions)
+            moment = _moment_of(row, reg)
+            if key not in keys or moment < keys[key]:
+                keys[key] = moment
+        if keys:
+            captured.append((register, [(dict(key), moment) for key, moment in keys.items()], resource, label))
+    return captured
+
+
+def check_future_negative(register, keys, resource, label) -> None:
+    """After the movements are removed (same transaction): no balance of a changed key goes below 0 later.
+
+    `keys` are (dimensions, first moment) of the records the document had; `label` names the key in the message
+    (a name of LABELS or a function of the key). The sequence of balances is taken by the moments of the register from
+    the moment of the document; the first negative moment is reported and the caller's transaction is rolled back.
+    """
+    from frappe.beeone.registers import meta
+
+    reg = meta.get_register(register)
+    name_of = LABELS[label] if isinstance(label, str) else label
+    date_field, time_field = f"`{reg.date_field}`", f"`{reg.time_field}`" if reg.time_field else "NULL"
+    for key, start in keys:
+        conditions, values = ["1 = 1"], {}
+        for index, (field, value) in enumerate(key.items()):
+            if value in (None, ""):
+                conditions.append(f"(`{field}` IS NULL OR `{field}` = '')")
+            else:
+                conditions.append(f"`{field}` = %(v{index})s")
+                values[f"v{index}"] = value
+        rows = frappe.db.sql(
+            f"select {date_field}, coalesce({time_field}, 0), sum(`{resource}`) from `tab{register}` "
+            f"where {' and '.join(conditions)} group by {date_field}, coalesce({time_field}, 0) "
+            f"order by {date_field}, coalesce({time_field}, 0)",
+            values,
+        )
+        balance = 0.0
+        for date, time, change in rows:
+            balance += float(change or 0)
+            if (getdate(date), _seconds(time)) >= (start[0], _seconds(start[1])) and round(balance, 6) < 0:
+                frappe.throw(
+                    f"Скасування проведення неможливе: залишок «{name_of(key)}» стане від'ємним "
+                    f"{getdate(date).strftime('%d.%m.%Y')}"
+                )
+
+
+def _seconds(value) -> float:
+    if hasattr(value, "total_seconds"):
+        return value.total_seconds()
+    if hasattr(value, "hour"):
+        return value.hour * 3600 + value.minute * 60 + value.second
+    return float(value or 0)
+
+
+def check_captured(captured) -> None:
+    for register, keys, resource, label in captured:
+        check_future_negative(register, keys, resource, label)

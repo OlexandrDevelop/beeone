@@ -21,9 +21,12 @@ from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger impor
     ensure_management_register,
 )
 from hivefirm.company.doctype.opening_balance_entry.opening_balance_posting import (
+    capture_future_keys,
+    check_captured,
     ensure_movement_registers,
     make_movements,
 )
+from hivefirm.company.settings import posted_edit_allowed
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
@@ -124,6 +127,53 @@ class OpeningBalanceEntry(HiveFirmDocument):
         movements = make_movements(self)
         movements[MANAGEMENT_ENTRY] = build_management_entries(self)  # KOM-213
         return movements
+
+    def unpost_movements(self):
+        """Unposting: the movements are removed, then the later balances of the changed keys are controlled (KOM-214)."""
+        captured = capture_future_keys(self)
+        super().unpost_movements()
+        check_captured(captured)
+
+    def repost(self):
+        """Editing in place: the movements are replaced in one step; a decrease that makes a later balance negative is refused."""
+        captured = capture_future_keys(self)
+        super().repost()
+        check_captured(captured)
+
+    def save(self, *args, **kwargs):
+        """KOM-214 (П17): a posted document is edited in place only when `allow_posted_edit` is on.
+
+        A change of the comment alone is not an edit of the movements: it is written without reposting, whatever the option.
+        """
+        if self.docstatus == 1 and not self.is_new() and self.name:
+            changed = self._changed_fields()
+            if changed == {"comment"}:
+                self.flags.ignore_repost = True
+                self.flags.ignore_validate_update_after_submit = True
+            elif changed and not posted_edit_allowed():
+                frappe.throw("Редагування проведених документів вимкнено в налаштуваннях обліку")
+        return super().save(*args, **kwargs)
+
+    def _changed_fields(self) -> set:
+        """Names of the fields and tables that differ from the stored document (system fields are ignored)."""
+        stored = frappe.get_doc(self.doctype, self.name)
+        skip = {"modified", "modified_by", "creation", "owner", "docstatus", "idx", "parent", "parenttype", "parentfield"}
+        changed = set()
+        for df in self.meta.fields:
+            if df.fieldtype in frappe.model.no_value_fields and df.fieldtype not in frappe.model.table_fields:
+                continue
+            if df.fieldtype in frappe.model.table_fields:
+                rows = lambda doc: [  # noqa: E731
+                    {k: v for k, v in row.get_valid_dict(convert_dates_to_str=True).items() if k not in skip and k != "name"}
+                    for row in doc.get(df.fieldname) or []
+                ]
+                if rows(self) != rows(stored):
+                    changed.add(df.fieldname)
+            elif self.get_valid_dict(convert_dates_to_str=True).get(df.fieldname) != stored.get_valid_dict(
+                convert_dates_to_str=True
+            ).get(df.fieldname):
+                changed.add(df.fieldname)
+        return changed
 
     def before_cancel(self):
         check_before_cancel(self)
