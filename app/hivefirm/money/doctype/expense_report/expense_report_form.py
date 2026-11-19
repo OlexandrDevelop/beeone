@@ -731,6 +731,9 @@ def on_create_expense_report(doc):
     doc.department = _main_department()
     doc.advance_holder = None
     doc.amount_includes_vat = 1
+    doc.currency = _setting("accounting_currency")
+    doc.exchange_rate, doc.exchange_multiplicity = 1.0, 1
+    doc.attachments_count = 0
 
 
 @on_copy(DOCTYPE)
@@ -782,3 +785,81 @@ def on_advance_holder_change(doc, row=None):
     doc.department = _employee_department(doc.get("advance_holder")) or _main_department()
     if doc.get("advance_holder") and not doc.get(ADVANCES):
         fill_advances(doc)
+
+
+# ---------------------------------------------------------------- GRO-181: header — currency, rate, purpose, attachments, totals, comment
+
+ATTACHMENTS_NEGATIVE = "Кількість додатків не може бути від'ємною"
+
+
+def _recalc_currency_amounts(doc):
+    """The amounts of the register fields follow the rate; the amounts of the rows stay."""
+    for payment in doc.get("supplier_payments") or []:
+        _payment_settlement(doc, payment)
+
+
+@on_change(DOCTYPE, "currency")
+def on_currency_change(doc, row=None):
+    """Rate and multiplicity on the document date (А1 ПКО); the accounting currency is 1 / 1."""
+    _apply_rate(doc)
+    _recalc_currency_amounts(doc)
+    recalc_spent_total(doc)
+
+
+def _on_rate_change(doc, row=None):
+    """The amounts of the register fields are recalculated; the table rows are not changed."""
+    if _money(doc.get("exchange_rate")) <= 0:
+        doc.exchange_rate = 1.0
+    if int(doc.get("exchange_multiplicity") or 0) < 1:
+        doc.exchange_multiplicity = 1
+    _recalc_currency_amounts(doc)
+
+
+on_change(DOCTYPE, "exchange_rate")(_on_rate_change)
+on_change(DOCTYPE, "exchange_multiplicity")(_on_rate_change)
+
+
+@on_change(DOCTYPE, "expense_purpose")
+def on_expense_purpose_change(doc, row=None):
+    """No effect on the other fields."""
+
+
+@on_change(DOCTYPE, "attachments_count")
+def on_attachments_count_change(doc, row=None):
+    """≥ 0; no effect on the other fields."""
+    if int(doc.get("attachments_count") or 0) < 0:
+        frappe.throw(ATTACHMENTS_NEGATIVE)
+
+
+@on_change(DOCTYPE, "comment")
+def on_comment_change(doc, row=None):
+    """No effect on the other fields."""
+
+
+@on_change(DOCTYPE, "advance_total")
+def on_advance_total_change(doc, row=None):
+    """Read-only: a typed value is put back."""
+    calc_expense_report_totals(doc)
+
+
+@on_change(DOCTYPE, "spent_total")
+def on_spent_total_change(doc, row=None):
+    """Read-only: a typed value is put back."""
+    calc_expense_report_totals(doc)
+
+
+@on_change(DOCTYPE, "balance_total")
+def on_balance_total_change(doc, row=None):
+    """Read-only: a typed value is put back."""
+    calc_expense_report_totals(doc)
+
+
+@forms.totals(DOCTYPE)
+def calc_expense_report_totals(doc):
+    """Always from the rows: `spent_total` = Σ inventory.total + Σ expenses.total + Σ supplier_payments.payment_amount,
+    `advance_total` = Σ covered_amount, `balance_total` = advance_total − spent_total (< 0 is an overspend)."""
+    if int(doc.get("attachments_count") or 0) < 0:
+        frappe.throw(ATTACHMENTS_NEGATIVE)
+    doc.spent_total = _rows_total(doc)
+    doc.advance_total = _covered(doc)
+    doc.balance_total = round(doc.advance_total - doc.spent_total, 2)
