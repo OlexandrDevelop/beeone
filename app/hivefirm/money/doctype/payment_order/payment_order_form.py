@@ -13,6 +13,7 @@ import frappe
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.money import amounts
+from hivefirm.money import payment_purpose as purpose
 from hivefirm.money.doctype.bank_payment.bank_payment_form import (
     _row_choice,
     _user_organization,
@@ -219,9 +220,9 @@ def on_change_counterparty(doc, row=None):
 
 @on_change(DOCTYPE, "loan_contract")
 def on_change_loan_contract(doc, row=None):
-    # the purpose template А1 is GRO-204; here the account of the contract only
     if doc.get("loan_contract") and not doc.get("counterparty_bank_account"):
         _fill_counterparty_account(doc, doc.loan_contract)
+    rebuild_purpose(doc)
 
 
 @on_change(DOCTYPE, "operation_kind")
@@ -627,13 +628,8 @@ def calculate_tax_totals(doc):
 
 
 def _sheet_purpose(doc):
-    """Purpose by the template А1 for a payroll order; kept when it was edited by hand (flag of GRO-204)."""
-    if doc.get("purpose_manual") or not doc.get("payroll_sheet"):
-        return
-    sheet = frappe.db.get_value("Payroll Statement", doc.payroll_sheet, ["name", "posting_date"], as_dict=True)
-    if sheet:
-        date = frappe.utils.formatdate(sheet.posting_date, "dd.mm.yyyy") if sheet.posting_date else ""
-        doc.payment_purpose = f"Виплата заробітної плати за відомістю {sheet.name} від {date}".strip()
+    """Purpose of a payroll order by А1 (GRO-204); kept when it was edited by hand."""
+    rebuild_purpose(doc)
 
 
 @on_change(DOCTYPE, "payroll_sheet")
@@ -695,3 +691,76 @@ def check_amount_and_sheet(doc):
 @totals(DOCTYPE)
 def validate_payment_order_amount(doc):
     check_amount_and_sheet(doc)
+
+
+# ---------------------------------------------------------------- GRO-204: purpose of the payment (А1), length limit
+#
+# `purpose_manual` is the service flag «the text was edited by hand»: while it is 0 the purpose is rebuilt by А1 when
+# the amounts, the loan contract, the sheet, the documents or the taxes change. A copy keeps both as in the original.
+
+MESSAGE_PURPOSE_REQUIRED = "Не заповнено поле „Призначення платежу“"
+MESSAGE_PURPOSE_LENGTH = "Призначення платежу задовге для банку"
+
+
+def rebuild_purpose(doc):
+    """Sets the purpose by А1 unless it was edited by hand; an empty result leaves the text as it is."""
+    if doc.get("purpose_manual"):
+        return
+    text = purpose.build_purpose(doc)
+    if text:
+        doc.payment_purpose = text
+
+
+@on_create(DOCTYPE)
+def on_create_payment_order_purpose(doc):
+    doc.purpose_manual = 0
+    rebuild_purpose(doc)
+
+
+@on_change(DOCTYPE, "payment_purpose")
+def on_change_payment_purpose(doc, row=None):
+    doc.purpose_manual = 1
+
+
+@on_change(DOCTYPE, "document_amount")
+def on_change_document_amount_purpose(doc, row=None):
+    rebuild_purpose(doc)
+
+
+@on_change(DOCTYPE, "payment_details.payment_amount")
+def on_change_row_amount_purpose(doc, row=None):
+    rebuild_purpose(doc)
+
+
+@on_change(DOCTYPE, "payment_details.vat_amount")
+def on_change_row_vat_purpose(doc, row=None):
+    rebuild_purpose(doc)
+
+
+@on_change(DOCTYPE, "payment_details.basis_document")
+def on_change_row_basis_purpose(doc, row=None):
+    rebuild_purpose(doc)
+
+
+@on_change(DOCTYPE, "payment_details.contract")
+def on_change_row_contract_purpose(doc, row=None):
+    rebuild_purpose(doc)
+
+
+@on_change(DOCTYPE, "taxes")
+def on_change_taxes_purpose(doc, row=None):
+    rebuild_purpose(doc)
+
+
+def check_purpose(doc):
+    """Server checks of GRO-204: filled; not longer than the limit of the exchange format and than 420."""
+    text = doc.get("payment_purpose")
+    if not (text or "").strip():
+        frappe.throw(MESSAGE_PURPOSE_REQUIRED, frappe.MandatoryError)
+    if len(text) > min(purpose.purpose_max_length(doc), purpose.ABSOLUTE_MAX_LENGTH):
+        frappe.throw(MESSAGE_PURPOSE_LENGTH)
+
+
+@totals(DOCTYPE)
+def validate_payment_order_purpose(doc):
+    check_purpose(doc)
