@@ -11,7 +11,7 @@ corrects the cost of the shipment to 40 (average of the month).
 import frappe
 
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories.closing import make_june_sale, make_month_closing_doc
+from hivefirm.tests.factories.closing import ensure_closing_data, make_june_sale, make_month_closing_doc
 from hivefirm.tests.factories.finance import make_income_expense_item
 
 LINE_REGISTERS = (
@@ -25,6 +25,27 @@ def _count(register, closing):
 
 
 class TestMonthClosingPosting(HiveFirmTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # the predefined data is created once and kept: it is idempotent and costs seconds on a cold site
+        ensure_closing_data()
+        frappe.db.commit()
+        # a throw-away run loads the metadata and the code once, so that no single test carries the cost of a cold site
+        from hivefirm.tests.factories.company import make_cash_box, make_currency, make_currency_rate
+
+        organization = make_june_sale().organization
+        from hivefirm.company.settings import clear_settings_cache
+
+        frappe.db.set_single_value("HiveFirm Settings", "use_multi_currency", 1)
+        clear_settings_cache()
+        usd = make_currency("USD").name
+        make_cash_box(organization=organization, currency=usd)
+        make_currency_rate(currency=usd, rate_date="2026-06-30", rate=41.0)
+        make_month_closing_doc(organization).submit()
+        frappe.db.rollback()
+        clear_settings_cache()
+
     def _sale(self):
         return make_june_sale()
 

@@ -12,7 +12,7 @@ the management closing of June corrects the cost of the shipment to 60 (average 
 import frappe
 
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories.closing import MONTH, make_june_sale, make_month_closing_doc
+from hivefirm.tests.factories.closing import ensure_closing_data, MONTH, make_june_sale, make_month_closing_doc
 
 REGISTRAR = "Ledger Period Closing"
 
@@ -27,6 +27,20 @@ def _entries(closing, **filters):
 
 
 class TestLedgerPeriodClosingPosting(HiveFirmTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # the predefined data is created once and kept: it is idempotent and costs seconds on a cold site
+        from hivefirm.ledger.closing.runner import ensure_sequence
+
+        ensure_closing_data()
+        # the Sequence of the closing exists on a migrated site; a rolled-back test must not leave only its cache behind
+        ensure_sequence()
+        frappe.db.commit()
+        # a throw-away run loads the metadata and the code once, so that no single test carries the cost of a cold site
+        make_month_closing_doc(make_june_sale(ledger=True).organization).submit()
+        frappe.db.rollback()
+
     def _posted_month(self):
         shipment = make_june_sale(ledger=True, late_receipt=True)
         make_month_closing_doc(shipment.organization).submit()
