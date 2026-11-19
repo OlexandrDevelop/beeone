@@ -2,7 +2,8 @@
 # License: MIT. See LICENSE
 
 """Card Payment: behaviour of the header — creation, copy, date and time, kind, organization, acquiring contract,
-currency, rate (GRO-215); counterparty, cash flow item, amount, card mask, authorization code, slip, comment (GRO-216).
+currency, rate (GRO-215); counterparty, cash flow item, amount, card mask, authorization code, slip, comment (GRO-216);
+the table «Розшифровка платежу»: contract, order, settlement document, invoice, settlement type (GRO-217).
 
 Source: docs/гроші/операція-з-платіжною-карткою.md (Поведінка полів › Шапка › Номер … Курс і Кратність),
 docs/гроші/надходження-в-касу.md#алгоритми (А1, А2). The algorithms А1, А2 are the shared ones of the money documents
@@ -16,6 +17,15 @@ import frappe
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.money.doctype.cash_payment.cash_payment_form import _recalculate_rows, _user_organization, get_rate
+from hivefirm.money.doctype.cash_receipt.cash_receipt_form import (
+    _fill_amount,
+    _fill_contract,
+    _link_contract,
+    _link_order,
+    _settlement_type_by_contract,
+    invoice_balance,
+    order_balance,
+)
 
 DOCTYPE = "Card Payment"
 TABLE = "payment_details"
@@ -377,3 +387,273 @@ def check_header(doc):
         doc.exchange_rate, doc.exchange_multiplicity = 1.0, 1
     elif float(doc.get("exchange_rate") or 0) <= 0 or int(doc.get("exchange_multiplicity") or 0) < 1:
         frappe.throw(MESSAGE_RATE)
+
+
+# ---------------------------------------------------------------- GRO-217: table «Розшифровка платежу»
+#
+# Source: docs/гроші/операція-з-платіжною-карткою.md (Поведінка полів › ТЧ Розшифровка платежу), the rows behave as in
+# the cash receipt (docs/гроші/надходження-в-касу.md#тч-розшифровка-платежу). Both kinds work with the customer.
+
+CONTRACT_KINDS = ("with_customer",)
+ORDER_TYPE = "Customer Order"
+SETTLEMENT_DOCUMENT_TYPES = ("Sales Shipment", "Customer Return", "Customer Order")
+INVOICE_TYPE = "Sales Invoice for Payment"
+SETTLEMENT_REGISTER = "Customer Settlements"
+OPEN_STATE_GROUPS = ("open", "in_progress")
+EPSILON = 0.005
+MESSAGE_LINKS_CLEARED = "Договір рядка змінено: замовлення, документ розрахунків і рахунок іншого договору очищено"
+
+
+def _settlement_document_debt(document_type, document):
+    """А3: the debt by the settlement document by «Customer Settlements»; the returned document (a refund) is negative."""
+    value = float(
+        frappe.db.sql(
+            f"""select coalesce(sum(amount_currency), 0) from `tab{SETTLEMENT_REGISTER}`
+            where settlement_document_type = %s and settlement_document = %s and settlement_type = 'debt'""",
+            (document_type, document),
+        )[0][0]
+        or 0
+    )
+    return value
+
+
+def _debt_amount(doc, value):
+    return abs(value) if doc.get("operation_kind") == "customer_refund" else value
+
+
+def _settlement_mode(row):
+    if not row.get("contract"):
+        return None
+    return frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode")
+
+
+def _renumber(doc):
+    for index, row in enumerate(_rows(doc), 1):
+        row.idx = index
+
+
+def _orders_kept():
+    from hivefirm.company.settings import get_setting
+
+    return bool(get_setting("plan_payment_in_orders"))
+
+
+@on_change(DOCTYPE, "payment_details.contract")
+def on_change_row_contract(doc, row=None):
+    """Recalculates the settlement rate and clears the links of another contract."""
+    if row is None:
+        return
+    contract = row.get("contract")
+    cleared = False
+    if contract:
+        for link_type, link in (
+            ("order_type", "order"),
+            ("settlement_document_type", "settlement_document"),
+            ("invoice_type", "invoice"),
+        ):
+            if row.get(link) and _link_contract(row.get(link_type), row.get(link)) not in (None, contract):
+                row.set(link, None)
+                cleared = True
+    if cleared:
+        frappe.msgprint(MESSAGE_LINKS_CLEARED)
+    _settlement_type_by_contract(row)
+    _recalculate_rows(doc)
+
+
+@on_change(DOCTYPE, "payment_details.order")
+def on_change_row_order(doc, row=None):
+    if row is None or not row.get("order"):
+        return
+    row.order_type = ORDER_TYPE
+    _fill_contract(row, _link_contract(ORDER_TYPE, row.order))
+    _fill_amount(doc, row, order_balance(row.order))
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_document")
+def on_change_row_settlement_document(doc, row=None):
+    if row is None or not row.get("settlement_document"):
+        return
+    document_type, document = row.get("settlement_document_type"), row.settlement_document
+    _fill_contract(row, _link_contract(document_type, document))
+    order_type, order = _link_order(document_type, document)
+    if order and not row.get("order"):
+        row.order_type, row.order = order_type, order
+    _fill_amount(doc, row, _debt_amount(doc, _settlement_document_debt(document_type, document)))
+    row.settlement_type = "debt"
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.invoice")
+def on_change_row_invoice(doc, row=None):
+    if row is None or not row.get("invoice"):
+        return
+    row.invoice_type = INVOICE_TYPE
+    _fill_contract(row, _link_contract(INVOICE_TYPE, row.invoice))
+    order_type, order = _link_order(INVOICE_TYPE, row.invoice)
+    if order and not row.get("order"):
+        row.order_type, row.order = order_type, order
+    _fill_amount(doc, row, invoice_balance(row.invoice))
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_type")
+def on_change_row_settlement_type(doc, row=None):
+    """А3: editable in the mode «за документами» only; «Аванс» clears the settlement document."""
+    if row is None:
+        return
+    _settlement_type_by_contract(row)
+    if row.get("settlement_type") == "advance":
+        row.settlement_document = None
+
+
+# choices of the rows
+
+
+def _row_scope(doc, row, doctype):
+    """The filters of counterparty and contract of the row for the linked documents that have such fields."""
+    filters = {"docstatus": 1}
+    meta = frappe.get_meta(doctype)
+    if doc.get("counterparty") and meta.has_field("counterparty"):
+        filters["counterparty"] = doc.counterparty
+    if row and row.get("contract") and meta.has_field("contract"):
+        filters["contract"] = row.contract
+    return filters
+
+
+@_choice("payment_details.contract")
+def row_contract_choice(doc, row=None):
+    return {
+        "counterparty": doc.get("counterparty") or "",
+        "organization": doc.get("organization") or "",
+        "contract_kind": ["in", list(CONTRACT_KINDS)],
+        "deletion_mark": 0,
+    }
+
+
+@_choice("payment_details.order")
+def row_order_choice(doc, row=None):
+    filters = _row_scope(doc, row, ORDER_TYPE)
+    states = frappe.get_all(
+        "Customer Order State", filters={"state_group": ["in", list(OPEN_STATE_GROUPS)]}, pluck="name"
+    )
+    filters["order_state"] = ["in", states or [""]]
+    return filters
+
+
+def _settlement_document_names(doctype):
+    """Documents of the type with an open debt by «Customer Settlements» (a refund returns a document: debt below zero)."""
+    rows = frappe.db.sql(
+        f"""select settlement_document from `tab{SETTLEMENT_REGISTER}` where settlement_document_type = %s
+        and settlement_type = 'debt' group by settlement_document having abs(sum(amount_currency)) > {EPSILON}""",
+        (doctype,),
+    )
+    return [r[0] for r in rows]
+
+
+@_choice("payment_details.settlement_document")
+def row_settlement_document_choice(doc, row=None):
+    doctype = row.get("settlement_document_type") if row else None
+    if doctype not in SETTLEMENT_DOCUMENT_TYPES:
+        return {"docstatus": 1}
+    filters = _row_scope(doc, row, doctype)
+    filters["name"] = ["in", _settlement_document_names(doctype) or [""]]
+    return filters
+
+
+@_choice("payment_details.invoice")
+def row_invoice_choice(doc, row=None):
+    filters = _row_scope(doc, row, INVOICE_TYPE)
+    unpaid = frappe.db.sql(
+        f"select invoice from `tabInvoices for Payment Register` group by invoice having sum(amount) > {EPSILON}"
+    )
+    filters["name"] = ["in", [r[0] for r in unpaid] or [""]]
+    return filters
+
+
+# server checks of the rows
+
+
+def _belongs(doc, row, doctype, name):
+    """The linked document has the counterparty and the contract of the row (when it has such fields)."""
+    if not (doctype and frappe.db.exists("DocType", doctype)):
+        return True
+    meta = frappe.get_meta(doctype)
+    fields = [f for f in ("counterparty", "contract") if meta.has_field(f)]
+    values = frappe.db.get_value(doctype, name, fields, as_dict=True)
+    if not values:
+        return False
+    if values.get("counterparty") and doc.get("counterparty") and values.counterparty != doc.counterparty:
+        return False
+    return not (values.get("contract") and row.get("contract") and values.contract != row.contract)
+
+
+def _check_row_contract(doc, row):
+    from hivefirm.company.settings import get_setting
+
+    if not row.get("contract"):
+        if get_setting("use_contracts"):
+            frappe.throw(f"У рядку {row.idx} не вибрано договір")
+        return
+    values = frappe.db.get_value(
+        "Counterparty Contract", row.contract, ["counterparty", "organization", "contract_kind"], as_dict=True
+    )
+    if not (
+        values
+        and values.counterparty == doc.get("counterparty")
+        and values.organization == doc.get("organization")
+        and values.contract_kind in CONTRACT_KINDS
+    ):
+        frappe.throw(f"Договір „{row.contract}“ не належить контрагенту / організації / виду операції")
+
+
+def _check_row_order(doc, row):
+    order = row.get("order")
+    if not order:
+        if _orders_kept():
+            frappe.throw(f"У рядку {row.idx} не вибрано замовлення")
+        return
+    values = frappe.db.get_value(ORDER_TYPE, order, ["docstatus", "order_state"], as_dict=True)
+    group = frappe.db.get_value("Customer Order State", values.order_state, "state_group") if values else None
+    if group == "canceled":
+        frappe.throw(f"Замовлення „{order}“ скасоване")
+    if not values or values.docstatus != 1 or group not in OPEN_STATE_GROUPS or not _belongs(doc, row, ORDER_TYPE, order):
+        frappe.throw(f"Замовлення „{order}“ не належить договору / стан завершено")
+
+
+def _check_row_settlement_document(doc, row):
+    document = row.get("settlement_document")
+    if not document:
+        if row.get("settlement_type") == "debt" and _settlement_mode(row) == "by_documents":
+            frappe.throw(f"У рядку {row.idx} вкажіть документ розрахунків")
+        return
+    doctype = row.get("settlement_document_type")
+    if doctype not in SETTLEMENT_DOCUMENT_TYPES:
+        frappe.throw(f"Документ розрахунків „{document}“ не належить договору або не має боргу")
+    debt = _settlement_document_debt(doctype, document)
+    has_debt = abs(debt) > EPSILON if doc.get("operation_kind") == "customer_refund" else debt > EPSILON
+    if not has_debt or not _belongs(doc, row, doctype, document):
+        frappe.throw(f"Документ розрахунків „{document}“ не належить договору або не має боргу")
+
+
+def _check_row_invoice(doc, row):
+    invoice = row.get("invoice")
+    if not invoice:
+        return
+    if frappe.db.get_value(INVOICE_TYPE, invoice, "docstatus") != 1:
+        frappe.throw(f"Рахунок „{invoice}“ не проведений")
+    if invoice_balance(invoice) <= EPSILON or not _belongs(doc, row, INVOICE_TYPE, invoice):
+        frappe.throw(f"Рахунок „{invoice}“ не належить контрагенту / вже оплачений")
+
+
+@totals(DOCTYPE)
+def check_rows(doc):
+    """GRO-217: the numbering of the rows; the checks of the links run at save only."""
+    _renumber(doc)
+    if not _saving(doc):
+        return
+    for row in _rows(doc):
+        _check_row_contract(doc, row)
+        _check_row_order(doc, row)
+        _check_row_settlement_document(doc, row)
+        _check_row_invoice(doc, row)
