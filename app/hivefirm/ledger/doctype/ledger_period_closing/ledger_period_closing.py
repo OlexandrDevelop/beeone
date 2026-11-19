@@ -3,7 +3,7 @@
 
 """Controller for the Ledger Period Closing document, «Закриття періоду (бухоблік)» (BUH-009): structure, numbering, rights.
 
-The steps, filling and posting are added by BUH-110…118.
+BUH-118: posting = running of the steps К0…К5 (`closing.runner`), cancel, the checks, the commands of the form.
 """
 
 import frappe
@@ -36,3 +36,66 @@ class LedgerPeriodClosing(HiveFirmDocument):
     def validate(self):
         self._set_posting_moment()
         self.closing_state = worst_state(row.state for row in self.get("steps") or []) if self.get("steps") else None
+
+        from hivefirm.ledger.closing import runner
+
+        runner.check_unique(self)
+        if not self.is_new() and self.docstatus == 0:
+            runner.ensure_sequence()
+
+    # ---------------------------------------------------------------- posting (BUH-118)
+
+    def _check_before_post(self):
+        from hivefirm.ledger.closing import runner
+
+        if self.get("deletion_mark"):
+            frappe.throw(frappe._("Документ позначено на видалення"))
+        runner.check_period_open(self)
+
+    def _check_before_unpost(self):
+        from hivefirm.ledger.closing import runner
+
+        runner.check_period_open(self)
+        runner.check_next_month_open(self)
+
+    def _post_movements(self):
+        """Posting = «Виконати закриття»: all the steps in order (reposting runs them all again)."""
+        from hivefirm.ledger.closing import runner
+
+        runner.run(self)
+
+    def _unpost_movements(self):
+        """Cancel = «Скасувати закриття»: all the entries are deleted, the steps are «Не виконано»."""
+        from hivefirm.ledger.closing import runner
+
+        runner.cancel(self)
+
+    @frappe.whitelist()
+    def run_closing(self):
+        """«Виконати закриття» of a posted document: the same as reposting."""
+        self.check_permission("submit")
+        self.repost()
+        return self.closing_state
+
+    @frappe.whitelist()
+    def run_from_step(self, step):
+        """«Виконати з кроку…»: the entries of this and the next steps are rebuilt."""
+        self.check_permission("submit")
+        from hivefirm.ledger.closing import runner
+
+        return runner.run_from_step(self, step)
+
+    @frappe.whitelist()
+    def offer_lock_date(self):
+        """The date the form offers after all the steps are done, or None."""
+        from hivefirm.ledger.closing import runner
+
+        return str(get_last_day(self.period)) if self.docstatus == 1 and runner.all_done(self) else None
+
+    @frappe.whitelist()
+    def set_lock_date(self):
+        """«Так» on «Встановити дату заборони редагування на {дата}?»."""
+        self.check_permission("submit")
+        from hivefirm.ledger.closing import runner
+
+        return runner.set_lock_date(self)
