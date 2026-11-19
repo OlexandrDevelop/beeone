@@ -1,7 +1,7 @@
 """Script Report «Payroll Summary» (ZAR-091): skeleton with parameters, grouping, variants and rights;
 ZAR-092: behaviour of the parameters (they check and narrow one another).
 
-Source: docs/зарплата/звіт-зведення-нарахувань.md. Register reading, figures and totals: ZAR-093 (payroll_summary_data.py); variants and styling: ZAR-094, ZAR-095.
+Source: docs/зарплата/звіт-зведення-нарахувань.md. Register reading, figures and totals: ZAR-093 (payroll_summary_data.py); variants: ZAR-094 (variants.py); styling: ZAR-095.
 """
 
 import frappe
@@ -140,6 +140,8 @@ def normalize_filters(filters):
     """The checked and narrowed filters: month bounds of the period, kinds inside the classes, the dependent
     parameters of the organization, `production_order` only with `use_production`."""
     filters = frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else filters or {})
+    from hivefirm.payroll.report.payroll_summary import variants
+
     normalize_period(filters)
     filters["earning_class"] = classes_of(filters)
     filters["earning_kind"] = kinds_in_classes(parse_list(filters.get("earning_kind")), filters["earning_class"])
@@ -149,6 +151,7 @@ def normalize_filters(filters):
         check_employee(filters["employee"], filters.get("organization"))
     if not production_enabled():
         filters["production_order"] = None
+    variants.apply(filters)
     filters["compare_planned"] = 1 if frappe.utils.cint(filters.get("compare_planned")) else 0
     return filters
 
@@ -209,11 +212,14 @@ def get_columns(filters=None):
     """Columns of the grouping dimensions and the figures; the months are columns unless `collapse_months` is set."""
     from hivefirm.payroll.report.payroll_summary import payroll_summary_data as data
 
-    filters = filters or {}
+    from hivefirm.payroll.report.payroll_summary import variants
+
+    filters = variants.apply(frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else filters or {}))
     months = data.months_of(filters) if filters.get("period") else []
-    return data.columns_for(
+    columns = data.columns_for(
         filters, data.group_by_of(filters), months, bool(frappe.utils.cint(filters.get("collapse_months")))
     )
+    return variants.visible_columns(filters, columns)
 
 
 def check_summary(filters=None):
@@ -226,9 +232,12 @@ def check_summary(filters=None):
 
 
 def execute(filters=None):
-    """(columns, data): the figures of the registers grouped by `group_by` (default: department, employee, kind)."""
+    """(columns, data): the figures of the registers grouped by `group_by` (the variant sets the grouping and the columns)."""
     from hivefirm.payroll.report.payroll_summary import payroll_summary_data as data
+    from hivefirm.payroll.report.payroll_summary import variants
 
     check_access()
     filters = normalize_filters(filters)
-    return data.summary(filters, *register_conditions(filters))
+    conditions, values = register_conditions(filters)
+    columns, rows = data.summary(filters, conditions, values)
+    return variants.finish(filters, columns, rows, conditions, values)
