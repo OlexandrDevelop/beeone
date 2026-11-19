@@ -203,3 +203,24 @@ def save_user_defaults_tab(user, values):
         doc = frappe.get_doc({"doctype": "User Default", "user": user, **data})
     doc.save()
     return get_user_defaults_tab(user)
+
+
+def _settings_property(field):
+    def getter(self):
+        values = self.__dict__.get("_user_defaults_cache")
+        if values is None:
+            values = {}
+            if self.name and not self.is_new():
+                values = frappe.db.get_value("User Default", self.name, list(SETTINGS_FIELDS), as_dict=True) or {}
+            self.__dict__["_user_defaults_cache"] = values
+        return values.get(field)
+
+    def setter(self, value):
+        """Virtual field: a written value is ignored, the tab saves through save_user_defaults_tab."""
+
+    return property(getter, setter)
+
+
+# Frappe would evaluate `options` of a virtual field as an expression unless the controller has a property.
+for _field in SETTINGS_FIELDS:
+    setattr(User, SETTINGS_PREFIX + _field, _settings_property(_field))
