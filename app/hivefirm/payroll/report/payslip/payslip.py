@@ -1,7 +1,7 @@
 """Script Report «Payslip» (ZAR-087): skeleton with parameters, variants and rights.
 
 Source: docs/зарплата/звіт-розрахунковий-листок.md. Parameter behaviour (ZAR-088) lives here too; the data is
-ZAR-089, the layout and print ZAR-090; until then `execute` returns the columns and no rows.
+ZAR-089 (payslip_data.py), the layout and print ZAR-090.
 """
 
 from copy import deepcopy
@@ -11,6 +11,7 @@ from frappe import _
 from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
 
 from hivefirm.payroll.employee_history import state_on
+from hivefirm.payroll.report.payslip.payslip_data import get_payslip
 
 REPORT = "Payslip"
 REPORT_ROLES = ("Кадровик", "Бухгалтер")
@@ -261,9 +262,40 @@ def get_columns():
     ]
 
 
+def sheet_rows(sheet, labels=SECTION_LABELS):
+    """Flat rows of one sheet: a total row per section followed by its kind rows, then the settlements row."""
+    employee = sheet["header"]["employee"]
+    rows = []
+    for kind in SECTIONS[:-1]:
+        section = sheet["sections"][kind]
+        if kind == "employer_contribution" and not section["rows"]:
+            continue
+        rows.append({"employee": employee, "section": kind, "earning_kind": _(labels[kind]), "amount": section["total"], "indent": 0})
+        for row in section["rows"]:
+            rows.append(
+                {
+                    "employee": employee,
+                    "section": kind,
+                    "earning_kind": row["earning_kind"],
+                    "qty": row["qty"],
+                    "base_amount": row["base_amount"],
+                    "amount": row["amount"],
+                    "indent": 1,
+                }
+            )
+    rows.append(
+        {"employee": employee, "section": "settlements", "earning_kind": _(labels["settlements"]), "indent": 0}
+        | {key: sheet["settlements"][key] for key in ("balance_open", "net_accrued", "paid", "balance_close", "overpaid")}
+    )
+    return rows
+
+
 def execute(filters=None):
-    """(columns, data); the data stays empty until ZAR-089."""
+    """(columns, data): the sheets of the selected employees one after another."""
     check_access()
     filters = normalize_filters(filters)
-    check_selection(filters)
-    return get_columns(), []
+    data = []
+    for employee in check_selection(filters):
+        sheet = get_payslip(filters.organization, employee, filters.pay_period, bool(int(filters.get("show_contributions") or 0)))
+        data.extend(sheet_rows(sheet))
+    return get_columns(), data
