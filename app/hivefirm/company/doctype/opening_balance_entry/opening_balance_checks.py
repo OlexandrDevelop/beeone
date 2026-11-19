@@ -327,6 +327,7 @@ def check_before_submit(doc):
     check_inventory_on_submit(doc)
     check_cash_on_submit(doc)
     check_advance_on_submit(doc)
+    check_settlements_on_submit(doc)
     check_payroll_on_submit(doc)
     check_assets_on_submit(doc)
     check_serials_on_submit(doc)
@@ -563,6 +564,42 @@ def check_settlements_on_save(doc):
             and frappe.utils.getdate(row.payment_due_date) < frappe.utils.getdate(doc.posting_date)
         ):
             frappe.throw(f"Строк оплати у рядку {n} не може бути раніше дати документа")
+
+
+def check_settlements_on_submit(doc):
+    """Posting: counterparty, contract, settlement type, settlement document (contract by documents, debt, not
+    «self»), amount and the rate of a foreign currency are filled; the first error in the row order stops it (KOM-203)."""
+    spec = SETTLEMENT_KINDS.get(doc.get("operation_kind"))
+    if not spec:
+        return
+    from hivefirm.company.settings import get_setting
+
+    use_contracts = cint(get_setting("use_contracts"))
+    date = _doc_date(doc)
+    for row in doc.get(spec[0]) or []:
+        n = row.idx
+        if not row.counterparty:
+            _required_settlement_column("Контрагент", n)
+        if use_contracts and not row.contract:
+            _required_settlement_column("Договір", n)
+        if not row.settlement_type:
+            _required_settlement_column("Тип розрахунків", n)
+        if (
+            row.settlement_type == "debt"
+            and row.contract
+            and not cint(row.settlement_self)
+            and not row.settlement_document
+            and frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_documents"
+        ):
+            _required_settlement_column("Документ розрахунків", n)
+        if flt(row.amount_currency) <= 0:
+            _required_settlement_column("Сума", n)
+        if not flt(row.exchange_rate) or rate_on(row.currency, date) is None:
+            frappe.throw(f"Не встановлено курс валюти «{row.currency}» на {_format_date(date)}")
+
+
+def _required_settlement_column(title, n):
+    frappe.throw(f"Не заповнено колонку «{title}» у рядку {n}")
 
 
 # ---------------------------------------------------------------- «Серійні номери запасів» (KOM-197)
