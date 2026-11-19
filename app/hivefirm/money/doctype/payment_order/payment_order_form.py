@@ -27,7 +27,7 @@ STATE_PREPARED = "prepared"
 TABLES = {"payment_details": ("supplier_payment", "customer_refund"), "taxes": ("tax_payment",)}
 
 # fields that belong to some kinds only
-KIND_FIELDS = {"loan_contract": ("loan_repayment",)}
+KIND_FIELDS = {"loan_contract": ("loan_repayment",), "payroll_sheet": ("payroll",)}
 
 DEFAULT_PRIORITY = "5"
 TAX_PRIORITY = "3"
@@ -509,6 +509,8 @@ def calculate_payment_details_totals(doc):
         _recalculate_row_vat(row)
     if _is_table_kind(doc):
         doc.document_amount = round(sum(float(row.get("payment_amount") or 0) for row in rows), 2)
+    elif doc.get("operation_kind") == "tax_payment":
+        calculate_tax_totals(doc)
 
 
 def check_payment_detail_rows(doc):
@@ -596,3 +598,100 @@ def row_basis_document_choice(doc, row=None):
 @_row_choice("payment_details.vat_rate", "Ставку ПДВ вимкнено")
 def row_vat_rate_choice(doc, row=None):
     return {"disabled": 0}
+
+
+# ---------------------------------------------------------------- GRO-203: payroll sheet, taxes, document amount
+#
+# «Виплата зарплати» is tied to a sheet (not posted: identified by number and date); «Сплата податків» sums the table
+# «Податки»; «Інше» and «Погашення кредиту» take the amount by hand. Source: docs/гроші/платіжне-доручення.md
+# (Підсумки документа; Відомість; Сума документа).
+
+PAYROLL_STATES = ("approved", "partially_paid")
+MESSAGE_PAYROLL_SHEET = "Відомість не підходить: потрібна затверджена відомість організації з залишком до виплати"
+MESSAGE_PAYROLL_BALANCE = "Сума перевищує залишок до виплати за відомістю"
+MESSAGE_AMOUNT = "Сума документа має бути більшою за нуль"
+READONLY_AMOUNT_KINDS = ("supplier_payment", "customer_refund", "tax_payment")
+
+
+def _sheet_balance(sheet):
+    total, paid = frappe.db.get_value("Payroll Statement", sheet, ["total_amount", "paid_amount"]) or (0, 0)
+    return round(float(total or 0) - float(paid or 0), 2)
+
+
+def calculate_tax_totals(doc):
+    """`document_amount` = Σ `amount` of the table «Податки»; the priority of taxes is 3."""
+    rows = _rows(doc, "taxes")
+    for position, row in enumerate(rows, start=1):
+        row.idx = position
+    doc.document_amount = round(sum(float(row.get("amount") or 0) for row in rows), 2)
+
+
+def _sheet_purpose(doc):
+    """Purpose by the template А1 for a payroll order; kept when it was edited by hand (flag of GRO-204)."""
+    if doc.get("purpose_manual") or not doc.get("payroll_sheet"):
+        return
+    sheet = frappe.db.get_value("Payroll Statement", doc.payroll_sheet, ["name", "posting_date"], as_dict=True)
+    if sheet:
+        date = frappe.utils.formatdate(sheet.posting_date, "dd.mm.yyyy") if sheet.posting_date else ""
+        doc.payment_purpose = f"Виплата заробітної плати за відомістю {sheet.name} від {date}".strip()
+
+
+@on_change(DOCTYPE, "payroll_sheet")
+def on_change_payroll_sheet(doc, row=None):
+    if doc.get("payroll_sheet"):
+        doc.document_amount = _sheet_balance(doc.payroll_sheet)
+        _sheet_purpose(doc)
+
+
+@on_change(DOCTYPE, "taxes.amount")
+def on_change_tax_amount(doc, row=None):
+    calculate_tax_totals(doc)
+
+
+@on_change(DOCTYPE, "taxes")
+def on_change_taxes(doc, row=None):
+    if doc.get("operation_kind") == "tax_payment":
+        calculate_tax_totals(doc)
+
+
+@on_change(DOCTYPE, "document_amount")
+def on_change_document_amount(doc, row=None):
+    """Read-only for the kinds with a table: a typed value is put back to the sum of the rows."""
+    kind = doc.get("operation_kind")
+    if kind in TABLES["payment_details"]:
+        calculate_payment_details_totals(doc)
+    elif kind == "tax_payment":
+        calculate_tax_totals(doc)
+
+
+@_choice("payroll_sheet", message=MESSAGE_PAYROLL_SHEET)
+def payroll_sheet_choice(doc, row=None):
+    sheets = frappe.get_all(
+        "Payroll Statement",
+        filters={"organization": doc.get("organization") or "", "state": ["in", list(PAYROLL_STATES)]},
+        fields=["name", "total_amount", "paid_amount"],
+    )
+    names = [s.name for s in sheets if float(s.total_amount or 0) - float(s.paid_amount or 0) > 0.005]
+    return {"name": ["in", names or [""]]}
+
+
+def check_amount_and_sheet(doc):
+    """Server checks of GRO-203: the sheet for «payroll», the taxes sum, the amount above zero."""
+    kind = doc.get("operation_kind")
+    if kind == "payroll":
+        if not doc.get("payroll_sheet"):
+            frappe.throw("Не заповнено поле „Відомість“", frappe.MandatoryError)
+        values = frappe.db.get_value("Payroll Statement", doc.payroll_sheet, ["organization", "state"], as_dict=True)
+        if not values or values.organization != doc.get("organization") or values.state not in PAYROLL_STATES:
+            frappe.throw(MESSAGE_PAYROLL_SHEET)
+        if float(doc.get("document_amount") or 0) > _sheet_balance(doc.payroll_sheet) + 0.005:
+            frappe.throw(MESSAGE_PAYROLL_BALANCE)
+    elif kind == "tax_payment":
+        calculate_tax_totals(doc)
+    if not round(float(doc.get("document_amount") or 0), 2) > 0:
+        frappe.throw(MESSAGE_AMOUNT)
+
+
+@totals(DOCTYPE)
+def validate_payment_order_amount(doc):
+    check_amount_and_sheet(doc)

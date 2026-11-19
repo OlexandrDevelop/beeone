@@ -12,7 +12,7 @@
  "sort_field": "posting_date",
  "sort_order": "DESC",
  "name": "Payment Order",
- "field_order": ["posting_date", "operation_kind", "organization", "bank_account", "currency", "counterparty", "counterparty_bank_account", "loan_contract", "cash_flow_item", "document_amount", "payment_purpose", "payment_priority", "payment_date", "order_state", "comment", "deletion_mark", "payment_details", "taxes"],
+ "field_order": ["posting_date", "operation_kind", "organization", "bank_account", "currency", "counterparty", "counterparty_bank_account", "payroll_sheet", "loan_contract", "cash_flow_item", "document_amount", "payment_purpose", "payment_priority", "payment_date", "order_state", "comment", "deletion_mark", "payment_details", "taxes"],
  "fields": [
   {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "in_list_view": 1},
   {"fieldname": "operation_kind", "fieldtype": "Select", "label": "Operation Kind", "options": "supplier_payment\ncustomer_refund\ntax_payment\npayroll\nloan_repayment\nother", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
@@ -21,6 +21,7 @@
   {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1},
   {"fieldname": "counterparty", "fieldtype": "Link", "label": "Counterparty", "options": "Counterparty", "mandatory_depends_on": "eval:doc.operation_kind!=='other'", "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "counterparty_bank_account", "fieldtype": "Link", "label": "Counterparty Bank Account", "options": "Bank Account", "reqd": 1},
+  {"fieldname": "payroll_sheet", "fieldtype": "Link", "label": "Payroll Sheet", "options": "Payroll Statement", "depends_on": "eval:doc.operation_kind==='payroll'", "mandatory_depends_on": "eval:doc.operation_kind==='payroll'"},
   {"fieldname": "loan_contract", "fieldtype": "Link", "label": "Loan Contract", "options": "Counterparty Contract", "depends_on": "eval:doc.operation_kind==='loan_repayment'", "mandatory_depends_on": "eval:doc.operation_kind==='loan_repayment'"},
   {"fieldname": "cash_flow_item", "fieldtype": "Link", "label": "Cash Flow Item", "options": "Cash Flow Item", "reqd": 1},
   {"fieldname": "document_amount", "fieldtype": "Currency", "label": "Document Amount", "precision": "2", "reqd": 1, "read_only_depends_on": "eval:['supplier_payment', 'customer_refund', 'tax_payment'].includes(doc.operation_kind)", "in_list_view": 1},
