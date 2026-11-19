@@ -10,6 +10,15 @@
 #   dev/stack.sh use [--force] [--restart] <worktree>
 #                                    (switch code to <worktree> + bench migrate)
 #   dev/stack.sh reset [<worktree>]  (switch code, wipe the site DB, migrate)
+# Pool of persistent stacks hf_pool1..hf_poolN (N=HF_POOL_SIZE, default 4) for
+# parallel tasks; they live between tasks, only code + migrate is switched:
+#   dev/stack.sh lease [<worktree>]   (atomically take a free pool stack or the one
+#                                     already leased by this worktree, switch code,
+#                                     print the stack name; failed migrate -> reset)
+#   dev/stack.sh release [<worktree>] (drop the lease, the stack keeps running)
+#   dev/stack.sh pool                 (show the leases)
+# "start" with STACK_NAME=t<id> and without HF_STACK is a lease; "down t<id>" of a
+# leased task is a release. HF_STACK=<name> is always the explicit legacy mode.
 
 set -euo pipefail
 
@@ -25,6 +34,10 @@ CMD="${1:-}"
 NAME="${2:-}"
 
 case "$CMD" in
+  lease|release|pool)
+    ARGS=("${@:2}")
+    NAME="pool"
+    ;;
   start|use|reset|status)
     ARGS=("${@:2}")
     NAME="${HF_STACK:-dev}"
@@ -39,7 +52,7 @@ case "$CMD" in
     fi
     ;;
   *)
-    echo "Usage: $0 up|down|env <ім'я> | start|use|reset|status [<worktree>]" >&2
+    echo "Usage: $0 up|down|env <ім'я> | start|use|reset|status|lease|release [<worktree>] | pool" >&2
     exit 1
     ;;
 esac
@@ -47,6 +60,9 @@ esac
 PROJECT="hf_${NAME}"
 CONFIG_DIR="$HOME/.config/hivefirm"
 ENV_FILE="$CONFIG_DIR/${NAME}.env"
+POOL_SIZE="${HF_POOL_SIZE:-4}"
+POOL_PREFIX="${HF_POOL_PREFIX:-pool}"
+POOL_DIR="${HF_POOL_DIR:-$CONFIG_DIR/pool}"
 DOCKER_COMPOSE="$SCRIPT_DIR/docker-compose.yml"
 
 log() { echo ">> $*"; }
@@ -56,15 +72,48 @@ dc() {
   docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$DOCKER_COMPOSE" "$@"
 }
 
+# Make sure sites/common_site_config.json has "default_site": an interrupted
+# first install leaves only serve_default_site, then ping without a Host header
+# answers 404 "<ip> does not exist" although the site is fine.
+ensure_default_site() {
+  local i out
+  for i in $(seq 1 60); do
+    fexec true >/dev/null 2>&1 && break
+    sleep 1
+  done
+  out=$(bench_sh '[ -d "sites/$SITE_NAME" ] || exit 0
+    grep -q "\"default_site\"" sites/common_site_config.json && exit 0
+    bench use "$SITE_NAME" >/dev/null && echo FIXED
+    # a web server that is already up (install is finished) reads the key at start
+    pgrep -f "[b]ench start" >/dev/null && echo RESTART' 2>/dev/null) || return 0
+  case "$out" in
+    *FIXED*) log "default_site was missing in common_site_config.json, set it (bench use)" ;;
+  esac
+  case "$out" in
+    *RESTART*) log "restarting frappe so that the web server sees default_site"; dc restart frappe ;;
+  esac
+  return 0
+}
+
 wait_for_web() {
-  local port="$1"
+  local port="$1" fixed="" notfound=0 body
   local url="http://127.0.0.1:$port/api/method/ping"
   log "waiting for web server at $url"
   for i in $(seq 1 300); do
-    if curl -fsS "$url" >/dev/null 2>&1; then
+    if body=$(curl -sS -w '\n%{http_code}' "$url" 2>/dev/null) && [ "${body##*$'\n'}" = "200" ]; then
       log "web server is ready"
       return 0
     fi
+    case "$body" in
+      *"does not exist"*)
+        if [ -z "$fixed" ]; then
+          fixed=1
+          ensure_default_site
+        elif [ $(( ++notfound )) -ge 5 ]; then
+          die "web answers 404 \"does not exist\" for 127.0.0.1:$port: no default_site in sites/common_site_config.json and 'bench use' did not help (check 'bench --site \$SITE_NAME execute frappe.ping')"
+        fi
+        ;;
+    esac
     # Keep compose's exit status separate from any output filtering. With
     # pipefail, grep -q can close the pipe early and make a healthy `ps`
     # command appear to have failed with SIGPIPE.
@@ -153,6 +202,7 @@ ensure_running() {
     dc up -d
   fi
   [ -n "$wt" ] && heal_link "$wt"
+  ensure_default_site
   wait_for_web "$(env_get WEB_PORT)"
 }
 
@@ -207,6 +257,12 @@ link_worktree() {
 
 cmd_start() {
   local wt="${ARGS[0]:-$REPO_ROOT}"
+  # BeeBox calls "start" with STACK_NAME=t<id>: take a pool stack instead of
+  # creating hf_t<id>. An explicit HF_STACK keeps the single-stack behaviour.
+  if [ -z "${HF_STACK:-}" ] && [[ "${STACK_NAME:-}" =~ ^t[0-9]+$ ]]; then
+    cmd_lease "$wt" "${STACK_NAME}" >/dev/null
+    return 0
+  fi
   wt="$(cd "$wt" && pwd -P)"
   [ -f "$wt/hivefirm/hooks.py" ] || die "$wt is not a HiveFirm worktree"
   log "persistent stack $PROJECT"
@@ -288,6 +344,102 @@ cmd_reset() {
   log "database reset on $wt ($(( SECONDS - t0 ))s)"
 }
 
+# ---- pool of persistent stacks ----
+
+pool_lock() {
+  mkdir -p "$POOL_DIR"
+  exec 8>"$CONFIG_DIR/pool.lock"
+  flock -w 600 8 || die "could not get the pool lock"
+}
+
+pool_unlock() { exec 8>&-; }
+
+# A lease file holds the worktree path (line 1) and the owner label (line 2).
+lease_path() { sed -n 1p "$POOL_DIR/$1.lease" 2>/dev/null || true; }
+
+lease_free() {
+  local f="$POOL_DIR/$1.lease" p
+  [ -f "$f" ] || return 0
+  p="$(lease_path "$1")"
+  [ -z "$p" ] || [ ! -d "$p" ]
+}
+
+pool_worktree() {
+  local wt="${1:-$REPO_ROOT}"
+  (cd "$wt" 2>/dev/null && pwd -P) || die "worktree $wt does not exist"
+}
+
+cmd_lease() {
+  local wt owner="${2:-}" k s="" warm=""
+  wt="$(pool_worktree "${1:-${ARGS[0]:-}}")"
+  [ -f "$wt/hivefirm/hooks.py" ] || die "$wt is not a HiveFirm worktree"
+  pool_lock
+  for k in $(seq 1 "$POOL_SIZE"); do
+    if [ "$(lease_path "$POOL_PREFIX$k")" = "$wt" ]; then s="$POOL_PREFIX$k"; break; fi
+  done
+  if [ -z "$s" ]; then
+    # a free stack that already exists is warm: prefer it over creating a new one
+    for k in $(seq 1 "$POOL_SIZE"); do
+      lease_free "$POOL_PREFIX$k" || continue
+      if [ -f "$CONFIG_DIR/$POOL_PREFIX$k.env" ]; then s="$POOL_PREFIX$k"; break; fi
+      [ -n "$warm" ] || warm="$POOL_PREFIX$k"
+    done
+    [ -n "$s" ] || s="$warm"
+  fi
+  [ -n "$s" ] || { pool_unlock; die "all $POOL_SIZE pool stacks are leased (see '$0 pool'); release one or raise HF_POOL_SIZE"; }
+  printf '%s\n%s\n' "$wt" "${owner:-${STACK_NAME:-}}" > "$POOL_DIR/$s.lease"
+  pool_unlock
+  log "leased pool stack hf_$s to $wt" >&2
+  local rc=0
+  HF_STACK="$s" "$SCRIPT_DIR/stack.sh" start "$wt" >&2 || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    log "use failed on hf_$s (exit $rc), resetting the stack" >&2
+    HF_STACK="$s" "$SCRIPT_DIR/stack.sh" reset "$wt" >&2 || { rm -f "$POOL_DIR/$s.lease"; die "reset of hf_$s failed, lease released"; }
+  fi
+  echo "$s"
+}
+
+# release [<worktree>] drops the lease of that worktree; release --owner <label>
+# drops the leases recorded for that label (used by "down t<id>").
+cmd_release() {
+  local f p found=""
+  local by_owner=""
+  if [ "${ARGS[0]:-}" = "--owner" ]; then by_owner="${ARGS[1]:-}"; else p="$(pool_worktree "${ARGS[0]:-}")"; fi
+  pool_lock
+  for f in "$POOL_DIR"/*.lease; do
+    [ -f "$f" ] || continue
+    if [ -n "$by_owner" ]; then
+      [ "$(sed -n 2p "$f")" = "$by_owner" ] || continue
+    else
+      [ "$(sed -n 1p "$f")" = "$p" ] || continue
+    fi
+    rm -f "$f"; found=1
+    log "released pool stack hf_$(basename "$f" .lease) (the stack keeps running)"
+  done
+  pool_unlock
+  [ -n "$found" ] || log "no pool lease for ${by_owner:-$p}"
+  return 0
+}
+
+cmd_pool() {
+  local k p st
+  for k in $(seq 1 "$POOL_SIZE"); do
+    p="$(lease_path "$POOL_PREFIX$k")"
+    if lease_free "$POOL_PREFIX$k"; then st="free"; else st="leased by $p"; fi
+    [ -f "$CONFIG_DIR/$POOL_PREFIX$k.env" ] && st="$st (exists)" || st="$st (not created)"
+    echo "hf_$POOL_PREFIX$k: $st"
+  done
+}
+
+# Does "down <name>" refer to a pool lease (by owner label)? Then it is a release.
+pool_owner_leased() {
+  local f
+  for f in "$POOL_DIR"/*.lease; do
+    [ -f "$f" ] && [ "$(sed -n 2p "$f")" = "$1" ] && return 0
+  done
+  return 1
+}
+
 cmd_status() {
   [ -f "$ENV_FILE" ] || die "persistent stack $PROJECT does not exist"
   frappe_running && echo "running" || echo "stopped"
@@ -311,6 +463,13 @@ create_env_file() {
   local port_offset=$((hash_num % 1000))
   local web_port=$((18000 + port_offset))
   local socketio_port=$((19000 + port_offset))
+  case "$NAME" in
+    "$POOL_PREFIX"[0-9]*)
+      # fixed ports outside the hash range 18000-19999 of the other stacks
+      web_port=$((17100 + ${NAME#"$POOL_PREFIX"}))
+      socketio_port=$((17200 + ${NAME#"$POOL_PREFIX"}))
+      ;;
+  esac
 
   sed -i "s/^DB_ROOT_PASSWORD=.*/DB_ROOT_PASSWORD=$(openssl rand -hex 12)/" "$ENV_FILE"
   sed -i "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$(openssl rand -hex 8)/" "$ENV_FILE"
@@ -357,12 +516,18 @@ cmd_up() {
 
   local web_port
   web_port=$(grep '^WEB_PORT=' "$ENV_FILE" | cut -d= -f2)
+  ensure_default_site
   wait_for_web "$web_port"
 
   log "stack $PROJECT is ready"
 }
 
 cmd_down() {
+  if [ ! -f "$ENV_FILE" ] && pool_owner_leased "$NAME"; then
+    ARGS=(--owner "$NAME")
+    cmd_release
+    return 0
+  fi
   log "stopping stack $PROJECT"
   if docker compose -p "$PROJECT" ps 2>/dev/null | grep -q .; then
     if [ -f "$ENV_FILE" ]; then
@@ -396,4 +561,7 @@ case "$CMD" in
   use)   cmd_use ;;
   reset) cmd_reset ;;
   status) cmd_status ;;
+  lease)  cmd_lease "${ARGS[0]:-}" ;;
+  release) cmd_release ;;
+  pool)   cmd_pool ;;
 esac

@@ -20,10 +20,40 @@ def container_running(name):
     return name in res.stdout.split()
 
 
+def leased_stack():
+    """Pool stack leased by this worktree (dev/stack.sh lease), or None."""
+    config_dir = os.path.join(os.path.expanduser("~"), ".config", "hivefirm")
+    pool_dir = os.environ.get("HF_POOL_DIR", os.path.join(config_dir, "pool"))
+    prefix = os.environ.get("HF_POOL_PREFIX", "pool")
+    roots = {os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))}
+    res = subprocess.run(["git", "rev-parse", "--show-toplevel"], stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, text=True)
+    if res.returncode == 0 and res.stdout.strip():
+        roots.add(os.path.realpath(res.stdout.strip()))
+    try:
+        names = sorted(os.listdir(pool_dir))
+    except OSError:
+        return None
+    for fname in names:
+        if not fname.endswith(".lease"):
+            continue
+        try:
+            with open(os.path.join(pool_dir, fname)) as f:
+                path = f.readline().strip()
+        except OSError:
+            continue
+        if path and os.path.realpath(path) in roots:
+            stack = fname[: -len(".lease")]
+            if stack.startswith(prefix):
+                return stack
+    return None
+
+
 def resolve_container_and_site():
     """Pick the frappe container.
 
-    Default is the persistent stack hf_dev (HF_STACK overrides the name).
+    HF_STACK is an explicit override. Otherwise the pool stack leased by this
+    worktree is used; then the persistent stack hf_dev.
     STACK_NAME selects an old per-task stack, but only if it is running;
     otherwise the persistent stack is used.
     """
@@ -32,6 +62,10 @@ def resolve_container_and_site():
     hf_stack = os.environ.get("HF_STACK")
     if hf_stack:
         return f"hf_{hf_stack}-frappe-1", site_name
+
+    leased = leased_stack()
+    if leased:
+        return f"hf_{leased}-frappe-1", site_name
 
     env_stack_name = os.environ.get("STACK_NAME")
     if env_stack_name and container_running(f"hf_{env_stack_name}-frappe-1"):
