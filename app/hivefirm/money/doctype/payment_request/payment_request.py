@@ -294,5 +294,55 @@ class PaymentRequest(HiveFirmDocument):
         if self.is_new() and self.get("name") and frappe.db.exists(self.doctype, self.name):
             frappe.throw(f"Заявка з номером {self.name} уже існує")
 
+    # ------------------------------------------------------------ GRO-235: the payment calendar
+
     def make_movements(self):
-        return {}
+        """One planned payment (receipt of the plan, direction «payment») dated by `payment_date` (A2); no balance control.
+
+        Written in «approved» and «paid» (the plan stays for the history); in the other states there are no movements.
+        An edit in place (POSTED_EDITABLE) and a repost rewrite the row.
+        """
+        if self.get("approval_state") not in PLANNED_STATES:
+            return {}
+        amount = round(frappe.utils.flt(self.get("document_amount")), 2)
+        rate = frappe.utils.flt(self.get("exchange_rate")) or 1
+        multiplicity = frappe.utils.cint(self.get("exchange_multiplicity")) or 1
+        return {
+            "Payment Calendar": [
+                {
+                    "payment_date": self.payment_date,
+                    "organization": self.organization,
+                    "direction": "payment",
+                    "cash_flow_item": self.get("cash_flow_item"),
+                    "counterparty": self.get("counterparty"),
+                    "contract": self.get("contract"),
+                    "planning_document_type": self.doctype,
+                    "planning_document": self.name,
+                    "currency": self.currency,
+                    "amount_currency": amount,
+                    "amount": round(amount * rate / multiplicity, 2),
+                    "movement": "receipt",
+                }
+            ]
+        }
+
+
+PLANNED_STATES = ("approved", "paid")
+MOVEMENT_REGISTERS = ["Payment Calendar"]
+
+
+def ensure_movement_registers():
+    """GRO-235: declare the register the request writes (idempotent; the register must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    if meta.movement_registers(DOCTYPE) == MOVEMENT_REGISTERS or not frappe.db.exists("Register", "Payment Calendar"):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, MOVEMENT_REGISTERS)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
