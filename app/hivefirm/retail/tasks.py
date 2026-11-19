@@ -15,6 +15,7 @@ from hivefirm.retail.shift_service import DOCTYPE, close_shift
 AUTO_CLOSE_SUCCESS = "Автозакриття зміни {0}"
 AUTO_CLOSE_FAILED = "Автозакриття зміни {0} не виконано: {1}"
 AUTO_CLOSE_POSTPONED = "Автозакриття відкладено: є офлайн-чеки"
+OFFLINE_SEND_FAILED = "Відправлення офлайн-чеків каси {0} не виконано"
 
 
 def _log(subject, status, shift):
@@ -74,6 +75,33 @@ def auto_close_shifts():
             except Exception as exc:
                 frappe.db.rollback()
                 _log(_(AUTO_CLOSE_FAILED).format(shift.name, exc), "Error", shift.name)
+            frappe.db.commit()
+    finally:
+        frappe.set_user(previous_user)
+
+
+def send_all_offline_receipts():
+    """Every 5 minutes (ROZ-081, А5): send the `offline_pending` receipts of every register, on behalf of the system.
+
+    A failure of one register does not stop the others.
+    """
+    from hivefirm.retail.fiscalization import send_offline_receipts
+
+    registers = frappe.get_all(
+        "POS Receipt",
+        filters={"receipt_status": "offline_pending", "docstatus": 1},
+        pluck="pos_register",
+        distinct=True,
+    )
+    previous_user = frappe.session.user
+    frappe.set_user("Administrator")
+    try:
+        for register in registers:
+            try:
+                send_offline_receipts(register)
+            except Exception:
+                frappe.db.rollback()
+                frappe.log_error(title=_(OFFLINE_SEND_FAILED).format(register))
             frappe.db.commit()
     finally:
         frappe.set_user(previous_user)

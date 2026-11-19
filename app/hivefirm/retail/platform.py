@@ -89,3 +89,9 @@ BASIS = [
         "when": {"shift_state": ["open"]},
     },
 ]
+
+# ROZ-081: sending of the offline receipts every 5 minutes
+SCHEDULED_JOBS = [
+    *globals().get("SCHEDULED_JOBS", []),
+    {"cron": "*/5 * * * *", "method": "hivefirm.retail.tasks.send_all_offline_receipts"},
+]

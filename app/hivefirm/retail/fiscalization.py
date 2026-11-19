@@ -198,3 +198,62 @@ def _offline(doc, setting):
     code = local_fiscal_code(register_code, shift, _next_offline_number(doc, shift))
     _apply_fiscal_answer(doc, code, now_datetime(), None, "offline", "offline_pending")
     return _result(doc)
+
+
+def _send_offline_receipt(name, device, setting):
+    """Repeat `sell` of one `offline_pending` receipt with the same `id` and `created_at`; the movements stay as posted."""
+    doc = frappe.get_doc(DOCTYPE, name)
+    doc.check_permission("write")
+    payload = build_payload(doc)
+    if doc.fiscal_datetime:
+        payload["created_at"] = get_datetime(doc.fiscal_datetime).isoformat()
+    try:
+        answer = device.sell(payload) or {}
+    except FiscalError as exc:
+        doc.provider_message = strip_secrets(str(exc), setting)
+        doc.flags.ignore_validate_update_after_submit = True
+        doc.save()
+        return "failed"
+    # the status goes through the command check; the receipt is submitted already, so only the fiscal fields are updated
+    receipt_states.check_transition(doc, "fiscalized")
+    _set_status(doc, "fiscalized")
+    doc.fiscal_code = answer.get("fiscal_code")
+    doc.fiscal_datetime = get_datetime(answer.get("fiscal_datetime")) if answer.get("fiscal_datetime") else now_datetime()
+    doc.fiscal_qr = answer.get("qr")
+    doc.provider_message = None
+    doc.flags.ignore_validate_update_after_submit = True
+    doc.save()
+    return "sent"
+
+
+@frappe.whitelist()
+def send_offline_receipts(pos_register):
+    """«Відправити офлайн-чеки» (А5): receipts `offline_pending` of the register, oldest first.
+
+    `FiscalOffline` stops the pass (no connection; the rest stays); `FiscalError` on a receipt keeps it
+    `offline_pending` with `provider_message` and the pass goes on. `fiscal_mode` stays `offline`.
+    """
+    setting = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
+    if not setting:
+        frappe.throw(_(NO_DEVICE).format(pos_register))
+    names = frappe.get_all(
+        DOCTYPE,
+        filters={"pos_register": pos_register, "receipt_status": "offline_pending", "docstatus": 1},
+        order_by="posting_date asc, posting_time asc, creation asc",
+        pluck="name",
+    )
+    result = {"sent": 0, "failed": 0, "remaining": len(names)}
+    if not names:
+        return result
+    device = resolve_device(setting)
+    for name in names:
+        try:
+            outcome = _send_offline_receipt(name, device, setting)
+        except FiscalOffline:
+            break
+        if outcome == "sent":
+            result["sent"] += 1
+            result["remaining"] -= 1
+        else:
+            result["failed"] += 1
+    return result
