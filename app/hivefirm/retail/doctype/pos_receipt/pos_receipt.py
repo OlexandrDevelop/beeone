@@ -4,7 +4,7 @@
 """POS Receipt (ROZ-006): retail receipt, structure, numbering and rights.
 
 Single source of truth: docs/роздріб/чек.md.
-Totals (ROZ-070), checks, fiscalization and movements belong to later tasks.
+Totals (ROZ-070) and checks are here; fiscalization is ROZ-080 (hivefirm.retail.fiscalization), movements are later tasks.
 
 The cashier works only with the receipts of the registers allowed to them by a User Permission on
 POS Register. Frappe has no role inheritance, so the user is restricted only when the cashier role is
@@ -408,6 +408,12 @@ class POSReceipt(HiveFirmDocument):
             return True
         columns = [f.fieldname for f in frappe.get_meta(field.options).fields if f.fieldtype not in ("Table",)]
         return any(self._differs(o.get(c), n.get(c)) for o, n in zip(old_rows, new_rows) for c in columns)
+
+    def fiscalize(self) -> dict:
+        """«Фіскалізувати» / «Повторити» (ROZ-080, А4): see `hivefirm.retail.fiscalization.fiscalize`."""
+        from hivefirm.retail.fiscalization import fiscalize
+
+        return fiscalize(self.name)
 
     def make_movements(self):
         # ROZ-083: «Запаси» and «Запаси на складах» (expense); other registers belong to later tasks
