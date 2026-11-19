@@ -18,6 +18,8 @@ DEFAULT_PREFIX = "СР"
 MOVEMENT_REGISTERS = ["Cash Balance", "Supplier Settlements", "Customer Settlements", "Payroll Settlements", "Payment Calendar"]
 # GRO-168: registers of income and expense, budget, income and expense book, VAT first event
 MOVEMENT_REGISTERS += ["Income Expense", "Income Expense Cash Basis", "Budget Settlement", "Tax Book Entry", "VAT First Event"]
+# GRO-169: the management and the accounting ledgers (declared here, so that the first posting changes no metadata)
+MOVEMENT_REGISTERS += ["Management Entry", "Ledger Entry"]
 
 
 def ensure_movement_registers():
@@ -513,9 +515,107 @@ class BankPayment(HiveFirmDocument):
             )
         return rows
 
+    # ------------------------------------------------------------ GRO-169: management ledger (УП-СР-1…9)
+
+    def _bank_credit(self, entry_amounts: list[float]) -> list[float]:
+        """Currency amounts of the bank account credit for entries of the given base amounts: the payment amount
+        is spread in proportion (the last entry takes the rounding rest)."""
+        total_base = sum(entry_amounts)
+        total_currency = round(float(self.get("document_amount") or 0), 2)
+        shares, rest = [], total_currency
+        for index, amount in enumerate(entry_amounts):
+            if index == len(entry_amounts) - 1 or not total_base:
+                share = rest
+            else:
+                share = round(total_currency * amount / total_base, 2)
+            rest = round(rest - share, 2)
+            shares.append(share)
+        return shares
+
+    def management_entries(self, movements: dict) -> list[dict]:
+        """УП-СР-1…УП-СР-9: the amounts are taken from the movements of this document (not calculated again); the
+        subconto are the fields of the document. A normalization error cancels the posting."""
+        from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
+
+        chart = _chart()
+        kind = self.get("operation_kind")
+        bank = (self.bank_account,)
+        specs = []  # (code, debit, debit values, base amount, currency kwargs of the debit side)
+
+        def spec(code, debit, values, amount, **resources):
+            amount = round(float(amount or 0), 2)
+            if amount:
+                specs.append((code, debit, values, amount, resources))
+
+        if kind in ("supplier_payment", "customer_refund"):
+            register = "Supplier Settlements" if kind == "supplier_payment" else "Customer Settlements"
+            accounts = {"supplier_payment": ("31.1", "31.2"), "customer_refund": ("30.1", "30.2")}[kind]
+            for row in movements.get(register) or []:
+                debit = accounts[0] if row["settlement_type"] == "debt" else accounts[1]
+                pair = (row.get("settlement_document_type"), row.get("settlement_document"))
+                contract_currency = frappe.db.get_value("Counterparty Contract", row.get("contract"), "settlement_currency")
+                spec(
+                    "УП-СР-1" if kind == "supplier_payment" else "УП-СР-2",
+                    debit,
+                    (row.get("counterparty"), row.get("contract"), pair if pair[1] else None),
+                    abs(row["amount"]),
+                    currency_debit=contract_currency,
+                    currency_amount_debit=abs(row.get("amount_currency") or 0),
+                )
+        elif kind == "tax_payment":
+            for row in self.get("taxes") or []:
+                spec("УП-СР-3", "34", (row.tax,), self._base_amount(row.amount))
+        elif kind == "payroll":
+            for row in movements.get("Payroll Settlements") or []:
+                spec("УП-СР-4", "33", (row["employee"],), row["amount"])
+        elif kind == "cash_withdrawal":
+            spec("УП-СР-5", "10.1", (("Cash Box", self.cash_box),), self._base_amount(self.get("document_amount")))
+        elif kind == "currency_exchange":
+            for row in movements.get("Cash Balance") or []:
+                if row["direction"] == "receipt":
+                    spec(
+                        "УП-СР-6",
+                        "10.2",
+                        (row["cash_account"],),
+                        row["amount"],
+                        currency_debit=row["currency"],
+                        currency_amount_debit=row["amount_currency"],
+                    )
+        elif kind == "loan_repayment":
+            interest = self._interest()
+            body = round(float(self.get("document_amount") or 0) - interest, 2)
+            spec("УП-СР-7", "36", (self.get("counterparty"), self.get("loan_contract")), self._base_amount(body))
+            for row in movements.get("Income Expense") or []:
+                spec("УП-СР-8", "70", (row.get("income_expense_item"), row.get("business_line")), row["expense"])
+        elif kind == "other":
+            for row in movements.get("Income Expense") or []:
+                spec("УП-СР-9", "70", (row.get("income_expense_item"), row.get("business_line")), row["expense"])
+
+        if kind == "loan_repayment":
+            # the credit currency amount of every part is its own part of the payment
+            currency_amounts = [round(float(self.get("document_amount") or 0) - self._interest(), 2), self._interest()]
+            parts = {"УП-СР-7": currency_amounts[0], "УП-СР-8": currency_amounts[1]}
+            shares = [parts[item[0]] for item in specs]
+        else:
+            shares = self._bank_credit([item[3] for item in specs])
+        names = {
+            "УП-СР-1": "Оплата постачальнику", "УП-СР-2": "Повернення покупцю", "УП-СР-3": "Сплата податків",
+            "УП-СР-4": "Виплата зарплати", "УП-СР-5": "Зняття готівки", "УП-СР-6": "Купівля або продаж валюти",
+            "УП-СР-7": "Погашення кредиту", "УП-СР-8": "Відсотки за кредитом", "УП-СР-9": "Комісія банку, інше",
+        }
+        rows = []
+        for (code, debit, values, amount, resources), share in zip(specs, shares):
+            rows.append(
+                _entry(
+                    self, chart, debit, "10.2", amount, f"{code} {names[code]}", values, bank,
+                    currency_credit=self.currency, currency_amount_credit=share, **resources,
+                )
+            )
+        return rows
+
     def make_movements(self):
         rows = [self.cash_movement(), self.exchange_movement()]
-        return {
+        result = {
             "Cash Balance": [row for row in rows if row and round(float(row["amount_currency"]), 2)],
             "Supplier Settlements": self.supplier_settlement_movements(),
             "Customer Settlements": self.customer_settlement_movements(),
@@ -527,6 +627,8 @@ class BankPayment(HiveFirmDocument):
             "Tax Book Entry": self.tax_book_movements(),
             "VAT First Event": self.first_event_movements(),
         }
+        result["Management Entry"] = self.management_entries(result)
+        return result
 
 
 # ---------------------------------------------------------------- GRO-171: creation on the basis
@@ -781,3 +883,159 @@ def make_bank_receipt(source_name):
         doc.cash_box = source.cash_box
     doc.document_amount = amount
     return doc
+
+
+# ---------------------------------------------------------------- GRO-169: accounting ledger (СР-1…СР-8)
+# Source: docs/бухоблік/проводки-документів.md («гроші», СР-1…СР-8). The engine of the subsystem «бухоблік» writes the
+# entries only for an organization that keeps the ledger on the date of the document; the rules are registered here on import.
+
+from hivefirm.ledger.postings import rule as _rule  # noqa: E402
+
+DOCTYPE = "Bank Payment"
+
+
+def _row(row, name):
+    return row.get(name) if hasattr(row, "get") else getattr(row, name, None)
+
+
+def _build(account, **values):
+    """Subconto of the account: only the kinds it defines (the others are not applicable to this account)."""
+    from hivefirm.ledger.postings.subconto import _account, build
+
+    defined = {row.subconto_kind for row in _account(account).get("subconto") or []}
+    return build(account, **{kind: value for kind, value in values.items() if kind in defined})
+
+
+def _bank_side(doc, amount, currency_amount) -> dict:
+    """Кт 311 (рахунок у гривні) / 312 (валютний) — БР; СРГК."""
+    from hivefirm.company.settings import get_setting
+
+    foreign = doc.currency != get_setting("accounting_currency")
+    account = "312" if foreign else "311"
+    side = {
+        "cr": account,
+        "cr_subconto": _build(account, bank_account=doc.bank_account, cash_flow_item=doc.get("cash_flow_item")),
+        "amount": amount,
+    }
+    if foreign:
+        side.update(currency_cr=doc.currency, currency_amount_cr=currency_amount)
+    return side
+
+
+def _with_bank(doc, entries: list[dict]) -> list[dict]:
+    """Add the bank account credit to every entry; the payment amount is spread in proportion to the entry amounts."""
+    shares = doc._bank_credit([float(entry["amount"]) for entry in entries])
+    return [{**entry, **_bank_side(doc, entry["amount"], share)} for entry, share in zip(entries, shares)]
+
+
+def _settlement_rule(register):
+    def entries(ctx):
+        from frappe.beeone.registers.record_set import RecordSet
+
+        from hivefirm.ledger.postings.settlements import entries_from_movements
+
+        rows = []
+        for row in RecordSet(register, ctx.doc.doctype, ctx.doc.name).read():
+            data = dict(row) if hasattr(row, "keys") else {key: getattr(row, key, None) for key in row.__dict__}
+            data["amount"] = abs(float(data.get("amount") or 0))
+            data["amount_currency"] = abs(float(data.get("amount_currency") or 0))
+            rows.append(data)
+        return _with_bank(ctx.doc, entries_from_movements(ctx.doc, register, {"debt": "dr", "advance": "dr"}, movements=rows))
+
+    return entries
+
+
+_rule("СР-1", DOCTYPE, operation="supplier_payment")(_settlement_rule("Supplier Settlements"))
+_rule("СР-2", DOCTYPE, operation="customer_refund")(_settlement_rule("Customer Settlements"))
+
+
+@_rule("СР-3", DOCTYPE, operation="tax_payment", source="table:taxes")
+def _tax_payment(ctx):
+    doc, row = ctx.doc, ctx.row
+    account = frappe.db.get_value("Tax Kind", row.tax, "account") or "641"
+    entry = {"dr": account, "dr_subconto": _build(account, tax_kind=row.tax), "amount": doc._base_amount(row.amount)}
+    if not entry["amount"]:
+        return []
+    return [{**entry, **_bank_side(doc, entry["amount"], round(float(row.amount or 0), 2))}]
+
+
+@_rule("СР-4", DOCTYPE, operation="payroll")
+def _payroll(ctx):
+    from frappe.beeone.registers.record_set import RecordSet
+
+    doc = ctx.doc
+    entries = []
+    for row in RecordSet("Payroll Settlements", doc.doctype, doc.name).read():
+        amount = abs(float(_row(row, "amount") or 0))
+        if amount:
+            entries.append({"dr": "661", "dr_subconto": _build("661", employee=_row(row, "employee")), "amount": amount})
+    return _with_bank(doc, entries)
+
+
+@_rule("СР-5", DOCTYPE, operation="cash_withdrawal")
+def _cash_withdrawal(ctx):
+    doc = ctx.doc
+    amount = doc._base_amount(doc.get("document_amount"))
+    entry = {"dr": "333", "dr_subconto": _build("333", cash_flow_item=doc.get("cash_flow_item")), "amount": amount}
+    return [{**entry, **_bank_side(doc, amount, round(float(doc.get("document_amount") or 0), 2))}]
+
+
+@_rule("СР-6", DOCTYPE, operation="currency_exchange")
+def _currency_exchange(ctx):
+    from frappe.beeone.registers.record_set import RecordSet
+
+    doc = ctx.doc
+    entries = []
+    for row in RecordSet("Cash Balance", doc.doctype, doc.name).read():
+        if _row(row, "direction") != "receipt":
+            continue
+        amount = abs(float(_row(row, "amount") or 0))
+        entry = {
+            "dr": "334",
+            "dr_subconto": _build("334", cash_flow_item=doc.get("cash_flow_item")),
+            "amount": amount,
+            "currency_dr": _row(row, "currency"),
+            "currency_amount_dr": abs(float(_row(row, "amount_currency") or 0)),
+        }
+        entries.append({**entry, **_bank_side(doc, amount, round(float(doc.get("document_amount") or 0), 2))})
+    return entries
+
+
+@_rule("СР-7", DOCTYPE, operation="loan_repayment")
+def _loan_repayment(ctx):
+    from hivefirm.company.settings import get_setting
+
+    doc = ctx.doc
+    body = round(float(doc.get("document_amount") or 0) - doc._interest(), 2)
+    if body <= 0:
+        return []
+    account = "602" if doc.currency != get_setting("accounting_currency") else "601"
+    entry = {
+        "dr": account,
+        "dr_subconto": _build(account, counterparty=doc.get("counterparty"), contract=doc.get("loan_contract")),
+        "amount": doc._base_amount(body),
+    }
+    if account == "602":
+        entry.update(currency_dr=doc.currency, currency_amount_dr=body)
+    return [{**entry, **_bank_side(doc, entry["amount"], body)}]
+
+
+def _expense_rule(ctx):
+    from hivefirm.ledger.resolver import account_for
+
+    doc = ctx.doc
+    amount = doc._interest() if doc.get("operation_kind") == "loan_repayment" else round(float(doc.get("document_amount") or 0), 2)
+    if amount <= 0:
+        return []
+    item = doc.get("income_expense_item")
+    account = account_for("income_expense", doc.organization, obj=item).account
+    entry = {
+        "dr": account,
+        "dr_subconto": _build(account, income_expense_item=item),
+        "amount": doc._base_amount(amount),
+    }
+    return [{**entry, **_bank_side(doc, entry["amount"], amount)}]
+
+
+_rule("СР-8", DOCTYPE, operation="other")(_expense_rule)
+_rule("СР-8", DOCTYPE, operation="loan_repayment")(_expense_rule)
