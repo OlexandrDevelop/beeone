@@ -868,3 +868,36 @@ for _table in SETTLEMENT_TABLES:
     on_change(DOCTYPE, f"{_table}.counterparty")(_on_settlement_counterparty(_table))
     on_change(DOCTYPE, f"{_table}.contract")(_on_settlement_contract)
     on_change(DOCTYPE, f"{_table}.settlement_type")(_on_settlement_type)
+
+
+# ---------------------------------------------------------------- settlements: currency, rate, amounts (KOM-201)
+
+
+def _on_settlement_currency(doc, row=None):
+    if row is None:
+        return
+    _settlement_rate(doc, row)
+    recalc_document_amount(doc)
+
+
+def _on_settlement_amount_columns(doc, row=None):
+    """А2 for amount_currency / rate / multiplicity; `amount` is calculated, a manual value is overwritten."""
+    if row is None:
+        return
+    _recalc_advance_row(row)
+    recalc_document_amount(doc)
+
+
+@totals(DOCTYPE)
+def recalc_settlement_amounts(doc):
+    """The server recalculates the accounting amount of every settlement row before saving."""
+    for table in SETTLEMENT_TABLES:
+        for row in _rows(doc, table):
+            _recalc_advance_row(row)
+    recalc_document_amount(doc)
+
+
+for _table in SETTLEMENT_TABLES:
+    on_change(DOCTYPE, f"{_table}.currency")(_on_settlement_currency)
+    for _column in ("amount_currency", "exchange_rate", "exchange_multiplicity", "amount"):
+        on_change(DOCTYPE, f"{_table}.{_column}")(_on_settlement_amount_columns)
