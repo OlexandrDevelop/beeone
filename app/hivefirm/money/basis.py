@@ -283,3 +283,152 @@ def make_cash_payment_from_cash_receipt(source_name):
     return _cash_customer_refund(
         receipt.organization, receipt.currency, receipt.counterparty, contract, receipt.document_amount
     )
+
+
+# ---------------------------------------------------------------- GRO-134: on the basis of a Cash Payment, and the automatic creation
+# Source: docs/гроші/видаток-з-каси.md («Введення на підставі»: «На підставі цього створюється», «створюється
+# автоматично»); the automatic part is А2 of docs/роздріб/службове-внесення-видача.md.
+
+CASH_PAYMENT_BASIS_SOURCE = "Cash Payment"
+CASH_PAYMENT_TARGETS = (
+    ("Cash Receipt", "Надходження в касу", "make_cash_receipt_from_cash_payment", "supplier_payment"),
+    ("Expense Report", "Авансовий звіт", "make_expense_report_from_cash_payment", "advance_issue"),
+)
+MESSAGE_POST_FIRST = "Спочатку проведіть документ"
+MESSAGE_ONLY_SUPPLIER_PAYMENT = "Введення на підставі доступне лише для виду «Оплата постачальнику»"
+MESSAGE_ONLY_ADVANCE_ISSUE = "Введення на підставі доступне лише для виду «Видача під звіт»"
+COLLECTION_COMMENT = "Інкасація виручки, службова видача {name}"
+COLLECTION_ISSUED_TO = "Інкасація виручки"
+
+
+def cash_payment_outgoing_basis_entries() -> list[dict]:
+    """Rows of the platform `BASIS`: a posted Cash Payment → Cash Receipt (supplier payment), Expense Report (advance issue)."""
+    return [
+        {
+            "source": CASH_PAYMENT_BASIS_SOURCE,
+            "target": target,
+            "label": label,
+            "method": f"{CASH_MODULE}.{method}",
+            "args": {"source_name": "{name}"},
+            "submitted": 1,
+            "when": {"operation_kind": kind},
+        }
+        for target, label, method, kind in CASH_PAYMENT_TARGETS
+    ]
+
+
+def _posted_cash_payment(source_name, kind, message):
+    payment = frappe.get_doc(CASH_PAYMENT_BASIS_SOURCE, source_name)
+    if payment.docstatus != 1:
+        frappe.throw(MESSAGE_POST_FIRST)
+    if payment.get("operation_kind") != kind:
+        frappe.throw(message)
+    return payment
+
+
+@frappe.whitelist()
+def make_cash_receipt_from_cash_payment(source_name):
+    """A posted Cash Payment «Оплата постачальнику» → a draft Cash Receipt «Повернення від постачальника»:
+    the counterparty, the contract and the amount."""
+    from hivefirm.money.doctype.cash_receipt import cash_receipt_form as receipt
+
+    payment = _posted_cash_payment(source_name, "supplier_payment", MESSAGE_ONLY_SUPPLIER_PAYMENT)
+    rows = payment.get("payment_details") or []
+    doc = frappe.new_doc("Cash Receipt")
+    doc.operation_kind = "supplier_refund"
+    doc.organization = payment.organization
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.cash_box = payment.cash_box
+    doc.currency = payment.currency
+    doc.cashier = payment.get("cashier")
+    receipt._apply_rate(doc)
+    doc.cash_flow_item = receipt.default_cash_flow_item("supplier_refund")
+    doc.counterparty = payment.counterparty
+    doc.accepted_from = _counterparty_name(payment.counterparty)
+    doc.append(
+        receipt.TABLE,
+        {"contract": rows[0].get("contract") if rows else None, "payment_amount": round(frappe.utils.flt(payment.document_amount), 2)},
+    )
+    receipt._recalculate_rows(doc)
+    receipt._settlement_type_by_contract(doc.get(receipt.TABLE)[0])
+    receipt.calculate_totals(doc)
+    return doc
+
+
+@frappe.whitelist()
+def make_expense_report_from_cash_payment(source_name):
+    """A posted Cash Payment «Видача під звіт» → a draft Expense Report: the advance holder and the issue as the row
+    of «Авансові платежі» (the issue document is this payment, the covered amount is the amount of the issue)."""
+    from hivefirm.company.settings import get_setting
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate
+    from hivefirm.money.doctype.expense_report import expense_report_form as report
+
+    payment = _posted_cash_payment(source_name, "advance_issue", MESSAGE_ONLY_ADVANCE_ISSUE)
+    amount = round(frappe.utils.flt(payment.document_amount), 2)
+    doc = frappe.new_doc("Expense Report")
+    doc.organization = payment.organization
+    doc.advance_holder = payment.advance_holder
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.currency = payment.currency or get_setting("accounting_currency")
+    doc.exchange_rate, doc.exchange_multiplicity = 1.0, 1
+    found = get_rate(doc.currency, doc.posting_date)
+    if found:
+        doc.exchange_rate, doc.exchange_multiplicity = found
+    doc.department = report._employee_department(payment.advance_holder) or report._main_department()
+    doc.warehouse = report._user_default("warehouse")
+    doc.amount_includes_vat = 1
+    doc.attachments_count = 0
+    balance, _issue_type = report._balance_of(doc, payment.name, CASH_PAYMENT_BASIS_SOURCE)
+    doc.append(
+        report.ADVANCES,
+        {
+            "issue_document_type": CASH_PAYMENT_BASIS_SOURCE,
+            "issue_document": payment.name,
+            "balance_before": balance or amount,
+            "covered_amount": amount,
+        },
+    )
+    report.recalc_advance_totals(doc)
+    return doc
+
+
+def _collection_payment_name(service_doc):
+    return frappe.db.get_value(
+        CASH_TARGET,
+        {
+            "operation_kind": "to_bank",
+            "comment": COLLECTION_COMMENT.format(name=service_doc.name),
+            "docstatus": ["!=", 2],
+            "deletion_mark": 0,
+        },
+        "name",
+    )
+
+
+def create_cash_payment_from_service_withdrawal(service_doc):
+    """«Службове внесення/видача» «Видача (інкасація)» (А2): the posted Cash Payment «Здача в банк» of the cash box of the
+    collection, the bank account and the amount of the withdrawal. A repeated call for the same document returns the
+    payment created before. Created posted (the service document is posted by the fiscal answer)."""
+    from hivefirm.money.doctype.cash_payment import cash_payment_form as cash
+
+    existing = _collection_payment_name(service_doc)
+    if existing:
+        return frappe.get_doc(CASH_TARGET, existing)
+    doc = _new_cash_payment("to_bank", service_doc.organization, service_doc.currency)
+    doc.posting_date = service_doc.posting_date
+    doc.posting_time = service_doc.get("posting_time") or doc.posting_time
+    doc.cash_box = service_doc.cash_box
+    values = frappe.db.get_value("Cash Box", doc.cash_box, ["currency", "cashier"], as_dict=True)
+    doc.currency = (values.currency if values else None) or service_doc.currency
+    doc.cashier = values.cashier if values else None
+    cash._apply_rate(doc)
+    doc.bank_account = service_doc.bank_account
+    doc.document_amount = round(frappe.utils.flt(service_doc.amount), 2)
+    doc.issued_to = COLLECTION_ISSUED_TO
+    doc.comment = COLLECTION_COMMENT.format(name=service_doc.name)
+    doc.insert()
+    if service_doc.docstatus == 1:
+        doc.submit()
+    return doc

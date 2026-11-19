@@ -102,3 +102,8 @@ STATUS_MACHINES["Payment Order"] = {
         "paid": [],
     },
 }
+
+# GRO-134: Cash Payment → Cash Receipt (supplier payment), Cash Payment → Expense Report (advance issue).
+from hivefirm.money.basis import cash_payment_outgoing_basis_entries  # noqa: E402
+
+BASIS = BASIS + cash_payment_outgoing_basis_entries()
