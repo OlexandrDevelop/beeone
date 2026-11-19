@@ -447,8 +447,12 @@ class TestPrd031CustomerOrderMovementsOrdersReserve(HiveFirmTestCase):
     # ---------------------------------------------------------------- currency
 
     def test_amounts_in_accounting_currency(self):
+        from hivefirm.company.settings import clear_settings_cache
         from hivefirm.tests.factories.company import make_currency
 
+        # a fresh site has multi-currency accounting off: a USD contract needs it
+        frappe.db.set_single_value("HiveFirm Settings", "use_multi_currency", 1)
+        clear_settings_cache()
         item = _item()
         self._stock(item, 10)
         usd = make_currency("USD").name
