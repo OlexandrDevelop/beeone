@@ -115,6 +115,47 @@ class ExpenseReport(HiveFirmDocument):
         from hivefirm.money.doctype.expense_report import expense_report_form as checks
 
         checks.check_period_open(self)
+        self.warn_return_receipt()
+
+    def before_update_after_submit(self):
+        """GRO-191, editing in place (П17): the base class reposts the document in the same transaction (the movements
+        are replaced); here the period of the old and the new date and the checks of the posting are made again.
+        The own movements of the report are left out of the advance balances, so an unchanged cover passes."""
+        if self.get("deletion_mark"):
+            frappe.throw("Документ позначено на видалення")
+        ensure_movement_registers()
+        from hivefirm.money.doctype.expense_report import expense_report_form as checks
+
+        old = self.get_doc_before_save()
+        if old is not None and old.get("posting_date") != self.get("posting_date"):
+            checks.check_period_open(old)
+        checks.check_on_submit(self)
+
+    def return_receipts(self) -> list[str]:
+        """The later receipts «Від підзвітної особи» of the same holder and organization."""
+        if not (self.get("name") and self.get("advance_holder") and frappe.db.exists("DocType", "Cash Receipt")):
+            return []
+        return frappe.get_all(
+            "Cash Receipt",
+            filters={
+                "docstatus": 1,
+                "operation_kind": "advance_holder_return",
+                "advance_holder": self.advance_holder,
+                "organization": self.organization,
+                "posting_date": [">", self.posting_date],
+            },
+            pluck="name",
+            order_by="posting_date, name",
+            ignore_permissions=True,
+        )
+
+    def warn_return_receipt(self):
+        """GRO-191: a warning, not a block: the cancel runs only after the user confirms it."""
+        receipts = self.return_receipts()
+        if receipts:
+            from hivefirm.core import forms
+
+            forms.confirm(f"Після звіту оформлено повернення залишку (ПКО {receipts[0]})", key="return_receipt")
 
     # ------------------------------------------------------------ GRO-188: movements of the advance holder settlements
 
