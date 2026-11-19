@@ -669,3 +669,15 @@ Nothing to print,"Немає що друкувати",company
 Порядок блоків — зверху вниз; приховані блоки не показуються,Порядок блоків — зверху вниз; приховані блоки не показуються,company
 Приховати,Приховати,company
 порядок,порядок,company
+Template,Шаблон,company
+Styles,Стилі,company
+Page Settings,Параметри сторінки,company
+Preview,Перегляд,company
+Standard,Стандартна,company
+Custom,Власна,company
+My Print Settings,Мої налаштування друку,company
+Create for Document Type,Створити для виду документа,company
+Save the form to see the preview,"Збережіть форму, щоб побачити перегляд",company
+Template error at line {0},Помилка шаблону у рядку {0},company
+Template error,Помилка шаблону,company
+Document type is not set,Вид документа не вказано,company

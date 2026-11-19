@@ -77,3 +77,66 @@ def print_batch(doctype, names, formats=None):
     frappe.response["filename"] = f"{doctype}.pdf"
     frappe.response["filecontent"] = batch_render(doctype, names, formats)
     frappe.response["type"] = "pdf"
+
+
+def _template_error_line(error):
+    """Line of the Jinja template that failed: syntax errors carry it, runtime ones sit in a '<template>' frame."""
+    import traceback
+
+    line = getattr(error, "lineno", None)
+    if line:
+        return line
+    for frame in reversed(traceback.extract_tb(error.__traceback__)):
+        if frame.filename in ("<template>", "<unknown>") or frame.filename.startswith("<template"):
+            return frame.lineno
+    return None
+
+
+@frappe.whitelist()
+def preview(print_format, docname):
+    """Preview of a Print Format on any document of its type (KOM-176): HTML or {error: «Помилка шаблону у рядку N»}."""
+    from hivefirm.company.printing import render
+
+    frappe.has_permission("Print Format", "read", doc=print_format, throw=True)
+    doctype = frappe.db.get_value("Print Format", print_format, "doc_type")
+    if not doctype:
+        frappe.throw(frappe._("Document type is not set"), frappe.ValidationError)
+    frappe.has_permission(doctype, "read", doc=docname, throw=True)
+    doc = frappe.get_doc(doctype, docname)
+    try:
+        return render(doc, print_format)
+    except Exception as error:
+        if isinstance(error, frappe.PermissionError):
+            raise
+        line = _template_error_line(error)
+        message = frappe._("Template error at line {0}").format(line) if line else frappe._("Template error")
+        return {"error": message}
+
+
+@frappe.whitelist()
+def my_print_settings():
+    """The command «Мої налаштування друку» (KOM-176): own Print Form Settings and the create command."""
+    user = frappe.session.user
+    if user in ("Administrator", "Guest"):
+        frappe.throw(frappe._("Settings are kept for named users only"), frappe.ValidationError)
+    rows = frappe.get_all(
+        "Print Form Setting",
+        filters={"user": user},
+        fields=["name", "user", "ref_doctype", "default_print_format", "copies"],
+        order_by="ref_doctype asc",
+    )
+    return {"settings": rows, "can_create": int(bool(frappe.has_permission("Print Form Setting", "create")))}
+
+
+@frappe.whitelist()
+def open_print_setting(ref_doctype):
+    """Own setting of the document type; created with the defaults (1 copy, no signature) when absent (KOM-176)."""
+    user = frappe.session.user
+    if user in ("Administrator", "Guest"):
+        frappe.throw(frappe._("Settings are kept for named users only"), frappe.ValidationError)
+    name = frappe.db.get_value("Print Form Setting", {"user": user, "ref_doctype": ref_doctype})
+    if not name:
+        doc = frappe.get_doc({"doctype": "Print Form Setting", "user": user, "ref_doctype": ref_doctype, "copies": 1})
+        doc.insert()
+        name = doc.name
+    return frappe.get_doc("Print Form Setting", name).as_dict()

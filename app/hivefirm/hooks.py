@@ -378,3 +378,7 @@ jinja = {
         "hivefirm.sales.print_format.sales_shipment.context.build_context",
     ],
 }
+
+# KOM-176: Print Format list/editor and Print Form Setting list/form scripts
+doctype_list_js = {**globals().get("doctype_list_js", {}), "Print Format": "company/print_format_list.js", "Print Form Setting": "company/doctype/print_form_setting/print_form_setting.js"}
+doctype_js = {**globals().get("doctype_js", {}), "Print Format": "company/print_format_form.js", "Print Form Setting": "company/doctype/print_form_setting/print_form_setting.js"}
