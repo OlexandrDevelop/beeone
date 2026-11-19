@@ -40,6 +40,8 @@ class AdditionalAttributeKind(HiveFirmCatalog):
     def autoname(self):
         if not self.code:
             self.assign_code()
+        elif frappe.db.exists(self.doctype, self.code):
+            frappe.throw(_("Код „{0}“ уже використовується").format(self.code))
         self.name = self.code
 
     def before_insert(self):
@@ -97,7 +99,68 @@ class AdditionalAttributeKind(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
-        self._check_deletion_mark_permission()
+        self._check_title()
+        self._check_scope()
+        self._check_code()
+        self._check_scope_change()
+
+    def _check_title(self):
+        title = (self.title or "").strip()
+        if not title:
+            frappe.throw(_("Не заповнено поле „Найменування“"))
+        duplicate = frappe.db.exists(
+            self.doctype,
+            {"title": title, "scope": self.scope, "name": ["!=", self.name or ""]},
+        )
+        if duplicate:
+            frappe.throw(_("Додатковий реквізит „{0}“ уже існує").format(title))
+
+    def _check_scope(self):
+        from hivefirm.company.attributes import available_scopes, scope_label
+
+        if not self.scope:
+            frappe.throw(_("Не заповнено поле „Область застосування“"))
+        before = self.get_doc_before_save() if not self.is_new() else None
+        if before and before.scope == self.scope:
+            return
+        if self.scope not in available_scopes():
+            frappe.throw(
+                _("Область „{0}“ недоступна: вимкнено відповідну опцію").format(
+                    _(scope_label(self.scope))
+                )
+            )
+
+    def _check_code(self):
+        if self.code and frappe.db.exists(
+            self.doctype, {"code": self.code, "name": ["!=", self.name or ""]}
+        ):
+            frappe.throw(_("Код „{0}“ уже використовується").format(self.code))
+
+    def _check_scope_change(self):
+        if self.is_new():
+            return
+        before = self.get_doc_before_save()
+        if not before or before.scope == self.scope:
+            return
+        if before.predefined or self.predefined:
+            frappe.throw(_("Предвизначений елемент видаляти не можна"))
+        from hivefirm.company.attributes import scope_label, usage_count, usage_scope
+
+        if usage_count(self.name):
+            frappe.throw(
+                _("Вид використовується в об'єктах області „{0}“").format(
+                    _(scope_label(usage_scope(self.name)))
+                )
+            )
+
+    def on_trash(self):
+        if self.predefined:
+            frappe.throw(_("Предвизначений елемент видаляти не можна"))
+        from hivefirm.company.attributes import usage_count
+
+        count = usage_count(self.name)
+        if count:
+            frappe.throw(_("Вид використовується в {0} об'єктах").format(count))
 
     def _check_deletion_mark_permission(self):
         if not frappe or not getattr(frappe, "db", None):

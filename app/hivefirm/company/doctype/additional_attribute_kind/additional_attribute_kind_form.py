@@ -10,12 +10,11 @@ save (scope change of a used kind, uniqueness) are KOM-141.
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_copy, on_create
 
 DOCTYPE = "Additional Attribute Kind"
 DEFAULT_SCOPE = "item"
-# attribute sets only list the kind; they are not objects that hold its values
-SET_DOCTYPES = ("Additional Attribute Item",)
 COPY_KEPT = ("scope", "hint", "required", "comment")
 
 
@@ -49,12 +48,10 @@ def on_copy_attribute_kind(doc, source):
 
 
 def usage_count(kind):
-    """Number of objects that refer to the kind (its values in objects), sets excluded."""
-    if not kind or not frappe.db.exists(DOCTYPE, kind):
-        return 0
-    from hivefirm.company.utils import used_in
+    """Number of objects that hold a value of the kind (KOM-141: company.attributes)."""
+    from hivefirm.company.attributes import usage_count as count
 
-    return len(set(used_in(DOCTYPE, kind)) - set(SET_DOCTYPES))
+    return count(kind)
 
 
 def read_only_fields(doc):
@@ -64,3 +61,11 @@ def read_only_fields(doc):
     if name and usage_count(name) > 0:
         fields.append("scope")
     return fields
+
+
+@choice(DOCTYPE, "scope", message='Область „{значення}“ недоступна: вимкнено відповідну опцію')
+def choice_scope(doc, row=None):
+    """Scopes tied to a functional option are offered only while the option is on."""
+    from hivefirm.company.attributes import available_scopes
+
+    return {"name": ["in", available_scopes()]}
