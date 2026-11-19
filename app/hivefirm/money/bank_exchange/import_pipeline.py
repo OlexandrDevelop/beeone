@@ -7,7 +7,7 @@ Source of truth: docs/гроші/обмін-з-банком.md, "Алгорит�
 `run_import(run_name)`: parser -> `Bank Statement Line` in state `new` -> summary in `Exchange Log`.
 Reading and creating the lines is one transaction: a read error rolls everything back and the journal gets `Failed`.
 A row error skips only that row (`Partial`). Duplicates by (bank_account, external_id) are skipped.
-`recognize_lines` (GRO-286) and `create_documents` (GRO-287) are stubs here, replaced by those tasks.
+After the import the lines are recognized (GRO-286) and the documents are created (GRO-287) with the flags of the run.
 """
 
 import json
@@ -36,13 +36,25 @@ ROW_FIELDS = (
 
 
 def recognize_lines(run, lines):
-    """Stub of GRO-286: recognition of the new lines."""
-    return None
+    """GRO-286: recognition of the new lines."""
+    from hivefirm.money.bank_exchange.recognize import recognize_lines as recognize
+
+    if lines:
+        recognize(names=lines)
 
 
 def create_documents(run, lines):
-    """Stub of GRO-287: creation of the documents. Returns the number of created documents."""
-    return 0
+    """GRO-287: the documents of the lines by the flags of the run. Returns the result of `create_documents`."""
+    from hivefirm.money.bank_exchange.create_documents import create_documents as create
+
+    if not lines:
+        return {"created_documents": 0, "errors": 0, "error_rows": []}
+    return create(
+        lines,
+        auto_post=run.auto_post,
+        create_counterparties=run.create_counterparties,
+        matched_only=run.matched_only,
+    )
 
 
 def summary_text(loaded=0, skipped_duplicates=0, created_documents=0, errors=0):
@@ -62,8 +74,10 @@ def orchestrate(run):
     result = run_import(run.name)
     lines = result.pop("lines", [])
     recognize_lines(run, lines)
-    result["created_documents"] = create_documents(run, lines) or 0
-    _update_log(result)
+    created = create_documents(run, lines) or {}
+    result["created_documents"] = created.get("created_documents", 0)
+    result["errors"] += created.get("errors", 0)
+    _update_log(result, created.get("error_rows", []))
     return result
 
 
@@ -171,8 +185,8 @@ def _write_log(run, result, details):
     )
 
 
-def _update_log(result):
-    """Put the number of created documents (GRO-287) into the journal row and its summary."""
+def _update_log(result, error_rows=()):
+    """Put the number of created documents and the errors of GRO-287 into the journal row and its summary."""
     if not result.get("log"):
         return
     result["summary"] = summary_text(
@@ -183,8 +197,19 @@ def _update_log(result):
         details = json.loads(raw) if raw else {}
     except ValueError:
         details = {}
-    details.update(summary=result["summary"], created_documents=result["created_documents"])
+    details.update(
+        summary=result["summary"],
+        created_documents=result["created_documents"],
+        errors=list(details.get("errors") or [])
+        + [{"row": row["line"], "message": row["message"]} for row in error_rows],
+    )
     frappe.db.set_value("Exchange Log", result["log"], "details", json.dumps(details, ensure_ascii=False))
+    if error_rows:
+        errors = (frappe.db.get_value("Exchange Log", result["log"], "errors") or 0) + len(error_rows)
+        frappe.db.set_value("Exchange Log", result["log"], "errors", errors)
+        if result.get("status") == SUCCESS:
+            result["status"] = PARTIAL
+            frappe.db.set_value("Exchange Log", result["log"], "status", PARTIAL)
 
 
 def _secrets(run):
