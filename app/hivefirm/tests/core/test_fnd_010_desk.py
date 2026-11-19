@@ -328,24 +328,26 @@ class TestFnd010Desk(IntegrationTestCase):
         self.assertIsNotNone(role_desks, "ROLE_DESKS mapping not found in desk or platform")
 
         # Перевірка специфічних розділів для ключових ролей згідно з таблицею 01:
-        # Менеджер з продажу -> CRM, Продажі, Склад, Гроші
+        # Менеджер з продажу -> хаби «Продажі та CRM», «Закупівлі та Склад» (перегляд), «Гроші та Розрахунки»
         sales_mgr = role_desks.get("Менеджер з продажу")
         self.assertIsNotNone(sales_mgr, "Role 'Менеджер з продажу' missing from ROLE_DESKS")
         sales_mgr_sections = sales_mgr.get("sections") if isinstance(sales_mgr, dict) else sales_mgr
         if isinstance(sales_mgr_sections, (tuple, list)):
-            self.assertTrue(
-                any(s in sales_mgr_sections for s in ("crm", "sales")),
-                f"'Менеджер з продажу' should have access to sales/crm, got {sales_mgr_sections}",
+            self.assertEqual(
+                list(sales_mgr_sections),
+                ["dashboard", "sales", "supply_chain", "finance_treasury"],
+                f"'Менеджер з продажу' must have the hubs of docs/01 «Навігація», got {sales_mgr_sections}",
             )
 
-        # Закупівельник -> Закупівлі, Склад
+        # Закупівельник -> хаб «Закупівлі та Склад»
         purchaser = role_desks.get("Закупівельник")
         self.assertIsNotNone(purchaser, "Role 'Закупівельник' missing from ROLE_DESKS")
         purchaser_sections = purchaser.get("sections") if isinstance(purchaser, dict) else purchaser
         if isinstance(purchaser_sections, (tuple, list)):
-            self.assertTrue(
-                any(s in purchaser_sections for s in ("purchases", "buying", "inventory", "stock")),
-                f"'Закупівельник' should have access to purchases/inventory, got {purchaser_sections}",
+            self.assertEqual(
+                list(purchaser_sections),
+                ["dashboard", "supply_chain"],
+                f"'Закупівельник' must have the hubs of docs/01 «Навігація», got {purchaser_sections}",
             )
 
         # 3. Перевірка створення ролей через ensure_roles / after_migrate

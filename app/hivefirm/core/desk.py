@@ -4,7 +4,8 @@
 """Розділи інтерфейсу і робочі столи ролей за деревом підсистем (FND-010).
 
 Відповідає специфікації docs/01-підсистеми.md:
-- 18 розділів інтерфейсу у визначеному порядку
+- 18 підсистем (SECTIONS_DEF): ключі DESK модулів і розподіл документації
+- 9 розділів інтерфейсу — 8 бізнес-хабів + Налаштування (HUBS, «Навігація» в docs/01)
 - Підрозділи кожного розділу
 - Ролі користувачів та їхні робочі столи (ROLE_DESKS)
 - Агрегація елементів підрозділів з DESK модулів з перевіркою прав доступу (read)
@@ -162,40 +163,228 @@ ROLES: list[str] = [
 DEFAULT_ROLES = ROLES
 USER_ROLES = ROLES
 
-# Зв'язок ролей і доступних розділів з docs/01-підсистеми.md
+# 9 розділів інтерфейсу: 8 бізнес-хабів + «Налаштування» (docs/01-підсистеми.md, «Навігація»).
+# (id, назва, іконка beeone, [(група, [(назва пункту, ціль)])]). Ціль — DocType, Page або Report;
+# тип визначається за метаданими. Ціль, якої немає на сайті, beeone пропускає.
+HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
+    ("dashboard", "Головне", "dashboard", [
+        ("Робочий простір", [
+            ("Монітор керівника", "manager_dashboard"),
+            ("Календар подій і завдань", "event_calendar"),
+        ]),
+    ]),
+    ("sales", "Продажі та CRM", "sales", [
+        ("Робочі місця", [
+            ("Робоче місце менеджера", "sales-manager-workplace"),
+            ("Робоче місце касира (РМК)", "pos-workplace"),
+        ]),
+        ("Клієнти та CRM", [
+            ("Ліди та воронка", "Lead"),
+            ("Клієнти (Контрагенти)", "Counterparty"),
+            ("Події та комунікації", "CRM Event"),
+        ]),
+        ("Документи продажу", [
+            ("Замовлення покупців", "Customer Order"),
+            ("Рахунки на оплату", "Sales Invoice for Payment"),
+            ("Видаткові накладні", "Sales Shipment"),
+            ("Акти виконаних робіт", "Service Act"),
+            ("Повернення від покупців", "Customer Return"),
+            ("Звіти комісіонерів", "Commission Agent Report"),
+        ]),
+        ("Ціни та знижки", [
+            ("Встановлення цін", "Price Setting"),
+            ("Автоматичні знижки", "Automatic Discount"),
+        ]),
+        ("Звіти", [
+            ("Продажі за період", "Sales Report"),
+            ("Валовий прибуток", "Gross Profit Report"),
+            ("Аналіз замовлень", "Customer Orders Analysis"),
+        ]),
+    ]),
+    ("supply_chain", "Закупівлі та Склад", "supply_chain", [
+        ("Закупівлі", [
+            ("Розрахунок потреб та замовлень", "supplier_order_planning"),
+            ("Замовлення постачальникам", "Supplier Order"),
+            ("Прибуткові накладні", "Purchase Receipt"),
+            ("Додаткові витрати на доставку", "Landed Cost"),
+            ("Повернення постачальникам", "Supplier Return"),
+        ]),
+        ("Складські операції", [
+            ("Переміщення товарів", "Stock Transfer"),
+            ("Інвентаризація", "Stock Count"),
+            ("Списання запасів", "Stock Write-off"),
+            ("Оприбуткування надлишків", "Stock Surplus"),
+            ("Резервування товарів", "Stock Reservation"),
+        ]),
+        ("Каталог та комірки", [
+            ("Номенклатура", "Item"),
+            ("Склади та комірки", "Storage Bin"),
+            ("Серійні номери та партії", "Serial Number"),
+        ]),
+        ("Звіти", [
+            ("Залишки та доступність", "Stock Balance Report"),
+            ("Аналіз закупівель", "Purchases Report"),
+        ]),
+    ]),
+    ("operations", "Виробництво та Послуги", "operations", [
+        ("Виробництво", [
+            ("Потреба в матеріалах", "material_requirements"),
+            ("Замовлення на виробництво", "Production Order"),
+            ("Специфікації (BOM)", "Bill of Materials"),
+            ("Випуск продукції", "Production"),
+            ("Розподіл матеріалів", "Material Allocation"),
+        ]),
+        ("Послуги та Наряди", [
+            ("Відрядні наряди", "Piecework Order"),
+            ("Облік трудовитрат", "Time Sheet Entry"),
+            ("Ресурси підприємства", "Enterprise Resource"),
+        ]),
+        ("Звіти", [
+            ("Собівартість випуску", "Production Cost Report"),
+            ("Завантаження обладнання", "Resource Load Report"),
+        ]),
+    ]),
+    ("finance_treasury", "Гроші та Розрахунки", "finance_treasury", [
+        ("Банк і Каса", [
+            ("Клієнт-Банк", "bank_exchange"),
+            ("Платіжний календар", "Payment Calendar"),
+            ("Банківські виписки (Витрати)", "Bank Payment"),
+            ("Банківські виписки (Надходження)", "Bank Receipt"),
+            ("Прибуткові касові ордери (ПКО)", "Cash Receipt"),
+            ("Видаткові касові ордери (ВКО)", "Cash Payment"),
+            ("Авансові звіти", "Expense Report"),
+        ]),
+        ("Взаєморозрахунки", [
+            ("Акти звірки", "Reconciliation Act"),
+            ("Взаємозалік та коригування", "Debt Offset"),
+        ]),
+        ("Звіти", [
+            ("Рух коштів (Cash Flow)", "Cash Flow Report"),
+            ("Дебіторська заборгованість", "Customer Settlements Report"),
+            ("Кредиторська заборгованість", "Supplier Settlements Report"),
+        ]),
+    ]),
+    ("hr_payroll", "Персонал і Зарплата", "hr_payroll", [
+        ("Кадровий облік", [
+            ("Співробітники", "Employee"),
+            ("Кадрові накази", "Hire Transfer Dismissal"),
+            ("Табель обліку часу", "Timesheet"),
+        ]),
+        ("Розрахунок і виплата", [
+            ("Нарахування зарплати", "Payroll Accrual"),
+            ("Платіжні відомості", "Payroll Statement"),
+        ]),
+        ("Звіти", [
+            ("Розрахункові листки", "Payslip"),
+            ("Зведення нарахувань", "Payroll Summary"),
+        ]),
+    ]),
+    ("accounting_tax", "Бухоблік і Податки", "accounting_tax", [
+        ("ПДВ та ЄРПН", [
+            ("Генератор податкових накладних", "tax-invoice-generation"),
+            ("Вихідні податкові накладні", "Tax Invoice"),
+            ("Вхідні податкові накладні", "Incoming Tax Invoice"),
+            ("Розрахунки коригування", "Tax Invoice Adjustment"),
+        ]),
+        ("Бухгалтерські операції", [
+            ("Ручні операції", "Ledger Operation"),
+            ("Необоротні активи (ОЗ)", "Fixed Asset"),
+            ("Закриття періоду", "Month Closing"),
+        ]),
+        ("Звітність та ДПС", [
+            ("Подання звітності", "reporting_submission"),
+            ("Регламентовані звіти", "Regulated Report"),
+        ]),
+        ("Регістри та форми", [
+            ("ОСВ", "Ledger Trial Balance"),
+            ("Картка рахунку", "Ledger Account Card"),
+            ("Баланс (Форма №1)", "Balance Sheet F1"),
+            ("Звіт про фінрезультати (Форма №2)", "Income Statement F2"),
+        ]),
+    ]),
+    ("analytics", "Аналітика та Фінанси", "analytics", [
+        ("Управлінська звітність", [
+            ("Прибутки та збитки (P&L)", "Profit And Loss"),
+            ("Управлінський баланс", "Management Balance Sheet"),
+            ("Рух коштів (Cash Flow)", "Income Expense Cash Report"),
+        ]),
+        ("Бюджетування", [
+            ("Бюджети компанії", "Budget"),
+            ("План-факт аналіз", "Budget Vs Actual PnL"),
+        ]),
+    ]),
+    ("settings", "Налаштування", "settings", [
+        ("Параметри обліку", [
+            ("Облікова політика", "accounting-settings"),
+            ("Майстер залишків", "opening-balance-wizard"),
+        ]),
+        ("Підприємство", [
+            ("Організації", "Organization"),
+            ("Підрозділи та склади", "Business Unit"),
+            ("Банківські рахунки", "Bank Account"),
+            ("Каси", "Cash Box"),
+        ]),
+        ("Безпека та Сервіс", [
+            ("Права та ролі доступу", "Access Profile"),
+            ("Групове перепроведення", "batch_reposting"),
+            ("Перевірка цілісності обліку", "register_integrity_check"),
+            ("Журнал дій користувачів", "Activity Log Report"),
+        ]),
+    ]),
+]
+
+# Підсистема (ключ DESK модуля, SECTIONS_DEF) -> розділ інтерфейсу. Об'єкти підсистеми, яких немає
+# в явному переліку HUBS, показуються в хабі підсистеми у групі свого підрозділу docs/01.
+SUBSYSTEM_HUB: dict[str, str] = {
+    "home": "dashboard",
+    "crm": "sales",
+    "sales": "sales",
+    "retail": "sales",
+    "purchases": "supply_chain",
+    "inventory": "supply_chain",
+    "manufacturing": "operations",
+    "services": "operations",
+    "money": "finance_treasury",
+    "settlements": "finance_treasury",
+    "payroll": "hr_payroll",
+    "assets": "accounting_tax",
+    "vat": "accounting_tax",
+    "ledger": "accounting_tax",
+    "finance": "analytics",
+    "budgeting": "analytics",
+    "company": "settings",
+    "administration": "settings",
+}
+
+# Зв'язок ролей і розділів інтерфейсу (хабів HUBS) з docs/01-підсистеми.md, «Навігація»
 ROLE_DESKS: dict[str, dict[str, Any]] = {
     "Керівник": {
-        "sections": [
-            "home", "crm", "sales", "purchases", "inventory",
-            "manufacturing", "services", "retail", "money",
-            "settlements", "payroll", "assets", "finance",
-            "budgeting", "vat", "ledger", "company", "administration",
-        ],
-        "tiles": [{"section": "home"}],
+        "sections": [hub[0] for hub in HUBS],
+        "tiles": [{"section": "dashboard"}],
     },
     "Менеджер з продажу": {
-        "sections": ["home", "crm", "sales", "inventory", "money"],
+        "sections": ["dashboard", "sales", "supply_chain", "finance_treasury"],
         "tiles": [{"section": "sales"}],
     },
     "Закупівельник": {
-        "sections": ["home", "purchases", "inventory"],
-        "tiles": [{"section": "purchases"}],
+        "sections": ["dashboard", "supply_chain"],
+        "tiles": [{"section": "supply_chain"}],
     },
     "Комірник": {
-        "sections": ["home", "inventory", "sales", "purchases"],
-        "tiles": [{"section": "inventory"}],
+        "sections": ["dashboard", "supply_chain", "sales"],
+        "tiles": [{"section": "supply_chain"}],
     },
     "Касир": {
-        "sections": ["home", "retail", "money"],
-        "tiles": [{"section": "retail"}],
+        "sections": ["dashboard", "sales", "finance_treasury"],
+        "tiles": [{"section": "sales"}],
     },
     "Бухгалтер-обліковець": {
-        "sections": ["home", "money", "settlements", "payroll", "assets", "finance", "vat", "ledger"],
-        "tiles": [{"section": "ledger"}],
+        "sections": ["dashboard", "finance_treasury", "hr_payroll", "accounting_tax", "analytics"],
+        "tiles": [{"section": "accounting_tax"}],
     },
     "Адміністратор": {
         "sections": "*",
-        "tiles": [{"section": "company"}],
+        "tiles": [{"section": "settings"}],
     },
 }
 
@@ -378,47 +567,61 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
 get_sections = get_desk_sections
 
 
-def _home_commands() -> list[dict[str, Any]]:
-    """«Головне» не має власних об'єктів: єдина команда відкриває робочий стіл оболонки."""
-    return [
-        {
-            "column": "reps",
-            "label": _("Робочий стіл"),
-            "type": "page",
-            "target": DESKTOP_PAGE,
-            "main": True,
-            "group": "",
-        }
-    ]
+def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], listed: set, user: str | None) -> list[dict[str, Any]]:
+    """Команди хаба: спершу пункти з HUBS у заданому порядку груп, далі решта об'єктів його підсистем."""
+    commands: list[dict[str, Any]] = []
+    group_order: list[str] = []
+    for group, entries in groups:
+        group_order.append(group)
+        for label, target in entries:
+            _process_item({"target": target, "label": label, "group": group}, None, commands, user)
+    # «Головне» починається з робочого столу оболонки
+    if hub_id == "dashboard":
+        commands.insert(0, {**_home_command(), "group": group_order[0]})
+    for sec_id, items in desk.items():
+        if SUBSYSTEM_HUB.get(sec_id) != hub_id:
+            continue
+        for item in items or []:
+            if not isinstance(item, dict) or not item.get("target"):
+                continue
+            if (item["type"], item["target"]) in listed:
+                continue
+            cmd = dict(item)
+            cmd.setdefault("column", "docs")
+            if cmd["group"] not in group_order:
+                group_order.append(cmd["group"])
+            commands.append(cmd)
+    commands.sort(key=lambda c: (COLUMN_ORDER.get(c["column"], len(COLUMN_ORDER)), group_order.index(c["group"])))
+    return commands
 
 
-def _command_sort_key(sec_id: str, cmd: dict[str, Any]) -> tuple[int, int]:
-    subs = SUBSECTIONS.get(sec_id) or []
-    group = cmd.get("group")
-    return (
-        COLUMN_ORDER.get(cmd["column"], len(COLUMN_ORDER)),
-        subs.index(group) if group in subs else len(subs),
-    )
+def _listed_targets() -> set[tuple[str, str]]:
+    """Явні пункти всіх хабів як (тип, ціль): такий об'єкт показується тільки там, де його назвали."""
+    out = set()
+    for _hub_id, _label, _icon, groups in HUBS:
+        for _group, entries in groups:
+            for _label_, target in entries:
+                data: dict[str, Any] = {"target": target}
+                _classify(data)
+                out.add((data["type"], target))
+    return out
+
+
+def _home_command() -> dict[str, Any]:
+    """«Головне» не має власних об'єктів: основна команда відкриває робочий стіл оболонки."""
+    return {"column": "reps", "label": _("Робочий стіл"), "type": "page", "target": DESKTOP_PAGE, "main": True}
 
 
 def beeone_sections(user: str | None = None) -> list[dict[str, Any]]:
-    """Адаптер до контракту beeone: список розділів {id, label, order, commands}."""
+    """Адаптер до контракту beeone: 9 розділів інтерфейсу (HUBS) {id, label, icon, order, commands}."""
     desk = get_desk_sections(user=user)
-    known = {sec_id: (label, (idx + 1) * 10) for idx, (sec_id, label) in enumerate(SECTIONS_DEF)}
+    listed = _listed_targets()
     result: list[dict[str, Any]] = []
-    for sec_id, items in desk.items():
-        label, order = known[sec_id]
-        if sec_id == HOME_SECTION:
-            commands = _home_commands()
-        else:
-            commands = [dict(item) for item in items or [] if isinstance(item, dict) and item.get("target")]
-            for cmd in commands:
-                cmd.setdefault("column", "docs")
-            commands.sort(key=lambda cmd: _command_sort_key(sec_id, cmd))
+    for idx, (hub_id, label, icon, groups) in enumerate(HUBS):
+        commands = _hub_commands(hub_id, groups, desk, listed, user)
         if not commands:
             continue
-        result.append({"id": sec_id, "label": label, "order": order, "commands": commands})
-    result.sort(key=lambda s: s["order"])
+        result.append({"id": hub_id, "label": label, "icon": icon, "order": (idx + 1) * 10, "commands": commands})
     return result
 
 

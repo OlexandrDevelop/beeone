@@ -1,11 +1,10 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
-"""T-1328: navigation HiveFirm <-> BeeOne shell.
+"""T-1328 / T-2268: navigation HiveFirm <-> BeeOne shell.
 
-Source of truth: docs/01-підсистеми.md (the tree of subsystems, «Головне» first, the shared
-catalogs Контрагенти / Номенклатура / Ціноутворення shown inside Sales, Purchases, CRM, Inventory;
-they are not sections) and the beeone shell contract (frappe/beeone/shell.py: sections merged by id,
-command columns docs | refs | reps | svc).
+Source of truth: docs/01-підсистеми.md, «Навігація: 8 хабів + Налаштування» (the 18 subsystems stay the
+keys of the DESK of the modules; the shell shows 9 sections: HUBS of hivefirm/core/desk.py) and the beeone
+shell contract (frappe/beeone/shell.py: sections merged by id, command columns docs | refs | reps | svc).
 
 Every test works on what the shell really returns (`get_sections` for a real user), not on JSON.
 """
@@ -19,13 +18,22 @@ from frappe.tests import IntegrationTestCase
 from hivefirm.core import desk as hf_desk
 from hivefirm.core import platform as hf_platform
 
-SECTION_IDS = [sid for sid, _label in hf_desk.SECTIONS_DEF]
+SUBSYSTEM_IDS = [sid for sid, _label in hf_desk.SECTIONS_DEF]
+HUB_IDS = [hub[0] for hub in hf_desk.HUBS]
+EXPECTED_HUBS = [
+    ("dashboard", "Головне", "dashboard"),
+    ("sales", "Продажі та CRM", "sales"),
+    ("supply_chain", "Закупівлі та Склад", "supply_chain"),
+    ("operations", "Виробництво та Послуги", "operations"),
+    ("finance_treasury", "Гроші та Розрахунки", "finance_treasury"),
+    ("hr_payroll", "Персонал і Зарплата", "hr_payroll"),
+    ("accounting_tax", "Бухоблік і Податки", "accounting_tax"),
+    ("analytics", "Аналітика та Фінанси", "analytics"),
+    ("settings", "Налаштування", "settings"),
+]
 CORE_EXTRA_SECTIONS = {"registers"}  # the beeone core section: allowed, but must be Ukrainian
-# Sections that must exist for Administrator because some module has objects for them.
-# budgeting has none yet; assets is behind the functional option use_fixed_assets.
-REQUIRED_SECTIONS = [s for s in SECTION_IDS if s not in ("budgeting", "assets")]
 LATIN = re.compile(r"[A-Za-z]")
-ALLOWED_LATIN_WORDS = ("CRM",)
+ALLOWED_LATIN_WORDS = ("CRM", "BOM", "P&L", "Cash Flow")
 REF_GROUP = "Довідники"
 REPORT_GROUP = "Звіти"
 DESKTOP_PAGE = "beeone-desktop"
@@ -91,34 +99,48 @@ class TestDeskNavigationContract(IntegrationTestCase):
 
     # ------------------------------------------------------------------ AC1: ids, order, duplicates
 
-    def test_section_ids_are_only_the_docs_ids(self):
+    def test_the_nine_hubs_are_defined_as_in_the_task(self):
+        self.assertEqual([(h[0], h[1], h[2]) for h in hf_desk.HUBS], EXPECTED_HUBS)
+
+    def test_section_ids_are_only_the_hub_ids(self):
         ids = [s["id"] for s in self.sections()]
-        unknown = [i for i in ids if i not in SECTION_IDS and i not in CORE_EXTRA_SECTIONS]
-        self.assertEqual(unknown, [], f"sections outside SECTIONS_DEF (Cyrillic/English ids, duplicates): {unknown}")
+        unknown = [i for i in ids if i not in HUB_IDS and i not in CORE_EXTRA_SECTIONS]
+        self.assertEqual(unknown, [], f"sections outside HUBS (old 18 subsystem ids, duplicates): {unknown}")
         self.assertEqual(len(ids), len(set(ids)), f"duplicate section ids: {ids}")
 
-    def test_sections_follow_the_docs_order_and_all_modules_are_present(self):
-        ids = [s["id"] for s in self.sections() if s["id"] not in CORE_EXTRA_SECTIONS]
-        known = [i for i in ids if i in SECTION_IDS]
-        self.assertEqual(known, sorted(known, key=SECTION_IDS.index), f"order differs from docs/01: {ids}")
-        missing = [s for s in REQUIRED_SECTIONS if s not in ids]
-        self.assertEqual(missing, [], f"sections with objects are missing: {missing}")
+    def test_all_nine_hubs_are_present_in_order_with_labels_and_icons(self):
+        by_id = _by_id(self.sections())
+        ids = [s["id"] for s in self.sections() if s["id"] in HUB_IDS]
+        self.assertEqual(ids, HUB_IDS)
+        for hub_id, label, icon in EXPECTED_HUBS:
+            self.assertEqual(by_id[hub_id]["label"], label)
+            self.assertEqual(by_id[hub_id]["icon"], icon)
 
-    def test_no_duplicate_commands_in_a_section(self):
+    def test_no_duplicate_commands_in_a_section_or_across_sections(self):
+        everywhere = []
         for section in self.sections():
             seen = [(c["type"], c["target"]) for c in section["commands"]]
             dups = sorted({x for x in seen if seen.count(x) > 1})
             self.assertEqual(dups, [], f"{section['id']}: the same target twice: {dups}")
+            if section["id"] in HUB_IDS:
+                everywhere += [(c["type"], c["target"]) for c in section["commands"] if c["column"] == "docs"]
+        # shared catalogs and reports of a module may be shown in the hubs of several subsystems; documents may not
+        dups = sorted({x for x in everywhere if everywhere.count(x) > 1})
+        self.assertEqual(dups, [], f"the same document in two hubs: {dups}")
 
-    def test_module_desk_keys_are_section_ids(self):
+    def test_module_desk_keys_are_subsystem_ids(self):
         """A DESK key that is not an id of SECTIONS_DEF is a defect of the module, not a new section."""
         bad = {}
         for module in hf_platform._get_platform_modules():
             desk = getattr(module, "DESK", None) or {}
-            wrong = [k for k in desk if k not in SECTION_IDS]
+            wrong = [k for k in desk if k not in SUBSYSTEM_IDS]
             if wrong:
                 bad[module.__name__] = wrong
         self.assertEqual(bad, {}, f"DESK keys outside SECTIONS_DEF: {bad}")
+
+    def test_every_subsystem_belongs_to_a_hub(self):
+        self.assertEqual(sorted(hf_desk.SUBSYSTEM_HUB), sorted(SUBSYSTEM_IDS))
+        self.assertEqual({h for h in hf_desk.SUBSYSTEM_HUB.values() if h not in HUB_IDS}, set())
 
     def test_unknown_desk_key_never_creates_a_section(self):
         import types
@@ -136,45 +158,109 @@ class TestDeskNavigationContract(IntegrationTestCase):
         self.assertNotIn("Продажі-T1328", result)
         self.assertNotIn("Продажі-T1328", [s["id"] for s in sections])
 
-    def test_role_desks_refer_only_to_docs_ids(self):
+    def test_role_desks_refer_only_to_hub_ids(self):
         for path in frappe.get_hooks("beeone_role_desks") or []:
             for role, row in frappe.get_attr(path)().items():
                 sections = row.get("sections")
                 if sections == "*":
                     continue
-                self.assertEqual([s for s in sections if s not in SECTION_IDS], [], f"{role}: {sections}")
+                self.assertEqual([s for s in sections if s not in HUB_IDS], [], f"{role}: {sections}")
                 for tile in row.get("tiles") or []:
                     if tile.get("section"):
-                        self.assertIn(tile["section"], SECTION_IDS, f"{role}: tile {tile}")
+                        self.assertIn(tile["section"], HUB_IDS, f"{role}: tile {tile}")
+
+    def test_standard_roles_have_the_hubs_of_docs(self):
+        desks = hf_desk.ROLE_DESKS
+        self.assertEqual(sorted(desks), sorted(hf_desk.ROLES))
+        self.assertEqual(desks["Керівник"]["sections"], HUB_IDS)
+        self.assertEqual(desks["Адміністратор"]["sections"], "*")
+        self.assertEqual(desks["Менеджер з продажу"]["sections"], ["dashboard", "sales", "supply_chain", "finance_treasury"])
+        self.assertEqual(desks["Закупівельник"]["sections"], ["dashboard", "supply_chain"])
+        self.assertEqual(desks["Комірник"]["sections"], ["dashboard", "supply_chain", "sales"])
+        self.assertEqual(desks["Касир"]["sections"], ["dashboard", "sales", "finance_treasury"])
+        self.assertEqual(
+            desks["Бухгалтер-обліковець"]["sections"],
+            ["dashboard", "finance_treasury", "hr_payroll", "accounting_tax", "analytics"],
+        )
+
+    # ------------------------------------------------------------------ the structure of the task
+
+    @staticmethod
+    def _exists(target):
+        return any(frappe.db.exists(kind, target) for kind in ("DocType", "Report", "Page"))
+
+    def test_every_listed_object_that_exists_is_in_its_hub_group_with_its_label(self):
+        by_id = _by_id(self.sections())
+        missing_on_site = []
+        for hub_id, _label, _icon, groups in hf_desk.HUBS:
+            commands = {c["target"]: c for c in by_id[hub_id]["commands"]}
+            for group, entries in groups:
+                for label, target in entries:
+                    if not self._exists(target):
+                        missing_on_site.append((hub_id, target))
+                        self.assertNotIn(target, commands, f"{target} does not exist but is shown")
+                        continue
+                    self.assertIn(target, commands, f"{hub_id}/{group}/{label}: {target} is not in the hub")
+                    self.assertEqual((commands[target]["group"], commands[target]["label"]), (group, label), target)
+        # the objects the task names but HiveFirm has not (they are skipped, not invented)
+        print("T-2268 listed but absent on the site:", missing_on_site)
+
+    def test_no_working_object_of_the_modules_disappears_from_the_menu(self):
+        shown = {(c["type"], c["target"]) for s in self.sections() if s["id"] in HUB_IDS for c in s["commands"]}
+        lost = []
+        for sec_id, items in hf_desk.get_desk_sections(user="Administrator").items():
+            for item in items:
+                if not isinstance(item, dict) or not item.get("target"):
+                    continue
+                if (item["type"], item["target"]) not in shown and self._exists(item["target"]):
+                    lost.append((sec_id, item["type"], item["target"]))
+        self.assertEqual(lost, [], f"objects of the modules that no hub shows: {lost}")
+
+    def test_commands_stay_in_the_hub_of_their_subsystem(self):
+        """An object that the task does not name is shown in the hub of its subsystem, in the group of its docs subsection."""
+        by_id = _by_id(self.sections())
+        named = hf_desk._listed_targets()
+        for sec_id, items in hf_desk.get_desk_sections(user="Administrator").items():
+            hub_id = hf_desk.SUBSYSTEM_HUB[sec_id]
+            targets = {(c["type"], c["target"]) for c in by_id[hub_id]["commands"]} if hub_id in by_id else set()
+            for item in items:
+                if (
+                    isinstance(item, dict)
+                    and item.get("target")
+                    and self._exists(item["target"])
+                    and (item["type"], item["target"]) not in named
+                ):
+                    self.assertIn((item["type"], item["target"]), targets, f"{item['target']} must be in {hub_id}")
 
     # ------------------------------------------------------------------ AC2: «Головне»
 
     def test_home_is_first_and_opens_the_desktop(self):
         sections = self.sections()
-        self.assertEqual(sections[0]["id"], "home", f"first section: {sections[0]['id']}")
+        self.assertEqual(sections[0]["id"], "dashboard", f"first section: {sections[0]['id']}")
         self.assertEqual(sections[0]["label"], "Головне")
         commands = sections[0]["commands"]
         self.assertTrue(commands, "«Головне» is empty: the shell hides a section without commands")
         main = [c for c in commands if c["main"]]
         self.assertEqual([(c["type"], c["target"]) for c in main], [("page", DESKTOP_PAGE)])
 
-    def test_home_has_no_objects_of_its_own(self):
-        """docs/01: «Головне» has no own objects, only the desktop."""
-        home = _by_id(self.sections())["home"]
-        self.assertEqual([c["target"] for c in home["commands"] if c["target"] != DESKTOP_PAGE], [])
+    def test_dashboard_has_only_the_workspace_pages(self):
+        """«Головне»: the desktop of the shell and the two pages of the task, nothing else."""
+        home = _by_id(self.sections())["dashboard"]
+        extra = {c["target"] for c in home["commands"]} - {DESKTOP_PAGE, "manager_dashboard", "event_calendar"}
+        self.assertEqual(extra, set())
 
     def test_get_home_for_administrator_starts_with_home(self):
         from frappe.beeone.shell import get_home
 
         data = get_home()
         self.assertTrue(data["enabled"])
-        self.assertEqual(data["sections"][0]["id"], "home")
+        self.assertEqual(data["sections"][0]["id"], "dashboard")
 
     def test_home_is_first_for_the_manager_role(self):
         user = _ensure_user(MANAGER)
         sections = self.sections(user)
-        self.assertEqual(sections[0]["id"], "home")
-        self.assertEqual([s["id"] for s in sections if s["id"] not in SECTION_IDS], [])
+        self.assertEqual(sections[0]["id"], "dashboard")
+        self.assertEqual([s["id"] for s in sections if s["id"] not in HUB_IDS], [])
 
     def test_sales_manager_sees_only_role_sections_with_real_commands(self):
         """A real user with the role «Менеджер з продажу»: only the sections of the role, no foreign ids."""
@@ -185,6 +271,7 @@ class TestDeskNavigationContract(IntegrationTestCase):
         self.assertTrue(set(ids) <= allowed, f"{ids} is wider than the role desk {sorted(allowed)}")
         self.assertEqual(len(ids), len(set(ids)))
         self.assertIn("sales", ids)
+        self.assertNotIn("settings", ids)
         for section in sections:
             for command in section["commands"]:
                 self.assertTrue(command["target"])
@@ -218,60 +305,43 @@ class TestDeskNavigationContract(IntegrationTestCase):
         for source in ("Registers", "Register explorer", "Movements and balances"):
             self.assertNotEqual(_(source), source, f"no uk translation for {source!r}")
 
-    def test_section_labels_match_docs(self):
-        by_id = _by_id(self.sections())
-        for sid, label in hf_desk.SECTIONS_DEF:
-            if sid in by_id:
-                self.assertEqual(by_id[sid]["label"], label)
-
     # ------------------------------------------------------------------ AC4: groups and columns
 
-    def test_every_command_has_a_group_of_the_docs_subsections(self):
+    def test_every_command_has_a_group(self):
+        """The group of an object that the task names is the group of the task (checked above); the others keep the group of their module."""
         bad = []
         for section in self.sections():
-            sid = section["id"]
-            subs = hf_desk.SUBSECTIONS.get(sid)
-            if not subs:
+            if section["id"] not in HUB_IDS:
                 continue
             for command in section["commands"]:
-                group, column = command["group"], command["column"]
-                allowed = set(subs)
-                if column == "refs":
-                    allowed.add(REF_GROUP)
-                if column == "reps":
-                    allowed.add(REPORT_GROUP)
-                if column == "svc":
-                    allowed.add(group)  # service group names are free, but must be set
-                if not group or group not in allowed:
-                    bad.append((sid, command["target"], column, group))
-        self.assertEqual(bad, [], f"groups outside docs/01 subsections: {bad[:20]}")
+                if not command["group"]:
+                    bad.append((section["id"], command["target"], command["column"]))
+        self.assertEqual(bad, [], f"commands without a group: {bad[:20]}")
 
-    def test_sales_groups_follow_the_docs_order(self):
+    def test_sales_hub_groups_follow_the_task_order_in_every_column(self):
         sales = _by_id(self.sections())["sales"]
-        docs_groups = hf_desk.SUBSECTIONS["sales"]
-        seen = []
-        for command in sales["commands"]:
-            if command["group"] in docs_groups and command["group"] not in seen:
-                seen.append(command["group"])
-        self.assertEqual(seen, sorted(seen, key=docs_groups.index), f"order: {seen}")
-        for group in docs_groups[:4]:  # the DocTypes of «Комісія» do not exist yet
-            self.assertIn(group, seen, f"group {group!r} of docs/01 is missing in Sales")
+        task_groups = [g for g, _e in hf_desk.HUBS[1][3]]
+        for column in ("docs", "refs", "reps"):
+            seen = []
+            for command in sales["commands"]:
+                if command["column"] == column and command["group"] in task_groups and command["group"] not in seen:
+                    seen.append(command["group"])
+            self.assertEqual(seen, [g for g in task_groups if g in seen], column)
+        self.assertEqual({c["group"] for c in sales["commands"]} & set(task_groups), set(task_groups), "a group of the task is empty")
 
-    def test_sales_documents_are_in_their_docs_groups(self):
+    def test_sales_documents_are_in_their_task_groups(self):
         sales = _by_id(self.sections())["sales"]
         group_of = {c["target"]: c["group"] for c in sales["commands"]}
-        self.assertEqual(group_of.get("Customer Order"), "Замовлення покупців")
-        self.assertEqual(group_of.get("Sales Invoice for Payment"), "Рахунки на оплату")
-        self.assertEqual(group_of.get("Sales Shipment"), "Відвантаження і акти")
-        self.assertEqual(group_of.get("Customer Return"), "Повернення від покупців")
+        self.assertEqual(group_of.get("Customer Order"), "Документи продажу")
+        self.assertEqual(group_of.get("Sales Invoice for Payment"), "Документи продажу")
+        self.assertEqual(group_of.get("Sales Shipment"), "Документи продажу")
+        self.assertEqual(group_of.get("Customer Return"), "Документи продажу")
 
     def test_shared_catalogs_are_shown_inside_sections_as_references(self):
         by_id = _by_id(self.sections())
         expected = {
-            "sales": ("Counterparty", "Item", "Price Type"),
-            "purchases": ("Counterparty", "Item"),
-            "crm": ("Counterparty",),
-            "inventory": ("Item",),
+            "sales": ("Counterparty", "Price Type"),
+            "supply_chain": ("Item",),
         }
         for sid, targets in expected.items():
             refs = {c["target"] for c in by_id[sid]["commands"] if c["column"] == "refs"}
@@ -290,7 +360,7 @@ class TestDeskNavigationContract(IntegrationTestCase):
     def test_columns_follow_the_kind_of_the_object(self):
         bad = []
         for section in self.sections():
-            if section["id"] == "home":
+            if section["id"] == "dashboard":
                 continue
             for command in section["commands"]:
                 kind, target, column = command["type"], command["target"], command["column"]
@@ -314,7 +384,7 @@ class TestDeskNavigationContract(IntegrationTestCase):
         by_id = _by_id(self.sections())
         docs = {c["target"] for c in by_id["sales"]["commands"] if c["column"] == "docs"}
         self.assertTrue({"Customer Order", "Sales Shipment"} <= docs, docs)
-        docs = {c["target"] for c in by_id["purchases"]["commands"] if c["column"] == "docs"}
+        docs = {c["target"] for c in by_id["supply_chain"]["commands"] if c["column"] == "docs"}
         self.assertTrue({"Supplier Order", "Purchase Receipt"} <= docs, docs)
         refs = {c["target"] for c in by_id["sales"]["commands"] if c["column"] == "refs"}
         self.assertNotIn("Customer Order State", {c["target"] for c in by_id["sales"]["commands"] if c["column"] == "docs"})
