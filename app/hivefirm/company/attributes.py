@@ -162,3 +162,108 @@ def has_values(kind):
         if frappe.db.exists(child, {ATTRIBUTE_COLUMN: kind, VALUE_COLUMN: ["is", "set"], "parentfield": VALUES_FIELD}):
             return True
     return False
+
+
+# --- Effective set of kinds in an object card (KOM-149) ---------------------------------------
+SET_DOCTYPE = "Additional Attribute"
+DEFAULT_SECTION = "Додатково"
+CATEGORY_FIELD = "item_attributes"
+
+
+def scope_of_doctype(doctype):
+    """Scope of the objects of a DocType: a catalog scope, or `document` for any other."""
+    return SCOPE_DOCTYPES.get(doctype, "document")
+
+
+def _existing_values(doctype, name):
+    """Rows of `attribute_values` of the object: {kind: [value rows]}."""
+    result = {}
+    if not name or not frappe.get_meta(doctype).has_field(VALUES_FIELD):
+        return result
+    rows = frappe.get_all(
+        frappe.get_meta(doctype).get_field(VALUES_FIELD).options,
+        filters={"parent": name, "parenttype": doctype, "parentfield": VALUES_FIELD},
+        fields=["*"],
+        order_by="idx",
+        ignore_permissions=True,
+    )
+    for row in rows:
+        result.setdefault(row.get(ATTRIBUTE_COLUMN), []).append(row)
+    return result
+
+
+def _kind_entry(kind, required=0, read_only=0, section=None):
+    doc = frappe.get_cached_doc(KIND, kind)
+    return {
+        "attribute_kind": kind,
+        "title": doc.get("title") or kind,
+        "hint": doc.get("hint") or "",
+        "required": 1 if required else 0,
+        "read_only": 1 if read_only else 0,
+        "section": section or DEFAULT_SECTION,
+        "disabled": 1 if doc.get("disabled") else 0,
+        "value_types": [
+            {k: v for k, v in row.as_dict().items() if k in ("value_type", "precision")}
+            for row in doc.get("value_types") or []
+        ],
+        "list_values": [
+            {"list_value": row.list_value, "sort_order": row.sort_order}
+            for row in sorted(doc.get("list_values") or [], key=lambda r: (r.sort_order or 0, r.idx))
+        ],
+    }
+
+
+def _category_kinds(doctype, name):
+    """Kinds of the `item_attributes` of the item's category: [(kind, is_required)]."""
+    if doctype != "Item" or not name:
+        return []
+    category = frappe.db.get_value("Item", name, "category")
+    if not category or not frappe.get_meta("Item Category").has_field(CATEGORY_FIELD):
+        return []
+    rows = frappe.get_all(
+        frappe.get_meta("Item Category").get_field(CATEGORY_FIELD).options,
+        filters={"parent": category, "parenttype": "Item Category", "parentfield": CATEGORY_FIELD},
+        fields=["attribute", "is_required"],
+        order_by="idx",
+        ignore_permissions=True,
+    )
+    return [(row.attribute, row.is_required) for row in rows]
+
+
+def effective_attributes(doctype, name=None, include_existing=False):
+    """Kinds offered in the card of an object, in display order (KOM-149).
+
+    Enabled sets of the scope: the predefined «Загальні» first, the rest by code, rows by idx;
+    a kind is given once (the first). For an item the kinds of its category follow. A disabled
+    kind is not offered, but with `include_existing` it is kept when the object holds its value.
+    Empty when the option «Додаткові реквізити» is off.
+    """
+    from hivefirm.company.settings import is_enabled
+
+    if not is_enabled("use_additional_attributes"):
+        return []
+    sets = frappe.get_all(
+        SET_DOCTYPE,
+        filters={"scope": scope_of_doctype(doctype), "disabled": 0},
+        fields=["name", "predefined", "code"],
+    )
+    sets.sort(key=lambda s: (0 if s.predefined else 1, s.code or s.name))
+    candidates = []
+    for row in sets:
+        doc = frappe.get_doc(SET_DOCTYPE, row.name)
+        for item in doc.get("attributes") or []:
+            if item.attribute_kind:
+                candidates.append((item.attribute_kind, item.required_in_set, item.read_only, item.section))
+    candidates += [(kind, required, 0, None) for kind, required in _category_kinds(doctype, name)]
+
+    existing = _existing_values(doctype, name) if include_existing else {}
+    result, seen = [], set()
+    for kind, required, read_only, section in candidates:
+        if kind in seen or not frappe.db.exists(KIND, kind):
+            continue
+        seen.add(kind)
+        entry = _kind_entry(kind, required, read_only, section)
+        if entry["disabled"] and kind not in existing:
+            continue
+        result.append(entry)
+    return result

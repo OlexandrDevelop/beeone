@@ -169,7 +169,7 @@ after_migrate = "hivefirm.hooks.run_after_migrate"
 
 boot_session = "hivefirm.core.platform.boot_session"
 
-app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/hivefirm_settings_client.js", "/assets/hivefirm/js/hivefirm_print.js"]
+app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/hivefirm_settings_client.js", "/assets/hivefirm/js/hivefirm_print.js", "/assets/hivefirm/js/hivefirm_attributes.js"]
 
 # BeeOne hooks mapped through hivefirm.core.platform
 beeone_posted_editable = _hf_platform.get_posted_editable()

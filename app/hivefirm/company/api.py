@@ -140,3 +140,19 @@ def open_print_setting(ref_doctype):
         doc.insert()
         name = doc.name
     return frappe.get_doc("Print Form Setting", name).as_dict()
+
+
+@frappe.whitelist()
+def get_object_attributes(doctype, name):
+    """KOM-149: kinds of the object card with the current values of its `attribute_values`."""
+    from hivefirm.company.attributes import ATTRIBUTE_COLUMN, VALUES_FIELD, _existing_values, effective_attributes
+
+    frappe.has_permission(doctype, "read", doc=name, throw=True)
+    existing = _existing_values(doctype, name)
+    result = effective_attributes(doctype, name, include_existing=True)
+    for entry in result:
+        entry["values"] = [
+            {k: v for k, v in row.items() if k not in ("owner", "creation", "modified", "modified_by", "docstatus", "parent", "parenttype", "parentfield")}
+            for row in existing.get(entry["attribute_kind"], [])
+        ]
+    return result
