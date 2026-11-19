@@ -13,6 +13,13 @@ CLOSING_REGISTRAR = "Month Closing"
 IS_CLOSING_ALLOCATION = "(ie.registrar_type = 'Month Closing' and item.expense_class = 'indirect')"
 
 
+def _month_sql() -> str:
+    """The first day of the month of `ie.posting_date` as text 'YYYY-MM-01' on both databases."""
+    if frappe.db.db_type == "postgres":
+        return "to_char(ie.posting_date, 'YYYY-MM-01')"
+    return "date_format(ie.posting_date, '%%Y-%%m-01')"
+
+
 def is_closed(organization, month):
     """True when the organization has a Month Closing in the state `closed` for the month of the date."""
     month = getdate(month).replace(day=1)
@@ -54,7 +61,7 @@ def fetch_closing_allocations(filters):
 
     rows = frappe.db.sql(
         f"""
-        select ie.organization, date_format(ie.posting_date, '%%Y-%%m-01') as month,
+        select ie.organization, {_month_sql()} as month,
             ie.business_line, bl.title as business_line_title, bl.is_overhead,
             ie.income_expense_item as item, item.title as item_title,
             sum(ie.expense) as expense
@@ -62,7 +69,7 @@ def fetch_closing_allocations(filters):
         join `tabIncome Expense Item` item on item.name = ie.income_expense_item
         join `tabBusiness Line` bl on bl.name = ie.business_line
         where {" and ".join(conditions)}
-        group by ie.organization, date_format(ie.posting_date, '%%Y-%%m-01'), ie.business_line, bl.title,
+        group by ie.organization, {_month_sql()}, ie.business_line, bl.title,
             bl.is_overhead, ie.income_expense_item, item.title
         """,
         values,

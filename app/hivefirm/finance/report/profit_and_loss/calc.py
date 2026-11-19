@@ -10,6 +10,13 @@ from hivefirm.finance.report.profit_and_loss.closed_months import IS_CLOSING_ALL
 AMOUNT_PRECISION = 2
 
 
+def _month_sql() -> str:
+    """The first day of the month of `ie.posting_date` as text 'YYYY-MM-01' on both databases."""
+    if frappe.db.db_type == "postgres":
+        return "to_char(ie.posting_date, 'YYYY-MM-01')"
+    return "date_format(ie.posting_date, '%%Y-%%m-01')"
+
+
 def fetch_register_totals(filters):
     """Σ income / expense of the Income Expense register per (business line, item) for the period and filters."""
     from hivefirm.finance.report.profit_and_loss.profit_and_loss import expand_item_group
@@ -82,7 +89,7 @@ def fetch_month_totals(filters):
         values["organization"] = filters.get("organization")
     return frappe.db.sql(
         f"""
-        select ie.organization, date_format(ie.posting_date, '%%Y-%%m-01') as month,
+        select ie.organization, {_month_sql()} as month,
             ie.business_line, bl.title as business_line_title, bl.is_overhead,
             ie.income_expense_item as item, item.title as item_title,
             item.item_kind, item.expense_class, item.predefined_id, item.distribution_method,
@@ -91,7 +98,7 @@ def fetch_month_totals(filters):
         join `tabIncome Expense Item` item on item.name = ie.income_expense_item
         join `tabBusiness Line` bl on bl.name = ie.business_line
         where {" and ".join(conditions)}
-        group by ie.organization, date_format(ie.posting_date, '%%Y-%%m-01'), ie.business_line, bl.title,
+        group by ie.organization, {_month_sql()}, ie.business_line, bl.title,
             bl.is_overhead, ie.income_expense_item, item.title, item.item_kind, item.expense_class,
             item.predefined_id, item.distribution_method
         """,
