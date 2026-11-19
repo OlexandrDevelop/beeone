@@ -136,6 +136,18 @@ class PayrollStatement(HiveFirmDocument):
             return frappe.db.get_value(doctype, value, "title") or value
         return value
 
+    def fill_by_debt(self):
+        """А1 «Заповнити за боргом» (ZAR-080)."""
+        from hivefirm.payroll import statement_fill
+
+        return statement_fill.fill_by_debt(self)
+
+    def fill_by_accrual(self):
+        """А2 «Заповнити за нарахуванням» (ZAR-080); returns the warnings."""
+        from hivefirm.payroll import statement_fill
+
+        return statement_fill.fill_by_accrual(self)
+
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
