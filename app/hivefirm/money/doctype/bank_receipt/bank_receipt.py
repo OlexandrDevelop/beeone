@@ -9,6 +9,8 @@ choices are GRO-140…GRO-145, the totals and the checks of the rows are in `ban
 """
 
 import frappe
+from frappe import _
+from frappe.utils import cint
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -78,7 +80,48 @@ KIND_MANDATORY = {
 MARKABLE = ("bank_account", "counterparty", "counterparty_bank_account", "acquiring_terminal", "cash_box", "currency_account", "loan_contract", "cash_flow_item", "income_expense_item", "business_line")
 
 
+def autopost_from_statement(doc, rule):
+    """GRO-150: a document created from a statement line is posted when the exchange rule has `post_automatically`;
+    otherwise it stays «Не проведений». A failed posting keeps the draft and goes to the exchange journal."""
+    if isinstance(doc, str):
+        doc = frappe.get_doc("Bank Receipt", doc)
+    if not rule or not cint(rule.get("post_automatically")):
+        return doc
+    point = "bank_receipt_autopost"
+    frappe.db.savepoint(point)
+    try:
+        doc.submit()
+    except Exception as e:
+        frappe.db.rollback(save_point=point)
+        message = str(e) or e.__class__.__name__
+        from frappe.beeone.exchange import FAILED, IMPORT, journal
+
+        journal(
+            "bank_exchange",
+            IMPORT,
+            FAILED,
+            reference=doc.name,
+            created=1,
+            errors=1,
+            details={"note": "Автоматичне проведення", "summary": f"{doc.name}: {message}", "error": message},
+        )
+        doc.reload()
+    return doc
+
+
 class BankReceipt(HiveFirmDocument):
+    @property
+    def document_state(self) -> str:
+        """GRO-150: «Позначений на видалення» / «Проведений» / «Не проведений» (docs: Статуси)."""
+        if cint(self.get("deletion_mark")):
+            return _("Позначений на видалення")
+        return _("Проведений") if cint(self.get("docstatus")) == 1 else _("Не проведений")
+
+    def check_deletion_mark(self):
+        """GRO-150: a posted document is marked for deletion only after the unposting."""
+        if cint(self.get("deletion_mark")) and cint(self.get("docstatus")) == 1:
+            frappe.throw("Спочатку скасуйте проведення")
+
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
@@ -99,6 +142,7 @@ class BankReceipt(HiveFirmDocument):
     # ------------------------------------------------------------ the checks of the save
 
     def validate(self):
+        self.check_deletion_mark()
         self.check_organization_access()
         self.clear_foreign_fields()
         self.check_mandatory()
