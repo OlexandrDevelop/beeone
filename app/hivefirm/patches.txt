@@ -21,6 +21,7 @@ hivefirm.money.patches.seed_bank_exchange_formats
 hivefirm.company.patches.create_uah
 
 hivefirm.company.patches.add_user_fields
+hivefirm.company.patches.create_common_attribute_sets
 execute:from hivefirm.company.data import ensure_predefined_business_units; ensure_predefined_business_units()
 hivefirm.money.patches.seed_cash_limits
 hivefirm.money.patches.register_archive_job

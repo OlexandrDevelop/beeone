@@ -13,6 +13,7 @@ required_apps = ["frappe"]
 after_install = [
     "hivefirm.core.install.after_install",
     "hivefirm.company.data.ensure_predefined_business_units",
+    "hivefirm.company.setup.attribute_sets.ensure_common_sets",
 ]
 
 
