@@ -312,6 +312,7 @@ def check_on_validate(doc):
     check_settlements_on_save(doc)
     check_advance_on_save(doc)
     check_assets_on_save(doc)
+    check_serials_on_save(doc)
     recalc_document_amount(doc)
 
 
@@ -327,6 +328,7 @@ def check_before_submit(doc):
     check_advance_on_submit(doc)
     check_payroll_on_submit(doc)
     check_assets_on_submit(doc)
+    check_serials_on_submit(doc)
     recalc_document_amount(doc)
     warn_repeated_inventory(doc)
 
@@ -559,3 +561,57 @@ def check_settlements_on_save(doc):
             and frappe.utils.getdate(row.payment_due_date) < frappe.utils.getdate(doc.posting_date)
         ):
             frappe.throw(f"Строк оплати у рядку {n} не може бути раніше дати документа")
+
+
+# ---------------------------------------------------------------- «Серійні номери запасів» (KOM-197)
+
+
+def check_serials_on_save(doc):
+    """Save: rows of the table agree with the rows of «Запаси» and the catalogs; the first error stops the save."""
+    if doc.get("operation_kind") != "inventory":
+        return
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_serials import (
+        inventory_row,
+        serial_belongs,
+    )
+
+    seen = set()
+    for row in doc.get("inventory_serials") or []:
+        number = row.inventory_idx
+        stock = inventory_row(doc, number)
+        if stock is None:
+            frappe.throw(f"Рядок запасів {cint(number)} не знайдено")
+        if not cint(frappe.db.get_value("Item", stock.item, "use_serial_numbers")):
+            frappe.throw(f"Номенклатура в рядку {cint(number)} не веде облік за серійними номерами")
+        if row.serial_number:
+            if not serial_belongs(row.serial_number, stock):
+                code = _title("Serial Number", row.serial_number, "serial_number")
+                frappe.throw(
+                    f"Серійний номер „{code}“ не належить номенклатурі „{_item_name(stock.item)}“ (рядок {cint(number)})"
+                )
+            if row.serial_number in seen:
+                frappe.throw(f"Серійний номер „{_title('Serial Number', row.serial_number, 'serial_number')}“ вказано двічі")
+            seen.add(row.serial_number)
+        if row.bin and frappe.db.get_value("Storage Bin", row.bin, "warehouse") != doc.business_unit:
+            cell = _title("Storage Bin", row.bin, "title")
+            warehouse = _title("Business Unit", doc.business_unit, "title")
+            frappe.throw(f"Комірка „{cell}“ не належить складу „{warehouse}“")
+
+
+def check_serials_on_submit(doc):
+    """Posting: the count of numbers of a row equals qty × factor; the numbers have no balance yet."""
+    if doc.get("operation_kind") != "inventory":
+        return
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_serials import serial_balance
+
+    counts = {}
+    for row in doc.get("inventory_serials") or []:
+        counts[cint(row.inventory_idx)] = counts.get(cint(row.inventory_idx), 0) + 1
+    for stock in doc.get("inventory") or []:
+        if stock.item and cint(frappe.db.get_value("Item", stock.item, "use_serial_numbers")):
+            required = flt(stock.qty) * (flt(stock.conversion_factor) or 1)
+            if abs(counts.get(stock.idx, 0) - required) > 1e-9:
+                frappe.throw(f"Кількість серійних номерів не дорівнює кількості в рядку {stock.idx}")
+    for row in doc.get("inventory_serials") or []:
+        if row.serial_number and serial_balance(row.serial_number) > 0:
+            frappe.throw(f"Серійний номер „{_title('Serial Number', row.serial_number, 'serial_number')}“ уже на складі")

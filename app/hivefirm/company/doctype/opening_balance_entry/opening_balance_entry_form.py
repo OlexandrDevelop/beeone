@@ -7,7 +7,8 @@ the «Запаси» columns №, Номенклатура, Характерис
 the header «Номер», «Відповідальний», «Автор», «Коментар» (KOM-190);
 the «Гроші» columns Тип, Каса, Рахунок, Валюта, Сума, Курс, Кратність (KOM-198);
 the «Підзвітні особи» and «Розрахунки з персоналом» columns (KOM-204);
-the «Розрахунки з покупцями/постачальниками» columns №, Контрагент, Договір, Тип розрахунків, Документ розрахунків, Замовлення (KOM-200).
+the «Розрахунки з покупцями/постачальниками» columns №, Контрагент, Договір, Тип розрахунків, Документ розрахунків, Замовлення (KOM-200);
+the «Серійні номери запасів» columns Рядок запасів, Серійний номер, Комірка (KOM-197).
 
 Source: docs/компанія/введення-початкових-залишків.md (Нумерація і дата; Поведінка полів › Шапка › Дата, Вид операції, Організація, Склад; А2–А4).
 """
@@ -963,3 +964,65 @@ def _register_settlement_choices(table, flag, contract_kind, order_doctype, stat
 
 for _table, _spec in SETTLEMENT_CHOICE.items():
     _register_settlement_choices(_table, *_spec)
+
+
+# ---------------------------------------------------------------- «Серійні номери запасів» (KOM-197)
+
+SERIALS_TABLE = "inventory_serials"
+
+
+def _stock_row(doc, number):
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_serials import inventory_row
+
+    return inventory_row(doc, number)
+
+
+@on_change(DOCTYPE, "inventory_serials.inventory_idx")
+def on_serial_row_change(doc, row=None):
+    """A number that does not belong to the item of the new row of «Запаси» is cleared; the bin follows that row."""
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_serials import serial_belongs
+
+    if row is None:
+        return
+    stock = _stock_row(doc, _get(row, "inventory_idx"))
+    if stock is None:
+        return
+    serial = _get(row, "serial_number")
+    if serial and not serial_belongs(serial, stock):
+        _set(row, "serial_number", None)
+    _set(row, "bin", _get(stock, "bin") or None)
+
+
+@choice(DOCTYPE, "inventory_serials.inventory_idx")
+def serial_inventory_idx_choice(doc, row=None):
+    """Numbers of the rows of «Запаси» whose item keeps serial records."""
+    numbers = [
+        idx
+        for idx, stock in enumerate(_rows(doc, STOCK_TABLE), start=1)
+        if _get(stock, "item") and frappe.db.get_value("Item", _get(stock, "item"), "use_serial_numbers")
+    ]
+    return {"idx": ["in", numbers or [0]]}
+
+
+@choice(DOCTYPE, "inventory_serials.serial_number")
+def serial_number_choice(doc, row=None):
+    """Numbers of the item and the variant of the row, not marked, with no balance on any warehouse."""
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_serials import serial_balance
+
+    stock = _stock_row(doc, _get(row, "inventory_idx")) if row is not None else None
+    if stock is None:
+        return {"disabled": 0, "name": ["in", [""]]}
+    variant = _get(stock, "item_variant")
+    filters = {
+        "item": _get(stock, "item"),
+        "item_variant": variant if variant else ["is", "not set"],
+        "disabled": 0,
+    }
+    names = [name for name in frappe.get_all("Serial Number", filters=filters, pluck="name") if serial_balance(name) <= 0]
+    filters["name"] = ["in", names or [""]]
+    return filters
+
+
+@choice(DOCTYPE, "inventory_serials.bin")
+def serial_bin_choice(doc, row=None):
+    return {"warehouse": doc.get("business_unit") or "", "deletion_mark": 0}
