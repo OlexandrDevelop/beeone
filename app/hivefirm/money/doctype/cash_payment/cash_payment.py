@@ -149,6 +149,10 @@ class CashPayment(HiveFirmDocument):
             frappe.throw("Спочатку скасуйте проведення")
         return super().check_permission(permtype, *args, **kwargs)
 
+    def on_trash(self):
+        if self.docstatus == 1:
+            frappe.throw("Спочатку скасуйте проведення")
+
     # ------------------------------------------------------------ GRO-125: checks of the posting
 
     def before_submit(self):
@@ -259,7 +263,10 @@ class CashPayment(HiveFirmDocument):
         )
         balance = round(balance, 2)
         amount = round(float(self.get("document_amount") or 0), 2)
-        if amount > balance:
+        from hivefirm.money.balances import allow
+
+        # GRO-132: a negative cash balance is posted only by the Керівник (the right of the register control, GRO-300)
+        if amount > balance and not allow():
             frappe.throw(f"Недостатньо коштів у касі „{self.cash_box}“: залишок {balance:.2f}, потрібно {amount:.2f}")
 
     def check_payroll_balance(self):
