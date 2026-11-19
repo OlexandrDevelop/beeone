@@ -12,6 +12,7 @@ Source: docs/гроші/авансовий-звіт.md (Алгоритми › �
 import frappe
 
 from hivefirm.core import forms
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 from hivefirm.money.algorithms_expense_report import calc_line, price_from_amount, round_price
 
@@ -863,3 +864,360 @@ def calc_expense_report_totals(doc):
     doc.spent_total = _rows_total(doc)
     doc.advance_total = _covered(doc)
     doc.balance_total = round(doc.advance_total - doc.spent_total, 2)
+
+
+# ---------------------------------------------------------------- GRO-187: choices (form filter + server check by `validate_choices`)
+
+MESSAGE_ORGANIZATION = "Немає доступу до організації"
+MESSAGE_HOLDER = "Співробітник не працює в організації на дату документа"
+MESSAGE_DEPARTMENT = "Вибрана структурна одиниця не є підрозділом"
+MESSAGE_WAREHOUSE = "Структурна одиниця „{значення}“ не є складом"
+MESSAGE_CURRENCY = "Облік у валютах не ввімкнено"
+MESSAGE_ITEM = "„{значення}“ — група / не запас"
+MESSAGE_VARIANT = "Характеристика не належить номенклатурі"
+MESSAGE_EXPENSE_ITEM = "Стаття не є статтею витрат"
+MESSAGE_VAT_RATE = "Ставку ПДВ вимкнено"
+MESSAGE_SUPPLIER = "Контрагент „{значення}“ не є постачальником або є групою"
+MESSAGE_ISSUE = "Документ видачі {значення} не належить особі / не має залишку"
+WAREHOUSE_TYPES = ("warehouse", "retail_store")
+STOCK_ITEM_TYPE = "stock"
+
+
+@choice(DOCTYPE, "organization", message=MESSAGE_ORGANIZATION)
+def organization_choice(doc, row=None):
+    """The organizations of the access kind «Організації» (User Permission) of the session user."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import allowed_values
+
+    allowed = allowed_values("Organization")
+    return {} if allowed is None else {"name": ["in", allowed or [""]]}
+
+
+@choice(DOCTYPE, "advance_holder", message=MESSAGE_HOLDER)
+def advance_holder_choice(doc, row=None):
+    """The employees of the organization not dismissed before the date of the document."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import _employees_of_organization
+
+    return {"name": ["in", _employees_of_organization(doc, _date(doc)) or [""]]}
+
+
+@choice(DOCTYPE, "department", message=MESSAGE_DEPARTMENT)
+def department_choice(doc, row=None):
+    return {"unit_type": "department", "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "warehouse", message=MESSAGE_WAREHOUSE)
+def warehouse_choice(doc, row=None):
+    """Warehouses and retail stores available by the access rights (User Permission) of the user."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import allowed_values
+
+    filters = {"unit_type": ["in", list(WAREHOUSE_TYPES)], "is_group": 0, "deletion_mark": 0}
+    allowed = allowed_values("Business Unit")
+    if allowed is not None:
+        filters["name"] = ["in", allowed or [""]]
+    return filters
+
+
+@choice(DOCTYPE, "currency", message=MESSAGE_CURRENCY)
+def currency_choice(doc, row=None):
+    """Any active currency with `use_multi_currency`, otherwise the accounting currency only."""
+    from hivefirm.company.settings import is_enabled
+
+    if is_enabled("use_multi_currency"):
+        return {"enabled": 1}
+    return {"name": _setting("accounting_currency") or ""}
+
+
+@choice(DOCTYPE, "inventory.item", message=MESSAGE_ITEM)
+def item_choice(doc, row=None):
+    """Elements (not groups) of the type «Запас», not disabled."""
+    return {"is_group": 0, "disabled": 0, "item_type": STOCK_ITEM_TYPE}
+
+
+@choice(DOCTYPE, "inventory.item_variant", message=MESSAGE_VARIANT)
+def item_variant_choice(doc, row=None):
+    return {"item": _get(row, "item") or "" if row is not None else "", "disabled": 0}
+
+
+def item_uoms(item) -> list[str]:
+    """The main unit of the item and the units of its records «Одиниця номенклатури»."""
+    if not item:
+        return []
+    units = frappe.get_all("Item UOM", filters={"item": item, "disabled": 0}, pluck="uom")
+    main = frappe.db.get_value("Item", item, "stock_uom")
+    return list(dict.fromkeys(([main] if main else []) + units))
+
+
+@choice(DOCTYPE, "inventory.uom", message="Одиниця „{значення}“ не належить номенклатурі")
+def item_uom_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    return {"name": ["in", item_uoms(item) or [""]]}
+
+
+@choice(DOCTYPE, "inventory.vat_rate", message=MESSAGE_VAT_RATE)
+def inventory_vat_rate_choice(doc, row=None):
+    return {"disabled": 0}
+
+
+@choice(DOCTYPE, "expenses.vat_rate", message=MESSAGE_VAT_RATE)
+def expenses_vat_rate_choice(doc, row=None):
+    return {"disabled": 0}
+
+
+@choice(DOCTYPE, "supplier_payments.vat_rate", message=MESSAGE_VAT_RATE)
+def payments_vat_rate_choice(doc, row=None):
+    return {"disabled": 0}
+
+
+@choice(DOCTYPE, "inventory.supplier", message=MESSAGE_SUPPLIER)
+def inventory_supplier_choice(doc, row=None):
+    return {"is_group": 0}
+
+
+@choice(DOCTYPE, "expenses.supplier", message=MESSAGE_SUPPLIER)
+def expenses_supplier_choice(doc, row=None):
+    return {"is_group": 0}
+
+
+@choice(DOCTYPE, "expenses.income_expense_item", message=MESSAGE_EXPENSE_ITEM)
+def expense_item_choice(doc, row=None):
+    return {"item_kind": "expense", "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "expenses.business_line", message="Напрям „{значення}“ позначено на видалення")
+def business_line_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "supplier_payments.counterparty", message="Контрагент „{значення}“ не є постачальником")
+def payment_counterparty_choice(doc, row=None):
+    """Suppliers (elements) of the allowed access groups."""
+    from hivefirm.counterparties.access import allowed_access_groups
+
+    filters = {"is_group": 0, "is_supplier": 1}
+    groups = allowed_access_groups()
+    if groups is not None:
+        filters["access_group"] = ["in", list(groups) + [""]]
+    return filters
+
+
+@choice(DOCTYPE, "supplier_payments.contract", message="Договір не належить контрагенту й організації або не є договором з постачальником")
+def payment_contract_choice(doc, row=None):
+    return {
+        "counterparty": (_get(row, "counterparty") if row is not None else None) or "",
+        "organization": doc.get("organization") or "",
+        "contract_kind": SUPPLIER_CONTRACT_KIND,
+    }
+
+
+def open_settlement_documents(contract) -> list[tuple[str, str]]:
+    """(type, name) of the documents of the contract with a debt left in «Розрахунки з постачальниками»."""
+    if not contract:
+        return []
+    rows = frappe.db.sql(
+        """select settlement_document_type, settlement_document from `tabSupplier Settlements`
+        where contract = %s and settlement_type = 'debt' and settlement_document is not null
+        group by settlement_document_type, settlement_document
+        having sum(amount_currency) > 0""",
+        (contract,),
+    )
+    return [(r[0], r[1]) for r in rows]
+
+
+@choice(DOCTYPE, "supplier_payments.settlement_document", message="Документ розрахунків не належить договору або не має боргу")
+def payment_settlement_document_choice(doc, row=None):
+    contract = _get(row, "contract") if row is not None else None
+    names = [name for _type, name in open_settlement_documents(contract)]
+    return {"name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "advance_payments.issue_document", message=MESSAGE_ISSUE)
+def issue_document_choice(doc, row=None):
+    """Posted issues to the advance holder of the organization with a balance > 0 by the register."""
+    names = [r.settlement_document for r in issue_balances(doc)]
+    return {"name": ["in", names or [""]], "docstatus": 1}
+
+
+# ---------------------------------------------------------------- GRO-187: checks of the saving and the posting
+
+HEADER_LABELS = (("organization", "Організація"), ("advance_holder", "Підзвітна особа"), ("currency", "Валюта"))
+
+
+def _title(doctype, name, field):
+    return (frappe.db.get_value(doctype, name, field) if name else None) or name
+
+
+def _date_text(value) -> str:
+    return frappe.utils.getdate(value).strftime("%d.%m.%Y")
+
+
+def check_period_open(doc):
+    from frappe.beeone.registers import posting
+
+    if posting.period_locked(doc):
+        frappe.throw("Дата документа в закритому періоді")
+
+
+def _check_header(doc):
+    for fieldname, label in HEADER_LABELS:
+        if not doc.get(fieldname):
+            frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+    if doc.get("warehouse") and frappe.db.get_value("Business Unit", doc.warehouse, "unit_type") not in WAREHOUSE_TYPES:
+        frappe.throw(f"Структурна одиниця „{_title('Business Unit', doc.warehouse, 'title')}“ не є складом")
+    if doc.get("department") and frappe.db.get_value("Business Unit", doc.department, "unit_type") != "department":
+        frappe.throw(MESSAGE_DEPARTMENT)
+    from hivefirm.company.settings import is_enabled
+
+    if doc.get("currency") and not is_enabled("use_multi_currency") and doc.currency != _setting("accounting_currency"):
+        frappe.throw(MESSAGE_CURRENCY)
+    check_period_open(doc)
+
+
+def _check_number(doc):
+    """The number is unique within the organization and the year."""
+    if not (doc.get("name") and doc.is_new()):
+        return
+    year = str(doc.get("posting_date") or frappe.utils.today())[:4]
+    for other in frappe.get_all(
+        doc.doctype, filters={"name": doc.name, "organization": doc.organization}, fields=["name", "posting_date"]
+    ):
+        if str(other.posting_date)[:4] == year:
+            frappe.throw(f"Документ з номером {doc.name} вже існує")
+
+
+def _positive(value) -> bool:
+    return _money(value) > 0
+
+
+def _check_inventory_rows(doc, payer):
+    for row in doc.get("inventory") or []:
+        no = _get(row, "idx")
+        item = _get(row, "item")
+        if not item:
+            frappe.throw(f"У рядку {no} не вибрано номенклатуру")
+        name = _title("Item", item, "item_name")
+        values = frappe.db.get_value("Item", item, ["is_group", "item_type", "use_variants"], as_dict=True)
+        if values.is_group:
+            frappe.throw(f"„{name}“ — група")
+        if values.item_type != STOCK_ITEM_TYPE:
+            frappe.throw(f"„{name}“ не запас")
+        variant = _get(row, "item_variant")
+        if variant and frappe.db.get_value("Item Variant", variant, "item") != item:
+            frappe.throw(MESSAGE_VARIANT)
+        if not variant and values.use_variants:
+            frappe.throw(f"У рядку {no} не вибрано характеристику")
+        uom = _get(row, "uom")
+        if not uom:
+            frappe.throw(f"У рядку {no} не вибрано одиницю виміру")
+        if uom not in item_uoms(item):
+            frappe.throw(f"Одиниця „{uom}“ не належить номенклатурі „{name}“")
+        if not _positive(_get(row, "qty")):
+            frappe.throw(f"Кількість у рядку {no} має бути більшою за нуль")
+        if _money(_get(row, "price")) < 0:
+            frappe.throw(f"Ціна в рядку {no} не може бути відʼємною")
+        _check_vat(row, no, payer, _get(row, "amount"))
+
+
+def _check_vat(row, no, payer, base):
+    if payer and not _get(row, "vat_rate"):
+        frappe.throw(f"У рядку {no} не вибрано ставку ПДВ")
+    vat = _money(_get(row, "vat_amount"))
+    if vat < 0 or vat > _money(base):
+        frappe.throw(f"ПДВ у рядку {no} має бути від нуля до суми рядка")
+
+
+def _check_expense_rows(doc, payer):
+    for row in doc.get(EXPENSES) or []:
+        no = _get(row, "idx")
+        if not (_get(row, "description") or "").strip():
+            frappe.throw(f"У рядку {no} не заповнено опис витрат")
+        article = _get(row, "income_expense_item")
+        if not article:
+            frappe.throw(f"У рядку {no} не вибрано статтю витрат")
+        values = frappe.db.get_value("Income Expense Item", article, ["item_kind", "is_group"], as_dict=True)
+        if values.item_kind != "expense" or values.is_group:
+            frappe.throw(MESSAGE_EXPENSE_ITEM)
+        if not _get(row, "business_line"):
+            frappe.throw(f"У рядку {no} не вибрано напрям діяльності")
+        if not _positive(_get(row, "amount")):
+            frappe.throw(f"Сума витрат у рядку {no} має бути більшою за нуль")
+        _check_vat(row, no, payer, _get(row, "amount"))
+
+
+def _check_payment_rows(doc, payer):
+    for row in doc.get(PAYMENTS) or []:
+        no = _get(row, "idx")
+        if not _get(row, "counterparty"):
+            frappe.throw(f"У рядку {no} не вибрано контрагента")
+        if not _get(row, "contract"):
+            frappe.throw(f"У рядку {no} не вибрано договір")
+        if (
+            _by_documents(row)
+            and _get(row, "settlement_type") == DEBT
+            and not _get(row, "settlement_document")
+        ):
+            frappe.throw(f"У рядку {no} не вибрано документ розрахунків")
+        if (
+            doc.docstatus == 0
+            and _get(row, "settlement_document")
+            and (_get(row, "settlement_document_type"), _get(row, "settlement_document"))
+            not in open_settlement_documents(_get(row, "contract"))
+        ):
+            frappe.throw("Документ розрахунків не належить договору або не має боргу")
+        if not _positive(_get(row, "settlement_amount")):
+            frappe.throw(f"Сума розрахунків у рядку {no} має бути більшою за нуль")
+        if not _positive(_get(row, "payment_amount")):
+            frappe.throw(f"Сума платежу в рядку {no} має бути більшою за нуль")
+        _check_vat(row, no, payer, _get(row, "payment_amount"))
+
+
+def _check_advance_rows(doc):
+    """Issue documents: unique, posted, of the holder and the organization with a balance > 0; the report is not earlier."""
+    seen = set()
+    open_documents = {r.settlement_document: r for r in issue_balances(doc)}
+    for row in doc.get(ADVANCES) or []:
+        issue = _get(row, "issue_document")
+        if not issue:
+            frappe.throw(f"У рядку {_get(row, 'idx')} не вибрано документ видачі")
+        key = (_get(row, "issue_document_type"), issue)
+        if key in seen:
+            frappe.throw(f"Документ видачі {issue} вказано більше одного разу")
+        seen.add(key)
+        issue_type = _get(row, "issue_document_type")
+        entry = open_documents.get(issue)
+        if entry is None and issue_type and frappe.db.exists(issue_type, issue):
+            # an issue dated after the report is not in the balance on the date of the report
+            issued = frappe.db.get_value(issue_type, issue, "posting_date")
+            if frappe.db.get_value(issue_type, issue, "docstatus") == 1 and issued and (
+                frappe.utils.getdate(issued) > frappe.utils.getdate(_date(doc))
+            ):
+                frappe.throw(f"Звіт не може бути раніше видачі авансу {_date_text(issued)}")
+        if entry is None or (issue_type and entry.settlement_document_type != issue_type):
+            frappe.throw(MESSAGE_ISSUE.format(значення=issue))
+        if frappe.db.get_value(entry.settlement_document_type, issue, "docstatus") != 1:
+            frappe.throw(MESSAGE_ISSUE.format(значення=issue))
+
+
+def check_on_save(doc):
+    """Checks of the saving: the header, the rows of the four tables, the advances, the number."""
+    _check_header(doc)
+    payer = _vat_payer(doc)
+    _check_inventory_rows(doc, payer)
+    _check_expense_rows(doc, payer)
+    _check_payment_rows(doc, payer)
+    _check_advance_rows(doc)
+    _check_number(doc)
+
+
+def check_on_submit(doc):
+    """Checks of the posting: the period, something is spent, the warehouse for the stock, the cover ≤ the balance."""
+    check_period_open(doc)
+    if not (doc.get("inventory") or doc.get(EXPENSES) or doc.get(PAYMENTS)):
+        frappe.throw("Не заповнено жодної витрати")
+    if doc.get("inventory") and not doc.get("warehouse"):
+        frappe.throw("Не вказано склад для оприбуткування запасів")
+    for row in doc.get(ADVANCES) or []:
+        issue = _get(row, "issue_document")
+        balance, _type = _balance_of(doc, issue, _get(row, "issue_document_type"))
+        covered = _money(_get(row, "covered_amount"))
+        if covered <= 0 or covered > balance:
+            frappe.throw(f"Закрито за авансом {issue} більше за залишок")

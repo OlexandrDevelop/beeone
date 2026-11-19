@@ -68,3 +68,20 @@ class ExpenseReport(HiveFirmDocument):
         self.set_onload("vat_payer", bool(vat_payer))
         for option in FUNCTIONAL_OPTIONS:
             self.set_onload(option, bool(frappe.db.get_single_value("HiveFirm Settings", option)))
+
+    # ------------------------------------------------------------ GRO-187: checks of the saving and the posting
+
+    def validate(self):
+        from hivefirm.money.doctype.expense_report import expense_report_form as checks
+
+        checks.check_on_save(self)
+
+    def before_submit(self):
+        from hivefirm.money.doctype.expense_report import expense_report_form as checks
+
+        checks.check_on_submit(self)
+
+    def before_cancel(self):
+        from hivefirm.money.doctype.expense_report import expense_report_form as checks
+
+        checks.check_period_open(self)
