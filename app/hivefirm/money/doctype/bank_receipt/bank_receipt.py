@@ -24,6 +24,9 @@ MOVEMENT_REGISTERS = [
     "Invoices for Payment Register",
     "Acquiring Settlements",
     "Income Expense",
+    "Income Expense Cash Basis",
+    "VAT First Event",
+    "Tax Book Entry",
 ]
 FAR_DATE = "9999-12-31"
 
@@ -232,6 +235,43 @@ class BankReceipt(HiveFirmDocument):
 
     def before_cancel(self):
         self.check_period_open()
+
+    def on_submit(self):
+        self.set_statement_line_state(True)
+
+    def on_cancel(self):
+        """GRO-149: the movements are removed by the unposting; `statement_line` stays on the document, the line is
+        «Розпізнана» again (a line with a counterparty is `matched`, otherwise `new`)."""
+        self.set_statement_line_state(False)
+
+    def set_statement_line_state(self, posted):
+        line = self.get("statement_line")
+        if not line or not frappe.db.exists("Bank Statement Line", line):
+            return
+        if posted:
+            values = {"line_state": "posted", "document_type": self.doctype, "document": self.name}
+        else:
+            values = {"document_type": None, "document": None}
+            values["line_state"] = "matched" if frappe.db.get_value("Bank Statement Line", line, "counterparty") else "new"
+        frappe.db.set_value("Bank Statement Line", line, values)
+
+    def before_update_after_submit(self):
+        """GRO-149, editing in place (П17): the base class reposts the document in the same transaction (the movements
+        are replaced); here the period of the old and the new date and the checks of the posting are made again.
+        A failed check rejects the save, so the old movements stay."""
+        ensure_movement_registers()
+        if self.get("deletion_mark"):
+            frappe.throw("Документ позначено на видалення")
+        old = self.get_doc_before_save()
+        if old is not None and old.get("posting_date") != self.get("posting_date"):
+            from frappe.beeone.registers import posting
+
+            if posting.period_locked(old):
+                frappe.throw("Дата документа в закритому періоді")
+        self.check_period_open()
+        self.check_statement_line()
+        self.check_details()
+        self.check_statement_amount()
 
     def check_details(self):
         """The tables of the kind are filled and their sum is the amount of the document."""
@@ -507,8 +547,163 @@ class BankReceipt(HiveFirmDocument):
             ]
         return []
 
+    # ------------------------------------------------------------ GRO-149: cash basis, VAT first event, income and expense book
+
+    def cash_basis_movements(self) -> list[dict]:
+        """«Доходи і витрати касовим методом»: «Оплата від покупця» is an income without VAT per row (item «Виручка від
+        реалізації»), «Від еквайрера» the commission expense, «Інше» an income by the item; only with the option on."""
+        from hivefirm.company.settings import is_enabled
+
+        kind = self.get("operation_kind")
+        if kind not in ("customer_payment", "from_acquirer", "other") or not is_enabled("use_cash_basis_reporting"):
+            return []
+        base = {"organization": self.organization, "payment_document_type": "Bank Receipt", "payment_document": self.get("name")}
+        if kind == "other":
+            return [
+                {
+                    **base,
+                    "business_line": self.get("business_line"),
+                    "income_expense_item": self.get("income_expense_item"),
+                    "income": self.base_amount(self.get("document_amount")),
+                    "direction": "receipt",
+                }
+            ]
+        if kind == "from_acquirer":
+            commission = self.get("bank_commission")
+            if not commission or float(commission) <= 0:
+                return []
+            from hivefirm.money.doctype.cash_payment.cash_payment_form import main_business_line
+
+            item = frappe.db.get_value("Acquiring Terminal", self.get("acquiring_terminal"), "commission_expense_item")
+            return [
+                {
+                    **base,
+                    "business_line": self.get("business_line") or main_business_line(),
+                    "income_expense_item": item,
+                    "expense": self.base_amount(commission),
+                    "direction": "expense",
+                }
+            ]
+        item = frappe.db.get_value("Income Expense Item", {"predefined_id": "sales_revenue"})
+        rows = []
+        for row in self.get("payment_details") or []:
+            net = round(float(row.get("payment_amount") or 0) - float(row.get("vat_amount") or 0), 2)
+            if net <= 0:
+                continue
+            rows.append(
+                {
+                    **base,
+                    "business_line": self.get("business_line"),
+                    "income_expense_item": item,
+                    "settlement_document_type": row.get("settlement_document_type"),
+                    "settlement_document": row.get("settlement_document"),
+                    "income": self.base_amount(net),
+                    "direction": "receipt",
+                }
+            )
+        return rows
+
+    def shipped_by_contract(self, contract) -> float:
+        """А1 of the register: what is already shipped under the contract (the first events of the shipment and of the
+        service documents, the base with the VAT), in the accounting currency."""
+        found = frappe.db.sql(
+            """select coalesce(sum(base + vat_amount), 0) from `tabVAT First Event`
+            where organization = %(organization)s and contract = %(contract)s and direction = 'issued'
+            and event_kind in ('goods_shipment', 'service_document') and movement = 'receipt'""",
+            {"organization": self.organization, "contract": contract},
+        )
+        return float(found[0][0]) if found else 0.0
+
+    def first_event_movements(self) -> list[dict]:
+        """«ПДВ: перша подія»: a payment of a customer under a contract with taxable supplies opens the first event
+        «Оплата» (receipt, «Видані») by VAT rate and contract; the sum is the payment minus what is already shipped."""
+        if self.get("operation_kind") != "customer_payment":
+            return []
+        from hivefirm.company.policy import is_vat_payer
+
+        if not is_vat_payer(self.organization, self.posting_date):
+            return []
+        groups: dict = {}
+        for row in self.get("payment_details") or []:
+            if not row.get("contract") or not row.get("vat_rate"):
+                continue
+            total = groups.setdefault(row.contract, {})
+            part = total.setdefault(row.vat_rate, [0.0, 0.0])
+            part[0] += float(row.get("payment_amount") or 0)
+            part[1] += float(row.get("vat_amount") or 0)
+        rows = []
+        for contract, rates in groups.items():
+            payment = sum(part[0] for part in rates.values())
+            covered = min(self.shipped_by_contract(contract), self.base_amount(payment))
+            rest = round(self.base_amount(payment) - covered, 2)
+            if rest <= 0:
+                continue
+            left = rest
+            for index, (rate, (amount, vat)) in enumerate(rates.items()):
+                share = left if index == len(rates) - 1 else round(rest * amount / payment, 2)
+                left = round(left - share, 2)
+                rows.append(
+                    {
+                        "organization": self.organization,
+                        "direction": "issued",
+                        "counterparty": self.get("counterparty"),
+                        "contract": contract,
+                        "event_document_type": "Bank Receipt",
+                        "event_document": self.get("name"),
+                        "vat_rate": rate,
+                        "event_kind": "payment",
+                        "base": share,
+                        "vat_amount": round(self.base_amount(vat) * share / self.base_amount(amount), 2) if amount else 0,
+                        "event_date": self.posting_date,
+                        "movement": "receipt",
+                    }
+                )
+        return rows
+
+    def tax_book_movements(self) -> list[dict]:
+        """«Книга обліку доходів і витрат»: a sole proprietor (single tax or general system) or a legal entity on the
+        single tax of the 3rd group; «Оплата від покупця» is «Дохід»; the refund of a supplier, the loan and the
+        contribution of the owner (item of the kind «Інше») are «Не дохід»; the date is the date of the receipt."""
+        from hivefirm.retail import tax_adapter
+
+        kind = self.get("operation_kind")
+        if kind not in ("customer_payment", "supplier_refund", "loan_received", "other"):
+            return []
+        if tax_adapter.book_kind(self.organization, self.posting_date) is None:
+            return []
+        item = None
+        vat = 0.0
+        amount = float(self.get("document_amount") or 0)
+        if kind == "customer_payment":
+            entry_kind = "income"
+            item = frappe.db.get_value("Income Expense Item", {"predefined_id": "sales_revenue"})
+            vat = sum(float(row.get("vat_amount") or 0) for row in self.get("payment_details") or [])
+            amount -= vat
+        elif kind == "other":
+            predefined = frappe.db.get_value("Income Expense Item", self.get("income_expense_item"), "predefined_id")
+            if predefined != "owner_contribution":
+                return []
+            entry_kind = "non_income"
+        else:
+            entry_kind = "non_income"
+        return [
+            {
+                "organization": self.organization,
+                "entry_kind": entry_kind,
+                "source_document_type": "Bank Receipt",
+                "source_document": self.get("name"),
+                "counterparty": self.get("counterparty"),
+                "item": item or self.get("income_expense_item"),
+                "amount": self.base_amount(amount),
+                "vat_amount": self.base_amount(vat),
+                "entry_date": self.posting_date,
+                "is_manual": 0,
+                "direction": "receipt",
+            }
+        ]
+
     def make_movements(self):
-        # the rows with zero resources are dropped by the platform (FND-006); the other registers are GRO-149
+        # the rows with zero resources are dropped by the platform (FND-006)
         rows = self.settlement_movements()
         kind = self.get("operation_kind")
         return {
@@ -519,4 +714,7 @@ class BankReceipt(HiveFirmDocument):
             "Invoices for Payment Register": self.invoice_movements(),
             "Acquiring Settlements": self.acquiring_movements(),
             "Income Expense": self.income_expense_movements(),
+            "Income Expense Cash Basis": self.cash_basis_movements(),
+            "VAT First Event": self.first_event_movements(),
+            "Tax Book Entry": self.tax_book_movements(),
         }
