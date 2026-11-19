@@ -68,3 +68,7 @@ def build_header(filters):
     mode = filters.get("currency_mode") or enums.default("dossier_currency_mode")
     lines.append(f"Валюта показників: {enums.label('dossier_currency_mode', mode)}")
     return lines
+
+
+# the builders register themselves in SECTION_BUILDERS on import (KNT-056)
+from hivefirm.counterparties.dossier_sections import contacts, contracts, general, segments  # noqa: E402,F401
