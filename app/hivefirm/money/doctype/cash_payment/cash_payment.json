@@ -42,10 +42,10 @@
   "payment_details"
  ],
  "fields": [
-  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
   {"fieldname": "operation_kind", "fieldtype": "Select", "label": "Operation Kind", "options": "supplier_payment\ncustomer_refund\nadvance_issue\npayroll\nto_bank\nother", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
-  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_standard_filter": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1},
   {"fieldname": "cash_box", "fieldtype": "Link", "label": "Cash Box", "options": "Cash Box", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1, "read_only": 1},
   {"fieldname": "exchange_rate", "fieldtype": "Float", "label": "Exchange Rate", "precision": "4", "default": "1", "reqd": 1},
