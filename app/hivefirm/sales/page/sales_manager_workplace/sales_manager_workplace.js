@@ -2,7 +2,7 @@
 // License: MIT. See LICENSE
 
 // Page «Робоче місце менеджера»: parameters (PRD-185), list, totals and order panel (PRD-186).
-// The commands are PRD-187. The page keeps no data: everything comes from the server.
+// The commands over the selected order are PRD-187. The page keeps no data: everything comes from the server.
 frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({
 		parent: wrapper,
@@ -15,6 +15,7 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 	const panel_area = $('<div class="smw-panel"></div>').appendTo(body);
 	const state = { filters: {}, selected: null };
 	const method = "hivefirm.sales.page.sales_manager_workplace.sales_manager_workplace.";
+	const commands = "hivefirm.sales.page.sales_manager_workplace.commands.";
 
 	const TOTALS = [
 		["open_count", "Відкритих замовлень", "Int"],
@@ -87,11 +88,52 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 			<h6>${__("Документи-наслідки")}</h6><ul>${related}</ul>`);
 	}
 
+	function render_commands(commands) {
+		const bar = $('<div class="smw-commands" style="margin:8px 0"></div>');
+		(commands || []).forEach((command) => {
+			const label = (state.labels || {})[command] || command;
+			$(`<button class="btn btn-default btn-sm" data-command="${command}" style="margin-right:6px">${frappe.utils.escape_html(label)}</button>`)
+				.appendTo(bar)
+				.on("click", () => run(command));
+		});
+		panel_area.prepend(bar);
+	}
+
+	function done(r) {
+		const res = r.message || {};
+		if (res.route) frappe.set_route(res.route);
+		else if (res.doctype === "Customer Order") frappe.new_doc("Customer Order", res.defaults || {});
+		else refresh();
+	}
+
+	function run(command) {
+		const args = { order: state.selected, command: command };
+		if (command === "change_state") {
+			frappe.call(method.replace("sales_manager_workplace.", "commands.") + "available_states", { order: state.selected }).then((r) => {
+				frappe.prompt(
+					{ fieldname: "state", fieldtype: "Select", label: __("Стан"), options: (r.message || []).join("\n"), reqd: 1 },
+					(v) => frappe.call(commands + "run_command", { ...args, state: v.state }).then(done),
+					__("Змінити стан")
+				);
+			});
+			return;
+		}
+		if (command === "create_order") args.counterparty = state.filters.counterparty;
+		frappe.call(commands + "run_command", args).then(done);
+	}
+
+	function load_commands() {
+		frappe.call(commands + "available_commands", { order: state.selected }).then((r) => render_commands(r.message));
+	}
+
 	function select_order(name) {
 		state.selected = name;
 		list_area.find("tr").removeClass("active");
 		list_area.find(`tr[data-name="${name}"]`).addClass("active");
-		frappe.call(method + "get_order_panel", { name: name }).then((r) => render_panel(r.message || {}));
+		frappe.call(method + "get_order_panel", { name: name }).then((r) => {
+			render_panel(r.message || {});
+			load_commands();
+		});
 	}
 
 	function refresh() {
@@ -109,6 +151,8 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 		});
 	}
 
+	frappe.call(commands + "command_labels").then((r) => (state.labels = r.message || {}));
+	page.add_inner_button(__("Створити замовлення"), () => run("create_order"));
 	frappe.call(method + "get_filters").then((r) => {
 		(r.message || []).forEach((p) => {
 			const field = page.add_field({
