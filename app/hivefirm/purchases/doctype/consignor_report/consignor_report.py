@@ -3,7 +3,8 @@
 
 """Controller for the Consignor Report document (ZAK-012): structure and numbering.
 
-Totals calculation, checks, posting and register movements are added by later tasks.
+The movements are in consignor_report_movements.py (docs/закупівлі/звіт-комітенту.md «Рухи по регістрах»); checks
+are added by later tasks.
 """
 
 import frappe
@@ -21,3 +22,16 @@ class ConsignorReport(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def validate(self):
+        # docs «Підсумки документа»: the server recounts the totals of the rows before saving
+        rows = self.get("inventory") or []
+        self.document_amount = sum(float(row.get("total") or 0) for row in rows)
+        self.vat_amount = sum(float(row.get("vat_amount") or 0) for row in rows)
+        self.commission_amount = sum(float(row.get("row_commission_amount") or 0) for row in rows)
+        self.payable_amount = round(self.document_amount - self.commission_amount, 2)
+
+    def make_movements(self):
+        from hivefirm.purchases.doctype.consignor_report.consignor_report_movements import make_movements
+
+        return make_movements(self)

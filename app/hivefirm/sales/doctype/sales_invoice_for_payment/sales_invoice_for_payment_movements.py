@@ -10,9 +10,25 @@ register is written. Unposting deletes the row (the closed period check is PRD-0
 in place (П17) rewrites the movements in one step by the base document.
 """
 
+import frappe
+
 from hivefirm.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_registry import movements
 
+DOCTYPE = "Sales Invoice for Payment"
 REGISTER = "Invoices for Payment Register"
+
+
+def ensure_movement_registers():
+    """Declare the register the document writes (idempotent; the register must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements") or not frappe.db.exists("Register", REGISTER):
+        return
+    from frappe.beeone.registers import meta
+
+    if meta.movement_registers(DOCTYPE) == [REGISTER]:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, [REGISTER])
 
 
 @movements(REGISTER)

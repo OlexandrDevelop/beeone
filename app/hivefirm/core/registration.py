@@ -114,6 +114,9 @@ DOCUMENTS = [
     "hivefirm.vat.doctype.tax_invoice_adjustment.tax_invoice_adjustment_movements.ensure_movement_registers",
     "hivefirm.tax_reporting.budget_settlement_movements.ensure_movement_registers",
     "hivefirm.ledger.doctype.ledger_operation.ledger_operation.ensure_movement_registers",
+    "hivefirm.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_movements.ensure_movement_registers",
+    "hivefirm.purchases.doctype.supplier_invoice_for_payment.supplier_invoice_for_payment_movements.ensure_movement_registers",
+    "hivefirm.purchases.doctype.consignor_report.consignor_report_movements.ensure_movement_registers",
 ]
 
 
