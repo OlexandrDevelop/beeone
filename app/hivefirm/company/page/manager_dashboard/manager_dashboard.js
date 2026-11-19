@@ -23,7 +23,17 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 		return tone ? `color:${MD_TONES[tone]}` : "";
 	}
 
-	function render_card(w) {
+	// «Докладніше»: the report or list with the filters set; no link when the user may not open it
+	function open_drilldown(link) {
+		frappe.route_options = Object.assign({}, link.filters);
+		if (link.report) {
+			frappe.set_route("query-report", link.report);
+		} else {
+			frappe.set_route("List", link.doctype);
+		}
+	}
+
+	function render_card(w, links) {
 		const card = $("<div class='manager-dashboard-widget card'>").attr("data-widget", w.id);
 		$("<div class='widget-title'>").text(__(w.title)).appendTo(card);
 		if (w.empty) {
@@ -45,10 +55,15 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 			}
 			$("<div class='widget-caption text-muted'>").text(w.caption || "").appendTo(card);
 		}
-		if (w.drilldown) {
+		const link = links[w.id];
+		if (w.drilldown && link) {
 			$("<a class='widget-more' href='#'>")
 				.text(__("Докладніше"))
 				.attr("data-drilldown", w.drilldown)
+				.on("click", (e) => {
+					e.preventDefault();
+					open_drilldown(link);
+				})
 				.appendTo(card);
 		}
 		return card;
@@ -56,15 +71,18 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 
 	function refresh(force) {
 		body.empty();
-		frappe
-			.call(MD + "get_page", { params: state.params, variant: state.variant, refresh: force ? 1 : 0 })
-			.then((r) => {
+		Promise.all([
+			frappe.call(MD + "get_page", { params: state.params, variant: state.variant, refresh: force ? 1 : 0 }),
+			frappe.call("hivefirm.company.dashboard.drilldown.get_drilldowns", { params: state.params }),
+		])
+			.then(([r, d]) => {
+				const links = d.message || {};
 				const blocks = (r.message && r.message.blocks) || [];
 				blocks.forEach((b) => {
 					const section = $("<div class='manager-dashboard-block'>").attr("data-block", b.id).appendTo(body);
 					$("<h4>").text(__(b.title)).appendTo(section);
 					const row = $("<div class='manager-dashboard-cards' style='display:flex;flex-wrap:wrap;gap:12px'>").appendTo(section);
-					b.widgets.forEach((w) => render_card(w).appendTo(row));
+					b.widgets.forEach((w) => render_card(w, links).appendTo(row));
 				});
 			});
 	}
