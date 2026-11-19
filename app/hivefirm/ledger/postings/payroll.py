@@ -1,0 +1,122 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Posting rules of Payroll Accrual: ЗП-1…ЗП-5 (T-2267).
+
+Source of truth: docs/бухоблік/проводки-документів.md («Таблиця „документ → проводки“ › зарплата»).
+The payment of salary is posted by the money documents (ВКО-5, СР-4); the payroll statement writes no entries.
+
+- ЗП-1 Дт expense «Оплата праці» Кт 661 (employee) for every accrual row. The account of the expense is РО(доходи і витрати,
+  стаття рядка): the installed default maps the item «Оплата праці» to 23.
+- ЗП-2 / ЗП-3 withholding of PIT (641) and military levy (642): the deduction whose kind has the tax «pit» / «military_levy».
+- ЗП-4 other withholdings: Дт 661 Кт 685 (К = payee of the withholding).
+- ЗП-5 employer's contribution: Дт expense «Відрахування на соціальні заходи» Кт 651 (ПЗ = the tax of the kind).
+"""
+
+import frappe
+
+from hivefirm.ledger.postings import PostingContext, rule
+from hivefirm.ledger.postings import common as c
+from hivefirm.ledger.postings.subconto import build
+from hivefirm.ledger.resolver import account_for
+
+ACCRUAL = "Payroll Accrual"
+PIT, MILITARY_LEVY = "pit", "military_levy"
+
+
+def _expense(doc, row, predefined: str) -> tuple[str, dict]:
+    item = c.field(row, "income_expense_item") or c.predefined_item(predefined)
+    account = account_for("income_expense", doc.organization, obj=item).account
+    department = c.field(row, "department") or doc.get("department")
+    return account, c.lenient(account, income_expense_item=item, department=department)
+
+
+def _tax_code(row) -> tuple[str | None, str | None]:
+    """The tax kind (name, code) of the earning / deduction kind of the row."""
+    tax = frappe.db.get_value("Earning Deduction Kind", c.field(row, "earning_kind"), "tax") if c.field(row, "earning_kind") else None
+    return tax, (frappe.db.get_value("Tax Kind", tax, "code") if tax else None)
+
+
+@rule("ЗП-1", ACCRUAL, source="table:accruals", when=lambda ctx: bool(ctx.row) and c.d(c.field(ctx.row, "amount")) > 0)
+def rule_zp_1(ctx: PostingContext) -> list[dict]:
+    doc, row = ctx.doc, ctx.row
+    account, subconto = _expense(doc, row, "payroll")
+    return [
+        {
+            "dr": account,
+            "dr_subconto": subconto,
+            "cr": "661",
+            "cr_subconto": c.lenient("661", employee=c.field(row, "employee")),
+            "amount": c.d(c.field(row, "amount")),
+            "content": "Нараховано зарплату",
+        }
+    ]
+
+
+def _deduction(code: str | None):
+    def when(ctx: PostingContext) -> bool:
+        if not ctx.row or c.d(c.field(ctx.row, "amount")) <= 0:
+            return False
+        tax_code = _tax_code(ctx.row)[1]
+        return tax_code == code if code else tax_code not in (PIT, MILITARY_LEVY)
+
+    return when
+
+
+def _withholding(ctx: PostingContext, content: str) -> list[dict]:
+    row = ctx.row
+    tax = _tax_code(row)[0]
+    account = frappe.db.get_value("Tax Kind", tax, "account") or "641"
+    return [
+        {
+            "dr": "661",
+            "dr_subconto": c.lenient("661", employee=c.field(row, "employee")),
+            "cr": account,
+            "cr_subconto": c.lenient(account, tax_kind=tax),
+            "amount": c.d(c.field(row, "amount")),
+            "content": content,
+        }
+    ]
+
+
+@rule("ЗП-2", ACCRUAL, source="table:deductions", when=_deduction(PIT))
+def rule_zp_2(ctx: PostingContext) -> list[dict]:
+    return _withholding(ctx, "Утримано ПДФО")
+
+
+@rule("ЗП-3", ACCRUAL, source="table:deductions", when=_deduction(MILITARY_LEVY))
+def rule_zp_3(ctx: PostingContext) -> list[dict]:
+    return _withholding(ctx, "Утримано військовий збір")
+
+
+@rule("ЗП-4", ACCRUAL, source="table:deductions", when=_deduction(None))
+def rule_zp_4(ctx: PostingContext) -> list[dict]:
+    row = ctx.row
+    payee = frappe.db.get_value("Earning Deduction Kind", c.field(row, "earning_kind"), "payee") if c.field(row, "earning_kind") else None
+    return [
+        {
+            "dr": "661",
+            "dr_subconto": c.lenient("661", employee=c.field(row, "employee")),
+            "cr": "685",
+            "cr_subconto": c.lenient("685", counterparty=payee),
+            "amount": c.d(c.field(row, "amount")),
+            "content": "Інші утримання",
+        }
+    ]
+
+
+@rule("ЗП-5", ACCRUAL, source="table:contributions", when=lambda ctx: bool(ctx.row) and c.d(c.field(ctx.row, "amount")) > 0)
+def rule_zp_5(ctx: PostingContext) -> list[dict]:
+    doc, row = ctx.doc, ctx.row
+    account, subconto = _expense(doc, row, "social_contributions")
+    tax = _tax_code(row)[0] or frappe.db.get_value("Tax Kind", {"code": "ssc"})
+    return [
+        {
+            "dr": account,
+            "dr_subconto": subconto,
+            "cr": "651",
+            "cr_subconto": c.lenient("651", tax_kind=tax),
+            "amount": c.d(c.field(row, "amount")),
+            "content": "Нараховано ЄСВ",
+        }
+    ]

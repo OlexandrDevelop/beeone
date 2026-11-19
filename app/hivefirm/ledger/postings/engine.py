@@ -22,7 +22,7 @@ _KEYS = {
 
 
 def _operation(doc):
-    return doc.get("operation") or doc.get("operation_type") or doc.get("kind")
+    return doc.get("operation") or doc.get("operation_type") or doc.get("operation_kind") or doc.get("kind")
 
 
 def _source_rows(doc, source: str) -> list:

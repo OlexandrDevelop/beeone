@@ -1,0 +1,142 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Posting rules of the subsystem «майно»: ПОМ-1…ПОМ-3, СМ-1…СМ-3 (T-2267). НА-1 is registered by the Depreciation module.
+
+Source of truth: docs/бухоблік/проводки-документів.md («Таблиця „документ → проводки“ › майно»).
+The account of an asset is given by its asset group (docs: 104 by default, 112 for МНМА, 127 for НМА), the account of the
+wear by the same group.
+
+- Asset Acquisition: ПОМ-1 from stock (Дт asset Кт stock, cost of the register «Запаси»), ПОМ-2 from capital investments
+  (Кт 152 / 153 / 154), ПОМ-3 surplus (Кт 719, fair value).
+- Asset Disposal: СМ-1 wear, СМ-2 the residual value written off (976), СМ-3 the residual value of a sold asset (972).
+"""
+
+import frappe
+
+from hivefirm.ledger.postings import PostingContext, rule
+from hivefirm.ledger.postings import common as c
+from hivefirm.ledger.postings.opening_balances import ASSET_ACCOUNTS, DEFAULT_ASSET_GROUP
+from hivefirm.ledger.postings.purchases import investment_account
+from hivefirm.ledger.postings.subconto import build
+
+ACQUISITION = "Asset Acquisition"
+DISPOSAL = "Asset Disposal"
+
+
+def asset_accounts(asset) -> tuple[str, str | None]:
+    """(cost account, wear account) of the asset by its group."""
+    group = frappe.db.get_value("Fixed Asset", asset, "asset_group") if asset else None
+    return ASSET_ACCOUNTS.get(group or DEFAULT_ASSET_GROUP, ASSET_ACCOUNTS[DEFAULT_ASSET_GROUP])
+
+
+def _asset_for_item(doc, item):
+    for row in doc.get("assets") or []:
+        if c.field(row, "item") == item:
+            return c.field(row, "asset")
+    rows = doc.get("assets") or []
+    return c.field(rows[0], "asset") if rows else None
+
+
+@rule("ПОМ-1", ACQUISITION, source="register:Stock", when=lambda ctx: c.kind(ctx.doc) == "from_inventory" and c.is_stock_expense(ctx.row))
+def rule_pom_1(ctx: PostingContext) -> list[dict]:
+    asset = _asset_for_item(ctx.doc, c.field(ctx.row, "item"))
+    dr = asset_accounts(asset)[0]
+    return c.stock_credit(ctx, dr, build(dr, fixed_asset=asset), "Введення в експлуатацію із запасів")
+
+
+@rule("ПОМ-2", ACQUISITION, source="table:assets", when=lambda ctx: c.kind(ctx.doc) == "from_investments" and bool(ctx.row))
+def rule_pom_2(ctx: PostingContext) -> list[dict]:
+    row = ctx.row
+    asset, cost = c.field(row, "asset"), c.d(c.field(row, "cost"))
+    if not asset or cost <= 0:
+        return []
+    dr, cr = asset_accounts(asset)[0], investment_account(asset)
+    return [
+        {
+            "dr": dr,
+            "dr_subconto": build(dr, fixed_asset=asset),
+            "cr": cr,
+            "cr_subconto": build(cr, fixed_asset=asset),
+            "amount": cost,
+            "content": "Введення в експлуатацію",
+        }
+    ]
+
+
+@rule("ПОМ-3", ACQUISITION, source="table:assets", when=lambda ctx: c.kind(ctx.doc) == "surplus" and bool(ctx.row))
+def rule_pom_3(ctx: PostingContext) -> list[dict]:
+    row = ctx.row
+    asset, cost = c.field(row, "asset"), c.d(c.field(row, "cost"))
+    if not asset or cost <= 0:
+        return []
+    dr = asset_accounts(asset)[0]
+    item = c.predefined_item("surplus_income")
+    return [
+        {
+            "dr": dr,
+            "dr_subconto": build(dr, fixed_asset=asset),
+            "cr": "719",
+            "cr_subconto": c.lenient("719", income_expense_item=item),
+            "amount": cost,
+            "content": "Лишок майна за інвентаризацією",
+        }
+    ]
+
+
+# ---------------------------------------------------------------- Asset Disposal
+
+
+def _wear(row):
+    return c.d(c.field(row, "depreciation_before")) + c.d(c.field(row, "final_depreciation"))
+
+
+def _residual(row):
+    return c.d(c.field(row, "residual_value")) or max(c.d(c.field(row, "cost")) - _wear(row), c.d(0))
+
+
+@rule("СМ-1", DISPOSAL, source="table:assets", when=lambda ctx: bool(ctx.row) and bool(c.field(ctx.row, "asset")))
+def rule_sm_1(ctx: PostingContext) -> list[dict]:
+    row = ctx.row
+    asset, wear = c.field(row, "asset"), _wear(row)
+    cost_account, wear_account = asset_accounts(asset)
+    if wear <= 0 or not wear_account:
+        return []
+    return [
+        {
+            "dr": wear_account,
+            "dr_subconto": build(wear_account, fixed_asset=asset),
+            "cr": cost_account,
+            "cr_subconto": build(cost_account, fixed_asset=asset),
+            "amount": wear,
+            "content": "Списання зносу",
+        }
+    ]
+
+
+def _residual_entry(ctx: PostingContext, dr: str, content: str) -> list[dict]:
+    row = ctx.row
+    asset, residual = c.field(row, "asset"), _residual(row)
+    if residual <= 0:
+        return []
+    cost_account = asset_accounts(asset)[0]
+    return [
+        {
+            "dr": dr,
+            "dr_subconto": build(dr, fixed_asset=asset),
+            "cr": cost_account,
+            "cr_subconto": build(cost_account, fixed_asset=asset),
+            "amount": residual,
+            "content": content,
+        }
+    ]
+
+
+@rule("СМ-2", DISPOSAL, source="table:assets", when=lambda ctx: c.kind(ctx.doc) != "sale" and bool(ctx.row) and bool(c.field(ctx.row, "asset")))
+def rule_sm_2(ctx: PostingContext) -> list[dict]:
+    return _residual_entry(ctx, "976", "Списання залишкової вартості")
+
+
+@rule("СМ-3", DISPOSAL, source="table:assets", when=lambda ctx: c.kind(ctx.doc) == "sale" and bool(ctx.row) and bool(c.field(ctx.row, "asset")))
+def rule_sm_3(ctx: PostingContext) -> list[dict]:
+    return _residual_entry(ctx, "972", "Собівартість реалізованих необоротних активів")

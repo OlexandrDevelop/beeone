@@ -23,6 +23,12 @@ SETTLEMENT_DOCTYPES = [
     "Debt Offset",
     "Debt Adjustment",
     "Opening Balance Entry",
+    # T-2267: the documents of the retail and the VAT subsystems that are the settlement document of 643 / 644
+    "Retail Sales Report Doc",
+    "POS Return",
+    "Tax Invoice",
+    "Tax Invoice Adjustment",
+    "Incoming Tax Invoice",
 ]
 
 CASH_BOX_DOCTYPES = ["Cash Box", "POS Register"]

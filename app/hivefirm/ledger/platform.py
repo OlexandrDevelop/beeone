@@ -38,3 +38,16 @@ BASIS: list = []
 
 import hivefirm.ledger.postings.service_act_return  # noqa: F401
 import hivefirm.ledger.postings.opening_balances  # noqa: F401
+
+# T-2267: the rules of the other documents of docs/бухоблік/проводки-документів.md
+import hivefirm.ledger.postings.purchases  # noqa: F401
+import hivefirm.ledger.postings.inventory  # noqa: F401
+import hivefirm.ledger.postings.manufacturing  # noqa: F401
+import hivefirm.ledger.postings.retail  # noqa: F401
+import hivefirm.ledger.postings.money_cash  # noqa: F401
+import hivefirm.ledger.postings.money_bank  # noqa: F401
+import hivefirm.ledger.postings.finance  # noqa: F401
+import hivefirm.ledger.postings.debts  # noqa: F401
+import hivefirm.ledger.postings.payroll  # noqa: F401
+import hivefirm.ledger.postings.assets  # noqa: F401
+import hivefirm.ledger.postings.vat  # noqa: F401

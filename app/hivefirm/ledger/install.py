@@ -12,6 +12,7 @@ def install_subconto_kinds():
     """Create missing predefined subconto kinds; never touch existing records."""
     for code, kind_name, reference_doctype, is_dynamic, allowed in PREDEFINED_SUBCONTO_KINDS:
         if frappe.db.exists("Subconto Kind", code):
+            _extend_allowed_doctypes(code, allowed)
             continue
         doc = frappe.get_doc(
             {
@@ -31,6 +32,15 @@ def install_subconto_kinds():
         doc.flags.ignore_mandatory = True
         doc.insert(ignore_permissions=True)
 
+
+
+def _extend_allowed_doctypes(code, allowed):
+    """Add the DocTypes the data file names but the stored predefined kind does not have yet; never remove one."""
+    current = frappe.db.get_value("Subconto Kind", code, "allowed_doctypes") or ""
+    have = [part.strip() for part in current.replace("\n", ",").split(",") if part.strip()]
+    missing = [doctype for doctype in allowed if doctype not in have]
+    if missing:
+        frappe.db.set_value("Subconto Kind", code, "allowed_doctypes", ", ".join(have + missing), update_modified=False)
 
 
 def install_accounts_class0():

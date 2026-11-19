@@ -1,0 +1,110 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""T-2267 AC1, AC2: every code of the table «документ → проводки» has a registered posting rule or a documented reason.
+
+Source of truth: docs/бухоблік/проводки-документів.md (the tables of the subsystems, «Документи без проводок»).
+The guard reads the docs file itself: a new row in the table without a rule (or a rule without a row) fails here.
+
+Codes without a registered rule, each with the reason the docs give:
+- АВР-4 — the row of the table has no entries («Собівартість робіт актом не проводиться»);
+- ОБ, ЗПр — the entries of the documents of the subsystem «бухоблік» are written by the documents themselves
+  (the rows of «Проводки» of the operation, the steps К1–К5 of the closing).
+"""
+
+import importlib
+import re
+from pathlib import Path
+
+import frappe
+
+from hivefirm.tests.base import HiveFirmTestCase
+
+# the document modules that register their rules on import (the others are imported by the platform module of ledger)
+DOCUMENT_MODULES = (
+    "hivefirm.ledger.platform",
+    "hivefirm.money.doctype.bank_payment.bank_payment",
+    "hivefirm.assets.doctype.depreciation.depreciation",
+)
+NO_RULE = {
+    "АВР-4": "no entries in the row",
+    "ОБ": "rows of the document",
+    "ЗПр": "steps of the closing",
+}
+
+
+def _docs() -> str:
+    path = Path(frappe.get_app_path("hivefirm")).parent / "docs" / "бухоблік" / "проводки-документів.md"
+    return path.read_text(encoding="utf-8")
+
+
+def _table_section(text: str) -> str:
+    start = text.index("## Таблиця «документ → проводки»")
+    return text[start : text.index("## Документи без проводок")]
+
+
+def docs_codes() -> list[str]:
+    """First column of every row of the tables of the section «Таблиця „документ → проводки“»."""
+    codes = []
+    for line in _table_section(_docs()).splitlines():
+        match = re.match(r"^\|\s*([^|\s][^|]*?)\s*\|", line)
+        if match and match.group(1) not in ("Код", "---") and not match.group(1).startswith("-"):
+            codes.append(match.group(1))
+    return codes
+
+
+def registered_codes() -> set[str]:
+    for module in DOCUMENT_MODULES:
+        importlib.import_module(module)
+    from hivefirm.ledger import postings
+
+    return {r.code for r in postings._RULES}
+
+
+class TestPostingRulesGuard(HiveFirmTestCase):
+    def test_docs_table_is_read(self):
+        codes = docs_codes()
+        self.assertGreater(len(codes), 120)
+        self.assertEqual(len(codes), len(set(codes)), "a code is repeated in the table")
+        for expected in ("ВН-1", "ПН-1", "ПКО-1", "ПДВ-5", "ОБ", "ЗПр"):
+            self.assertIn(expected, codes)
+
+    def test_codes_of_docs_equal_registered_rules(self):
+        """AC2: the list of codes of the docs equals the list of the registered rules (but the documented exceptions)."""
+        expected = set(docs_codes()) - set(NO_RULE)
+        registered = registered_codes()
+        self.assertEqual(sorted(expected - registered), [], "codes of the docs with no rule")
+        self.assertEqual(sorted(registered - expected), [], "rules that are not in the table of the docs")
+
+    def test_exceptions_are_really_exceptions(self):
+        """AC1: a code without a rule is only the one the docs mark as a document without entries."""
+        text = _table_section(_docs())
+        self.assertRegex(text, r"\| АВР-4 \|[^\n]*\| — \| — \| — \| — \| — \|")
+        self.assertRegex(text, r"\| ОБ \|[^\n]*рядки ТЧ «Проводки»")
+        self.assertRegex(text, r"\| ЗПр \|[^\n]*кроки К1–К5")
+        self.assertTrue(registered_codes().isdisjoint({"ОБ", "ЗПр", "АВР-4"}))
+
+    def test_documents_without_entries_have_no_rules(self):
+        """AC1: a DocType of «Документи без проводок» has no rule."""
+        from hivefirm.ledger import postings
+
+        silent = {
+            "Customer Order", "Invoice For Payment", "Supplier Order", "Supplier Invoice For Payment", "Stock Count",
+            "Stock Reservation", "Warehouse Receipt Order", "Warehouse Issue Order", "Production Order", "Time Sheet Entry",
+            "Piecework Order", "POS Receipt", "POS Shift", "Payment Order", "Payment Request", "Reconciliation Act",
+            "Payroll Statement", "Asset Transfer", "Asset Count", "Budget",
+        }
+        registered_codes()
+        for rule in postings._RULES:
+            self.assertNotIn(rule.doctype, silent, f"{rule.code}: {rule.doctype} writes no entries")
+
+    def test_every_rule_names_a_known_doctype(self):
+        from hivefirm.ledger import postings
+
+        registered_codes()
+        for rule in postings._RULES:
+            self.assertTrue(frappe.db.exists("DocType", rule.doctype), f"{rule.code}: no DocType {rule.doctype}")
+            self.assertTrue(
+                frappe.get_meta(rule.doctype).has_field("reflect_in_ledger"),
+                f"{rule.code}: {rule.doctype} has no «Відображати в бухобліку»",
+            )
