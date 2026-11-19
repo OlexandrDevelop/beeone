@@ -184,3 +184,79 @@ def _check_not_used(movements):
         )
         if flt(result[0][0]) < -EPSILON:
             frappe.throw(USED_MESSAGE, frappe.ValidationError)
+
+
+# ---------------------------------------------------------------- creation on the basis, receipt status (SKL-064)
+
+NOT_RECEIVED, PARTIAL, FULL = "not_received", "partial", "full"
+RECEIPT_STATUS_LABELS = {NOT_RECEIVED: "Не отримано", PARTIAL: "Отримано частково", FULL: "Отримано повністю"}
+EPSILON_QTY = 1e-9
+
+
+def _basis_totals(basis_doctype, basis_name, warehouse):
+    """(remainder, accepted) of the expected receipt of the basis in the register «Stock To Receive», base units."""
+    result = frappe.db.sql(
+        f"select coalesce(sum(`qty`), 0), coalesce(sum(case when `direction` = 'expense' then -`qty` else 0 end), 0) "  # noqa: S608
+        f"from `tab{TO_RECEIVE}` where `warehouse` = %s and `basis_document_type` = %s and `basis_document` = %s",
+        (warehouse, basis_doctype, basis_name),
+    )
+    return (flt(result[0][0]), flt(result[0][1])) if result else (0.0, 0.0)
+
+
+def _basis_receiver_warehouse(basis_doctype, basis_name):
+    from hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order_form import (
+        BASIS_WAREHOUSE_FIELD,
+    )
+
+    field = BASIS_WAREHOUSE_FIELD.get(basis_doctype, "warehouse")
+    if not frappe.get_meta(basis_doctype).has_field(field):
+        return None
+    return frappe.db.get_value(basis_doctype, basis_name, field)
+
+
+def receipt_status(basis_doctype, basis_name):
+    """«Не отримано» / «Отримано частково» / «Отримано повністю» of a posted basis; None for a non-order warehouse."""
+    if basis_doctype not in BASIS_DOCUMENT_TYPES or not basis_name or not frappe.db.exists(basis_doctype, basis_name):
+        return None
+    if frappe.db.get_value(basis_doctype, basis_name, "docstatus") != 1:
+        return None
+    warehouse = _basis_receiver_warehouse(basis_doctype, basis_name)
+    if not warehouse or not frappe.db.get_value("Business Unit", warehouse, "use_order_scheme"):
+        return None
+    remainder, accepted = _basis_totals(basis_doctype, basis_name, warehouse)
+    if remainder <= EPSILON_QTY:
+        return FULL if accepted > EPSILON_QTY else None
+    return PARTIAL if accepted > EPSILON_QTY else NOT_RECEIVED
+
+
+@frappe.whitelist()
+def make_from_basis(source_doctype, source_name):
+    """А24: an unsaved Warehouse Receipt Order with the remainder of the expected receipt of the basis."""
+    if source_doctype not in BASIS_DOCUMENT_TYPES:
+        frappe.throw(_("Basis document type {0} is not allowed").format(source_doctype), frappe.ValidationError)
+    basis = frappe.get_doc(source_doctype, source_name)
+    if basis.docstatus != 1:
+        frappe.throw(f"Документ-підстава „{source_name}“ не проведений", frappe.ValidationError)
+    warehouse = _basis_receiver_warehouse(source_doctype, source_name)
+    if not warehouse or not frappe.db.get_value("Business Unit", warehouse, "use_order_scheme"):
+        frappe.throw(f"Склад підстави „{warehouse or ''}“ не є ордерним", frappe.ValidationError)
+    remainder, _accepted = _basis_totals(source_doctype, source_name, warehouse)
+    if remainder <= EPSILON_QTY:
+        frappe.throw(f"Немає очікуваного надходження за документом „{source_name}“", frappe.ValidationError)
+
+    from hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order_form import (
+        on_create_warehouse_receipt_order,
+    )
+
+    doc = frappe.new_doc("Warehouse Receipt Order")
+    doc.basis_doctype = source_doctype
+    doc.basis_document = source_name
+    on_create_warehouse_receipt_order(doc)
+    return doc
+
+
+def basis_onload(doc, method=None):
+    """The button «Створити на підставі › Прибутковий ордер» of a basis form: an order warehouse, not fully received."""
+    status = receipt_status(doc.doctype, doc.name) if doc.docstatus == 1 else None
+    doc.set_onload("warehouse_receipt_order", status in (NOT_RECEIVED, PARTIAL))
+    doc.set_onload("receipt_status", status)

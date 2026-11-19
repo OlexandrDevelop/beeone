@@ -152,3 +152,24 @@ BASIS.append(
         "submitted": True,
     }
 )
+
+# Create a Warehouse Receipt Order on the basis of a receipt, a transfer, a customer return, a surplus (SKL-064);
+# the button is shown for an order warehouse and a not fully received basis (the flag is set on load).
+_RECEIPT_ORDER = "hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order"
+BASIS += [
+    {
+        "source": source,
+        "target": "Warehouse Receipt Order",
+        "label": "Прибутковий ордер",
+        "method": f"{_RECEIPT_ORDER}.make_from_basis",
+        "args": {"source_doctype": "{doctype}", "source_name": "{name}"},
+        "submitted": True,
+        "onload_flag": ["warehouse_receipt_order"],
+    }
+    for source in ("Purchase Receipt", "Stock Transfer", "Customer Return", "Stock Surplus")
+]
+
+DOC_EVENTS = {
+    source: {"onload": f"{_RECEIPT_ORDER}.basis_onload"}
+    for source in ("Purchase Receipt", "Stock Transfer", "Customer Return", "Stock Surplus")
+}
