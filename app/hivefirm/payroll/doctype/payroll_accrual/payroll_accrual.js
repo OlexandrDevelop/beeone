@@ -1,11 +1,11 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// Stub commands: the logic arrives in ZAR-048 and later tasks.
+// Form commands (ZAR-075): Заповнити, Розрахувати утримання, Підібрати співробітників (draft);
+// Перерахувати наступні, Створити платіжну відомість (posted). Tabs are defined in the DocType.
 frappe.ui.form.on("Payroll Accrual", {
 	refresh(frm) {
 		if (frm.doc.docstatus === 2) return;
-		const stub = () => frappe.msgprint(__("Not implemented yet"));
 		if (frm.doc.docstatus === 0 && !frm.is_new()) {
 			frm.add_custom_button(__("Заповнити"), () => hivefirm_accrual_command(frm, "fill", {}));
 			frm.add_custom_button(__("Розрахувати утримання"), () => hivefirm_recalc_deductions(frm));
@@ -13,7 +13,7 @@ frappe.ui.form.on("Payroll Accrual", {
 		}
 		if (frm.doc.docstatus === 1) {
 			frm.add_custom_button(__("Перерахувати наступні"), () => hivefirm_recalc_following(frm));
-			frm.add_custom_button(__("Створити платіжну відомість"), stub);
+			frm.add_custom_button(__("Створити платіжну відомість"), () => hivefirm_create_statement(frm));
 		}
 	},
 });
@@ -86,4 +86,9 @@ function hivefirm_pick_employees(frm) {
 			dialog.show();
 		},
 	});
+}
+
+// the statement fills itself from the accrual (organization, month, department, employees by debt)
+function hivefirm_create_statement(frm) {
+	frappe.new_doc("Payroll Statement", { payroll_accrual: frm.doc.name });
 }

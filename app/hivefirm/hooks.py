@@ -402,3 +402,5 @@ jinja = {
     ],
 }
 
+# ZAR-075: posting of Payroll Accrual needs the right «Проведення нарахування зарплати»
+has_permission = {**globals().get("has_permission", {}), "Payroll Accrual": "hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_list.has_permission"}
