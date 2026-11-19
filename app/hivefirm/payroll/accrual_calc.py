@@ -15,10 +15,10 @@ from frappe import _
 
 from hivefirm.payroll.calc.military_levy import calc_military_levy
 from hivefirm.payroll.calc.pit import calc_pit, money, recalc_amount
+from hivefirm.payroll.calc.other_deductions import planned_deductions
 from hivefirm.payroll.calc.ssc import calc_ssc
 from hivefirm.payroll.calc.ssc_distribution import distribute_ssc
 from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import calc_payroll_accrual_totals
-from hivefirm.payroll.planned import planned_deductions
 
 DOCTYPE = "Payroll Accrual"
 KIND = "Earning Deduction Kind"

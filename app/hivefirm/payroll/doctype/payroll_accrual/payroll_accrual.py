@@ -42,6 +42,28 @@ PERIOD_MESSAGE = "Дата документа в закритому період
 RECALC_MESSAGE = "Утримання/внески не відповідають розрахунку; виконайте „Розрахувати утримання“"
 
 
+MOVEMENT_REGISTERS = [REGISTER, SETTLEMENTS, INCOME_EXPENSE, WORK_IN_PROGRESS]
+
+
+def ensure_movement_registers():
+    """ZAR-069…071: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Payroll Accrual")
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Payroll Accrual", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
 def _format_amount(value):
     """`# ###,##`: space-grouped thousands, comma as the decimal separator."""
     return f"{frappe.utils.flt(value, 2):,.2f}".replace(",", " ").replace(".", ",")
