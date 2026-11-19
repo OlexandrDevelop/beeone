@@ -3,7 +3,7 @@
 
 """Controller for the Production Order document (VYR-006): structure and numbering.
 
-Calculation, checks, state commands and register movements are added by later tasks.
+Register movements: production_order_movements.py (T-2262). Calculation and state commands are later tasks.
 """
 
 import frappe
@@ -21,3 +21,30 @@ class ProductionOrder(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def before_submit(self):
+        from hivefirm.manufacturing.doctype.production_order import production_order_movements as movements
+
+        movements.ensure_movement_registers()
+        movements.check_post(self)
+
+    def before_update_after_submit(self):
+        from hivefirm.manufacturing.doctype.production_order import production_order_movements as movements
+
+        movements.check_post(self)
+
+    def before_cancel(self):
+        from hivefirm.manufacturing.doctype.production_order import production_order_movements as movements
+
+        movements.check_cancel(self)
+
+    def make_movements(self):
+        from hivefirm.manufacturing.doctype.production_order import production_order_movements as movements
+
+        return movements.make_movements(self)
+
+    def check_balances(self):
+        # the free balance of «Stock» must not go negative by the reserve
+        from hivefirm.inventory.balances import check_stock
+
+        check_stock(self, self._collect_movements())

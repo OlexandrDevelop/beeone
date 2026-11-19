@@ -130,3 +130,5 @@ Qty To Produce,Кількість до виробництва
 Products,Продукція,Production Order
 Products,Продукція,Material Allocation
 Products,Продукція,Production
+Production Order Material,Замовлення на виробництво: матеріали
+Reserve,Резерв,Production Order Material

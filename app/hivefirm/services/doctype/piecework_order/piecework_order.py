@@ -3,7 +3,9 @@
 
 """Controller for the Piecework Order document (ROB-008): structure, numbering, checks, totals.
 
-Register movements, the payroll accrual link and employee checks are added with the objects they need.
+Register movements (T-2262): a receipt per row of «Роботи» into «Worked Time Register» (record kind `piecework`,
+hours 0); source: docs/роботи-і-послуги/відрядний-наряд.md («Рухи по регістрах»). The payroll accrual link and employee
+checks are added with the objects they need.
 """
 
 import frappe
@@ -14,6 +16,23 @@ from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
 DEFAULT_PREFIX = "ВН"
+REGISTER = "Worked Time Register"
+MOVEMENT_REGISTERS = [REGISTER]
+
+
+def ensure_movement_registers():
+    """Declare the register the document writes (idempotent; the register must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Piecework Order")
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Piecework Order", wanted)
 
 
 class PieceworkOrder(HiveFirmDocument):
@@ -32,8 +51,55 @@ class PieceworkOrder(HiveFirmDocument):
         self.recalculate()
 
     def before_submit(self):
+        ensure_movement_registers()
         if not self.works:
             frappe.throw(_("Не заповнено список „Роботи“"))
+
+    def before_cancel(self):
+        if self.state == "paid":
+            frappe.throw(_("Наряд оплачено в нарахуванні {0}; скасуйте його проведення").format(self.paying_accrual()))
+
+    def paying_accrual(self):
+        import json
+
+        for name, paid in frappe.db.sql(
+            "select `name`, `paid_orders` from `tabPayroll Accrual` where `docstatus` = 1 and `paid_orders` is not null"
+        ):
+            if self.name in (json.loads(paid) or []):
+                return name
+        return ""
+
+    def order_type(self):
+        """The `order` is a Customer Order or a Production Order (a composite reference kept as a name)."""
+        if not self.order:
+            return None
+        for doctype in ("Production Order", "Customer Order"):
+            if frappe.db.exists(doctype, self.order):
+                return doctype
+        return None
+
+    def make_movements(self):
+        order_type = self.order_type()
+        rows = []
+        for row in self.works:
+            rows.append(
+                {
+                    "organization": self.organization,
+                    "department": self.department,
+                    "employee": row.employee,
+                    "record_kind": "piecework",
+                    "work_kind": None,
+                    "item": row.item,
+                    "order_type": order_type,
+                    "order": self.order if order_type else None,
+                    "posting_date": self.posting_date,
+                    "hours": 0,
+                    "piece_qty": flt(row.qty) * flt(row.conversion_factor or 1),
+                    "piece_amount": flt(row.amount),
+                    "direction": "receipt",
+                }
+            )
+        return {REGISTER: rows}
 
     def check_enabled(self):
         if not (

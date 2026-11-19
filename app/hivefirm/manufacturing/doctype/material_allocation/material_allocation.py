@@ -3,7 +3,7 @@
 
 """Controller for the Material Allocation document (VYR-009): structure and numbering.
 
-Calculation, checks, filling and register movements are added by later tasks.
+Register movements: material_allocation_movements.py (T-2262). Calculation and filling are later tasks.
 """
 
 import frappe
@@ -21,3 +21,19 @@ class MaterialAllocation(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def before_submit(self):
+        from hivefirm.manufacturing.doctype.material_allocation import material_allocation_movements as movements
+
+        movements.ensure_movement_registers()
+        movements.check_post(self)
+
+    def before_update_after_submit(self):
+        from hivefirm.manufacturing.doctype.material_allocation import material_allocation_movements as movements
+
+        movements.check_post(self)
+
+    def make_movements(self):
+        from hivefirm.manufacturing.doctype.material_allocation import material_allocation_movements as movements
+
+        return movements.make_movements(self)

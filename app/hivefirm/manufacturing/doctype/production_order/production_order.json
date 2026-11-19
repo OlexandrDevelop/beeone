@@ -24,7 +24,8 @@
   "comment",
   "planned_cost",
   "deletion_mark",
-  "products"
+  "products",
+  "materials"
  ],
  "fields": [
   {
@@ -143,6 +144,12 @@
    "fieldtype": "Table",
    "label": "Products",
    "options": "Production Order Item"
+  },
+  {
+   "fieldname": "materials",
+   "fieldtype": "Table",
+   "label": "Materials",
+   "options": "Production Order Material"
   }
  ],
  "permissions": [

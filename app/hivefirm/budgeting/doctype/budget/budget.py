@@ -3,7 +3,7 @@
 
 """Controller for the Budget document (BUD-010): structure and numbering.
 
-Totals, period checks and the budget register movements are later tasks.
+The budget register movements are in budget_movements.py (T-2262); totals and period checks are later tasks.
 """
 
 import frappe
@@ -21,3 +21,23 @@ class Budget(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def before_submit(self):
+        from hivefirm.budgeting.doctype.budget import budget_movements as movements
+
+        movements.ensure_movement_registers()
+        movements.check_post(self)
+        self.state = "approved"
+
+    def before_update_after_submit(self):
+        from hivefirm.budgeting.doctype.budget import budget_movements as movements
+
+        movements.check_post(self)
+
+    def on_cancel(self):
+        self.db_set("state", "draft", update_modified=False)
+
+    def make_movements(self):
+        from hivefirm.budgeting.doctype.budget import budget_movements as movements
+
+        return movements.make_movements(self)
