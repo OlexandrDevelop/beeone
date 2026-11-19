@@ -264,6 +264,7 @@ def on_change_row_employee(doc, row=None):
             row.rate = plan.amount
     apply_piecework(doc, row)
     apply_hourly(doc, row)
+    apply_sales_percent(doc, row)
     _mark_recalc(doc)
 
 
@@ -292,6 +293,7 @@ def on_change_row_kind(doc, row=None):
             row.rate = plan.amount
     apply_piecework(doc, row)
     apply_hourly(doc, row)
+    apply_sales_percent(doc, row)
 
 
 def _set_if_field(row, fieldname, value):
@@ -334,6 +336,40 @@ def apply_piecework(doc, row):
         new = doc.append(TABLE, {**values, "qty": group["qty"], "amount": group["amount"], "is_manual": 0})
         _set_if_field(new, "production_order", group["production_order"])
         _set_if_field(new, "source_documents", json.dumps(group["orders"]))
+
+
+def plan_percent(doc, row):
+    """Percent of the plan record of the employee and kind valid at the end of the month; 0 without an active record."""
+    from hivefirm.payroll.planned import planned_on
+
+    employee, kind, period = row.get("employee"), row.get("earning_kind"), doc.get("pay_period")
+    if not (employee and kind and period):
+        return 0
+    for plan in planned_on(employee, month_end(period)):
+        if plan["earning_kind"] == kind:
+            return frappe.utils.flt(plan.get("percent"))
+    return 0
+
+
+def apply_sales_percent(doc, row, recalc_qty=True):
+    """А4 (ZAR-055): qty = revenue without VAT of the month of the responsible employee, amount = round(qty × percent / 100, 2).
+
+    With ``recalc_qty`` false the quantity of the row is kept (a manual change) and only the amount is recalculated."""
+    if row is None or _method(row.get("earning_kind")) != "sales_percent":
+        return
+    from hivefirm.payroll.calc.sales_percent import calc_percent_amount, calc_sales_percent
+
+    employee, period = row.get("employee"), doc.get("pay_period")
+    if not (employee and period):
+        return
+    percent = plan_percent(doc, row)
+    if recalc_qty:
+        if not doc.get("organization"):
+            return
+        result = calc_sales_percent(employee, percent, period, doc.organization)
+        row.qty, row.amount = result["qty"], result["amount"]
+    else:
+        row.amount = calc_percent_amount(row.get("qty"), percent)
 
 
 def apply_hourly(doc, row):
@@ -394,6 +430,7 @@ def on_change_row_qty(doc, row=None):
     if row is None:
         return
     _recalculate_amount(row, _method(row.get("earning_kind")))
+    apply_sales_percent(doc, row, recalc_qty=False)
     row.is_manual = 1
     _mark_recalc(doc)
 
