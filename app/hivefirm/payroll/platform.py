@@ -34,6 +34,7 @@ DESK = {
         {"doctype": "Payroll Accrual", "subsection": "Нарахування і виплата"},
         {"doctype": "Payroll Statement", "subsection": "Нарахування і виплата"},
         {"doctype": "Planned Earnings", "subsection": "Нарахування і виплата"},
+        {"doctype": "Payslip", "subsection": "Звіти", "column": "reps"},
     ],
 }
 ROLE_DESKS: dict[str, list[str]] = {}

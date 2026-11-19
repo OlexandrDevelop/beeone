@@ -408,3 +408,18 @@ Responsible,Відповідальний
 hire_order,Наказ про прийом на роботу,payroll
 transfer_order,Наказ про переведення,payroll
 dismissal_order,Наказ про звільнення,payroll
+Payslip,Розрахунковий листок,payroll
+Show Employer Contributions,Показувати внески роботодавця,payroll
+Report Variant,Варіант звіту,payroll
+Base,База,payroll
+Opening Debt,Борг на початок,payroll
+Net Accrued,Нараховано до виплати,payroll
+Closing Debt,Борг на кінець,payroll
+Accrued,Нараховано,payroll
+Withheld,Утримано,payroll
+Employer Contributions,Внески роботодавця,payroll
+Settlements,Розрахунки,payroll
+Нараховано,Нараховано,payroll
+Утримано,Утримано,payroll
+Внески роботодавця,Внески роботодавця,payroll
+Розрахунки,Розрахунки,payroll
