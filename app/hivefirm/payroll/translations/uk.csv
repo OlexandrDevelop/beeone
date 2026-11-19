@@ -423,3 +423,10 @@ Settlements,Розрахунки,payroll
 Утримано,Утримано,payroll
 Внески роботодавця,Внески роботодавця,payroll
 Розрахунки,Розрахунки,payroll
+"Payroll Summary","Зведення нарахувань","payroll"
+"Period","Період","payroll:Payroll Summary"
+"Earning Or Deduction Kind","Вид нарахування / утримання","payroll:Payroll Summary"
+"Class","Клас","payroll:Payroll Summary"
+"Compare With Plan","Порівнювати з планом","payroll:Payroll Summary"
+"Production Order","Замовлення на виробництво","payroll:Payroll Summary"
+"Недостатньо прав для перегляду зарплати","Недостатньо прав для перегляду зарплати","payroll"

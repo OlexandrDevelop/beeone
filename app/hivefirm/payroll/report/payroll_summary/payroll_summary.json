@@ -1,0 +1,26 @@
+{
+  "doctype": "Report",
+  "name": "Payroll Summary",
+  "report_name": "Payroll Summary",
+  "module": "Payroll",
+  "report_type": "Script Report",
+  "ref_doctype": "Payroll Register",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "period", "label": "Period", "fieldtype": "DateRange", "reqd": 1},
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization"},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit"},
+    {"fieldname": "employee", "label": "Employee", "fieldtype": "Link", "options": "Employee"},
+    {"fieldname": "earning_kind", "label": "Earning Or Deduction Kind", "fieldtype": "MultiSelectList", "options": "Earning Deduction Kind"},
+    {"fieldname": "earning_class", "label": "Class", "fieldtype": "MultiSelect", "options": "accrual\ndeduction\nemployer_contribution", "default": "accrual,deduction,employer_contribution"},
+    {"fieldname": "business_line", "label": "Business Line", "fieldtype": "Link", "options": "Business Line"},
+    {"fieldname": "production_order", "label": "Production Order", "fieldtype": "Link", "options": "Production Order"},
+    {"fieldname": "compare_planned", "label": "Compare With Plan", "fieldtype": "Check", "default": "0"}
+  ],
+  "columns": []
+}

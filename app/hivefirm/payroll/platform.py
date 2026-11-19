@@ -66,3 +66,6 @@ def ensure_payroll_roles():
             frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(
                 ignore_permissions=True
             )
+
+# Payroll summary report (ZAR-091).
+DESK["payroll"].append({"doctype": "Payroll Summary", "subsection": "Звіти", "column": "reps"})
