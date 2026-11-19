@@ -84,6 +84,16 @@ class ExpenseReport(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
+    def check_permission(self, permtype="write", *args, **kwargs):
+        """GRO-192: a posted report is not deleted; the platform text is replaced with the HiveFirm one."""
+        if permtype == "delete" and self.docstatus == 1:
+            frappe.throw("Спочатку скасуйте проведення")
+        return super().check_permission(permtype, *args, **kwargs)
+
+    def on_trash(self):
+        if self.docstatus == 1:
+            frappe.throw("Спочатку скасуйте проведення")
+
     def onload(self):
         """The VAT payer flag of the organization policy on the date of the report: `vat_rate` is mandatory for it."""
         vat_payer = None
@@ -106,6 +116,8 @@ class ExpenseReport(HiveFirmDocument):
         checks.check_on_save(self)
 
     def before_submit(self):
+        if self.get("deletion_mark"):
+            frappe.throw("Документ позначено на видалення")
         ensure_movement_registers()
         from hivefirm.money.doctype.expense_report import expense_report_form as checks
 
