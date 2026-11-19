@@ -78,6 +78,52 @@ def _has_bin_balances(unit):
     return bool(rows)
 
 
+def _has_stock_balance(unit):
+    """Non-zero balance of the register Stock (receipts minus expenses) in any item position."""
+    rows = frappe.db.sql(
+        """select 1 from `tabStock`
+        where warehouse = %s
+        group by organization, item, item_variant, batch
+        having round(sum(case when direction = 'receipt' then qty else -qty end), 3) != 0 limit 1""",
+        (unit,),
+    )
+    return bool(rows)
+
+
+def _check_can_mark(doc):
+    """Mark checks of one unit (0 -> 1); a store and a warehouse keep stock, a department does not."""
+    if doc.is_group or doc.unit_type == "department":
+        return
+    if _has_stock_balance(doc.name):
+        frappe.throw(_("За складом „{0}“ є залишки запасів").format(doc.title))
+
+
+@frappe.whitelist()
+def mark_with_children(name):
+    """Mark a group and everything below it; return the units that could not be marked, with reasons."""
+    frappe.has_permission("Business Unit", "write", throw=True)
+    skipped = []
+    for unit in _self_and_descendants(name):
+        if frappe.db.get_value("Business Unit", unit, "deletion_mark"):
+            continue
+        savepoint = "mark_business_unit"
+        frappe.db.savepoint(savepoint)
+        try:
+            doc = frappe.get_doc("Business Unit", unit)
+            doc.deletion_mark = 1
+            doc.save()
+        except frappe.ValidationError as ex:
+            frappe.db.rollback(save_point=savepoint)
+            skipped.append(
+                {
+                    "name": unit,
+                    "title": frappe.db.get_value("Business Unit", unit, "title"),
+                    "reason": frappe.clean_html(frappe.as_unicode(ex)) if not getattr(ex, "message", None) else ex.message,
+                }
+            )
+    return skipped
+
+
 class BusinessUnit(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
@@ -93,6 +139,7 @@ class BusinessUnit(HiveFirmCatalog):
     def validate(self):
         # Before the base class, so the specific message wins over its generic one.
         self._check_predefined()
+        self._check_deletion_mark()
         self._check_code()
         self._check_title()
         self._check_parent()
@@ -214,6 +261,19 @@ class BusinessUnit(HiveFirmCatalog):
         if self.deletion_mark:
             frappe.throw(_("Предвизначений елемент „{0}“ не можна позначити на видалення").format(self.title))
 
+    def _check_deletion_mark(self):
+        """Marking (0 -> 1) is checked; unmarking never is. The predefined case is _check_predefined."""
+        if not self.deletion_mark or self.is_new():
+            return
+        if frappe.db.get_value(self.doctype, self.name, "deletion_mark"):
+            return
+        _check_can_mark(self)
+
     def on_trash(self):
-        if self.predefined:
+        # a predefined unit, a used one and a group with members are never deleted
+        if (
+            self.predefined
+            or is_used(self.doctype, self.name)
+            or frappe.db.exists(self.doctype, {"parent_business_unit": self.name})
+        ):
             frappe.throw(_("Структурну одиницю „{0}“ не можна видалити: на неї є посилання").format(self.title))

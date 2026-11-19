@@ -104,6 +104,28 @@ def on_use_order_scheme_change(doc, row=None):
         doc.order_scheme_from = None
 
 
+@on_change(DOCTYPE, "deletion_mark")
+def on_deletion_mark_change(doc, row=None):
+    """Marking a group that has members asks whether to mark them too; unmarking asks nothing.
+
+    The members are returned in the form response (`marked_children`); the mark is not
+    spread without the confirmation.
+    """
+    if not _get(doc, "deletion_mark") or not _get(doc, "is_group") or not _get(doc, "name"):
+        return
+    from hivefirm.company.doctype.business_unit.business_unit import _self_and_descendants
+
+    children = [c for c in _self_and_descendants(_get(doc, "name")) if c != _get(doc, "name")]
+    if not children:
+        return
+    confirm(_("Позначити також підпорядковані елементи?"), key="mark_children")
+    marked = [{"name": c, "deletion_mark": 1} for c in children]
+    if isinstance(doc, dict):
+        doc["marked_children"] = marked
+    else:
+        doc.marked_children = marked
+
+
 @choice(DOCTYPE, "retail_price_type")
 def retail_price_type_choice(doc, row=None):
     """Only live price types usable for sales."""

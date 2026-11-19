@@ -628,3 +628,5 @@ Current Only,Лише діючі,company
 Current,Діє,company
 Future,Майбутній,company
 "Record is effective from {0} until the next assignment of this kind","Запис діє з {0} до наступного призначення цього виду",company
+"За складом „{0}“ є залишки запасів","За складом „{0}“ є залишки запасів",company
+"Позначити також підпорядковані елементи?","Позначити також підпорядковані елементи?",company
