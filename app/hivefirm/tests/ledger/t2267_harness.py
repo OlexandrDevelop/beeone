@@ -162,7 +162,22 @@ def posting_case_class():
 
         def assertSilent(self, doc, registers=None):
             """«Відображати в бухобліку» is off: the document has no entries (А1а)."""
-            doc["reflect_in_ledger"] = 0
+            doc.reflect_in_ledger = 0
             self.assertEqual(entries(doc, registers), [])
 
     return PostingCase
+
+
+def make_real(doctype, organization, **values):
+    """An unsaved document of the DocType (with its methods, for the rules that call them) the engine can read."""
+    data = {
+        "doctype": doctype,
+        "name": f"{doctype[:3].upper()}-T2267-1",
+        "organization": organization,
+        "posting_date": DATE,
+        "posting_time": "10:00:00",
+        "creation": "2026-11-10 10:00:00",
+        "reflect_in_ledger": 1,
+    }
+    data.update(values)
+    return frappe.get_doc(data)
