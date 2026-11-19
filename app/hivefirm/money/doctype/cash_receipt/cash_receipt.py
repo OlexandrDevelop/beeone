@@ -45,11 +45,14 @@ MOVEMENT_REGISTERS = [
     "Invoices for Payment Register",
     "Customer Settlements",
     "Supplier Settlements",
+    "Advance Holder Settlements",
+    "Income Expense",
+    "Income Expense Cash Basis",
 ]
 
 
 def ensure_movement_registers():
-    """GRO-109, GRO-110: declare the registers the document writes (idempotent; the registers must exist)."""
+    """GRO-109, GRO-110, GRO-111: declare the registers the document writes (idempotent; the registers must exist)."""
     if not frappe.db.exists("DocType", "Document Movements"):
         return
     from frappe.beeone.registers import meta

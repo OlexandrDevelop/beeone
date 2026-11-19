@@ -1,17 +1,20 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""GRO-109, GRO-110: movements of the Cash Receipt by «Cash Balance», «Payment Calendar», «Invoices for Payment
-Register» and the settlements with customers and suppliers (А3).
+"""GRO-109, GRO-110, GRO-111: movements of the Cash Receipt by «Cash Balance», «Payment Calendar», «Invoices for
+Payment Register», the settlements with customers and suppliers (А3), the settlements with advance holders, «Income
+Expense» and «Income Expense Cash Basis».
 
-The rows with zero resources are dropped by the platform (FND-006); the registers of the advance holders and the
-income and expenses are GRO-111.
+The rows with zero resources are dropped by the platform (FND-006).
 """
 
 import frappe
 
 CUSTOMER_PAYMENT = "customer_payment"
 FAR_DATE = "9999-12-31"
+ADVANCE_HOLDER_RETURN = "advance_holder_return"
+OTHER = "other"
+REVENUE_ITEM = "sales_revenue"
 
 
 def base_amount(doc, amount) -> float:
@@ -221,6 +224,130 @@ def settlement_rows(doc) -> list[dict]:
     return result
 
 
+def open_advance_documents(doc) -> list[dict]:
+    """Issue documents of the advance holder with a positive balance in the document currency, the oldest first;
+    the rows of this document are left out (re-posting)."""
+    return frappe.db.sql(
+        """select settlement_document_type, settlement_document, sum(amount_currency) as balance,
+            min(posting_date) as issued_on, min(posting_time) as issued_at
+        from `tabAdvance Holder Settlements`
+        where organization = %(organization)s and employee = %(holder)s and currency = %(currency)s
+            and not (registrar_type = 'Cash Receipt' and registrar = %(own)s)
+        group by settlement_document_type, settlement_document
+        having sum(amount_currency) > 0
+        order by issued_on, issued_at, settlement_document""",
+        {
+            "organization": doc.organization,
+            "holder": doc.get("advance_holder"),
+            "currency": doc.currency,
+            "own": doc.get("name") or "",
+        },
+        as_dict=True,
+    )
+
+
+def advance_holder_rows(doc) -> list[dict]:
+    """The return clears the oldest issue documents with a balance first, the amount is split between them; what no
+    open document covers (or all of it, when there is none) is written against this document. An expense is negative."""
+    if doc.get("operation_kind") != ADVANCE_HOLDER_RETURN:
+        return []
+    amount = round(float(doc.get("document_amount") or 0), 2)
+    total_base = base_amount(doc, amount)
+    parts = []
+    left = amount
+    for issue in open_advance_documents(doc):
+        if left <= 0:
+            break
+        part = round(min(left, float(issue.balance)), 2)
+        parts.append((issue.settlement_document_type, issue.settlement_document, part))
+        left = round(left - part, 2)
+    if left > 0:
+        parts.append(("Cash Receipt", doc.get("name"), left))
+    rows = []
+    left_base = total_base
+    for index, (document_type, document, part) in enumerate(parts):
+        base = left_base if index == len(parts) - 1 else round(total_base * part / amount, 2)
+        left_base = round(left_base - base, 2)
+        rows.append(
+            {
+                "organization": doc.organization,
+                "employee": doc.get("advance_holder"),
+                "currency": doc.currency,
+                "settlement_document_type": document_type,
+                "settlement_document": document,
+                "amount_currency": -part,
+                "amount": -base,
+                "direction": "expense",
+            }
+        )
+    return rows
+
+
+def income_expense_rows(doc) -> list[dict]:
+    """«Інше»: an income by the item and the business line of the header, in the accounting currency."""
+    if doc.get("operation_kind") != OTHER:
+        return []
+    return [
+        {
+            "organization": doc.organization,
+            "business_line": doc.get("business_line"),
+            "income_expense_item": doc.get("income_expense_item"),
+            "income": base_amount(doc, doc.get("document_amount")),
+            "direction": "receipt",
+        }
+    ]
+
+
+def cash_basis_enabled(doc) -> bool:
+    """The option «Доходи і витрати касовим методом» and the cash method in the accounting policy on the date."""
+    from hivefirm.company.policy import policy_on_date
+    from hivefirm.company.settings import is_enabled
+
+    if not is_enabled("use_cash_basis_reporting"):
+        return False
+    policy = policy_on_date(doc.organization, doc.get("posting_date"))
+    return bool(policy and policy.get("cash_basis_income_expense"))
+
+
+def cash_basis_rows(doc) -> list[dict]:
+    """The income of the cash method: «Інше» by the item of the document; «Оплата від покупця» per row of the details,
+    the payment without VAT, the item «Виручка від реалізації», the settlement document of the row."""
+    kind = doc.get("operation_kind")
+    if kind not in (OTHER, CUSTOMER_PAYMENT) or not cash_basis_enabled(doc):
+        return []
+    base = {
+        "organization": doc.organization,
+        "business_line": doc.get("business_line"),
+        "payment_document_type": "Cash Receipt",
+        "payment_document": doc.get("name"),
+        "direction": "receipt",
+    }
+    if kind == OTHER:
+        return [
+            {
+                **base,
+                "income_expense_item": doc.get("income_expense_item"),
+                "income": base_amount(doc, doc.get("document_amount")),
+            }
+        ]
+    item = frappe.db.get_value("Income Expense Item", {"predefined_id": REVENUE_ITEM})
+    rows = []
+    for row in doc.get("payment_details") or []:
+        net = round(float(row.get("payment_amount") or 0) - float(row.get("vat_amount") or 0), 2)
+        if net <= 0:
+            continue
+        rows.append(
+            {
+                **base,
+                "income_expense_item": item,
+                "settlement_document_type": row.get("settlement_document_type"),
+                "settlement_document": row.get("settlement_document"),
+                "income": base_amount(doc, net),
+            }
+        )
+    return rows
+
+
 def make_movements(doc) -> dict:
     return {
         "Customer Settlements": settlement_rows(doc) if doc.get("operation_kind") == CUSTOMER_PAYMENT else [],
@@ -228,4 +355,7 @@ def make_movements(doc) -> dict:
         "Cash Balance": cash_balance_rows(doc),
         "Payment Calendar": payment_calendar_rows(doc),
         "Invoices for Payment Register": invoice_rows(doc),
+        "Advance Holder Settlements": advance_holder_rows(doc),
+        "Income Expense": income_expense_rows(doc),
+        "Income Expense Cash Basis": cash_basis_rows(doc),
     }
