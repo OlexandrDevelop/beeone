@@ -22,7 +22,7 @@ from frappe.utils import add_to_date, flt, get_datetime, getdate, now_datetime, 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.forms import recalculate_totals
 from hivefirm.core.numbering import name_for
-from hivefirm.retail import amounts, posting_sales, posting_stock, pricing_adapter, receipt_states, shift_service, stock_adapter
+from hivefirm.retail import amounts, posting_cash, posting_sales, posting_stock, pricing_adapter, receipt_states, shift_service, stock_adapter
 
 DEFAULT_PREFIX = "Ч"
 CASHIER_ROLE = "Касир"
@@ -149,6 +149,7 @@ class POSReceipt(HiveFirmDocument):
     def before_submit(self):
         posting_stock.ensure_movement_registers()
         posting_sales.ensure_movement_registers()
+        posting_cash.ensure_movement_registers()
         if self.is_new_receipt_state():
             self.check_shift()
         posting.check_period_lock(self)
@@ -417,8 +418,8 @@ class POSReceipt(HiveFirmDocument):
         return fiscalize(self.name)
 
     def make_movements(self):
-        # ROZ-083: «Запаси» and «Запаси на складах» (expense); ROZ-084: «Серійні номери», «Продажі»; the rest are later tasks
-        return {**posting_stock.collect(self), **posting_sales.collect(self)}
+        # ROZ-083: «Запаси» and «Запаси на складах» (expense); ROZ-084: «Серійні номери», «Продажі»; ROZ-085: «Гроші в касах РРО», «Розрахунки з еквайрерами»; the rest are later tasks
+        return {**posting_stock.collect(self), **posting_sales.collect(self), **posting_cash.collect(self)}
 
     def check_balances(self):
         # ROZ-083: the quantity in «Запаси» must not become negative unless the register allows it
