@@ -50,10 +50,6 @@ NO_MOVEMENTS = {
 KNOWN_GAPS = {
     "POS Cash Movement": ("docs/роздріб/службове-внесення-видача.md", "make_movements is a stub `{}`"),
     "POS Return": ("docs/роздріб/повернення-по-чеку.md", "make_movements is a stub `{}`"),
-    "Production Order": ("docs/виробництво/замовлення-на-виробництво.md", "T-2262"),
-    "Material Allocation": ("docs/виробництво/розподіл-запасів.md", "T-2262"),
-    "Piecework Order": ("docs/роботи-і-послуги/відрядний-наряд.md", "T-2262"),
-    "Budget": ("docs/бюджетування/бюджет.md", "T-2262"),
     "Retail Sales Report Doc": (
         "docs/роздріб/звіт-про-роздрібні-продажі.md",
         "registers are declared but make_movements is a stub `{}`",
