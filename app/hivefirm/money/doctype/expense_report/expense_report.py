@@ -21,7 +21,10 @@ HOLDER_ROLE = "Підзвітна особа"
 FUNCTIONAL_OPTIONS = ("use_multiple_organizations", "use_multi_currency", "use_item_variants", "use_multiple_uom", "use_contracts")
 ADVANCE_REGISTER = "Advance Holder Settlements"
 # the registers the document writes (extended by GRO-189…GRO-192)
-MOVEMENT_REGISTERS = [ADVANCE_REGISTER]
+STOCK = "Stock"
+IN_WAREHOUSES = "Stock In Warehouses"
+PURCHASES = "Purchases Register"
+MOVEMENT_REGISTERS = [ADVANCE_REGISTER, STOCK, IN_WAREHOUSES, PURCHASES]
 # the roles that see the reports of every advance holder
 WIDE_ROLES = {"Бухгалтер-обліковець", "Керівник", "System Manager"}
 
@@ -145,5 +148,73 @@ class ExpenseReport(HiveFirmDocument):
             )
         return rows
 
+    # ------------------------------------------------------------ GRO-189: stock and purchases
+
+    def _inventory_rows(self):
+        """[(row number, row, quantity in the base unit)] of the inventory rows."""
+        from hivefirm.money.doctype.expense_report.expense_report_form import _factor
+
+        return [
+            (no, row, float(row.get("qty") or 0) * _factor(row.get("item"), row.get("uom")))
+            for no, row in enumerate(self.get("inventory") or [], start=1)
+            if row.get("item")
+        ]
+
+    def stock_movements(self, with_amount: bool) -> list[dict]:
+        """Receipt grouped by (item, variant): base quantity, and the cost without VAT (`amount`) in the accounting currency."""
+        groups: dict = {}
+        for no, row, qty in self._inventory_rows():
+            key = (row.get("item"), row.get("item_variant") or None)
+            group = groups.setdefault(key, {"line_no": no, "qty": 0.0, "amount": 0.0})
+            group["qty"] += qty
+            group["amount"] += float(row.get("amount") or 0)
+        rows = []
+        for (item, variant), group in groups.items():
+            row = {
+                "organization": self.organization,
+                "warehouse": self.get("warehouse"),
+                "item": item,
+                "item_variant": variant,
+                "batch": None,
+                "line_no": group["line_no"],
+                "qty": group["qty"],
+                "direction": "receipt",
+            }
+            if with_amount:
+                row.update(customer_order=None, production_order=None, amount=self._base_amount(group["amount"]))
+            rows.append(row)
+        return rows
+
+    def purchases_movements(self) -> list[dict]:
+        """Turnover of the rows with a supplier; the VAT and the amount without VAT are in the accounting currency."""
+        rows = []
+        for no, row, qty in self._inventory_rows():
+            if not row.get("supplier"):
+                continue
+            rows.append(
+                {
+                    "organization": self.organization,
+                    "line_no": no,
+                    "purchase_document_type": "Expense Report",
+                    "purchase_document": self.name,
+                    "counterparty": row.get("supplier"),
+                    "item": row.get("item"),
+                    "item_variant": row.get("item_variant") or None,
+                    "warehouse": self.get("warehouse"),
+                    "currency": self.currency,
+                    "qty": qty,
+                    "amount": self._base_amount(row.get("amount")),
+                    "vat_amount": self._base_amount(row.get("vat_amount")),
+                    "amount_currency": round(float(row.get("amount") or 0), 2),
+                    "direction": "receipt",
+                }
+            )
+        return rows
+
     def make_movements(self) -> dict:
-        return {ADVANCE_REGISTER: self.advance_holder_movements()}
+        return {
+            ADVANCE_REGISTER: self.advance_holder_movements(),
+            STOCK: self.stock_movements(True),
+            IN_WAREHOUSES: self.stock_movements(False),
+            PURCHASES: self.purchases_movements(),
+        }
