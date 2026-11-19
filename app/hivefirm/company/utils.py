@@ -16,11 +16,12 @@ def used_in(doctype, name):
     """Return sorted DocTypes with Link references, excluding system history."""
     excluded = {"Version", "Comment", "DocShare", "Deleted Document", "ToDo"}
     result = set()
-    for source in frappe.get_all("DocType", filters={"issingle": 0}, pluck="name"):
+    for source in frappe.get_all("DocType", filters={"issingle": 0, "is_virtual": 0}, pluck="name"):
         if source in excluded:
             continue
         for field in frappe.get_meta(source).fields:
-            if field.fieldtype != "Link" or field.options != doctype:
+            # a virtual field has no column (e.g. Counterparty.own_organization is computed)
+            if field.fieldtype != "Link" or field.options != doctype or field.get("is_virtual"):
                 continue
             filters = {field.fieldname: name}
             if source == doctype:

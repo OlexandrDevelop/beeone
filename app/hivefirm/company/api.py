@@ -37,6 +37,9 @@ def print_formats(doctype):
     """The «Друк» menu of the document type (KOM-174): enabled forms, the default one first."""
     from hivefirm.company.printing import effective_setting, list_formats
 
+    # the menu is asked for every opened form: without the print right there is simply no menu, not an error
+    if not frappe.has_permission(doctype, "print"):
+        return {"formats": [], "setting": None}
     _check_print_permission(doctype)
     return {"formats": list_formats(doctype), "setting": effective_setting(doctype)}
 
