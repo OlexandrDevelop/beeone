@@ -12,11 +12,15 @@ import frappe
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
+from hivefirm.money import amounts
 from hivefirm.money.doctype.bank_payment.bank_payment_form import (
+    _row_choice,
     _user_organization,
     default_cash_flow_item,
     main_bank_account,
+    payment_request_balance,
 )
+from hivefirm.money.doctype.cash_payment import cash_payment_form as cash
 
 DOCTYPE = "Payment Order"
 STATE_PREPARED = "prepared"
@@ -347,3 +351,248 @@ def loan_contract_choice(doc, row=None):
 @_choice("cash_flow_item", message=MESSAGE_ITEM_DIRECTION)
 def cash_flow_item_choice(doc, row=None):
     return {"direction": ["in", ["payment", ""]], "deletion_mark": 0}
+
+
+# ---------------------------------------------------------------- GRO-202: table «Розшифровка платежу»
+#
+# Columns: contract, basis document, payment amount, VAT rate, VAT. The balance to pay (А3) and the VAT (А5) are those of
+# Cash Payment / Bank Payment. Source: docs/гроші/платіжне-доручення.md#тч-розшифровка-платежу.
+
+BASIS_TYPES = {
+    "supplier_payment": ("Supplier Invoice for Payment", "Purchase Receipt", "Supplier Order", "Payment Request"),
+    "customer_refund": ("Sales Invoice for Payment",),
+}
+OPEN_APPROVAL_STATE = "approved"
+MESSAGE_BASIS_COUNTERPARTY = "Документ не належить контрагенту"
+MESSAGE_BASIS_POSTED = "Документ не проведений"
+MESSAGE_BASIS_TYPE = "Документ не підходить для цього виду операції"
+
+
+def _is_table_kind(doc):
+    return doc.get("operation_kind") in TABLES["payment_details"]
+
+
+def basis_balance(doc, doctype, name):
+    """А3: what is left to pay by the basis document: invoice — by the register of invoices, order — by the plan,
+    receipt — by the debt of the settlements, request — amount minus paid."""
+    if not (doctype and name):
+        return 0.0
+    if doctype in ("Supplier Invoice for Payment", "Sales Invoice for Payment"):
+        return cash.invoice_balance(name)
+    if doctype == "Supplier Order":
+        return cash.order_balance(name)
+    if doctype == "Purchase Receipt":
+        return cash.settlement_document_debt(doc, name)
+    if doctype == "Payment Request":
+        return payment_request_balance(name)
+    return 0.0
+
+
+def _open_documents(doctype):
+    """Names of the documents of the type with a balance above zero."""
+    if doctype in ("Supplier Invoice for Payment", "Sales Invoice for Payment"):
+        rows = frappe.db.sql(
+            "select invoice from `tabInvoices for Payment Register` group by invoice having sum(amount) > 0.005"
+        )
+    elif doctype == "Supplier Order":
+        rows = frappe.db.sql(
+            "select planning_document from `tabPayment Calendar` group by planning_document "
+            "having sum(amount_currency) > 0.005"
+        )
+    elif doctype == "Purchase Receipt":
+        rows = frappe.db.sql(
+            "select settlement_document from `tabSupplier Settlements` where settlement_document_type = %s "
+            "and settlement_type = 'debt' group by settlement_document having sum(amount_currency) > 0.005",
+            (doctype,),
+        )
+    elif doctype == "Payment Request":
+        rows = frappe.db.sql("select name from `tabPayment Request` where document_amount - paid_amount > 0.005")
+    else:
+        rows = []
+    return [r[0] for r in rows]
+
+
+def _default_basis_type(doc):
+    types = BASIS_TYPES.get(doc.get("operation_kind"))
+    return types[0] if types else None
+
+
+def _link_value(doctype, name, fieldname):
+    if not (doctype and name) or not frappe.db.exists("DocType", doctype):
+        return None
+    if not frappe.get_meta(doctype).has_field(fieldname):
+        return None
+    return frappe.db.get_value(doctype, name, fieldname)
+
+
+def _row_vat_default(doc, row):
+    """The VAT rate of the contract, else of the basis document; only for a VAT payer and only for a row without one."""
+    if row.get("vat_rate") or not cash.is_vat_payer(doc.get("organization"), _date(doc)):
+        return
+    for doctype, name in (("Counterparty Contract", row.get("contract")), (row.get("basis_document_type"), row.get("basis_document"))):
+        value = _link_value(doctype, name, "vat_rate")
+        if value:
+            row.vat_rate = value
+            return
+
+
+def _recalculate_row_vat(row):
+    """А5: VAT included in the payment amount; «Без ПДВ» and 0% give 0."""
+    row.vat_amount = float(amounts.vat_amount(row.get("payment_amount"), cash._row_vat_percent(row)))
+
+
+def _fill_single_contract(doc, row):
+    if not row.get("contract"):
+        contract = _single_contract(doc)
+        if contract:
+            row.contract = contract
+
+
+@on_change(DOCTYPE, "payment_details.contract")
+def on_change_row_contract(doc, row=None):
+    """The documents of another contract are cleared; the VAT rate follows the contract."""
+    if row is None:
+        return
+    contract = row.get("contract")
+    if contract and row.get("basis_document"):
+        owner = _link_value(row.get("basis_document_type"), row.basis_document, "contract")
+        if owner not in (None, contract):
+            row.basis_document = None
+    _row_vat_default(doc, row)
+    _recalculate_row_vat(row)
+
+
+@on_change(DOCTYPE, "payment_details.basis_document")
+def on_change_row_basis_document(doc, row=None):
+    """The basis gives the contract, the balance to pay as the amount and the VAT rate."""
+    if row is None or not row.get("basis_document"):
+        return
+    if not row.get("basis_document_type"):
+        row.basis_document_type = _default_basis_type(doc)
+    if not row.get("contract"):
+        contract = _link_value(row.basis_document_type, row.basis_document, "contract")
+        if contract:
+            row.contract = contract
+    balance = basis_balance(doc, row.basis_document_type, row.basis_document)
+    if balance > 0:
+        row.payment_amount = round(balance, 2)
+    _row_vat_default(doc, row)
+    _recalculate_row_vat(row)
+    calculate_payment_details_totals(doc)
+
+
+@on_change(DOCTYPE, "payment_details.payment_amount")
+def on_change_row_payment_amount(doc, row=None):
+    if row is not None:
+        _recalculate_row_vat(row)
+        calculate_payment_details_totals(doc)
+
+
+@on_change(DOCTYPE, "payment_details.vat_rate")
+def on_change_row_vat_rate(doc, row=None):
+    if row is not None:
+        _recalculate_row_vat(row)
+
+
+@on_change(DOCTYPE, "payment_details.vat_amount")
+def on_change_row_vat_amount(doc, row=None):
+    """Read-only: a typed value is put back."""
+    if row is not None:
+        _recalculate_row_vat(row)
+
+
+def calculate_payment_details_totals(doc):
+    """`idx` is 1..n, VAT of the rows by А5, `document_amount` = Σ `payment_amount` for the kinds with the table."""
+    rows = _rows(doc)
+    for position, row in enumerate(rows, start=1):
+        row.idx = position
+        _recalculate_row_vat(row)
+    if _is_table_kind(doc):
+        doc.document_amount = round(sum(float(row.get("payment_amount") or 0) for row in rows), 2)
+
+
+def check_payment_detail_rows(doc):
+    """Server checks of the rows: contract, basis document, amount, VAT."""
+    from hivefirm.company.settings import get_setting
+
+    if not _is_table_kind(doc):
+        return
+    use_contracts = get_setting("use_contracts")
+    payer = cash.is_vat_payer(doc.get("organization"), _date(doc))
+    kind = CONTRACT_KINDS.get(doc.get("operation_kind"))
+    for row in _rows(doc):
+        number = row.idx
+        if use_contracts:
+            _fill_single_contract(doc, row)
+            if not row.get("contract"):
+                frappe.throw(f"У рядку {number} не вибрано договір")
+            values = frappe.db.get_value(
+                "Counterparty Contract", row.contract, ["counterparty", "organization", "contract_kind"], as_dict=True
+            )
+            if values and (
+                values.counterparty != doc.get("counterparty")
+                or values.organization != doc.get("organization")
+                or (kind and values.contract_kind != kind)
+            ):
+                frappe.throw(f"Договір в рядку {number} не належить контрагенту / організації / виду операції")
+        if row.get("basis_document"):
+            _check_basis(doc, row)
+        if not float(row.get("payment_amount") or 0) > 0:
+            frappe.throw(f"Сума платежу в рядку {number} має бути більшою за нуль")
+        if payer and not row.get("vat_rate"):
+            frappe.throw(f"У рядку {number} не вибрано ставку ПДВ")
+        vat = float(row.get("vat_amount") or 0)
+        if vat < 0 or vat > float(row.payment_amount) + 0.005:
+            frappe.throw(f"ПДВ у рядку {number} має бути від 0 до суми платежу")
+
+
+def _check_basis(doc, row):
+    doctype = row.get("basis_document_type") or _default_basis_type(doc)
+    if doctype not in BASIS_TYPES.get(doc.get("operation_kind"), ()):
+        frappe.throw(MESSAGE_BASIS_TYPE)
+    values = frappe.db.get_value(doctype, row.basis_document, ["docstatus", "counterparty"], as_dict=True) if frappe.get_meta(
+        doctype
+    ).has_field("counterparty") else frappe.db.get_value(doctype, row.basis_document, ["docstatus"], as_dict=True)
+    if not values:
+        frappe.throw(MESSAGE_BASIS_COUNTERPARTY)
+    if values.get("counterparty") and values.counterparty != doc.get("counterparty"):
+        frappe.throw(MESSAGE_BASIS_COUNTERPARTY)
+    if values.docstatus != 1:
+        frappe.throw(MESSAGE_BASIS_POSTED)
+
+
+@totals(DOCTYPE)
+def calculate_payment_order_rows(doc):
+    """A kind with the table gets its rows checked and its totals recalculated; the amounts of the API are not trusted."""
+    calculate_payment_details_totals(doc)
+    check_payment_detail_rows(doc)
+
+
+@_row_choice("payment_details.contract", "Договір „{значення}“ не належить контрагенту / організації / виду операції")
+def row_contract_choice(doc, row=None):
+    filters = {"counterparty": doc.get("counterparty") or "", "organization": doc.get("organization") or "", "deletion_mark": 0}
+    kind = CONTRACT_KINDS.get(doc.get("operation_kind"))
+    if kind:
+        filters["contract_kind"] = kind
+    return filters
+
+
+@_row_choice("payment_details.basis_document", MESSAGE_BASIS_COUNTERPARTY)
+def row_basis_document_choice(doc, row=None):
+    """Posted documents of the counterparty and the contract of the row with a balance above zero."""
+    doctype = (row.get("basis_document_type") if row else None) or _default_basis_type(doc)
+    if not doctype:
+        return {}
+    filters = {"docstatus": 1}
+    meta = frappe.get_meta(doctype)
+    if doc.get("counterparty") and meta.has_field("counterparty"):
+        filters["counterparty"] = doc.counterparty
+    if row and row.get("contract") and meta.has_field("contract"):
+        filters["contract"] = row.contract
+    filters["name"] = ["in", _open_documents(doctype) or [""]]
+    return filters
+
+
+@_row_choice("payment_details.vat_rate", "Ставку ПДВ вимкнено")
+def row_vat_rate_choice(doc, row=None):
+    return {"disabled": 0}
