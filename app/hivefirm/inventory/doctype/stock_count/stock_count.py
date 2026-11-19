@@ -56,6 +56,48 @@ class StockCount(HiveFirmDocument):
         form.check_rows(self)
         form.calc_stock_count_totals(self)
 
+    def onload(self):
+        # availability of the commands «Створити на підставі» (the registry `onload_flag`, SKL-025)
+        from hivefirm.inventory.doctype.stock_count import stock_count_form as form
+
+        self.set_onload("count_basis", form.basis_flags(self))
+
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+
+@frappe.whitelist()
+def make_transfer_from_count(source_name):
+    """Stock Transfer between the bins of a posted Stock Count: surplus bin -> shortage bin by position (SKL-025)."""
+    from hivefirm.inventory.doctype.stock_count import stock_count_form as form
+
+    count = frappe.get_doc("Stock Count", source_name)
+    count.check_permission("read")
+    form.check_posted_basis(count)
+    pairs = form.transfer_pairs(count)
+    if not pairs:
+        frappe.throw(form.NO_BIN_PAIRS, frappe.ValidationError)
+    doc = frappe.new_doc("Stock Transfer")
+    doc.organization = count.organization
+    doc.operation_kind = "between_warehouses"
+    doc.warehouse_from = doc.warehouse_to = count.warehouse
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    for surplus, shortage, qty in pairs:
+        factor = float(surplus.get("conversion_factor") or 1) or 1.0
+        doc.append(
+            "inventory",
+            {
+                "item": surplus.item,
+                "item_variant": surplus.get("item_variant"),
+                "batch": surplus.get("batch"),
+                "bin_from": surplus.bin,
+                "bin_to": shortage.bin,
+                "uom_doctype": surplus.get("uom_doctype"),
+                "uom": surplus.get("uom"),
+                "conversion_factor": factor,
+                "qty": round(qty / factor, form.QTY_PRECISION),
+            },
+        )
+    return doc

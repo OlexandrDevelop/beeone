@@ -190,3 +190,36 @@ for _source in ("Purchase Receipt", "Stock Transfer", "Customer Return", "Stock 
     DOC_EVENTS.setdefault(_source, {}).setdefault("onload", []).append(f"{_RECEIPT_ORDER}.basis_onload")
 for _source in ("Sales Shipment", "Stock Transfer", "Supplier Return", "Stock Write-off"):
     DOC_EVENTS.setdefault(_source, {}).setdefault("onload", []).append(f"{_ISSUE_ORDER}.set_onload")
+
+# Create a Stock Surplus, a Stock Write-off, a Stock Transfer on the basis of a posted Stock Count (SKL-025);
+# the availability flags are set on load of the count (stock_count.onload).
+_COUNT_BASIS = "hivefirm.inventory.doctype"
+BASIS += [
+    {
+        "source": "Stock Count",
+        "target": "Stock Surplus",
+        "label": "Оприбуткування запасів",
+        "method": f"{_COUNT_BASIS}.stock_surplus.stock_surplus.make_from_count",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        "onload_flag": ["count_basis", "surplus"],
+    },
+    {
+        "source": "Stock Count",
+        "target": "Stock Write-off",
+        "label": "Списання запасів",
+        "method": f"{_COUNT_BASIS}.stock_write_off.stock_write_off.make_from_count",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        "onload_flag": ["count_basis", "shortage"],
+    },
+    {
+        "source": "Stock Count",
+        "target": "Stock Transfer",
+        "label": "Переміщення запасів",
+        "method": f"{_COUNT_BASIS}.stock_count.stock_count.make_transfer_from_count",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        "onload_flag": ["count_basis", "transfer"],
+    },
+]

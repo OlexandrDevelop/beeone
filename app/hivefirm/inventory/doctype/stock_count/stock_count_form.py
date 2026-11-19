@@ -675,3 +675,55 @@ STATUS_LABELS = {
     "posted_not_processed": "Проведено, не оформлено",
     "processed": "Оформлено",
 }
+
+
+# ---------------------------------------------------------------- create on the basis (SKL-025)
+# Source: docs/склад/інвентаризація-запасів.md (Введення на підставі; Алгоритми).
+
+NO_BIN_PAIRS = "Немає розбіжностей між комірками для переміщення"
+NOT_POSTED = "Інвентаризацію „{0}“ не проведено"
+
+
+def check_posted_basis(doc):
+    if int(_get(doc, "docstatus", 0) or 0) != 1:
+        frappe.throw(NOT_POSTED.format(_get(doc, "name")))
+
+
+def transfer_pairs(doc):
+    """Pairs [(surplus row, shortage row, qty in base units)] of the rows of one position (item, variant, batch).
+
+    A surplus is covered by the shortages of other bins in the order of the rows; the remainder is not moved.
+    """
+    groups = {}
+    for row in _rows(doc):
+        deviation = float(_get(row, "deviation_qty", 0) or 0)
+        if abs(deviation) <= EPSILON or not _get(row, "bin") or not _get(row, "item"):
+            continue
+        group = groups.setdefault(_position(row), {"surplus": [], "shortage": []})
+        left = abs(deviation) * _num(row, "conversion_factor", 1.0)
+        group["surplus" if deviation > 0 else "shortage"].append([row, left])
+    pairs = []
+    for group in groups.values():
+        for surplus in group["surplus"]:
+            for shortage in group["shortage"]:
+                if surplus[1] <= EPSILON:
+                    break
+                if shortage[1] <= EPSILON or _get(surplus[0], "bin") == _get(shortage[0], "bin"):
+                    continue
+                qty = min(surplus[1], shortage[1])
+                surplus[1] -= qty
+                shortage[1] -= qty
+                pairs.append((surplus[0], shortage[0], qty))
+    return pairs
+
+
+def basis_flags(doc):
+    """Availability of the commands «Створити на підставі» of a posted count: surplus, shortage, bin pair."""
+    if int(_get(doc, "docstatus", 0) or 0) != 1:
+        return {"surplus": False, "shortage": False, "transfer": False}
+    deviations = [float(_get(row, "deviation_qty", 0) or 0) for row in _rows(doc)]
+    return {
+        "surplus": any(d > EPSILON for d in deviations),
+        "shortage": any(d < -EPSILON for d in deviations),
+        "transfer": bool(transfer_pairs(doc)),
+    }
