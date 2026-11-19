@@ -1,14 +1,14 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Timesheet: behaviour of the header — date, organization, department, month, responsible, author, comment,
-total hours (ZAR-038).
+"""Timesheet: behaviour of the header (ZAR-038) and of the columns of the table «Дні» (ZAR-039).
 
-Source: docs/зарплата/табель.md (Поведінка полів › Шапка; Алгоритми › А1).
+Source: docs/зарплата/табель.md (Поведінка полів › Шапка, ТЧ «Дні»; Алгоритми › А1; Форми › Позначити діапазон).
 """
 
 import frappe
-from frappe.utils import add_months, flt, get_first_day, get_last_day, getdate
+from frappe import _
+from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, get_last_day, getdate
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
@@ -18,6 +18,9 @@ TABLE = "days"
 WORKED = "worked"
 DAY_OFF = "day_off"
 LAST_DEFAULT_DAY = 10
+SCHEDULE_HOURS_MARKS = (WORKED, "business_trip", "idle")
+CIVIL_CONTRACT = "civil_contract"
+MAX_HOURS = 24
 
 CONFIRM_REFILL = "Перезаповнити таблицю „Дні“?"
 CONFIRM_CLEAR = "Очистити таблицю „Дні“?"
@@ -25,6 +28,16 @@ MESSAGE_DEPARTMENT = "Структурна одиниця „{значення}�
 MESSAGE_ORGANIZATION = "Немає доступу до організації"
 MESSAGE_RESPONSIBLE = "Співробітник „{значення}“ не працює в підрозділі табеля на дату документа"
 MESSAGE_MONTH = "Місяць табеля не може бути пізнішим за наступний місяць"
+MESSAGE_EMPLOYEE = "Співробітник „{значення}“ не працював у підрозділі табеля в місяці табеля"
+MESSAGE_NOT_IN_DEPARTMENT = "Співробітник „{0}“ не працював у підрозділі „{1}“ у {2}"
+MESSAGE_CIVIL_CONTRACT = "Співробітник „{0}“ за договором ЦПХ: табель не ведеться"
+MESSAGE_OUTSIDE_MONTH = "Дата {0} поза місяцем табеля"
+MESSAGE_OUTSIDE_EMPLOYMENT = "Дата {0} поза трудовими відносинами співробітника „{1}“ у підрозділі табеля"
+MESSAGE_DUPLICATE_DATE = "Дата {0} повторюється для співробітника „{1}“"
+MESSAGE_HOURS_RANGE = "Годин у рядку {0} поза діапазоном 0…24"
+MESSAGE_HOURS_ZERO = "Для позначки „{0}“ години мають бути 0 (рядок {1})"
+MESSAGE_OVERTIME = "Надурочні більші за відпрацьовані (рядок {0})"
+MESSAGE_MARK_REQUIRED = "Не заповнено позначку (рядок {0})"
 
 
 def month_start(value):
@@ -89,37 +102,77 @@ def _row_value(row, key):
 def fill_days(doc):
     """А1: for each employee working in the department, a row per day of the month inside the employment;
     `hours` by the work schedule of that day, `mark` = worked for hours > 0, otherwise day off."""
-    from hivefirm.payroll.employee_history import employees_working_in_department, state_on
-    from hivefirm.payroll.work_norm import day_hours
-
     doc.set(TABLE, [])
     department, month = doc.get("department"), doc.get("period_month")
     if not department or not month:
         return
-    start = month_start(month)
+    for employee in sorted(department_employees(doc)):
+        append_employee_days(doc, employee)
+
+
+def month_days(doc):
+    start = month_start(doc.get("period_month"))
     end = get_last_day(start)
-    employees = set()
     day = start
     while day <= end:
-        employees.update(employees_working_in_department(department, day))
-        day = frappe.utils.add_days(day, 1)
-    for employee in sorted(employees):
-        day = start
-        while day <= end:
-            state = state_on(employee, day)
-            if state and state["is_working"] and state["department"] == department:
-                hours = flt(day_hours(state["work_schedule"], day)) if state["work_schedule"] else 0
-                doc.append(
-                    TABLE,
-                    {
-                        "employee": employee,
-                        "work_date": day,
-                        "mark": WORKED if hours > 0 else DAY_OFF,
-                        "hours": hours,
-                        "overtime_hours": 0,
-                    },
-                )
-            day = frappe.utils.add_days(day, 1)
+        yield day
+        day = add_days(day, 1)
+
+
+def department_employees(doc, civil_contract=True):
+    """Employees who worked in the department of the document on any day of its month."""
+    from hivefirm.payroll.employee_history import employees_working_in_department
+
+    if not doc.get("department") or not doc.get("period_month"):
+        return set()
+    employees = set()
+    for day in month_days(doc):
+        employees.update(employees_working_in_department(doc.department, day))
+    if not civil_contract:
+        employees = {e for e in employees if not _is_civil_contract(e)}
+    return employees
+
+
+def _is_civil_contract(employee, date=None):
+    from hivefirm.payroll.employee_history import state_on
+
+    state = state_on(employee, date) if date else None
+    kind = state["employment_type"] if state else frappe.db.get_value("Employee", employee, "employment_type")
+    return kind == CIVIL_CONTRACT
+
+
+def employment_state(doc, employee, date):
+    """The Employee History state on the date when the employee works in the department of the document."""
+    from hivefirm.payroll.employee_history import state_on
+
+    state = state_on(employee, date)
+    if state and state["is_working"] and state["department"] == doc.get("department"):
+        return state
+    return None
+
+
+def schedule_hours(doc, employee, date) -> float:
+    from hivefirm.payroll.work_norm import day_hours
+
+    state = employment_state(doc, employee, date)
+    return flt(day_hours(state["work_schedule"], date)) if state and state["work_schedule"] else 0.0
+
+
+def append_employee_days(doc, employee):
+    """А1 for one employee: a row per day of the month inside the employment."""
+    for day in month_days(doc):
+        if employment_state(doc, employee, day):
+            hours = schedule_hours(doc, employee, day)
+            doc.append(
+                TABLE,
+                {
+                    "employee": employee,
+                    "work_date": day,
+                    "mark": WORKED if hours > 0 else DAY_OFF,
+                    "hours": hours,
+                    "overtime_hours": 0,
+                },
+            )
 
 
 def refill(doc):
@@ -189,6 +242,52 @@ def on_change_period_month(doc, row=None):
     doc.total_hours = calc_total(doc)
 
 
+def apply_mark(doc, row, mark=None):
+    """The consequences of a mark (ZAR-039): `hours` by the schedule for worked, business trip and idle, else 0;
+    overtime is dropped for everything except worked."""
+    mark = mark or _row_value(row, "mark")
+    if not mark:
+        return
+    if mark in SCHEDULE_HOURS_MARKS:
+        hours = schedule_hours(doc, _row_value(row, "employee"), _row_value(row, "work_date"))
+    else:
+        hours = 0
+    row.mark = mark
+    row.hours = hours
+    if mark != WORKED:
+        row.overtime_hours = 0
+
+
+def _reindex(doc):
+    for number, row in enumerate(doc.get(TABLE) or [], 1):
+        row.idx = number
+
+
+@on_change(DOCTYPE, "days.employee")
+def on_change_employee(doc, row=None):
+    """A new employee gets the days of the month inside the employment (А1); the row the pick was made in is
+    replaced by them."""
+    employee = _row_value(row, "employee") if row is not None else None
+    if not employee:
+        return
+    others = [r for r in doc.get(TABLE) or [] if r is not row and _row_value(r, "employee") == employee]
+    if others:
+        return
+    if not _row_value(row, "work_date"):
+        doc.set(TABLE, [r for r in doc.get(TABLE) if r is not row])
+    append_employee_days(doc, employee)
+    _reindex(doc)
+    doc.total_hours = calc_total(doc)
+
+
+@on_change(DOCTYPE, "days.work_date")
+def on_change_work_date(doc, row=None):
+    """`hours` is counted again by the schedule of the new date."""
+    if row is not None and _row_value(row, "employee"):
+        apply_mark(doc, row)
+    doc.total_hours = calc_total(doc)
+
+
 @on_change(DOCTYPE, "days.hours")
 def on_change_hours(doc, row=None):
     doc.total_hours = calc_total(doc)
@@ -196,7 +295,94 @@ def on_change_hours(doc, row=None):
 
 @on_change(DOCTYPE, "days.mark")
 def on_change_mark(doc, row=None):
+    if row is not None and _row_value(row, "employee") and _row_value(row, "work_date"):
+        apply_mark(doc, row)
     doc.total_hours = calc_total(doc)
+
+
+# ---------------------------------------------------------------- «Позначити діапазон»
+
+
+def mark_range(doc, employee, date_from, date_to, mark):
+    """Set the mark on the days of the range of the employee, with the changes of the mark; only inside the month of
+    the document and the employment. Returns the number of the days changed."""
+    if mark not in {m for m, _label in _marks()}:
+        frappe.throw(_("Невідома позначка „{0}“").format(mark), frappe.ValidationError)
+    start, end = month_start(doc.period_month), get_last_day(month_start(doc.period_month))
+    first, last = max(getdate(date_from), start), min(getdate(date_to), end)
+    by_date = {getdate(r.work_date): r for r in doc.get(TABLE) or [] if r.employee == employee}
+    changed = 0
+    day = first
+    while day <= last:
+        if employment_state(doc, employee, day):
+            row = by_date.get(day)
+            if row is None:
+                row = doc.append(TABLE, {"employee": employee, "work_date": day, "hours": 0, "overtime_hours": 0})
+            apply_mark(doc, row, mark)
+            changed += 1
+        day = add_days(day, 1)
+    _reindex(doc)
+    doc.total_hours = calc_total(doc)
+    return changed
+
+
+def _marks():
+    from hivefirm.payroll.enums import TIMESHEET_MARK
+
+    return TIMESHEET_MARK
+
+
+# ---------------------------------------------------------------- checks of the rows
+
+
+def _employee_title(employee):
+    return frappe.db.get_value("Employee", employee, "title") or employee
+
+
+def _mark_title(mark):
+    from hivefirm.payroll.enums import label
+
+    return _(label("timesheet_mark", mark))
+
+
+def validate_days(doc):
+    """The checks of the columns of «Дні» on save, in the order of the row."""
+    seen = set()
+    month = month_start(doc.period_month) if doc.get("period_month") else None
+    department_title = None
+    for number, row in enumerate(doc.get(TABLE) or [], 1):
+        employee, work_date, mark = row.employee, row.work_date, row.mark
+        title = _employee_title(employee) if employee else ""
+        if employee and month:
+            if employee not in department_employees(doc):
+                department_title = department_title or frappe.db.get_value(
+                    "Business Unit", doc.department, "title"
+                ) or doc.department
+                frappe.throw(
+                    _(MESSAGE_NOT_IN_DEPARTMENT).format(title, department_title, month.strftime("%m.%Y")),
+                    frappe.ValidationError,
+                )
+            if _is_civil_contract(employee, work_date):
+                frappe.throw(_(MESSAGE_CIVIL_CONTRACT).format(title), frappe.ValidationError)
+        if work_date and month:
+            date = getdate(work_date)
+            shown = formatdate(date, "dd.mm.yyyy")
+            if month_start(date) != month:
+                frappe.throw(_(MESSAGE_OUTSIDE_MONTH).format(shown), frappe.ValidationError)
+            if employee and not employment_state(doc, employee, date):
+                frappe.throw(_(MESSAGE_OUTSIDE_EMPLOYMENT).format(shown, title), frappe.ValidationError)
+            if (employee, date) in seen:
+                frappe.throw(_(MESSAGE_DUPLICATE_DATE).format(shown, title), frappe.ValidationError)
+            seen.add((employee, date))
+        if not mark:
+            frappe.throw(_(MESSAGE_MARK_REQUIRED).format(number), frappe.ValidationError)
+        hours, overtime = flt(row.hours), flt(row.overtime_hours)
+        if hours < 0 or hours > MAX_HOURS:
+            frappe.throw(_(MESSAGE_HOURS_RANGE).format(number), frappe.ValidationError)
+        if mark not in SCHEDULE_HOURS_MARKS and hours != 0:
+            frappe.throw(_(MESSAGE_HOURS_ZERO).format(_mark_title(mark), number), frappe.ValidationError)
+        if overtime < 0 or overtime > hours:
+            frappe.throw(_(MESSAGE_OVERTIME).format(number), frappe.ValidationError)
 
 
 # ---------------------------------------------------------------- totals
@@ -238,6 +424,28 @@ def responsible_choice(doc, row=None):
         return {}
     date = doc.get("posting_date") or frappe.utils.nowdate()
     return {"name": ["in", employees_working_in_department(doc.department, date) or [""]]}
+
+
+@choice(DOCTYPE, "days.employee", message=MESSAGE_EMPLOYEE)
+def days_employee_choice(doc, row=None):
+    """The employees of the organization who worked in the department in the month, not under a civil contract."""
+    filters = {"name": ["in", sorted(department_employees(doc, civil_contract=False)) or [""]]}
+    if doc.get("organization"):
+        filters["organization"] = doc.organization
+    return filters
+
+
+def row_read_only_fields(row=None):
+    """`idx` and `work_date`: the days are added and removed by the commands."""
+    return ["idx", "work_date"]
+
+
+def row_visible_fields(row):
+    """`overtime_hours` only for the mark «Працював»."""
+    fields = {"idx", "employee", "work_date", "mark", "hours"}
+    if _row_value(row, "mark") == WORKED:
+        fields.add("overtime_hours")
+    return fields
 
 
 def read_only_fields(doc):

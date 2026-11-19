@@ -3,7 +3,7 @@
 
 """Controller for the Timesheet document (ZAR-037): structure, numbering and rights only.
 
-Header behaviour is ZAR-038, rows ZAR-039, fill algorithms ZAR-040/041, checks on posting ZAR-042.
+Header behaviour is ZAR-038, rows ZAR-039 (checks in timesheet_form.validate_days), fill algorithms ZAR-040/041, checks on posting ZAR-042.
 The document has no movements.
 """
 
@@ -25,13 +25,14 @@ class Timesheet(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
-        from .timesheet_form import calc_total, check_period_month, month_start
+        from .timesheet_form import calc_total, check_period_month, month_start, validate_days
 
         if self.period_month:
             if self.is_new() or self.has_value_changed("period_month"):
                 check_period_month(self.period_month)
             self.period_month = month_start(self.period_month)
         self.check_department()
+        validate_days(self)
         # the total is counted by the system, never taken from the form
         self.total_hours = calc_total(self)
 
@@ -44,6 +45,13 @@ class Timesheet(HiveFirmDocument):
                 _("Структурна одиниця „{0}“ не є підрозділом").format(self.department),
                 frappe.ValidationError,
             )
+
+    @frappe.whitelist()
+    def mark_range(self, employee, date_from, date_to, mark):
+        """«Позначити діапазон» (ZAR-039)."""
+        from .timesheet_form import mark_range
+
+        return mark_range(self, employee, date_from, date_to, mark)
 
     def make_movements(self) -> dict[str, list[dict]]:
         return {}
