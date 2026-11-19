@@ -34,7 +34,18 @@ MANDATORY = [
 MESSAGE_CLOSED_PERIOD = "Дата документа в закритому періоді"
 # GRO-221: the registers the document writes; «Грошові кошти» is never written (the money arrives by «Надходження на рахунок»)
 ACQUIRING_REGISTER = "Acquiring Settlements"
-MOVEMENT_REGISTERS = [ACQUIRING_REGISTER]
+# GRO-222: the settlements with customers, the payment calendar, the invoices for payment, the cash-basis income
+MOVEMENT_REGISTERS = [
+    ACQUIRING_REGISTER,
+    "Customer Settlements",
+    "Payment Calendar",
+    "Invoices for Payment Register",
+    "Income Expense Cash Basis",
+]
+CUSTOMER_PAYMENT = "customer_payment"
+CUSTOMER_REFUND = "customer_refund"
+FAR_DATE = "9999-12-31"
+REVENUE_ITEM = "sales_revenue"
 
 
 def ensure_movement_registers():
@@ -219,7 +230,13 @@ class CardPayment(HiveFirmDocument):
     # ------------------------------------------------------------ GRO-221: the movements
 
     def make_movements(self):
-        return {ACQUIRING_REGISTER: self.acquiring_movements()}
+        return {
+            ACQUIRING_REGISTER: self.acquiring_movements(),
+            "Customer Settlements": self.customer_settlement_movements(),
+            "Payment Calendar": self.payment_calendar_movements(),
+            "Invoices for Payment Register": self.invoice_movements(),
+            "Income Expense Cash Basis": self.cash_basis_movements(),
+        }
 
     def acquiring_movements(self) -> list[dict]:
         """«Розрахунки з еквайрерами»: one row from the header, always; receipt for a payment, expense for a refund.
@@ -242,3 +259,195 @@ class CardPayment(HiveFirmDocument):
                 "line_no": 1,
             }
         ]
+
+    # ------------------------------------------------------------ GRO-222: settlements, calendar, invoices, cash basis
+
+    def _base_amount(self, amount) -> float:
+        """round(amount × exchange_rate / exchange_multiplicity, 2): the amount in the accounting currency."""
+        rate = float(self.get("exchange_rate") or 1)
+        multiplicity = int(self.get("exchange_multiplicity") or 1)
+        return round(float(amount or 0) * rate / multiplicity, 2)
+
+    def _settlement_balance(self, row, settlement_type, by_documents) -> float:
+        """The balance of the type by the contract of the row (of the settlement document of the row for a debt under
+        «за документами») in the settlement currency, without this document: the balance «before the document»."""
+        conditions = ["organization = %(organization)s", "contract = %(contract)s", "settlement_type = %(type)s"]
+        values = {"organization": self.get("organization"), "contract": row.get("contract"), "type": settlement_type}
+        if by_documents and settlement_type == "debt":
+            if not row.get("settlement_document"):
+                return 0.0
+            conditions.append("settlement_document_type = %(kind)s and settlement_document = %(document)s")
+            values.update(kind=row.get("settlement_document_type"), document=row.get("settlement_document"))
+        if self.get("name"):
+            conditions.append("(registrar is null or registrar != %(own)s or registrar_type != 'Card Payment')")
+            values["own"] = self.name
+        found = frappe.db.sql(
+            f"select coalesce(sum(amount_currency), 0) from `tabCustomer Settlements` where {' and '.join(conditions)}",
+            values,
+        )
+        return float(found[0][0]) if found else 0.0
+
+    def customer_settlement_movements(self) -> list[dict]:
+        """«Розрахунки з покупцями», from the rows of the details. Payment: expense «Борг» up to the debt, the rest is
+        the receipt «Аванс» (as in «Надходження в касу»). Refund: expense «Аванс» up to the advance, the rest is the
+        receipt «Борг» (as in «Видаток з каси»). The amount in the accounting currency is split in proportion, the
+        rounding rest goes to the last part. Zero rows are dropped by the platform (FND-006)."""
+        from hivefirm.money.amounts import split_debt_advance
+
+        refund = self.get("operation_kind") == CUSTOMER_REFUND
+        if self.get("operation_kind") not in (CUSTOMER_PAYMENT, CUSTOMER_REFUND):
+            return []
+        first, second = ("advance", "debt") if refund else ("debt", "advance")
+        result = []
+        for row in self.get("payment_details") or []:
+            payment = round(float(row.get("payment_amount") or 0), 2)
+            settlement = round(float(row.get("settlement_amount") or 0), 2)
+            if payment <= 0 or settlement <= 0 or not row.get("contract"):
+                continue
+            by_documents = frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_documents"
+            if by_documents and not refund:
+                parts = [(row.get("settlement_type") or "debt", settlement)]
+            else:
+                names = {"debt": first, "advance": second}
+                balance = self._settlement_balance(row, first, by_documents)
+                parts = [
+                    (names[kind], round(float(amount), 2)) for kind, amount in split_debt_advance(settlement, balance)
+                ]
+            total_base = self._base_amount(payment)
+            left_base = total_base
+            for index, (settlement_type, part) in enumerate(parts):
+                amount = left_base if index == len(parts) - 1 else round(total_base * part / settlement, 2)
+                left_base = round(left_base - amount, 2)
+                receipt = (settlement_type == "advance") != refund
+                sign = 1 if receipt else -1
+                if by_documents and settlement_type == "debt":
+                    document_type, document = row.get("settlement_document_type"), row.get("settlement_document")
+                elif settlement_type == "advance" and (by_documents or not refund):
+                    document_type, document = self.doctype, self.get("name")
+                else:
+                    document_type, document = None, None
+                result.append(
+                    {
+                        "organization": self.get("organization"),
+                        "counterparty": self.get("counterparty"),
+                        "contract": row.contract,
+                        "settlement_document_type": document_type,
+                        "settlement_document": document,
+                        "customer_order": row.get("order") or None,
+                        "settlement_type": settlement_type,
+                        "amount_currency": sign * part,
+                        "amount": sign * amount,
+                        "direction": "receipt" if receipt else "expense",
+                    }
+                )
+        return result
+
+    def _plan_balances(self, order) -> list[tuple]:
+        """The positive rest of the plan of the order by dates: [(payment_date, amount_currency)], the earliest first."""
+        from frappe.beeone.registers import query
+
+        rows = query.balance(
+            "Payment Calendar",
+            at=FAR_DATE,
+            filters={"organization": self.get("organization"), "direction": "receipt", "planning_document": order},
+            group_by=["payment_date"],
+            resources=["amount_currency"],
+        )
+        plan = [(frappe.utils.getdate(row["payment_date"]), float(row.get("amount_currency") or 0)) for row in rows]
+        return sorted(item for item in plan if item[1] > 0)
+
+    def payment_calendar_movements(self) -> list[dict]:
+        """«Платіжний календар»: a payment with `order` in the row clears the plan of the order from the earliest date
+        with a rest (FIFO); an overpayment stays on the last date, or on the document date when there is no plan.
+        Not written for a refund."""
+        if self.get("operation_kind") != CUSTOMER_PAYMENT:
+            return []
+        orders = {}
+        for row in self.get("payment_details") or []:
+            if not row.get("order"):
+                continue
+            group = orders.setdefault((row.get("order_type"), row.order), {"contract": row.get("contract"), "amount": 0.0})
+            group["amount"] += float(row.get("payment_amount") or 0)
+        result = []
+        for (order_type, order), group in orders.items():
+            left = round(group["amount"], 2)
+            parts = []
+            last_date = self.get("posting_date")
+            for date, rest in self._plan_balances(order):
+                last_date = date
+                part = min(left, round(rest, 2))
+                if part > 0:
+                    parts.append((date, part))
+                    left = round(left - part, 2)
+                if left <= 0:
+                    break
+            if left > 0:
+                parts.append((last_date, left))
+            for date, part in parts:
+                result.append(
+                    {
+                        "payment_date": date,
+                        "organization": self.get("organization"),
+                        "direction": "receipt",
+                        "cash_flow_item": self.get("cash_flow_item"),
+                        "counterparty": self.get("counterparty"),
+                        "contract": group["contract"],
+                        "planning_document_type": order_type,
+                        "planning_document": order,
+                        "currency": self.get("currency"),
+                        "amount_currency": part,
+                        "amount": self._base_amount(part),
+                        "movement": "expense",
+                    }
+                )
+        return result
+
+    def invoice_movements(self) -> list[dict]:
+        """«Рахунки на оплату»: an expense by the invoice of the row on its settlement amount; payments only."""
+        if self.get("operation_kind") != CUSTOMER_PAYMENT:
+            return []
+        result = []
+        for row in self.get("payment_details") or []:
+            if not row.get("invoice"):
+                continue
+            invoice_type = row.get("invoice_type") or "Sales Invoice for Payment"
+            currency = frappe.db.get_value(invoice_type, row.invoice, "currency") or self.get("currency")
+            result.append(
+                {
+                    "organization": self.get("organization"),
+                    "invoice": row.invoice,
+                    "counterparty": self.get("counterparty"),
+                    "currency": currency,
+                    "amount": round(float(row.get("settlement_amount") or 0), 2),
+                    "direction": "expense",
+                }
+            )
+        return result
+
+    def cash_basis_movements(self) -> list[dict]:
+        """«Доходи і витрати касовим методом»: the income without VAT per row of a payment, the item «Виручка від
+        реалізації», the settlement document of the row; only when `use_cash_basis_reporting` is on."""
+        from hivefirm.company.settings import is_enabled
+
+        if self.get("operation_kind") != CUSTOMER_PAYMENT or not is_enabled("use_cash_basis_reporting"):
+            return []
+        item = frappe.db.get_value("Income Expense Item", {"predefined_id": REVENUE_ITEM})
+        rows = []
+        for row in self.get("payment_details") or []:
+            net = round(float(row.get("payment_amount") or 0) - float(row.get("vat_amount") or 0), 2)
+            if net <= 0:
+                continue
+            rows.append(
+                {
+                    "organization": self.get("organization"),
+                    "business_line": self.get("business_line"),
+                    "payment_document_type": self.doctype,
+                    "payment_document": self.get("name"),
+                    "income_expense_item": item,
+                    "settlement_document_type": row.get("settlement_document_type"),
+                    "settlement_document": row.get("settlement_document"),
+                    "income": self._base_amount(net),
+                    "direction": "receipt",
+                }
+            )
+        return rows
