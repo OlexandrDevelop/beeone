@@ -263,6 +263,7 @@ def on_change_row_employee(doc, row=None):
         if plan and "rate" in visible_row_fields(doc, row):
             row.rate = plan.amount
     apply_piecework(doc, row)
+    apply_salary(doc, row)
     apply_hourly(doc, row)
     apply_sales_percent(doc, row)
     apply_percent_of_base(doc, row)
@@ -294,6 +295,7 @@ def on_change_row_kind(doc, row=None):
         if plan:
             row.rate = plan.amount
     apply_piecework(doc, row)
+    apply_salary(doc, row)
     apply_hourly(doc, row)
     apply_sales_percent(doc, row)
     apply_percent_of_base(doc, row)
@@ -392,6 +394,23 @@ def apply_sales_percent(doc, row, recalc_qty=True):
         row.amount = calc_percent_amount(row.get("qty"), percent)
 
 
+def apply_salary(doc, row):
+    """А2 (ZAR-052): qty (worked hours) and amount of an «Оклад» row from the timesheet or the days of employment.
+
+    An employee without an active salary plan record is not filled; the rate of the row is kept when it was set."""
+    if row is None or _method(row.get("earning_kind")) != "salary":
+        return
+    employee, period = row.get("employee"), doc.get("pay_period")
+    if not (employee and period):
+        return
+    if not row.get("rate") and not planned_record(employee, row.earning_kind, period):
+        return
+    from hivefirm.payroll.calc.salary import calc_salary
+
+    values = calc_salary(employee, row.get("rate"), period, doc.get("organization"))
+    row.qty, row.amount = values["qty"], values["amount"]
+
+
 def apply_hourly(doc, row):
     """А3 (ZAR-053): qty and amount of an «Погодинна» row from the register «Відпрацьований час» of the month.
 
@@ -462,6 +481,7 @@ def on_change_row_rate(doc, row=None):
     if row is None:
         return
     _recalculate_amount(row, _method(row.get("earning_kind")))
+    apply_salary(doc, row)
     apply_hourly(doc, row)
     row.is_manual = 1
     _cascade_percent_of_base(doc, row)
