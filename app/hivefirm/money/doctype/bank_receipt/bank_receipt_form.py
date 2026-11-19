@@ -775,6 +775,108 @@ def check_payment_details_links(doc):
             frappe.throw(f"У рядку {row.idx} вкажіть документ розрахунків")
 
 
+# ---------------------------------------------------------------- GRO-144: payment details — settlement type, rate, amounts, VAT
+#
+# Source: docs/гроші/надходження-на-рахунок.md (Поведінка полів › ТЧ Розшифровка платежу › Тип розрахунків, Курс розрахунків /
+# Кратність, Сума розрахунків, Сума платежу, Ставка ПДВ, ПДВ; Підсумки), algorithms А2, А3, А5 of надходження-в-касу.md.
+# The row maths is the one of Cash Receipt (GRO-105) and is shared: `_cr._recalculate_row` (А2, А5), `amounts.split_debt_advance` (А3).
+# The messages of the document are thrown at save only; `document_amount` = Σ payment_amount is `calculate_totals_bank_receipt`.
+
+
+@on_change(DOCTYPE, "payment_details.payment_amount")
+def on_change_row_payment_amount(doc, row=None):
+    """The payment amount: the settlement amount (А2) and the VAT (А5) follow; `document_amount` is recalculated by the totals."""
+    if row is not None:
+        _cr._recalculate_row(doc, row, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_rate")
+def on_change_row_settlement_rate(doc, row=None):
+    if row is not None:
+        _cr._recalculate_row(doc, row, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_multiplicity")
+def on_change_row_settlement_multiplicity(doc, row=None):
+    if row is not None:
+        _cr._recalculate_row(doc, row, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_amount")
+def on_change_row_settlement_amount(doc, row=None):
+    """А2: editable when the currencies differ (the rate is found back); with the same currency the amount is put back."""
+    if row is not None:
+        _cr.on_change_row_settlement_amount(doc, row)
+
+
+@on_change(DOCTYPE, "payment_details.vat_rate")
+def on_change_row_vat_rate(doc, row=None):
+    if row is not None:
+        _cr._recalculate_vat(row)
+
+
+@on_change(DOCTYPE, "payment_details.vat_amount")
+def on_change_row_vat_amount(doc, row=None):
+    """А5: read-only, a typed value is put back."""
+    if row is not None:
+        _cr._recalculate_vat(row)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_type")
+def on_change_row_settlement_type(doc, row=None):
+    """«Борг» only in the mode «за договором»; «Аванс» clears the settlement document."""
+    if row is not None:
+        _cr.on_change_row_settlement_type(doc, row)
+
+
+def split_row_by_debt(row, debt):
+    """А3: the payment of the row split into [("debt", x), ("advance", y)] by the debt of the contract at the document moment.
+
+    The settlement type of a row in the mode «за договором» is computed at posting from this split (the movements, GRO-147)."""
+    from hivefirm.money import amounts
+
+    return amounts.split_debt_advance(row.get("payment_amount"), debt)
+
+
+@choice(DOCTYPE, "payment_details.vat_rate")
+def row_vat_rate_choice(doc, row=None):
+    """Active VAT rates only; the filter is empty at save, `check_payment_details_amounts` throws the message."""
+    return {} if getattr(doc, "_action", None) else {"disabled": 0}
+
+
+@totals(DOCTYPE)
+def recalculate_row_vat(doc):
+    """А5: the VAT of a row is derived (read-only): it always follows the payment amount and the VAT rate."""
+    if _row_kind_doc(doc):
+        for row in _rows(doc):
+            _cr._recalculate_vat(row)
+
+
+@totals(DOCTYPE)
+def check_payment_details_amounts(doc):
+    """Server messages of GRO-144, at save only: the amounts, the rate, the VAT rate and the VAT of every row."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import is_vat_payer
+
+    if getattr(doc, "_action", None) in (None, "cancel") or not _row_kind_doc(doc):
+        return
+    payer = is_vat_payer(doc.get("organization"), doc.get("posting_date") or frappe.utils.today())
+    for row in _rows(doc):
+        if float(row.get("payment_amount") or 0) <= 0:
+            frappe.throw(f"Сума платежу в рядку {row.idx} має бути більшою за нуль")
+        if float(row.get("settlement_amount") or 0) <= 0:
+            frappe.throw(f"Сума розрахунків у рядку {row.idx} має бути більшою за нуль")
+        if float(row.get("settlement_rate") or 0) <= 0:
+            frappe.throw(f"Курс розрахунків у рядку {row.idx} має бути більшим за нуль")
+        if int(row.get("settlement_multiplicity") or 0) < 1:
+            frappe.throw(f"Кратність розрахунків у рядку {row.idx} має бути не меншою за 1")
+        if payer and not row.get("vat_rate"):
+            frappe.throw(f"Не вибрано ставку ПДВ у рядку {row.idx}")
+        if row.get("vat_rate") and frappe.db.get_value("VAT Rate", row.vat_rate, "disabled"):
+            frappe.throw(f"Ставку ПДВ „{row.vat_rate}“ вимкнено")
+        if not 0 <= float(row.get("vat_amount") or 0) <= float(row.get("payment_amount") or 0):
+            frappe.throw(f"ПДВ у рядку {row.idx} має бути від нуля до суми платежу")
+
+
 # ---------------------------------------------------------------- GRO-145: acquiring details — card operation, payments, commission, credited
 #
 # Source: docs/гроші/надходження-на-рахунок.md (Поведінка полів › ТЧ Розшифровка еквайрингу). `idx` is numbered by Frappe
