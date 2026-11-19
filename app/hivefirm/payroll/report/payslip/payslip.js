@@ -86,7 +86,53 @@ frappe.query_reports["Payslip"] = {
             options: ["", "Листок співробітника", "Листки підрозділу", "Листок для співробітника (самообслуговування)"],
         },
     ],
+    // ZAR-090: negative debt (overpayment) red, section rows bold
+    formatter(value, row, column, data, default_formatter) {
+        value = default_formatter(value, row, column, data);
+        if (!data) return value;
+        if ((data.tones || {})[column.fieldname] === "negative") value = `<span style="color: #a50e0e">${value}</span>`;
+        if (data.bold) value = `<b>${value}</b>`;
+        return value;
+    },
+    // double click on a sum opens the documents that formed it
+    after_datatable_render(datatable) {
+        const report = frappe.query_report;
+        const wrapper = $(datatable.wrapper || (report.datatable && report.datatable.wrapper));
+        wrapper.off("dblclick.zar090").on("dblclick.zar090", ".dt-cell", function () {
+            const row = (report.data || [])[cint($(this).attr("data-row-index"))];
+            const column = report.columns && report.columns[cint($(this).attr("data-col-index")) - 1];
+            if (!row || !column || !row.drill) return;
+            frappe.call({
+                method: PAYSLIP + ".drilldown",
+                args: { row: { drill: row.drill }, column: column.fieldname, filters: report.get_filter_values() },
+                callback(r) {
+                    if (!r.message) return;
+                    const [kind, first, second] = r.message;
+                    if (kind === "Form") frappe.set_route("Form", first, second);
+                    else {
+                        frappe.route_options = second || {};
+                        frappe.set_route("List", first);
+                    }
+                },
+            });
+        });
+    },
     onload(report) {
+        // print on A5 / A4 and PDF in Ukrainian
+        for (const size of ["A5", "A4"]) {
+            report.page.add_inner_button(__("PDF {0}", [size]), () => {
+                const args = { filters: JSON.stringify(report.get_filter_values()), page_size: size };
+                open_url_post(frappe.request.url + "?cmd=" + PAYSLIP + ".export_pdf", args);
+            }, __("Print"));
+        }
+        report.page.add_inner_button(__("Print"), () => {
+            frappe.xcall(PAYSLIP + ".print_html", { filters: report.get_filter_values() }).then((html) => {
+                const w = window.open("");
+                w.document.write(html);
+                w.document.close();
+                w.print();
+            });
+        }, __("Print"));
         // no right «Бачити зарплату» → employer contributions cannot be switched on;
         // the self-service role gets its own employee, locked
         sync_params();

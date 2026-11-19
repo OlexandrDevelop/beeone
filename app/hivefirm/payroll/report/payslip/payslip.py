@@ -16,6 +16,8 @@ from hivefirm.payroll.report.payslip.payslip_data import get_payslip
 REPORT = "Payslip"
 REPORT_ROLES = ("Кадровик", "Бухгалтер")
 SELF_ROLE = "Співробітник"
+ACCRUAL = "Payroll Accrual"
+PAYOUT_DOCTYPES = ("Cash Payment", "Bank Payment")
 VIEW_SALARY_RIGHT = "Бачити зарплату"
 
 EMPLOYEE_SHEET = "Листок співробітника"
@@ -263,14 +265,25 @@ def get_columns():
 
 
 def sheet_rows(sheet, labels=SECTION_LABELS):
-    """Flat rows of one sheet: a total row per section followed by its kind rows, then the settlements row."""
+    """Flat rows of one sheet: a total row per section followed by its kind rows, then the settlements row.
+    Zero rows and empty sections are left out; each row carries `tones` (negative → red) and `drill`."""
     employee = sheet["header"]["employee"]
     rows = []
     for kind in SECTIONS[:-1]:
         section = sheet["sections"][kind]
-        if kind == "employer_contribution" and not section["rows"]:
+        if not section["rows"]:
             continue
-        rows.append({"employee": employee, "section": kind, "earning_kind": _(labels[kind]), "amount": section["total"], "indent": 0})
+        rows.append(
+            {
+                "employee": employee,
+                "section": kind,
+                "earning_kind": _(labels[kind]),
+                "amount": section["total"],
+                "indent": 0,
+                "bold": 1,
+                "drill": {"employee": employee, "section": kind},
+            }
+        )
         for row in section["rows"]:
             rows.append(
                 {
@@ -281,13 +294,122 @@ def sheet_rows(sheet, labels=SECTION_LABELS):
                     "base_amount": row["base_amount"],
                     "amount": row["amount"],
                     "indent": 1,
+                    "drill": {"employee": employee, "section": kind, "earning_kind": row["earning_kind"]},
                 }
             )
     rows.append(
-        {"employee": employee, "section": "settlements", "earning_kind": _(labels["settlements"]), "indent": 0}
+        {"employee": employee, "section": "settlements", "earning_kind": _(labels["settlements"]), "indent": 0, "bold": 1,
+         "drill": {"employee": employee, "section": "settlements"}}
         | {key: sheet["settlements"][key] for key in ("balance_open", "net_accrued", "paid", "balance_close", "overpaid")}
     )
+    for row in rows:
+        row["tones"] = row_tones(row)
     return rows
+
+
+def row_tones(row):
+    """{fieldname: "negative"}: a negative debt (overpayment) and any negative sum is shown red."""
+    from frappe.beeone import report_tones
+
+    fields = ("amount", "balance_open", "balance_close", "net_accrued")
+    return {name: "negative" for name in fields if report_tones.is_negative(row.get(name))}
+
+
+def _own_check(employee):
+    """The self-service role may open its own sheet only."""
+    if is_self_service() and employee != own_employee():
+        frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+
+def _filters(filters):
+    return frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else filters or {})
+
+
+@frappe.whitelist()
+def drilldown(row=None, column=None, filters=None):
+    """Route of a click on a sum: the Payroll Accrual documents that formed it (one → the document, several → a
+    list); on «Виплачено» the payout documents (Cash Payment / Bank Payment) of the employee for the month."""
+    check_access()
+    row, filters = _filters(row), normalize_filters(_filters(filters))
+    drill = row.get("drill") or {}
+    employee = drill.get("employee") or row.get("employee")
+    if not employee:
+        return None
+    _own_check(employee)
+    period = filters.pay_period
+    if column == "paid":
+        return _payout_route(filters.organization, employee, period)
+    if column not in ("amount", "net_accrued"):
+        return None
+    conditions = {"organization": filters.organization, "employee": employee, "pay_period": period, "registrar_type": ACCRUAL}
+    if drill.get("earning_kind"):
+        conditions["earning_kind"] = drill["earning_kind"]
+    elif drill.get("section") in ("accrued", "withheld", "employer_contribution"):
+        conditions["record_kind"] = drill["section"]
+    elif column == "net_accrued":
+        conditions["record_kind"] = ["in", ["accrued", "withheld"]]
+    names = frappe.get_all("Payroll Register", filters=conditions, pluck="registrar", distinct=True, ignore_permissions=True)
+    return _documents_route(ACCRUAL, names)
+
+
+def _documents_route(doctype, names):
+    names = sorted(set(names))
+    if len(names) == 1:
+        return ["Form", doctype, names[0]]
+    return ["List", doctype, {"name": ["in", names or [""]]}]
+
+
+def _payout_route(organization, employee, period):
+    rows = frappe.get_all(
+        "Payroll Settlements",
+        filters={
+            "organization": organization,
+            "employee": employee,
+            "direction": "expense",
+            "registrar_type": ["in", list(PAYOUT_DOCTYPES)],
+            "posting_date": ["between", [period, get_last_day(period)]],
+        },
+        fields=["registrar_type", "registrar"],
+        ignore_permissions=True,
+    )
+    by_type = {}
+    for r in rows:
+        by_type.setdefault(r.registrar_type, set()).add(r.registrar)
+    if len(by_type) == 1:
+        doctype, names = next(iter(by_type.items()))
+        return _documents_route(doctype, names)
+    names = sorted({r.registrar for r in rows})
+    # both kinds of money documents: the register records of the payouts list them together
+    return ["List", "Payroll Settlements", {"registrar": ["in", names or [""]], "employee": employee}]
+
+
+def _sheets(filters):
+    filters = normalize_filters(_filters(filters))
+    show = bool(int(filters.get("show_contributions") or 0))
+    return filters, [get_payslip(filters.organization, e, filters.pay_period, show) for e in check_selection(filters)]
+
+
+@frappe.whitelist()
+def print_html(filters=None):
+    """The sheets for print, a page each, in Ukrainian; the page size (A5 / A4) is set by `to_pdf`."""
+    from hivefirm.payroll.report.payslip import payslip_print
+
+    check_access()
+    filters, sheets = _sheets(filters)
+    return payslip_print.render_html(sheets, filters.organization, filters.pay_period)
+
+
+@frappe.whitelist()
+def export_pdf(filters=None, page_size="A5"):
+    """PDF of the sheets (Ukrainian whatever the user language) to send to the employee."""
+    from hivefirm.payroll.report.payslip import payslip_print
+
+    check_access()
+    filters, sheets = _sheets(filters)
+    html = payslip_print.render_html(sheets, filters.organization, filters.pay_period)
+    frappe.response["filename"] = f"payslip_{filters.pay_period}.pdf"
+    frappe.response["filecontent"] = payslip_print.to_pdf(html, page_size)
+    frappe.response["type"] = "pdf"
 
 
 def execute(filters=None):
