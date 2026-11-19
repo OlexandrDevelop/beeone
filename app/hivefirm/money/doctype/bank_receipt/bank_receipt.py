@@ -80,36 +80,6 @@ KIND_MANDATORY = {
 MARKABLE = ("bank_account", "counterparty", "counterparty_bank_account", "acquiring_terminal", "cash_box", "currency_account", "loan_contract", "cash_flow_item", "income_expense_item", "business_line")
 
 
-def autopost_from_statement(doc, rule):
-    """GRO-150: a document created from a statement line is posted when the exchange rule has `post_automatically`;
-    otherwise it stays «Не проведений». A failed posting keeps the draft and goes to the exchange journal."""
-    if isinstance(doc, str):
-        doc = frappe.get_doc("Bank Receipt", doc)
-    if not rule or not cint(rule.get("post_automatically")):
-        return doc
-    point = "bank_receipt_autopost"
-    frappe.db.savepoint(point)
-    try:
-        doc.submit()
-    except Exception as e:
-        frappe.db.rollback(save_point=point)
-        message = str(e) or e.__class__.__name__
-        from frappe.beeone.exchange import FAILED, IMPORT, journal
-
-        journal(
-            "bank_exchange",
-            IMPORT,
-            FAILED,
-            rule=rule.get("name"),
-            reference=doc.name,
-            created=1,
-            errors=1,
-            details={"note": "Автоматичне проведення", "summary": f"{doc.name}: {message}", "error": message},
-        )
-        doc.reload()
-    return doc
-
-
 # GRO-153: the list form. The browser list (bank_receipt_list.js) follows this description.
 LIST_COLUMNS = [
     "posting_date",
