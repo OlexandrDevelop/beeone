@@ -33,7 +33,7 @@ def _log_override(pos_register):
     ).insert(ignore_permissions=True)
 
 
-def check_pos_cash(doc, rows):
+def check_pos_cash(doc, rows, message=None):
     """Check the keys of the register changed by `doc`; `rows` are the rows of the document for the register.
 
     The balance is taken without the shift. The register is already written when the check runs, so the balance
@@ -59,6 +59,6 @@ def check_pos_cash(doc, rows):
             _log_override(key.get("pos_register"))
             continue
         frappe.throw(
-            _("У касі РРО недостатньо готівки: залишок {0}").format(f"{flt(after + expense, 2):.2f}"),
+            _(message or "У касі РРО недостатньо готівки: залишок {0}").format(f"{flt(after + expense, 2):.2f}"),
             frappe.ValidationError,
         )

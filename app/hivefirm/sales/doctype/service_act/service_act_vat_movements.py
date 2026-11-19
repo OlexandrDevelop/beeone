@@ -27,7 +27,23 @@ from hivefirm.sales.doctype.service_act.service_act_sales_movements import (
 )
 
 FIRST_EVENT = "VAT First Event"
+MOVEMENT_REGISTERS = [FIRST_EVENT]
 EVENT_KIND = "service_document"  # the enum value of «Оформлення документа про послуги» (docs/пдв/перерахування.md)
+
+
+def ensure_movement_registers():
+    """Declare the register the document writes (idempotent; keeps registers declared by other parts)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
 
 
 def _written(doc) -> bool:

@@ -15,6 +15,7 @@ import frappe
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 from hivefirm.retail.doctype.pos_receipt.pos_receipt import _own_registers, _own_registers_only
+from hivefirm.retail.doctype.retail_sales_report import retail_sales_report_movements
 
 DEFAULT_PREFIX = "ЗР"
 
@@ -47,4 +48,4 @@ class RetailSalesReportDoc(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def make_movements(self):
-        return {}
+        return retail_sales_report_movements.make_movements(self)

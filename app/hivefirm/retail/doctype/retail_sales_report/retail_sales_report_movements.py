@@ -19,8 +19,13 @@ Only a non-automated report writes «Запаси», «Запаси на скл�
 
 Amounts are in the accounting currency (the document has no rate). An expense is written with a negative quantity
 and amount, a receipt with a positive one. Cancelling and editing in place are done by the platform from the lists
-returned by `make_movements`. The VAT first event, the accounting entries and the income and expense book are
-separate registers of the same section and are not written here.
+returned by `make_movements`.
+
+* «ПДВ: перша подія» (both modes): a receipt «issued» per VAT rate (event «Відвантаження товарів», the retail buyer of the
+  report) when VAT accounting is on, the organization is a VAT payer and the VAT is not zero.
+
+The accounting entries and the income and expense book are separate registers of the same section and are not written
+here.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -36,7 +41,8 @@ IN_WAREHOUSES = "Stock In Warehouses"
 SALES = "Sales Register"
 CASH = "Cash Balance"
 ACQUIRING = "Acquiring Settlements"
-MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SALES, CASH, ACQUIRING]
+FIRST_EVENT = "VAT First Event"
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, SALES, CASH, ACQUIRING, FIRST_EVENT]
 MONEY = Decimal("0.01")
 
 
@@ -231,6 +237,40 @@ def acquiring_movements(doc):
     return rows
 
 
+def first_event_movements(doc):
+    """One receipt per VAT rate with the base (amount without VAT) and the VAT of the rows; for both modes."""
+    from hivefirm.company.policy import is_vat_payer
+    from hivefirm.company.settings import is_enabled
+
+    if not is_enabled("use_vat_accounting") or not is_vat_payer(doc.get("organization"), doc.get("posting_date")):
+        return []
+    per_rate: dict = {}
+    for row in doc.get(TABLE) or []:
+        vat = _dec(row.get("vat_amount"))
+        if not row.get("item") or vat == 0:
+            continue
+        entry = per_rate.setdefault(row.get("vat_rate"), [Decimal(0), Decimal(0)])
+        entry[0] += _amount_without_vat(doc, row)
+        entry[1] += vat
+    return [
+        {
+            "organization": doc.get("organization"),
+            "direction": "issued",
+            "counterparty": doc.get("counterparty"),
+            "contract": doc.get("contract"),
+            "event_document_type": DOCTYPE,
+            "event_document": doc.name,
+            "vat_rate": rate,
+            "event_kind": "goods_shipment",
+            "base": _money(base),
+            "vat_amount": _money(vat),
+            "event_date": doc.get("posting_date"),
+            "movement": "receipt",
+        }
+        for rate, (base, vat) in per_rate.items()
+    ]
+
+
 def make_movements(doc) -> dict[str, list[dict]]:
     """Rows of every register of the document: the list the platform posts, cancels and rewrites."""
     return {
@@ -239,4 +279,5 @@ def make_movements(doc) -> dict[str, list[dict]]:
         SALES: sales_movements(doc),
         CASH: cash_movements(doc),
         ACQUIRING: acquiring_movements(doc),
+        FIRST_EVENT: first_event_movements(doc),
     }

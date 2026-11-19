@@ -121,6 +121,10 @@ DOCUMENTS = [
     "hivefirm.manufacturing.doctype.material_allocation.material_allocation_movements.ensure_movement_registers",
     "hivefirm.services.doctype.piecework_order.piecework_order.ensure_movement_registers",
     "hivefirm.budgeting.doctype.budget.budget_movements.ensure_movement_registers",
+    "hivefirm.sales.doctype.customer_order.customer_order_registers.ensure_movement_registers",
+    "hivefirm.sales.doctype.service_act.service_act_vat_movements.ensure_movement_registers",
+    "hivefirm.retail.doctype.pos_return.pos_return_movements.ensure_movement_registers",
+    "hivefirm.retail.doctype.pos_cash_movement.pos_cash_movement_movements.ensure_movement_registers",
 ]
 
 

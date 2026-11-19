@@ -161,7 +161,7 @@ class TestPrd031CustomerOrderMovementsOrdersReserve(HiveFirmTestCase):
         from frappe.beeone.registers import meta
 
         meta.clear_cache()
-        self.assertEqual(sorted(meta.movement_registers(DOCTYPE)), sorted([ORDERS, STOCK]))
+        self.assertEqual(sorted(meta.movement_registers(DOCTYPE)), sorted([ORDERS, STOCK, "Payment Calendar", "Resource Load Register"]))
 
     # ---------------------------------------------------------------- «Замовлення покупців»
 

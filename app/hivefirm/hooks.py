@@ -102,7 +102,9 @@ def run_after_migrate():
     customer_orders_register.ensure_register()
 
     # registers written by the Customer Order (PRD-031): both exist now
-    ensure_document_movements("Customer Order", ["Customer Orders Register", "Stock"])
+    from hivefirm.sales.doctype.customer_order.customer_order_registers import ensure_movement_registers
+
+    ensure_movement_registers()
 
     from hivefirm.sales.doctype.invoices_for_payment_register import invoices_for_payment_register
 

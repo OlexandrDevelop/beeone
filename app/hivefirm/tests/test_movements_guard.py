@@ -47,22 +47,9 @@ NO_MOVEMENTS = {
     "Timesheet": "docs/зарплата/табель.md",
 }
 
-KNOWN_GAPS = {
-    "POS Cash Movement": ("docs/роздріб/службове-внесення-видача.md", "make_movements is a stub `{}`"),
-    "POS Return": ("docs/роздріб/повернення-по-чеку.md", "make_movements is a stub `{}`"),
-    "Retail Sales Report Doc": (
-        "docs/роздріб/звіт-про-роздрібні-продажі.md",
-        "registers are declared but make_movements is a stub `{}`",
-    ),
-}
+KNOWN_GAPS: dict = {}
 
-UNDECLARED_KEYS = {
-    "Customer Order": (
-        {"Payment Calendar", "Resource Load Register"},
-        "docs/продажі/замовлення-покупця.md (Платіжний календар, Завантаження ресурсів)",
-    ),
-    "Service Act": ({"VAT First Event"}, "docs/продажі/акт-виконаних-робіт.md (ПДВ і бухгалтерський облік)"),
-}
+UNDECLARED_KEYS: dict = {}
 
 EXTENDER_REGISTERS = {"Ledger Entry"}
 

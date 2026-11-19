@@ -17,6 +17,7 @@ import frappe
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 from hivefirm.retail.doctype.pos_receipt.pos_receipt import _own_registers, _own_registers_only
+from hivefirm.retail.doctype.pos_return import pos_return_movements
 
 DEFAULT_PREFIX = "ЧП"
 
@@ -55,4 +56,7 @@ class POSReturn(HiveFirmDocument):
             self.fiscal_mode = "online"
 
     def make_movements(self):
-        return {}
+        return pos_return_movements.collect(self)
+
+    def check_balances(self):
+        pos_return_movements.check_balances(self, self._collect_movements())

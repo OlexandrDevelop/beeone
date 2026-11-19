@@ -11,6 +11,7 @@ import frappe
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.retail.doctype.pos_cash_movement import pos_cash_movement_movements
 
 DEFAULT_PREFIX = "СВ"
 
@@ -32,4 +33,7 @@ class POSCashMovement(HiveFirmDocument):
             self.receipt_status = "draft"
 
     def make_movements(self):
-        return {}
+        return pos_cash_movement_movements.collect(self)
+
+    def check_balances(self):
+        pos_cash_movement_movements.check_balances(self, self._collect_movements())
