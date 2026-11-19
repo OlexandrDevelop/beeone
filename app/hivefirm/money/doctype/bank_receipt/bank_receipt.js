@@ -26,3 +26,31 @@ frappe.ui.form.on("Bank Receipt", {
 		frm.set_df_property("currency", "read_only", 1);
 	},
 });
+
+// GRO-145: the command «Заповнити за операціями» of the acquiring details — the server adds the open card operations.
+frappe.ui.form.on("Bank Receipt", {
+	refresh(frm) {
+		if (frm.doc.docstatus === 0 && frm.doc.operation_kind === "from_acquirer") {
+			frm.add_custom_button(__("Заповнити за операціями"), () => frm.trigger("fill_by_card_operations"), __("Actions"));
+		}
+	},
+	async fill_by_card_operations(frm) {
+		const r = await frappe.call({
+			method: "hivefirm.money.doctype.bank_receipt.bank_receipt_form.fill_by_card_operations",
+			args: { doc: frm.doc },
+		});
+		if (!r.message) return;
+		frm.clear_table("acquiring_details");
+		for (const row of r.message.acquiring_details || []) {
+			frm.add_child("acquiring_details", {
+				card_operation: row.card_operation,
+				payments_amount: row.payments_amount,
+				commission_amount: row.commission_amount,
+				credited_amount: row.credited_amount,
+			});
+		}
+		frm.set_value("document_amount", r.message.document_amount);
+		frm.set_value("bank_commission", r.message.bank_commission);
+		frm.refresh_field("acquiring_details");
+	},
+});

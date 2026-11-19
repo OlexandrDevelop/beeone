@@ -773,3 +773,187 @@ def check_payment_details_links(doc):
             and frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_documents"
         ):
             frappe.throw(f"У рядку {row.idx} вкажіть документ розрахунків")
+
+
+# ---------------------------------------------------------------- GRO-145: acquiring details — card operation, payments, commission, credited
+#
+# Source: docs/гроші/надходження-на-рахунок.md (Поведінка полів › ТЧ Розшифровка еквайрингу). `idx` is numbered by Frappe
+# (unique, read-only); the table is visible for «Від еквайрера» only (KIND_FIELDS / TABLES clear it for the other kinds).
+# The messages of the document are thrown at save only. The balance of a card operation is its movement in the register
+# «Розрахунки з еквайрерами»: Прихід (the operation) minus Видаток (the credits of the bank receipts).
+
+ACQUIRING_TABLE = "acquiring_details"
+MESSAGE_CARD_OPERATION = "Операція „{0}“ не належить договору еквайрингу / вже зарахована"
+MESSAGE_CARD_OPERATION_DUPLICATE = "Операція „{0}“ вже є в документі (рядок {1})"
+MESSAGE_PAYMENTS_POSITIVE = "Сума оплат у рядку {0} має бути більшою за нуль"
+MESSAGE_PAYMENTS_ABOVE_BALANCE = "Сума оплат у рядку {0} перевищує залишок розрахунків з еквайрером ({1})"
+MESSAGE_COMMISSION_ABOVE_PAYMENTS = "Комісія перевищує суму оплат"
+MESSAGE_NO_TERMINAL = "Не заповнено поле „Договір еквайрингу“"
+MESSAGE_NOT_ACQUIRER_KIND = "Заповнення за операціями можливе лише для виду «Від еквайрера»"
+
+
+def _settlement_balances(terminal, names=None):
+    """{card operation: balance of the settlements with the acquirer} for the agreement; operations without movements are absent."""
+    conditions, values = ["acquiring_terminal = %s"], [terminal]
+    if names is not None:
+        if not names:
+            return {}
+        conditions.append("settlement_document in %s")
+        values.append(tuple(names))
+    rows = frappe.db.sql(
+        f"""select settlement_document, sum(case when direction = 'expense' then -amount_currency else amount_currency end)
+        from `tabAcquiring Settlements` where {' and '.join(conditions)} and settlement_document_type = 'Card Payment'
+        group by settlement_document""",
+        values,
+    )
+    return {name: float(balance or 0) for name, balance in rows}
+
+
+def _terminal_rate(doc):
+    """(commission percent, withheld) of the acquiring agreement of the document."""
+    terminal = doc.get("acquiring_terminal")
+    if not terminal:
+        return 0.0, 0
+    percent, withheld = frappe.db.get_value("Acquiring Terminal", terminal, ["commission_percent", "commission_withheld"]) or (0, 0)
+    return float(percent or 0), int(withheld or 0)
+
+
+def _commission_by_rate(doc, payments):
+    percent, withheld = _terminal_rate(doc)
+    return round(float(payments or 0) * percent / 100, 2) if withheld else 0.0
+
+
+def _credited(row):
+    return round(float(row.get("payments_amount") or 0) - float(row.get("commission_amount") or 0), 2)
+
+
+def _open_card_operations(doc):
+    """Posted card operations of the agreement and the organization up to the date of the document with a balance above zero."""
+    if not (doc.get("acquiring_terminal") and doc.get("organization")):
+        return {}
+    filters = {"docstatus": 1, "acquiring_terminal": doc.acquiring_terminal, "organization": doc.organization}
+    if doc.get("posting_date"):
+        filters["posting_date"] = ["<=", _date(doc)]
+    names = frappe.get_all("Card Payment", filters=filters, pluck="name", order_by="posting_date, posting_time, name")
+    balances = _settlement_balances(doc.acquiring_terminal, names)
+    return {name: balances[name] for name in names if balances.get(name, 0) > 0.005}
+
+
+@on_change(DOCTYPE, "acquiring_details.card_operation")
+def on_change_row_card_operation(doc, row=None):
+    if row is None or not row.get("card_operation"):
+        return
+    amount = _settlement_balances(doc.get("acquiring_terminal"), [row.card_operation]).get(row.card_operation)
+    if amount is None:
+        amount = frappe.db.get_value("Card Payment", row.card_operation, "document_amount")
+    row.payments_amount = round(float(amount or 0), 2)
+    row.commission_amount = _commission_by_rate(doc, row.payments_amount)
+    row.credited_amount = _credited(row)
+
+
+@on_change(DOCTYPE, "acquiring_details.payments_amount")
+def on_change_row_payments_amount(doc, row=None):
+    if row is None:
+        return
+    row.commission_amount = _commission_by_rate(doc, row.get("payments_amount"))
+    row.credited_amount = _credited(row)
+
+
+@on_change(DOCTYPE, "acquiring_details.commission_amount")
+def on_change_row_commission_amount(doc, row=None):
+    if row is None:
+        return
+    row.credited_amount = _credited(row)
+    doc.bank_commission = _sum(doc, ACQUIRING_TABLE, "commission_amount")
+
+
+@on_change(DOCTYPE, "acquiring_details.credited_amount")
+def on_change_row_credited_amount(doc, row=None):
+    doc.document_amount = _sum(doc, ACQUIRING_TABLE, "credited_amount")
+
+
+@_choice("acquiring_details.card_operation", message=MESSAGE_CARD_OPERATION)
+def row_card_operation_choice(doc, row=None):
+    """Posted operations of the agreement and the organization of the document with a balance of the settlements above zero."""
+    if not doc.get("acquiring_terminal"):
+        return {"name": ["in", [""]]}
+    filters = {"docstatus": 1, "acquiring_terminal": doc.acquiring_terminal}
+    if doc.get("organization"):
+        filters["organization"] = doc.organization
+    names = frappe.get_all("Card Payment", filters=filters, pluck="name")
+    balances = _settlement_balances(doc.acquiring_terminal, names)
+    filters["name"] = ["in", [n for n in names if balances.get(n, 0) > 0.005] or [""]]
+    return filters
+
+
+@totals(DOCTYPE)
+def calculate_acquiring_rows(doc):
+    """The credited amount of each row is payments − commission (read-only); an empty commission of a new row follows the rate."""
+    if doc.get("operation_kind") != "from_acquirer":
+        return
+    for row in _rows(doc, ACQUIRING_TABLE):
+        row.credited_amount = _credited(row)
+
+
+@totals(DOCTYPE)
+def check_acquiring_details(doc):
+    """Server messages of GRO-145, at save only: the operation, the amounts, the commission."""
+    if getattr(doc, "_action", None) in (None, "cancel") or doc.get("operation_kind") != "from_acquirer":
+        return
+    balances = _settlement_balances(doc.get("acquiring_terminal")) if doc.get("acquiring_terminal") else {}
+    seen = {}
+    for row in _rows(doc, ACQUIRING_TABLE):
+        operation = row.get("card_operation")
+        if operation:
+            if operation in seen:
+                frappe.throw(MESSAGE_CARD_OPERATION_DUPLICATE.format(operation, row.idx))
+            seen[operation] = row.idx
+            terminal, organization, status = frappe.db.get_value(
+                "Card Payment", operation, ["acquiring_terminal", "organization", "docstatus"]
+            ) or (None, None, 0)
+            if (
+                status != 1
+                or terminal != doc.get("acquiring_terminal")
+                or (doc.get("organization") and organization != doc.organization)
+                or (doc.docstatus == 0 and balances.get(operation, 0) <= 0.005)
+            ):
+                frappe.throw(MESSAGE_CARD_OPERATION.format(operation))
+        payments = float(row.get("payments_amount") or 0)
+        commission = float(row.get("commission_amount") or 0)
+        if payments <= 0:
+            frappe.throw(MESSAGE_PAYMENTS_POSITIVE.format(row.idx))
+        if operation and doc.docstatus == 0 and payments > balances.get(operation, 0) + 0.005:
+            frappe.throw(MESSAGE_PAYMENTS_ABOVE_BALANCE.format(row.idx, round(balances.get(operation, 0), 2)))
+        if commission < 0 or commission > payments:
+            frappe.throw(MESSAGE_COMMISSION_ABOVE_PAYMENTS)
+        if _credited(row) < 0:
+            frappe.throw(MESSAGE_COMMISSION_ABOVE_PAYMENTS)
+
+
+@frappe.whitelist()
+def fill_by_card_operations(doc):
+    """«Заповнити за операціями»: adds the posted card operations of the agreement up to the date of the document with a balance above zero.
+
+    The operations already in the table are not added again; the result is the document as a dict for the form.
+    """
+    if isinstance(doc, str):
+        doc = frappe.parse_json(doc)
+    if isinstance(doc, dict):
+        doc = frappe.get_doc(doc)
+    frappe.has_permission(DOCTYPE, "read", throw=True)
+    if doc.get("operation_kind") != "from_acquirer":
+        frappe.throw(MESSAGE_NOT_ACQUIRER_KIND)
+    if not doc.get("acquiring_terminal"):
+        frappe.throw(MESSAGE_NO_TERMINAL)
+    present = {r.get("card_operation") for r in _rows(doc, ACQUIRING_TABLE)}
+    for operation, balance in _open_card_operations(doc).items():
+        if operation in present:
+            continue
+        payments = round(balance, 2)
+        commission = _commission_by_rate(doc, payments)
+        doc.append(
+            ACQUIRING_TABLE,
+            {"card_operation": operation, "payments_amount": payments, "commission_amount": commission, "credited_amount": round(payments - commission, 2)},
+        )
+    calculate_totals_bank_receipt(doc)
+    return doc.as_dict()
