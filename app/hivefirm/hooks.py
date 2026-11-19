@@ -352,3 +352,14 @@ standard_queries = {**globals().get("standard_queries", {}), "Bank Account": "hi
 
 # PRD-099: the act list and form scripts (service_act_list.js loads on the form too)
 doctype_js = {**globals().get("doctype_js", {}), "Service Act": "sales/doctype/service_act/service_act_list.js"}
+
+# ZAR-028: context builders of the print forms of Hire Transfer Dismissal (orders П-1, П-5, П-4)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.hr_orders.hire_order_context",
+        "hivefirm.payroll.print_format.hr_orders.transfer_order_context",
+        "hivefirm.payroll.print_format.hr_orders.dismissal_order_context",
+    ],
+}
