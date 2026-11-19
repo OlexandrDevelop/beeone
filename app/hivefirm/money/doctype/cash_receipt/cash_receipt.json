@@ -67,7 +67,8 @@
    "label": "Organization",
    "options": "Organization",
    "reqd": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "cash_box",
@@ -84,7 +85,8 @@
    "label": "Currency",
    "options": "Currency",
    "reqd": 1,
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "exchange_rate",
@@ -187,7 +189,8 @@
   {
    "fieldname": "comment",
    "fieldtype": "Text",
-   "label": "Comment"
+   "label": "Comment",
+   "in_list_view": 1
   },
   {
    "fieldname": "deletion_mark",
