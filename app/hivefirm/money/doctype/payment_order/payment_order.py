@@ -113,6 +113,72 @@ def get_commands(name):
     return result
 
 
+REGISTER_FORMAT = "payment_order_register"
+REGISTER_EMPTY = "Не вибрано жодного доручення"
+REGISTER_ORGANIZATION = "Доручення різних організацій не можна друкувати одним реєстром"
+
+
+def register_data(names):
+    """GRO-210: rows and totals of the register for the selected orders.
+
+    Checks the read right of each order and the same organization; rows go by payment_date, priority (1 → 6), number;
+    the totals are per currency.
+    """
+    if isinstance(names, str):
+        names = frappe.parse_json(names) if names.strip().startswith("[") else [names]
+    names = list(dict.fromkeys(names or []))
+    if not names:
+        frappe.throw(REGISTER_EMPTY)
+    orders = []
+    for name in names:
+        doc = frappe.get_doc(DOCTYPE, name)
+        doc.check_permission("read")
+        orders.append(doc)
+    organizations = {doc.organization for doc in orders}
+    if len(organizations) > 1:
+        frappe.throw(REGISTER_ORGANIZATION)
+    organization = organizations.pop()
+    org = frappe.db.get_value("Organization", organization, ["full_name", "title"], as_dict=True) or {}
+    orders.sort(key=lambda d: (d.payment_date is None, str(d.payment_date or ""), int(d.payment_priority or 0), d.name))
+    rows = []
+    totals = {}
+    for doc in orders:
+        cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name"], as_dict=True) or {}
+        iban = frappe.db.get_value("Bank Account", doc.counterparty_bank_account, "iban") if doc.counterparty_bank_account else None
+        amount = doc.document_amount or 0
+        slot = totals.setdefault(doc.currency, {"currency": doc.currency, "count": 0, "amount": 0})
+        slot["count"] += 1
+        slot["amount"] += amount
+        rows.append(
+            {
+                "name": doc.name,
+                "date": doc.payment_date or doc.posting_date,
+                "recipient": cp.get("full_name") or cp.get("counterparty_name") or doc.counterparty or "",
+                "iban": iban or doc.counterparty_bank_account or "",
+                "purpose": doc.payment_purpose or "",
+                "priority": doc.payment_priority,
+                "amount": amount,
+                "currency": doc.currency,
+            }
+        )
+    return {
+        "organization": org.get("full_name") or org.get("title") or organization,
+        "print_date": frappe.utils.today(),
+        "rows": rows,
+        "count": len(rows),
+        "totals": list(totals.values()),
+    }
+
+
+@frappe.whitelist()
+def payment_order_register(names):
+    """«Друк реєстру»: the register of the selected orders; returns the data and the rendered HTML."""
+    data = register_data(names)
+    html = frappe.db.get_value("Print Format", REGISTER_FORMAT, "html") or ""
+    data["html"] = frappe.render_template(html, {"frappe": frappe, "register": data})
+    return data
+
+
 def set_state_system(name, state):
     """Called by the bank exchange and by the Bank Payment: bypasses the manual ban, the move must still be allowed."""
     doc = frappe.get_doc(DOCTYPE, name)
