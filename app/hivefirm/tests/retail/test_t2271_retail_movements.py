@@ -23,7 +23,12 @@ class RetailCase(HiveFirmTestCase):
         super().setUp()
         from hivefirm.company.settings import clear_settings_cache
 
+        from hivefirm.tests.factories.company import make_currency
+
         frappe.db.set_single_value("HiveFirm Settings", "use_retail", 1)
+        # a fresh site has no accounting currency: the contract, price type and register need one
+        if not frappe.db.get_single_value("HiveFirm Settings", "accounting_currency"):
+            frappe.db.set_single_value("HiveFirm Settings", "accounting_currency", make_currency("UAH").name)
         clear_settings_cache()
         # POS Shift.validate calls `super().validate()`, which no base class has (reported separately): the shift is
         # only a link here, so its own validation is skipped
