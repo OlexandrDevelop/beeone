@@ -8,6 +8,8 @@ and of this one (GRO-171, docs/гроші/списання-з-рахунку.md,
 """
 
 import frappe
+from frappe import _
+from frappe.utils import cint
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -43,6 +45,18 @@ def on_doctype_update():
 
 
 class BankPayment(HiveFirmDocument):
+    @property
+    def document_state(self) -> str:
+        """GRO-172: «Позначений на видалення» / «Проведений» / «Не проведений» (docs: Статуси)."""
+        if cint(self.get("deletion_mark")):
+            return _("Позначений на видалення")
+        return _("Проведений") if cint(self.get("docstatus")) == 1 else _("Не проведений")
+
+    def check_deletion_mark(self):
+        """GRO-172: a posted document is marked for deletion only after the unposting."""
+        if cint(self.get("deletion_mark")) and cint(self.get("docstatus")) == 1:
+            frappe.throw(_("Проведений документ не можна позначити на видалення без скасування проведення"))
+
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
@@ -59,6 +73,7 @@ class BankPayment(HiveFirmDocument):
 
         if not self.posting_date:
             frappe.throw("Не заповнено поле „Дата“")
+        self.check_deletion_mark()
         self.check_period_open()
         check_kind_allowed(self)
         self.check_account()
@@ -96,6 +111,32 @@ class BankPayment(HiveFirmDocument):
         # GRO-170: the movements and entries are removed by the unposting; statement_line stays on the document and the
         # cancelled document no longer holds payment_order (the use check ignores docstatus 2), so the order is free again
         self.check_period_open()
+
+    def on_submit(self):
+        """GRO-172: the posting of the payment moves its payment order to «Оплачено» (a payment without an order changes nothing)."""
+        self._set_order_state("paid")
+
+    def on_cancel(self):
+        """GRO-172: the unposting returns the order from «Оплачено» to the state before the payment («Передано в банк»)."""
+        self._set_order_state("sent")
+
+    def _set_order_state(self, state):
+        order = self.get("payment_order")
+        if not order:
+            return
+        from hivefirm.money.doctype.payment_order.payment_order import set_state_system
+
+        current = frappe.db.get_value("Payment Order", order, "order_state")
+        if state == "paid":
+            if current == "paid":
+                return
+            if current == "prepared":
+                set_state_system(order, "sent")
+            set_state_system(order, "paid")
+        elif current == "paid" and not frappe.db.exists(
+            "Bank Payment", {"payment_order": order, "name": ("!=", self.name), "docstatus": 1}
+        ):
+            set_state_system(order, "sent")
 
     def before_update_after_submit(self):
         """GRO-170, editing in place (П17): the base class reposts the document in the same transaction (the movements
