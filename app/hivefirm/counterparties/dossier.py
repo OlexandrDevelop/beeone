@@ -70,5 +70,5 @@ def build_header(filters):
     return lines
 
 
-# the builders register themselves in SECTION_BUILDERS on import (KNT-056)
-from hivefirm.counterparties.dossier_sections import contacts, contracts, general, segments  # noqa: E402,F401
+# the builders register themselves in SECTION_BUILDERS on import (KNT-056, KNT-057)
+from hivefirm.counterparties.dossier_sections import contacts, contracts, general, segments, settlements  # noqa: E402,F401
