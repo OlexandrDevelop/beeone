@@ -25,14 +25,19 @@
   "amount_includes_vat",
   "expense_purpose",
   "attachments_count",
+  "totals_section",
   "advance_total",
   "spent_total",
   "balance_total",
   "comment",
   "deletion_mark",
+  "inventory_tab",
   "inventory",
+  "expenses_tab",
   "expenses",
+  "supplier_payments_tab",
   "supplier_payments",
+  "advance_payments_tab",
   "advance_payments"
  ],
  "fields": [
@@ -124,6 +129,11 @@
    "non_negative": 1
   },
   {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
    "fieldname": "advance_total",
    "fieldtype": "Currency",
    "label": "Advance Total",
@@ -143,7 +153,8 @@
    "fieldtype": "Currency",
    "label": "Balance Total",
    "precision": "2",
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "comment",
@@ -157,10 +168,20 @@
    "default": "0"
   },
   {
+   "fieldname": "inventory_tab",
+   "fieldtype": "Tab Break",
+   "label": "Inventory"
+  },
+  {
    "fieldname": "inventory",
    "fieldtype": "Table",
    "label": "Inventory",
    "options": "Expense Report Item"
+  },
+  {
+   "fieldname": "expenses_tab",
+   "fieldtype": "Tab Break",
+   "label": "Expenses"
   },
   {
    "fieldname": "expenses",
@@ -169,10 +190,20 @@
    "options": "Expense Report Expense"
   },
   {
+   "fieldname": "supplier_payments_tab",
+   "fieldtype": "Tab Break",
+   "label": "Supplier Payments"
+  },
+  {
    "fieldname": "supplier_payments",
    "fieldtype": "Table",
    "label": "Supplier Payments",
    "options": "Expense Report Supplier Payment"
+  },
+  {
+   "fieldname": "advance_payments_tab",
+   "fieldtype": "Tab Break",
+   "label": "Advance Payments"
   },
   {
    "fieldname": "advance_payments",
