@@ -370,3 +370,8 @@ Delete the selected lines without documents?,Видалити вибрані р�
 Period,Період,money
 Recognition Status,Статус розпізнавання,money
 Created from statement,Створені з виписки,money
+Payment Section,Платіж,money
+Approval Section,Погодження,money
+My requests,Мої заявки,money
+Pending approval,На погодженні,money
+Totals,Підсумок,money

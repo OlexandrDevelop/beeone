@@ -119,3 +119,99 @@ def _document(doc):
         doc = frappe.get_doc(doc)
     frappe.has_permission(DOCTYPE, "read", throw=True)
     return doc
+
+
+# ------------------------------------------------------------ GRO-240: Payment Request list
+# (docs/гроші/заявка-на-витрачання-коштів.md, «Форми», «Права»)
+
+PAYMENT_REQUEST = "Payment Request"
+PAYMENT_REQUEST_SORT = "posting_date DESC, posting_time DESC, name DESC"
+PAYMENT_REQUEST_LIST_CONFIG = {
+    "columns": [
+        {"fieldname": "posting_date", "label": "Дата"},
+        {"fieldname": "name", "label": "Номер"},
+        {"fieldname": "counterparty", "label": "Контрагент"},
+        {"fieldname": "document_amount", "label": "Сума"},
+        {"fieldname": "payment_date", "label": "Дата платежу"},
+        {"fieldname": "approval_state", "label": "Стан"},
+        {"fieldname": "paid_amount", "label": "Оплачено"},
+    ],
+    "filters": ["posting_date", "approval_state", "organization"],
+    "quick_filters": [
+        {"label": "Мої заявки", "filter": {"requester": "<employee of the user>"}},
+        {"label": "На погодженні", "filter": {"approval_state": "pending"}},
+    ],
+    "sort": PAYMENT_REQUEST_SORT,
+    "indicators": {
+        "draft": {"label": "Чернетка", "color": "gray"},
+        "pending": {"label": "На погодженні", "color": "yellow"},
+        "approved": {"label": "Погоджено", "color": "green"},
+        "rejected": {"label": "Відхилено", "color": "red"},
+        "paid": {"label": "Оплачено", "color": "blue"},
+    },
+}
+PAYMENT_REQUEST_OWN_ROLES = {"Ініціатор", "Менеджер з продажу", "Закупівельник"}
+PAYMENT_REQUEST_ALL_ROLES = {"Керівник", "Бухгалтер-обліковець", "System Manager"}
+
+
+def payment_request_indicator(state):
+    return PAYMENT_REQUEST_LIST_CONFIG["indicators"].get(state or "draft") or PAYMENT_REQUEST_LIST_CONFIG["indicators"]["draft"]
+
+
+def payment_request_get_indicator(doc):
+    """List view indicator hook: (label, color, filter)."""
+    state = doc.get("approval_state") or "draft"
+    ind = payment_request_indicator(state)
+    return (_(ind["label"]), ind["color"], f"approval_state,=,{state}")
+
+
+def _own_requests_only(user):
+    """The initiator, the sales manager and the buyer see only their own requests, unless a role of the wide access is held."""
+    if user == "Administrator":
+        return False
+    roles = set(frappe.get_roles(user))
+    if roles & PAYMENT_REQUEST_ALL_ROLES:
+        return False
+    return bool(roles & PAYMENT_REQUEST_OWN_ROLES)
+
+
+def _employee_of(user):
+    return frappe.db.get_value("Employee", {"user": user}, "name")
+
+
+def payment_request_has_permission(doc, ptype=None, user=None, **kwargs):
+    user = user or frappe.session.user
+    if not _own_requests_only(user):
+        return True
+    employee = _employee_of(user)
+    return bool(employee) and doc.get("requester") == employee
+
+
+def payment_request_query_conditions(user=None):
+    """RLS: records of the organizations come from the User Permissions of the role; the own-only roles are limited by requester."""
+    user = user or frappe.session.user
+    if not _own_requests_only(user):
+        return ""
+    employee = _employee_of(user)
+    if not employee:
+        return "1=0"
+    return "`tabPayment Request`.`requester` = {}".format(frappe.db.escape(employee))
+
+
+@frappe.whitelist()
+def get_payment_request_totals(filters=None):
+    """Footer of the list: sums of the document amount and the paid amount by the filter, in the currency of the organization
+    (amount * rate / multiplicity). Permissions and user permissions are applied by frappe.get_list."""
+    frappe.has_permission(PAYMENT_REQUEST, "read", throw=True)
+    rows = frappe.get_list(
+        PAYMENT_REQUEST,
+        filters=_normalize(filters),
+        fields=["document_amount", "paid_amount", "exchange_rate", "exchange_multiplicity"],
+        limit_page_length=0,
+    )
+    totals = {"document_amount": 0.0, "paid_amount": 0.0}
+    for row in rows:
+        factor = (row.get("exchange_rate") or 1) / (row.get("exchange_multiplicity") or 1)
+        totals["document_amount"] += (row.get("document_amount") or 0) * factor
+        totals["paid_amount"] += (row.get("paid_amount") or 0) * factor
+    return {key: round(value, 2) for key, value in totals.items()}

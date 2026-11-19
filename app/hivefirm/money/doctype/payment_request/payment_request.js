@@ -9,6 +9,8 @@
 // GRO-234: commands of the approval by state, the rejection reason (visible and mandatory only when rejected),
 // the state, approved by and approved at are read-only (changed by the commands only); in the approved state
 // the amount, payment date, purpose and comment stay editable in place, in the other non-draft states they are locked.
+// GRO-240: the form groups «Платіж» and «Погодження» are the Section Breaks of payment_request.json;
+// the commands (GRO-234) and «Створити платіж» (GRO-238) are below.
 const COMMANDS = {
 	"Подати на погодження": "submit_for_approval",
 	"Погодити": "approve",
