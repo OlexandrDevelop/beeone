@@ -32,6 +32,26 @@ def _lock_date(probe, day):
     return max(dates) if dates else None
 
 
+def _register_matches(reg, fields):
+    """True when the stored Register already has the expected header and fields."""
+    if (
+        reg.register_kind != "Information: Periodic"
+        or reg.date_field != "period"
+        or reg.registrar_field
+        or reg.totals != "None"
+    ):
+        return False
+    keys = ("fieldname", "role", "restrict_rows")
+    current = [tuple(cint(row.get(k)) if k == "restrict_rows" else row.get(k) for k in keys) for row in reg.fields]
+    expected = [tuple(cint(row.get(k)) if k == "restrict_rows" else row.get(k) for k in keys) for row in fields]
+    return current == expected
+
+
+def _drop_policy_cache():
+    if hasattr(frappe.local, "ledger_policy_cache"):
+        delattr(frappe.local, "ledger_policy_cache")
+
+
 def ensure_register():
     """Ensure platform Register document exists and is up to date for Ledger Policy."""
     if not hasattr(frappe, "db") or not frappe.db:
@@ -61,6 +81,9 @@ def ensure_register():
         reg.insert(ignore_permissions=True)
     else:
         reg = frappe.get_doc("Register", "Ledger Policy")
+        if _register_matches(reg, fields):
+            # read path: no save and no DDL (DDL commits and drops the savepoints of the transaction)
+            return
         reg.register_kind = "Information: Periodic"
         reg.date_field = "period"
         reg.registrar_field = None
@@ -200,8 +223,9 @@ class LedgerPolicy(Document):
             )
 
     def on_update(self):
-        if hasattr(frappe.local, "ledger_policy_cache"):
-            delattr(frappe.local, "ledger_policy_cache")
+        _drop_policy_cache()
+        # a rolled back change must not stay in the per-process cache
+        frappe.db.after_rollback.add(_drop_policy_cache)
         try:
             from frappe.beeone.registers.meta import clear_cache
             clear_cache()
