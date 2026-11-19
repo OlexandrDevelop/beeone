@@ -96,3 +96,64 @@ def available_scopes():
         for scope in SCOPE_LABELS
         if scope not in SCOPE_OPTIONS or is_enabled(SCOPE_OPTIONS[scope])
     ]
+
+
+# --- Value types of a kind (KOM-142) ---------------------------------------------------------
+PRIMITIVE_TYPES = ("Data", "Int", "Float", "Currency", "Date", "Datetime", "Check")
+LIST_TYPE = "List"
+NO_PRECISION_TYPES = ("Date", "Datetime", "Check")
+PRECISION_TYPES = ("Data", "Float", "Currency")
+PRECISION_DEFAULTS = {"Data": 255, "Float": 3, "Currency": 2}
+PRECISION_RANGES = {"Data": (1, 255), "Float": (0, 15), "Currency": (0, 15)}
+VALUE_COLUMN = "value"
+
+
+def _row_get(row, key):
+    return row.get(key) if isinstance(row, dict) or hasattr(row, "get") else getattr(row, key, None)
+
+
+def effective_precision(row):
+    """Precision of a value-type row; an empty one means the default of the type."""
+    precision = _row_get(row, "precision")
+    if precision not in (None, ""):
+        return int(precision)
+    return PRECISION_DEFAULTS.get(_row_get(row, "value_type"))
+
+
+def precision_in_range(value_type, precision):
+    if precision in (None, "") or value_type not in PRECISION_RANGES:
+        return True
+    low, high = PRECISION_RANGES[value_type]
+    return low <= int(precision) <= high
+
+
+def selectable_doctypes():
+    """DocTypes of catalogs that can be a value type: not single, not child, not system."""
+    names = frappe.get_all("Catalog", pluck="catalog_doctype") or []
+    result = []
+    for name in names:
+        meta = frappe.db.get_value(
+            "DocType", name, ["issingle", "istable", "custom", "module"], as_dict=True
+        )
+        if not meta or meta.issingle or meta.istable:
+            continue
+        if frappe.db.exists("Register", name):
+            continue
+        result.append(name)
+    return sorted(result)
+
+
+def selectable_types():
+    return [*PRIMITIVE_TYPES, LIST_TYPE, *selectable_doctypes()]
+
+
+def has_values(kind):
+    """True when some object holds a non-empty value of the kind."""
+    if not kind:
+        return False
+    for child in _value_tables():
+        if not frappe.get_meta(child).istable:
+            continue
+        if frappe.db.exists(child, {ATTRIBUTE_COLUMN: kind, VALUE_COLUMN: ["is", "set"], "parentfield": VALUES_FIELD}):
+            return True
+    return False

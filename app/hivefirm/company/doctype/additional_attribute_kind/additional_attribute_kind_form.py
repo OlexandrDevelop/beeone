@@ -11,10 +11,11 @@ save (scope change of a used kind, uniqueness) are KOM-141.
 import frappe
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import on_copy, on_create
+from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "Additional Attribute Kind"
 DEFAULT_SCOPE = "item"
+DEFAULT_VALUE_TYPE = "Data"
 COPY_KEPT = ("scope", "hint", "required", "comment")
 
 
@@ -31,6 +32,8 @@ def on_create_attribute_kind(doc):
     doc.required = 0
     doc.disabled = 0
     doc.predefined = 0
+    if not doc.get("value_types"):
+        doc.append("value_types", {"value_type": DEFAULT_VALUE_TYPE, "precision": None})
 
 
 @on_copy(DOCTYPE)
@@ -69,3 +72,30 @@ def choice_scope(doc, row=None):
     from hivefirm.company.attributes import available_scopes
 
     return {"name": ["in", available_scopes()]}
+
+
+@on_change(DOCTYPE, "value_types.value_type")
+def on_change_value_type(doc, row=None):
+    """Precision does not apply to Date, Datetime, Check; a catalog type picks values from it."""
+    from hivefirm.company.attributes import NO_PRECISION_TYPES
+
+    if row is not None and row.get("value_type") in NO_PRECISION_TYPES:
+        row.precision = None
+
+
+@choice(DOCTYPE, "value_types.value_type", message='Тип „{значення}“ не можна вибрати')
+def choice_value_type(doc, row=None):
+    """Primitives, the service `List` and catalog DocTypes (not single, child, register, document, system)."""
+    from hivefirm.company.attributes import selectable_types
+
+    return {"name": ["in", selectable_types()]}
+
+
+def readonly_columns(row):
+    """`idx` is automatic; `precision` is open only for Data, Float, Currency."""
+    from hivefirm.company.attributes import PRECISION_TYPES
+
+    columns = ["idx"]
+    if (row.get("value_type") if hasattr(row, "get") else None) not in PRECISION_TYPES:
+        columns.append("precision")
+    return columns

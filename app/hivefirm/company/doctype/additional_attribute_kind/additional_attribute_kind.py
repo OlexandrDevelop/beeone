@@ -104,6 +104,7 @@ class AdditionalAttributeKind(HiveFirmCatalog):
         self._check_scope()
         self._check_code()
         self._check_scope_change()
+        self._check_value_types()
 
     def _check_title(self):
         title = (self.title or "").strip()
@@ -153,6 +154,44 @@ class AdditionalAttributeKind(HiveFirmCatalog):
                     _(scope_label(usage_scope(self.name)))
                 )
             )
+
+    def _check_value_types(self):
+        from hivefirm.company import attributes as attrs
+
+        rows = self.get("value_types") or []
+        if not rows:
+            frappe.throw(_("Вкажіть тип значення"))
+        seen = set()
+        for row in rows:
+            value_type = (row.get("value_type") or "").strip()
+            if not value_type:
+                frappe.throw(_("Вкажіть тип значення"))
+            if value_type in seen:
+                frappe.throw(_("Тип „{0}“ вказано двічі").format(value_type))
+            seen.add(value_type)
+            if value_type not in attrs.PRIMITIVE_TYPES and value_type != attrs.LIST_TYPE:
+                if not frappe.db.exists("DocType", value_type):
+                    frappe.throw(_("Не знайдено вид об'єкта „{0}“").format(value_type))
+                if value_type not in attrs.selectable_doctypes():
+                    frappe.throw(_("Тип „{0}“ не можна вибрати").format(value_type))
+            precision = row.get("precision")
+            if not attrs.precision_in_range(value_type, precision):
+                frappe.throw(_("Точність поза допустимим діапазоном"))
+        self._check_removed_types(seen)
+
+    def _check_removed_types(self, current):
+        if self.is_new():
+            return
+        before = self.get_doc_before_save()
+        if not before:
+            return
+        removed = {r.get("value_type") for r in before.get("value_types") or []} - current
+        if not removed:
+            return
+        from hivefirm.company.attributes import has_values
+
+        if has_values(self.name):
+            frappe.throw(_("Тип використовується в значеннях"))
 
     def on_trash(self):
         if self.predefined:
