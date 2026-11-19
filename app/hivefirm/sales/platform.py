@@ -274,3 +274,8 @@ BASIS += [
         ("Bank Receipt", "Надходження на рахунок", "make_bank_receipt", {"operation_kind": ["sale"]}),
     )
 ]
+
+# PRD-070: unposting of a Sales Shipment with a posted tax invoice / commission agent report is refused
+DOC_EVENTS.setdefault("Sales Shipment", {})["before_cancel"] = [
+    "hivefirm.sales.doctype.sales_shipment.sales_shipment_edit_checks.check_unpost"
+]
