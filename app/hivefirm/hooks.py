@@ -391,3 +391,14 @@ jinja = {
         "hivefirm.counterparties.dossier.counterparty_dossier_context",
     ],
 }
+
+# ZAR-074: context builders of the print forms of Payroll Accrual («Розрахункова відомість», «Зведення по видах»)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.payroll_prints.payroll_sheet_context",
+        "hivefirm.payroll.print_format.payroll_prints.payroll_summary_context",
+    ],
+}
+

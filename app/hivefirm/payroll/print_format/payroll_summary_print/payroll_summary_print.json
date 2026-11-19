@@ -1,0 +1,18 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Payroll Accrual",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "payroll_summary_print",
+ "html": "{%- set p = payroll_summary_context(doc) -%}\n<div class=\"payroll-print\">\n  <p style=\"text-align:center\">{{ p.organization }}{% if p.edrpou %}<br>Код ЄДРПОУ {{ p.edrpou }}{% endif %}</p>\n  <h2 style=\"text-align:center\">Зведення по видах</h2>\n  <p style=\"text-align:center\">№ {{ p.number }} від {{ p.date }}<br>Місяць: {{ p.period }}{% if p.department %}<br>Підрозділ: {{ p.department }}{% endif %}</p>\n  <h3>Нарахування</h3>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    {%- for r in p.accruals.rows %}\n    <tr><td>{{ r.kind }}</td><td style=\"text-align:right\">{{ r.amount }}</td></tr>\n    {%- endfor %}\n    <tr><th>Разом</th><th style=\"text-align:right\">{{ p.accruals.total }}</th></tr>\n  </table>\n  <h3>Утримання</h3>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    {%- for r in p.deductions.rows %}\n    <tr><td>{{ r.kind }}</td><td style=\"text-align:right\">{{ r.amount }}</td></tr>\n    {%- endfor %}\n    <tr><th>Разом</th><th style=\"text-align:right\">{{ p.deductions.total }}</th></tr>\n  </table>\n  <h3>ЄСВ</h3>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    {%- for r in p.contributions.rows %}\n    <tr><td>{{ r.kind }}</td><td style=\"text-align:right\">{{ r.amount }}</td></tr>\n    {%- endfor %}\n    <tr><th>Разом</th><th style=\"text-align:right\">{{ p.contributions.total }}</th></tr>\n  </table>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><td>Нараховано</td><td style=\"text-align:right\">{{ p.total_accrued }}</td></tr>\n    <tr><td>Утримано</td><td style=\"text-align:right\">{{ p.total_withheld }}</td></tr>\n    <tr><td>До виплати</td><td style=\"text-align:right\">{{ p.total_net }}</td></tr>\n    <tr><td>ЄСВ</td><td style=\"text-align:right\">{{ p.total_ssc }}</td></tr>\n  </table>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.head.position or \"Керівник\" }}</td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td>{{ p.chief_accountant.position or \"Головний бухгалтер\" }}</td><td style=\"text-align:right\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n</div>\n"
+}
