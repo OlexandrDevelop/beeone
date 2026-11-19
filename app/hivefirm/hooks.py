@@ -363,3 +363,6 @@ jinja = {
         "hivefirm.payroll.print_format.hr_orders.dismissal_order_context",
     ],
 }
+
+# ZAR-029: posting of Hire Transfer Dismissal needs the right «Проведення кадрових документів»
+has_permission = {**globals().get("has_permission", {}), "Hire Transfer Dismissal": "hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_list.has_permission"}
