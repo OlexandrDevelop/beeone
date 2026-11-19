@@ -1,7 +1,15 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Opening Balance Entry: movements of the kind «Майно» (KOM-212).
+"""Opening Balance Entry: movements of the kinds «Запаси» (KOM-208), «Майно» (KOM-212), «Гроші» etc. (KOM-210).
+
+Kind «Запаси»: receipt to «Stock» (rows collapsed by the dimensions), «Stock In Warehouses» (by the bin) and, under the
+FIFO policy of the organization, the initial layers of «Stock Cost Layer» (one per row). The quantity is in base units
+(`qty × conversion_factor`); rows with zero resources are not written; there is no balance control.
+Source of truth: docs/компанія/введення-початкових-залишків.md (Рухи по регістрах › Запаси; Запаси на складах;
+Шари собівартості FIFO).
+
+Kind «Майно» (KOM-212).
 
 Source of truth: docs/компанія/введення-початкових-залишків.md (Рухи по регістрах › Майно, Параметри амортизації).
 Rows of the table «Майно» are written to the accumulation register «Asset Balance» (receipt) and, as depreciation
@@ -11,7 +19,7 @@ Other kinds do not write these registers.
 """
 
 import frappe
-from frappe.utils import getdate
+from frappe.utils import get_datetime, getdate
 
 DOCTYPE = "Opening Balance Entry"
 KIND = "fixed_assets"
@@ -21,6 +29,14 @@ DEPRECIATION_PARAMS = "Asset Depreciation Params"
 PARAMS_COMMENT = "Введення початкових залишків"
 
 ASSET_MOVEMENT_REGISTERS = [ASSET_BALANCE]
+
+INVENTORY_KIND = "inventory"
+INVENTORY_TABLE = "inventory"
+STOCK = "Stock"
+STOCK_IN_WAREHOUSES = "Stock In Warehouses"
+STOCK_COST_LAYER = "Stock Cost Layer"
+INVENTORY_MOVEMENT_REGISTERS = [STOCK, STOCK_IN_WAREHOUSES, STOCK_COST_LAYER]
+FIFO = "fifo"
 
 CASH_KIND = "cash"
 ADVANCE_KIND = "advance_holders"
@@ -44,7 +60,7 @@ def ensure_movement_registers():
     current = meta.movement_registers(DOCTYPE)
     wanted = list(current)
     # each group is declared only when all its registers exist (the subsystem may be absent)
-    for group in (ASSET_MOVEMENT_REGISTERS, CASH_MOVEMENT_REGISTERS):
+    for group in (INVENTORY_MOVEMENT_REGISTERS, ASSET_MOVEMENT_REGISTERS, CASH_MOVEMENT_REGISTERS):
         if all(frappe.db.exists("Register", name) for name in group):
             wanted += [name for name in group if name not in wanted]
     if current == wanted:
@@ -170,11 +186,128 @@ def payroll_rows(doc) -> list[dict]:
     ]
 
 
+def _base_qty(row) -> float:
+    return float(row.get("qty") or 0) * float(row.get("conversion_factor") or 1)
+
+
+def _inventory_rows(doc) -> list:
+    """Rows of «Запаси» with a non-zero quantity or amount (a zero-price row with a quantity is written)."""
+    return [
+        row
+        for row in doc.get(INVENTORY_TABLE) or []
+        if row.get("item") and (_base_qty(row) or _money(row.get("amount")))
+    ]
+
+
+def _inventory_dimensions(doc, row) -> dict:
+    return {
+        "organization": doc.organization,
+        "warehouse": doc.get("business_unit"),
+        "item": row.item,
+        "item_variant": row.get("item_variant") or None,
+        "batch": row.get("batch") or None,
+    }
+
+
+def _collapse(rows: list[dict], resources: tuple) -> list[dict]:
+    """Rows with the same dimensions are summed (order of the first occurrence is kept)."""
+    collapsed = {}
+    for row in rows:
+        key = tuple(value for name, value in row.items() if name not in resources)
+        if key in collapsed:
+            for name in resources:
+                collapsed[key][name] += row[name]
+        else:
+            collapsed[key] = dict(row)
+    result = list(collapsed.values())
+    for row in result:
+        for name in resources:
+            row[name] = round(row[name], 3 if name == "qty" else 2)
+    return result
+
+
+def stock_rows(doc) -> list[dict]:
+    """Receipt to «Stock»: free balance (no customer or production order), collapsed by the dimensions."""
+    rows = [
+        {
+            **_inventory_dimensions(doc, row),
+            "customer_order": None,
+            "production_order": None,
+            "qty": _base_qty(row),
+            "amount": _money(row.get("amount")),
+            "direction": "receipt",
+        }
+        for row in _inventory_rows(doc)
+    ]
+    return _collapse(rows, ("qty", "amount"))
+
+
+def stock_in_warehouses_rows(doc) -> list[dict]:
+    """Receipt to «Stock In Warehouses» by the bin (empty for a warehouse without addressed storage)."""
+    rows = [
+        {
+            **_inventory_dimensions(doc, row),
+            "bin": row.get("bin") or None,
+            "qty": _base_qty(row),
+            "direction": "receipt",
+        }
+        for row in _inventory_rows(doc)
+    ]
+    return _collapse(rows, ("qty",))
+
+
+def cost_method(doc) -> str | None:
+    """Cost method of the accounting policy of the organization on the document date.
+
+    A document dated before the first policy record (the opening precedes the accounting start) takes the first record.
+    """
+    from hivefirm.company.policy import last_values
+
+    values = last_values(doc.organization, doc.posting_date)
+    if values is None:
+        first = frappe.get_all(
+            "Accounting Policy",
+            filters={"organization": doc.organization},
+            fields=["cost_method"],
+            order_by="valid_from asc",
+            limit=1,
+        )
+        values = first[0] if first else None
+    return values.get("cost_method") if values else None
+
+
+def cost_layer_rows(doc) -> list[dict]:
+    """Initial FIFO layer per row (only under the policy `fifo`); the receipt document is the entry itself."""
+    if cost_method(doc) != FIFO:
+        return []
+    moment = get_datetime(f"{getdate(doc.posting_date)} {doc.get('posting_time') or '00:00:00'}")
+    return [
+        {
+            "organization": doc.organization,
+            "item": row.item,
+            "item_variant": row.get("item_variant") or None,
+            "batch": row.get("batch") or None,
+            "receipt_document_type": DOCTYPE,
+            "receipt_document": doc.name,
+            "receipt_moment": moment,
+            "qty": _base_qty(row),
+            "amount": _money(row.get("amount")),
+            "direction": "receipt",
+            "line_no": row.idx,
+        }
+        for row in _inventory_rows(doc)
+    ]
+
+
 def make_movements(doc) -> dict[str, list[dict]]:
     """Rows of the registers with a recorder, by register name."""
     movements = {}
     kind = doc.get("operation_kind")
-    if kind == CASH_KIND:
+    if kind == INVENTORY_KIND:
+        movements[STOCK] = stock_rows(doc)
+        movements[STOCK_IN_WAREHOUSES] = stock_in_warehouses_rows(doc)
+        movements[STOCK_COST_LAYER] = cost_layer_rows(doc)
+    elif kind == CASH_KIND:
         movements[CASH_BALANCE] = cash_balance_rows(doc)
     elif kind == ADVANCE_KIND:
         movements[ADVANCE_SETTLEMENTS] = advance_holder_rows(doc)
