@@ -3,6 +3,10 @@
 
 """Controller for the Work Schedule catalog (ZAR-015, ZAR-016)."""
 
+import json
+from datetime import date, timedelta
+from pathlib import Path
+
 import frappe
 from frappe import _
 from frappe.model.naming import getseries
@@ -12,6 +16,14 @@ from hivefirm.core.catalog import HiveFirmCatalog
 
 MAX_MONTH_HOURS = 744
 WEEK_TYPES = ("five_day", "six_day")
+# state holidays with a fixed date, art. 73 of the Labour Code: (month, day)
+FIXED_HOLIDAYS = ((1, 1), (3, 8), (5, 1), (5, 8), (6, 28), (7, 15), (8, 24), (10, 1), (12, 25))
+
+
+def _movable_holidays():
+    """Easter and Trinity by year from the reference table the administrator updates every year."""
+    path = Path(frappe.get_app_path("hivefirm", "payroll", "data", "movable_holidays.json"))
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 class WorkSchedule(HiveFirmCatalog):
@@ -38,9 +50,52 @@ class WorkSchedule(HiveFirmCatalog):
         clear_cache(self.name)
 
     def on_trash(self):
+        from hivefirm.payroll.setup.work_schedules import is_predefined
         from hivefirm.payroll.work_norm import clear_cache
 
+        if is_predefined(self.name):
+            frappe.throw(_("Предвизначений графік не можна видалити"))
         clear_cache(self.name)
+
+    @frappe.whitelist()
+    def fill_holidays(self, year):
+        """«Заповнити святкові дні»: state holidays of the year (art. 73) and shortened pre-holiday days (art. 53)."""
+        year = int(year)
+        taken = {getdate(row.exception_date) for row in self.exceptions or []}
+        holidays = [date(year, month, day) for month, day in FIXED_HOLIDAYS]
+        movable = _movable_holidays().get(str(year))
+        message = None
+        if movable:
+            holidays += [getdate(value) for value in movable.values()]
+        else:
+            message = _("Немає рухомих свят на {0}").format(year)
+        added = []
+        for day in sorted(holidays):
+            if day not in taken:
+                added.append((day, 0, _("Державне свято")))
+        taken |= {day for day, _hours, _reason in added}
+        for day in sorted(holidays):
+            before = day - timedelta(days=1)
+            if before.year != year or before in taken:
+                continue
+            normal = self._normal_hours(before)
+            if normal > 1:
+                taken.add(before)
+                added.append((before, normal - 1, _("Скорочений день перед святом")))
+        for day, hours, reason in sorted(added):
+            self.append("exceptions", {"exception_date": day, "hours": hours, "reason": reason})
+        if message:
+            frappe.msgprint(message)
+        return {"added": len(added), "message": message}
+
+    def _normal_hours(self, day):
+        """Usual hours of the date by the weekday rows (week types only)."""
+        if self.schedule_type not in WEEK_TYPES:
+            return 0
+        for row in self.weekdays or []:
+            if row.weekday == day.isoweekday():
+                return row.hours or 0
+        return 0
 
     def _check_title(self):
         title = (self.title or "").strip()

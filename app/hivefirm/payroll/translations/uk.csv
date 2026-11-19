@@ -436,3 +436,9 @@ Total Personnel Cost,Загальні витрати на персонал,payro
 Debt At End,Борг на кінець,payroll:Payroll Summary
 Planned,План,payroll:Payroll Summary
 Plan Deviation,Відхилення від плану,payroll:Payroll Summary
+Предвизначений графік не можна видалити,Предвизначений графік не можна видалити,payroll
+Немає рухомих свят на {0},Немає рухомих свят на {0},payroll
+Державне свято,Державне свято,payroll
+Скорочений день перед святом,Скорочений день перед святом,payroll
+Заповнити святкові дні,Заповнити святкові дні,payroll
+Рік,Рік,payroll

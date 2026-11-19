@@ -5,6 +5,7 @@
 frappe.ui.form.on("Work Schedule", {
 	refresh(frm) {
 		hivefirm_norm_panel(frm);
+		hivefirm_holidays_button(frm);
 	},
 	after_save(frm) {
 		hivefirm_norm_panel(frm);
@@ -41,4 +42,17 @@ function hivefirm_norm_panel(frm) {
 	};
 	input.on("change", load);
 	load();
+}
+
+// Command "Заповнити святкові дні": adds the holidays of the year to the exceptions (ZAR-019).
+function hivefirm_holidays_button(frm) {
+	frm.add_custom_button(__("Заповнити святкові дні"), () => {
+		frappe.prompt(
+			{ fieldname: "year", fieldtype: "Int", label: __("Рік"), reqd: 1, default: new Date().getFullYear() },
+			(values) => {
+				frm.call("fill_holidays", { year: values.year }).then(() => frm.dirty());
+			},
+			__("Заповнити святкові дні")
+		);
+	});
 }

@@ -138,6 +138,10 @@ def run_after_migrate():
 
     ensure_predefined_kinds()
 
+    from hivefirm.payroll.setup.work_schedules import ensure_predefined_schedule
+
+    ensure_predefined_schedule()
+
     from hivefirm.counterparties.data import ensure_predefined as ensure_predefined_counterparties
 
     ensure_predefined_counterparties()
