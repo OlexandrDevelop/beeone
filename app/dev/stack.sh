@@ -18,7 +18,8 @@
 #   dev/stack.sh release [<worktree>] (drop the lease, the stack keeps running)
 #   dev/stack.sh pool                 (show the leases)
 # "start" with STACK_NAME=t<id> and without HF_STACK is a lease; "down t<id>" of a
-# leased task is a release. HF_STACK=<name> is always the explicit legacy mode.
+# leased task is a release. start/use/reset/status on a leased worktree act on its
+# pool stack. HF_STACK=<name> is always the explicit legacy mode.
 
 set -euo pipefail
 
@@ -57,12 +58,32 @@ case "$CMD" in
     ;;
 esac
 
-PROJECT="hf_${NAME}"
 CONFIG_DIR="$HOME/.config/hivefirm"
-ENV_FILE="$CONFIG_DIR/${NAME}.env"
 POOL_SIZE="${HF_POOL_SIZE:-4}"
 POOL_PREFIX="${HF_POOL_PREFIX:-pool}"
 POOL_DIR="${HF_POOL_DIR:-$CONFIG_DIR/pool}"
+
+# start|use|reset|status without HF_STACK act on the pool stack leased by the
+# worktree (as dev/test.sh does), so a task agent never touches hf_dev, which
+# the merge stage uses.
+case "$CMD" in
+  start|use|reset|status)
+    if [ -z "${HF_STACK:-}" ]; then
+      _wt=""
+      for _a in "${ARGS[@]}"; do case "$_a" in --*) ;; *) _wt="$_a" ;; esac; done
+      _wt="$(cd "${_wt:-$REPO_ROOT}" 2>/dev/null && pwd -P || true)"
+      if [ -n "$_wt" ]; then
+        for _f in "$POOL_DIR"/*.lease; do
+          [ -f "$_f" ] || continue
+          if [ "$(sed -n 1p "$_f")" = "$_wt" ]; then NAME="$(basename "$_f" .lease)"; break; fi
+        done
+      fi
+    fi
+    ;;
+esac
+
+PROJECT="hf_${NAME}"
+ENV_FILE="$CONFIG_DIR/${NAME}.env"
 DOCKER_COMPOSE="$SCRIPT_DIR/docker-compose.yml"
 
 log() { echo ">> $*"; }
