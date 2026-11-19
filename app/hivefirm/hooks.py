@@ -366,3 +366,5 @@ jinja = {
 
 # ZAR-029: posting of Hire Transfer Dismissal needs the right «Проведення кадрових документів»
 has_permission = {**globals().get("has_permission", {}), "Hire Transfer Dismissal": "hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_list.has_permission"}
+# KOM-076: Business Unit picker (title and code; elements or groups; unit_types filter; marked ones hidden)
+standard_queries = {**globals().get("standard_queries", {}), "Business Unit": "hivefirm.company.doctype.business_unit.business_unit.search_link"}

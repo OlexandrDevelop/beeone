@@ -17,11 +17,12 @@
   "parent_business_unit",
   "is_group",
   "unit_type",
-  "retail_point_kind",
-  "retail_price_type",
+  "warehouse_store_section",
   "use_order_scheme",
   "order_scheme_from",
   "use_bins",
+  "retail_price_type",
+  "retail_point_kind",
   "address",
   "comment",
   "deletion_mark",
@@ -30,6 +31,7 @@
  "fields": [
   {
    "fieldname": "code",
+   "depends_on": "eval:!doc.is_group",
    "fieldtype": "Data",
    "label": "Code",
    "length": 9,
@@ -49,10 +51,12 @@
    "fieldname": "parent_business_unit",
    "fieldtype": "Link",
    "label": "Parent Business Unit",
-   "options": "Business Unit"
+   "options": "Business Unit",
+   "ignore_user_permissions": 1
   },
   {
    "fieldname": "is_group",
+   "depends_on": "eval:!doc.is_group",
    "fieldtype": "Check",
    "label": "Is Group",
    "read_only_depends_on": "eval:!doc.__islocal"
@@ -69,7 +73,7 @@
    "fieldtype": "Select",
    "label": "Retail Point Kind",
    "options": "\nautomated\nnon_automated",
-   "depends_on": "eval:doc.unit_type=='retail_store'",
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='retail_store'",
    "mandatory_depends_on": "eval:doc.unit_type=='retail_store'"
   },
   {
@@ -77,8 +81,14 @@
    "fieldtype": "Link",
    "label": "Retail Price Type",
    "options": "Price Type",
-   "depends_on": "eval:doc.unit_type=='retail_store'",
+   "depends_on": "eval:!doc.is_group && doc.unit_type=='retail_store'",
    "mandatory_depends_on": "eval:doc.unit_type=='retail_store'"
+  },
+  {
+   "fieldname": "warehouse_store_section",
+   "fieldtype": "Section Break",
+   "label": "Warehouse / Store",
+   "depends_on": "eval:!doc.is_group && doc.unit_type!='department'"
   },
   {
    "fieldname": "use_order_scheme",
@@ -90,7 +100,7 @@
    "fieldname": "order_scheme_from",
    "fieldtype": "Date",
    "label": "Order Scheme From",
-   "depends_on": "eval:doc.use_order_scheme"
+   "depends_on": "eval:!doc.is_group && doc.use_order_scheme"
   },
   {
    "fieldname": "use_bins",
@@ -107,10 +117,12 @@
   {
    "fieldname": "comment",
    "fieldtype": "Text",
-   "label": "Comment"
+   "label": "Comment",
+   "depends_on": "eval:!doc.is_group"
   },
   {
    "fieldname": "deletion_mark",
+   "depends_on": "eval:!doc.is_group",
    "fieldtype": "Check",
    "label": "Deletion Mark",
    "default": "0",

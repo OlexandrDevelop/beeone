@@ -1,5 +1,7 @@
 """Business Unit catalog: warehouses, retail stores and departments."""
 
+import json
+
 import frappe
 from frappe import _
 
@@ -122,6 +124,116 @@ def mark_with_children(name):
                 }
             )
     return skipped
+
+
+LINK_LIMIT = 20
+UNIT_TYPE_TITLES = {"warehouse": "Склад", "retail_store": "Роздрібний магазин", "department": "Підрозділ"}
+UNIT_TYPE_FILTERS = (("Склади", "warehouse"), ("Магазини", "retail_store"), ("Підрозділи", "department"))
+
+
+def _as_list(value):
+    if isinstance(value, str):
+        value = json.loads(value or "null") if value.strip().startswith(("[", "{")) else [value]
+    return list(value or [])
+
+
+@frappe.whitelist()
+def get_quick_filters() -> list[dict]:
+    """Quick filters of the list: «Склади» / «Магазини» / «Підрозділи» by unit type."""
+    return [{"label": _(label), "filters": {"unit_type": unit_type}} for label, unit_type in UNIT_TYPE_FILTERS]
+
+
+@frappe.whitelist()
+def new_group_defaults() -> dict:
+    """Defaults of the command «Створити групу» of the list."""
+    return {"is_group": 1}
+
+
+def _restricted_to():
+    """Names a User Permission limits the user to, or None when there is no limit."""
+    from frappe.permissions import get_user_permissions
+
+    if frappe.session.user == "Administrator":
+        return None
+    allowed = [p.get("doc") for p in get_user_permissions().get("Business Unit", [])]
+    return allowed or None
+
+
+def _ancestors(names):
+    """Groups above the given units (containers kept visible so the tree does not fall apart)."""
+    found = set()
+    frontier = set(names)
+    while frontier:
+        parents = {
+            p
+            for p in frappe.get_all(
+                "Business Unit", filters={"name": ["in", list(frontier)]}, pluck="parent_business_unit"
+            )
+            if p
+        }
+        frontier = parents - found
+        found |= parents
+    return found
+
+
+@frappe.whitelist()
+def get_picker_contents(parent=None, only_groups=0) -> list[dict]:
+    """Children of a group (the roots for none): groups first, then elements; marked ones hidden.
+
+    With a User Permission on units the groups above the permitted ones are returned as empty
+    containers; the other groups and units are not.
+    """
+    parent = parent or None
+    elements = []
+    if not int(only_groups or 0):
+        elements = frappe.get_list(
+            "Business Unit",
+            filters={"parent_business_unit": parent, "is_group": 0, "deletion_mark": 0},
+            fields=["name", "title", "unit_type", "is_group", "parent_business_unit"],
+            order_by="title asc",
+            limit_page_length=0,
+        )
+    groups = frappe.get_all(
+        "Business Unit",
+        filters={"parent_business_unit": parent, "is_group": 1, "deletion_mark": 0},
+        fields=["name", "title", "unit_type", "is_group", "parent_business_unit"],
+        order_by="title asc",
+        limit_page_length=0,
+    )
+    allowed = _restricted_to()
+    if allowed is not None:
+        visible = set(frappe.get_list("Business Unit", filters={"is_group": 0}, pluck="name", limit_page_length=0))
+        containers = _ancestors(visible) | set(allowed)
+        groups = [g for g in groups if g.name in containers]
+    return groups + elements
+
+
+@frappe.whitelist()
+def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
+    """Picker query: by title and code; document fields get elements only, the «Група» field
+    (filter is_group = 1) groups only; `unit_types` limits the types; marked ones are hidden.
+    User Permission is applied by get_list. Description: the Ukrainian name of the type."""
+    if isinstance(filters, str):
+        filters = json.loads(filters or "{}")
+    filters = dict(filters or {}) if not isinstance(filters, list) else {}
+    unit_types = _as_list(kwargs.get("unit_types") or filters.pop("unit_types", None))
+    groups = bool(int(filters.get("is_group") or 0)) or kwargs.get("is_group") in (1, "1", True)
+    conditions = {"deletion_mark": 0, "is_group": 1 if groups else 0}
+    if unit_types and not groups:
+        conditions["unit_type"] = ["in", unit_types]
+    txt = (txt or "").strip()
+    rows = frappe.get_list(
+        "Business Unit",
+        filters=conditions,
+        or_filters=[["Business Unit", "title", "like", f"%{txt}%"], ["Business Unit", "code", "like", f"%{txt}%"]]
+        if txt
+        else None,
+        fields=["name", "title", "unit_type"],
+        order_by="title asc",
+        limit_start=int(start or 0),
+        limit_page_length=int(page_len or LINK_LIMIT),
+    )
+    return [(r.name, r.title, _(UNIT_TYPE_TITLES.get(r.unit_type, "")) if r.unit_type else "") for r in rows]
 
 
 class BusinessUnit(HiveFirmCatalog):
