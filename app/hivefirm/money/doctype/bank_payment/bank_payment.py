@@ -15,6 +15,24 @@ from hivefirm.core.numbering import name_for
 DEFAULT_PREFIX = "СР"
 
 
+def ensure_movement_registers():
+    """GRO-166: declare the register the document writes (idempotent; the register must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements") or not frappe.db.exists("Register", "Cash Balance"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Bank Payment")
+    if "Cash Balance" in current:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Bank Payment", ["Cash Balance"] + list(current))
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
 class BankPayment(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
@@ -50,6 +68,7 @@ class BankPayment(HiveFirmDocument):
     def before_submit(self):
         from hivefirm.money.doctype.bank_payment.bank_payment_form import TABLES
 
+        ensure_movement_registers()
         if self.get("deletion_mark"):
             frappe.throw("Документ позначено на видалення")
         self.check_period_open()
@@ -144,8 +163,59 @@ class BankPayment(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    # ------------------------------------------------------------ GRO-166: movements of «Грошові кошти»
+
+    def _base_amount(self, amount) -> float:
+        """The amount in the accounting currency at the rate of the document."""
+        rate = float(self.get("exchange_rate") or 1)
+        multiplicity = int(self.get("exchange_multiplicity") or 1)
+        return round(float(amount or 0) * rate / multiplicity, 2)
+
+    def cash_movement(self) -> dict:
+        """The expense row of the account of the document (always one, from the header)."""
+        amount = round(float(self.get("document_amount") or 0), 2)
+        return {
+            "organization": self.organization,
+            "cash_kind": "bank",
+            "cash_account_type": "Bank Account",
+            "cash_account": self.bank_account,
+            "currency": self.currency,
+            "amount_currency": amount,
+            "amount": self._base_amount(amount),
+            "cash_flow_item": self.get("cash_flow_item"),
+            "counterparty": self.get("counterparty"),
+            "direction": "expense",
+        }
+
+    def exchange_movement(self) -> dict | None:
+        """А6: the receipt on `currency_account` of document_amount × rate / multiplicity / rate of that account's currency."""
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate
+
+        if self.get("operation_kind") != "currency_exchange" or not self.get("currency_account"):
+            return None
+        currency = frappe.db.get_value("Bank Account", self.currency_account, "currency")
+        found = get_rate(currency, self.posting_date)
+        if not found:
+            frappe.throw(f"Не задано курс валюти {currency} на {str(self.posting_date)[:10]}")
+        accounting = self._base_amount(self.get("document_amount"))
+        base = float(self.get("document_amount") or 0) * float(self.get("exchange_rate") or 1) / int(self.get("exchange_multiplicity") or 1)
+        amount = round(base / (found[0] / (found[1] or 1)), 2)
+        return {
+            "organization": self.organization,
+            "cash_kind": "bank",
+            "cash_account_type": "Bank Account",
+            "cash_account": self.currency_account,
+            "currency": currency,
+            "amount_currency": amount,
+            "amount": accounting,
+            "cash_flow_item": self.get("cash_flow_item"),
+            "counterparty": self.get("counterparty"),
+            "direction": "receipt",
+        }
+
     def make_movements(self):
-        return {}
+        rows = [self.cash_movement(), self.exchange_movement()]
+        return {"Cash Balance": [row for row in rows if row and round(float(row["amount_currency"]), 2)]}
 
 
 # ---------------------------------------------------------------- GRO-171: creation on the basis
