@@ -108,3 +108,12 @@ class TestPostingRulesGuard(HiveFirmTestCase):
                 frappe.get_meta(rule.doctype).has_field("reflect_in_ledger"),
                 f"{rule.code}: {rule.doctype} has no «Відображати в бухобліку»",
             )
+
+
+class TestEveryRuleHasATest(HiveFirmTestCase):
+    def test_every_registered_rule_is_named_in_a_posting_test(self):
+        """AC3: each rule has a per-document test (the files test_t2267_posting_*.py name its code)."""
+        folder = Path(__file__).parent
+        text = "".join(path.read_text(encoding="utf-8") for path in sorted(folder.glob("test_t2267_posting_*.py")))
+        missing = sorted(code for code in registered_codes() if f'"{code}"' not in text)
+        self.assertEqual(missing, [], "rules without a posting test")

@@ -131,7 +131,7 @@ def _cash_entry(ctx: PostingContext, bank: bool) -> list[dict]:
         content = "Початковий залишок на рахунку"
     else:
         dr = "302" if foreign else "301"
-        subconto = build(dr, cash_box=_field(row, "cash_box"))
+        subconto = build(dr, cash_box=("Cash Box", _field(row, "cash_box")) if _field(row, "cash_box") else None)
         content = "Початковий залишок готівки"
     entry = {"dr": dr, "dr_subconto": subconto, "cr": AUXILIARY, "amount": amount, "content": content}
     if foreign:
