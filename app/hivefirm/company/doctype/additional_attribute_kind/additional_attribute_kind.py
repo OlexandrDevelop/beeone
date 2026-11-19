@@ -99,6 +99,7 @@ class AdditionalAttributeKind(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
+        self._check_deletion_mark_permission()
         self._check_title()
         self._check_scope()
         self._check_code()
