@@ -31,7 +31,7 @@ frappe.ui.form.on("Bank Receipt", {
 frappe.ui.form.on("Bank Receipt", {
 	refresh(frm) {
 		if (frm.doc.docstatus === 0 && frm.doc.operation_kind === "from_acquirer") {
-			frm.add_custom_button(__("Заповнити за операціями"), () => frm.trigger("fill_by_card_operations"), __("Actions"));
+			frm.add_custom_button(__("Заповнити за операціями еквайрингу"), () => frm.trigger("fill_by_card_operations"), __("Actions"));
 		}
 	},
 	async fill_by_card_operations(frm) {
@@ -52,5 +52,25 @@ frappe.ui.form.on("Bank Receipt", {
 		frm.set_value("document_amount", r.message.document_amount);
 		frm.set_value("bank_commission", r.message.bank_commission);
 		frm.refresh_field("acquiring_details");
+	},
+});
+
+// GRO-153: the command «Підбір рахунків на оплату» (customer_payment) — adds the rows of the invoices of the counterparty
+// with a balance above zero, payment_amount = the balance.
+frappe.ui.form.on("Bank Receipt", {
+	refresh(frm) {
+		if (frm.doc.docstatus === 0 && frm.doc.operation_kind === "customer_payment") {
+			frm.add_custom_button(__("Підбір рахунків на оплату"), () => frm.trigger("pick_invoices"), __("Actions"));
+		}
+	},
+	async pick_invoices(frm) {
+		const r = await frappe.call({
+			method: "hivefirm.money.doctype.bank_receipt.bank_receipt.pick_invoices",
+			args: { doc: frm.doc },
+		});
+		for (const row of r.message || []) {
+			frm.add_child("payment_details", row);
+		}
+		frm.refresh_field("payment_details");
 	},
 });

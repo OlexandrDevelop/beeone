@@ -168,3 +168,27 @@ DOC_EVENTS["Cash Payment"]["on_submit"] = [
     DOC_EVENTS["Cash Payment"]["on_submit"],
     "hivefirm.money.doctype.bank_receipt.bank_receipt_basis.create_receipt_after_collection",
 ]
+
+# GRO-150: Bank Receipt states (docs/гроші/надходження-на-рахунок.md, «Статуси»). The state is derived from
+# `docstatus` and `deletion_mark` (see `state_of`), there is no state field. The posting and the unposting are the
+# standard commands of a submittable document; the mark is not set on a posted document («Спочатку скасуйте проведення»)
+# and a marked document is not posted («Документ позначено на видалення»).
+STATUS_MACHINES["Bank Receipt"] = {
+    "field": "docstatus",
+    "state_of": {
+        "not_posted": {"docstatus": 0, "deletion_mark": 0},
+        "posted": {"docstatus": 1, "deletion_mark": 0},
+        "marked_for_deletion": {"docstatus": 0, "deletion_mark": 1},
+    },
+    "transitions": {
+        ("not_posted", "posted"): {"command": "Провести", "roles": [_ACCOUNTANT, _HEAD]},
+        ("posted", "not_posted"): {"command": "Скасувати проведення", "roles": [_ACCOUNTANT, _HEAD]},
+        ("not_posted", "marked_for_deletion"): {"command": "Позначити на видалення", "roles": [_ACCOUNTANT, _HEAD]},
+        ("marked_for_deletion", "not_posted"): {"command": "Зняти позначку на видалення", "roles": [_ACCOUNTANT, _HEAD]},
+    },
+    "commands": {
+        "not_posted": ["Провести", "Позначити на видалення"],
+        "posted": ["Скасувати проведення"],
+        "marked_for_deletion": ["Зняти позначку на видалення"],
+    },
+}

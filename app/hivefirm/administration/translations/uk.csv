@@ -178,3 +178,5 @@ Register Integrity Check,Перевірка регістрів,administration
 Місяць не може бути пізнішим за поточний: {0},Місяць не може бути пізнішим за поточний: {0},administration
 Регістр „{0}“ не існує,Регістр „{0}“ не існує,administration
 Під час закриття місяця виправлення підсумків заборонене,Під час закриття місяця виправлення підсумків заборонене,administration
+Post Automatically,Проводити автоматично,administration:Exchange Rule
+"Documents created from a statement are posted automatically","Документи, створені з виписки, проводяться автоматично",administration:Exchange Rule

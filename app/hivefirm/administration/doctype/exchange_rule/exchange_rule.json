@@ -10,6 +10,7 @@
   "handler",
   "direction",
   "enabled",
+  "post_automatically",
   "schedule",
   "last_run",
   "last_status",
@@ -49,6 +50,13 @@
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Enabled"
+  },
+  {
+   "default": "0",
+   "description": "Documents created from a statement are posted automatically",
+   "fieldname": "post_automatically",
+   "fieldtype": "Check",
+   "label": "Post Automatically"
   },
   {
    "default": "Manual",

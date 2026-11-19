@@ -100,6 +100,7 @@ def autopost_from_statement(doc, rule):
             "bank_exchange",
             IMPORT,
             FAILED,
+            rule=rule.get("name"),
             reference=doc.name,
             created=1,
             errors=1,
@@ -107,6 +108,68 @@ def autopost_from_statement(doc, rule):
         )
         doc.reload()
     return doc
+
+
+# GRO-153: the list form. The browser list (bank_receipt_list.js) follows this description.
+LIST_COLUMNS = [
+    "posting_date",
+    "name",
+    "operation_kind",
+    "bank_account",
+    "counterparty",
+    "document_amount",
+    "currency",
+    "recognition_state",
+]
+LIST_FILTERS = ["period", "bank_account", "operation_kind", "counterparty", "created_from_statement"]
+LIST_ORDER_BY = "posting_date desc, posting_time desc, name desc"
+
+
+@frappe.whitelist()
+def list_settings():
+    """The columns, the filters and the default sort of the list (GRO-153), so that they are testable without a browser."""
+    return {
+        "columns": list(LIST_COLUMNS),
+        "filters": list(LIST_FILTERS),
+        "order_by": LIST_ORDER_BY,
+        "sort": {"field": "posting_date", "order": "desc"},
+    }
+
+
+@frappe.whitelist()
+def pick_invoices(doc):
+    """«Підбір рахунків на оплату» (GRO-153): the rows of the posted invoices of the counterparty with a balance above zero.
+
+    Only for `customer_payment`; the invoices already in the table are not added again. The result is the list of rows
+    (`invoice_type`, `invoice`, `contract`, `payment_amount` = the balance) for the form.
+    """
+    from hivefirm.money.doctype.cash_receipt import cash_receipt_form as _cr
+
+    if isinstance(doc, str):
+        doc = frappe.parse_json(doc)
+    doc = frappe.get_doc(doc) if isinstance(doc, dict) else doc
+    if doc.get("operation_kind") != "customer_payment":
+        frappe.throw("Підбір рахунків на оплату доступний лише для виду „Оплата покупця“")
+    if not doc.get("counterparty"):
+        frappe.throw("Не заповнено поле „Контрагент“", frappe.MandatoryError)
+    invoice_type = _cr.INVOICE_TYPES["customer_payment"]
+    present = {r.get("invoice") for r in doc.get("payment_details") or [] if r.get("invoice")}
+    invoices = frappe.get_all(invoice_type, filters={"docstatus": 1, "counterparty": doc.counterparty}, fields=["name", "contract"])
+    rows = []
+    for invoice in invoices:
+        if invoice.name in present:
+            continue
+        balance = _cr.invoice_balance(invoice.name)
+        if balance > 0.005:
+            rows.append(
+                {
+                    "invoice_type": invoice_type,
+                    "invoice": invoice.name,
+                    "contract": invoice.get("contract"),
+                    "payment_amount": round(balance, 2),
+                }
+            )
+    return rows
 
 
 class BankReceipt(HiveFirmDocument):
