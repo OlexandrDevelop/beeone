@@ -7,7 +7,9 @@ Source of truth: docs/роздріб/чек.md (Рухи по регістрах
 Movements exist only for the statuses «Фіскалізовано» and «Очікує відправки». The quantity is in base units
 (`qty × conversion_factor`); an expense is written with a negative quantity (and amount), as in the other documents.
 Only rows of a stock item («Запас») move the stock; services do not. Rows with a zero quantity are not written;
-sets are expanded by ROZ-088.
+a set («Набір») stays one row of the document and is expanded into its components here (ROZ-088): the quantity of a
+component is `row qty × row conversion_factor × (component qty × component conversion_factor)`, the variant is the
+one of the set composition, the control of the balances is by the components.
 
 The cost («Запаси».amount): FIFO — the cost of the written-off batch layers (a row without a batch is split by the
 layers of the oldest batches), the average method — 0 (the closing of the month sets it). The balance is read without
@@ -58,6 +60,30 @@ def _money(value: Decimal) -> float:
 
 def _base_qty(row) -> Decimal:
     return _dec(row.get("qty")) * _dec(row.get("conversion_factor") or 1)
+
+
+def bundle_components(row) -> list:
+    """Composition of the set of the row (`Item Bundle Item` rows, in order); empty for a row that is not a set."""
+    if not row.get("item") or frappe.db.get_value("Item", row.item, "item_type") != "bundle":
+        return []
+    return frappe.get_all(
+        "Item Bundle Item",
+        filters={"parent": row.item, "parenttype": "Item Bundle"},
+        fields=["component", "item_variant", "qty", "uom", "conversion_factor", "cost_share"],
+        order_by="idx asc",
+    )
+
+
+def expand_row(row) -> list:
+    """[(component, item, variant, base qty)] for a set; [(None, item, variant, base qty)] for any other row."""
+    components = bundle_components(row)
+    if not components:
+        return [(None, row.get("item"), row.get("item_variant") or None, _base_qty(row))]
+    base = _base_qty(row)
+    return [
+        (c, c.component, c.item_variant or None, base * _dec(c.qty) * _dec(c.conversion_factor or 1))
+        for c in components
+    ]
 
 
 def applies(doc) -> bool:
@@ -121,29 +147,31 @@ def _unit_cost(doc, fifo, item, variant, batch) -> Decimal:
 
 
 def _stock_parts(doc):
-    """[(row number, row, batch, qty, fifo)] of the stock rows, split by the batch layers for FIFO without a batch."""
+    """[(row number, item, variant, batch, qty, fifo)] of the stock rows (components for a set).
+
+    FIFO without a batch: split by the layers of the oldest batches.
+    """
     result = []
     for no, row in enumerate(doc.get(TABLE) or [], start=1):
-        qty = _base_qty(row)
-        if not row.get("item") or qty <= 0:
+        if not row.get("item"):
             continue
-        if frappe.db.get_value("Item", row.item, "item_type") != "stock":
-            continue
-        fifo = stock_adapter.uses_fifo(row.item, doc.get("organization"), doc.get("posting_date"))
-        batch = row.get("batch") or None
-        variant = row.get("item_variant") or None
-        if batch or not fifo:
-            result.append((no, row, batch, qty, fifo))
-            continue
-        left = qty
-        for layer_batch, layer_qty in _layers(doc, row.item, variant):
-            if left <= 0:
-                break
-            take = min(left, layer_qty)
-            result.append((no, row, layer_batch, take, fifo))
-            left -= take
-        if left > 0:
-            result.append((no, row, None, left, fifo))
+        for component, item, variant, qty in expand_row(row):
+            if qty <= 0 or frappe.db.get_value("Item", item, "item_type") != "stock":
+                continue
+            fifo = stock_adapter.uses_fifo(item, doc.get("organization"), doc.get("posting_date"))
+            batch = None if component else (row.get("batch") or None)
+            if batch or not fifo:
+                result.append((no, item, variant, batch, qty, fifo))
+                continue
+            left = qty
+            for layer_batch, layer_qty in _layers(doc, item, variant):
+                if left <= 0:
+                    break
+                take = min(left, layer_qty)
+                result.append((no, item, variant, layer_batch, take, fifo))
+                left -= take
+            if left > 0:
+                result.append((no, item, variant, None, left, fifo))
     return result
 
 
@@ -157,14 +185,13 @@ def _order_warehouse(doc) -> bool:
 
 def stock_rows(doc) -> list[dict]:
     rows = []
-    for no, row, batch, qty, fifo in _stock_parts(doc):
-        variant = row.get("item_variant") or None
-        unit = _unit_cost(doc, fifo, row.item, variant, batch)
+    for no, item, variant, batch, qty, fifo in _stock_parts(doc):
+        unit = _unit_cost(doc, fifo, item, variant, batch)
         rows.append(
             {
                 "organization": doc.get("organization"),
                 "warehouse": doc.get("warehouse"),
-                "item": row.item,
+                "item": item,
                 "item_variant": variant,
                 "batch": batch,
                 "customer_order": None,
@@ -187,14 +214,14 @@ def in_warehouses_rows(doc) -> list[dict]:
             "organization": doc.get("organization"),
             "warehouse": doc.get("warehouse"),
             "bin": None,
-            "item": row.item,
-            "item_variant": row.get("item_variant") or None,
+            "item": item,
+            "item_variant": variant,
             "batch": batch,
             "qty": -float(qty),
             "direction": "expense",
             "line_no": no,
         }
-        for no, row, batch, qty, _fifo in _stock_parts(doc)
+        for no, item, variant, batch, qty, _fifo in _stock_parts(doc)
     ]
 
 
