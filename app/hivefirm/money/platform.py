@@ -144,3 +144,9 @@ for _entry in BASIS:
 for _entry in BASIS:
     if _entry.get("source") == "Payment Request" and _entry.get("target") in ("Bank Payment", "Payment Order"):
         _entry["when"] = {"approval_state": "approved"}
+
+# GRO-115: Cash Receipt on the basis of Customer Order, Sales Invoice for Payment, Sales Shipment, Service Act,
+# Supplier Return, Expense Report.
+from hivefirm.money.doctype.cash_receipt.basis import receipt_basis_entries as _cash_receipt_basis  # noqa: E402
+
+BASIS = BASIS + _cash_receipt_basis()
