@@ -39,6 +39,11 @@ IBAN_FORMAT = re.compile(r"^UA\d{27}$")
 CHOSEN_SELECTS = ("payout_method", "cash_account_type")
 
 
+def _format_amount(value):
+    """`# ###,##`: space-grouped thousands, comma as the decimal separator."""
+    return f"{frappe.utils.flt(value, 2):,.2f}".replace(",", " ").replace(".", ",")
+
+
 class PayrollStatement(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
@@ -87,10 +92,34 @@ class PayrollStatement(HiveFirmDocument):
         frappe.only_for("Затвердження відомостей")
         if self.state != "draft":
             frappe.throw(_("Відомість затверджена; поверніть її в чернетку"), frappe.ValidationError)
-        rows = self.get("employees") or []
-        if not rows or any(float(r.get("amount") or 0) <= 0 for r in rows):
-            frappe.throw(_("Не заповнено список „Працівники“"), frappe.ValidationError)
+        self.check_approvable()
         return self._change_state("approved")
+
+    def check_approvable(self):
+        """Checks on approval: rows, amounts against the debt, IBAN for cards, the period of the date is open."""
+        from frappe.beeone.registers import posting
+
+        rows = self.get("employees") or []
+        if not rows:
+            frappe.throw(_("Не заповнено список „Працівники“"), frappe.ValidationError)
+        for row in rows:
+            if float(row.get("amount") or 0) <= 0:
+                frappe.throw(_("Нульова сума в рядку {0}").format(row.idx), frappe.ValidationError)
+        for row in rows:
+            title = frappe.db.get_value("Employee", row.employee, "title") or row.employee
+            balance = _balance(self, row.employee)
+            if float(row.amount) > float(balance or 0):
+                frappe.throw(
+                    _("Сума до виплати „{0}“ перевищує борг ({1})").format(title, _format_amount(balance)),
+                    frappe.ValidationError,
+                )
+            if self.payout_method == CARD:
+                if not row.get("iban"):
+                    frappe.throw(_("Не заповнено IBAN співробітника „{0}“").format(title), frappe.ValidationError)
+                if not IBAN_FORMAT.match(row.iban):
+                    frappe.throw(_("Невірний формат IBAN (рядок {0})").format(row.idx), frappe.ValidationError)
+        if posting.period_locked(self):
+            frappe.throw(_("Дата документа в закритому періоді"), frappe.ValidationError)
 
     @frappe.whitelist()
     def back_to_draft(self):
@@ -105,6 +134,10 @@ class PayrollStatement(HiveFirmDocument):
         for fieldname, label in REQUIRED:
             if not self.get(fieldname):
                 frappe.throw(_("Не заповнено поле „{0}“").format(label), frappe.ValidationError)
+        from hivefirm.company.settings import is_enabled
+
+        if not is_enabled("use_payroll"):
+            frappe.throw(_("Зарплату вимкнено в налаштуваннях обліку"), frappe.ValidationError)
         self.pay_period = month_start(self.pay_period)
         if self.pay_period > month_start(frappe.utils.today()):
             frappe.throw(_("Місяць нарахування не може бути пізніше за поточний"), frappe.ValidationError)
