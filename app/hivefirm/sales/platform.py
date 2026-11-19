@@ -237,3 +237,15 @@ BASIS += [
         ("Lead", "Sales Invoice for Payment", "Рахунок на оплату", "make_invoice_from_lead", False, {"when": "counterparty"}),
     )
 ]
+
+# Colors of the calculated statuses of the Sales Invoice for Payment list (PRD-046); the statuses are not a state catalog.
+STATUS_COLORS = {
+    "Sales Invoice for Payment": {
+        "Не оплачений": "gray",
+        "Частково оплачений": "yellow",
+        "Оплачений": "green",
+        "Прострочений": "red",
+        "Недійсний": "gray strikethrough",
+        "Не проведено": "light-gray",
+    },
+}
