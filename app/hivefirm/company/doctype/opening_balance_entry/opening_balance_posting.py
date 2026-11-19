@@ -1,7 +1,8 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Opening Balance Entry: movements of the kinds «Запаси» (KOM-208), «Майно» (KOM-212), «Гроші» etc. (KOM-210).
+"""Opening Balance Entry: movements of the kinds «Запаси» (KOM-208), «Майно» (KOM-212), «Гроші» etc. (KOM-210),
+settlements with customers and suppliers (KOM-211: debt plus, advance minus, one record per row).
 
 Kind «Запаси»: receipt to «Stock» (rows collapsed by the dimensions), «Stock In Warehouses» (by the bin) and, under the
 FIFO policy of the organization, the initial layers of «Stock Cost Layer» (one per row). The quantity is in base units
@@ -56,6 +57,17 @@ ADVANCE_SETTLEMENTS = "Advance Holder Settlements"
 PAYROLL_SETTLEMENTS = "Payroll Settlements"
 CASH_MOVEMENT_REGISTERS = [CASH_BALANCE, ADVANCE_SETTLEMENTS, PAYROLL_SETTLEMENTS]
 
+CUSTOMER_KIND = "customer_settlements"
+SUPPLIER_KIND = "supplier_settlements"
+CUSTOMER_SETTLEMENTS = "Customer Settlements"
+SUPPLIER_SETTLEMENTS = "Supplier Settlements"
+SETTLEMENT_MOVEMENT_REGISTERS = [CUSTOMER_SETTLEMENTS, SUPPLIER_SETTLEMENTS]
+# kind -> (register, order dimension of the register)
+SETTLEMENT_KINDS = {
+    CUSTOMER_KIND: (CUSTOMER_SETTLEMENTS, "customer_order"),
+    SUPPLIER_KIND: (SUPPLIER_SETTLEMENTS, "supplier_order"),
+}
+
 
 def _is_assets(doc) -> bool:
     return doc.get("operation_kind") == KIND
@@ -76,6 +88,7 @@ def ensure_movement_registers():
         COMMISSION_MOVEMENT_REGISTERS,
         ASSET_MOVEMENT_REGISTERS,
         CASH_MOVEMENT_REGISTERS,
+        SETTLEMENT_MOVEMENT_REGISTERS,
     ):
         if all(frappe.db.exists("Register", name) for name in group):
             wanted += [name for name in group if name not in wanted]
@@ -200,6 +213,41 @@ def payroll_rows(doc) -> list[dict]:
         for row in doc.get("payroll_settlements") or []
         if _money(row.get("amount"))
     ]
+
+
+def settlement_rows(doc) -> list[dict]:
+    """Receipt to the settlements register of the kind, one record per row (no collapse).
+
+    A debt is written with a plus, an advance with a minus (both resources). The settlement document is the one of
+    the row; when the row is marked «self», has no document or is an advance, it is this entry. The payment due date
+    and the overdue flag stay in the row of the posted document, not in the register.
+    """
+    table = doc.get("operation_kind")
+    order_field = SETTLEMENT_KINDS[table][1]
+    rows = []
+    for row in doc.get(table) or []:
+        amount_currency, amount = _money(row.get("amount_currency")), _money(row.get("amount"))
+        if not amount_currency and not amount:
+            continue
+        advance = row.get("settlement_type") == "advance"
+        has_document = row.get("settlement_document_type") and row.get("settlement_document")
+        own = advance or row.get("settlement_self") or not has_document
+        sign = -1 if advance else 1
+        rows.append(
+            {
+                "organization": doc.organization,
+                "counterparty": row.get("counterparty"),
+                "contract": row.get("contract") or None,
+                "settlement_document_type": DOCTYPE if own else row.settlement_document_type,
+                "settlement_document": doc.name if own else row.settlement_document,
+                order_field: row.get("order") or None,
+                "settlement_type": row.get("settlement_type") or "debt",
+                "amount_currency": sign * amount_currency or 0,
+                "amount": sign * amount or 0,
+                "direction": "receipt",
+            }
+        )
+    return rows
 
 
 def _base_qty(row) -> float:
@@ -378,6 +426,8 @@ def make_movements(doc) -> dict[str, list[dict]]:
         movements[ADVANCE_SETTLEMENTS] = advance_holder_rows(doc)
     elif kind == PAYROLL_KIND:
         movements[PAYROLL_SETTLEMENTS] = payroll_rows(doc)
+    elif kind in SETTLEMENT_KINDS:
+        movements[SETTLEMENT_KINDS[kind][0]] = settlement_rows(doc)
     if _is_assets(doc):
         movements[ASSET_BALANCE] = asset_balance_rows(doc)
     return movements
