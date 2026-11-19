@@ -19,6 +19,7 @@ from hivefirm.money.doctype.cash_payment.cash_payment_form import (
     main_business_line,
     main_cash_box,
 )
+from hivefirm.money.doctype.cash_receipt import cash_receipt_form as _cr
 
 DOCTYPE = "Bank Receipt"
 TABLES = {"payment_details": ("customer_payment", "supplier_refund"), "acquiring_details": ("from_acquirer",)}
@@ -598,3 +599,177 @@ def check_amounts_bank_receipt(doc):
     line = doc.get("business_line")
     if line and frappe.db.get_value("Business Line", line, "deletion_mark"):
         frappe.throw(MESSAGE_DELETED.format(line))
+
+
+# ---------------------------------------------------------------- GRO-143: payment details — number, contract, order, settlement document, invoice
+#
+# Source: docs/гроші/надходження-на-рахунок.md (Поведінка полів › ТЧ Розшифровка платежу › №, Договір, Замовлення,
+# Документ розрахунків, Рахунок на оплату); the columns behave as in Cash Receipt (GRO-104/106/107), so its helpers are shared.
+# `idx` is numbered by Frappe (unique, read-only); the visibility of the table by kind and of the columns by the options is
+# the metadata of the form (bank_receipt.json, KIND_FIELDS stays as it is). The messages of the document are thrown at save only.
+
+ROW_KINDS = TABLES["payment_details"]
+MESSAGE_ROW_LINKS_CLEARED = _cr.MESSAGE_LINKS_CLEARED
+
+
+def _row_kind_doc(doc):
+    return doc.get("operation_kind") in ROW_KINDS
+
+
+@on_change(DOCTYPE, "payment_details.contract")
+def on_change_row_contract(doc, row=None):
+    """The contract changes: the links of another contract are cleared, the settlement rate is recalculated."""
+    if row is None:
+        return
+    contract = row.get("contract")
+    cleared = False
+    if contract:
+        for link_type, link in (
+            ("order_type", "order"),
+            ("settlement_document_type", "settlement_document"),
+            ("invoice_type", "invoice"),
+        ):
+            if row.get(link) and _cr._link_contract(row.get(link_type), row.get(link)) not in (None, contract):
+                row.set(link, None)
+                cleared = True
+    if cleared:
+        frappe.msgprint(MESSAGE_ROW_LINKS_CLEARED)
+    _cr._settlement_type_by_contract(row)
+    _recalculate_rows(doc)
+
+
+@on_change(DOCTYPE, "payment_details.order")
+def on_change_row_order(doc, row=None):
+    """The order: the contract of the order, the amount = the balance of the plan of the payment calendar."""
+    if row is None or not row.get("order"):
+        return
+    if not row.get("order_type"):
+        row.order_type = _cr.ORDER_TYPES.get(doc.get("operation_kind"))
+    _cr._fill_contract(row, _cr._link_contract(row.order_type, row.order))
+    _cr._fill_amount(doc, row, _cr.order_balance(row.order))
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_document")
+def on_change_row_settlement_document(doc, row=None):
+    """The settlement document: the contract, the order, the amount = the debt by the document; the type «Борг»."""
+    if row is None or not row.get("settlement_document"):
+        return
+    document_type, document = row.get("settlement_document_type"), row.settlement_document
+    _cr._fill_contract(row, _cr._link_contract(document_type, document))
+    order_type, order = _cr._link_order(document_type, document)
+    if order and not row.get("order"):
+        row.order_type, row.order = order_type, order
+    _cr._fill_amount(doc, row, _cr.settlement_document_debt(doc, document))
+    row.settlement_type = "debt"
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@on_change(DOCTYPE, "payment_details.invoice")
+def on_change_row_invoice(doc, row=None):
+    """The invoice: the contract, the order, the amount = what is left to pay by the invoice."""
+    if row is None or not row.get("invoice"):
+        return
+    if not row.get("invoice_type"):
+        row.invoice_type = _cr.INVOICE_TYPES.get(doc.get("operation_kind"))
+    _cr._fill_contract(row, _cr._link_contract(row.invoice_type, row.invoice))
+    order_type, order = _cr._link_order(row.invoice_type, row.invoice)
+    if order and not row.get("order"):
+        row.order_type, row.order = order_type, order
+    _cr._fill_amount(doc, row, _cr.invoice_balance(row.invoice))
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@_choice("payment_details.contract")
+def row_contract_choice(doc, row=None):
+    """The contracts of the counterparty with the organization, of the kind of the operation."""
+    kinds = _cr.CONTRACT_KINDS_BY_KIND.get(doc.get("operation_kind"))
+    filters = {"counterparty": doc.get("counterparty") or "", "organization": doc.get("organization") or "", "deletion_mark": 0}
+    if kinds:
+        filters["contract_kind"] = ["in", list(kinds)]
+    return filters
+
+
+@_choice("payment_details.order")
+def row_order_choice(doc, row=None):
+    """Posted orders of the counterparty and of the contract of the row, not finished or cancelled."""
+    doctype = _cr._row_order_type(doc, row)
+    if not doctype:
+        return {}
+    filters = _cr._row_scope(doc, row, doctype)
+    states = frappe.get_all(
+        doctype.replace("Order", "Order State"), filters={"state_group": ["in", list(_cr.OPEN_STATE_GROUPS)]}, pluck="name"
+    )
+    filters["order_state"] = ["in", states or [""]]
+    return filters
+
+
+@_choice("payment_details.settlement_document")
+def row_settlement_document_choice(doc, row=None):
+    """The documents of the counterparty and of the contract with a debt by the register of the settlements."""
+    doctype = row.get("settlement_document_type") if row else None
+    if not doctype:
+        return {"docstatus": 1}
+    filters = _cr._row_scope(doc, row, doctype)
+    filters["name"] = ["in", _cr._settlement_document_names(doc, doctype) or [""]]
+    return filters
+
+
+@_choice("payment_details.invoice")
+def row_invoice_choice(doc, row=None):
+    """Posted invoices of the counterparty and of the contract of the row with a balance above zero."""
+    doctype = (row.get("invoice_type") if row else None) or _cr.INVOICE_TYPES.get(doc.get("operation_kind"))
+    if not doctype:
+        return {}
+    filters = _cr._row_scope(doc, row, doctype)
+    unpaid = frappe.db.sql(
+        "select invoice from `tabInvoices for Payment Register` group by invoice having sum(amount) > 0.005"
+    )
+    filters["name"] = ["in", [r[0] for r in unpaid] or [""]]
+    return filters
+
+
+@totals(DOCTYPE)
+def fill_row_contracts(doc):
+    """A row without a contract gets the only contract of the counterparty; at save the empty one is reported instead."""
+    if getattr(doc, "_action", None) or not _row_kind_doc(doc):
+        return
+    contract = _single_contract(doc)
+    for row in _rows(doc):
+        if contract and not row.get("contract"):
+            row.contract = contract
+            _cr._settlement_type_by_contract(row)
+
+
+@totals(DOCTYPE)
+def check_payment_details_links(doc):
+    """Server messages of GRO-143, at save only: the contract, the order, the settlement document, the invoice."""
+    from frappe.utils import cint
+
+    from hivefirm.company.settings import get_setting
+
+    if getattr(doc, "_action", None) in (None, "cancel") or not _row_kind_doc(doc):
+        return
+    kinds = _cr.CONTRACT_KINDS_BY_KIND[doc.operation_kind]
+    use_contracts = cint(get_setting("use_contracts"))
+    for row in _rows(doc):
+        if use_contracts and not row.get("contract"):
+            frappe.throw(f"У рядку {row.idx} не вибрано договір")
+        _cr._check_row_contract(doc, row, kinds)
+        if row.get("order") and row.get("order_type"):
+            state = frappe.db.get_value(row.order_type, row.order, "order_state")
+            if state and frappe.db.get_value(f"{row.order_type} State", state, "state_group") == "canceled":
+                frappe.throw(f"Замовлення „{row.order}“ скасоване")
+        _cr._check_row_order(doc, row)
+        _cr._check_row_settlement_document(doc, row)
+        if row.get("invoice") and row.get("invoice_type"):
+            if frappe.db.get_value(row.invoice_type, row.invoice, "docstatus") != 1:
+                frappe.throw(f"Рахунок „{row.invoice}“ не проведений")
+        _cr._check_row_invoice(doc, row)
+        if (
+            row.get("contract")
+            and row.get("settlement_type") == "debt"
+            and not row.get("settlement_document")
+            and frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_documents"
+        ):
+            frappe.throw(f"У рядку {row.idx} вкажіть документ розрахунків")
