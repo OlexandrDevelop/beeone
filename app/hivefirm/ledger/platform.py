@@ -29,3 +29,5 @@ import hivefirm.ledger.postings.sales_shipment_revenue  # noqa: F401
 
 # BUH-106: Ledger Operation has no create-on-the-basis entries (docs: «Введення на підставі» — none).
 BASIS: list = []
+
+import hivefirm.ledger.postings.service_act_return  # noqa: F401
