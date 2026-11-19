@@ -14,7 +14,6 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import flt
 
 from hivefirm.inventory import picker
 from hivefirm.inventory.platform import (
@@ -128,16 +127,32 @@ def scan(params=None, barcode=None):
 
 
 @frappe.whitelist()
-def transfer_to_document(caller_doctype, doc=None, selected=None):
-    """Validate the selected rows and return them for the table part of the document."""
+def validate_selected(params=None, selected=None):
+    """Server check of the selected positions of the dialog: valid rows, errors and warnings (SKL-078)."""
+    params = _parse(params, {})
+    _check_caller(params.get("caller_doctype"))
+    picker.validate_params(params)
+    return picker.validate_selected(params, _parse(selected, []))
+
+
+@frappe.whitelist()
+def change_unit(item, row=None, uom=None):
+    """Change of the unit of a selected position: qty and price are recounted through the factors."""
+    return picker.convert_unit(item, _parse(row, {}), uom)
+
+
+@frappe.whitelist()
+def transfer_to_document(caller_doctype, doc=None, selected=None, params=None):
+    """Return the selected positions into the table part of the document (SKL-078).
+
+    The rows are added (or `qty` of the same row grows) with the «При зміні» sequence of `item`, totals are recounted.
+    A row that fails the check is not added; `errors` is a list, the rest of the rows is added.
+    Returns the document with the new table part, `errors` and `warnings`.
+    """
     _check_caller(caller_doctype)
-    selected = _parse(selected, [])
-    accepted, errors = [], []
-    for index, row in enumerate(selected, start=1):
-        if not row.get("item"):
-            errors.append(_("Row {0}: item is required").format(index))
-            continue
-        if flt(row.get("qty")) <= 0:
-            frappe.throw(_("Row {0}: qty must be greater than zero").format(index))
-        accepted.append({"item": row["item"], **{c: row.get(c) for c in RESULT_COLUMNS}})
-    return {"rows": accepted, "errors": errors}
+    values = _parse(doc, {})
+    values["doctype"] = caller_doctype
+    document = frappe.get_doc(values)
+    picker.set_active_document(caller_doctype, document.name)
+    result = picker.transfer(document, _parse(selected, []), _parse(params, {}))
+    return {"doc": result["doc"].as_dict(), "errors": result["errors"], "warnings": result["warnings"]}

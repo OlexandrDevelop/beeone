@@ -550,3 +550,200 @@ def scan(params, code):
             "beep": False,
         }
     return {"beep": True, "message": _("Штрихкод „{0}“ не знайдено").format(code)}
+
+
+# ---------------------------------------------------------------------------------------------
+# Result and return to the document (SKL-078, docs/склад/підбір-запасів.md: «Вибрані позиції», «Алгоритм повернення»)
+# ---------------------------------------------------------------------------------------------
+
+TABLE = "inventory"
+CONTEXT_KEY = "picker_active_document"
+RESULT_FIELDS = ("item", "item_variant", "batch", "bin", "uom", "qty", "price")
+
+
+def qty_field(child_meta):
+    """Quantity column of the table part: `qty`, or `actual_qty` in the stock count."""
+    for field in ("qty", "actual_qty"):
+        if child_meta.has_field(field):
+            return field
+    return None
+
+
+def bin_field(child_meta):
+    for field in ("bin", "bin_from"):
+        if child_meta.has_field(field):
+            return field
+    return None
+
+
+def _item_title(item):
+    return frappe.db.get_value("Item", item, "item_name") or item
+
+
+def validate_uom(item, uom, stock_uom=None):
+    """Only the units of the item: its base unit or an Item UOM record of the item."""
+    stock_uom = stock_uom or frappe.db.get_value("Item", item, "stock_uom")
+    if not uom or uom == stock_uom:
+        return
+    if not frappe.db.exists("Item UOM", {"item": item, "uom": uom, "disabled": 0}):
+        frappe.throw(_("Одиниця „{0}“ не належить номенклатурі „{1}“").format(uom, _item_title(item)))
+
+
+def validate_owner(row, item):
+    """Variant and batch must belong to the item of the row."""
+    variant = row.get("item_variant")
+    if variant:
+        owner = frappe.db.get_value("Item Variant", variant, "item")
+        category = frappe.db.get_value("Item Variant", variant, "item_category")
+        item_category = frappe.db.get_value("Item", item, "category")
+        if owner != item and not (not owner and category and category == item_category):
+            frappe.throw(_("Характеристика „{0}“ не належить номенклатурі „{1}“").format(variant, _item_title(item)))
+    batch = row.get("batch")
+    if batch and frappe.db.get_value("Item Batch", batch, "item") != item:
+        frappe.throw(_("Партія „{0}“ не належить номенклатурі „{1}“").format(batch, _item_title(item)))
+
+
+def validate_bin(storage_bin, warehouse):
+    """The bin must lie in the warehouse of the document."""
+    if storage_bin and warehouse and frappe.db.get_value("Storage Bin", storage_bin, "warehouse") != warehouse:
+        frappe.throw(_("Комірка „{0}“ не належить складу „{1}“").format(storage_bin, warehouse))
+
+
+def convert_unit(item, row, new_uom):
+    """Change of the unit: qty and price are recounted through the factors of the old and the new unit."""
+    stock_uom = frappe.db.get_value("Item", item, "stock_uom")
+    validate_uom(item, new_uom, stock_uom)
+    old = unit_factor(item, row.get("uom"), stock_uom)
+    new = unit_factor(item, new_uom, stock_uom)
+    out = dict(row, uom=new_uom, conversion_factor=new)
+    out["qty"] = flt(row.get("qty")) * old / new
+    if row.get("price") is not None:
+        out["price"] = flt(row["price"]) / old * new
+    return out
+
+
+def _free_qty(params, row):
+    """Free balance of the position in its unit, from the list of the dialog."""
+    for listed in picker_rows({**params, "uom": row.get("uom")}):
+        if (
+            listed["item"] == row["item"]
+            and (listed["item_variant"] or "") == (row.get("item_variant") or "")
+            and (listed["batch"] or "") == (row.get("batch") or "")
+            and (listed["bin"] or "") == (row.get("bin") or "")
+        ):
+            return listed["free_qty"]
+    return None
+
+
+def validate_selected(params, selected):
+    """Server check of the selected positions: {"rows": valid rows, "errors": [...], "warnings": [...]}.
+
+    A position with qty = 0 is dropped silently; a position that fails a check is skipped with a message.
+    """
+    caller = params.get("caller_doctype")
+    check_caller(caller)
+    warehouse = params.get("warehouse")
+    rows, errors, warnings = [], [], []
+    for index, source in enumerate(selected or [], start=1):
+        row = dict(source)
+        item = row.get("item")
+        try:
+            if not item:
+                frappe.throw(_("Рядок {0}: номенклатура обов’язкова").format(index))
+            data = frappe.db.get_value("Item", item, ["item_type", "stock_uom", "disabled", "is_group"], as_dict=True)
+            if not data or data.is_group or data.disabled or data.item_type not in allowed_item_types(caller):
+                frappe.throw(_("Номенклатура „{0}“ не підходить для документа „{1}“").format(_item_title(item), _(caller)))
+            qty = flt(row.get("qty"), 3)
+            if qty < 0:
+                frappe.throw(_("Рядок {0}: кількість має бути більшою за нуль").format(index))
+            if qty == 0:
+                continue
+            row["uom"] = row.get("uom") or data.stock_uom
+            validate_uom(item, row["uom"], data.stock_uom)
+            validate_owner(row, item)
+            validate_bin(row.get("bin"), warehouse)
+            row["qty"] = qty
+            row["conversion_factor"] = unit_factor(item, row["uom"], data.stock_uom)
+            if caller in ISSUE_DOCTYPES and warehouse:
+                free = _free_qty(params, row)
+                if free is not None and qty > free:
+                    warnings.append(
+                        _("{0}: {1}").format(_item_title(item), _("Кількість більша за вільний залишок"))
+                    )
+        except frappe.ValidationError as e:
+            errors.append(frappe.as_unicode(e.args[0]) if e.args else str(e))
+            continue
+        rows.append(row)
+    frappe.clear_messages()  # the messages go to the dialog as a list, not as pop-ups
+    return {"rows": rows, "errors": errors, "warnings": warnings}
+
+
+def _same_row(meta, line, row):
+    bin_name = bin_field(meta)
+    return all(
+        (line.get(f) or "") == (row.get(src) or "")
+        for f, src in (("item", "item"), ("item_variant", "item_variant"), ("batch", "batch"), ("uom", "uom"))
+        if meta.has_field(f)
+    ) and (not bin_name or (line.get(bin_name) or "") == (row.get("bin") or ""))
+
+
+def _run(doctype, fieldname, doc, line):
+    from hivefirm.core.forms import registry
+
+    for handler in registry.get_on_change(doctype, f"{TABLE}.{fieldname}"):
+        handler(doc, line)
+
+
+def _fill_line(doc, line, row, meta):
+    """The «При зміні» sequence of `item`, then the values of the dialog (qty, unit, variant, batch, bin, price)."""
+    caller = doc.doctype
+    _run(caller, "item", doc, line)
+    for field in ("item_variant", "batch"):
+        if meta.has_field(field):
+            line.set(field, row.get(field))
+    if row.get("item_variant"):
+        _run(caller, "item_variant", doc, line)
+    name = bin_field(meta)
+    if name:
+        line.set(name, row.get("bin"))
+    has_price = meta.has_field(PRICE_COLUMN) and row.get(PRICE_COLUMN) is not None
+    if meta.has_field("uom"):
+        line.set("uom", row["uom"])
+        line.set("conversion_factor", row["conversion_factor"])
+        if not has_price:
+            _run(caller, "uom", doc, line)
+    line.set(qty_field(meta), row["qty"])
+    _run(caller, "qty", doc, line)
+    if has_price:
+        line.set(PRICE_COLUMN, row[PRICE_COLUMN])
+        _run(caller, "price", doc, line)
+
+
+def transfer(doc, selected, params=None):
+    """Add the selected rows to the table part of the document; returns the document and the messages."""
+    from hivefirm.core.forms import recalculate_totals
+
+    caller = doc.doctype
+    params = {**(params or {}), "caller_doctype": caller, "warehouse": (params or {}).get("warehouse") or warehouse_of(doc)}
+    checked = validate_selected(params, selected)
+    meta = frappe.get_meta(frappe.get_meta(caller).get_field(TABLE).options)
+    qty_name = qty_field(meta)
+    for row in checked["rows"]:
+        line = next((x for x in doc.get(TABLE) or [] if _same_row(meta, x, row)), None)
+        if line:
+            line.set(qty_name, flt(line.get(qty_name)) + row["qty"])
+            _run(caller, "qty", doc, line)
+        else:
+            _fill_line(doc, doc.append(TABLE, {"item": row["item"]}), row, meta)
+    for idx, line in enumerate(doc.get(TABLE) or [], start=1):
+        line.idx = idx
+    recalculate_totals(doc)
+    return {"doc": doc, "errors": checked["errors"], "warnings": checked["warnings"]}
+
+
+def set_active_document(doctype, name):
+    """One active document at a time: a call for another document replaces the context."""
+    key = f"{CONTEXT_KEY}:{frappe.session.user}"
+    current = frappe.cache().get_value(key)
+    frappe.cache().set_value(key, [doctype, name])
+    return current is not None and current != [doctype, name]
