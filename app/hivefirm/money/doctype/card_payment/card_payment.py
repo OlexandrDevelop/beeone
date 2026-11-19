@@ -56,6 +56,32 @@ def on_doctype_update():
     ensure_movement_registers()
 
 
+# GRO-224: the states of the document; «Зараховано» is computed from the register and is never stored
+STATUS_UNPOSTED = "Не проведений"
+STATUS_POSTED = "Проведений"
+STATUS_MARKED = "Позначений на видалення"
+
+
+def status_of(docstatus, deletion_mark=0) -> str:
+    """The state of the document: the deletion mark wins over the posting state."""
+    if deletion_mark:
+        return STATUS_MARKED
+    return STATUS_POSTED if int(docstatus or 0) == 1 else STATUS_UNPOSTED
+
+
+def is_credited(name) -> bool:
+    """True when the balance of «Розрахунки з еквайрерами» for the document is 0 (credited in full).
+    Receipt (payment) minus expense (refund / credit by «Надходження на рахунок»); a document without movements is not credited."""
+    rows = frappe.db.sql(
+        """select coalesce(sum(case when direction = 'expense' then -amount_currency else amount_currency end), 0), count(*)
+        from `tabAcquiring Settlements`
+        where settlement_document_type = 'Card Payment' and settlement_document = %s""",
+        (name,),
+    )
+    balance, count = rows[0] if rows else (0, 0)
+    return bool(count) and round(float(balance or 0), 2) == 0
+
+
 def _own_point_only(user) -> bool:
     user = user or frappe.session.user
     if user == "Administrator":
@@ -137,7 +163,16 @@ class CardPayment(HiveFirmDocument):
 
     # ------------------------------------------------------------ the checks of the posting
 
+    @property
+    def status(self) -> str:
+        return status_of(self.docstatus, self.get("deletion_mark"))
+
+    def is_credited(self) -> bool:
+        return is_credited(self.name)
+
     def before_submit(self):
+        if self.get("deletion_mark"):
+            frappe.throw("Документ позначено на видалення")
         ensure_movement_registers()
         self.check_period_open()
         self.check_details_sum()
