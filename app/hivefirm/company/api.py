@@ -55,3 +55,25 @@ def render_print(doctype, name, print_format, language=None, copies=None, with_s
     doc = frappe.get_doc(doctype, name)
     flag = None if with_signature is None else int(frappe.parse_json(with_signature) in (1, True, "1"))
     return render(doc, print_format, language=language, copies=copies, with_signature=flag)
+
+
+@frappe.whitelist()
+def print_batch(doctype, names, formats=None):
+    """The command «Друк комплекту» (KOM-175): one PDF with the batch forms of the documents; unreadable ones are skipped."""
+    from hivefirm.company.printing import batch_render
+
+    frappe.has_permission(doctype, "read", throw=True)
+    frappe.has_permission(doctype, "print", throw=True)
+    names = frappe.parse_json(names) if isinstance(names, str) else names
+    formats = frappe.parse_json(formats) if isinstance(formats, str) and formats else formats
+    if isinstance(names, str):
+        names = [names]
+    for print_format in formats or []:
+        if frappe.db.get_value("Print Format", print_format, "doc_type") != doctype:
+            frappe.throw(
+                frappe._("Print form '{0}' does not belong to document '{1}'").format(print_format, doctype),
+                frappe.ValidationError,
+            )
+    frappe.response["filename"] = f"{doctype}.pdf"
+    frappe.response["filecontent"] = batch_render(doctype, names, formats)
+    frappe.response["type"] = "pdf"

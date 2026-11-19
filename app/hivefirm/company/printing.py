@@ -4,7 +4,7 @@
 """Print menu and render context (KOM-174).
 
 Source of truth: docs/компанія/друковані-форми.md, "Алгоритм друку" (steps 1-4).
-The «Не проведено» watermark and batch printing are KOM-175.
+The «Не проведено» watermark and batch printing are KOM-175 (steps 4-5).
 """
 
 import frappe
@@ -15,6 +15,12 @@ from hivefirm.company.responsible import responsible_jinja
 
 SETTING = "Print Form Setting"
 DEFAULT_COPIES = 1
+WATERMARK_DRAFT = "Не проведено"
+WATERMARK_CANCELLED = "Скасовано"
+WATERMARK_STYLE = (
+    "position:fixed;top:40%;left:0;width:100%;text-align:center;transform:rotate(-35deg);"
+    "font-size:90px;font-weight:bold;color:rgba(200,0,0,0.15);z-index:-1;pointer-events:none;"
+)
 PAGE_BREAK = '<div style="page-break-after: always;"></div>'
 
 
@@ -96,6 +102,13 @@ def _language(explicit, setting, print_format):
     return explicit or setting.get("print_language") or default or frappe.local.lang
 
 
+def watermark_text(doc):
+    """«Не проведено» for a draft, «Скасовано» for a cancelled document that is posted; None otherwise."""
+    if not frappe.get_meta(doc.doctype).is_submittable:
+        return None
+    return {0: WATERMARK_DRAFT, 2: WATERMARK_CANCELLED}.get(int(doc.get("docstatus") or 0))
+
+
 def render(doc, print_format, user=None, language=None, copies=None, with_signature=None):
     """HTML of the form for the document; `copies` repeats it with a page break between the repeats."""
     user = user or frappe.session.user
@@ -127,4 +140,57 @@ def render(doc, print_format, user=None, language=None, copies=None, with_signat
     finally:
         frappe.local.lang = previous
     style = f"<style>{print_format.css}</style>" if print_format.css else ""
+    mark = watermark_text(doc)
+    if mark:
+        body = f'<div class="hivefirm-watermark" style="{WATERMARK_STYLE}">{mark}</div>' + body
     return PAGE_BREAK.join([style + body] * max(copies, 1))
+
+
+def _can_print(doctype, name):
+    return bool(
+        frappe.db.exists(doctype, name)
+        and frappe.has_permission(doctype, "read", doc=name)
+        and frappe.has_permission(doctype, "print", doc=name)
+    )
+
+
+def _batch_plan(doctype, formats, user):
+    """[(print format, copies)]: explicit formats (one copy each), else batch_formats, else the default form."""
+    if formats:
+        return [(name, 1) for name in formats]
+    setting = effective_setting(doctype, user)
+    if setting["batch_formats"]:
+        return [(row["print_format"], int(row["copies"] or 1)) for row in setting["batch_formats"]]
+    default = setting["default_print_format"] or next(iter(list_formats(doctype, user)), None)
+    return [(default, int(setting["copies"]))] if default else []
+
+
+def batch_render(doctype, names, formats=None, user=None):
+    """One PDF with every form of every document. A failing or unreadable document is skipped and logged."""
+    from frappe.utils.pdf import get_pdf
+    from pypdf import PdfWriter
+
+    user = user or frappe.session.user
+    plan = _batch_plan(doctype, formats, user)
+    if not plan:
+        frappe.throw(frappe._("No print forms for document type '{0}'").format(doctype), frappe.ValidationError)
+    output = PdfWriter()
+    printed = 0
+    for name in names:
+        try:
+            if not _can_print(doctype, name):
+                frappe.log_error(title="Batch print skipped", message=f"{doctype} {name}: no read/print permission")
+                continue
+            doc = frappe.get_doc(doctype, name)
+            html = PAGE_BREAK.join(render(doc, fmt, user=user, copies=copies) for fmt, copies in plan)
+            get_pdf(html, output=output)
+            printed += 1
+        except Exception:
+            frappe.log_error(title="Batch print skipped", message=f"{doctype} {name}\n{frappe.get_traceback()}")
+    if not printed:
+        frappe.throw(frappe._("Nothing to print"), frappe.ValidationError)
+    import io
+
+    buffer = io.BytesIO()
+    output.write(buffer)
+    return buffer.getvalue()

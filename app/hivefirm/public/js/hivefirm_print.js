@@ -6,6 +6,7 @@
  *
  * Перелік форм дає hivefirm.company.api.print_formats: невимкнені форми виду,
  * першою — форма за замовчуванням. Вибір форми відкриває перегляд render_print.
+ * Команда «Друк комплекту» (KOM-175) віддає один PDF через print_batch.
  */
 
 frappe.provide('hivefirm.print');
@@ -39,6 +40,12 @@ frappe.provide('hivefirm.print');
         });
     };
 
+    hivefirm.print.batch = function(doctype, names) {
+        const url = '/api/method/hivefirm.company.api.print_batch?doctype=' + encodeURIComponent(doctype) +
+            '&names=' + encodeURIComponent(JSON.stringify(names));
+        window.open(url);
+    };
+
     $(document).on('form-refresh', function(event, frm) {
         if (!frm || frm.is_new() || !frm.doc || !frm.doc.name) return;
         hivefirm.print.formats(frm.doctype).then(function(result) {
@@ -50,6 +57,30 @@ frappe.provide('hivefirm.print');
                     hivefirm.print.open(frm, print_format);
                 }, __('Друк'));
             });
+            frm.add_custom_button(__('Друк комплекту'), function() {
+                hivefirm.print.batch(frm.doctype, [frm.doc.name]);
+            }, __('Друк'));
         });
+    });
+
+    // список: пункт «Друк комплекту» для виділених документів
+    hivefirm.print.list_action = function(listview) {
+        listview.page.add_action_item(__('Друк комплекту'), function() {
+            const names = listview.get_checked_items(true);
+            if (!names.length) {
+                frappe.msgprint(__('Виберіть документи'));
+                return;
+            }
+            hivefirm.print.batch(listview.doctype, names);
+        });
+    };
+    frappe.router.on('change', function() {
+        setTimeout(function() {
+            const listview = window.cur_list;
+            if (listview && listview.doctype && listview.page && !listview._hf_batch) {
+                listview._hf_batch = true;
+                hivefirm.print.list_action(listview);
+            }
+        }, 500);
     });
 })();
