@@ -281,6 +281,29 @@ def _check_counterparty(doc):
         frappe.throw(MESSAGE_NOT_CUSTOMER)
 
 
+def _allowed_organizations():
+    """The organizations the session user may use (User Permission); None when the user is not restricted."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return None
+    from frappe.permissions import get_user_permissions
+
+    entries = (get_user_permissions(user) or {}).get("Organization")
+    return [entry.get("doc") for entry in entries] if entries else None
+
+
+def _check_kind_option(doc):
+    if doc.get("operation_kind") and not kind_allowed():
+        frappe.throw(MESSAGE_KIND_OPTION)
+
+
+def _check_organization_access(doc):
+    organization = doc.get("organization")
+    allowed = _allowed_organizations()
+    if organization and allowed is not None and organization not in allowed:
+        frappe.throw("Немає доступу до організації", frappe.PermissionError)
+
+
 def _check_cash_flow_item(doc):
     item = doc.get("cash_flow_item")
     if not item:
@@ -324,6 +347,8 @@ def check_header_fields(doc):
     _calculate_vat(doc)
     if not _saving(doc):
         return
+    _check_kind_option(doc)
+    _check_organization_access(doc)
     _check_row_amounts(doc)
     _check_counterparty(doc)
     _check_cash_flow_item(doc)
@@ -355,6 +380,12 @@ def _choice(fieldname, **kwargs):
 @_choice("operation_kind")
 def operation_kind_choice(doc, row=None):
     return {"name": ["in", list(CASH_FLOW_ITEMS)]} if kind_allowed() else {"name": ["in", []]}
+
+
+@_choice("organization")
+def organization_choice(doc, row=None):
+    allowed = _allowed_organizations()
+    return {} if allowed is None else {"name": ["in", allowed or [""]]}
 
 
 @_choice("acquiring_terminal", message=MESSAGE_TERMINAL)
@@ -666,6 +697,7 @@ def check_rows(doc):
     if not _saving(doc):
         return
     for row in _rows(doc):
+        _settlement_type_by_contract(row)  # «Тип розрахунків» is editable in the mode «за документами» only
         _check_row_contract(doc, row)
         _check_row_order(doc, row)
         _check_row_settlement_document(doc, row)
