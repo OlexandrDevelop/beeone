@@ -58,6 +58,8 @@ def register_submit_check(check):
 MOVEMENT_REGISTERS = [
     "Cash Balance",
     "Payment Calendar",
+    "Supplier Settlements",
+    "Customer Settlements",
     "Advance Holder Settlements",
     "Payroll Settlements",
     "Income Expense",
@@ -721,10 +723,92 @@ class CashPayment(HiveFirmDocument):
             )
         return rows
 
+    # ------------------------------------------------------------ GRO-128: settlements with suppliers and customers
+
+    def _settlement_balance(self, register, row, settlement_type, by_documents) -> tuple[float, float]:
+        """(amount in the settlement currency, amount) of the type by the contract of the row (of the settlement
+        document under «за документами»), without this document: the balance «before the document»."""
+        conditions = ["organization = %(organization)s", "contract = %(contract)s", "settlement_type = %(type)s"]
+        values = {"organization": self.organization, "contract": row.contract, "type": settlement_type}
+        if by_documents and settlement_type == "debt":
+            if not row.get("settlement_document"):
+                return 0.0, 0.0  # an advance row of the mode «за документами» clears no debt
+            conditions.append("settlement_document_type = %(kind)s and settlement_document = %(document)s")
+            values.update(kind=row.get("settlement_document_type"), document=row.settlement_document)
+        if self.get("name"):
+            conditions.append("(registrar is null or registrar != %(own)s or registrar_type != 'Cash Payment')")
+            values["own"] = self.name
+        found = frappe.db.sql(
+            f"select coalesce(sum(amount_currency), 0), coalesce(sum(amount), 0) from `tab{register}` "
+            f"where {' and '.join(conditions)}",
+            values,
+        )
+        return (float(found[0][0]), float(found[0][1])) if found else (0.0, 0.0)
+
+    def _settlement_row(self, row, order_field, direction, settlement_type, share, settlement_amount, by_documents) -> dict:
+        """One row of the register: an expense is negative, a receipt positive; `share` is the part of the row amount."""
+        amount = self._base_amount(share)
+        if by_documents and settlement_type == "debt":
+            document_type, document = row.get("settlement_document_type"), row.get("settlement_document")
+        elif by_documents:
+            document_type, document = "Cash Payment", self.name
+        else:
+            document_type, document = None, None
+        sign = 1 if direction == "receipt" else -1
+        return {
+            "organization": self.organization,
+            "counterparty": self.get("counterparty"),
+            "contract": row.get("contract"),
+            "settlement_document_type": document_type,
+            "settlement_document": document,
+            order_field: row.get("order") or None,
+            "settlement_type": settlement_type,
+            "amount_currency": sign * round(settlement_amount, 2),
+            "amount": sign * amount,
+            "direction": direction,
+        }
+
+    def _split_rows(self, register, order_field, close_type, open_type) -> list[dict]:
+        """А3: `close_type` is cleared up to its balance before the document, the rest opens `open_type` (the
+        rounding rest goes to the opening part); the settlement amount is split in proportion (А2)."""
+        rows = []
+        for row in self.get("payment_details") or []:
+            payment = round(float(row.get("payment_amount") or 0), 2)
+            settlement = round(float(row.get("settlement_amount") or 0), 2)
+            if payment <= 0 or settlement <= 0 or not row.get("contract"):
+                continue
+            by_documents = frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_documents"
+            balance, _ = self._settlement_balance(register, row, close_type, by_documents)
+            take = round(min(settlement, max(balance, 0)), 2)
+            closed_payment = round(payment * take / settlement, 2) if take else 0
+            if take > 0:
+                rows.append(self._settlement_row(row, order_field, "expense", close_type, closed_payment, take, by_documents))
+            if round(settlement - take, 2) > 0:
+                rows.append(
+                    self._settlement_row(
+                        row, order_field, "receipt", open_type, round(payment - closed_payment, 2), settlement - take, by_documents
+                    )
+                )
+        return rows
+
+    def supplier_settlement_movements(self) -> list[dict]:
+        """«Розрахунки з постачальниками»: expense «Борг» up to the debt, the rest is the receipt «Аванс»."""
+        if self.get("operation_kind") != "supplier_payment":
+            return []
+        return self._split_rows("Supplier Settlements", "supplier_order", "debt", "advance")
+
+    def customer_settlement_movements(self) -> list[dict]:
+        """«Розрахунки з покупцями»: expense «Аванс» up to the customer advance, the rest is the receipt «Борг»."""
+        if self.get("operation_kind") != "customer_refund":
+            return []
+        return self._split_rows("Customer Settlements", "customer_order", "advance", "debt")
+
     def make_movements(self):
         return {
             "Cash Balance": [self.cash_movement()],
             "Payment Calendar": self.calendar_movements(),
+            "Supplier Settlements": self.supplier_settlement_movements(),
+            "Customer Settlements": self.customer_settlement_movements(),
             "Advance Holder Settlements": self.advance_movements(),
             "Payroll Settlements": self.payroll_movements(),
             "Income Expense": self.income_expense_movements(),
