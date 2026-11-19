@@ -98,6 +98,11 @@ def available_scopes():
     ]
 
 
+def scope_available(scope):
+    """True if the scope can be chosen now (its functional option, if any, is on)."""
+    return scope in available_scopes()
+
+
 # --- Value types of a kind (KOM-142) ---------------------------------------------------------
 PRIMITIVE_TYPES = ("Data", "Int", "Float", "Currency", "Date", "Datetime", "Check")
 LIST_TYPE = "List"

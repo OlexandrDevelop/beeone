@@ -10,6 +10,7 @@ KOM-146, the predefined sets KOM-147, the table KOM-148, the object cards (activ
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
 DOCTYPE = "Additional Attribute"
@@ -67,6 +68,14 @@ def on_change_scope(doc, row=None):
 
 # on_change("disabled"): the written values stay; a disabled set is hidden in the cards by
 # active_sets (KOM-149).
+
+
+@choice(DOCTYPE, "scope", message='Область „{значення}“ недоступна: вимкнено відповідну опцію')
+def choice_scope(doc, row=None):
+    """Same restriction as for kinds (KOM-141): scopes tied to an option need it on."""
+    from hivefirm.company.attributes import available_scopes
+
+    return {"name": ["in", available_scopes()]}
 
 
 def set_in_use(name):
