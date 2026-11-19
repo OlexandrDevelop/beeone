@@ -8,6 +8,7 @@ Header behaviour is in hire_transfer_dismissal_form.py (ZAR-021), rows ZAR-022/0
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -202,6 +203,18 @@ class HireTransferDismissal(HiveFirmDocument):
     def _post_movements(self):
         super()._post_movements()
         self.refresh_employees()
+        if not self.flags.reposting:
+            self.offer_planned_earnings()
+
+    def offer_planned_earnings(self):
+        """ZAR-027: after posting, suggest the «Оклад» planned record when a row has a salary."""
+        if not any(flt(r.get("salary_amount")) > 0 for r in self.get("employees") or []):
+            return
+        link = frappe.utils.get_url_to_form(self.doctype, self.name)
+        frappe.msgprint(
+            _("Створити запис планових нарахувань?") + f' <a href="{link}">{frappe.utils.escape_html(self.name)}</a>',
+            indicator="blue",
+        )
 
     def _unpost_movements(self):
         super()._unpost_movements()
@@ -213,3 +226,37 @@ class HireTransferDismissal(HiveFirmDocument):
 
         for employee in dict.fromkeys(r.employee for r in self.get("employees") or [] if r.get("employee")):
             refresh_current_fields(employee)
+
+
+SALARY_KIND = "salary"
+
+
+@frappe.whitelist()
+def make_hr_document(employee, kind):
+    """ZAR-027: draft of the document for the «Прийняти», «Перевести», «Звільнити» commands of the Employee form."""
+    from hivefirm.payroll.doctype.employee.employee_list import make_hr_document as make
+
+    return make(employee, kind)
+
+
+@frappe.whitelist()
+def hr_to_planned_earnings(name, row_idx):
+    """ZAR-027: parameters of a Planned Earnings draft for the row: employee, period, «Оклад», salary.
+
+    Nothing is created here; the form opens a new record with these values.
+    """
+    doc = frappe.get_doc("Hire Transfer Dismissal", name)
+    doc.check_permission("read")
+    rows = doc.get("employees") or []
+    idx = int(row_idx)
+    row = next((r for r in rows if r.idx == idx), None)
+    if row is None and 0 <= idx < len(rows):
+        row = rows[idx]
+    if row is None or doc.operation_kind == "dismissal" or flt(row.get("salary_amount")) <= 0:
+        frappe.throw(_("Для цього рядка немає окладу"))
+    return {
+        "employee": row.employee,
+        "period": frappe.utils.getdate(row.effective_date or doc.posting_date),
+        "earning_kind": SALARY_KIND,
+        "amount": flt(row.salary_amount),
+    }

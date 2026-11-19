@@ -8,7 +8,18 @@
 
 POSTED_EDITABLE: list[str] = ["Payroll Accrual", "Timesheet", "Hire Transfer Dismissal"]
 STATUS_MACHINES: dict = {}
-BASIS: list[dict] = []
+# Employee form buttons (ZAR-027): no source document, the draft is made from the card.
+BASIS: list[dict] = [
+    {
+        "source": "Employee",
+        "target": "Hire Transfer Dismissal",
+        "label": label,
+        "method": "hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal.make_hr_document",
+        "args": {"employee": "{name}", "kind": kind},
+        "submitted": False,
+    }
+    for label, kind in (("Прийняти", "hire"), ("Перевести", "transfer"), ("Звільнити", "dismissal"))
+]
 CHANGE_LOG: list[str] = []
 DESK = {
     "payroll": [
