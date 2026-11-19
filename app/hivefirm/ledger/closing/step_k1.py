@@ -17,6 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import NamedTuple
 
 import frappe
+from frappe.beeone.registers.posting import _timedelta
 from frappe.utils import get_first_day, getdate
 
 from hivefirm.ledger.chart import LEDGER_ENTRY
@@ -87,19 +88,18 @@ def _adjustments(doc) -> list:
 def _source_movement(adjustment) -> dict | None:
     """The movement of the corrected document: the same dimensions and moment, the same line number first."""
     filters = {name: adjustment.get(name) or ["is", "not set"] for name in DIMENSIONS}
-    filters |= {
-        "posting_date": adjustment.posting_date,
-        "posting_time": adjustment.posting_time,
-        "registrar_type": ["!=", MONTH_CLOSING],
-        "qty": ["!=", 0],
-    }
+    filters |= {"posting_date": adjustment.posting_date, "registrar_type": ["!=", MONTH_CLOSING], "qty": ["!=", 0]}
     rows = frappe.get_all(
         STOCK,
         filters=filters,
-        fields=["registrar_type", "registrar", "qty", "amount", "line_no", "item", "item_variant", "batch", "warehouse"],
+        fields=[
+            "registrar_type", "registrar", "qty", "amount", "line_no", "item", "item_variant", "batch", "warehouse", "posting_time",
+        ],
         order_by="line_no, creation",
         ignore_permissions=True,
     )
+    # the time is compared here, not in the query: a time with microseconds does not compare equal in SQL
+    rows = [row for row in rows if _timedelta(row.posting_time) == _timedelta(adjustment.posting_time)]
     if not rows:
         return None
     return next((row for row in rows if row.line_no == adjustment.line_no), rows[0])

@@ -8,7 +8,8 @@ Ukrainian literals, so the form does not depend on the user's language or the tr
 """
 
 import frappe
-from frappe.utils import flt, formatdate, get_link_title
+from frappe.desk.search import get_link_title
+from frappe.utils import flt, formatdate
 
 SUBCONTO_SLOTS = (1, 2, 3)
 

@@ -17,6 +17,15 @@ DEFAULT_PREFIX = "ЗПБ"
 END_OF_DAY = "23:59:59"
 
 
+def ensure_movement_registers():
+    """Declare the register the steps К1…К5 write: the entries of the regulated ledger (Document Movements); idempotent."""
+    from hivefirm.ledger.chart import LEDGER_ENTRY
+    from hivefirm.hooks import ensure_document_movements
+
+    if frappe.db.exists("Register", LEDGER_ENTRY):
+        ensure_document_movements("Ledger Period Closing", [LEDGER_ENTRY])
+
+
 class LedgerPeriodClosing(HiveFirmDocument):
     def _set_posting_moment(self):
         # the date is always the last day of the month, the time is the end of the day; the caller's values are ignored

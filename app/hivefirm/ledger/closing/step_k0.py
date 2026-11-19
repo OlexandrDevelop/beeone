@@ -10,7 +10,8 @@ from dataclasses import dataclass, field
 
 import frappe
 from frappe import _
-from frappe.utils import add_months, flt, get_first_day, get_last_day, get_link_title, getdate
+from frappe.desk.search import get_link_title
+from frappe.utils import add_months, flt, get_first_day, get_last_day, getdate
 
 CLOSING = "Ledger Period Closing"
 MONTH_CLOSING = "Month Closing"

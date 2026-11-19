@@ -109,6 +109,8 @@ DOCUMENTS = [
     "hivefirm.assets.doctype.asset_acquisition.asset_acquisition.ensure_movement_registers",
     "hivefirm.assets.doctype.asset_transfer.asset_transfer.ensure_movement_registers",
     "hivefirm.assets.doctype.asset_disposal.asset_disposal.ensure_movement_registers",
+    "hivefirm.finance.doctype.month_closing.month_closing.ensure_movement_registers",
+    "hivefirm.ledger.doctype.ledger_period_closing.ledger_period_closing.ensure_movement_registers",
 ]
 
 

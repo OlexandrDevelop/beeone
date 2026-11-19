@@ -1,10 +1,82 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Controller for the Month Closing document (FIN-002): structure only."""
+"""Controller for the Month Closing document (FIN-002): structure; posting = running of the steps (docs/фінанси/закриття-місяця.md).
+
+Posting runs the enabled steps in order (`finance.month_closing.runner`), cancel deletes the movements of all the steps.
+"""
+
+import frappe
+from frappe.utils import get_first_day, get_last_day, getdate
 
 from hivefirm.core.document import HiveFirmDocument
 
+END_OF_DAY = "23:59:59"
+DOCTYPE = "Month Closing"
+
+
+def ensure_movement_registers():
+    """Declare the registers the steps of the closing write (Document Movements); idempotent."""
+    from hivefirm.finance.month_closing import ENTRY, LINE_REGISTERS
+    from hivefirm.hooks import ensure_document_movements
+
+    wanted = [register for register in (*LINE_REGISTERS, ENTRY) if frappe.db.exists("Register", register)]
+    ensure_document_movements(DOCTYPE, wanted)
+
 
 class MonthClosing(HiveFirmDocument):
-    """Month closing: header, steps and issues tables. Step logic belongs to later tasks."""
+    def validate(self):
+        if self.period_month:
+            self.period_month = get_first_day(getdate(self.period_month))
+            self.posting_date = get_last_day(self.period_month)
+            self.posting_time = END_OF_DAY
+            self.lock_date_target = self.posting_date
+            if not self.cost_method and self.organization:
+                from hivefirm.company.policy import cost_method_on_date
+
+                self.cost_method = cost_method_on_date(self.organization, self.period_month)
+        if not self.closing_state:
+            self.closing_state = "not_started"
+        if self.docstatus == 0 and self.organization:
+            from hivefirm.finance.month_closing import runner
+
+            runner.fill_steps(self)
+
+    # ---------------------------------------------------------------- posting
+
+    def _check_before_unpost(self):
+        from hivefirm.finance.month_closing import runner
+
+        runner.check_next_month_open(self)
+        # the lock set by this closing does not stop its own cancel
+        if not (self.lock_date_target and runner.row_of(self, "lock").step_state == "done"):
+            super()._check_before_unpost()
+
+    def _post_movements(self):
+        """Posting = «Виконати закриття»: all the enabled steps in order (reposting runs them all again)."""
+        from hivefirm.finance.month_closing import runner
+
+        runner.run(self)
+
+    def _unpost_movements(self):
+        """Cancel = «Скасувати закриття»: the movements of all the steps are deleted, the lock date is returned."""
+        from hivefirm.finance.month_closing import runner
+
+        runner.cancel(self)
+
+    @frappe.whitelist()
+    def run_step(self, step):
+        """«Виконати» of a step of the posted closing."""
+        self.check_permission("submit")
+        from hivefirm.finance.month_closing import runner
+
+        return runner.run_step(self, step)
+
+    @frappe.whitelist()
+    def cancel_step(self, step):
+        """«Скасувати» of a step: it and the later done steps are cancelled."""
+        self.check_permission("submit")
+        from hivefirm.finance.month_closing import runner
+
+        runner.cancel_step(self, step)
+        return self.closing_state
