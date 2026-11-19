@@ -63,3 +63,8 @@ STATUS_MACHINES = {
         },
     },
 }
+
+# Create a Payment Request on the basis of a posted Supplier Invoice for Payment, Supplier Order, Purchase Receipt (GRO-237).
+from hivefirm.money.basis import basis_entries  # noqa: E402
+
+BASIS = basis_entries()
