@@ -287,10 +287,29 @@ def check_header(doc):
             frappe.throw("Вид операції можна змінювати лише в стані „Підготовлено“")
 
 
+MANUAL_STATES = ("prepared", "sent", "rejected")
+STATE_LABELS = {"prepared": "Підготовлено", "sent": "Передано в банк", "paid": "Оплачено", "rejected": "Відхилено банком"}
+
+
+def check_order_state(doc):
+    """The state is changed by hand only among «Підготовлено» ↔ «Передано в банк» ↔ «Відхилено банком»;
+    «Оплачено» is set by the system (the flag `system_state_change`)."""
+    state = doc.get("order_state")
+    if not state or doc.flags.get("system_state_change"):
+        return
+    before = None if doc.is_new() else doc.get_doc_before_save()
+    old = before.get("order_state") if before is not None else None
+    if old == state:
+        return
+    if state not in MANUAL_STATES or (old is not None and old not in MANUAL_STATES):
+        frappe.throw(f"Перехід зі стану „{STATE_LABELS.get(old, old or '')}“ у „{STATE_LABELS.get(state, state)}“ неможливий")
+
+
 @totals(DOCTYPE)
 def validate_payment_order_header(doc):
     check_header(doc)
     check_counterparty_header(doc)
+    check_order_state(doc)
 
 
 # ---------------------------------------------------------------- choices
