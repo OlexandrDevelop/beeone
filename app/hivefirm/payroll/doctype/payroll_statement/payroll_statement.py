@@ -15,6 +15,7 @@ from frappe.utils import formatdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.payroll import statement_payments
 from hivefirm.payroll.doctype.payroll_statement.payroll_statement_form import (
     ACCOUNT_TYPE,
     CARD,
@@ -65,9 +66,10 @@ class PayrollStatement(HiveFirmDocument):
         recalculate_state(self)
 
     def has_payouts(self):
-        """Posted payouts exist: `paid_amount` in the database (the register of payouts is ZAR-082)."""
-        stored = frappe.db.get_value("Payroll Statement", self.name, "paid_amount") if not self.is_new() else 0
-        return float(stored or 0) > 0 or any(float(r.get("paid") or 0) > 0 for r in self.get("employees") or [])
+        """Posted payouts exist: the payouts of the statement in «Розрахунки з персоналом» (ZAR-082)."""
+        if self.is_new():
+            return False
+        return any(v > 0 for v in statement_payments.paid_by_employee(self.name).values())
 
     def on_trash(self):
         if self.has_payouts():
@@ -161,6 +163,8 @@ class PayrollStatement(HiveFirmDocument):
         before = self.get_doc_before_save()
         old = {r.name: r for r in (before.get("employees") or [])} if before else {}
         seen = set()
+        # `paid` is the sum of the posted payouts, never the value of the form (ZAR-082)
+        paid = statement_payments.paid_by_employee(self.name) if before else {}
         if before and before.state != "draft" and len(self.get("employees") or []) != len(old):
             frappe.throw(_("Відомість затверджена; поверніть її в чернетку"), frappe.ValidationError)
         for row in self.get("employees") or []:
@@ -175,7 +179,7 @@ class PayrollStatement(HiveFirmDocument):
                 if not previous or float(previous.amount or 0) != float(row.amount or 0) or previous.employee != row.employee:
                     frappe.throw(_("Відомість затверджена; поверніть її в чернетку"), frappe.ValidationError)
             row.balance = _balance(self, row.employee)
-            row.paid = (old[row.name].paid if row.name in old else 0) or 0
+            row.paid = paid.get(row.employee, 0)
 
     def _title(self, fieldname):
         """The readable name of the linked value: the title when the target has one."""
@@ -203,6 +207,11 @@ class PayrollStatement(HiveFirmDocument):
 
     def get_title(self):
         return f"Платіжна відомість № {self.name} від {formatdate(self.posting_date, 'dd.mm.yyyy')}"
+
+    def refresh_statement(self):
+        """Recalculates `paid`, `paid_amount` and `state` after a payout is posted or cancelled (ZAR-082)."""
+        statement_payments.refresh_statement(self.name)
+        self.reload()
 
     def make_movements(self):
         return {}

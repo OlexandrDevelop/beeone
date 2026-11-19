@@ -92,3 +92,9 @@ def ensure_payroll_roles():
 
 # Payroll summary report (ZAR-091).
 DESK["payroll"].append({"doctype": "Payroll Summary", "subsection": "Звіти", "column": "reps"})
+
+# Payouts of the Payroll Statement (ZAR-082): paid, paid_amount and state follow the posted payouts.
+for _payout_doctype in ("Cash Payment", "Bank Payment"):
+    DOC_EVENTS.setdefault(_payout_doctype, {})
+    DOC_EVENTS[_payout_doctype]["on_submit"] = "hivefirm.payroll.statement_payments.on_payout_change"
+    DOC_EVENTS[_payout_doctype]["on_cancel"] = "hivefirm.payroll.statement_payments.on_payout_change"
