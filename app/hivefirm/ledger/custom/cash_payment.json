@@ -1,0 +1,19 @@
+{
+ "doctype": "Cash Payment",
+ "custom_fields": [
+  {
+   "doctype": "Custom Field",
+   "dt": "Cash Payment",
+   "name": "Cash Payment-reflect_in_ledger",
+   "module": "Ledger",
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}
