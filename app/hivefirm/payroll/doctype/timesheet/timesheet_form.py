@@ -99,15 +99,19 @@ def _row_value(row, key):
 # ---------------------------------------------------------------- algorithm А1 (days of the table by the schedule)
 
 
-def fill_days(doc):
-    """А1: for each employee working in the department, a row per day of the month inside the employment;
-    `hours` by the work schedule of that day, `mark` = worked for hours > 0, otherwise day off."""
+def fill_by_schedule(doc):
+    """А1: for each employee working in the department (civil contracts excluded), a row per day of the month
+    inside the employment; `hours` by the work schedule of that day, `mark` = worked for hours > 0, otherwise day
+    off. The rows are sorted by the employee (full name), then by the date."""
     doc.set(TABLE, [])
     department, month = doc.get("department"), doc.get("period_month")
     if not department or not month:
         return
-    for employee in sorted(department_employees(doc)):
+    employees = department_employees(doc, civil_contract=False)
+    for employee in sorted(employees, key=lambda e: ((_employee_title(e) or "").casefold(), e)):
         append_employee_days(doc, employee)
+    _reindex(doc)
+
 
 
 def month_days(doc):
@@ -161,7 +165,7 @@ def schedule_hours(doc, employee, date) -> float:
 def append_employee_days(doc, employee):
     """А1 for one employee: a row per day of the month inside the employment."""
     for day in month_days(doc):
-        if employment_state(doc, employee, day):
+        if employment_state(doc, employee, day) and not _is_civil_contract(employee, day):
             hours = schedule_hours(doc, employee, day)
             doc.append(
                 TABLE,
@@ -178,7 +182,7 @@ def append_employee_days(doc, employee):
 def refill(doc):
     """Refill after a confirmation; a refusal keeps the changed field and the rows as they were."""
     confirm(CONFIRM_REFILL, key="refill_days")
-    fill_days(doc)
+    fill_by_schedule(doc)
 
 
 # ---------------------------------------------------------------- creation and copy

@@ -3,7 +3,7 @@
 
 """Controller for the Timesheet document (ZAR-037): structure, numbering and rights only.
 
-Header behaviour is ZAR-038, rows ZAR-039 (checks in timesheet_form.validate_days), fill algorithms ZAR-040/041, checks on posting ZAR-042.
+Header behaviour is ZAR-038, rows ZAR-039 (checks in timesheet_form.validate_days), fill by the schedule ZAR-040, accounting of time ZAR-041, checks on posting ZAR-042.
 The document has no movements.
 """
 
@@ -52,6 +52,15 @@ class Timesheet(HiveFirmDocument):
         from .timesheet_form import mark_range
 
         return mark_range(self, employee, date_from, date_to, mark)
+
+    @frappe.whitelist()
+    def fill_by_schedule(self):
+        """Command «Заповнити за графіком» (ZAR-040): the rows of А1; the form asks the confirmation itself."""
+        from .timesheet_form import calc_total, fill_by_schedule
+
+        fill_by_schedule(self)
+        self.total_hours = calc_total(self)
+        return {"days": [row.as_dict() for row in self.get("days")], "total_hours": self.total_hours}
 
     def make_movements(self) -> dict[str, list[dict]]:
         return {}
