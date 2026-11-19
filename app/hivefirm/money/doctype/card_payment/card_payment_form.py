@@ -2,12 +2,14 @@
 # License: MIT. See LICENSE
 
 """Card Payment: behaviour of the header — creation, copy, date and time, kind, organization, acquiring contract,
-currency, rate (GRO-215).
+currency, rate (GRO-215); counterparty, cash flow item, amount, card mask, authorization code, slip, comment (GRO-216).
 
 Source: docs/гроші/операція-з-платіжною-карткою.md (Поведінка полів › Шапка › Номер … Курс і Кратність),
 docs/гроші/надходження-в-касу.md#алгоритми (А1, А2). The algorithms А1, А2 are the shared ones of the money documents
 (cash_payment_form: get_rate, _recalculate_rows).
 """
+
+import re
 
 import frappe
 
@@ -27,6 +29,11 @@ CONFIRM_ORGANIZATION = "Договір еквайрингу й договори 
 MESSAGE_TERMINAL = "Договір еквайрингу не належить організації / не використовується"
 MESSAGE_KIND_OPTION = "Облік оплат карткою не ввімкнено"
 MESSAGE_RATE = "Курс і кратність мають бути більшими за нуль"
+MESSAGE_NOT_CUSTOMER = "Контрагент не є покупцем"
+MESSAGE_FULL_CARD = "Не вводьте повний номер картки"
+MESSAGE_CARD_FORMAT = "Номер картки може містити лише цифри й символ *"
+MESSAGE_AMOUNT = "Сума документа має бути більшою за нуль"
+CARD_MASK_RE = re.compile(r"^[0-9* ]*$")
 
 
 def default_cash_flow_item(kind):
@@ -193,6 +200,117 @@ on_change(DOCTYPE, "exchange_rate")(_on_change_rate)
 on_change(DOCTYPE, "exchange_multiplicity")(_on_change_rate)
 
 
+# ---------------------------------------------------------------- GRO-216: counterparty, items, amount, card, slip
+
+
+def _single_contract(doc):
+    """The only «З покупцем» contract of the counterparty with the organization, else None."""
+    if not (doc.get("counterparty") and doc.get("organization")):
+        return None
+    found = frappe.get_all(
+        "Counterparty Contract",
+        filters={
+            "counterparty": doc.counterparty,
+            "organization": doc.organization,
+            "contract_kind": "with_customer",
+            "deletion_mark": 0,
+        },
+        pluck="name",
+        limit=2,
+    )
+    return found[0] if len(found) == 1 else None
+
+
+@on_change(DOCTYPE, "counterparty")
+def on_change_counterparty(doc, row=None):
+    """Clears the contracts of the rows and fills the only contract of the counterparty."""
+    for detail in _rows(doc):
+        detail.contract = None
+    if not doc.get("counterparty"):
+        return
+    contract = _single_contract(doc)
+    if contract:
+        for detail in _rows(doc):
+            detail.contract = contract
+    _recalculate_rows(doc)
+
+
+def _calculate_amount(doc):
+    """The document amount is read-only: the sum of the payment amounts of the rows."""
+    doc.document_amount = round(sum(float(r.get("payment_amount") or 0) for r in _rows(doc)), 2)
+
+
+def _saving(doc):
+    return getattr(doc, "_action", None) not in (None, "cancel")
+
+
+def _check_counterparty(doc):
+    counterparty = doc.get("counterparty")
+    values = (
+        frappe.db.get_value("Counterparty", counterparty, ["is_group", "is_customer", "deletion_mark"], as_dict=True)
+        if counterparty
+        else None
+    )
+    if not values:
+        return
+    if values.is_group:
+        frappe.throw(f"Контрагент „{counterparty}“ — група, вибрати можна лише елемент")
+    if values.deletion_mark:
+        frappe.throw(f"Контрагент „{counterparty}“ позначений на видалення")
+    if not values.is_customer:
+        frappe.throw(MESSAGE_NOT_CUSTOMER)
+
+
+def _check_cash_flow_item(doc):
+    item = doc.get("cash_flow_item")
+    if not item:
+        return
+    direction, title = frappe.db.get_value("Cash Flow Item", item, ["direction", "title"]) or (None, item)
+    if direction == "payment":
+        frappe.throw(f"Стаття „{title or item}“ призначена для виплат")
+
+
+def _check_card_mask(doc):
+    mask = (doc.get("card_mask") or "").strip()
+    if not mask:
+        return
+    if not CARD_MASK_RE.match(mask):
+        frappe.throw(MESSAGE_CARD_FORMAT)
+    if "*" not in mask and len(re.sub(r"\D", "", mask)) >= 16:
+        frappe.throw(MESSAGE_FULL_CARD)
+
+
+def _warn_duplicate_slip(doc):
+    """A warning, not an error: the slip is unique within the acquiring contract and the day."""
+    slip = (doc.get("slip_number") or "").strip()
+    if not (slip and doc.get("acquiring_terminal")):
+        return
+    filters = {
+        "slip_number": slip,
+        "acquiring_terminal": doc.acquiring_terminal,
+        "posting_date": _date(doc),
+        "deletion_mark": 0,
+    }
+    if doc.get("name") and not doc.is_new():
+        filters["name"] = ["!=", doc.name]
+    if frappe.db.exists(DOCTYPE, filters):
+        frappe.msgprint(f"Операція зі слипом {slip} вже є", indicator="orange", alert=True)
+
+
+@totals(DOCTYPE)
+def check_header_fields(doc):
+    """GRO-216: the amount follows the rows; the checks of the fields run at save only."""
+    _calculate_amount(doc)
+    if not _saving(doc):
+        return
+    _check_counterparty(doc)
+    _check_cash_flow_item(doc)
+    if float(doc.get("document_amount") or 0) <= 0:
+        frappe.throw(MESSAGE_AMOUNT)
+    _check_card_mask(doc)
+    _warn_duplicate_slip(doc)
+
+
 # ---------------------------------------------------------------- choices
 #
 # The filters of the form; at save the platform applies them with the name of the value, so while a document is being
@@ -220,6 +338,16 @@ def operation_kind_choice(doc, row=None):
 @_choice("acquiring_terminal", message=MESSAGE_TERMINAL)
 def acquiring_terminal_choice(doc, row=None):
     return {"organization": doc.get("organization") or "", "is_inactive": 0, "deletion_mark": 0}
+
+
+@_choice("counterparty", allow_groups=True)
+def counterparty_choice(doc, row=None):
+    return {"is_group": 0, "deletion_mark": 0, "is_customer": 1}
+
+
+@_choice("cash_flow_item")
+def cash_flow_item_choice(doc, row=None):
+    return {"direction": ["!=", "payment"], "is_group": 0, "deletion_mark": 0}
 
 
 @_choice("currency")
