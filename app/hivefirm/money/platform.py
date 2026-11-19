@@ -74,3 +74,9 @@ BASIS = basis_entries()
 from hivefirm.money.doctype.bank_payment.bank_payment import basis_entries as _bank_payment_basis  # noqa: E402
 
 BASIS = BASIS + _bank_payment_basis()
+
+# GRO-133: Cash Payment on the basis of Supplier Invoice for Payment, Supplier Order, Purchase Receipt, Payment Request,
+# Customer Return, Cash Receipt (the payout of a Payroll Statement is registered by hivefirm.payroll).
+from hivefirm.money.basis import cash_payment_basis_entries  # noqa: E402
+
+BASIS = BASIS + cash_payment_basis_entries()

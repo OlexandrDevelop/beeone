@@ -914,3 +914,93 @@ def income_expense_item_choice(doc, row=None):
 @choice("Cash Payment", "business_line", message="Напрям діяльності позначено на видалення")
 def business_line_choice(doc, row=None):
     return {"deletion_mark": 0}
+
+
+# ---------------------------------------------------------------- GRO-133: column «Заявка» (payment_request)
+# Source: docs/гроші/видаток-з-каси.md (Поведінка полів › ТЧ › Заявка; Перевірки › заявка).
+
+OPEN_APPROVAL_STATE = "approved"
+MESSAGE_REQUEST_NOT_APPROVED = "Заявка „{request}“ не погоджена"
+MESSAGE_REQUEST_OVER_BALANCE = "Сума перевищує залишок за заявкою"
+
+
+def payment_request_balance(request):
+    """What is left to pay by the request: its amount minus what is already paid."""
+    values = frappe.db.get_value("Payment Request", request, ["document_amount", "paid_amount"], as_dict=True)
+    return round(float(values.document_amount or 0) - float(values.paid_amount or 0), 2) if values else 0.0
+
+
+@on_change(DOCTYPE, "payment_details.payment_request")
+def on_change_row_payment_request(doc, row=None):
+    """The request gives the counterparty, the contract and the balance as the payment amount."""
+    if row is None or not row.get("payment_request"):
+        return
+    values = frappe.db.get_value("Payment Request", row.payment_request, ["counterparty", "contract"], as_dict=True)
+    if values:
+        if values.counterparty and not doc.get("counterparty"):
+            doc.counterparty = values.counterparty
+        if values.contract:
+            row.contract = values.contract
+            settlement_type_by_contract(row)
+    balance = payment_request_balance(row.payment_request)
+    if balance > 0:
+        row.payment_amount = balance
+    _fill_vat_rate(doc, row)
+    _recalculate_rows(doc, refresh_rate=False)
+
+
+@choice("Cash Payment", "payment_details.payment_request", message=MESSAGE_REQUEST_NOT_APPROVED.replace("{request}", "{значення}"))
+def row_payment_request_choice(doc, row=None):
+    """The approved requests of the organization (and the counterparty) with a balance; the server check does the work at save."""
+    if getattr(doc, "_action", None):
+        return {}
+    filters = {"approval_state": OPEN_APPROVAL_STATE, "organization": doc.get("organization") or ""}
+    if doc.get("counterparty"):
+        filters["counterparty"] = doc.counterparty
+    open_requests = frappe.db.sql("select name from `tabPayment Request` where document_amount - paid_amount > 0.005")
+    filters["name"] = ["in", [r[0] for r in open_requests] or [""]]
+    return filters
+
+
+def _requested_amounts(doc):
+    asked = {}
+    for row in _rows(doc):
+        if row.get("payment_request"):
+            asked[row.payment_request] = asked.get(row.payment_request, 0) + float(row.get("payment_amount") or 0)
+    return asked
+
+
+@totals(DOCTYPE)
+def check_requests_approved(doc):
+    """Server: the request of a row is approved. Skipped on the client recalculation and when the document is posted."""
+    if not getattr(doc, "_action", None) or doc.get("docstatus") == 1 or doc.get("operation_kind") not in TABLE_KINDS:
+        return
+    for request in _requested_amounts(doc):
+        if frappe.db.get_value("Payment Request", request, "approval_state") != OPEN_APPROVAL_STATE:
+            frappe.throw(MESSAGE_REQUEST_NOT_APPROVED.format(request=request))
+
+
+def check_requests_balance(doc):
+    """GRO-125 п. 4: at posting the amount of a request does not exceed its balance (the document's own earlier
+    posting, when it is edited in place, is not counted against it)."""
+    if doc.get("operation_kind") not in TABLE_KINDS:
+        return
+    asked = _requested_amounts(doc)
+    if not asked:
+        return
+    old = {}
+    before = doc.get_doc_before_save() if doc.get("docstatus") == 1 and not doc.is_new() else None
+    if before is not None:
+        for row in before.get(TABLE) or []:
+            if row.get("payment_request"):
+                old[row.payment_request] = old.get(row.payment_request, 0) + float(row.get("payment_amount") or 0)
+    for request, amount in asked.items():
+        if not old and frappe.db.get_value("Payment Request", request, "approval_state") != OPEN_APPROVAL_STATE:
+            frappe.throw(MESSAGE_REQUEST_NOT_APPROVED.format(request=request))
+        if amount > payment_request_balance(request) + old.get(request, 0) + 0.005:
+            frappe.throw(MESSAGE_REQUEST_OVER_BALANCE)
+
+
+from hivefirm.money.doctype.cash_payment.cash_payment import register_submit_check  # noqa: E402
+
+register_submit_check(check_requests_balance)
