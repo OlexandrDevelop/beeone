@@ -1,0 +1,59 @@
+{%- if doc.operation_kind not in ["customer_payment", "supplier_refund"] -%}
+<div class="payment-register-unavailable"><p>Форма «Реєстр оплат» доступна лише для видів «Оплата покупця» і «Повернення від постачальника».</p></div>
+{%- else -%}
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["counterparty_name", "full_name"], as_dict=True) or {} -%}
+{%- set iban = frappe.db.get_value("Bank Account", doc.bank_account, "iban") if doc.bank_account else None -%}
+{%- set doc_date = frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") -%}
+{%- set lang = frappe.lang or "uk" -%}
+{%- set ns = namespace(amount=0, vat=0) -%}
+<div class="payment-register">
+  <h2 style="text-align:center">Реєстр оплат до надходження на рахунок № {{ doc.name }} від {{ doc_date }}</h2>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:30%"><b>Організація</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Банківський рахунок</b></td><td>{{ iban or doc.bank_account or "" }}</td></tr>
+    <tr><td><b>Контрагент</b></td><td>{{ cp.full_name or cp.counterparty_name or doc.counterparty or "" }}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;margin-top:16px" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Договір</th><th>Документ розрахунків</th>
+        <th style="text-align:right">Сума платежу</th><th>Ставка ПДВ</th><th style="text-align:right">ПДВ</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for row in doc.payment_details %}
+      {%- set ns.amount = ns.amount + (row.payment_amount or 0) -%}
+      {%- set ns.vat = ns.vat + (row.vat_amount or 0) -%}
+      {%- set contract_name = frappe.db.get_value("Counterparty Contract", row.contract, "contract_name") if row.contract else None -%}
+      {%- if row.settlement_document -%}
+        {%- set basis = (row.settlement_document_type or "") ~ " " ~ row.settlement_document -%}
+      {%- elif row.order -%}
+        {%- set basis = (row.order_type or "") ~ " " ~ row.order -%}
+      {%- elif row.invoice -%}
+        {%- set basis = (row.invoice_type or "") ~ " " ~ row.invoice -%}
+      {%- else -%}
+        {%- set basis = "" -%}
+      {%- endif %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ contract_name or row.contract or "" }}</td>
+        <td>{{ basis }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(row.payment_amount or 0) }}</td>
+        <td>{{ row.vat_rate or "" }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(row.vat_amount or 0) }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3"><b>Разом</b></td>
+        <td style="text-align:right"><b>{{ "%.2f"|format(ns.amount) }}</b></td>
+        <td></td>
+        <td style="text-align:right"><b>{{ "%.2f"|format(ns.vat) }}</b></td>
+      </tr>
+    </tfoot>
+  </table>
+  <p style="margin-top:16px">Сума прописом: <b>{{ amount_in_words(ns.amount, doc.currency, "en" if lang == "en" else "uk") }}</b></p>
+</div>
+{%- endif %}
