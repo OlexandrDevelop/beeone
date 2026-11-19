@@ -80,6 +80,29 @@ def _day(doc):
     return frappe.utils.getdate(doc.get("posting_date") or frappe.utils.today())
 
 
+def has_permission(doc, ptype=None, user=None, **kwargs):
+    """GRO-113: the Касир works only with the cash boxes he is assigned to (`cash_box.cashier`)."""
+    from hivefirm.money.doctype.cash_payment.cash_payment import _own_box_only, _own_boxes
+
+    user = user or frappe.session.user
+    if not _own_box_only(user):
+        return True
+    return bool(doc.get("cash_box")) and doc.get("cash_box") in _own_boxes(user)
+
+
+def permission_query_conditions(user=None):
+    """GRO-113: the list of the Касир is limited to his cash boxes (the RLS by organizations is the platform's)."""
+    from hivefirm.money.doctype.cash_payment.cash_payment import _own_box_only, _own_boxes
+
+    user = user or frappe.session.user
+    if not _own_box_only(user):
+        return ""
+    boxes = _own_boxes(user)
+    if not boxes:
+        return "1=0"
+    return "`tabCash Receipt`.`cash_box` in ({})".format(", ".join(frappe.db.escape(box) for box in boxes))
+
+
 class CashReceipt(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
