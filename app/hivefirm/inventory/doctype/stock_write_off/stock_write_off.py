@@ -40,3 +40,26 @@ class StockWriteOff(HiveFirmDocument):
 
         if posting.period_locked(self):
             frappe.throw(PERIOD_MESSAGE)
+
+
+@frappe.whitelist()
+def make_from_count(source_name):
+    """Stock Write-off on the basis of a posted Stock Count (SKL-041, А16); registered in `BASIS` by SKL-025."""
+    from hivefirm.inventory.doctype.stock_write_off import stock_write_off_form as form
+
+    form.check_count_basis(source_name)
+    count = frappe.db.get_value("Stock Count", source_name, ["organization", "warehouse", "department"], as_dict=True)
+    doc = frappe.new_doc("Stock Write-off")
+    doc.organization = count.organization
+    doc.warehouse = count.warehouse
+    doc.department = count.department
+    doc.stock_count = source_name
+    doc.operation_kind = "shortage"
+    doc.expense_item = form._default_expense_item("shortage")
+    doc.business_line = form._main_business_line()
+    doc.culprit = None
+    doc.compensation_amount = None
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    form._fill_by_stock_count(doc, source_name)
+    return doc

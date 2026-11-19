@@ -84,15 +84,66 @@ def _clear_foreign_bins(doc):
             row.bin = None
 
 
-def _fill_by_stock_count(doc):
-    """А16: the rows from the stock count (the algorithm belongs to SKL-041; it is called when it exists)."""
-    try:
-        from hivefirm.inventory.doctype.stock_write_off import stock_write_off_items_form as rows_form
-    except ImportError:
+NO_SHORTAGE = "Немає нестач для списання"
+CONFIRM_REFILL = "Табличну частину буде перезаповнено за інвентаризацією. Продовжити?"
+SHORTAGE_REASON = "Нестача за інвентаризацією {number}"
+
+
+def check_count_basis(count):
+    """А16 precondition: the stock count is posted and has a shortage row."""
+    docstatus = frappe.db.get_value("Stock Count", count, "docstatus")
+    if docstatus != 1:
+        frappe.throw(f"Інвентаризацію „{count}“ не проведено")
+    has_shortage = frappe.db.sql(
+        "select 1 from `tabStock Count Item` where parent = %s and parenttype = 'Stock Count'"
+        " and coalesce(actual_qty, 0) < coalesce(accounting_qty, 0) limit 1",
+        count,
+    )
+    if not has_shortage:
+        frappe.throw(NO_SHORTAGE)
+
+
+def _fill_by_stock_count(doc, count=None):
+    """А16: the rows with a shortage (actual_qty < accounting_qty), qty = the difference in the unit of the row."""
+    count = count or doc.get("stock_count")
+    if not count:
         return
-    fn = getattr(rows_form, "fill_by_stock_count", None)
-    if fn:
-        fn(doc)
+    source_rows = frappe.get_all(
+        "Stock Count Item",
+        filters={"parent": count, "parenttype": "Stock Count"},
+        fields=["item", "item_variant", "batch", "bin", "uom_doctype", "uom", "conversion_factor", "accounting_qty", "actual_qty"],
+        order_by="idx asc",
+    )
+    for src in source_rows:
+        diff = float(src.accounting_qty or 0) - float(src.actual_qty or 0)
+        if diff <= 0:
+            continue
+        doc.append(
+            TABLE,
+            {
+                "item": src.item,
+                "item_variant": src.item_variant,
+                "batch": src.batch,
+                "bin": src.bin,
+                "uom_doctype": src.uom_doctype,
+                "uom": src.uom,
+                "conversion_factor": src.conversion_factor or 1,
+                "qty": diff,
+                "reason": SHORTAGE_REASON.format(number=count),
+            },
+        )
+
+
+def fill_from_count(doc):
+    """Command «Заповнити за інвентаризацією»: А16 for a document with `stock_count`; a non-empty table asks to confirm."""
+    count = doc.get("stock_count")
+    if not count:
+        frappe.throw("Не вказано інвентаризацію")
+    check_count_basis(count)
+    if _rows(doc):
+        confirm(CONFIRM_REFILL, key="refill_by_stock_count")
+        doc.set(TABLE, [])
+    _fill_by_stock_count(doc, count)
 
 
 # ---------------------------------------------------------------- creation and copy
