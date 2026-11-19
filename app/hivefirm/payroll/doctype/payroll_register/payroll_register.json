@@ -50,11 +50,11 @@
  "name": "Payroll Register",
  "naming_rule": "Random",
  "permissions": [
-  {"read": 1, "role": "Бухгалтер-обліковець"},
-  {"read": 1, "role": "Бухгалтер із зарплати"},
-  {"read": 1, "role": "Кадровик"},
-  {"read": 1, "role": "Адміністратор"},
-  {"read": 1, "role": "Бачити зарплату", "permlevel": 1}
+  {"read": 1, "report": 1, "role": "Бухгалтер-обліковець"},
+  {"read": 1, "report": 1, "role": "Бухгалтер із зарплати"},
+  {"read": 1, "report": 1, "role": "Кадровик"},
+  {"read": 1, "report": 1, "role": "Адміністратор"},
+  {"read": 1, "report": 1, "role": "Бачити зарплату", "permlevel": 1}
  ],
  "sort_field": "posting_date",
  "sort_order": "DESC",

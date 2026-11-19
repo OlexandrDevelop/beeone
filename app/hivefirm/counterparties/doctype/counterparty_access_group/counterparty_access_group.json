@@ -20,5 +20,6 @@
   {"create": 0, "delete": 0, "read": 1, "write": 0, "role": "Закупівельник"}
  ],
  "search_fields": "access_group_name",
+ "show_title_field_in_link": 1,
  "title_field": "access_group_name"
 }

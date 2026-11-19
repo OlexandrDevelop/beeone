@@ -329,3 +329,26 @@ Work Order,Замовлення-наряд
 Services,Послуги
 Prices and Currency,Ціни і валюта
 {0} is not a dimension of register {1},{0} не є виміром регістра {1}
+Vehicle,Автомобіль
+Driver,Водій
+Vehicles,Автомобілі
+Drivers,Водії
+License Number,Номер посвідчення,Driver
+Vehicle Number,Номер автомобіля,Vehicle
+Vehicle Model,Марка автомобіля,Vehicle
+Vehicle VIN,VIN автомобіля,Vehicle
+Vehicle Length,"Довжина автомобіля, м",Vehicle
+Vehicle Width,"Ширина автомобіля, м",Vehicle
+Vehicle Height,"Висота автомобіля, м",Vehicle
+Vehicle Weight,"Вага автомобіля, т",Vehicle
+Trailer,Причіп,Vehicle
+Trailer Number,Номер причепа,Vehicle
+Trailer Model,Марка причепа,Vehicle
+Trailer VIN,VIN причепа,Vehicle
+Trailer Length,"Довжина причепа, м",Vehicle
+Trailer Width,"Ширина причепа, м",Vehicle
+Trailer Height,"Висота причепа, м",Vehicle
+Trailer Weight,"Вага причепа, т",Vehicle
+Carrier,Перевізник,Vehicle
+Parking Place,Місце стоянки,Vehicle
+Approved By Manager,Погоджено керівником,Customer Order

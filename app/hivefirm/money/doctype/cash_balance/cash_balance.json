@@ -46,10 +46,10 @@
  "name": "Cash Balance",
  "naming_rule": "Random",
  "permissions": [
-  {"read": 1, "role": "Бухгалтер-обліковець"},
-  {"read": 1, "role": "Керівник"},
-  {"read": 1, "role": "Касир"},
-  {"read": 1, "role": "Адміністратор"}
+  {"read": 1, "report": 1, "role": "Бухгалтер-обліковець"},
+  {"read": 1, "report": 1, "role": "Керівник"},
+  {"read": 1, "report": 1, "role": "Касир"},
+  {"read": 1, "report": 1, "role": "Адміністратор"}
  ],
  "sort_field": "posting_date",
  "sort_order": "DESC",

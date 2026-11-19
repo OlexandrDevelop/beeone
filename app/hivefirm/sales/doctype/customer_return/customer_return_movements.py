@@ -608,12 +608,17 @@ def book_movements(doc):
     """A sole proprietor on the general system: storno of the expense on the cost of the returned stock."""
     if not _from_customer(doc):
         return []
-    organization = frappe.db.get_value(
-        "Organization", doc.get("organization"), ["legal_entity_kind", "current_tax_system"], as_dict=True
-    )
-    if not organization or organization.legal_entity_kind != "individual_entrepreneur":
+    # current_tax_system is a virtual field of Organization: the system comes from the accounting policy on the date
+    kind = frappe.db.get_value("Organization", doc.get("organization"), "legal_entity_kind")
+    if kind != "individual_entrepreneur":
         return []
-    if organization.current_tax_system != "general":
+    system = frappe.db.get_value(
+        "Accounting Policy",
+        {"organization": doc.get("organization"), "valid_from": ("<=", doc.get("posting_date"))},
+        "tax_system",
+        order_by="valid_from desc",
+    )
+    if system != "general":
         return []
     item = _item_by_id(COST_ITEM)
     rows = []

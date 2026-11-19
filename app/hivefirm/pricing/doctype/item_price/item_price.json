@@ -86,11 +86,11 @@
  "name": "Item Price",
  "naming_rule": "Random",
  "permissions": [
-  {"read": 1, "role": "Менеджер з продажу"},
-  {"read": 1, "role": "Закупівельник"},
-  {"read": 1, "role": "Касир"},
-  {"read": 1, "role": "Керівник"},
-  {"read": 1, "role": "Адміністратор"}
+  {"read": 1, "report": 1, "role": "Менеджер з продажу"},
+  {"read": 1, "report": 1, "role": "Закупівельник"},
+  {"read": 1, "report": 1, "role": "Касир"},
+  {"read": 1, "report": 1, "role": "Керівник"},
+  {"read": 1, "report": 1, "role": "Адміністратор"}
  ],
  "sort_field": "period",
  "sort_order": "DESC",

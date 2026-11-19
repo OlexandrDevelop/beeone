@@ -1,0 +1,66 @@
+"""Продажі: ЗаказПокупателя → Customer Order, РеализацияТоваровУслуг → Sales Shipment."""
+
+import frappe
+
+from hivefirm.migration.utp.base import date, empty, text
+from hivefirm.migration.utp.documents import (
+	business_line, default_department, default_warehouse, header, item_row, mapper, party, vat_fields,
+)
+
+
+def order_state(ctx, posted):
+	cache = ctx.__dict__.setdefault("_order_states", {})
+	group = "in_progress" if posted else "open"
+	if group not in cache:
+		cache[group] = frappe.db.get_value("Customer Order State", {"state_group": group, "deletion_mark": 0}, "name",
+			order_by="sort_order") or frappe.db.get_single_value("HiveFirm Settings", "new_customer_order_state")
+	return cache[group]
+
+
+def sale_price_type(ctx, v):
+	name = ctx.ref(v, "Price Type")
+	return name if name and frappe.db.get_value("Price Type", name, "for_sale") else None
+
+
+@mapper("Документ.ЗаказПокупателя")
+def customer_order(ctx, r):
+	vals = header(ctx, r, warehouse_field=None)
+	party(ctx, r, vals, "with_customer")
+	vals.update(vat_fields(ctx, r))
+	vals.update({
+		"operation_kind": "sale", "order_state": order_state(ctx, r.get("Проведен")),
+		"price_type": sale_price_type(ctx, r.get("ТипЦен")),
+		"reserve_warehouse": ctx.ref(r.get("СкладГруппа"), "Business Unit"),
+		"shipment_date": date(r.get("ДатаОтгрузки")),
+		"contact_person": ctx.ref(r.get("КонтактноеЛицоКонтрагента"), "Contact Person"),
+		"approved_by_manager": int(bool(r.get("ЗамовленняПогодженоКерівником"))),
+		"inventory": [item_row(ctx, row, includes_vat=bool(r.get("СуммаВключаетНДС")), with_discount=True) for row in (r.get("Товары") or []) + (r.get("Услуги") or [])],
+	})
+	if not vals["inventory"]:
+		return []
+	return [("Customer Order", vals)]
+
+
+@mapper("Документ.РеализацияТоваровУслуг")
+def sales_shipment(ctx, r):
+	vals = header(ctx, r)
+	party(ctx, r, vals, "with_customer")
+	vals.update(vat_fields(ctx, r))
+	order = ctx.ref(r.get("Сделка"), "Customer Order")
+	rows = []
+	for row in (r.get("Товары") or []) + (r.get("Услуги") or []):
+		x = item_row(ctx, row, includes_vat=bool(r.get("СуммаВключаетНДС")), with_discount=True)
+		x["stock_owner"] = "own"
+		x["content"] = text(row.get("Содержание"))
+		x["row_order"] = ctx.ref(row.get("ЗаказПокупателя"), "Customer Order")
+		rows.append(x)
+	if not rows:
+		return []
+	vals.update({
+		"operation_kind": "sale", "customer_order": order, "business_line": business_line(ctx),
+		"price_type": sale_price_type(ctx, r.get("ТипЦен")),
+		"bank_account": ctx.ref(r.get("БанковскийСчетОрганизации"), "Bank Account"),
+		"inventory": rows,
+	})
+	vals["vehicle"] = ctx.ref(r.get("Автомобиль"), "Vehicle")
+	return [("Sales Shipment", vals)]

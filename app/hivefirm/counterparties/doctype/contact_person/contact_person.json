@@ -98,5 +98,6 @@
   {"role": "Керівник", "read": 1, "write": 1, "permlevel": 1}
  ],
  "search_fields": "contact_name,position,main_phone,main_email",
+ "show_title_field_in_link": 1,
  "title_field": "contact_name"
 }

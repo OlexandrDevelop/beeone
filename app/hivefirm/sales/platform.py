@@ -68,6 +68,8 @@ BASIS.append(
 DESK = {
     "sales": [
         "Customer Order State",
+        "Vehicle",
+        "Driver",
         {"doctype": "Customer Order", "subsection": "Замовлення покупців"},
         {"doctype": "Sales Invoice for Payment", "subsection": "Рахунки на оплату"},
         {"doctype": "Sales Shipment", "subsection": "Відвантаження і акти"},

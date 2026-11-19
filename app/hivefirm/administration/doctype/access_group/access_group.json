@@ -43,5 +43,6 @@
   {"role": "Відповідальний за групу доступу", "read": 1, "create": 0, "write": 0}
  ],
  "search_fields": "group_name,profile",
+ "show_title_field_in_link": 1,
  "title_field": "group_name"
 }

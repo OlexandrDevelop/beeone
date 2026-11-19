@@ -27,8 +27,6 @@ def book_kind(organization, date=None):
     if date:
         filters["valid_from"] = ["<=", date]
     system = frappe.db.get_value("Accounting Policy", filters, "tax_system", order_by="valid_from desc")
-    if not system:
-        system = frappe.db.get_value("Organization", organization, "current_tax_system")
     if kind == "individual_entrepreneur":
         if system == "general":
             return "fop_general"

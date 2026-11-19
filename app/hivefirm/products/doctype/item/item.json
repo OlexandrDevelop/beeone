@@ -214,56 +214,56 @@
  "permissions": [
   {
    "role": "Керівник",
-   "read": 1,
+   "read": 1, "report": 1,
    "write": 1,
    "create": 1,
    "delete": 0
   },
   {
    "role": "Менеджер з продажу",
-   "read": 1,
+   "read": 1, "report": 1,
    "write": 1,
    "create": 1,
    "delete": 0
   },
   {
    "role": "Закупівельник",
-   "read": 1,
+   "read": 1, "report": 1,
    "write": 1,
    "create": 1,
    "delete": 0
   },
   {
    "role": "Комірник",
-   "read": 1,
+   "read": 1, "report": 1,
    "write": 1,
    "create": 1,
    "delete": 0
   },
   {
    "role": "Касир",
-   "read": 1,
+   "read": 1, "report": 1,
    "write": 0,
    "create": 0,
    "delete": 0
   },
   {
    "role": "Бухгалтер",
-   "read": 1,
+   "read": 1, "report": 1,
    "write": 0,
    "create": 0,
    "delete": 0
   },
   {
    "role": "Адміністратор",
-   "read": 1,
+   "read": 1, "report": 1,
    "write": 1,
    "create": 1,
    "delete": 1
   },
   {
    "role": "System Manager",
-   "read": 1,
+   "read": 1, "report": 1,
    "write": 1,
    "create": 1,
    "delete": 1

@@ -128,5 +128,6 @@
  "sort_field": "rule_name",
  "sort_order": "ASC",
  "states": [],
+ "show_title_field_in_link": 1,
  "title_field": "rule_name"
 }

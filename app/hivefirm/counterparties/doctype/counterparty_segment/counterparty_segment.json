@@ -37,5 +37,6 @@
   {"create": 1, "delete": 0, "read": 1, "write": 1, "role": "Менеджер з продажу"}
  ],
  "search_fields": "segment_name,description",
+ "show_title_field_in_link": 1,
  "title_field": "segment_name"
 }

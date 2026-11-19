@@ -170,7 +170,8 @@ def _save_values(values):
     in_patch = frappe.flags.in_patch
     frappe.flags.in_patch = True
     try:
-        doc.save(ignore_permissions=True, ignore_mandatory=True)
+        doc.flags.ignore_mandatory = True
+        doc.save(ignore_permissions=True)
     finally:
         frappe.flags.in_patch = in_patch
 

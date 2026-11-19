@@ -23,5 +23,6 @@
   {"read": 1, "role": "Менеджер з продажу"}
  ],
  "search_fields": "title,code",
+ "show_title_field_in_link": 1,
  "title_field": "title"
 }

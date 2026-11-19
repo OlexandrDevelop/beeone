@@ -138,15 +138,15 @@
  "naming_rule": "Random",
  "permissions": [
   {
-   "read": 1,
+   "read": 1, "report": 1,
    "role": "Диспетчер"
   },
   {
-   "read": 1,
+   "read": 1, "report": 1,
    "role": "Керівник"
   },
   {
-   "read": 1,
+   "read": 1, "report": 1,
    "role": "Адміністратор"
   }
  ],

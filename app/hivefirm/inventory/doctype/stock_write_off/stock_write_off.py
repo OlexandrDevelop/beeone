@@ -253,3 +253,7 @@ def make_from_count(source_name):
     doc.posting_time = frappe.utils.nowtime()
     form._fill_by_stock_count(doc, source_name)
     return doc
+
+
+# Frappe looks the controller up as the DocType name without spaces and hyphens: «Stock Write-off» -> StockWriteoff
+StockWriteoff = StockWriteOff

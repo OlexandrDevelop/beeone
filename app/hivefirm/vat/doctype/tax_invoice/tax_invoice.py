@@ -292,7 +292,7 @@ class TaxInvoice(HiveFirmDocument):
         self.erpn_status = "not_registered"
 
     def on_update(self):
-        name = self.pop("_outdate_signed_document", None)
+        name = self.__dict__.pop("_outdate_signed_document", None)
         if name:
             frappe.db.set_value("Signed Document", name, "status", "outdated", update_modified=False)
 

@@ -33,6 +33,7 @@
   "bank_account",
   "business_line",
   "responsible",
+  "vehicle",
   "comment",
   "document_amount",
   "vat_amount",
@@ -186,6 +187,12 @@
    "fieldtype": "Link",
    "label": "Responsible",
    "options": "Employee"
+  },
+  {
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "label": "Vehicle",
+   "options": "Vehicle"
   },
   {
    "fieldname": "comment",

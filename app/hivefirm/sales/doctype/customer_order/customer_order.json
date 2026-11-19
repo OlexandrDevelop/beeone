@@ -43,6 +43,7 @@
   "contact_person",
   "responsible",
   "shipment_date",
+  "approved_by_manager",
   "comment",
   "work_section",
   "work_start",
@@ -200,6 +201,12 @@
    "fieldtype": "Link",
    "label": "Responsible",
    "options": "Employee"
+  },
+  {
+   "fieldname": "approved_by_manager",
+   "fieldtype": "Check",
+   "label": "Approved By Manager",
+   "default": "0"
   },
   {
    "fieldname": "comment",

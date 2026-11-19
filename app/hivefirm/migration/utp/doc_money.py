@@ -1,0 +1,220 @@
+"""Гроші й розрахунки: ПКО/РКО → Cash Receipt/Payment, платіжні доручення → Bank Receipt/Payment, переказ між рахунками →
+Cash Transfer, коригування боргу, акти звірки, авансові звіти, заявки.
+
+Операції УТП «прочие» (видача з каси, інше списання з рахунку: адмінвитрати, податки, кредити) у HiveFirm — вид «Інше»
+зі статтею «Інші доходи» / «Інші витрати»: на розрахунки з контрагентами вони в УТП теж не впливали.
+"""
+
+import frappe
+
+from hivefirm.migration.utp.base import date, empty, enum, num, text
+from hivefirm.migration.utp.documents import business_line, header, mapper, service_contract
+
+LOADERS = []
+
+CUSTOMER_TYPES = {"Документ.ЗаказПокупателя": "Customer Order"}
+SUPPLIER_TYPES = {"Документ.ЗаказПоставщику": "Supplier Order"}
+SETTLEMENT_DOCS = {
+	"Документ.РеализацияТоваровУслуг": "Sales Shipment",
+	"Документ.ПоступлениеТоваровУслуг": "Purchase Receipt",
+}
+
+
+def predefined(doctype, pid):
+	return frappe.db.get_value(doctype, {"predefined_id": pid}, "name")
+
+
+DIRECTION = {"customer_receipts": "receipt", "other_receipts": "receipt", "advance_holder_return": "receipt",
+	"supplier_payments": "payment", "other_payments": "payment", "payroll": "payment", "taxes": "payment",
+	"advance_holder_issue": "payment"}
+
+
+def cash_flow(ctx, v, pid, r=None, direction=None):
+	"""Стаття ДДС: з шапки або першого рядка розшифровки 1С, якщо її напрям підходить; інакше предвизначена."""
+	direction = direction or DIRECTION.get(pid)
+	candidates = [v] + [row.get("СтатьяДвиженияДенежныхСредств") for row in ((r or {}).get("РасшифровкаПлатежа") or [])[:1]]
+	for c in candidates:
+		name = ctx.ref(c, "Cash Flow Item")
+		if name:
+			d = frappe.db.get_value("Cash Flow Item", name, "direction")
+			if not d or not direction or d == direction:
+				return name
+	return predefined("Cash Flow Item", pid) or frappe.db.get_value("Cash Flow Item", {"is_group": 0}, "name")
+
+
+def money_header(ctx, r):
+	vals = header(ctx, r, warehouse_field=None, department=False)
+	vals["document_amount"] = num(r.get("СуммаДокумента"))
+	return vals
+
+
+def details(ctx, r, vals, contract_kind, order_types):
+	"""Розшифровка платежу: договір, замовлення, документ розрахунків, суми, ПДВ."""
+	from hivefirm.migration.utp.catalogs import vat_rate
+
+	cp = vals["counterparty"]
+	rows = []
+	for row in r.get("РасшифровкаПлатежа") or []:
+		contract = ctx.ref(row.get("ДоговорКонтрагента"), "Counterparty Contract")
+		if contract:
+			c_cp, c_kind, c_org = frappe.db.get_value("Counterparty Contract", contract, ["counterparty", "contract_kind", "organization"])
+			if c_cp != cp or c_kind != contract_kind or c_org != vals["organization"]:
+				contract = None
+		contract = contract or service_contract(ctx, cp, vals["organization"], contract_kind)
+		x = {"contract": contract, "settlement_rate": num(row.get("КурсВзаиморасчетов")) or 1,
+			"settlement_multiplicity": int(num(row.get("КратностьВзаиморасчетов")) or 1),
+			"payment_amount": num(row.get("СуммаПлатежа")),
+			"settlement_amount": num(row.get("СуммаВзаиморасчетов")) or num(row.get("СуммаПлатежа")),
+			"vat_rate": vat_rate(ctx, row.get("СтавкаНДС") if not empty(row.get("СтавкаНДС")) else "БезНДС"),
+			"vat_amount": min(abs(num(row.get("СуммаНДС"))), num(row.get("СуммаПлатежа")))}
+		deal = row.get("Сделка") or {}
+		if deal.get("type") in order_types:
+			name = ctx.ref(deal, order_types[deal["type"]])
+			if name:
+				x["order_type"], x["order"] = order_types[deal["type"]], name
+		sdoc = row.get("ДокументРасчетовСКонтрагентом") or {}
+		if sdoc.get("type") in SETTLEMENT_DOCS:
+			name = ctx.ref(sdoc, SETTLEMENT_DOCS[sdoc["type"]])
+			if name:
+				x["settlement_document_type"], x["settlement_document"] = SETTLEMENT_DOCS[sdoc["type"]], name
+		mode = frappe.db.get_value("Counterparty Contract", contract, "settlement_mode")
+		# документ розрахунків не передається: HiveFirm перевіряє його залишок боргу, а порядок і суми оплат 1С
+		# не завжди з ним сходяться; за договором «за документами» оплата лягає авансом, сальдо контрагента те саме
+		x.pop("settlement_document_type", None), x.pop("settlement_document", None)
+		x["settlement_type"] = "advance" if mode == "by_documents" else "debt"
+		if x["payment_amount"] > 0:
+			rows.append(x)
+	if not rows:
+		contract = service_contract(ctx, cp, vals["organization"], contract_kind)
+		rows.append({"contract": contract, "settlement_rate": 1, "settlement_multiplicity": 1,
+			"payment_amount": vals["document_amount"], "settlement_amount": vals["document_amount"],
+			"vat_rate": vat_rate(ctx, "БезНДС"), "vat_amount": 0, "settlement_type": "debt"})
+	# сума документа = сума розшифровки
+	diff = round(vals["document_amount"] - sum(x["payment_amount"] for x in rows), 2)
+	if diff:
+		rows[-1]["payment_amount"] = round(rows[-1]["payment_amount"] + diff, 2)
+		rows[-1]["settlement_amount"] = round(rows[-1]["settlement_amount"] + diff, 2)
+	return rows
+
+
+def other(ctx, vals, kind, r):
+	pid = "other_income" if kind == "income" else ("bank_services" if r.get("_bank_services") else "other_expenses")
+	vals.update({"operation_kind": "other", "income_expense_item": predefined("Income Expense Item", pid),
+		"business_line": business_line(ctx)})
+	return vals
+
+
+def with_party(ctx, r, vals, contract_kind, order_types):
+	cp = ctx.ref(r.get("Контрагент"), "Counterparty")
+	if not cp:
+		return False
+	vals["counterparty"] = cp
+	vals["payment_details"] = details(ctx, r, vals, contract_kind, order_types)
+	return True
+
+
+def note(r, *parts):
+	return "\n".join(p for p in [text(r.get("Комментарий"))] + [text(x) for x in parts] if p)
+
+
+# ---------- каса ----------
+
+@mapper("Документ.ПриходныйКассовыйОрдер")
+def cash_receipt(ctx, r):
+	vals = money_header(ctx, r)
+	op = enum(r.get("ВидОперации"))
+	vals.update({"cash_box": ctx.ref(r.get("Касса"), "Cash Box"),
+		"accepted_from": text(r.get("ПринятоОт"), 140) or text(ctx.get(r.get("Контрагент")) and ctx.get(r.get("Контрагент"))["Наименование"], 140) or "—",
+		"basis": text(r.get("Основание"), 140)})
+	if op == "ОплатаПокупателя" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES):
+		vals.update({"operation_kind": "customer_payment", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "customer_receipts", r)})
+	elif op == "ВозвратДенежныхСредствПоставщиком" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES):
+		vals.update({"operation_kind": "supplier_refund", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r)})
+	else:
+		other(ctx, vals, "income", r)
+		vals["cash_flow_item"] = cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r)
+		vals["comment"] = note(r, f"1С: {op}", text(ctx.get(r.get("Контрагент")) and ctx.get(r.get("Контрагент"))["Наименование"]))
+	return [("Cash Receipt", vals)]
+
+
+@mapper("Документ.РасходныйКассовыйОрдер")
+def cash_payment(ctx, r):
+	vals = money_header(ctx, r)
+	op = enum(r.get("ВидОперации"))
+	vals.update({"cash_box": ctx.ref(r.get("Касса"), "Cash Box"), "issued_to": text(r.get("Выдать"), 140) or "—",
+		"basis": text(r.get("Основание"), 140)})
+	if op == "ОплатаПоставщику" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES):
+		vals.update({"operation_kind": "supplier_payment", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "supplier_payments", r)})
+	elif op == "ВозвратДенежныхСредствПокупателю" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES):
+		vals.update({"operation_kind": "customer_refund", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_payments", r)})
+	else:
+		other(ctx, vals, "expense", r)
+		vals["cash_flow_item"] = cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_payments", r)
+		vals["comment"] = note(r, f"1С: {op}")
+	return [("Cash Payment", vals)]
+
+
+# ---------- банк ----------
+
+@mapper("Документ.ПлатежноеПоручениеВходящее")
+def bank_receipt(ctx, r):
+	vals = money_header(ctx, r)
+	op = enum(r.get("ВидОперации"))
+	vals.update({"bank_account": ctx.ref(r.get("СчетОрганизации"), "Bank Account") or org_account(vals["organization"]),
+		"bank_document_number": text(r.get("НомерВходящегоДокумента"), 20), "bank_document_date": date(r.get("ДатаВходящегоДокумента")),
+		"payment_purpose": text(r.get("НазначениеПлатежа"), 140)})
+	if op == "ОплатаПокупателя" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES):
+		vals.update({"operation_kind": "customer_payment", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "customer_receipts", r),
+			"counterparty_bank_account": ctx.ref(r.get("СчетКонтрагента"), "Bank Account")})
+	elif op == "ВозвратДенежныхСредствПоставщиком" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES):
+		vals.update({"operation_kind": "supplier_refund", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r),
+			"counterparty_bank_account": ctx.ref(r.get("СчетКонтрагента"), "Bank Account")})
+	else:
+		other(ctx, vals, "income", r)
+		vals["cash_flow_item"] = cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r)
+		vals["comment"] = note(r, f"1С: {op}", text(ctx.get(r.get("Контрагент")) and ctx.get(r.get("Контрагент"))["Наименование"]))
+	if not vals["bank_account"]:
+		raise ValueError("рахунок організації не перенесено")
+	return [("Bank Receipt", vals)]
+
+
+@mapper("Документ.ПлатежноеПоручениеИсходящее")
+def bank_payment(ctx, r):
+	vals = money_header(ctx, r)
+	op = enum(r.get("ВидОперации"))
+	account = ctx.ref(r.get("СчетОрганизации"), "Bank Account") or org_account(vals["organization"])
+	if not account:
+		raise ValueError("рахунок організації не перенесено")
+	if op == "ПереводНаДругойСчет":
+		target = ctx.ref(r.get("СчетКонтрагента"), "Bank Account")
+		if target and frappe.db.get_value("Bank Account", target, "owner_type") == "organization":
+			return [("Cash Transfer", transfer(ctx, r, vals, account, target))]
+	vals.update({"bank_account": account, "bank_document_number": text(r.get("НомерПоручения") or r.get("Номер"), 20),
+		"bank_document_date": min(date(r.get("ДатаОплаты")) or vals["posting_date"], vals["posting_date"]),
+		"payment_purpose": text(r.get("НазначениеПлатежа"), 140) or text(r.get("Комментарий"), 140) or "—"})
+	if op == "ОплатаПоставщику" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES):
+		vals.update({"operation_kind": "supplier_payment", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "supplier_payments", r),
+			"counterparty_bank_account": ctx.ref(r.get("СчетКонтрагента"), "Bank Account")})
+	elif op == "ВозвратДенежныхСредствПокупателю" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES):
+		vals.update({"operation_kind": "customer_refund", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_payments", r),
+			"counterparty_bank_account": ctx.ref(r.get("СчетКонтрагента"), "Bank Account")})
+	else:
+		pid = {"ПеречислениеНалога": "taxes", "ПеречислениеЗП": "payroll"}.get(op, "other_payments")
+		other(ctx, vals, "expense", r)
+		vals["cash_flow_item"] = cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), pid)
+		vals["comment"] = note(r, f"1С: {op}", text(ctx.get(r.get("Контрагент")) and ctx.get(r.get("Контрагент"))["Наименование"]))
+	return [("Bank Payment", vals)]
+
+
+def org_account(organization):
+	return frappe.db.get_value("Organization", organization, "main_bank_account")
+
+
+def transfer(ctx, r, vals, source, target):
+	amount = vals["document_amount"]
+	return {"posting_date": vals["posting_date"], "posting_time": vals["posting_time"], "organization": vals["organization"],
+		"source_kind": "bank", "source_bank_account": source, "target_kind": "bank", "target_bank_account": target,
+		"source_currency": "UAH", "target_currency": "UAH", "exchange_rate": 1, "exchange_multiplicity": 1,
+		"source_amount": amount, "target_amount": amount,
+		"cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "transfer", r),
+		"payment_purpose": text(r.get("НазначениеПлатежа"), 140), "comment": vals.get("comment")}

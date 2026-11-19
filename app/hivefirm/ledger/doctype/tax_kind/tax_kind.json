@@ -109,5 +109,6 @@
  "sort_field": "tax_name",
  "sort_order": "ASC",
  "states": [],
+ "show_title_field_in_link": 1,
  "title_field": "tax_name"
 }

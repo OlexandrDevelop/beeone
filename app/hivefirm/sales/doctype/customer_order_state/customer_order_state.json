@@ -4,6 +4,7 @@
  "module": "Sales",
  "autoname": "field:code",
  "naming_rule": "By fieldname",
+ "show_title_field_in_link": 1,
  "title_field": "title",
  "search_fields": "title",
  "is_tree": 0,

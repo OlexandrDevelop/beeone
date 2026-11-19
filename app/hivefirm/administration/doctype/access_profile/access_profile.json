@@ -94,5 +94,6 @@
   }
  ],
  "search_fields": "name,profile_name,description",
+ "show_title_field_in_link": 1,
  "title_field": "profile_name"
 }
