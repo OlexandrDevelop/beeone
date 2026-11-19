@@ -88,3 +88,104 @@ class TestSalesShipmentPostings(PostingCase):
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc(), self._stock())
+
+
+class TestServiceActPostings(PostingCase):
+    def setUp(self):
+        super().setUp()
+        from hivefirm.tests.factories.products import make_item
+
+        self.service = make_item(item_type="service", vat_rate=self.vat20).name
+
+    def _doc(self, organization=None, **values):
+        data = {
+            "counterparty": self.customer,
+            "contract": self.customer_contract,
+            "currency": self.currency,
+            "exchange_rate": 1,
+            "exchange_multiplicity": 1,
+            "services": [{"item": self.service, "amount": 1000, "vat_amount": 200, "total": 1200}],
+        }
+        data.update(values)
+        return make_doc("Service Act", organization or self.payer, **data)
+
+    def test_avr_1_revenue_and_avr_3_vat(self):
+        result = by_code(entries(self._doc()))
+        self.assertEntry(result["АВР-1"], "361", "703", 1200, dr__counterparty=self.customer, dr__contract=self.customer_contract)
+        self.assertEqual(result["АВР-1"]["subconto_dr"]["settlement_document"], ("Service Act", "SER-T2267-1"))
+        self.assertEntry(result["АВР-3"], "703", "643", 200, cr__counterparty=self.customer)
+
+    def test_avr_3_not_for_a_non_payer(self):
+        doc = self._doc(self.non_payer, contract=self.contract(self.non_payer, self.customer, "with_customer"))
+        self.assertEqual(codes(entries(doc)), ["АВР-1"])
+
+    def test_avr_2_advance_offset(self):
+        movement = {
+            "settlement_type": "advance",
+            "amount": -500,
+            "amount_currency": -500,
+            "contract": self.customer_contract,
+            "counterparty": self.customer,
+            "settlement_document_type": "Bank Receipt",
+            "settlement_document": "НР-T2267-1",
+        }
+        entry = by_code(entries(self._doc(services=[]), {"Customer Settlements": [movement]}))["АВР-2"]
+        self.assertEntry(entry, "681", "361", 500, dr__counterparty=self.customer)
+        self.assertEqual(entry["subconto_cr"]["settlement_document"], ("Service Act", "SER-T2267-1"))
+
+    def test_avr_4_the_act_posts_no_cost(self):
+        stock = {"Stock": [{"item": self.item, "warehouse": self.warehouse, "qty": -1, "amount": -100}]}
+        self.assertEqual({e["rule_code"] for e in entries(self._doc(), stock)}, {"АВР-1", "АВР-3"})
+
+    def test_reflect_off_no_entries(self):
+        self.assertSilent(self._doc())
+
+
+class TestCustomerReturnPostings(PostingCase):
+    def _doc(self, **values):
+        data = {
+            "operation_kind": "from_customer",
+            "counterparty": self.customer,
+            "contract": self.customer_contract,
+            "currency": self.currency,
+            "exchange_rate": 1,
+            "exchange_multiplicity": 1,
+            "warehouse": self.warehouse,
+            "base_shipment": "ВН-T2267-1",
+            "inventory": [{"item": self.item, "qty": 2, "amount": 600, "vat_amount": 120, "total": 720}],
+        }
+        data.update(values)
+        return make_doc("Customer Return", self.payer, **data)
+
+    def _same_month(self, value):
+        from unittest import mock
+
+        from hivefirm.ledger.postings import service_act_return
+
+        return mock.patch.object(service_act_return, "_same_month", return_value=value)
+
+    def test_pp_1_pp_3_return_in_the_month_of_the_sale(self):
+        with self._same_month(True):
+            result = by_code(entries(self._doc()))
+        self.assertEntry(result["ПП-1"], "702", "361", 720, cr__counterparty=self.customer)
+        self.assertEqual(result["ПП-1"]["subconto_cr"]["settlement_document"], ("Sales Shipment", "ВН-T2267-1"))
+        self.assertEntry(result["ПП-3"], "643", "702", 120, dr__counterparty=self.customer)
+        self.assertNotIn("ПП-2", result)
+
+    def test_pp_2_pp_3_return_in_another_month_is_a_deduction_704(self):
+        with self._same_month(False):
+            result = by_code(entries(self._doc()))
+        self.assertEntry(result["ПП-2"], "704", "361", 720)
+        self.assertEntry(result["ПП-3"], "643", "704", 120)
+        self.assertNotIn("ПП-1", result)
+
+    def test_pp_4_cost_returns_to_stock(self):
+        stock = {"Stock": [{"item": self.item, "warehouse": self.warehouse, "qty": 2, "amount": 340}]}
+        with self._same_month(True):
+            entry = by_code(entries(self._doc(), stock))["ПП-4"]
+        self.assertEntry(entry, "281", "902", 340, dr__item=self.item, dr__warehouse=self.warehouse)
+        self.assertEqual(entry["qty_dr"], 2)
+
+    def test_reflect_off_no_entries(self):
+        stock = {"Stock": [{"item": self.item, "warehouse": self.warehouse, "qty": 2, "amount": 340}]}
+        self.assertSilent(self._doc(), stock)
