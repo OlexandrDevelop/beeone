@@ -4,7 +4,6 @@
   {
    "doctype": "Custom Field",
    "dt": "Debt Offset",
-   "name": "Debt Offset-reflect_in_ledger",
    "module": "Ledger",
    "fieldname": "reflect_in_ledger",
    "label": "Reflect In Ledger",

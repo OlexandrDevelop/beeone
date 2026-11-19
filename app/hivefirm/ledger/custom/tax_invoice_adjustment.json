@@ -4,7 +4,6 @@
   {
    "doctype": "Custom Field",
    "dt": "Tax Invoice Adjustment",
-   "name": "Tax Invoice Adjustment-reflect_in_ledger",
    "module": "Ledger",
    "fieldname": "reflect_in_ledger",
    "label": "Reflect In Ledger",

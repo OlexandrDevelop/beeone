@@ -4,7 +4,6 @@
   {
    "doctype": "Custom Field",
    "dt": "Tax Invoice",
-   "name": "Tax Invoice-reflect_in_ledger",
    "module": "Ledger",
    "fieldname": "reflect_in_ledger",
    "label": "Reflect In Ledger",

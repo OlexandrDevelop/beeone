@@ -4,7 +4,6 @@
   {
    "doctype": "Custom Field",
    "dt": "Piecework Order",
-   "name": "Piecework Order-reflect_in_ledger",
    "module": "Ledger",
    "fieldname": "reflect_in_ledger",
    "label": "Reflect In Ledger",

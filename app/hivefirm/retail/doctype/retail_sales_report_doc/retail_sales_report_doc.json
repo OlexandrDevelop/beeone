@@ -5,7 +5,6 @@
  "autoname": "numbering",
  "naming_rule": "Expression (old style)",
  "is_submittable": 1,
- "title_field": "name",
  "track_changes": 0,
  "engine": "InnoDB",
  "field_order": [

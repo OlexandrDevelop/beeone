@@ -4,7 +4,6 @@
   {
    "doctype": "Custom Field",
    "dt": "Commission Agent Report",
-   "name": "Commission Agent Report-reflect_in_ledger",
    "module": "Ledger",
    "fieldname": "reflect_in_ledger",
    "label": "Reflect In Ledger",

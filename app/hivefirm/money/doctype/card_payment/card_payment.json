@@ -11,7 +11,6 @@
  "states": [],
  "sort_field": "posting_date",
  "sort_order": "DESC",
- "title_field": "name",
  "name": "Card Payment",
  "field_order": [
   "posting_date",
