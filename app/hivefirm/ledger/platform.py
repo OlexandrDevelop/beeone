@@ -16,7 +16,12 @@ DESK = {
         {"doctype": "Ledger Entry", "subsection": "Операції", "column": "reps"},
         {"doctype": "Ledger Period Closing", "subsection": "Закриття періоду"},
         {"doctype": "Ledger Totals", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
+        {"doctype": "Ledger Trial Balance", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
+        {"doctype": "Ledger Account Trial Balance", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
+        {"doctype": "Ledger Account Card", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
+        {"doctype": "Ledger Journal", "subsection": "Операції", "column": "reps"},
         {"doctype": "Balance Sheet F1", "subsection": "Фінансова звітність", "column": "reps"},
+        {"doctype": "Income Statement F2", "subsection": "Фінансова звітність", "column": "reps"},
     ],
 }
 

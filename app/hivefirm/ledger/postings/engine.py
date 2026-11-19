@@ -45,6 +45,9 @@ def ledger_entries(doc) -> list[dict]:
     moment = posting.document_moment(doc)
     if not ledger_enabled_on(doc.organization, moment.date):
         return []
+    # «Відображати в бухобліку» (як ОтражатьВБухгалтерскомУчете в 1С): вимкнена позначка — документ без проводок
+    if doc.meta.has_field("reflect_in_ledger") and not doc.get("reflect_in_ledger"):
+        return []
     entries = []
     for rule in rules_for(doc.doctype, _operation(doc)):
         for row in _source_rows(doc, rule.source):

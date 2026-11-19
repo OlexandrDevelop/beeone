@@ -1,0 +1,382 @@
+{
+ "Debt Offset": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Debt Adjustment": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Production": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Material Allocation": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Expense Report": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Cash Payment": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Cash Receipt": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Bank Receipt": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Card Payment": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Cash Transfer": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Bank Payment": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Landed Cost": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Consignor Report": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Supplier Return": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Purchase Receipt": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Payroll Accrual": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Payroll Statement": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Opening Balance Entry": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Depreciation": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Asset Acquisition": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Asset Disposal": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Incoming Tax Invoice": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Tax Invoice": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Tax Invoice Adjustment": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Service Act": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Sales Shipment": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Commission Agent Report": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Customer Return": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Piecework Order": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Time Sheet Entry": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Retail Sales Report Doc": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "POS Return": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "POS Cash Movement": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "POS Receipt": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Stock Surplus": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Stock Transfer": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Stock Write-off": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ],
+ "Other Expenses": [
+  {
+   "fieldname": "reflect_in_ledger",
+   "label": "Reflect In Ledger",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "organization",
+   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+  }
+ ]
+}

@@ -43,6 +43,7 @@ def header(ctx, r, *, warehouse_field="Склад", department=True):
 		"currency": ctx.ref(r.get("ВалютаДокумента"), "Currency") or "UAH",
 		"exchange_rate": num(r.get("КурсВзаиморасчетов")) or 1, "exchange_multiplicity": int(num(r.get("КратностьВзаиморасчетов")) or 1),
 		"comment": text(r.get("Комментарий")),
+		"reflect_in_ledger": int(bool(r.get("ОтражатьВБухгалтерскомУчете"))),
 	}
 	if department:
 		vals["department"] = ctx.ref(r.get("Подразделение"), "Business Unit") or default_department(ctx)
@@ -216,6 +217,20 @@ def load(ctx, only=None, limit=None, dry=False, since=None, until=None):
 			print(f"{n} docs, {_time.time() - t0:.0f}s, errors {len(ctx.errors)}", flush=True)
 	if dry:
 		frappe.db.rollback()
+
+
+def apply_ledger_flags(ctx):
+	"""«Відображати в бухобліку» перенесених документів = ОтражатьВБухгалтерскомУчете 1С (без перепроведення)."""
+	n = 0
+	for onec_type in MAPPERS:
+		for r in ctx.pkg.records(onec_type):
+			flag = int(bool(r.get("ОтражатьВБухгалтерскомУчете")))
+			for (t, ref), (doctype, name) in [((r["_type"], r["Ссылка"]["ref"]), ctx.map.data.get((r["_type"], r["Ссылка"]["ref"]), (None, None)))]:
+				if doctype and frappe.get_meta(doctype).has_field("reflect_in_ledger"):
+					frappe.db.set_value(doctype, name, "reflect_in_ledger", flag, update_modified=False)
+					n += 1
+	frappe.db.commit()
+	ctx.count("ledger_flags", n)
 
 
 def save(ctx, r, doctype, values, submit):

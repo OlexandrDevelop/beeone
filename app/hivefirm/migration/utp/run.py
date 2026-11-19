@@ -32,6 +32,8 @@ def run(path="/home/frappe/utp-dump", steps="setup,catalogs", only=None, limit=N
 			print(f"{fn.__name__}: {time.time() - t:.1f}s", flush=True)
 	if "documents" in steps:
 		documents.load(ctx, only=only.split(",") if only else None, limit=limit, dry=dry, since=since, until=until)
+	if "ledger_flags" in steps:
+		documents.apply_ledger_flags(ctx)
 	if "marks" in steps:
 		catalogs.deletion_marks(ctx)
 	frappe.db.commit()
