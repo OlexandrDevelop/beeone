@@ -19,8 +19,30 @@ DEFAULT_PREFIX = "АЗ"
 HOLDER_ROLE = "Підзвітна особа"
 # the functional options the visibility of the fields depends on (read by the form through `__onload`)
 FUNCTIONAL_OPTIONS = ("use_multiple_organizations", "use_multi_currency", "use_item_variants", "use_multiple_uom", "use_contracts")
+ADVANCE_REGISTER = "Advance Holder Settlements"
+# the registers the document writes (extended by GRO-189…GRO-192)
+MOVEMENT_REGISTERS = [ADVANCE_REGISTER]
 # the roles that see the reports of every advance holder
 WIDE_ROLES = {"Бухгалтер-обліковець", "Керівник", "System Manager"}
+
+
+def ensure_movement_registers():
+    """GRO-188: declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Expense Report")
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Expense Report", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 def _own_only(user) -> bool:
@@ -77,6 +99,7 @@ class ExpenseReport(HiveFirmDocument):
         checks.check_on_save(self)
 
     def before_submit(self):
+        ensure_movement_registers()
         from hivefirm.money.doctype.expense_report import expense_report_form as checks
 
         checks.check_on_submit(self)
@@ -85,3 +108,42 @@ class ExpenseReport(HiveFirmDocument):
         from hivefirm.money.doctype.expense_report import expense_report_form as checks
 
         checks.check_period_open(self)
+
+    # ------------------------------------------------------------ GRO-188: movements of the advance holder settlements
+
+    def _base_amount(self, amount) -> float:
+        rate = float(self.get("exchange_rate") or 1)
+        multiplicity = int(self.get("exchange_multiplicity") or 1)
+        return round(float(amount or 0) * rate / multiplicity, 2)
+
+    def advance_holder_movements(self) -> list[dict]:
+        """An expense (negative) per row of the advance payments by its issue document; an overspend is one more
+        expense against this report, so its balance becomes negative. Zero rows are dropped by the platform."""
+        base = {"organization": self.organization, "employee": self.get("advance_holder"), "currency": self.currency, "direction": "expense"}
+        rows = []
+        for row in self.get("advance_payments") or []:
+            covered = round(float(row.get("covered_amount") or 0), 2)
+            rows.append(
+                {
+                    **base,
+                    "settlement_document_type": row.get("issue_document_type"),
+                    "settlement_document": row.get("issue_document"),
+                    "amount_currency": -covered,
+                    "amount": -self._base_amount(covered),
+                }
+            )
+        overspend = round(float(self.get("spent_total") or 0) - float(self.get("advance_total") or 0), 2)
+        if overspend > 0:
+            rows.append(
+                {
+                    **base,
+                    "settlement_document_type": "Expense Report",
+                    "settlement_document": self.name,
+                    "amount_currency": -overspend,
+                    "amount": -self._base_amount(overspend),
+                }
+            )
+        return rows
+
+    def make_movements(self) -> dict:
+        return {ADVANCE_REGISTER: self.advance_holder_movements()}
