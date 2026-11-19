@@ -16,7 +16,17 @@ import frappe
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
-from hivefirm.money.doctype.cash_payment.cash_payment_form import _recalculate_rows, _user_organization, get_rate
+from hivefirm.money import amounts
+from hivefirm.money.doctype.cash_payment.cash_payment_form import (
+    _fill_vat_rate,
+    _recalculate_row,
+    _recalculate_rows,
+    _recalculate_vat,
+    _same_currency,
+    _user_organization,
+    get_rate,
+    is_vat_payer,
+)
 from hivefirm.money.doctype.cash_receipt.cash_receipt_form import (
     _fill_amount,
     _fill_contract,
@@ -311,8 +321,10 @@ def _warn_duplicate_slip(doc):
 def check_header_fields(doc):
     """GRO-216: the amount follows the rows; the checks of the fields run at save only."""
     _calculate_amount(doc)
+    _calculate_vat(doc)
     if not _saving(doc):
         return
+    _check_row_amounts(doc)
     _check_counterparty(doc)
     _check_cash_flow_item(doc)
     if float(doc.get("document_amount") or 0) <= 0:
@@ -457,6 +469,7 @@ def on_change_row_contract(doc, row=None):
     if cleared:
         frappe.msgprint(MESSAGE_LINKS_CLEARED)
     _settlement_type_by_contract(row)
+    _fill_vat_rate(doc, row)
     _recalculate_rows(doc)
 
 
@@ -657,3 +670,106 @@ def check_rows(doc):
         _check_row_order(doc, row)
         _check_row_settlement_document(doc, row)
         _check_row_invoice(doc, row)
+
+
+# ---------------------------------------------------------------- GRO-218: table — rates, amounts, VAT, totals
+#
+# Source: docs/гроші/операція-з-платіжною-карткою.md (Поведінка полів › ТЧ Розшифровка платежу › Курс розрахунків …
+# ПДВ; Підсумки документа), algorithms А2, А5 of надходження-в-касу.md. The formulas are in hivefirm/money/amounts.py,
+# the row recalculation is the shared one of the money documents (cash_payment_form._recalculate_row).
+# The checks of the rows are in the @totals hook (T-2156 D3): check_header_fields calls _check_row_amounts.
+
+
+def _calculate_vat(doc):
+    """А5: the VAT of a row follows its amount and rate; the VAT total is Σ vat_amount (the commission is not counted)."""
+    rows = _rows(doc)
+    for row in rows:
+        _recalculate_vat(row)
+    doc.total_vat = round(sum(float(r.get("vat_amount") or 0) for r in rows), 2)
+
+
+def _check_row_amounts(doc):
+    payer = is_vat_payer(doc.get("organization"), _date(doc))
+    for row in _rows(doc):
+        number = row.idx
+        payment = float(row.get("payment_amount") or 0)
+        if payment <= 0:
+            frappe.throw(f"Сума платежу в рядку {number} має бути більшою за нуль")
+        if float(row.get("settlement_amount") or 0) <= 0:
+            frappe.throw(f"Сума розрахунків у рядку {number} має бути більшою за нуль")
+        if float(row.get("settlement_rate") or 0) <= 0:
+            frappe.throw(f"Курс розрахунків у рядку {number} має бути більшим за нуль")
+        if int(row.get("settlement_multiplicity") or 0) < 1:
+            frappe.throw(f"Кратність розрахунків у рядку {number} має бути не меншою за 1")
+        if payer and not row.get("vat_rate"):
+            frappe.throw(f"Не вибрано ставку ПДВ у рядку {number}")
+        if row.get("vat_rate") and frappe.db.get_value("VAT Rate", row.vat_rate, "disabled"):
+            frappe.throw(f"Ставку ПДВ „{row.vat_rate}“ вимкнено")
+        if not 0 <= float(row.get("vat_amount") or 0) <= payment:
+            frappe.throw(f"ПДВ у рядку {number} має бути в межах від нуля до суми платежу")
+
+
+@on_change(DOCTYPE, "payment_details.payment_amount")
+def on_change_row_payment_amount(doc, row=None):
+    """The settlement amount, the VAT and the document amount follow the payment amount."""
+    if row is None:
+        return
+    _recalculate_row(doc, row, refresh_rate=False)
+    _calculate_amount(doc)
+    _calculate_vat(doc)
+
+
+def _on_change_row_rate(doc, row=None):
+    if row is not None:
+        _recalculate_row(doc, row, refresh_rate=False)
+
+
+on_change(DOCTYPE, "payment_details.settlement_rate")(_on_change_row_rate)
+on_change(DOCTYPE, "payment_details.settlement_multiplicity")(_on_change_row_rate)
+
+
+@on_change(DOCTYPE, "payment_details.settlement_amount")
+def on_change_row_settlement_amount(doc, row=None):
+    """А2: editable when the currencies differ (the rate is found back); with the same currency the amount is put back."""
+    if row is None:
+        return
+    if _same_currency(doc, row):
+        _recalculate_row(doc, row, refresh_rate=False)
+        return
+    back = amounts.settlement_rate_back(
+        row.get("payment_amount"),
+        doc.get("exchange_rate") or 1,
+        doc.get("exchange_multiplicity") or 1,
+        row.get("settlement_amount"),
+        row.get("settlement_multiplicity") or 1,
+    )
+    if back is not None:
+        row.settlement_rate = float(back)
+
+
+@on_change(DOCTYPE, "payment_details.vat_rate")
+def on_change_row_vat_rate(doc, row=None):
+    if row is not None:
+        _recalculate_vat(row)
+        _calculate_vat(doc)
+
+
+@on_change(DOCTYPE, "payment_details.vat_amount")
+def on_change_row_vat_amount(doc, row=None):
+    """А5: read-only, a typed value is put back."""
+    if row is not None:
+        _recalculate_vat(row)
+        _calculate_vat(doc)
+
+
+@choice(DOCTYPE, "payment_details.vat_rate")
+def row_vat_rate_choice(doc, row=None):
+    """Active VAT rates only; the filter is empty at save, `_check_row_amounts` throws the message."""
+    return {} if getattr(doc, "_action", None) else {"disabled": 0}
+
+
+def expected_credit(doc):
+    """А6 (hivefirm.money.doctype.card_payment.card_payment_amounts): the amount to be credited by the acquirer."""
+    from hivefirm.money.doctype.card_payment.card_payment_amounts import expected_credit as calculate
+
+    return calculate(doc)
