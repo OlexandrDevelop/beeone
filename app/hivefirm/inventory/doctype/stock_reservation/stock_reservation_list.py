@@ -70,7 +70,7 @@ def _rows_counts(names):
     rows = frappe.get_all(
         "Stock Reservation Item",
         filters={"parent": ["in", names], "parenttype": DOCTYPE, "parentfield": TABLE},
-        fields=["parent", "count(name) as cnt"],
+        fields=["parent", {"COUNT": "name", "as": "cnt"}],
         group_by="parent",
         order_by=None,
     )

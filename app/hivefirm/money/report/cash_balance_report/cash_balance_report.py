@@ -112,7 +112,7 @@ def _sums(doctype, conditions, fields, amount_field):
     return frappe.get_list(
         doctype,
         filters=conditions,
-        fields=[*fields, "direction", f"sum(`{amount_field}`) as total"],
+        fields=[*fields, "direction", {"SUM": amount_field, "as": "total"}],
         group_by=", ".join([*fields, "direction"]),
         limit_page_length=0,
     )
@@ -155,7 +155,7 @@ def _transit(filters, amount_field):
     rows = frappe.get_list(
         "Acquiring Settlements",
         filters=conditions,
-        fields=[*keys, "direction", f"sum(`{amount_field}`) as total"],
+        fields=[*keys, "direction", {"SUM": amount_field, "as": "total"}],
         group_by=", ".join([*keys, "direction"]),
         limit_page_length=0,
     )

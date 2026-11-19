@@ -387,7 +387,7 @@ def _balances(params, items):
     rows = frappe.get_list(
         BALANCE_REGISTER,
         filters=filters,
-        fields=["item", "item_variant", "batch", "bin", "sum(qty) as qty"],
+        fields=["item", "item_variant", "batch", "bin", {"SUM": "qty", "as": "qty"}],
         group_by="item, item_variant, batch, bin",
         limit_page_length=0,
     )
@@ -408,7 +408,7 @@ def _reserves(params, items):
     rows = frappe.get_list(
         "Stock",
         filters=filters,
-        fields=["item", "item_variant", "batch", "sum(qty) as qty"],
+        fields=["item", "item_variant", "batch", {"SUM": "qty", "as": "qty"}],
         group_by="item, item_variant, batch",
         limit_page_length=0,
     )
@@ -422,7 +422,7 @@ def _expected(params, items):
     rows = frappe.get_all(
         "Supplier Orders Register",
         filters={"posting_date": ["<=", frappe.utils.getdate(params["date"])], "item": ["in", items]},
-        fields=["item", "item_variant", "sum(qty) as qty"],
+        fields=["item", "item_variant", {"SUM": "qty", "as": "qty"}],
         group_by="item, item_variant",
         limit_page_length=0,
     )
