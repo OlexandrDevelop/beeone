@@ -38,6 +38,16 @@ STOCK_COST_LAYER = "Stock Cost Layer"
 INVENTORY_MOVEMENT_REGISTERS = [STOCK, STOCK_IN_WAREHOUSES, STOCK_COST_LAYER]
 FIFO = "fifo"
 
+SERIAL_STOCK = "Serial Numbers Stock"
+SERIAL_TABLE = "inventory_serials"
+SERIAL_STATE_IN_STOCK = "in_stock"
+CONSIGNMENT_STOCK = "Consignment Stock"
+COMMISSION_TABLE = "commission_stock"
+COMMISSION_KINDS = {"commission_out": "transferred", "commission_in": "accepted"}
+CONSIGNMENT_STATE_ON_HAND = "on_hand"
+SERIAL_MOVEMENT_REGISTERS = [SERIAL_STOCK]
+COMMISSION_MOVEMENT_REGISTERS = [CONSIGNMENT_STOCK]
+
 CASH_KIND = "cash"
 ADVANCE_KIND = "advance_holders"
 PAYROLL_KIND = "payroll_settlements"
@@ -60,7 +70,13 @@ def ensure_movement_registers():
     current = meta.movement_registers(DOCTYPE)
     wanted = list(current)
     # each group is declared only when all its registers exist (the subsystem may be absent)
-    for group in (INVENTORY_MOVEMENT_REGISTERS, ASSET_MOVEMENT_REGISTERS, CASH_MOVEMENT_REGISTERS):
+    for group in (
+        INVENTORY_MOVEMENT_REGISTERS,
+        SERIAL_MOVEMENT_REGISTERS,
+        COMMISSION_MOVEMENT_REGISTERS,
+        ASSET_MOVEMENT_REGISTERS,
+        CASH_MOVEMENT_REGISTERS,
+    ):
         if all(frappe.db.exists("Register", name) for name in group):
             wanted += [name for name in group if name not in wanted]
     if current == wanted:
@@ -256,6 +272,52 @@ def stock_in_warehouses_rows(doc) -> list[dict]:
     return _collapse(rows, ("qty",))
 
 
+def serial_rows(doc) -> list[dict]:
+    """Receipt to «Serial Numbers Stock» per row of «Серійні номери запасів»: the number is in stock, qty 1.
+
+    The warehouse is the one of the header; the register has no item (it follows from the serial number).
+    """
+    return [
+        {
+            "organization": doc.organization,
+            "serial_number": row.serial_number,
+            "warehouse": doc.get("business_unit"),
+            "bin": row.get("bin") or None,
+            "state": SERIAL_STATE_IN_STOCK,
+            "qty": 1,
+            "direction": "receipt",
+        }
+        for row in doc.get(SERIAL_TABLE) or []
+        if row.get("serial_number")
+    ]
+
+
+def consignment_rows(doc) -> list[dict]:
+    """Receipt to «Consignment Stock»: the kind by the operation kind, state «on hand», rows collapsed.
+
+    The register has no warehouse: the warehouse of the header stays only in the document.
+    """
+    kind = COMMISSION_KINDS[doc.get("operation_kind")]
+    rows = [
+        {
+            "organization": doc.organization,
+            "kind": kind,
+            "state": CONSIGNMENT_STATE_ON_HAND,
+            "counterparty": row.get("counterparty"),
+            "contract": row.get("contract") or None,
+            "item": row.item,
+            "item_variant": row.get("item_variant") or None,
+            "batch": row.get("batch") or None,
+            "qty": _base_qty(row),
+            "amount": _money(row.get("amount")),
+            "direction": "receipt",
+        }
+        for row in doc.get(COMMISSION_TABLE) or []
+        if row.get("item") and (_base_qty(row) or _money(row.get("amount")))
+    ]
+    return _collapse(rows, ("qty", "amount"))
+
+
 def cost_method(doc) -> str | None:
     """Cost method of the accounting policy of the organization on the document date.
 
@@ -307,6 +369,9 @@ def make_movements(doc) -> dict[str, list[dict]]:
         movements[STOCK] = stock_rows(doc)
         movements[STOCK_IN_WAREHOUSES] = stock_in_warehouses_rows(doc)
         movements[STOCK_COST_LAYER] = cost_layer_rows(doc)
+        movements[SERIAL_STOCK] = serial_rows(doc)
+    elif kind in COMMISSION_KINDS:
+        movements[CONSIGNMENT_STOCK] = consignment_rows(doc)
     elif kind == CASH_KIND:
         movements[CASH_BALANCE] = cash_balance_rows(doc)
     elif kind == ADVANCE_KIND:
