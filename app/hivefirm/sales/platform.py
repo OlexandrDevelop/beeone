@@ -215,3 +215,25 @@ BASIS += [
         ("Piecework Order", "Відрядний наряд", "make_piecework_order", {"when": {"operation_kind": ["work_order"]}}),
     )
 ]
+
+# Create on the basis of a posted Sales Invoice for Payment, an Event and a converted Lead (PRD-047).
+_INVOICE_BASIS = "hivefirm.sales.doctype.sales_invoice_for_payment.sales_invoice_for_payment_basis"
+BASIS += [
+    {
+        "source": source,
+        "target": target,
+        "label": label,
+        "method": f"{_INVOICE_BASIS}.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": submitted,
+        **extra,
+    }
+    for source, target, label, method, submitted, extra in (
+        ("Sales Invoice for Payment", "Cash Receipt", "Надходження в касу", "make_cash_receipt", True, {}),
+        ("Sales Invoice for Payment", "Bank Receipt", "Надходження на рахунок", "make_bank_receipt", True, {}),
+        ("Sales Invoice for Payment", "Card Payment", "Операція з платіжною карткою", "make_card_payment", True, {}),
+        ("Sales Invoice for Payment", "Sales Shipment", "Видаткова накладна", "make_sales_shipment", True, {}),
+        ("CRM Event", "Sales Invoice for Payment", "Рахунок на оплату", "make_invoice_from_event", False, {}),
+        ("Lead", "Sales Invoice for Payment", "Рахунок на оплату", "make_invoice_from_lead", False, {"when": "counterparty"}),
+    )
+]
