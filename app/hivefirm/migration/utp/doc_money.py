@@ -218,3 +218,59 @@ def transfer(ctx, r, vals, source, target):
 		"source_amount": amount, "target_amount": amount,
 		"cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "transfer", r),
 		"payment_purpose": text(r.get("НазначениеПлатежа"), 140), "comment": vals.get("comment")}
+
+
+# ---------------------------------------------------------------- коригування боргу
+
+def _settlement_moves(ctx):
+	"""Рухи 1С «ВзаиморасчетыСКонтрагентами» документів КорректировкаДолга: {guid документа: [рядки]}."""
+	if not hasattr(ctx, "_debt_moves"):
+		ctx._debt_moves = {}
+		for m in ctx.pkg.records("РегистрНакопления.ВзаиморасчетыСКонтрагентами"):
+			if m["Регистратор"]["type"] == "Документ.КорректировкаДолга" and m.get("Активность", True):
+				ctx._debt_moves.setdefault(m["Регистратор"]["ref"], []).append(m)
+	return ctx._debt_moves
+
+
+@mapper("Документ.КорректировкаДолга")
+def debt_correction(ctx, r):
+	"""Перенесення й взаємозалік боргів УТП (між пов'язаними контрагентами) → Взаємозалік «Зустрічні вимоги».
+
+	Рядки беруться з рухів 1С: рух «+» по договору з покупцем гасить аванс покупця, «−» — його борг; по договору з
+	постачальником «−» гасить наш аванс постачальнику, «+» — наш борг. Так сальдо кожного контрагента збігається з 1С.
+	"""
+	org = ctx.ref(r.get("Организация"), "Organization")
+	per_cp = {}  # контрагент → (рядки покупця, рядки постачальника): у взаємозаліку HiveFirm договори одного контрагента
+	for m in _settlement_moves(ctx).get(r["Ссылка"]["ref"], []):
+		cp = ctx.ref(m.get("Контрагент"), "Counterparty")
+		contract = ctx.ref(m.get("ДоговорКонтрагента"), "Counterparty Contract")
+		kind = frappe.db.get_value("Counterparty Contract", contract, "contract_kind") if contract else None
+		if kind not in ("with_customer", "with_supplier"):
+			kind = "with_supplier" if frappe.db.get_value("Counterparty", cp, "is_supplier") and \
+				not frappe.db.get_value("Counterparty", cp, "is_customer") else "with_customer"
+			contract = None
+		if not contract or frappe.db.get_value("Counterparty Contract", contract, "settlement_mode") == "by_documents":
+			contract = service_contract(ctx, cp, org, kind)
+		amount = num(m.get("СуммаУпр")) * (-1 if enum(m.get("ВидДвижения")) in ("Expense", "Расход") else 1)
+		if not amount:
+			continue
+		customer_rows, supplier_rows = per_cp.setdefault(cp, ([], []))
+		if kind == "with_customer":
+			customer_rows.append({"contract": contract, "settlement_type": "advance" if amount > 0 else "debt",
+				"settlement_amount": abs(amount), "amount": abs(amount)})
+		else:
+			supplier_rows.append({"contract": contract, "settlement_type": "advance" if amount < 0 else "debt",
+				"settlement_amount": abs(amount), "amount": abs(amount)})
+	out = []
+	for n, (cp, (customer_rows, supplier_rows)) in enumerate(sorted(per_cp.items())):
+		# «Зустрічні вимоги» вимагають, щоб контрагент шапки був і покупцем, і постачальником
+		frappe.db.set_value("Counterparty", cp, {"is_customer": 1, "is_supplier": 1, "is_other_party": 0})
+		vals = {"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19], "organization": org,
+			"operation_kind": "counter_claims", "counterparty": cp,
+			"basis": f"1С: {enum(r.get('ВидОперации'))} {text(r.get('Номер'))} від {date(r['Дата'])}",
+			"comment": text(r.get("Комментарий")), "customer_debts": customer_rows, "supplier_debts": supplier_rows}
+		if n:
+			vals["__suffix"] = f":{n}"
+			vals["__name"] = f"{text(r.get('Номер'))}-{r['Дата'][2:4]}-{n + 1}"
+		out.append(("Debt Offset", vals))
+	return out

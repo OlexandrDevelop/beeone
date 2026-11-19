@@ -21,3 +21,8 @@ class SupplierOrder(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def make_movements(self):
+        from hivefirm.purchases.purchase_documents_movements import supplier_order_movements
+
+        return supplier_order_movements(self)

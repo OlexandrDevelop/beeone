@@ -21,3 +21,8 @@ class CommissionAgentReport(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def make_movements(self):
+        from hivefirm.sales.doctype.commission_agent_report.commission_agent_report_movements import make_movements
+
+        return make_movements(self)

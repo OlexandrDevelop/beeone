@@ -1,9 +1,9 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Controller for the Debt Adjustment document (VZR-006): structure and numbering.
+"""Controller for the Debt Adjustment document (VZR-006): structure, numbering, totals and movements (T-2259).
 
-Behaviour, checks and movements are added by later tasks.
+Movements: debt_adjustment_movements.py (docs/взаєморозрахунки/коригування-боргу.md).
 """
 
 from frappe.utils import formatdate
@@ -20,3 +20,13 @@ class DebtAdjustment(HiveFirmDocument):
 
     def get_title(self):
         return f"Коригування боргу {self.name} від {formatdate(self.posting_date, 'dd.mm.yyyy')}"
+
+    def validate(self):
+        from hivefirm.settlements.doctype.debt_adjustment.debt_adjustment_movements import recalculate
+
+        recalculate(self)
+
+    def make_movements(self):
+        from hivefirm.settlements.doctype.debt_adjustment.debt_adjustment_movements import make_movements
+
+        return make_movements(self)

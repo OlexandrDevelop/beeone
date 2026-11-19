@@ -24,4 +24,6 @@ class CashTransfer(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def make_movements(self):
-        return {}
+        from hivefirm.purchases.purchase_documents_movements import cash_transfer_movements
+
+        return cash_transfer_movements(self)

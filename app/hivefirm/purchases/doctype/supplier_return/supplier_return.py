@@ -21,3 +21,8 @@ class SupplierReturn(HiveFirmDocument):
     def before_insert(self):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
+
+    def make_movements(self):
+        from hivefirm.purchases.doctype.supplier_return.supplier_return_movements import make_movements
+
+        return make_movements(self)

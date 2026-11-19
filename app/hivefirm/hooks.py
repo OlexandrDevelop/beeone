@@ -43,6 +43,11 @@ def run_after_migrate():
     """Run core synchronization, then register Sales catalog metadata."""
     _hf_platform.after_migrate()
 
+    # every register and every document's register list (Document Movements)
+    from hivefirm.core.registration import ensure_all
+
+    ensure_all()
+
     from hivefirm.company.platform import ensure_numbering_setting
 
     ensure_numbering_setting()

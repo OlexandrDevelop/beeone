@@ -27,12 +27,14 @@ def onec_balances(ctx, register, keys, resource):
 	return out
 
 
-def hf_balances(doctype, keys, resource):
+def hf_balances(doctype, keys, resource, where=""):
+	"""Balance by `keys`. HiveFirm registers write an expense either negative (stock, settlements) or positive with the
+	direction «expense» (cash): an expense is counted as −|value| in both cases."""
 	table = f'"tab{doctype}"'
 	cols = ", ".join(keys)
 	rows = frappe.db.sql(
-		f"""select {cols}, sum(case when direction='expense' then -{resource} else {resource} end)
-		from {table} group by {cols}"""
+		f"""select {cols}, sum(case when direction='expense' then -abs({resource}) else {resource} end)
+		from {table} {where} group by {cols}"""
 	)
 	return {tuple(r[:-1]): float(r[-1] or 0) for r in rows}
 
@@ -62,13 +64,12 @@ def run(path="/home/frappe/utp-dump"):
 	# розрахунки: контрагент, сальдо (борг контрагента перед нами «+», наш борг «−»)
 	onec = onec_balances(ctx, "ВзаиморасчетыСКонтрагентами", ["Контрагент"], "СуммаУпр")
 	onec = {(k[0][1] if k[0] else None,): v for k, v in onec.items()}
-	cust = hf_balances("Customer Settlements", ["counterparty"], "amount")
-	supp = hf_balances("Supplier Settlements", ["counterparty"], "amount")
+	# борг і аванс — окремі сальдо (обидва додатні): борг покупця − аванс покупця + аванс постачальнику − борг постачальнику
 	hf = defaultdict(float)
-	for k, v in cust.items():
-		hf[k] += v
-	for k, v in supp.items():
-		hf[k] -= v
+	for register, sign in (("Customer Settlements", 1), ("Supplier Settlements", -1)):
+		for kind, kind_sign in (("debt", 1), ("advance", -1)):
+			for k, v in hf_balances(register, ["counterparty"], "amount", f"where settlement_type='{kind}'").items():
+				hf[k] += sign * kind_sign * v
 	cps = dict(frappe.db.sql('select name, counterparty_name from "tabCounterparty"'))
 	report += compare("Розрахунки з контрагентами (грн)", onec, dict(hf), lambda k: cps.get(k[0], k[0]), 0.01)
 
