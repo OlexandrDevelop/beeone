@@ -174,10 +174,10 @@ class CardPayment(HiveFirmDocument):
         if not get_rate(self.currency, day):
             frappe.throw(f"Не задано курс валюти {self.currency} на {frappe.utils.getdate(day).strftime('%d.%m.%Y')}")
 
-    def check_period_open(self):
+    def check_period_open(self, doc=None):
         from frappe.beeone.registers import posting
 
-        if posting.period_locked(self):
+        if posting.period_locked(doc or self):
             frappe.throw(MESSAGE_CLOSED_PERIOD)
 
     # ------------------------------------------------------------ the checks of the posting
@@ -199,6 +199,43 @@ class CardPayment(HiveFirmDocument):
 
     def before_cancel(self):
         self.check_period_open()
+        self._credit_documents = self.credit_documents()
+
+    def on_cancel(self):
+        """GRO-223: cancelling is allowed (the movements are deleted by the platform); a warning names the «Надходження
+        на рахунок» (kind «Від еквайрера») that already included the operation."""
+        for name in getattr(self, "_credit_documents", None) or self.credit_documents():
+            frappe.msgprint(f"Операцію включено до надходження {name}", indicator="orange")
+
+    def credit_documents(self) -> list[str]:
+        """The «Надходження на рахунок» documents with an expense of «Розрахунки з еквайрерами» for this operation."""
+        if not (self.get("name") and frappe.db.exists("DocType", ACQUIRING_REGISTER)):
+            return []
+        return frappe.get_all(
+            ACQUIRING_REGISTER,
+            filters={
+                "settlement_document_type": self.doctype,
+                "settlement_document": self.name,
+                "direction": "expense",
+                "registrar_type": "Bank Receipt",
+            },
+            pluck="registrar",
+            distinct=True,
+            order_by="registrar",
+        )
+
+    def before_update_after_submit(self):
+        """GRO-223, editing in place (П17): the base class reposts the document in the same transaction (the movements
+        are replaced); here the period of the old and the new date and the checks of the posting are made again. A
+        failed check rejects the save, so the old movements stay."""
+        if self.get("deletion_mark"):
+            frappe.throw("Документ позначено на видалення")
+        ensure_movement_registers()
+        old = self.get_doc_before_save()
+        if old is not None and old.get("posting_date") != self.get("posting_date"):
+            self.check_period_open(old)
+        self.check_period_open()
+        self.check_details_sum()
 
     def check_details_sum(self):
         rows = self.get("payment_details") or []
