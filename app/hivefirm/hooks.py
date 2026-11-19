@@ -349,3 +349,6 @@ standard_queries = {**globals().get("standard_queries", {}), "Cash Box": "hivefi
 
 # KOM-096: Bank Account picker (owner and currency of the document; closed and marked ones hidden)
 standard_queries = {**globals().get("standard_queries", {}), "Bank Account": "hivefirm.company.doctype.bank_account.bank_account.search_link"}
+
+# PRD-099: the act list and form scripts (service_act_list.js loads on the form too)
+doctype_js = {**globals().get("doctype_js", {}), "Service Act": "sales/doctype/service_act/service_act_list.js"}

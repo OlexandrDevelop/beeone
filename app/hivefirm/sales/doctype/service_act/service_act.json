@@ -19,6 +19,13 @@
   "counterparty",
   "contract",
   "customer_order",
+  "services_tab",
+  "services",
+  "totals_section",
+  "document_amount",
+  "vat_amount",
+  "discount_amount",
+  "additional_tab",
   "department",
   "price_type",
   "currency",
@@ -32,11 +39,7 @@
   "period_to",
   "responsible",
   "comment",
-  "document_amount",
-  "vat_amount",
-  "discount_amount",
-  "deletion_mark",
-  "services"
+  "deletion_mark"
  ],
  "fields": [
   {
@@ -84,7 +87,8 @@
    "fieldname": "customer_order",
    "fieldtype": "Link",
    "label": "Customer Order",
-   "options": "Customer Order"
+   "options": "Customer Order",
+   "in_list_view": 1
   },
   {
    "fieldname": "department",
@@ -162,7 +166,8 @@
    "fieldname": "responsible",
    "fieldtype": "Link",
    "label": "Responsible",
-   "options": "Employee"
+   "options": "Employee",
+   "in_list_view": 1
   },
   {
    "fieldname": "comment",
@@ -199,6 +204,21 @@
    "fieldtype": "Table",
    "label": "Services",
    "options": "Service Act Service"
+  },
+  {
+   "fieldname": "services_tab",
+   "fieldtype": "Tab Break",
+   "label": "Services"
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "additional_tab",
+   "fieldtype": "Tab Break",
+   "label": "Additional"
   }
  ],
  "permissions": [
