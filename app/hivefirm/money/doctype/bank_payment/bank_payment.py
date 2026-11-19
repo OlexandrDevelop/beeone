@@ -93,7 +93,36 @@ class BankPayment(HiveFirmDocument):
         self.check_account_balance()
 
     def before_cancel(self):
+        # GRO-170: the movements and entries are removed by the unposting; statement_line stays on the document and the
+        # cancelled document no longer holds payment_order (the use check ignores docstatus 2), so the order is free again
         self.check_period_open()
+
+    def before_update_after_submit(self):
+        """GRO-170, editing in place (П17): the base class reposts the document in the same transaction (the movements
+        are replaced); here the period of the old and the new date and the balance of the account are checked again.
+        A failed check rejects the save, so the old movements stay."""
+        from hivefirm.money.doctype.bank_payment.bank_payment_form import TABLES
+
+        ensure_movement_registers()
+        if self.get("deletion_mark"):
+            frappe.throw("Документ позначено на видалення")
+        old = self.get_doc_before_save()
+        if old is not None and old.get("posting_date") != self.get("posting_date"):
+            self.check_period_open_for(old)
+        self.check_period_open()
+        for table, kinds in TABLES.items():
+            if self.get("operation_kind") in kinds:
+                field = "amount" if table == "taxes" else "payment_amount"
+                total = round(sum(float(row.get(field) or 0) for row in self.get(table) or []), 2)
+                if total != round(float(self.get("document_amount") or 0), 2):
+                    frappe.throw("Сума документа не дорівнює сумі розшифровки")
+        self.check_account_balance()
+
+    def check_period_open_for(self, doc):
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(doc):
+            frappe.throw("Дата документа в закритому періоді")
 
     def check_account_balance(self):
         """The balance of the account at the moment of the document (earlier posted documents) covers the amount.
