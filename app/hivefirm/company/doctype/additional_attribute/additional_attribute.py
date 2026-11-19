@@ -163,3 +163,64 @@ class AdditionalAttribute(HiveFirmCatalog):
                 _("Only Адміністратор can change the deletion mark"),
                 frappe.PermissionError,
             )
+
+
+LIST_COLUMNS = [
+    {"fieldname": "title", "label": "Найменування"},
+    {"fieldname": "scope", "label": "Область застосування"},
+    {"fieldname": "attributes_count", "label": "Кількість реквізитів", "computed": 1},
+]
+
+
+@frappe.whitelist()
+def get_list_columns():
+    """List columns; `attributes_count` is computed on the server (rows of the table), not stored."""
+    return [dict(column) for column in LIST_COLUMNS]
+
+
+@frappe.whitelist()
+def get_attributes_counts(names=None):
+    """Number of table rows per set: {name: count}; sets without rows give 0."""
+    names = frappe.parse_json(names) if isinstance(names, str) else names
+    filters = {"parenttype": "Additional Attribute", "parentfield": "attributes"}
+    if names:
+        filters["parent"] = ["in", names]
+    rows = frappe.get_all(
+        "Additional Attribute Item",
+        filters=filters,
+        fields=["parent", "count(name) as cnt"],
+        group_by="parent",
+        limit_page_length=0,
+    )
+    counts = {name: 0 for name in names or []}
+    counts.update({row.parent: row.cnt for row in rows})
+    return counts
+
+
+@frappe.whitelist()
+def pick_kinds(set_name, kinds):
+    """Add table rows for the kinds that are not in the set yet; returns the number added."""
+    kinds = frappe.parse_json(kinds) if isinstance(kinds, str) else kinds
+    doc = frappe.get_doc("Additional Attribute", set_name)
+    doc.check_permission("write")
+    present = {row.attribute_kind for row in doc.get("attributes") or []}
+    added = 0
+    for kind in kinds or []:
+        if not kind or kind in present:
+            continue
+        info = frappe.db.get_value(
+            "Additional Attribute Kind", kind, ["title", "scope", "required"], as_dict=True
+        )
+        if not info:
+            frappe.throw(_("Вид „{0}“ недоступний для вибору").format(kind))
+        if info.scope != doc.scope:
+            frappe.throw(_("Вид „{0}“ належить іншій області").format(info.title or kind))
+        doc.append(
+            "attributes",
+            {"attribute_kind": kind, "required_in_set": 1 if info.required else 0},
+        )
+        present.add(kind)
+        added += 1
+    if added:
+        doc.save()
+    return added
