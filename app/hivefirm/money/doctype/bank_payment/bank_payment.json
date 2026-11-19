@@ -44,12 +44,12 @@
   "taxes"
  ],
  "fields": [
-  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
   {"fieldname": "operation_kind", "fieldtype": "Select", "label": "Operation Kind", "options": "supplier_payment\ncustomer_refund\ntax_payment\npayroll\ncash_withdrawal\ncurrency_exchange\nloan_repayment\nother", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_standard_filter": 1},
   {"fieldname": "bank_account", "fieldtype": "Link", "label": "Bank Account", "options": "Bank Account", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
-  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1, "in_list_view": 1},
   {"fieldname": "exchange_rate", "fieldtype": "Float", "label": "Exchange Rate", "precision": "4", "default": "1", "reqd": 1},
   {"fieldname": "exchange_multiplicity", "fieldtype": "Int", "label": "Exchange Multiplicity", "default": "1", "reqd": 1},
   {"fieldname": "counterparty", "fieldtype": "Link", "label": "Counterparty", "options": "Counterparty", "depends_on": "eval:doc.operation_kind==='supplier_payment' || doc.operation_kind==='customer_refund' || doc.operation_kind==='loan_repayment'", "mandatory_depends_on": "eval:doc.operation_kind==='supplier_payment' || doc.operation_kind==='customer_refund' || doc.operation_kind==='loan_repayment'", "in_list_view": 1, "in_standard_filter": 1},
