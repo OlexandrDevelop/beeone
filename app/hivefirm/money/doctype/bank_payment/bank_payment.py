@@ -31,10 +31,78 @@ class BankPayment(HiveFirmDocument):
 
         if not self.posting_date:
             frappe.throw("Не заповнено поле „Дата“")
+        self.check_period_open()
         check_kind_allowed(self)
         self.check_account()
         self.check_rate()
         check_counterparty_fields(self)
+
+    # ------------------------------------------------------------ GRO-165: checks of the posting and the closed period
+
+    def check_period_open(self):
+        """The date is not in a closed period (save, posting, cancelling); a user with an exception role of the lock passes."""
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(self):
+            frappe.throw("Дата документа в закритому періоді")
+
+    def before_submit(self):
+        from hivefirm.money.doctype.bank_payment.bank_payment_form import TABLES
+
+        if self.get("deletion_mark"):
+            frappe.throw("Документ позначено на видалення")
+        self.check_period_open()
+        for table, kinds in TABLES.items():
+            if self.get("operation_kind") in kinds:
+                rows = self.get(table) or []
+                if not rows:
+                    frappe.throw("Не заповнено розшифровку платежу")
+                field = "amount" if table == "taxes" else "payment_amount"
+                total = round(sum(float(row.get(field) or 0) for row in rows), 2)
+                if total != round(float(self.get("document_amount") or 0), 2):
+                    frappe.throw("Сума документа не дорівнює сумі розшифровки")
+        self.check_account_balance()
+
+    def before_cancel(self):
+        self.check_period_open()
+
+    def check_account_balance(self):
+        """The balance of the account at the moment of the document (earlier posted documents) covers the amount.
+
+        Same control as `hivefirm.money.balances` (register Cash Balance, GRO-004): the role «Керівник» holds the right
+        «Проводити з від'ємними залишками грошей» and posts with a negative balance.
+        """
+        from frappe.beeone.registers import posting
+
+        from hivefirm.money.balances import allow
+
+        amount = round(float(self.get("document_amount") or 0), 2)
+        if not self.bank_account or amount <= 0 or allow():
+            return
+        moment = posting.document_moment(self)
+        balance = round(
+            float(
+                frappe.db.sql(
+                    """select coalesce(sum(amount_currency), 0) from `tabCash Balance`
+                    where organization = %(organization)s and cash_kind = 'bank' and cash_account = %(account)s
+                    and currency = %(currency)s and registrar != %(name)s
+                    and (posting_date < %(date)s or (posting_date = %(date)s and coalesce(posting_time, '00:00:00') <= %(time)s))""",
+                    {
+                        "organization": self.organization,
+                        "account": self.bank_account,
+                        "currency": self.currency,
+                        "name": self.name or "",
+                        "date": moment.date,
+                        "time": moment.time,
+                    },
+                )[0][0]
+                or 0
+            ),
+            2,
+        )
+        if amount > balance:
+            title = frappe.db.get_value("Bank Account", self.bank_account, "title") or self.bank_account
+            frappe.throw(f"Недостатньо коштів на рахунку „{title}“: залишок {balance:.2f}, потрібно {amount:.2f}")
 
     def check_account(self):
         """The account is of the organization, open, and the document currency is the account currency."""
