@@ -15,6 +15,38 @@ from hivefirm.core.numbering import name_for
 
 DEFAULT_PREFIX = "НР"
 
+# GRO-147, GRO-148: the registers the document writes
+MOVEMENT_REGISTERS = [
+    "Cash Balance",
+    "Customer Settlements",
+    "Supplier Settlements",
+    "Payment Calendar",
+    "Invoices for Payment Register",
+    "Acquiring Settlements",
+    "Income Expense",
+]
+FAR_DATE = "9999-12-31"
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; keeps registers declared by other parts)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = list(meta.movement_registers("Bank Receipt"))
+    wanted = [name for name in MOVEMENT_REGISTERS if frappe.db.exists("Register", name)]
+    wanted += [name for name in current if name not in wanted]
+    if "Cash Balance" not in wanted or wanted == current:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Bank Receipt", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
 # the mandatory header fields (always) and by kind; the labels are the field names of the document
 LABELS = {
     "organization": "Організація",
@@ -351,12 +383,140 @@ class BankReceipt(HiveFirmDocument):
                 )
         return result
 
+    # ------------------------------------------------------------ GRO-148: calendar, invoices, acquiring, income and expense
+
+    def plan_dates(self, order) -> list:
+        """The dates of the plan of the order with a positive rest, the earliest first."""
+        from frappe.beeone.registers import query
+
+        rows = query.balance(
+            "Payment Calendar",
+            at=FAR_DATE,
+            filters={"organization": self.organization, "direction": "receipt", "planning_document": order},
+            group_by=["payment_date"],
+            resources=["amount_currency"],
+        )
+        return sorted(frappe.utils.getdate(r["payment_date"]) for r in rows if float(r.get("amount_currency") or 0) > 0)
+
+    def calendar_movements(self) -> list[dict]:
+        """«Платіжний календар»: an expense per order, the rows of one order are summed; the date is the earliest date of
+        the plan with a rest (the document date when there is none)."""
+        from hivefirm.company.settings import get_setting
+
+        if self.get("operation_kind") != "customer_payment" or not get_setting("plan_payment_in_orders"):
+            return []
+        orders = {}
+        for row in self.get("payment_details") or []:
+            if not row.get("order"):
+                continue
+            group = orders.setdefault((row.get("order_type"), row.order), {"contract": row.get("contract"), "amount": 0.0})
+            group["amount"] += float(row.get("payment_amount") or 0)
+        result = []
+        for (order_type, order), group in orders.items():
+            amount = round(group["amount"], 2)
+            dates = self.plan_dates(order)
+            result.append(
+                {
+                    "payment_date": dates[0] if dates else self.posting_date,
+                    "organization": self.organization,
+                    "direction": "receipt",
+                    "cash_flow_item": self.get("cash_flow_item"),
+                    "counterparty": self.get("counterparty"),
+                    "contract": group["contract"],
+                    "planning_document_type": order_type,
+                    "planning_document": order,
+                    "currency": self.currency,
+                    "amount_currency": amount,
+                    "amount": self.base_amount(amount),
+                    "movement": "expense",
+                }
+            )
+        return result
+
+    def invoice_movements(self) -> list[dict]:
+        """«Рахунки на оплату»: an expense on the settlement amount of each row with an invoice."""
+        if self.get("operation_kind") != "customer_payment":
+            return []
+        result = []
+        for row in self.get("payment_details") or []:
+            if not row.get("invoice"):
+                continue
+            invoice_type = row.get("invoice_type") or "Sales Invoice for Payment"
+            currency = frappe.db.get_value(invoice_type, row.invoice, "currency") or self.currency
+            result.append(
+                {
+                    "organization": self.organization,
+                    "invoice": row.invoice,
+                    "counterparty": self.get("counterparty"),
+                    "currency": currency,
+                    "amount": round(float(row.get("settlement_amount") or 0), 2),
+                    "direction": "expense",
+                }
+            )
+        return result
+
+    def acquiring_movements(self) -> list[dict]:
+        """«Розрахунки з еквайрерами»: an expense on the payments of each row (with the commission), no balance control."""
+        if self.get("operation_kind") != "from_acquirer":
+            return []
+        result = []
+        for row in self.get("acquiring_details") or []:
+            amount = round(float(row.get("payments_amount") or 0), 2)
+            operation = row.get("card_operation")
+            result.append(
+                {
+                    "organization": self.organization,
+                    "acquiring_terminal": self.get("acquiring_terminal"),
+                    "currency": self.currency,
+                    "settlement_document_type": "Card Payment" if operation else "Bank Receipt",
+                    "settlement_document": operation or self.get("name"),
+                    "amount_currency": amount,
+                    "amount": self.base_amount(amount),
+                    "commission_currency": round(float(row.get("commission_amount") or 0), 2),
+                    "direction": "expense",
+                }
+            )
+        return result
+
+    def income_expense_movements(self) -> list[dict]:
+        """«Доходи і витрати»: «Інше» is an income by the item; «Від еквайрера» is the commission expense by the item of
+        the acquiring agreement."""
+        kind = self.get("operation_kind")
+        if kind == "other":
+            return [
+                {
+                    "organization": self.organization,
+                    "business_line": self.get("business_line"),
+                    "income_expense_item": self.get("income_expense_item"),
+                    "income": self.base_amount(self.get("document_amount")),
+                    "direction": "receipt",
+                }
+            ]
+        if kind == "from_acquirer":
+            from hivefirm.money.doctype.cash_payment.cash_payment_form import main_business_line
+
+            item = frappe.db.get_value("Acquiring Terminal", self.get("acquiring_terminal"), "commission_expense_item")
+            return [
+                {
+                    "organization": self.organization,
+                    "business_line": self.get("business_line") or main_business_line(),
+                    "income_expense_item": item,
+                    "expense": self.base_amount(self.get("bank_commission")),
+                    "direction": "expense",
+                }
+            ]
+        return []
+
     def make_movements(self):
-        # the rows with zero resources are dropped by the platform (FND-006); the other registers are GRO-148/GRO-149
+        # the rows with zero resources are dropped by the platform (FND-006); the other registers are GRO-149
         rows = self.settlement_movements()
         kind = self.get("operation_kind")
         return {
             "Cash Balance": [self.cash_movement()],
             "Customer Settlements": rows if kind == "customer_payment" else [],
             "Supplier Settlements": rows if kind == "supplier_refund" else [],
+            "Payment Calendar": self.calendar_movements(),
+            "Invoices for Payment Register": self.invoice_movements(),
+            "Acquiring Settlements": self.acquiring_movements(),
+            "Income Expense": self.income_expense_movements(),
         }
