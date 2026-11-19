@@ -99,7 +99,7 @@ def responsible_choice(doc, row=None):
 # ---------------------------------------------------------------- operation kind (KOM-192)
 
 WAREHOUSE_TYPES = ["warehouse", "retail_store"]
-WAREHOUSE_KINDS = ("inventory", "commission_out")
+WAREHOUSE_KINDS = ("inventory", "commission_out", "commission_in")
 
 # tables visible in each operation kind; the other tables are cleared after confirmation
 KIND_TABLES = {
@@ -161,8 +161,12 @@ def on_kind_change(doc, row=None):
 @on_create(DOCTYPE)
 def fill_organization(doc):
     """The user's organization, then default_organization, then the only organization."""
-    from hivefirm.company.settings import get_setting
+    from hivefirm.company.settings import get_setting, is_enabled, single_value
 
+    if not is_enabled("use_multiple_organizations"):
+        # KOM-218: the field is hidden, it holds the only organization of the base
+        doc.organization = single_value("organization")
+        return
     organization = _user_default("organization") or get_setting("default_organization")
     if not organization:
         found = frappe.get_all("Organization", pluck="name", limit=2, ignore_permissions=True)
@@ -213,9 +217,13 @@ def organization_choice(doc, row=None):
 @on_create(DOCTYPE)
 def fill_warehouse(doc):
     """The user's warehouse, then default_warehouse, then the only warehouse of the base."""
-    from hivefirm.company.settings import get_setting
+    from hivefirm.company.settings import get_setting, show_warehouse_field, single_value
 
     if doc.get("operation_kind") not in WAREHOUSE_KINDS:
+        return
+    if not show_warehouse_field():
+        # KOM-218: the field is hidden, it holds the only warehouse of the base
+        doc.business_unit = single_value("warehouse")
         return
     warehouse = _user_default("warehouse") or get_setting("default_warehouse")
     if not warehouse:
