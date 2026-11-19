@@ -37,7 +37,7 @@ def permission_query_conditions(user=None, **kwargs):
         return ""
     return (
         f"(`tabPrint Form Setting`.`user` = {frappe.db.escape(user)} "
-        "or ifnull(`tabPrint Form Setting`.`user`, '') = '')"
+        "or coalesce(`tabPrint Form Setting`.`user`, '') = '')"
     )
 
 

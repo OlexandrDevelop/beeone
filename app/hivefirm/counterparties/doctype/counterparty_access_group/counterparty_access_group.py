@@ -41,7 +41,7 @@ class CounterpartyAccessGroup(HiveFirmCatalog):
         # case-insensitive comparison, elements marked for deletion are ignored
         duplicate = frappe.db.sql(
             """select name from `tabCounterparty Access Group`
-            where lower(access_group_name) = lower(%s) and ifnull(deletion_mark, 0) = 0 and name != %s limit 1""",
+            where lower(access_group_name) = lower(%s) and coalesce(deletion_mark, 0) = 0 and name != %s limit 1""",
             (self.access_group_name, self.name or ""),
         )
         if duplicate:

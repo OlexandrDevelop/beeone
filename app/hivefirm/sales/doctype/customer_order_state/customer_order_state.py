@@ -47,7 +47,7 @@ class CustomerOrderState(HiveFirmCatalog):
 			return
 		duplicate = frappe.db.sql(
 			"select name from `tabCustomer Order State` "
-			"where lower(title) = %s and ifnull(deletion_mark, 0) = 0 and name != %s limit 1",
+			"where lower(title) = %s and coalesce(deletion_mark, 0) = 0 and name != %s limit 1",
 			(title.lower(), self.name or ""),
 		)
 		if duplicate:

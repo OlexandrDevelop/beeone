@@ -19,7 +19,7 @@ def access_groups_of(user):
     """Names of the access groups that include the user (groups marked for deletion are skipped)."""
     return frappe.db.sql_list(
         """select g.name from `tabAccess Group` g join `tabAccess Group User` u on u.parent = g.name
-        where u.user = %s and u.parenttype = 'Access Group' and ifnull(g.deletion_mark, 0) = 0
+        where u.user = %s and u.parenttype = 'Access Group' and coalesce(g.deletion_mark, 0) = 0
         order by g.name""", (user,))
 
 

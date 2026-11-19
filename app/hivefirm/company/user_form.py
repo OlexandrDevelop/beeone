@@ -89,7 +89,7 @@ def employee_choice(doc, row=None):
     """Not dismissed employees not linked to another active user (the own link stays available)."""
     own = _get(doc, "name") or ""
     linked = frappe.db.sql_list(
-        "select employee from `tabUser` where enabled = 1 and ifnull(employee, '') != '' and name != %s", (own,))
+        "select employee from `tabUser` where enabled = 1 and coalesce(employee, '') != '' and name != %s", (own,))
     return {"state": ["!=", "dismissed"], "name": ["not in", linked or [""]]}
 
 

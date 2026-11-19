@@ -118,7 +118,7 @@ def effective_roles(user):
         """select distinct g.profile from `tabAccess Group` g
            join `tabAccess Group User` u on u.parent = g.name and u.parenttype = 'Access Group'
            join `tabAccess Profile` p on p.name = g.profile
-           where u.user = %s and ifnull(g.deletion_mark, 0) = 0 and ifnull(p.deletion_mark, 0) = 0""", (user,))
+           where u.user = %s and coalesce(g.deletion_mark, 0) = 0 and coalesce(p.deletion_mark, 0) = 0""", (user,))
     for (profile,) in groups:
         roles.update(frappe.get_all('Access Profile Role', filters={'parent': profile, 'parenttype': 'Access Profile'}, pluck='role'))
     return roles

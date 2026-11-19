@@ -213,10 +213,16 @@ class TaxInvoice(HiveFirmDocument):
             self.check_invoice_number_unique()
             return
         frappe.db.sql("select name from `tabOrganization` where name = %s for update", self.organization)
+        # the number before «/» as an integer: split_part on PostgreSQL, substring_index on MariaDB
+        head = (
+            "cast(split_part(invoice_number, '/', 1) as integer)"
+            if frappe.db.db_type == "postgres"
+            else "cast(substring_index(invoice_number, '/', 1) as unsigned)"
+        )
         last = frappe.db.sql(
-            """select coalesce(max(cast(substring_index(invoice_number, '/', 1) as unsigned)), 0)
+            f"""select coalesce(max({head}), 0)
                from `tabTax Invoice`
-               where organization = %s and year(invoice_date) = %s and invoice_number like '%%/%%'""",
+               where organization = %s and extract(year from invoice_date) = %s and invoice_number like '%%/%%'""",
             (self.organization, self.invoice_year()),
         )[0][0]
         self.invoice_number = f"{cint(last) + 1}/{self.branch_number()}"
@@ -241,7 +247,7 @@ class TaxInvoice(HiveFirmDocument):
     def check_invoice_number_unique(self):
         duplicate = frappe.db.sql(
             """select name from `tabTax Invoice`
-               where organization = %s and year(invoice_date) = %s and invoice_number = %s
+               where organization = %s and extract(year from invoice_date) = %s and invoice_number = %s
                  and name != %s and name != %s and docstatus < 2 limit 1""",
             (self.organization, self.invoice_year(), self.invoice_number, self.name or "", self.get("amended_from") or ""),
         )
@@ -637,7 +643,7 @@ class TaxInvoice(HiveFirmDocument):
                       min(event_date) event_date, sum(base) base, sum(vat_amount) vat_amount
                from `tabVAT First Event`
                where organization = %s and direction = 'issued' and event_kind = 'payment'
-                 and counterparty = %s and ifnull(contract, '') = %s
+                 and counterparty = %s and coalesce(contract, '') = %s
                group by event_document_type, event_document, vat_rate, event_kind, contract, counterparty
                having sum(base) > 0 order by min(event_date), min(creation)""",
             (self.organization, self.counterparty, self.contract),
@@ -753,7 +759,7 @@ def advance_rest(organization, counterparty, contract):
         """select coalesce(sum(base), 0)
            from `tabVAT First Event`
            where organization = %s and direction = 'issued' and event_kind = 'payment'
-             and counterparty = %s and ifnull(contract, '') = %s""",
+             and counterparty = %s and coalesce(contract, '') = %s""",
         (organization, counterparty, contract or ""),
     )
     return max(flt(rows[0][0]), 0)

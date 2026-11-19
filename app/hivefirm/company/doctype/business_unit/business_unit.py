@@ -72,7 +72,7 @@ def _has_bin_balances(unit):
     """Non-zero balance (signed qty summed over the movements) in any bin of the warehouse."""
     rows = frappe.db.sql(
         """select 1 from `tabStock In Warehouses`
-        where warehouse = %s and ifnull(bin, '') != ''
+        where warehouse = %s and coalesce(bin, '') != ''
         group by bin, item, item_variant, batch
         having round(sum(qty), 3) != 0 limit 1""",
         (unit,),

@@ -137,7 +137,7 @@ class Individual(HiveFirmCatalog):
             owner = frappe.db.sql(
                 """select p.full_name from `tabIndividual Document` d
                 join `tabIndividual` p on p.name = d.parent
-                where d.parenttype = 'Individual' and d.kind = %s and ifnull(d.series, '') = %s
+                where d.parenttype = 'Individual' and d.kind = %s and coalesce(d.series, '') = %s
                 and d.number = %s and d.parent != %s limit 1""",
                 (row.kind, row.series or "", row.number, self.name or ""),
             )

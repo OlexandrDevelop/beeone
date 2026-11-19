@@ -70,8 +70,8 @@ def _others(doc, field: str, value: str, ci: bool = False) -> list[dict]:
     param = value.lower() if ci else value
     return frappe.db.sql(
         f"""select name, counterparty_name, edrpou from `tabCounterparty`
-        where {column} = %(value)s and ifnull(deletion_mark, 0) = 0
-        and ifnull(is_group, 0) = 0 and name != %(name)s order by name""",
+        where {column} = %(value)s and coalesce(deletion_mark, 0) = 0
+        and coalesce(is_group, 0) = 0 and name != %(name)s order by name""",
         {"value": param, "name": doc.name or ""},
         as_dict=True,
     )

@@ -571,7 +571,7 @@ def first_event_movements(doc):
         left = frappe.db.sql(
             "select `event_kind`, `counterparty`, `contract`, min(`event_date`), sum(`base`), sum(`vat_amount`) "
             "from `tabVAT First Event` where `organization` = %s and `direction` = 'issued' "
-            "and `event_document_type` = %s and `event_document` = %s and ifnull(`vat_rate`, '') = %s "
+            "and `event_document_type` = %s and `event_document` = %s and coalesce(`vat_rate`, '') = %s "
             "group by `event_kind`, `counterparty`, `contract` having sum(`vat_amount`) > 0",
             (doc.get("organization"), BASE_DOCTYPE, doc.base_shipment, rate or ""),
         )
