@@ -336,10 +336,22 @@ class TestPrd031CustomerOrderMovementsOrdersReserve(HiveFirmTestCase):
     # ---------------------------------------------------------------- work order
 
     def test_work_order_movements(self):
+        from hivefirm.company.settings import clear_settings_cache
+
+        frappe.db.set_single_value("HiveFirm Settings", "use_work_orders", 1)
+        clear_settings_cache()
+        from hivefirm.tests.factories.payroll import (
+            make_employee,
+            make_individual,
+            make_individual_document,
+            make_tax_id,
+        )
         from hivefirm.tests.factories.sales import _order_line
 
         service, own, customer = _item(item_type="service"), _item(), _item()
         self._stock(own, 10)
+        # the factory makes its own default performer with the default passport and tax id: this one differs
+        performer = make_individual(documents=[make_individual_document(number="654321")], tax_id=make_tax_id())
         works = [{**_order_line(service, qty=2), "duration_hours": 2}]
         materials = [
             {**_order_line(own, qty=3), "source_kind": "own", "reserve": 3},
@@ -352,6 +364,14 @@ class TestPrd031CustomerOrderMovementsOrdersReserve(HiveFirmTestCase):
             reserve_warehouse=self.warehouse.name,
             works=works,
             materials=materials,
+            performers=[
+                {
+                    "employee": make_employee(organization=self.organization, individual=performer.name).name,
+                    "line_start": "2026-06-15 09:00:00",
+                    "line_end": "2026-06-15 11:00:00",
+                    "hours": 2,
+                }
+            ],
         )
         order.submit()
         orders = {row.item: float(row.qty) for row in self._rows(order, ORDERS)}
