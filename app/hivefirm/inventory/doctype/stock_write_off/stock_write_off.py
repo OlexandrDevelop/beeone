@@ -79,7 +79,8 @@ class StockWriteOff(HiveFirmDocument):
 
     def _unpost_movements(self):
         super()._unpost_movements()
-        self._set_total_cost(None)
+        # 0, not NULL: the column is NOT NULL on PostgreSQL; a repost writes the new cost right after
+        self._set_total_cost(0)
 
     def _set_total_cost(self, value):
         """`total_cost` is calculated from the movements of «Запаси»; written directly, it is not edited by the user."""

@@ -66,7 +66,8 @@ class StockSurplus(HiveFirmDocument):
         balances.check_serials(self, movements)
         prior = self.get_doc_before_save()
         first_posting = self.docstatus == 1 and prior is not None and prior.docstatus == 0
-        if not first_posting:
+        # a repost is controlled by its new movements (check_stock above), not as an unposting
+        if not first_posting and not self.flags.get("reposting"):
             _check_not_used(movements)
 
     def _create_references(self):

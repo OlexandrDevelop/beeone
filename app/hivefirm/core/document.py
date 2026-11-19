@@ -77,12 +77,17 @@ class HiveFirmDocument(Document):
         self.check_balances()
 
     def repost(self) -> None:
-        """Repost a submitted document."""
+        """Repost a submitted document.
+
+        `flags.reposting` is set while the movements are replaced: the balances are controlled once, by the new
+        movements (as in 1C), so the checks of an unposting (e.g. «stock already used») do not apply."""
         self._check_before_post()
         if self.docstatus != 1:
             frappe.throw(_("Only a submitted document can be reposted"))
         savepoint = f"hivefirm_repost_{frappe.generate_hash(length=8)}"
         frappe.db.savepoint(savepoint)
+        reposting = self.flags.get("reposting")
+        self.flags.reposting = True
         try:
             self._unpost_movements()
             self._post_movements()
@@ -92,6 +97,8 @@ class HiveFirmDocument(Document):
             raise
         else:
             frappe.db.release_savepoint(savepoint)
+        finally:
+            self.flags.reposting = reposting
 
     def _check_before_post(self) -> None:
         if self.get("deletion_mark"):
