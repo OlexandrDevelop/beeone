@@ -21,6 +21,7 @@ IN_WAREHOUSES = "Stock In Warehouses"
 SERIALS = "Serial Numbers Stock"
 TABLE = "inventory"
 SERIAL_TABLE = "serial_numbers"
+BASIS_WAREHOUSE_FIELD = {"Stock Transfer": "warehouse_from"}
 
 
 def _get(obj, key, default=None):
@@ -66,8 +67,11 @@ def _basis_values(doc, *fields):
     if not doctype or not frappe.db.exists(doctype, name):
         return {}
     meta = frappe.get_meta(doctype)
-    fields = [f for f in fields if meta.has_field(f) or f in ("owner", "name")]
-    return frappe.db.get_value(doctype, name, fields, as_dict=True) or {}
+    # the issuing warehouse of a Stock Transfer is its sender (А25)
+    source = {f: BASIS_WAREHOUSE_FIELD.get(doctype, f) if f == "warehouse" else f for f in fields}
+    source = {f: s for f, s in source.items() if meta.has_field(s) or s in ("owner", "name")}
+    values = frappe.db.get_value(doctype, name, list(dict.fromkeys(source.values())), as_dict=True) or {}
+    return {f: values.get(s) for f, s in source.items()} if values else {}
 
 
 def _moment(doc):

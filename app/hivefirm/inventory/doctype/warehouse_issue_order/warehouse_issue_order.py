@@ -357,3 +357,90 @@ def movements(doc):
             }
         )
     return {IN_WAREHOUSES: in_warehouses, TO_SHIP: to_ship, SERIAL_STOCK: serials}
+
+
+# ---------------------------------------------------------------- create on the basis (SKL-072)
+
+STATUS_LABELS = {"not_shipped": "Не відвантажено", "partial": "Відвантажено частково", "full": "Відвантажено повністю"}
+
+
+def _basis_warehouse(basis_doctype, basis_name):
+    """The issuing warehouse of the basis: the sender of a Stock Transfer, else `warehouse`."""
+    field = _form().BASIS_WAREHOUSE_FIELD.get(basis_doctype, "warehouse")
+    return frappe.db.get_value(basis_doctype, basis_name, field)
+
+
+def _order_warehouse(warehouse):
+    from hivefirm.company.settings import order_scheme_applies
+
+    return order_scheme_applies(warehouse)
+
+
+def _register_sums(basis_doctype, basis_name, warehouse):
+    """(registered, balance) of «Stock To Ship» of the basis: all receipts into the register and the signed rest."""
+    rows = frappe.get_all(
+        "Stock To Ship",
+        filters={"basis_document_type": basis_doctype, "basis_document": basis_name, "warehouse": warehouse},
+        fields=["qty", "direction"],
+    )
+    registered = sum(flt(r.qty) for r in rows if r.direction != "expense")
+    return registered, sum(flt(r.qty) for r in rows)
+
+
+def shipment_status(basis_doctype, basis_name):
+    """`not_shipped` / `partial` / `full` for a posted basis of an order warehouse; `None` otherwise (nothing to ship)."""
+    if basis_doctype not in BASIS_DOCUMENT_TYPES or not frappe.db.exists(basis_doctype, basis_name):
+        return None
+    if frappe.db.get_value(basis_doctype, basis_name, "docstatus") != 1:
+        return None
+    warehouse = _basis_warehouse(basis_doctype, basis_name)
+    if not _order_warehouse(warehouse):
+        return None
+    registered, balance = _register_sums(basis_doctype, basis_name, warehouse)
+    if registered <= 0:
+        return None
+    if balance <= 1e-9:
+        return "full"
+    return "not_shipped" if abs(balance - registered) <= 1e-9 else "partial"
+
+
+def shipment_status_label(basis_doctype, basis_name):
+    return STATUS_LABELS.get(shipment_status(basis_doctype, basis_name))
+
+
+def can_create_from_basis(basis_doctype, basis_name):
+    """The command «Створити на підставі › Видатковий ордер» is offered: posted basis, order warehouse, not fully shipped."""
+    return shipment_status(basis_doctype, basis_name) in ("not_shipped", "partial")
+
+
+def set_onload(doc, method=None):
+    """Form flag `__onload.issue_order.can_create` for the button of the basis (the registry `onload_flag`)."""
+    if doc.get("docstatus") == 1 and doc.doctype in BASIS_DOCUMENT_TYPES:
+        doc.set_onload("issue_order", {"can_create": can_create_from_basis(doc.doctype, doc.name)})
+
+
+@frappe.whitelist()
+def make_from_basis(source_doctype, source_name):
+    """Unsaved Warehouse Issue Order on one posted basis, filled by A25 with the balance of «Stock To Ship»."""
+    if source_doctype not in BASIS_DOCUMENT_TYPES:
+        frappe.throw(_("Basis document type {0} is not allowed").format(source_doctype), frappe.ValidationError)
+    basis = frappe.get_doc(source_doctype, source_name)
+    if basis.docstatus != 1:
+        frappe.throw(f"Документ „{basis.name}“ не проведений")
+    warehouse = _basis_warehouse(source_doctype, source_name)
+    if not _order_warehouse(warehouse):
+        frappe.throw(f"Склад „{_unit_title(warehouse)}“ не є ордерним")
+    if not can_create_from_basis(source_doctype, source_name):
+        frappe.throw(f"Немає оформленого відвантаження за документом „{basis.name}“")
+
+    doc = frappe.new_doc("Warehouse Issue Order")
+    doc.basis_document_type = source_doctype
+    doc.basis_document = source_name
+    doc.organization = basis.get("organization")
+    doc.warehouse = warehouse
+    if basis.get("counterparty"):
+        doc.counterparty = basis.counterparty
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    _form().fill_by_basis(doc)
+    return doc

@@ -169,7 +169,24 @@ BASIS += [
     for source in ("Purchase Receipt", "Stock Transfer", "Customer Return", "Stock Surplus")
 ]
 
-DOC_EVENTS = {
-    source: {"onload": f"{_RECEIPT_ORDER}.basis_onload"}
-    for source in ("Purchase Receipt", "Stock Transfer", "Customer Return", "Stock Surplus")
-}
+# Create a Warehouse Issue Order on the basis of a posted document of an order warehouse that is not fully shipped (SKL-072).
+_ISSUE_ORDER = "hivefirm.inventory.doctype.warehouse_issue_order.warehouse_issue_order"
+BASIS += [
+    {
+        "source": source,
+        "target": "Warehouse Issue Order",
+        "label": "Видатковий ордер",
+        "method": f"{_ISSUE_ORDER}.make_from_basis",
+        "args": {"source_doctype": "{doctype}", "source_name": "{name}"},
+        "submitted": True,
+        "onload_flag": ["issue_order", "can_create"],
+    }
+    for source in ("Sales Shipment", "Stock Transfer", "Supplier Return", "Stock Write-off")
+]
+
+# Both orders hook onload of Stock Transfer: several handlers go as a list.
+DOC_EVENTS = {}
+for _source in ("Purchase Receipt", "Stock Transfer", "Customer Return", "Stock Surplus"):
+    DOC_EVENTS.setdefault(_source, {}).setdefault("onload", []).append(f"{_RECEIPT_ORDER}.basis_onload")
+for _source in ("Sales Shipment", "Stock Transfer", "Supplier Return", "Stock Write-off"):
+    DOC_EVENTS.setdefault(_source, {}).setdefault("onload", []).append(f"{_ISSUE_ORDER}.set_onload")
