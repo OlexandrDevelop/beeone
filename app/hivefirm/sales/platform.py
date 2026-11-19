@@ -189,3 +189,29 @@ BASIS += [
         ("Bank Receipt", "Надходження на рахунок", "make_bank_receipt", {}),
     )
 ]
+
+# Create on the basis of a posted Customer Order: documents of other subsystems (PRD-035); only the Event is available
+# for a canceled order, the Time Sheet Entry also not for a completed one (checked by the functions).
+_BASIS_OTHER_MODULE = "hivefirm.sales.doctype.customer_order.customer_order_basis_other"
+BASIS += [
+    {
+        "source": "Customer Order",
+        "target": target,
+        "label": label,
+        "method": f"{_BASIS_OTHER_MODULE}.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        **extra,
+    }
+    for target, label, method, extra in (
+        ("Cash Receipt", "Надходження в касу", "make_cash_receipt", {}),
+        ("Bank Receipt", "Надходження на рахунок", "make_bank_receipt", {}),
+        ("Card Payment", "Операція з платіжною карткою", "make_card_payment", {}),
+        ("Supplier Order", "Замовлення постачальнику", "make_supplier_order", {}),
+        ("Production Order", "Замовлення на виробництво", "make_production_order", {}),
+        ("Tax Invoice", "Податкова накладна на аванс", "make_tax_invoice", {}),
+        ("CRM Event", "Подія", "make_event", {}),
+        ("Time Sheet Entry", "Облік робочого часу", "make_time_sheet_entry", {}),
+        ("Piecework Order", "Відрядний наряд", "make_piecework_order", {"when": {"operation_kind": ["work_order"]}}),
+    )
+]
