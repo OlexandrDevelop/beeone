@@ -1,0 +1,449 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Movements of the asset documents: Asset Acquisition, Asset Transfer, Asset Disposal (MAI-005, MAI-007, MAI-008).
+
+Source of truth: docs/майно/прийняття-до-обліку.md, переміщення-майна.md, списання-майна.md («Рухи по регістрах»), the
+management entries УП-ПОМ-1…4 and УП-СМ-1, 2 of docs/фінанси/регістр-управлінський.md and the accounting rules ПОМ-1…3,
+СМ-1…3 of docs/бухоблік/проводки-документів.md. Asset Count writes no register (docs/майно/інвентаризація-майна.md).
+
+A receipt of the register has a positive resource, an expense a negative one (the stock expense is a negative resource,
+T-2264). «Asset Depreciation Params» is a periodic information register without a registrar: the acquisition writes its
+records directly and removes them on unposting. The accounting entries are written by the ledger engine from the rules
+registered at the bottom of this module.
+"""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+import frappe
+from frappe import _
+from frappe.utils import flt, getdate
+
+ACQUISITION = "Asset Acquisition"
+TRANSFER = "Asset Transfer"
+DISPOSAL = "Asset Disposal"
+TABLE = "assets"
+
+ASSET_BALANCE = "Asset Balance"
+STOCK = "Stock"
+IN_WAREHOUSES = "Stock In Warehouses"
+INCOME_EXPENSE = "Income Expense"
+MANAGEMENT_ENTRY = "Management Entry"
+PARAMS = "Asset Depreciation Params"
+
+FROM_INVENTORY = "from_inventory"
+FROM_INVESTMENTS = "from_investments"
+SURPLUS = "surplus"
+
+REGISTERS = {
+    ACQUISITION: [ASSET_BALANCE, STOCK, IN_WAREHOUSES, MANAGEMENT_ENTRY],
+    TRANSFER: [ASSET_BALANCE],
+    DISPOSAL: [ASSET_BALANCE, INCOME_EXPENSE, MANAGEMENT_ENTRY],
+}
+
+ZERO = Decimal("0")
+CENT = Decimal("0.01")
+STOCK_ITEM_TYPES = ("stock",)
+
+
+def ensure_movement_registers(doctype):
+    """Declare the registers the document writes (idempotent; keeps the registers already declared, needs the registers)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    wanted_registers = REGISTERS[doctype]
+    present = [name for name in wanted_registers if frappe.db.exists("Register", name)]
+    current = meta.movement_registers(doctype)
+    wanted = [name for name in wanted_registers if name in present] + [n for n in current if n not in wanted_registers]
+    if current == wanted or ASSET_BALANCE not in present:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(doctype, wanted)
+
+
+def money(value) -> Decimal:
+    return Decimal(str(value or 0)).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def rows_of(doc):
+    return list(doc.get(TABLE) or [])
+
+
+def first_of_month(value):
+    return getdate(value).replace(day=1)
+
+
+# ---------------------------------------------------------------- the register «Майно»
+
+
+def _balance(doc, organization, asset, department, responsible) -> tuple[Decimal, Decimal, Decimal]:
+    """(cost, depreciation, qty) of the asset in the department with the person up to the moment of the document,
+    without the records of this document."""
+    row = frappe.db.sql(
+        """select coalesce(sum(cost), 0), coalesce(sum(depreciation), 0), coalesce(sum(qty), 0)
+        from "tabAsset Balance"
+        where organization = %s and asset = %s and department is not distinct from %s
+            and responsible is not distinct from %s and posting_date <= %s
+            and not (registrar_type = %s and registrar = %s)""",
+        (organization, asset, department or None, responsible or None, getdate(doc.posting_date), doc.doctype, doc.name),
+    )[0]
+    return Decimal(str(row[0])), Decimal(str(row[1])), Decimal(str(row[2]))
+
+
+def current_dimensions(doc, asset):
+    """(department, responsible) of the asset in the register at the moment of the document: the latest record of the
+    other documents."""
+    found = frappe.db.sql(
+        """select department, responsible from "tabAsset Balance"
+        where organization = %s and asset = %s and posting_date <= %s and not (registrar_type = %s and registrar = %s)
+        group by department, responsible having sum(qty) > 0
+        order by max(posting_date) desc, max(posting_time) desc limit 1""",
+        (doc.organization, asset, getdate(doc.posting_date), doc.doctype, doc.name),
+    )
+    return (found[0][0], found[0][1]) if found else (None, None)
+
+
+def _not_in_department(asset, department):
+    title = frappe.db.get_value("Business Unit", department, "title") if department else None
+    frappe.throw(
+        _("Актив „{0}“ не числиться в підрозділі „{1}“").format(asset, title or department or "—"),
+        frappe.ValidationError,
+    )
+
+
+def _asset_row(doc, no, asset, department, responsible, cost, depreciation, qty, direction):
+    sign = 1 if direction == "receipt" else -1
+    return {
+        "organization": doc.organization,
+        "asset": asset,
+        "department": department or None,
+        "responsible": responsible or None,
+        "cost": sign * float(cost),
+        "depreciation": sign * float(depreciation),
+        "qty": sign * float(qty),
+        "direction": direction,
+        "line_no": no,
+    }
+
+
+# ---------------------------------------------------------------- acquisition
+
+
+def _stock_factor(item, uom) -> float:
+    from hivefirm.inventory.picker import unit_factor
+
+    return unit_factor(item, uom, frappe.db.get_value("Item", item, "stock_uom"))
+
+
+def acquisition_movements(doc) -> dict:
+    rows = rows_of(doc)
+    balance, stock, in_warehouses = [], [], []
+    for no, row in enumerate(rows, 1):
+        balance.append(
+            _asset_row(doc, no, row.asset, doc.get("department"), doc.get("responsible"), money(row.cost),
+                money(row.get("opening_depreciation")), 1, "receipt")
+        )
+        if doc.operation_kind != FROM_INVENTORY or not row.get("item"):
+            continue
+        if frappe.db.get_value("Item", row.item, "item_type") not in STOCK_ITEM_TYPES:
+            continue
+        qty = flt(row.get("qty")) * _stock_factor(row.item, row.get("uom"))
+        if not qty:
+            continue
+        dims = {"organization": doc.organization, "warehouse": doc.warehouse, "item": row.item,
+            "item_variant": row.get("item_variant") or None, "batch": None, "line_no": no}
+        stock.append({**dims, "customer_order": None, "production_order": None, "qty": -qty,
+            "amount": -float(money(row.cost)), "direction": "expense"})
+        in_warehouses.append({**dims, "bin": None, "qty": -qty, "direction": "expense"})
+    return {
+        ASSET_BALANCE: balance,
+        STOCK: stock,
+        IN_WAREHOUSES: in_warehouses,
+        MANAGEMENT_ENTRY: _acquisition_management(doc, rows),
+    }
+
+
+def _acquisition_management(doc, rows) -> list[dict]:
+    """УП-ПОМ-1…4: Дт 40 Кт 20.1 (from stock) / 60 (investments, surplus); Дт 00 Кт 41 for the opening depreciation."""
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
+
+    chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+    result = []
+    for row in rows:
+        cost = float(money(row.cost))
+        if cost:
+            if doc.operation_kind == FROM_INVENTORY and row.get("item"):
+                qty = flt(row.get("qty")) * _stock_factor(row.item, row.get("uom"))
+                result.append(_entry(doc, chart, "40", "20.1", cost, "Введення в експлуатацію із запасів",
+                    debit_values=(row.asset,), credit_values=(doc.warehouse, row.item), quantity_debit=1, quantity_credit=qty))
+            elif doc.operation_kind == SURPLUS:
+                item = frappe.db.get_value("Income Expense Item", {"predefined_id": "surplus_income"}, "name")
+                result.append(_entry(doc, chart, "40", "60", cost, "Лишок майна за інвентаризацією",
+                    debit_values=(row.asset,), credit_values=(item, _business_line(row)), quantity_debit=1))
+            else:
+                result.append(_entry(doc, chart, "40", "60", cost, "Введення в експлуатацію",
+                    debit_values=(row.asset,), quantity_debit=1))
+        depreciation = float(money(row.get("opening_depreciation")))
+        if depreciation:
+            result.append(_entry(doc, chart, "00", "41", depreciation, "Знос раніше введеного майна",
+                credit_values=(row.asset,)))
+    return result
+
+
+def _business_line(row=None, doc=None):
+    return (row.get("business_line") if row else None) or (doc.get("business_line") if doc else None) or frappe.db.get_single_value(
+        "HiveFirm Settings", "default_business_line"
+    )
+
+
+def write_params(doc):
+    """Records of «Параметри амортизації» of the accepted assets: valid from the first day of the month of the document."""
+    valid_from = first_of_month(doc.posting_date)
+    default_line = frappe.db.get_single_value("HiveFirm Settings", "default_business_line")
+    default_item = frappe.db.get_value("Income Expense Item", {"predefined_id": "depreciation"}, "name")
+    for row in rows_of(doc):
+        asset = frappe.db.get_value(
+            "Fixed Asset", row.asset, ["depreciation_method", "useful_life_months", "liquidation_value"], as_dict=True
+        )
+        remove_params(doc.organization, row.asset, valid_from)
+        frappe.get_doc(
+            {
+                "doctype": PARAMS,
+                "valid_from": valid_from,
+                "organization": doc.organization,
+                "asset": row.asset,
+                "depreciation_method": row.get("depreciation_method") or asset.depreciation_method,
+                "useful_life_months": row.get("useful_life_months") or asset.useful_life_months,
+                "liquidation_value": flt(row.get("liquidation_value")) or flt(asset.liquidation_value),
+                "department": doc.get("department"),
+                "income_expense_item": row.get("income_expense_item") or default_item,
+                "business_line": row.get("business_line") or default_line,
+            }
+        ).insert(ignore_permissions=True)
+
+
+def remove_params(organization, asset, valid_from):
+    for name in frappe.get_all(
+        PARAMS, filters={"organization": organization, "asset": asset, "valid_from": valid_from}, pluck="name"
+    ):
+        frappe.delete_doc(PARAMS, name, ignore_permissions=True, force=True)
+
+
+def remove_all_params(doc):
+    valid_from = first_of_month(doc.posting_date)
+    for row in rows_of(doc):
+        remove_params(doc.organization, row.asset, valid_from)
+
+
+def set_state(doc, state):
+    for row in rows_of(doc):
+        frappe.db.set_value("Fixed Asset", row.asset, "asset_state", state, update_modified=False)
+
+
+def check_no_dependent_documents(doc):
+    """«За активом „{а}“ є документи, скасування неможливе»: a later transfer, disposal or depreciation exists."""
+    for row in rows_of(doc):
+        dependent = frappe.db.sql(
+            """select 1 from "tabAsset Transfer Item" i join "tabAsset Transfer" d on d.name = i.parent
+                where d.docstatus = 1 and d.organization = %(o)s and i.asset = %(a)s
+            union all
+            select 1 from "tabAsset Disposal Item" i join "tabAsset Disposal" d on d.name = i.parent
+                where d.docstatus = 1 and d.organization = %(o)s and i.asset = %(a)s
+            union all
+            select 1 from "tabDepreciation Row" i join "tabDepreciation" d on d.name = i.parent
+                where d.docstatus = 1 and d.organization = %(o)s and i.asset = %(a)s limit 1""",
+            {"o": doc.organization, "a": row.asset},
+        )
+        if dependent:
+            frappe.throw(_("За активом „{0}“ є документи, скасування неможливе").format(row.asset), frappe.ValidationError)
+
+
+# ---------------------------------------------------------------- transfer
+
+
+def transfer_movements(doc) -> dict:
+    result = []
+    for no, row in enumerate(rows_of(doc), 1):
+        department_from, responsible_from = row.get("department_from"), row.get("responsible_from")
+        if not department_from and not responsible_from:
+            department_from, responsible_from = current_dimensions(doc, row.asset)
+        cost, depreciation, qty = _balance(doc, doc.organization, row.asset, department_from, responsible_from)
+        if qty <= 0:
+            _not_in_department(row.asset, department_from)
+        department_to = row.get("department_to") or doc.get("department_to")
+        responsible_to = row.get("responsible_to") or doc.get("responsible_to")
+        result.append(_asset_row(doc, no, row.asset, department_from, responsible_from, cost, depreciation, qty, "expense"))
+        result.append(_asset_row(doc, no, row.asset, department_to, responsible_to, cost, depreciation, qty, "receipt"))
+    return {ASSET_BALANCE: result}
+
+
+def check_no_later_documents(doc):
+    """«За активом „{а}“ є пізніші документи»: the asset was moved or disposed of after this transfer."""
+    for row in rows_of(doc):
+        later = frappe.db.sql(
+            """select 1 from "tabAsset Transfer Item" i join "tabAsset Transfer" d on d.name = i.parent
+                where d.docstatus = 1 and d.organization = %(o)s and i.asset = %(a)s and d.name != %(n)s
+                    and (d.posting_date, d.posting_time) > (%(date)s, %(time)s)
+            union all
+            select 1 from "tabAsset Disposal Item" i join "tabAsset Disposal" d on d.name = i.parent
+                where d.docstatus = 1 and d.organization = %(o)s and i.asset = %(a)s
+                    and (d.posting_date, d.posting_time) > (%(date)s, %(time)s) limit 1""",
+            {"o": doc.organization, "a": row.asset, "n": doc.name, "date": getdate(doc.posting_date),
+                "time": doc.get("posting_time") or "00:00:00"},
+        )
+        if later:
+            frappe.throw(_("За активом „{0}“ є пізніші документи").format(row.asset), frappe.ValidationError)
+
+
+# ---------------------------------------------------------------- disposal
+
+
+def disposal_movements(doc) -> dict:
+    balance, expense = [], {}
+    rows = rows_of(doc)
+    for no, row in enumerate(rows, 1):
+        department, responsible = current_dimensions(doc, row.asset)
+        if row.get("department") and not department:
+            department = row.department
+        _cost, _depreciation, qty = _balance(doc, doc.organization, row.asset, department, responsible)
+        if qty <= 0:
+            _not_in_department(row.asset, department)
+        final = money(row.get("final_depreciation"))
+        before = money(row.get("depreciation_before"))
+        if final:
+            balance.append(_asset_row(doc, no, row.asset, department, responsible, ZERO, final, 0, "receipt"))
+        balance.append(_asset_row(doc, no, row.asset, department, responsible, money(row.cost), before + final, 1, "expense"))
+        department_cost = row.get("department") or department
+        for item, amount in ((_residual_item(doc), money(row.get("residual_value"))), (_depreciation_item(), final)):
+            if amount > 0:
+                key = (department_cost, item, doc.get("business_line") or _business_line())
+                expense[key] = expense.get(key, ZERO) + amount
+    income = [
+        {"organization": doc.organization, "department": department, "business_line": line, "income_expense_item": item,
+            "income": 0, "expense": float(amount), "direction": "expense"}
+        for (department, item, line), amount in expense.items()
+    ]
+    return {ASSET_BALANCE: balance, INCOME_EXPENSE: income, MANAGEMENT_ENTRY: _disposal_management(doc, rows)}
+
+
+def _residual_item(doc):
+    if doc.get("income_expense_item"):
+        return doc.income_expense_item
+    predefined = "cost_of_assets_sold" if doc.operation_kind == "sale" else "asset_write_off"
+    return frappe.db.get_value("Income Expense Item", {"predefined_id": predefined}, "name")
+
+
+def _depreciation_item():
+    return frappe.db.get_value("Income Expense Item", {"predefined_id": "depreciation"}, "name")
+
+
+def _disposal_management(doc, rows) -> list[dict]:
+    """УП-СМ-1: Дт 41 Кт 40 — the depreciation; УП-СМ-2: Дт 70 Кт 40 — the residual value."""
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
+
+    chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+    result = []
+    for row in rows:
+        quantity = 1
+        depreciation = float(money(row.get("depreciation_before")) + money(row.get("final_depreciation")))
+        if depreciation:
+            result.append(_entry(doc, chart, "41", "40", depreciation, "Списання зносу",
+                debit_values=(row.asset,), credit_values=(row.asset,), quantity_credit=quantity))
+            quantity = 0
+        residual = float(money(row.get("residual_value")))
+        if residual:
+            department = row.get("department") or current_dimensions(doc, row.asset)[0]
+            result.append(_entry(doc, chart, "70", "40", residual, "Списання залишкової вартості",
+                debit_values=(_residual_item(doc), doc.get("business_line") or _business_line(), department),
+                credit_values=(row.asset,), quantity_credit=quantity))
+    return result
+
+
+# ---------------------------------------------------------------- accounting rules ПОМ-1…3, СМ-1…3
+
+
+def _group_account(asset) -> str:
+    from hivefirm.ledger.postings.opening_balances import ASSET_ACCOUNTS, DEFAULT_ASSET_GROUP
+
+    group = frappe.db.get_value("Fixed Asset", asset, "asset_group") or DEFAULT_ASSET_GROUP
+    return ASSET_ACCOUNTS.get(group, ASSET_ACCOUNTS[DEFAULT_ASSET_GROUP])
+
+
+def _investment_account(asset) -> str:
+    group = frappe.db.get_value("Fixed Asset", asset, "asset_group")
+    return {"low_value": "153", "intangible": "154"}.get(group, "152")
+
+
+def register_rules():
+    from hivefirm.ledger.postings import rule
+    from hivefirm.ledger.postings.subconto import build
+    from hivefirm.ledger.resolver import account_for
+
+    def kind(value):
+        return lambda ctx: ctx.doc.get("operation_kind") == value and flt(ctx.row.get("cost")) != 0
+
+    @rule("ПОМ-1", ACQUISITION, source="table:assets", when=kind(FROM_INVENTORY))
+    def stock_to_asset(ctx):
+        """Дт рахунок групи НА (НА) Кт РО(запаси, Н, С) (Н; С), the cost of the row."""
+        doc, row = ctx.doc, ctx.row
+        debit = _group_account(row.asset)[0]
+        credit = account_for("stock", doc.organization, obj=row.item, warehouse=doc.warehouse).account
+        qty = flt(row.get("qty")) * _stock_factor(row.item, row.get("uom"))
+        return [{"dr": debit, "cr": credit, "dr_subconto": build(debit, fixed_asset=row.asset),
+            "cr_subconto": build(credit, item=row.item, warehouse=doc.warehouse), "amount": float(money(row.cost)),
+            "qty_cr": qty, "content": "Введення в експлуатацію із запасів"}]
+
+    @rule("ПОМ-2", ACQUISITION, source="table:assets", when=kind(FROM_INVESTMENTS))
+    def investments_to_asset(ctx):
+        """Дт рахунок групи НА (НА) Кт 152 / 153 / 154 (НА), the cost of the row."""
+        row = ctx.row
+        debit, credit = _group_account(row.asset)[0], _investment_account(row.asset)
+        return [{"dr": debit, "cr": credit, "dr_subconto": build(debit, fixed_asset=row.asset),
+            "cr_subconto": build(credit, fixed_asset=row.asset), "amount": float(money(row.cost)),
+            "content": "Введення в експлуатацію"}]
+
+    @rule("ПОМ-3", ACQUISITION, source="table:assets", when=kind(SURPLUS))
+    def surplus_to_asset(ctx):
+        """Дт рахунок групи НА (НА) Кт 719 (СДВ = surplus_income), the fair value of the row."""
+        row = ctx.row
+        debit = _group_account(row.asset)[0]
+        item = frappe.db.get_value("Income Expense Item", {"predefined_id": "surplus_income"}, "name")
+        return [{"dr": debit, "cr": "719", "dr_subconto": build(debit, fixed_asset=row.asset),
+            "cr_subconto": build("719", income_expense_item=item), "amount": float(money(row.cost)),
+            "content": "Лишок майна за інвентаризацією"}]
+
+    @rule("СМ-1", DISPOSAL, source="table:assets",
+        when=lambda ctx: money(ctx.row.get("depreciation_before")) + money(ctx.row.get("final_depreciation")) > ZERO)
+    def depreciation_written_off(ctx):
+        """Дт 131 / 132 / 133 (НА) Кт рахунок групи НА (НА), the accumulated depreciation."""
+        row = ctx.row
+        credit, debit = _group_account(row.asset)
+        debit = debit or "131"
+        amount = money(row.get("depreciation_before")) + money(row.get("final_depreciation"))
+        return [{"dr": debit, "cr": credit, "dr_subconto": build(debit, fixed_asset=row.asset),
+            "cr_subconto": build(credit, fixed_asset=row.asset), "amount": float(amount), "content": "Списання зносу"}]
+
+    @rule("СМ-2", DISPOSAL, source="table:assets",
+        when=lambda ctx: ctx.doc.get("operation_kind") != "sale" and money(ctx.row.get("residual_value")) > ZERO)
+    def residual_written_off(ctx):
+        """Дт 976 (НА) Кт рахунок групи НА (НА), the residual value."""
+        row = ctx.row
+        credit = _group_account(row.asset)[0]
+        return [{"dr": "976", "cr": credit, "dr_subconto": build("976", fixed_asset=row.asset),
+            "cr_subconto": build(credit, fixed_asset=row.asset), "amount": float(money(row.residual_value)),
+            "content": "Списання залишкової вартості"}]
+
+    @rule("СМ-3", DISPOSAL, source="table:assets",
+        when=lambda ctx: ctx.doc.get("operation_kind") == "sale" and money(ctx.row.get("residual_value")) > ZERO)
+    def residual_sold(ctx):
+        """Дт 972 (НА) Кт рахунок групи НА (НА), the residual value of the sold asset."""
+        row = ctx.row
+        credit = _group_account(row.asset)[0]
+        return [{"dr": "972", "cr": credit, "dr_subconto": build("972", fixed_asset=row.asset),
+            "cr_subconto": build(credit, fixed_asset=row.asset), "amount": float(money(row.residual_value)),
+            "content": "Собівартість реалізованих необоротних активів"}]
+
+
+register_rules()

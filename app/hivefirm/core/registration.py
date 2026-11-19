@@ -106,6 +106,9 @@ DOCUMENTS = [
     "hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order.ensure_movement_registers",
     "hivefirm.pricing.doctype.price_setting.price_setting.ensure_movement_registers",
     "hivefirm.payroll.doctype.payroll_accrual.payroll_accrual.ensure_movement_registers",
+    "hivefirm.assets.doctype.asset_acquisition.asset_acquisition.ensure_movement_registers",
+    "hivefirm.assets.doctype.asset_transfer.asset_transfer.ensure_movement_registers",
+    "hivefirm.assets.doctype.asset_disposal.asset_disposal.ensure_movement_registers",
 ]
 
 
