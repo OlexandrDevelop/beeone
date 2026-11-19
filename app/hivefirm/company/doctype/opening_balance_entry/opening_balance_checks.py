@@ -49,6 +49,47 @@ def check_inventory_on_save(doc):
         _check_amounts(row, n)
 
 
+def check_inventory_on_submit(doc):
+    """Posting of «Запаси»: required columns and no repeated rows stop at the first error (KOM-196).
+
+    A zero price only warns; the warnings are shown after all the rows have passed.
+    """
+    if doc.get("operation_kind") != "inventory":
+        return
+    from hivefirm.company.settings import get_setting
+
+    use_variants = cint(get_setting("use_item_variants"))
+    use_batches = cint(get_setting("use_batches"))
+    use_bins = cint(get_setting("use_storage_bins"))
+    seen = {}
+    warnings = []
+    for row in doc.get("inventory") or []:
+        n = row.idx
+        if not row.item:
+            _required_column("Номенклатура", n)
+        if flt(row.qty) <= 0:
+            _required_column("Кількість", n)
+        flags = frappe.db.get_value("Item", row.item, ["use_variants", "use_batches"], as_dict=True) or {}
+        if use_variants and flags.get("use_variants") and not row.item_variant:
+            _required_column("Характеристика", n)
+        if use_batches and flags.get("use_batches") and not row.batch:
+            _required_column("Партія", n)
+        if use_bins and not row.bin:
+            _required_column("Комірка", n)
+        key = (row.item, row.item_variant or None, row.batch or None, row.bin or None)
+        if key in seen:
+            frappe.throw(f"У рядках {seen[key]} і {n} повторюються дані")
+        seen[key] = n
+        if not flt(row.price):
+            warnings.append(n)
+    for n in warnings:
+        frappe.msgprint(f"У рядку {n} не вказано вартість запасів", indicator="orange")
+
+
+def _required_column(title, n):
+    frappe.throw(f"Не заповнено колонку «{title}» у рядку {n} списку «Запаси»")
+
+
 def _check_item(row, n):
     if frappe.db.get_value("Item", row.item, "item_type") != "stock":
         frappe.throw(f"Номенклатура «{_item_name(row.item)}» (рядок {n}) не є запасом")
@@ -279,6 +320,7 @@ def check_before_submit(doc):
     check_required_fields(doc)
     check_period_open(doc)
     check_table_not_empty(doc)
+    check_inventory_on_submit(doc)
     check_cash_on_submit(doc)
     check_advance_on_submit(doc)
     check_payroll_on_submit(doc)
