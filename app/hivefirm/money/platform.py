@@ -68,3 +68,9 @@ STATUS_MACHINES = {
 from hivefirm.money.basis import basis_entries  # noqa: E402
 
 BASIS = basis_entries()
+
+# GRO-171: Bank Payment on the basis of Payment Order, Supplier Invoice for Payment, Supplier Order, Purchase Receipt,
+# Payment Request, Customer Return; Bank Receipt on the basis of Bank Payment.
+from hivefirm.money.doctype.bank_payment.bank_payment import basis_entries as _bank_payment_basis  # noqa: E402
+
+BASIS = BASIS + _bank_payment_basis()

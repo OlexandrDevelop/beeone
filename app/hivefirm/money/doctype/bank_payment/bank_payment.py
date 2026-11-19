@@ -3,7 +3,8 @@
 
 """Controller for the Bank Payment document, «Списання з рахунку» (GRO-013): structure, numbering, rights.
 
-Field behaviour, checks, movements and states are added by GRO-160…GRO-174.
+Field behaviour, checks, movements and states are added by GRO-160…GRO-174. The creation on the basis of other documents
+and of this one (GRO-171, docs/гроші/списання-з-рахунку.md, «Введення на підставі») is at the end of the module.
 """
 
 import frappe
@@ -128,6 +129,14 @@ class BankPayment(HiveFirmDocument):
         if not get_rate(self.currency, self.posting_date):
             frappe.throw(f"Не задано курс валюти {self.currency} на {str(self.posting_date)[:10]}")
 
+    @frappe.whitelist()
+    def fill_by_requests(self):
+        """Command «Заповнити за заявками» (GRO-171)."""
+        from hivefirm.money.doctype.bank_payment.bank_payment_form import fill_by_requests
+
+        fill_by_requests(self)
+        return self
+
     def before_insert(self):
         # a number is unique: an existing one is never taken over (the next number is given by the numbering)
         if self.name and frappe.db.exists(self.doctype, self.name):
@@ -137,3 +146,257 @@ class BankPayment(HiveFirmDocument):
 
     def make_movements(self):
         return {}
+
+
+# ---------------------------------------------------------------- GRO-171: creation on the basis
+
+MESSAGE_NOT_POSTED = "Документ-підставу не проведено"
+MESSAGE_NOTHING_TO_PAY = "Немає залишку до оплати"
+RECEIPT_KINDS = {"supplier_payment": "supplier_refund", "currency_exchange": "currency_sale", "cash_withdrawal": "collection"}
+# Payment Order Detail.basis_document_type -> the reference columns of a row of Bank Payment Detail
+ORDER_BASIS_COLUMNS = {
+    "Supplier Invoice for Payment": ("invoice_type", "invoice"),
+    "Supplier Order": ("order_type", "order"),
+    "Purchase Receipt": ("settlement_document_type", "settlement_document"),
+}
+
+
+def basis_entries():
+    """Rows of the platform `BASIS`: five sources → Bank Payment, Bank Payment → Bank Receipt."""
+    module = "hivefirm.money.doctype.bank_payment.bank_payment"
+    args = {"source_name": "{name}"}
+    sources = (
+        ("Payment Order", "make_from_payment_order", None),
+        ("Supplier Invoice for Payment", "make_from_supplier_invoice", 1),
+        ("Supplier Order", "make_from_supplier_order", 1),
+        ("Purchase Receipt", "make_from_purchase_receipt", 1),
+        ("Payment Request", "make_from_payment_request", None),
+        ("Customer Return", "make_from_customer_return", 1),
+    )
+    entries = []
+    for source, method, submitted in sources:
+        entry = {"source": source, "target": "Bank Payment", "label": "Списання з рахунку", "method": f"{module}.{method}", "args": args}
+        if submitted:
+            entry["submitted"] = 1
+        entries.append(entry)
+    entries.append(
+        {
+            "source": "Bank Payment",
+            "target": "Bank Receipt",
+            "label": "Надходження на рахунок",
+            "method": f"{module}.make_bank_receipt",
+            "args": args,
+            "submitted": 1,
+            "when": {"operation_kind": list(RECEIPT_KINDS)},
+        }
+    )
+    return entries
+
+
+def _d(value):
+    from decimal import Decimal
+
+    return Decimal(str(value or 0))
+
+
+def _posted(doctype, name):
+    doc = frappe.get_doc(doctype, name)
+    if doc.docstatus != 1:
+        frappe.throw(MESSAGE_NOT_POSTED)
+    return doc
+
+
+def _account_for(organization, currency):
+    """The main account of the organization when it has the currency, else the only open account in the currency."""
+    from hivefirm.money.doctype.bank_payment.bank_payment_form import main_bank_account
+
+    main = main_bank_account(organization)
+    if not currency or (main and frappe.db.get_value("Bank Account", main, "currency") == currency):
+        return main
+    found = frappe.get_all(
+        "Bank Account",
+        filters={"owner": organization, "is_closed": 0, "deletion_mark": 0, "currency": currency},
+        pluck="name",
+        limit=2,
+    )
+    return found[0] if len(found) == 1 else main
+
+
+def _new_payment(kind, organization, currency, date=None):
+    """A draft Bank Payment with the header of the creation defaults (account, currency, rate, cash flow item)."""
+    from hivefirm.money.doctype.bank_payment.bank_payment_form import default_cash_flow_item
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate
+
+    today = frappe.utils.nowdate()
+    doc = frappe.new_doc("Bank Payment")
+    doc.operation_kind = kind
+    doc.organization = organization
+    doc.posting_date = date or today
+    doc.posting_time = frappe.utils.nowtime()
+    doc.bank_account = _account_for(organization, currency)
+    doc.currency = (frappe.db.get_value("Bank Account", doc.bank_account, "currency") if doc.bank_account else None) or currency
+    found = get_rate(doc.currency, str(doc.posting_date)[:10])
+    if found:
+        doc.exchange_rate, doc.exchange_multiplicity = found
+    doc.cash_flow_item = default_cash_flow_item(kind)
+    return doc
+
+
+def _finish(doc, amount):
+    """Fill the amount and the purpose of the new document; a zero remainder is shown, the save then refuses it."""
+    from hivefirm.money.doctype.bank_payment.bank_payment_form import _fill_counterparty_account, _fill_purpose, calculate_totals
+
+    if amount <= 0:
+        frappe.msgprint(MESSAGE_NOTHING_TO_PAY, alert=True)
+    doc.document_amount = float(amount)
+    calculate_totals(doc)
+    if doc.get("counterparty"):
+        contract = doc.payment_details[0].contract if doc.get("payment_details") else None
+        _fill_counterparty_account(doc, contract)
+    _fill_purpose(doc)
+    return doc
+
+
+def _supplier_payment(basis, amount, row, purpose=None):
+    """The shared part of the creation of a payment to the supplier by a purchase document."""
+    doc = _new_payment("supplier_payment", basis.organization, basis.currency)
+    doc.counterparty = basis.counterparty
+    amount = round(float(amount), 2)
+    row = {"contract": basis.contract, "payment_amount": max(amount, 0.0), **row}
+    doc.append("payment_details", row)
+    if purpose:
+        doc.payment_purpose = purpose[:250]
+    return _finish(doc, max(amount, 0.0))
+
+
+@frappe.whitelist()
+def make_from_payment_order(source_name):
+    """All the requisites of the order; the date is the date of the order unless it is in the past."""
+    from hivefirm.money.doctype.bank_payment.bank_payment_form import _fill_from_payment_order
+
+    order = frappe.get_doc("Payment Order", source_name)
+    today = frappe.utils.nowdate()
+    date = str(order.posting_date)[:10] if order.posting_date and str(order.posting_date)[:10] >= today else today
+    doc = _new_payment(order.operation_kind, order.organization, order.currency, date)
+    if order.bank_account:
+        doc.bank_account = order.bank_account
+        doc.currency = frappe.db.get_value("Bank Account", order.bank_account, "currency") or order.currency
+    for field in ("counterparty", "counterparty_bank_account", "payroll_sheet", "loan_contract", "payment_purpose"):
+        if order.get(field):
+            doc.set(field, order.get(field))
+    if order.cash_flow_item:
+        doc.cash_flow_item = order.cash_flow_item
+    doc.payment_order = order.name
+    _fill_from_payment_order(doc)
+    for source in order.get("payment_details") or []:
+        row = {"contract": source.contract, "payment_amount": source.payment_amount, "vat_rate": source.vat_rate, "vat_amount": source.vat_amount}
+        columns = ORDER_BASIS_COLUMNS.get(source.get("basis_document_type"))
+        if columns and source.get("basis_document"):
+            row[columns[0]], row[columns[1]] = source.basis_document_type, source.basis_document
+            if columns[0] == "settlement_document_type":
+                row["settlement_type"] = "debt"
+        doc.append("payment_details", row)
+    for source in order.get("taxes") or []:
+        doc.append("taxes", {key: source.get(key) for key in ("tax", "charge_kind", "tax_period", "amount")})
+    doc.document_amount = order.document_amount
+    from hivefirm.money.doctype.bank_payment.bank_payment_form import calculate_totals
+
+    calculate_totals(doc)
+    return doc
+
+
+@frappe.whitelist()
+def make_from_supplier_invoice(source_name):
+    from hivefirm.money.doctype.payment_request.payment_request_basis import INVOICE, _invoice_remainder
+
+    invoice = _posted(INVOICE, source_name)
+    return _supplier_payment(invoice, _invoice_remainder(invoice), {"invoice_type": INVOICE, "invoice": invoice.name})
+
+
+@frappe.whitelist()
+def make_from_supplier_order(source_name):
+    from hivefirm.money.doctype.payment_request.payment_request_basis import ORDER, _order_rows
+
+    order = _posted(ORDER, source_name)
+    remainder = sum((_d(row["amount_currency"]) for row in _order_rows(order)), _d(0))
+    return _supplier_payment(order, float(remainder), {"order_type": ORDER, "order": order.name})
+
+
+@frappe.whitelist()
+def make_from_purchase_receipt(source_name):
+    from hivefirm.money.doctype.payment_request.payment_request_basis import RECEIPT, _receipt_debt
+
+    receipt = _posted(RECEIPT, source_name)
+    return _supplier_payment(
+        receipt,
+        _receipt_debt(receipt),
+        {"settlement_document_type": RECEIPT, "settlement_document": receipt.name, "settlement_type": "debt"},
+    )
+
+
+@frappe.whitelist()
+def make_from_payment_request(source_name):
+    """The remainder of the request (amount minus paid) with the counterparty and the contract of the request."""
+    from hivefirm.money.doctype.bank_payment.bank_payment_form import payment_request_balance
+
+    request = frappe.get_doc("Payment Request", source_name)
+    doc = _supplier_payment(
+        request,
+        payment_request_balance(request.name),
+        {"payment_request": request.name},
+        request.get("payment_purpose"),
+    )
+    if request.get("bank_account") and request.get("cash_kind") == "bank":
+        doc.bank_account = request.bank_account
+    return doc
+
+
+@frappe.whitelist()
+def make_from_customer_return(source_name):
+    """Kind «Повернення покупцю»: the counterparty, the contract and the amount of the return."""
+    ret = _posted("Customer Return", source_name)
+    doc = _new_payment("customer_refund", ret.organization, ret.currency)
+    doc.counterparty = ret.counterparty
+    amount = round(float(ret.document_amount or 0), 2)
+    doc.append("payment_details", {"contract": ret.contract, "payment_amount": amount})
+    return _finish(doc, amount)
+
+
+@frappe.whitelist()
+def make_bank_receipt(source_name):
+    """Bank Receipt on a posted payment: supplier refund, sale of the currency (А6 amount) or collection."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate
+
+    source = _posted("Bank Payment", source_name)
+    kind = RECEIPT_KINDS.get(source.operation_kind)
+    if not kind:
+        frappe.throw(f"Введення на підставі недоступне для виду {source.operation_kind}")
+    today = frappe.utils.nowdate()
+    doc = frappe.new_doc("Bank Receipt")
+    doc.operation_kind = kind
+    doc.organization = source.organization
+    doc.posting_date = today
+    doc.posting_time = frappe.utils.nowtime()
+    doc.bank_account, doc.currency = source.bank_account, source.currency
+    amount = round(float(source.document_amount or 0), 2)
+    if kind == "currency_sale":
+        # the account that was credited by the source receives the document; the account of the source is the one sold from
+        doc.bank_account = source.currency_account
+        doc.currency = frappe.db.get_value("Bank Account", source.currency_account, "currency")
+        doc.currency_account = source.bank_account
+        doc.currency_amount = amount
+        rate = get_rate(doc.currency, today)
+        factor = (float(source.exchange_rate or 1) / float(source.exchange_multiplicity or 1))
+        factor /= (rate[0] / (rate[1] or 1)) if rate else 1
+        amount = round(amount * factor, 2)
+    found = get_rate(doc.currency, today)
+    if found:
+        doc.exchange_rate, doc.exchange_multiplicity = found
+    if kind == "supplier_refund":
+        doc.counterparty = source.counterparty
+        contract = (source.get("payment_details") or [None])[0]
+        doc.append("payment_details", {"contract": contract.contract if contract else None, "payment_amount": amount})
+    if kind == "collection":
+        doc.cash_box = source.cash_box
+    doc.document_amount = amount
+    return doc

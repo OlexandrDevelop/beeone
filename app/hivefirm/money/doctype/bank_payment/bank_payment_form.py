@@ -459,6 +459,27 @@ def payment_request_balance(request):
     return round(float(values.document_amount or 0) - float(values.paid_amount or 0), 2) if values else 0.0
 
 
+@frappe.whitelist()
+def fill_by_requests(doc):
+    """Command «Заповнити за заявками»: a row for each approved request of the organization (and the counterparty, when
+    it is set) with a balance, the amount being the balance; a request that already has a row is not added twice."""
+    if isinstance(doc, str):
+        doc = frappe.get_doc(frappe.parse_json(doc))
+    present = {row.get("payment_request") for row in _rows(doc)}
+    filters = {"organization": doc.get("organization"), "approval_state": OPEN_APPROVAL_STATE, "deletion_mark": 0, "docstatus": ["!=", 2]}
+    if doc.get("counterparty"):
+        filters["counterparty"] = doc.counterparty
+    for request in frappe.get_all("Payment Request", filters=filters, pluck="name", order_by="posting_date, creation"):
+        if request in present or payment_request_balance(request) <= 0:
+            continue
+        row = doc.append("payment_details", {"payment_request": request})
+        on_change_row_payment_request(doc, row)
+        present.add(request)
+    for position, row in enumerate(_rows(doc), start=1):
+        row.idx = position
+    return doc
+
+
 @on_change(DOCTYPE, "payment_details.payment_request")
 def on_change_row_payment_request(doc, row=None):
     """The request gives the counterparty, the contract and the balance as the amount."""
