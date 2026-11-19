@@ -408,3 +408,13 @@ jinja = {
 
 # ZAR-075: posting of Payroll Accrual needs the right «Проведення нарахування зарплати»
 has_permission = {**globals().get("has_permission", {}), "Payroll Accrual": "hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_list.has_permission"}
+
+# ZAR-085: context builders of the print forms of Payroll Statement («Платіжна відомість», «Список для банку»)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.statement_prints.payroll_statement_context",
+        "hivefirm.payroll.print_format.statement_prints.payroll_bank_list_context",
+    ],
+}
