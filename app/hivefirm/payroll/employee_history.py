@@ -9,7 +9,7 @@ from frappe import _
 from frappe.utils import formatdate, getdate, nowdate
 
 DOCTYPE = "Employee History"
-STATE_FIELDS = ["is_working", "department", "position", "employment_type", "period"]
+STATE_FIELDS = ["is_working", "department", "position", "employment_type", "work_schedule", "period"]
 
 
 def _records(employee):

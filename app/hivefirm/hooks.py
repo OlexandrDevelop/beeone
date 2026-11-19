@@ -154,6 +154,11 @@ def run_after_migrate():
 
     ensure_scenario_catalog()
 
+    # register written by the Hire Transfer Dismissal (ZAR-025)
+    from hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal import ensure_movement_registers
+
+    ensure_movement_registers()
+
 
 after_migrate = "hivefirm.hooks.run_after_migrate"
 

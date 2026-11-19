@@ -13,6 +13,8 @@ from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
 DEFAULT_PREFIX = "КП"
+HISTORY = "Employee History"
+HISTORY_VALUES = ("department", "position", "work_schedule", "employment_type")
 
 HEADER_LABELS = {"operation_kind": "Вид операції", "organization": "Організація"}
 ADULT_AGE = 16
@@ -20,6 +22,25 @@ MIN_AGE = 14
 
 # ZAR-076 plugs the «accruals after the dismissal date» check in here: functions (doc, row) that throw on a violation
 HR_DISMISSAL_CHECKS: list = []
+
+
+def ensure_movement_registers():
+    """ZAR-025: declare the register the document writes (idempotent; the register must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Hire Transfer Dismissal")
+    wanted = [HISTORY] + [name for name in current if name != HISTORY]
+    if current == wanted or not frappe.db.exists("Register", HISTORY):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Hire Transfer Dismissal", wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 class HireTransferDismissal(HiveFirmDocument):
@@ -117,4 +138,47 @@ class HireTransferDismissal(HiveFirmDocument):
         super()._check_before_unpost()
 
     def make_movements(self) -> dict[str, list[dict]]:
-        return {}
+        """ZAR-025: one Employee History record per row on the effective date; always written.
+
+        Hire and transfer write the row values and «works»; dismissal writes «does not work» and keeps the values
+        in force on that date from the previous record.
+        """
+        from hivefirm.payroll.employee_history import state_on
+
+        records = []
+        for row in self.get("employees") or []:
+            if not row.get("employee"):
+                continue
+            date = frappe.utils.getdate(row.effective_date or self.posting_date)
+            if self.operation_kind == "dismissal":
+                state = state_on(row.employee, date) or {}
+                values = {key: state.get(key) for key in HISTORY_VALUES}
+                is_working = 0
+            else:
+                values = {key: row.get(key) for key in HISTORY_VALUES}
+                is_working = 1
+            records.append(
+                {
+                    "employee": row.employee,
+                    "period": date,
+                    "is_working": is_working,
+                    **values,
+                    "basis_document": self.name,
+                }
+            )
+        return {HISTORY: records}
+
+    def _post_movements(self):
+        super()._post_movements()
+        self.refresh_employees()
+
+    def _unpost_movements(self):
+        super()._unpost_movements()
+        self.refresh_employees()
+
+    def refresh_employees(self):
+        """Current personnel fields of the employees follow the register after posting and unposting."""
+        from hivefirm.payroll.employee_history import refresh_current_fields
+
+        for employee in dict.fromkeys(r.employee for r in self.get("employees") or [] if r.get("employee")):
+            refresh_current_fields(employee)
