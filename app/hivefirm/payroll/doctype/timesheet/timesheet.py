@@ -36,6 +36,41 @@ def register_cancel_check(check):
     return check
 
 
+def check_no_posted_accrual(doc):
+    """ZAR-076: a posted accrual of the same month and department blocks cancelling, reposting and editing in place.
+
+    An accrual without a department covers the department when it lists an employee of the timesheet.
+    """
+    from .timesheet_form import month_start
+
+    if not doc.get("period_month"):
+        return
+    month = month_start(doc.period_month)
+    filters = {"docstatus": 1, "pay_period": month}
+    if doc.get("organization"):
+        filters["organization"] = doc.organization
+    blocked = bool(frappe.get_all("Payroll Accrual", filters={**filters, "department": doc.get("department")}, limit=1))
+    if not blocked:
+        employees = list({r.employee for r in doc.get("days") or [] if r.get("employee")})
+        if employees:
+            names = frappe.get_all("Payroll Accrual", filters={**filters, "department": ["is", "not set"]}, pluck="name")
+            blocked = bool(
+                names
+                and frappe.db.exists(
+                    "Payroll Accrual Item",
+                    {"parent": ["in", names], "parenttype": "Payroll Accrual", "parentfield": "accruals", "employee": ["in", employees]},
+                )
+            )
+    if blocked:
+        frappe.throw(
+            _("Нарахування за {0} уже проведено; скасуйте його").format(month.strftime("%m.%Y")),
+            frappe.ValidationError,
+        )
+
+
+register_cancel_check(check_no_posted_accrual)
+
+
 class Timesheet(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)

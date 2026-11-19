@@ -25,6 +25,26 @@ MIN_AGE = 14
 HR_DISMISSAL_CHECKS: list = []
 
 
+def check_no_later_accruals(doc, row):
+    """ZAR-076: no posted accrual of the employee for a pay period starting after the month of the dismissal date."""
+    from frappe.utils import add_months, get_first_day
+
+    date = frappe.utils.getdate(row.get("effective_date") or doc.posting_date)
+    next_month = add_months(get_first_day(date), 1)
+    found = frappe.db.sql(
+        """select 1 from `tabPayroll Accrual` a
+        join `tabPayroll Accrual Item` i on i.parent = a.name and i.parenttype = 'Payroll Accrual' and i.parentfield = 'accruals'
+        where a.docstatus = 1 and a.pay_period >= %s and i.employee = %s limit 1""",
+        (next_month, row.employee),
+    )
+    if found:
+        frappe.throw(_("Є нарахування за період після дати звільнення"))
+
+
+if check_no_later_accruals not in HR_DISMISSAL_CHECKS:
+    HR_DISMISSAL_CHECKS.append(check_no_later_accruals)
+
+
 def ensure_movement_registers():
     """ZAR-025: declare the register the document writes (idempotent; the register must exist)."""
     if not frappe.db.exists("DocType", "Document Movements"):
