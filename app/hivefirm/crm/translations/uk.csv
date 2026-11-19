@@ -1,201 +1,246 @@
-lead_status,Стан ліда,crm
-stage_kind,Вид етапу воронки,crm
-event_kind,Вид події,crm
-event_direction,Напрям події,crm
-event_state,Стан події,crm
-task_state,Стан завдання,crm
-task_priority,Пріоритет завдання,crm
-mailing_channel,Канал розсилки,crm
-mailing_state,Стан розсилки,crm
-recipient_state,Стан адресата розсилки,crm
-new,Новий,crm:lead_status
-in_progress,В роботі,crm:lead_status
-qualified,Кваліфікований,crm:lead_status
-converted,Перетворений,crm:lead_status
-lost,Втрачений,crm:lead_status
-open,Відкритий,crm:stage_kind
-won,Виграно,crm:stage_kind
-lost,Втрачено,crm:stage_kind
-call,Дзвінок,crm:event_kind
-meeting,Зустріч,crm:event_kind
-email,Лист,crm:event_kind
-sms,SMS,crm:event_kind
-other,Інше,crm:event_kind
-incoming,Вхідна,crm:event_direction
-outgoing,Вихідна,crm:event_direction
-planned,Заплановано,crm:event_state
-done,Виконано,crm:event_state
-missed,Не відбулась,crm:event_state
-cancelled,Скасовано,crm:event_state
+lead_status,Стан ліда
+stage_kind,Вид етапу воронки
+event_kind,Вид події
+event_direction,Напрям події
+event_state,Стан події
+task_state,Стан завдання
+task_priority,Пріоритет завдання
+mailing_channel,Канал розсилки
+mailing_state,Стан розсилки
+recipient_state,Стан адресата розсилки
+new,Новий
+in_progress,В роботі
+qualified,Кваліфікований
+converted,Перетворений
+lost,Втрачений
+open,Відкритий,Lead Stage
+won,Виграно
+lost,Втрачено,Lead Stage
+call,Дзвінок
+meeting,Зустріч
+email,Лист,CRM Event
+sms,SMS
+other,Інше
+incoming,Вхідна
+outgoing,Вихідна
+planned,Заплановано
+done,Виконано
+missed,Не відбулась
+cancelled,Скасовано
 new,Нове,crm:task_state
-in_progress,В роботі,crm:task_state
-done,Виконано,crm:task_state
-cancelled,Скасовано,crm:task_state
-low,Низький,crm:task_priority
-normal,Звичайний,crm:task_priority
-high,Високий,crm:task_priority
+low,Низький
+normal,Звичайний
+high,Високий
 email,E-mail,crm:mailing_channel
-sms,SMS,crm:mailing_channel
-viber,Viber,crm:mailing_channel
-draft,Чернетка,crm:mailing_state
-scheduled,Заплановано,crm:mailing_state
-sending,Надсилається,crm:mailing_state
-sent,Надіслано,crm:mailing_state
-partial,Частково,crm:mailing_state
-cancelled,Скасовано,crm:mailing_state
-queued,У черзі,crm:recipient_state
-sent,Надіслано,crm:recipient_state
-delivered,Доставлено,crm:recipient_state
-failed,Помилка,crm:recipient_state
-skipped,Пропущено,crm:recipient_state
-Lead Stage,Етапи воронки продажів,crm
-Lead Source,Джерело залучення,crm
-Title,Найменування,crm
-Channel Type,Тип каналу,crm
-ads,Реклама,crm
-referral,Рекомендація,crm
-Comment,Коментар,crm
-Stage Order,Порядок етапу,crm
-Stage Type,Тип етапу,crm
-Color,Колір,crm
-Deletion Mark,Позначка вилучення,crm
-title,Найменування,crm
-stage_order,Порядок етапу,crm
-stage_type,Тип етапу,crm
-color,Колір,crm
+viber,Viber
+draft,Чернетка
+scheduled,Заплановано
+sending,Надсилається
+sent,Надіслано
+partial,Частково
+queued,У черзі
+delivered,Доставлено
+failed,Помилка
+skipped,Пропущено,Campaign Mailing Recipient
+Lead Stage,Етапи воронки продажів
+Lead Source,Джерело залучення
+Title,Найменування
+Channel Type,Тип каналу
+ads,Реклама
+referral,Рекомендація
+Comment,Коментар
+Stage Order,Порядок етапу
+Stage Type,Тип етапу
+Color,Колір
+Deletion Mark,Позначка вилучення,Campaign Mailing
+Deletion Mark,Позначка вилучення,Lead
+Deletion Mark,Позначка вилучення,Lead Source
+Deletion Mark,Позначка вилучення,Lead Stage
+Deletion Mark,Позначка вилучення,Mailing Channel Setting
+title,Найменування
+stage_order,Порядок етапу
+stage_type,Тип етапу
+color,Колір
 deletion_mark,Позначка вилучення,crm
-Mailing Opt Out,Відмова від розсилок,crm
-mailing_opt_out,Відмова від розсилок,crm
-Channel Value,Контакт відписки,crm
-channel_value,Контакт відписки,crm
-Channel Value is required,Контакт відписки є обов'язковим,crm
-Opt Out Date,Дата відмови,crm
-opt_out_date,Дата відмови,crm
-Counterparty,Контрагент,crm
-counterparty,Контрагент,crm
-Counterparty Type,Тип контрагента,crm
-counterparty_type,Тип контрагента,crm
-Code,Код,crm
-Stage Kind,Вид етапу,crm
-Sort Order,Порядок,crm
-Probability,Імовірність,crm
-Is Inactive,Не використовується,crm
-sort_order,Порядок,crm
-probability,Імовірність,crm
-is_inactive,Не використовується,crm
-Channel,Канал,crm
-channel,Канал,crm
-Address,Адреса,crm
-address,Адреса,crm
-Opted Out At,Дата відмови,crm
-opted_out_at,Дата відмови,crm
-Source,Джерело відмови,crm
+Mailing Opt Out,Відмова від розсилок
+mailing_opt_out,Відмова від розсилок
+Channel Value,Контакт відписки
+channel_value,Контакт відписки
+Channel Value is required,Контакт відписки є обов'язковим
+Opt Out Date,Дата відмови
+opt_out_date,Дата відмови
+Counterparty,Контрагент
+counterparty,Контрагент
+Counterparty Type,Тип контрагента
+counterparty_type,Тип контрагента
+Code,Код
+Stage Kind,Вид етапу
+Sort Order,Порядок
+Probability,Імовірність
+Is Inactive,Не використовується
+sort_order,Порядок
+probability,Імовірність
+is_inactive,Не використовується
+Channel,Канал
+channel,Канал
+Address,Адреса
+address,Адреса
+Opted Out At,Дата відмови
+opted_out_at,Дата відмови
+Source,Джерело відмови,Lead
+Source,Джерело відмови,Lead Stage Register
+Source,Джерело відмови,Mailing Opt Out
 source,Джерело відмови,crm
-Mailing,Розсилка,crm
-mailing,Розсилка,crm
-Monthly Cost,Витрати на залучення за місяць,crm
-Sort Order is required,Порядок є обов'язковим,crm
-stop_reply,Відповідь «СТОП»,crm
-unsubscribe_link,Посилання відписки,crm
-Task Entry,Завдання співробітникам,crm
-task_entry,Завдання співробітникам,crm
-Subject,Тема,crm
-subject,Тема,crm
-Assignee,Виконавець,crm
-assignee,Виконавець,crm
-Author Employee,Постановник,crm
-author_employee,Постановник,crm
-Due Date,Строк виконання,crm
-due_date,Строк виконання,crm
-State,Стан,crm
-state,Стан,crm
-Priority,Пріоритет,crm
-priority,Пріоритет,crm
-Posting Date,Дата створення,crm
-posting_date,Дата створення,crm
-Posting Time,Час створення,crm
-posting_time,Час створення,crm
-Remind Before,Нагадати за (хв),crm
-remind_before,Нагадати за (хв),crm
-Completed At,Дата завершення,crm
-completed_at,Дата завершення,crm
-Result,Результат,crm
-result,Результат,crm
-Related Document,Пов'язаний документ,crm
-related_document,Пов'язаний документ,crm
-Related Document Type,Тип пов'язаного документа,crm
-related_doctype,Тип пов'язаного документа,crm
-Description,Опис,crm
-description,Опис,crm
-Не заповнено поле „Тема“,Не заповнено поле „Тема“,crm
-Не заповнено поле „Виконавець“,Не заповнено поле „Виконавець“,crm
-Не заповнено поле „Строк виконання“,Не заповнено поле „Строк виконання“,crm
-Строк раніше за дату створення,Строк раніше за дату створення,crm
-Опишіть результат завдання,Опишіть результат завдання,crm
-Lead,Лід,crm
-lead,Лід,crm
-All Day,Увесь день,crm
-CRM Event,Подія CRM,crm
-CRM Event Participant,Учасник події CRM,crm
-Confirmed,Підтверджено,crm
-Contact Person,Контактна особа,crm
-Direction,Напрям,crm
-End At,Закінчення,crm
-Event Kind,Вид події,crm
-Location,Місце,crm
-Next Action,Наступна дія,crm
-Participant,Учасник,crm
-Participant Type,Тип учасника,crm
-Participants,Учасники,crm
-Responsible,Відповідальний,crm
-Role,Роль,crm
-Start At,Початок,crm
-Вкажіть ліда або контрагента,Вкажіть ліда або контрагента,crm
-Закінчення раніше за початок,Закінчення раніше за початок,crm
-Опишіть результат події,Опишіть результат події,crm
-Не заповнено поле „Тема“,Не заповнено поле „Тема“,crm
-Не заповнено поле „Відповідальний“,Не заповнено поле „Відповідальний“,crm
-Вкажіть напрям події,Вкажіть напрям події,crm
-Нагадування можливе за 0–10080 хвилин,Нагадування можливе за 0–10080 хвилин,crm
-Контактна особа не належить контрагенту,Контактна особа не належить контрагенту,crm
-Учасник {0} указаний двічі,Учасник {0} указаний двічі,crm
-У події має бути один організатор,У події має бути один організатор,crm
-organizer,Організатор,crm
-participant,Учасник,crm
-optional,Необов'язковий,crm
-Sales Invoice For Payment,Рахунок на оплату,crm
-Lead Name,Найменування ліда,crm
-Is Company,Компанія,crm
-Contact Name,Контактна особа,crm
-Main Phone,Основний телефон,crm
-Main Email,Основний e-mail,crm
-Expected Amount,Очікувана сума,crm
-Expected Close Date,Очікувана дата закриття,crm
-Interest,Інтерес,crm
-Lost Reason,Причина втрати,crm
-Converted On,Дата перетворення,crm
-Created On,Створено,crm
-Last Activity,Остання активність,crm
-Position,Посада,crm
-Stage,Етап,crm
-Status,Статус,crm
-Lead Name is required,Потрібно вказати найменування ліда,crm
-Lead Source Analysis,Аналіз джерел залучення,crm
+Mailing,Розсилка
+mailing,Розсилка
+Monthly Cost,Витрати на залучення за місяць
+Sort Order is required,Порядок є обов'язковим
+stop_reply,Відповідь «СТОП»
+unsubscribe_link,Посилання відписки
+Task Entry,Завдання співробітникам
+task_entry,Завдання співробітникам
+Subject,Тема,CRM Event
+Subject,Тема,Campaign Mailing
+Subject,Тема,Task Entry
+subject,Тема
+Assignee,Виконавець
+assignee,Виконавець
+Author Employee,Постановник
+author_employee,Постановник
+Due Date,Строк виконання
+due_date,Строк виконання
+State,Стан
+state,Стан
+Priority,Пріоритет
+priority,Пріоритет
+Posting Date,Дата створення,CRM Event
+Posting Date,Дата створення,Campaign Mailing
+Posting Date,Дата створення,Task Entry
+posting_date,Дата створення
+Posting Time,Час створення,CRM Event
+Posting Time,Час створення,Campaign Mailing
+posting_time,Час створення
+Remind Before,Нагадати за (хв)
+remind_before,Нагадати за (хв)
+Completed At,Дата завершення
+completed_at,Дата завершення
+Result,Результат
+result,Результат
+Related Document,Пов'язаний документ
+related_document,Пов'язаний документ
+Related Document Type,Тип пов'язаного документа
+related_doctype,Тип пов'язаного документа
+Description,Опис
+description,Опис
+Не заповнено поле „Тема“,Не заповнено поле „Тема“
+Не заповнено поле „Виконавець“,Не заповнено поле „Виконавець“
+Не заповнено поле „Строк виконання“,Не заповнено поле „Строк виконання“
+Строк раніше за дату створення,Строк раніше за дату створення
+Опишіть результат завдання,Опишіть результат завдання
+Lead,Лід
+lead,Лід
+All Day,Увесь день
+CRM Event,Подія CRM
+CRM Event Participant,Учасник події CRM
+Confirmed,Підтверджено
+Contact Person,Контактна особа
+Direction,Напрям
+End At,Закінчення
+Event Kind,Вид події
+Location,Місце
+Next Action,Наступна дія
+Participant,Учасник
+Participant Type,Тип учасника
+Participants,Учасники
+Responsible,Відповідальний
+Role,Роль
+Start At,Початок
+Вкажіть ліда або контрагента,Вкажіть ліда або контрагента
+Закінчення раніше за початок,Закінчення раніше за початок
+Опишіть результат події,Опишіть результат події
+Не заповнено поле „Відповідальний“,Не заповнено поле „Відповідальний“
+Вкажіть напрям події,Вкажіть напрям події
+Нагадування можливе за 0–10080 хвилин,Нагадування можливе за 0–10080 хвилин
+Контактна особа не належить контрагенту,Контактна особа не належить контрагенту
+Учасник {0} указаний двічі,Учасник {0} указаний двічі
+У події має бути один організатор,У події має бути один організатор
+organizer,Організатор
+participant,Учасник
+optional,Необов'язковий
+Sales Invoice For Payment,Рахунок на оплату
+Lead Name,Найменування ліда
+Is Company,Компанія
+Contact Name,Контактна особа,Lead
+Main Phone,Основний телефон
+Main Email,Основний e-mail
+Expected Amount,Очікувана сума
+Expected Close Date,Очікувана дата закриття
+Interest,Інтерес
+Lost Reason,Причина втрати
+Converted On,Дата перетворення
+Created On,Створено
+Last Activity,Остання активність
+Position,Посада
+Stage,Етап
+Status,Статус,Lead
+Status,Статус,Lead Stage Register
+Lead Name is required,Потрібно вказати найменування ліда
+Lead Source Analysis,Аналіз джерел залучення
 Period From,Період з,crm
 Period To,Період по,crm
-Organization,Організація,crm
-Sales Period,Період продажів,crm
-For report period,За період звіту,crm
-Since conversion,З моменту перетворення,crm
-Leads,Ліди,crm
-Converted,Перетворено,crm
-"Conversion, %","Конверсія, %",crm
-Lost,Втрачено,crm
-New Customers,Нових покупців,crm
-Buyers With Sales,Покупців з продажами,crm
-Sales,Продажі,crm
-Gross Profit,Валовий прибуток,crm
-Average Check,Середній чек,crm
-Acquisition Cost,Витрати на залучення,crm
-Cost Per Customer,Вартість покупця,crm
-"ROI, %","Окупність, %",crm
+Organization,Організація
+Sales Period,Період продажів
+For report period,За період звіту
+Since conversion,З моменту перетворення
+Leads,Ліди
+Converted,Перетворено
+"Conversion, %","Конверсія, %"
+Lost,Втрачено
+New Customers,Нових покупців
+Buyers With Sales,Покупців з продажами
+Sales,Продажі
+Gross Profit,Валовий прибуток
+Average Check,Середній чек
+Acquisition Cost,Витрати на залучення
+Cost Per Customer,Вартість покупця
+"ROI, %","Окупність, %"
+API Key,Ключ API
+Address / Number,Адреса / номер
+Allowed Time From,Дозволений час з
+Allowed Time To,Дозволений час до
+Audience,Аудиторія
+Audience Kind,Вид аудиторії
+"Batch Pause, s","Пауза між пакетами, с"
+Batch Size,Розмір пакета
+Campaign Mailing Recipient,Одержувач розсилки
+Change Moment,Момент зміни
+Channel Setting,Налаштування каналу
+Convert to Counterparty,Перетворити на контрагента
+Credentials,Облікові дані
+Default Sender,Відправник за замовчуванням
+Delivered,Доставлено
+Email Account,Обліковий запис пошти
+Estimated Cost,Орієнтовна вартість
+Gateway ID,Ідентифікатор у шлюзі
+Gateway Provider,Провайдер шлюзу
+Include Contact Persons,Включати контактних осіб
+Lead Filter,Відбір лідів
+Lead Stage Register,Етапи лідів
+Limits,Обмеження
+Mailing Channel Setting,Налаштування каналу розсилки
+My Leads,Мої ліди
+New Event,Нова подія
+New Task,Нове завдання
+No activity,Немає активності
+No employee for the user,Для користувача не знайдено співробітника
+Previous Stage,Попередній етап
+Qualify,Кваліфікувати
+Recipient Type,Тип одержувача
+Recipients,Одержувачі
+Recipients Count,Кількість одержувачів
+Scheduled Send,Запланована відправка
+Select exactly one lead,Виберіть рівно один лід
+Sender,Відправник
+Sent At,Відправлено
+Text (HTML),Текст (HTML)
+Without Activity,Без активності

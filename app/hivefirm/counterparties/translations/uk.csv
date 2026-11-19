@@ -22,7 +22,7 @@ with_customer,З покупцем
 with_supplier,З постачальником
 with_commission_agent,З комісіонером
 with_consignor,З комітентом
-other,Інше,counterparties
+other,Інше
 by_contract,За договором
 by_documents,За розрахунковими документами
 director,Керівник
@@ -32,7 +32,7 @@ sales_manager,Менеджер з продажу
 logistician,Логіст / склад
 dynamic,Динамічний
 static,Статичний
-all,І
+all,Усі
 any,АБО
 eq,Дорівнює
 ne,Не дорівнює
@@ -61,7 +61,7 @@ mobile_phone,Телефон мобільний
 fax,Факс
 website,Веб-сторінка
 general,Загальні відомості
-settlements,Взаєморозрахунки,counterparties
+settlements,Взаєморозрахунки
 sales,Продажі
 purchases,Закупівлі
 open_orders,Незавершені замовлення
@@ -71,7 +71,7 @@ contracts,Договори
 contacts,Контактні особи
 segments,Сегменти
 accounting,Валюта обліку
-contract,Валюта договору
+contract,Договір
 Contact Info,Контактна інформація
 Owner Type,Тип власника
 Owner,Власник
@@ -92,7 +92,6 @@ Area Code,Код міста / оператора
 Phone Number,Номер телефону
 Phone Extension,Додатковий
 Phone Digits,Цифри телефону
-Comment,Коментар
 Contact Info line number must be unique for an owner,Номер рядка контактної інформації має бути унікальним для власника
 No permission to read {0},Немає прав на читання {0}
 Counterparty,Контрагент
@@ -140,10 +139,10 @@ Counterparty Segment,Сегмент контрагентів
 Counterparty Segment Condition,Умова сегмента контрагентів
 Counterparty Segment Member,Склад сегмента контрагентів
 Segment Name,Назва сегмента
-Description,Опис,counterparties
+Description,Опис
 Segment Kind,Вид сегмента
 Combine Mode,Поєднання умов
-Author,Автор,counterparties
+Author,Автор
 Last Refresh,Останнє формування
 Members Count,Кількість контрагентів
 Conditions,Умови
@@ -151,7 +150,7 @@ Members,Склад сегмента
 No,№
 Condition Field,Поле умови
 Comparison,Порівняння
-Value,Значення,counterparties
+Value,Значення
 Added On,Додано
 Counterparties of Group,Контрагенти групи
 Select one access group,Виберіть одну групу доступу
@@ -181,3 +180,7 @@ Show closed and marked for deletion,Показувати закінчені та
 Closed,Закінчений
 Customer Order,Замовлення покупця
 Supplier Order,Замовлення постачальнику
+Everything matches,Усе збігається
+Export to Excel,Вивантажити в Excel
+Export to PDF,Вивантажити в PDF
+all,І,Counterparty Segment

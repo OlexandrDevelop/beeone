@@ -516,7 +516,7 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
                               (ACQ, "Розшифровка еквайрингу")):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
-                self.assertEqual(rows[key][1:], [expected, "money"])
+                self.assertEqual(rows[key][1:], [expected])
                 self.assertEqual(frappe._(key, lang="uk", context="money"), expected)
         known = set()
         for csv_path in APP.glob("*/translations/uk.csv"):

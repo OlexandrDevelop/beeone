@@ -1,377 +1,442 @@
-customer_payment,Оплата від покупця,money
-supplier_refund,Повернення від постачальника,money
-advance_holder_return,Від підзвітної особи,money
-from_bank,З банку,money
-other,Інше,money
-supplier_payment,Оплата постачальнику,money
-customer_refund,Повернення покупцю,money
-advance_issue,Видача під звіт,money
-payroll,Виплата зарплати,money
-to_bank,Здача в банк,money
-from_acquirer,Від еквайрера,money
-collection,Інкасація,money
-loan_received,Отримання кредиту,money
-currency_sale,Продаж валюти,money
-tax_payment,Сплата податків,money
-cash_withdrawal,Зняття готівки,money
-currency_exchange,Купівля або продаж валюти,money
-loan_repayment,Погашення кредиту,money
-buy,Купівля,money
-sell,Продаж,money
-prepared,Підготовлено,money
-sent,Передано в банк,money
-paid,Оплачено,money
-rejected,Відхилено,money
-cash,Готівка,money
-bank,Безготівкові,money
-inventory,Запаси,money
-expenses,Витрати,money
-supplier_payments,Оплати постачальникам,money
-draft,Чернетка,money
-pending,На погодженні,money
-approved,Погоджено,money
-receipt,Надходження,money
-payment,Виплата,money
-operating,Операційна,money
-investing,Інвестиційна,money
-financing,Фінансова,money
-ibank2,iBank2,money
-privat24,Приват24,money
-monobank,Монобанк API,money
-generic,Загальний формат,money
-new,Нова,money
-matched,Розпізнана,money
-posted,Створено документ,money
-skipped,Пропущена,money
-Customer Payment,Оплата від покупця,money
-Supplier Refund,Повернення від постачальника,money
-Advance Holder Return,Від підзвітної особи,money
-From Bank,З банку,money
+customer_payment,Оплата від покупця
+supplier_refund,Повернення від постачальника
+advance_holder_return,Від підзвітної особи
+from_bank,З банку
+other,Інше
+supplier_payment,Оплата постачальнику
+customer_refund,Повернення покупцю
+advance_issue,Видача під звіт
+payroll,Виплата зарплати
+to_bank,Здача в банк
+from_acquirer,Від еквайрера
+collection,Інкасація
+loan_received,Отримання кредиту
+currency_sale,Продаж валюти
+tax_payment,Сплата податків
+cash_withdrawal,Зняття готівки
+currency_exchange,Купівля або продаж валюти
+loan_repayment,Погашення кредиту
+buy,Купівля
+sell,Продаж
+prepared,Підготовлено
+sent,Передано в банк,Payment Order
+paid,Оплачено,Payment Order
+paid,Оплачено,Payment Request
+rejected,Відхилено
+cash,Готівка
+bank,Безготівкові,Cash Balance
+bank,Безготівкові,Cash Transfer
+bank,Безготівкові,Payment Request
+inventory,Запаси
+expenses,Витрати
+supplier_payments,Оплати постачальникам
+draft,Чернетка
+pending,На погодженні,Payment Request
+approved,Погоджено,Payment Request
+receipt,Надходження
+payment,Виплата
+operating,Операційна
+investing,Інвестиційна
+financing,Фінансова
+ibank2,iBank2
+privat24,Приват24
+monobank,Монобанк API
+generic,Загальний формат
+new,Нова,Bank Statement Line
+matched,Розпізнана
+posted,Створено документ,Bank Statement Line
+skipped,Пропущена,Bank Statement Line
+Customer Payment,Оплата від покупця
+Supplier Refund,Повернення від постачальника
+Advance Holder Return,Від підзвітної особи
+From Bank,З банку
 Other,Інше,money
-Supplier Payment,Оплата постачальнику,money
-Customer Refund,Повернення покупцю,money
-Advance Issue,Видача під звіт,money
-Payroll,Виплата зарплати,money
-To Bank,Здача в банк,money
-From Acquirer,Від еквайрера,money
-Collection,Інкасація,money
-Loan Received,Отримання кредиту,money
-Currency Sale,Продаж валюти,money
-Tax Payment,Сплата податків,money
-Cash Withdrawal,Зняття готівки,money
-Currency Exchange,Купівля або продаж валюти,money
-Loan Repayment,Погашення кредиту,money
-Buy,Купівля,money
-Sell,Продаж,money
-Prepared,Підготовлено,money
-Sent,Передано в банк,money
+Supplier Payment,Оплата постачальнику
+Customer Refund,Повернення покупцю
+Advance Issue,Видача під звіт
+Payroll,Виплата зарплати
+To Bank,Здача в банк
+From Acquirer,Від еквайрера
+Collection,Інкасація
+Loan Received,Отримання кредиту
+Currency Sale,Продаж валюти
+Tax Payment,Сплата податків
+Cash Withdrawal,Зняття готівки
+Currency Exchange,Купівля або продаж валюти
+Loan Repayment,Погашення кредиту
+Buy,Купівля
+Sell,Продаж
+Prepared,Підготовлено
+Sent,Передано в банк
 Paid,Оплачено,money
-Rejected,Відхилено,money
+Rejected,Відхилено
 Cash,Готівка,money
 Bank,Безготівкові,money
-Inventory,Запаси,money
-Expenses,Витрати,money
-Supplier Payments,Оплати постачальникам,money
-Draft,Чернетка,money
-Pending,На погодженні,money
+Inventory,Запаси
+Expenses,Витрати
+Supplier Payments,Оплати постачальникам
+Draft,Чернетка
+Pending,На погодженні
 Approved,Погоджено,money
-Receipt,Надходження,money
-Payment,Виплата,money
-Operating,Операційна,money
-Investing,Інвестиційна,money
-Financing,Фінансова,money
-Ibank2,iBank2,money
-Privat24,Приват24,money
-Monobank,Монобанк API,money
-Generic,Загальний формат,money
-New,Нова,money
-Matched,Розпізнана,money
-Posted,Створено документ,money
-Skipped,Пропущена,money
-Cash Flow Item,Статті руху грошових коштів,money
-Cash Flow Items,Статті руху грошових коштів,money
+Receipt,Надходження
+Payment,Оплата
+Operating,Операційна
+Investing,Інвестиційна
+Financing,Фінансова
+Ibank2,iBank2
+Privat24,Приват24
+Monobank,Монобанк API
+Generic,Загальний формат
+New,Нова
+Matched,Розпізнана
+Posted,Створено документ
+Skipped,Пропущена
+Cash Flow Items,Статті руху грошових коштів
 direction,Вид руху,money
-Direction,Вид руху,money
-cash_flow_activity,Вид діяльності,money
-Cash Flow Activity,Вид діяльності,money
-receipt,Надходження,money
-Any,Будь-який,money
+Direction,Вид руху,Acquiring Settlements
+Direction,Вид руху,Advance Holder Settlements
+Direction,Вид руху,Cash Balance
+Direction,Вид руху,Cash Flow Item
+cash_flow_activity,Вид діяльності
+Cash Flow Activity,Вид діяльності
+Any,Будь-який
 payment,Витрата,Cash Flow Item
-Cash Payment,Видаток з каси,money
-Cash Payment Detail,Розшифровка платежу,money
-Cash Receipt,Надходження в касу,money
-Cash Receipt Payment Detail,Розшифровка платежу,money
-Cash Limit,Ліміти готівкових розрахунків,money
-Period Start,Початок дії,money
-Counterparty Type,Тип контрагента,money
-Limit Amount,Ліміт,money
-business,Юридична особа / ФОП,money
-individual,Фізична особа,money
-Document Amount,Сума документа,money
-Accepted From,Прийнято від,money
-Posting Date,Дата,money
-Posting Time,Час,money
-Cash Box,Каса,money
-Currency,Валюта,money
-Advance Holder,Підзвітна особа,money
-Payroll Sheet,Відомість,money
-Bank Account,Банківський рахунок (куди),money
-Business Line,Напрям діяльності,money
-Budget Charge Kind,Вид розрахунку з бюджетом,money
-Tax Period,Податковий період,money
-Issued To,Видати,money
-Identity Document,За документом,money
-Basis,Підстава,money
-Attachment,Додаток,money
-Cashier,Касир,money
-Total VAT,Підсумок ПДВ,money
-Payment Details,Розшифровка платежу,money
-Contract,Договір,money
-Order Type,Тип замовлення,money
-Order,Замовлення,money
-Settlement Document Type,Тип документа розрахунків,money
-Settlement Document,Документ розрахунків,money
-Invoice Type,Тип рахунку,money
-Invoice,Рахунок,money
-Settlement Type,Тип розрахунків,money
-Settlement Rate,Курс розрахунків,money
-Settlement Multiplicity,Кратність розрахунків,money
-Settlement Amount,Сума розрахунків,money
-Payment Amount,Сума платежу,money
-VAT Rate,Ставка ПДВ,money
-VAT Amount,ПДВ,money
-Supplier Order,Замовлення постачальнику,money
-Customer Order,Замовлення покупця,money
-Purchase Receipt,Прибуткова накладна,money
-Sales Shipment,Видаткова накладна,money
-Work Completion Act,Акт виконаних робіт,money
-Customer Return,Повернення від покупця,money
-Supplier Return,Повернення постачальнику,money
-Opening Balance Entry,Введення початкових залишків,money
-Supplier Invoice for Payment,Рахунок постачальника,money
-Sales Invoice for Payment,Рахунок на оплату,money
-debt,Борг,money
-advance,Аванс,money
-single_tax,Єдиний податок,money
-pit,ПДФО,money
-military_levy,Військовий збір,money
-ssc_self,ЄСВ,money
-income_tax,Податок на прибуток,money
-vat,ПДВ,money
-Acquiring Terminal,Еквайрингові договори,money
-Acquiring Terminals,Еквайрингові договори,money
-Code,Код,money
-Title,Найменування,money
-Organization,Організація,money
-Acquirer,Еквайр (контрагент-банк),money
-Acquirer Contract,Договір з еквайром,money
-Settlement Bank Account,Банківський рахунок для зарахування,money
-Terminal ID,Ідентифікатор терміналу,money
-Commission Percent,"Комісія еквайра, %",money
-Commission Percent Debit,"Комісія за дебетовими картками, %",money
-Commission Percent Credit,"Комісія за кредитними картками, %",money
-Commission Expense Item,Стаття витрат на комісію,money
-Commission Withheld,Утримувати комісію при зарахуванні,money
-Retail Point,Роздрібна точка,money
-Is Inactive,Не використовується,money
-Comment,Коментар,money
-Deletion Mark,Позначка на видалення,money
-Cash Balance,Грошові кошти,money
-Cash Kind,Тип грошових коштів,money
-Cash Account Type,Тип рахунку грошових коштів,money
-Cash Account,Каса / банківський рахунок,money
-Amount in Currency,Сума у валюті,money
-Amount in Accounting Currency,Сума в валюті обліку,money
-Cash Flow Item Requisite,Стаття руху грошових коштів,money
-Counterparty,Контрагент,money
-Registrar Type,Тип реєстратора,money
-Registrar,Реєстратор,money
-Line No,Номер рядка,money
-Bank Statement Line,Рядок банківської виписки,money
-Bank Statement Lines,Рядки банківської виписки,money
-Statement Bank Account,Банківський рахунок,money
-Operation Date,Дата операції,money
-Amount,Сума,money
-Counterparty IBAN,IBAN контрагента,money
-Counterparty Code,Код контрагента,money
-Counterparty Name,Назва контрагента,money
-Bank Document Number,Номер банківського документа,money
-Payment Purpose,Призначення платежу,money
-External ID,Зовнішній ідентифікатор,money
-Line State,Стан,money
-Document Type,Тип документа,money
-Created Document,Створений документ,money
-Error Message,Помилка,money
-Створений документ може бути лише „Bank Receipt“ або „Bank Payment“,Створений документ може бути лише „Bank Receipt“ або „Bank Payment“,money
-Рядок виписки з зовнішнім ідентифікатором „{0}“ для цього рахунку вже існує,Рядок виписки з зовнішнім ідентифікатором „{0}“ для цього рахунку вже існує,money
-Payment Calendar,Платіжний календар,money
-Payment Date,Дата платежу,money
-Payment Direction,Напрям,money
-Planning Document,Документ планування,money
-Planning Document Type,Тип документа планування,money
-Movement,Вид руху,money
-Advance Holder Settlements,Розрахунки з підзвітними особами,money
-Bank Payment,Списання з рахунку,money
-Bank Payment Detail,Розшифровка платежу,money
-Bank Payment Tax,Податки,money
-Bank Document Date,Дата банківського документа,money
-Counterparty Bank Account,Банківський рахунок контрагента,money
-Currency Account,Валютний рахунок,money
-Currency Deal Kind,Операція з валютою,money
-Interest Amount,Сума відсотків,money
-Loan Contract,Договір кредиту,money
-Statement Line,Рядок виписки,money
-Taxes,Податки,money
-Payment Order,Платіжне доручення,money
-Payment Order Detail,Розшифровка платежу,money
-Payment Order Tax,Податки,money
-Payment Priority,Черговість платежу,money
-Order State,Стан,money
-Basis Document Type,Тип документа-підстави,money
-Basis Document,Документ-підстава,money
-1,1,money
-2,2,money
-3,3,money
-4,4,money
-5,5,money
-6,6,money
-Payment Request,Заявка на витрачання коштів,money
-Bank Receipt,Надходження на рахунок,money
-Bank Receipt Payment Detail,Розшифровка платежу,money
-Bank Receipt Acquiring Detail,Розшифровка еквайрингу,money
-Bank Commission,Комісія банку,money
-Currency Amount,Сума у валюті,money
-Acquiring Details,Розшифровка еквайрингу,money
-Card Operation,Операція за карткою,money
-Payments Amount,Сума оплат,money
-Commission Amount,Комісія,money
-Credited Amount,Сума зарахування,money
-Card Payment,Операція з платіжною карткою,money
-Card Payment Detail,Розшифровка платежу,money
-Card Mask,Номер картки (маска),money
-Authorization Code,Код авторизації,money
-Slip Number,Номер чека/слипа,money
-Bank Exchange,Обмін з банком,money
-Bank Exchange Run,Запуск обміну з банком,money
-Bank Exchange Format,Формат обміну з банком,money
-Mode,Режим,money
-Exchange Bank Account,Банківський рахунок,money
-Statement Format,Формат,money
-Exchange Rule,Правило обміну,money
-Exchange Log,Журнал обміну,money
-Statement File,Файл виписки,money
-Period From,Період з,money
-Period To,Період по,money
-Auto Post,Проводити автоматично,money
-Create Counterparties,Створювати контрагентів,money
-Matched Only,Лише розпізнані,money
-Purpose Max Length,Максимальна довжина призначення платежу,money
-Period Max Days,Максимальний період запиту (днів),money
-import_statement,Завантаження виписки,money
-export_payments,Вивантаження платежів,money
-refresh_status,Оновлення статусів,money
-Requester,Ініціатор,money
-Approval State,Стан,money
-Approved By,Погодив,money
-Approved At,Дата погодження,money
-Rejection Reason,Причина відхилення,money
-Paid Amount,Оплачено,money
-Acquiring Settlements,Розрахунки з еквайрерами,money
-Acquiring Agreement,Еквайрингова угода,money
-Commission in Currency,Комісія у валюті,money
-Expense Report,Авансовий звіт,money
-Expense Report Item,Запаси авансового звіту,money
-Expense Report Expense,Витрати авансового звіту,money
-Expense Report Supplier Payment,Оплата постачальнику в авансовому звіті,money
-Expense Report Advance,Авансовий платіж,money
-Advance Balance,Залишок авансу,money
-Advance Payments,Авансові платежі,money
-Advance Total,Сума виданого авансу,money
-Attachments Count,Кількість додатків,money
-Balance Total,Залишок / перевитрата,money
-Covered Amount,Закрито,money
-Expense Purpose,Мета витрат,money
-Issue Document,Документ видачі,money
-Issue Document Type,Тип документа видачі,money
-Spent Total,Сума витрачено,money
-Supplier Document,Документ постачальника,money
-Supplier Invoice,Прибуткова накладна,money
-Перерахувати курси за новою датою?,Перерахувати курси за новою датою?,money
-Очистити несумісні поля й рядки?,Очистити несумісні поля й рядки?,money
-"Рахунок, касу й договори буде очищено","Рахунок, касу й договори буде очищено",money
-Вид «Від еквайрера» недоступний: не ведеться облік еквайрингу,Вид «Від еквайрера» недоступний: не ведеться облік еквайрингу,money
-Вид «Продаж валюти» недоступний: не ведеться облік у валютах,Вид «Продаж валюти» недоступний: не ведеться облік у валютах,money
-Рахунок не належить організації,Рахунок не належить організації,money
-Рахунок закрито,Рахунок закрито,money
-Не заповнено поле „Дата“,Не заповнено поле „Дата“,money
-Вид «Виплата зарплати» недоступний: не ведеться облік зарплати,Вид «Виплата зарплати» недоступний: не ведеться облік зарплати,money
-Немає доступу до організації,Немає доступу до організації,money
-Дату можна змінювати лише в стані „Підготовлено“,Дату можна змінювати лише в стані „Підготовлено“,money
-Вид операції можна змінювати лише в стані „Підготовлено“,Вид операції можна змінювати лише в стані „Підготовлено“,money
-Сума перевищує залишок за заявкою,Сума перевищує залишок за заявкою,money
-Ставку ПДВ вимкнено,Ставку ПДВ вимкнено,money
-Договір „{значення}“ не належить контрагенту / організації / виду операції,Договір „{значення}“ не належить контрагенту / організації / виду операції,money
-Заявка „{значення}“ не погоджена,Заявка „{значення}“ не погоджена,money
-Контрагент не підходить для цього документа,Контрагент не підходить для цього документа,money
-Рахунок не належить контрагенту,Рахунок не належить контрагенту,money
-Договір не належить контрагенту / організації,Договір не належить контрагенту / організації,money
-Стаття руху грошових коштів має напрям „Надходження“,Стаття руху грошових коштів має напрям „Надходження“,money
-Черговість платежу має бути від 1 до 6,Черговість платежу має бути від 1 до 6,money
-Дата виконання не може бути раніше дати документа,Дата виконання не може бути раніше дати документа,money
-Рахунок контрагента закрито,Рахунок контрагента закрито,money
-Валюта рахунку контрагента не збігається з валютою платежу,Валюта рахунку контрагента не збігається з валютою платежу,money
-Перезаповнити авансові платежі?,Перезаповнити авансові платежі?,money
-Cash Box Withdrawn To,Каса (куди знято),money
-Account In Currency,Рахунок у валюті,money
-Loan Interest Amount,Відсотки за кредитом,money
-Сума перевищує залишок до виплати за відомістю,Сума перевищує залишок до виплати за відомістю,money
-"Рахунок у валюті має бути у валюті, відмінній від валюти списання","Рахунок у валюті має бути у валюті, відмінній від валюти списання",money
-Відсотки не можуть перевищувати суму документа,Відсотки не можуть перевищувати суму документа,money
-Відомість не підходить: потрібна затверджена відомість організації з безготівковою виплатою і залишком,Відомість не підходить: потрібна затверджена відомість організації з безготівковою виплатою і залишком,money
-Валюта каси має збігатися з валютою рахунку,Валюта каси має збігатися з валютою рахунку,money
-Сума документа має бути більшою за нуль,Сума документа має бути більшою за нуль,money
-Договір еквайрингу не відповідає рахунку,Договір еквайрингу не відповідає рахунку,money
-Валюта документа має збігатися з валютою каси,Валюта документа має збігатися з валютою каси,money
-"Рахунок продажу має бути у валюті, відмінній від валюти зарахування","Рахунок продажу має бути у валюті, відмінній від валюти зарахування",money
-Очистити розшифровку еквайрингу?,Очистити розшифровку еквайрингу?,money
-Договір еквайрингу не належить організації / не використовується,Договір еквайрингу не належить організації / не використовується,money
-Облік оплат карткою не ввімкнено,Облік оплат карткою не ввімкнено,money
-Курс і кратність мають бути більшими за нуль,Курс і кратність мають бути більшими за нуль,money
-Валюта документа має збігатися з валютою договору,Валюта документа має збігатися з валютою договору,money
-Договір еквайрингу й договори в рядках буде очищено,Договір еквайрингу й договори в рядках буде очищено,money
-Cash Flow Report,Рух грошових коштів,money
-Include Transfers,Включати переміщення,money
-Cash Flow Activity,Вид діяльності,money
-Cash Flow Item,Стаття руху,money
-Дата початку періоду пізніша за дату кінця,Дата початку періоду пізніша за дату кінця,money
-Організація недоступна,Організація недоступна,money
-Вкажіть період звіту,Вкажіть період звіту,money
-Невірний вид діяльності,Невірний вид діяльності,money
-Невірний тип грошових коштів,Невірний тип грошових коштів,money
-Cash Balance Report,Залишки грошових коштів,money
-Cash Box / Account,Каса / рахунок,money
-Show Money In Transit,Показувати гроші в дорозі,money
-Show In Currency,Показувати в валюті,money
-Змінити валюту заявки на валюту договору?,Змінити валюту заявки на валюту договору?,money
-Inactive,Недіючий,money
-Deleted,Позначений на видалення,money
-Suggested Operation Kind,Запропонований вид операції,money
-Suggested Document Type,Запропонований тип документа,money
-Suggested Settlement Document,Запропонований документ розрахунків,money
-Recognize,Розпізнати,money
-Create documents,Створити документи,money
-Skip,Пропустити,money
-Return,Повернути,money
-Cancel import,Скасувати завантаження,money
-Document created,Створено документ,money
-Select the lines,Виберіть рядки,money
-Processed,Оброблено,money
-Delete the selected lines without documents?,Видалити вибрані рядки без документів?,money
-Period,Період,money
-Recognition Status,Статус розпізнавання,money
-Created from statement,Створені з виписки,money
-Payment Section,Платіж,money
-Approval Section,Погодження,money
-My requests,Мої заявки,money
-Pending approval,На погодженні,money
-Totals,Підсумок,money
+Cash Payment,Видаток з каси
+Cash Payment Detail,Розшифровка платежу
+Cash Receipt,Надходження в касу
+Cash Receipt Payment Detail,Розшифровка платежу
+Cash Limit,Ліміти готівкових розрахунків,Cash Limit
+Period Start,Початок дії,Cash Limit
+Counterparty Type,Тип контрагента
+Limit Amount,Ліміт
+business,Юридична особа / ФОП
+individual,Фізична особа
+Document Amount,Сума документа
+Accepted From,Прийнято від
+Posting Date,Дата
+Posting Time,Час
+Cash Box,Каса
+Currency,Валюта
+Advance Holder,Підзвітна особа
+Payroll Sheet,Відомість
+Bank Account,Банківський рахунок (куди),Bank Payment
+Bank Account,Банківський рахунок (куди),Bank Receipt
+Bank Account,Банківський рахунок (куди),Cash Payment
+Bank Account,Банківський рахунок (куди),Cash Receipt
+Bank Account,Банківський рахунок (куди),Payment Order
+Bank Account,Банківський рахунок (куди),Payment Request
+Business Line,Напрям діяльності
+Budget Charge Kind,Вид розрахунку з бюджетом
+Tax Period,Податковий період
+Issued To,Видати
+Identity Document,За документом
+Basis,Підстава
+Attachment,Додаток
+Cashier,Касир
+Total VAT,Підсумок ПДВ
+Payment Details,Розшифровка платежу
+Contract,Договір
+Order Type,Тип замовлення
+Order,Замовлення
+Settlement Document Type,Тип документа розрахунків
+Settlement Document,Документ розрахунків
+Invoice Type,Тип рахунку
+Invoice,Рахунок
+Settlement Type,Тип розрахунків
+Settlement Rate,Курс розрахунків
+Settlement Multiplicity,Кратність розрахунків
+Settlement Amount,Сума розрахунків
+Payment Amount,Сума платежу,Bank Payment Detail
+Payment Amount,Сума платежу,Bank Receipt Payment Detail
+Payment Amount,Сума платежу,Card Payment Detail
+Payment Amount,Сума платежу,Cash Payment Detail
+Payment Amount,Сума платежу,Cash Receipt Payment Detail
+Payment Amount,Сума платежу,Expense Report Supplier Payment
+Payment Amount,Сума платежу,Payment Order Detail
+VAT Rate,Ставка ПДВ
+VAT Amount,ПДВ,Bank Payment Detail
+VAT Amount,ПДВ,Bank Receipt Payment Detail
+VAT Amount,ПДВ,Card Payment Detail
+VAT Amount,ПДВ,Cash Payment Detail
+VAT Amount,ПДВ,Cash Receipt Payment Detail
+VAT Amount,ПДВ,Expense Report Expense
+VAT Amount,ПДВ,Expense Report Item
+VAT Amount,ПДВ,Expense Report Supplier Payment
+VAT Amount,ПДВ,Payment Order Detail
+Supplier Order,Замовлення постачальнику
+Customer Order,Замовлення покупця
+Purchase Receipt,Прибуткова накладна
+Sales Shipment,Видаткова накладна
+Work Completion Act,Акт виконаних робіт
+Customer Return,Повернення від покупця
+Supplier Return,Повернення постачальнику
+Opening Balance Entry,Введення початкових залишків
+Supplier Invoice for Payment,Рахунок постачальника
+Sales Invoice for Payment,Рахунок на оплату
+debt,Борг
+advance,Аванс
+single_tax,Єдиний податок
+pit,ПДФО
+military_levy,Військовий збір
+ssc_self,ЄСВ
+income_tax,Податок на прибуток
+vat,ПДВ
+Acquiring Terminal,Еквайрингові договори
+Acquiring Terminals,Еквайрингові договори
+Code,Код
+Title,Найменування
+Organization,Організація
+Acquirer,Еквайр (контрагент-банк)
+Acquirer Contract,Договір з еквайром
+Settlement Bank Account,Банківський рахунок для зарахування
+Terminal ID,Ідентифікатор терміналу
+Commission Percent,"Комісія еквайра, %",Acquiring Terminal
+Commission Percent Debit,"Комісія за дебетовими картками, %"
+Commission Percent Credit,"Комісія за кредитними картками, %"
+Commission Expense Item,Стаття витрат на комісію
+Commission Withheld,Утримувати комісію при зарахуванні
+Retail Point,Роздрібна точка
+Is Inactive,Не використовується
+Comment,Коментар
+Deletion Mark,Позначка на видалення,Acquiring Terminal
+Deletion Mark,Позначка на видалення,Bank Payment
+Deletion Mark,Позначка на видалення,Bank Receipt
+Deletion Mark,Позначка на видалення,Bank Statement Line
+Deletion Mark,Позначка на видалення,Card Payment
+Deletion Mark,Позначка на видалення,Cash Flow Item
+Deletion Mark,Позначка на видалення,Cash Payment
+Deletion Mark,Позначка на видалення,Cash Receipt
+Deletion Mark,Позначка на видалення,Cash Transfer
+Deletion Mark,Позначка на видалення,Expense Report
+Deletion Mark,Позначка на видалення,Payment Order
+Deletion Mark,Позначка на видалення,Payment Request
+Cash Balance,Грошові кошти
+Cash Kind,Тип грошових коштів
+Cash Account Type,Тип рахунку грошових коштів,Cash Balance
+Cash Account,Каса / банківський рахунок,Cash Balance
+Amount in Currency,Сума у валюті
+Amount in Accounting Currency,Сума в валюті обліку
+Cash Flow Item Requisite,Стаття руху грошових коштів
+Counterparty,Контрагент
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Line No,Номер рядка,Acquiring Settlements
+Line No,Номер рядка,Advance Holder Settlements
+Line No,Номер рядка,Cash Balance
+Line No,Номер рядка,Payment Calendar
+Bank Statement Line,Рядок банківської виписки
+Bank Statement Lines,Рядки банківської виписки
+Statement Bank Account,Банківський рахунок
+Operation Date,Дата операції
+Amount,Сума
+Counterparty IBAN,IBAN контрагента
+Counterparty Code,Код контрагента
+Counterparty Name,Назва контрагента,Bank Statement Line
+Bank Document Number,Номер банківського документа
+Payment Purpose,Призначення платежу
+External ID,Зовнішній ідентифікатор
+Line State,Стан
+Document Type,Тип документа
+Created Document,Створений документ
+Error Message,Помилка
+Створений документ може бути лише „Bank Receipt“ або „Bank Payment“,Створений документ може бути лише „Bank Receipt“ або „Bank Payment“
+Рядок виписки з зовнішнім ідентифікатором „{0}“ для цього рахунку вже існує,Рядок виписки з зовнішнім ідентифікатором „{0}“ для цього рахунку вже існує
+Payment Calendar,Платіжний календар
+Payment Date,Дата платежу,Payment Calendar
+Payment Date,Дата платежу,Payment Order
+Payment Date,Дата платежу,Payment Request
+Payment Direction,Напрям
+Planning Document,Документ планування
+Planning Document Type,Тип документа планування
+Movement,Вид руху
+Advance Holder Settlements,Розрахунки з підзвітними особами
+Bank Payment,Списання з рахунку
+Bank Payment Detail,Розшифровка платежу
+Bank Payment Tax,Податки
+Bank Document Date,Дата банківського документа
+Counterparty Bank Account,Банківський рахунок контрагента
+Currency Account,Валютний рахунок
+Currency Deal Kind,Операція з валютою
+Interest Amount,Сума відсотків
+Loan Contract,Договір кредиту
+Statement Line,Рядок виписки
+Taxes,Податки
+Payment Order,Платіжне доручення
+Payment Order Detail,Розшифровка платежу
+Payment Order Tax,Податки
+Payment Priority,Черговість платежу
+Order State,Стан,Payment Order
+Basis Document Type,Тип документа-підстави
+Basis Document,Документ-підстава
+1,1
+2,2
+3,3
+4,4
+5,5
+6,6
+Payment Request,Заявка на витрачання коштів
+Bank Receipt,Надходження на рахунок
+Bank Receipt Payment Detail,Розшифровка платежу
+Bank Receipt Acquiring Detail,Розшифровка еквайрингу
+Bank Commission,Комісія банку
+Currency Amount,Сума у валюті,Bank Receipt
+Acquiring Details,Розшифровка еквайрингу
+Card Operation,Операція за карткою
+Payments Amount,Сума оплат
+Commission Amount,Комісія
+Credited Amount,Сума зарахування
+Card Payment,Операція з платіжною карткою
+Card Payment Detail,Розшифровка платежу
+Card Mask,Номер картки (маска)
+Authorization Code,Код авторизації
+Slip Number,Номер чека/слипа
+Bank Exchange,Обмін з банком
+Bank Exchange Run,Запуск обміну з банком
+Bank Exchange Format,Формат обміну з банком
+Mode,Режим
+Exchange Bank Account,Банківський рахунок
+Statement Format,Формат
+Exchange Rule,Правило обміну
+Exchange Log,Журнал обміну
+Statement File,Файл виписки
+Period From,Період з,Bank Exchange Run
+Period To,Період по,Bank Exchange Run
+Auto Post,Проводити автоматично
+Create Counterparties,Створювати контрагентів
+Matched Only,Лише розпізнані
+Purpose Max Length,Максимальна довжина призначення платежу
+Period Max Days,Максимальний період запиту (днів)
+import_statement,Завантаження виписки
+export_payments,Вивантаження платежів
+refresh_status,Оновлення статусів
+Requester,Ініціатор
+Approval State,Стан
+Approved By,Погодив
+Approved At,Дата погодження
+Rejection Reason,Причина відхилення
+Paid Amount,Оплачено,Payment Request
+Acquiring Settlements,Розрахунки з еквайрерами
+Acquiring Agreement,Еквайрингова угода
+Commission in Currency,Комісія у валюті
+Expense Report,Авансовий звіт
+Expense Report Item,Запаси авансового звіту
+Expense Report Expense,Витрати авансового звіту
+Expense Report Supplier Payment,Оплата постачальнику в авансовому звіті
+Expense Report Advance,Авансовий платіж
+Advance Balance,Залишок авансу
+Advance Payments,Авансові платежі
+Advance Total,Сума виданого авансу
+Attachments Count,Кількість додатків
+Balance Total,Залишок / перевитрата,Expense Report
+Covered Amount,Закрито
+Expense Purpose,Мета витрат
+Issue Document,Документ видачі
+Issue Document Type,Тип документа видачі
+Spent Total,Сума витрачено
+Supplier Document,Документ постачальника
+Supplier Invoice,Прибуткова накладна
+Перерахувати курси за новою датою?,Перерахувати курси за новою датою?
+Очистити несумісні поля й рядки?,Очистити несумісні поля й рядки?
+"Рахунок, касу й договори буде очищено","Рахунок, касу й договори буде очищено"
+Вид «Від еквайрера» недоступний: не ведеться облік еквайрингу,Вид «Від еквайрера» недоступний: не ведеться облік еквайрингу
+Вид «Продаж валюти» недоступний: не ведеться облік у валютах,Вид «Продаж валюти» недоступний: не ведеться облік у валютах
+Рахунок не належить організації,Рахунок не належить організації
+Рахунок закрито,Рахунок закрито
+Не заповнено поле „Дата“,Не заповнено поле „Дата“
+Вид «Виплата зарплати» недоступний: не ведеться облік зарплати,Вид «Виплата зарплати» недоступний: не ведеться облік зарплати
+Немає доступу до організації,Немає доступу до організації
+Дату можна змінювати лише в стані „Підготовлено“,Дату можна змінювати лише в стані „Підготовлено“
+Вид операції можна змінювати лише в стані „Підготовлено“,Вид операції можна змінювати лише в стані „Підготовлено“
+Сума перевищує залишок за заявкою,Сума перевищує залишок за заявкою
+Ставку ПДВ вимкнено,Ставку ПДВ вимкнено
+Договір „{значення}“ не належить контрагенту / організації / виду операції,Договір „{значення}“ не належить контрагенту / організації / виду операції
+Заявка „{значення}“ не погоджена,Заявка „{значення}“ не погоджена
+Контрагент не підходить для цього документа,Контрагент не підходить для цього документа
+Рахунок не належить контрагенту,Рахунок не належить контрагенту
+Договір не належить контрагенту / організації,Договір не належить контрагенту / організації
+Стаття руху грошових коштів має напрям „Надходження“,Стаття руху грошових коштів має напрям „Надходження“
+Черговість платежу має бути від 1 до 6,Черговість платежу має бути від 1 до 6
+Дата виконання не може бути раніше дати документа,Дата виконання не може бути раніше дати документа
+Рахунок контрагента закрито,Рахунок контрагента закрито
+Валюта рахунку контрагента не збігається з валютою платежу,Валюта рахунку контрагента не збігається з валютою платежу
+Перезаповнити авансові платежі?,Перезаповнити авансові платежі?
+Cash Box Withdrawn To,Каса (куди знято)
+Account In Currency,Рахунок у валюті
+Loan Interest Amount,Відсотки за кредитом
+Сума перевищує залишок до виплати за відомістю,Сума перевищує залишок до виплати за відомістю
+"Рахунок у валюті має бути у валюті, відмінній від валюти списання","Рахунок у валюті має бути у валюті, відмінній від валюти списання"
+Відсотки не можуть перевищувати суму документа,Відсотки не можуть перевищувати суму документа
+Відомість не підходить: потрібна затверджена відомість організації з безготівковою виплатою і залишком,Відомість не підходить: потрібна затверджена відомість організації з безготівковою виплатою і залишком
+Валюта каси має збігатися з валютою рахунку,Валюта каси має збігатися з валютою рахунку
+Сума документа має бути більшою за нуль,Сума документа має бути більшою за нуль
+Договір еквайрингу не відповідає рахунку,Договір еквайрингу не відповідає рахунку
+Валюта документа має збігатися з валютою каси,Валюта документа має збігатися з валютою каси
+"Рахунок продажу має бути у валюті, відмінній від валюти зарахування","Рахунок продажу має бути у валюті, відмінній від валюти зарахування"
+Очистити розшифровку еквайрингу?,Очистити розшифровку еквайрингу?
+Договір еквайрингу не належить організації / не використовується,Договір еквайрингу не належить організації / не використовується
+Облік оплат карткою не ввімкнено,Облік оплат карткою не ввімкнено
+Курс і кратність мають бути більшими за нуль,Курс і кратність мають бути більшими за нуль
+Валюта документа має збігатися з валютою договору,Валюта документа має збігатися з валютою договору
+Договір еквайрингу й договори в рядках буде очищено,Договір еквайрингу й договори в рядках буде очищено
+Cash Flow Report,Рух грошових коштів
+Include Transfers,Включати переміщення
+Cash Flow Item,Стаття руху,Bank Payment
+Cash Flow Item,Стаття руху,Bank Receipt
+Cash Flow Item,Стаття руху,Card Payment
+Cash Flow Item,Стаття руху,Cash Flow Item
+Cash Flow Item,Стаття руху,Cash Payment
+Cash Flow Item,Стаття руху,Cash Receipt
+Cash Flow Item,Стаття руху,Cash Transfer
+Cash Flow Item,Стаття руху,Payment Calendar
+Cash Flow Item,Стаття руху,Payment Order
+Cash Flow Item,Стаття руху,Payment Request
+Дата початку періоду пізніша за дату кінця,Дата початку періоду пізніша за дату кінця
+Організація недоступна,Організація недоступна
+Вкажіть період звіту,Вкажіть період звіту
+Невірний вид діяльності,Невірний вид діяльності
+Невірний тип грошових коштів,Невірний тип грошових коштів
+Cash Balance Report,Залишки грошових коштів
+Cash Box / Account,Каса / рахунок
+Show Money In Transit,Показувати гроші в дорозі
+Show In Currency,Показувати в валюті
+Змінити валюту заявки на валюту договору?,Змінити валюту заявки на валюту договору?
+Inactive,Недіючий
+Deleted,Позначений на видалення
+Suggested Operation Kind,Запропонований вид операції
+Suggested Document Type,Запропонований тип документа
+Suggested Settlement Document,Запропонований документ розрахунків
+Recognize,Розпізнати
+Create documents,Створити документи
+Skip,Пропустити
+Return,Повернути
+Cancel import,Скасувати завантаження
+Document created,Створено документ
+Select the lines,Виберіть рядки
+Processed,Оброблено
+Delete the selected lines without documents?,Видалити вибрані рядки без документів?
+Period,Період
+Recognition Status,Статус розпізнавання
+Created from statement,Створені з виписки
+Payment Section,Платіж
+Approval Section,Погодження
+My requests,Мої заявки
+Pending approval,На погодженні
+Totals,Підсумок,Expense Report
+Archived,В архіві
+Bank Exchange Run Order,Платіжне доручення сеансу обміну з банком
+Cash Transfer,Переміщення грошей
+Control ratios are broken,Контрольні співвідношення порушено
+Control ratios are met,Контрольні співвідношення виконано
+Orders Count,Кількість доручень
+Orders Total,Сума доручень
+Payment Orders,Платіжні доручення
+Source Amount,Сума списання
+Source Bank Account,Банківський рахунок-відправник
+Source Cash Box,Каса-відправник
+Source Currency,Валюта списання
+Target Amount,Сума зарахування
+Target Bank Account,Банківський рахунок-одержувач
+Target Cash Box,Каса-одержувач
+Target Currency,Валюта зарахування
+Target Kind,Вид одержувача
+The start of the period is after its end,Початок періоду пізніше за його кінець

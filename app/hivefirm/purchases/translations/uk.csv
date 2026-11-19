@@ -1,90 +1,96 @@
-from_supplier,Від постачальника,purchases
-commission_receipt,Прийом на комісію,purchases
-commission,Прийом на комісію,purchases
-toll_raw_materials,Прийом у переробку,purchases
-to_supplier,Повернення постачальнику,purchases
-to_consignor,Повернення комітенту,purchases
-by_amount,Пропорційно сумі,purchases
-by_qty,Пропорційно кількості,purchases
-by_quantity,Пропорційно кількості,purchases
-by_weight,Пропорційно вазі,purchases
-manual,Вручну,purchases
-delivery,Доставка,purchases
-customs,Митні платежі,purchases
-insurance,Страхування,purchases
-other,Інші витрати,purchases
-open,Відкрите,purchases
-in_progress,В роботі,purchases
-completed,Завершене,purchases
-canceled,Скасоване,purchases
+from_supplier,Від постачальника
+commission_receipt,Прийом на комісію
+commission,Прийом на комісію
+toll_raw_materials,Прийом у переробку
+to_supplier,Повернення постачальнику
+to_consignor,Повернення комітенту
+by_amount,Пропорційно сумі,Landed Cost
+by_qty,Пропорційно кількості
+by_quantity,Пропорційно кількості
+by_weight,Пропорційно вазі
+manual,Вручну
+delivery,Доставка
+customs,Митні платежі
+insurance,Страхування
+other,Інші витрати,Landed Cost Expense
+open,Відкрите,Supplier Order State
+in_progress,В роботі
+completed,Завершене
+canceled,Скасоване
 cancelled,Скасоване,purchases
-Supplier Order State,Стан замовлення постачальнику,purchases
-Purchases,Закупівлі,purchases
-Title,Назва,purchases
-State Type,Системний тип стану,purchases
-Color,Колір,purchases
-Deletion Mark,Позначка видалення,purchases
-Supplier Order,Замовлення постачальнику,purchases
-Supplier Order Item,Замовлення постачальнику: запаси,purchases
-taxable,Оподатковується ПДВ,purchases
-not_taxable,Не оподатковується ПДВ,purchases
-export,На експорт,purchases
-Receipt Date,Дата надходження,purchases
-Receipt Warehouse,Склад надходження,purchases
-Row Customer Order,Замовлення покупця рядка,purchases
-Row Receipt Date,Дата надходження рядка,purchases
-Purchase Receipt,Прибуткова накладна,purchases
-Purchase Receipt Item,Прибуткова накладна: запаси,purchases
-Register Supplier Prices,Реєструвати ціни постачальника,purchases
-Row Supplier Order,Замовлення постачальнику (рядок),purchases
-Supplier Sku,Артикул постачальника,purchases
-Supplier Number,Номер постачальника,purchases
-Supplier Date,Дата постачальника,purchases
-Supplier Invoice for Payment,Рахунок постачальника,purchases
-Supplier Invoice for Payment Item,Рахунок постачальника: запаси,purchases
-Counterparty Bank Account,Банківський рахунок контрагента,purchases
-Consignor Report,Звіт комітенту,purchases
-Consignor Report Item,Звіт комітенту: товари,purchases
-Commission Amount,Сума комісійної винагороди,purchases
-Payable Amount,Сума до виплати,purchases
-Row Commission Amount,Сума комісійної винагороди рядка,purchases
-Row Commission Percent,Відсоток комісійної винагороди рядка,purchases
-Supplier Return,Повернення постачальнику,purchases
-Supplier Return Item,Повернення постачальнику: запаси,purchases
-Base Receipt,Документ-підстава (надходження),purchases
-Receipt Row,Рядок надходження,purchases
-Restore Order Balance,Відновити залишок замовлення,purchases
-Return Reason,Причина повернення,purchases
-Purchases Register,Закупівлі,purchases
-Organization,Організація,purchases:Purchases Register
-Purchase Document Type,Тип документа закупівлі,purchases:Purchases Register
-Purchase Document,Документ закупівлі,purchases:Purchases Register
-Counterparty,Контрагент,purchases:Purchases Register
-Contract,Договір,purchases:Purchases Register
-Supplier Order,Замовлення постачальнику,purchases:Purchases Register
-Item,Номенклатура,purchases:Purchases Register
-Item Variant,Характеристика,purchases:Purchases Register
-Batch,Партія,purchases:Purchases Register
-Warehouse,Склад,purchases:Purchases Register
-Department,Підрозділ,purchases:Purchases Register
-Responsible,Відповідальний,purchases:Purchases Register
-Document Currency,Валюта документа,purchases:Purchases Register
-Quantity,Кількість,purchases:Purchases Register
-Amount Excl VAT,Сума без ПДВ,purchases:Purchases Register
-VAT Amount,Сума ПДВ,purchases:Purchases Register
-Amount in Document Currency,Сума у валюті документа,purchases:Purchases Register
-Additional Costs,Додаткові витрати,purchases:Purchases Register
-Landed Cost,Додаткові витрати,purchases
-Landed Cost Expense,Додаткові витрати: витрати,purchases
-Landed Cost Receipt,Додаткові витрати: накладні та розподіл,purchases
-Service Provider,Постачальник послуг,purchases
-Supplier Document Number,Номер документа постачальника,purchases
-Supplier Document Date,Дата документа постачальника,purchases
-Costs,Витрати,purchases
-Receipts and Allocation,Накладні та розподіл,purchases
-Base Amount,Сума рядка накладної,purchases
-Allocated Amount,Розподілені витрати,purchases
-Receipt Row,Рядок накладної,purchases
-Cost Kind,Вид витрат,purchases
-Distribution Method,Спосіб розподілу,purchases
-Incoming Tax Invoice,Вхідна податкова накладна,purchases
+Supplier Order State,Стан замовлення постачальнику
+Purchases,Закупівлі
+Title,Назва,Supplier Order State
+State Type,Системний тип стану
+Color,Колір
+Deletion Mark,Позначка видалення
+Supplier Order,Замовлення постачальнику
+Supplier Order Item,Замовлення постачальнику: запаси
+taxable,Оподатковується ПДВ,Consignor Report
+taxable,Оподатковується ПДВ,Landed Cost
+taxable,Оподатковується ПДВ,Purchase Receipt
+taxable,Оподатковується ПДВ,Supplier Invoice for Payment
+taxable,Оподатковується ПДВ,Supplier Order
+taxable,Оподатковується ПДВ,Supplier Return
+not_taxable,Не оподатковується ПДВ
+export,На експорт
+Receipt Date,Дата надходження
+Receipt Warehouse,Склад надходження
+Row Customer Order,Замовлення покупця рядка
+Row Receipt Date,Дата надходження рядка
+Purchase Receipt,Прибуткова накладна
+Purchase Receipt Item,Прибуткова накладна: запаси
+Register Supplier Prices,Реєструвати ціни постачальника
+Row Supplier Order,Замовлення постачальнику (рядок)
+Supplier Sku,Артикул постачальника
+Supplier Number,Номер постачальника
+Supplier Date,Дата постачальника
+Supplier Invoice for Payment,Рахунок постачальника
+Supplier Invoice for Payment Item,Рахунок постачальника: запаси
+Counterparty Bank Account,Банківський рахунок контрагента
+Consignor Report,Звіт комітенту
+Consignor Report Item,Звіт комітенту: товари
+Commission Amount,Сума комісійної винагороди,Consignor Report
+Payable Amount,Сума до виплати
+Row Commission Amount,Сума комісійної винагороди рядка
+Row Commission Percent,Відсоток комісійної винагороди рядка
+Supplier Return,Повернення постачальнику
+Supplier Return Item,Повернення постачальнику: запаси
+Base Receipt,Документ-підстава (надходження)
+Receipt Row,Рядок надходження
+Restore Order Balance,Відновити залишок замовлення
+Return Reason,Причина повернення
+Purchases Register,Закупівлі
+Organization,Організація
+Purchase Document Type,Тип документа закупівлі
+Purchase Document,Документ закупівлі
+Counterparty,Контрагент
+Contract,Договір
+Item,Номенклатура
+Item Variant,Характеристика
+Batch,Партія
+Warehouse,Склад
+Department,Підрозділ
+Responsible,Відповідальний
+Document Currency,Валюта документа
+Quantity,Кількість
+Amount Excl VAT,Сума без ПДВ
+VAT Amount,Сума ПДВ
+Amount in Document Currency,Сума у валюті документа
+Additional Costs,Додаткові витрати
+Landed Cost,Додаткові витрати
+Landed Cost Expense,Додаткові витрати: витрати
+Landed Cost Receipt,Додаткові витрати: накладні та розподіл
+Service Provider,Постачальник послуг
+Supplier Document Number,Номер документа постачальника
+Supplier Document Date,Дата документа постачальника
+Costs,Витрати
+Receipts and Allocation,Накладні та розподіл
+Base Amount,Сума рядка накладної,Landed Cost Receipt
+Allocated Amount,Розподілені витрати
+Receipt Row,Рядок накладної,Landed Cost Receipt
+Receipt Row,Рядок накладної,Supplier Return Item
+Cost Kind,Вид витрат
+Distribution Method,Спосіб розподілу
+Incoming Tax Invoice,Вхідна податкова накладна
+Expected Date,Очікувана дата

@@ -11,7 +11,7 @@ shortage,Нестача
 spoilage,Псування
 to_expenses,На витрати
 surplus,Надлишки
-other,Інше оприбуткування,inventory
+other,Інше оприбуткування,Stock Surplus
 own,Власні
 consigned,Прийняті на комісію
 transferred,Передані комісіонеру
@@ -19,203 +19,260 @@ accepted,Прийняті від комітента
 on_hand,У наявності
 sold,"Продано, звіт не складено"
 match,Збігається
-Storage Bin,Комірки,inventory
+Storage Bin,Комірки
 Code,Код
 Title,Найменування
 Bin Warehouse,Склад (власник)
 Parent Bin,Група
-Is Group,Це група,inventory
+Is Group,Це група,Storage Bin
 Barcode,Штрихкод
 Is Default Bin,Основна комірка складу
-Capacity,Місткість,inventory
+Capacity,Місткість,Storage Bin
 Comment,Коментар
-Deletion Mark,Позначка на видалення,inventory
-Stock,Запаси,inventory
-Warehouse,Склад,inventory
-Batch,Партія,inventory
-Customer Order,Замовлення покупця,inventory
-Production Order,Замовлення на виробництво,inventory
-Quantity,Кількість,inventory
-Amount,Сума,inventory
-Registrar Type,Тип реєстратора,inventory
-Registrar,Реєстратор,inventory
-Line No,Номер рядка,inventory
-Posting Date,Дата проведення,inventory
-Posting Time,Час проведення,inventory
-Organization,Організація,inventory
-Item,Номенклатура,inventory
-Item Variant,Характеристика,inventory
-Direction,Напрям руху,inventory
-Stock In Warehouses,Запаси на складах,inventory
-Bin,Комірка,inventory
-Serial Numbers Stock,Серійні номери в запасах,inventory
-Serial Number,Серійний номер,inventory
-State,Стан,inventory
-Stock To Ship,Запаси до відвантаження,inventory
-Stock To Receive,Запаси до отримання,inventory
-Basis Document,Документ-підстава,inventory
-Basis Document Type,Тип документа-підстави,inventory
-Consignment Stock,Запаси на комісії,inventory
-Consignment Kind,Вид комісії,inventory
-Counterparty,Контрагент,inventory
-Contract,Договір,inventory
-"Недостатньо залишку „{0}“ на складі „{1}“: потрібно {2}, вільно {3}","Недостатньо залишку „{0}“ на складі „{1}“: потрібно {2}, вільно {3}",inventory
-"Недостатньо залишку „{0}“ на складі „{1}“, резерв під „{2}“: потрібно {3}, зарезервовано {4}","Недостатньо залишку „{0}“ на складі „{1}“, резерв під „{2}“: потрібно {3}, зарезервовано {4}",inventory
-Stock Count,Інвентаризація запасів,inventory
-Stock Count Item,Інвентаризація запасів: запаси,inventory
-Count Start,Початок інвентаризації,inventory
-Count End,Закінчення інвентаризації,inventory
-Responsible,Відповідальний,inventory
-Owner,Автор,inventory
-Department,Підрозділ,inventory
-Surplus Amount,"Надлишок, сума",inventory
-Shortage Amount,"Нестача, сума",inventory
-UOM Type,Тип одиниці виміру,inventory
-Uom,Одиниця виміру,inventory
-Conversion Factor,Коефіцієнт,inventory
-Accounting Qty,За обліком,inventory
-Actual Qty,Фактично,inventory
-Deviation Qty,Відхилення,inventory
-Unit Cost,Вартість одиниці,inventory
-Deviation Amount,Сума відхилення,inventory
-Inventory,Запаси,inventory
-Warehouse Issue Order,Видатковий ордер зі складу,inventory
-Warehouse Issue Order Item,Видатковий ордер зі складу: запаси,inventory
-Warehouse Issue Order Serial Number,Видатковий ордер зі складу: серійні номери,inventory
-Warehouse Receipt Order,Прибутковий ордер на склад,inventory
-Warehouse Receipt Order Item,Прибутковий ордер на склад: запаси,inventory
-Warehouse Receipt Order Serial Number,Прибутковий ордер на склад: серійні номери,inventory
-Rows Count,Кількість рядків,inventory
-Total Base Qty,Разом у базових одиницях,inventory
-Serial Numbers,Серійні номери,inventory
-Qty,Кількість,inventory
-Expected Qty,За підставою,inventory
-Inventory Row No,№ рядка запасів,inventory
-Basis document type {0} is not allowed,Тип документа-підстави {0} не дозволено,inventory
-Item Picker,Підбір запасів,inventory
-Item Picker cannot be called from {0},Підбір запасів не можна викликати з {0},inventory
+Deletion Mark,Позначка на видалення,Stock Count
+Deletion Mark,Позначка на видалення,Stock Reservation
+Deletion Mark,Позначка на видалення,Stock Surplus
+Deletion Mark,Позначка на видалення,Stock Transfer
+Deletion Mark,Позначка на видалення,Stock Write-off
+Deletion Mark,Позначка на видалення,Storage Bin
+Deletion Mark,Позначка на видалення,Warehouse Issue Order
+Deletion Mark,Позначка на видалення,Warehouse Receipt Order
+Stock,Запаси
+Warehouse,Склад
+Batch,Партія
+Customer Order,Замовлення покупця
+Production Order,Замовлення на виробництво
+Quantity,Кількість
+Amount,Сума
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Line No,Номер рядка,Consignment Stock
+Line No,Номер рядка,Serial Numbers Stock
+Line No,Номер рядка,Stock
+Line No,Номер рядка,Stock In Warehouses
+Line No,Номер рядка,Stock To Receive
+Line No,Номер рядка,Stock To Ship
+Posting Date,Дата проведення,Consignment Stock
+Posting Date,Дата проведення,Serial Numbers Stock
+Posting Date,Дата проведення,Stock
+Posting Date,Дата проведення,Stock Count
+Posting Date,Дата проведення,Stock In Warehouses
+Posting Date,Дата проведення,Stock Reservation
+Posting Date,Дата проведення,Stock Surplus
+Posting Date,Дата проведення,Stock To Receive
+Posting Date,Дата проведення,Stock To Ship
+Posting Date,Дата проведення,Stock Transfer
+Posting Date,Дата проведення,Stock Write-off
+Posting Date,Дата проведення,Warehouse Issue Order
+Posting Date,Дата проведення,Warehouse Receipt Order
+Posting Time,Час проведення,Consignment Stock
+Posting Time,Час проведення,Serial Numbers Stock
+Posting Time,Час проведення,Stock
+Posting Time,Час проведення,Stock Count
+Posting Time,Час проведення,Stock In Warehouses
+Posting Time,Час проведення,Stock Reservation
+Posting Time,Час проведення,Stock Surplus
+Posting Time,Час проведення,Stock To Receive
+Posting Time,Час проведення,Stock To Ship
+Posting Time,Час проведення,Stock Transfer
+Posting Time,Час проведення,Stock Write-off
+Posting Time,Час проведення,Warehouse Issue Order
+Posting Time,Час проведення,Warehouse Receipt Order
+Organization,Організація
+Item,Номенклатура
+Item Variant,Характеристика
+Direction,Напрям руху,Consignment Stock
+Direction,Напрям руху,Serial Numbers Stock
+Direction,Напрям руху,Stock
+Direction,Напрям руху,Stock In Warehouses
+Direction,Напрям руху,Stock To Receive
+Direction,Напрям руху,Stock To Ship
+Stock In Warehouses,Запаси на складах
+Bin,Комірка
+Serial Numbers Stock,Серійні номери в запасах
+Serial Number,Серійний номер,Serial Numbers Stock
+Serial Number,Серійний номер,Stock Transfer Serial Number
+Serial Number,Серійний номер,Stock Write-off Serial Number
+Serial Number,Серійний номер,Warehouse Issue Order Serial Number
+Serial Number,Серійний номер,Warehouse Receipt Order Serial Number
+State,Стан
+Stock To Ship,Запаси до відвантаження
+Stock To Receive,Запаси до отримання
+Basis Document,Документ-підстава
+Basis Document Type,Тип документа-підстави
+Consignment Stock,Запаси на комісії
+Consignment Kind,Вид комісії
+Counterparty,Контрагент
+Contract,Договір
+"Недостатньо залишку „{0}“ на складі „{1}“: потрібно {2}, вільно {3}","Недостатньо залишку „{0}“ на складі „{1}“: потрібно {2}, вільно {3}"
+"Недостатньо залишку „{0}“ на складі „{1}“, резерв під „{2}“: потрібно {3}, зарезервовано {4}","Недостатньо залишку „{0}“ на складі „{1}“, резерв під „{2}“: потрібно {3}, зарезервовано {4}"
+Stock Count,Інвентаризація запасів
+Stock Count Item,Інвентаризація запасів: запаси
+Count Start,Початок інвентаризації
+Count End,Закінчення інвентаризації
+Responsible,Відповідальний
+Owner,Автор,Stock Count
+Owner,Автор,Stock Reservation
+Owner,Автор,Stock Surplus
+Owner,Автор,Stock Transfer
+Owner,Автор,Stock Write-off
+Owner,Автор,Warehouse Issue Order
+Owner,Автор,Warehouse Receipt Order
+Department,Підрозділ
+Surplus Amount,"Надлишок, сума"
+Shortage Amount,"Нестача, сума"
+UOM Type,Тип одиниці виміру,Stock Count Item
+UOM Type,Тип одиниці виміру,Stock Reservation Item
+UOM Type,Тип одиниці виміру,Stock Surplus Item
+UOM Type,Тип одиниці виміру,Stock Transfer Item
+UOM Type,Тип одиниці виміру,Stock Write-off Item
+UOM Type,Тип одиниці виміру,Warehouse Issue Order Item
+UOM Type,Тип одиниці виміру,Warehouse Receipt Order Item
+Uom,Одиниця виміру
+Conversion Factor,Коефіцієнт
+Accounting Qty,За обліком
+Actual Qty,Фактично
+Deviation Qty,Відхилення
+Unit Cost,Вартість одиниці
+Deviation Amount,Сума відхилення
+Inventory,Запаси
+Warehouse Issue Order,Видатковий ордер зі складу
+Warehouse Issue Order Item,Видатковий ордер зі складу: запаси
+Warehouse Issue Order Serial Number,Видатковий ордер зі складу: серійні номери
+Warehouse Receipt Order,Прибутковий ордер на склад
+Warehouse Receipt Order Item,Прибутковий ордер на склад: запаси
+Warehouse Receipt Order Serial Number,Прибутковий ордер на склад: серійні номери
+Rows Count,Кількість рядків
+Total Base Qty,Разом у базових одиницях
+Serial Numbers,Серійні номери
+Qty,Кількість
+Expected Qty,За підставою
+Inventory Row No,№ рядка запасів
+Basis document type {0} is not allowed,Тип документа-підстави {0} не дозволено
+Item Picker,Підбір запасів
+Item Picker cannot be called from {0},Підбір запасів не можна викликати з {0}
 No permission to read {0},Немає права на читання {0},inventory
-Date is required,Дата обов'язкова,inventory
-Row {0}: item is required,Рядок {0}: номенклатуру не вказано,inventory
-Row {0}: qty must be greater than zero,Рядок {0}: кількість має бути більшою за нуль,inventory
-Transfer to document,Перенести в документ,inventory
-Stock Transfer,Переміщення запасів,inventory
-Stock Transfer Item,Переміщення запасів: запаси,inventory
-Stock Transfer Serial Number,Переміщення запасів: серійні номери,inventory
-Operation Kind,Вид операції,inventory
-Warehouse From,Склад-відправник,inventory
-Warehouse To,Склад-отримувач,inventory
-Expense Item,Стаття витрат,inventory
-Business Line,Напрям діяльності,inventory
-Retail Total,Роздрібна сума,inventory
-Bin From,Комірка-відправник,inventory
-Bin To,Комірка-отримувач,inventory
-Retail Price,Роздрібна ціна,inventory
-Retail Amount,Роздрібна сума,inventory
-Stock Write-off,Списання запасів,inventory
-Stock Write-off Item,Списання запасів: запаси,inventory
-Stock Write-off Serial Number,Списання запасів: серійні номери,inventory
-Culprit,Винна особа,inventory
-Compensation Amount,Сума відшкодування,inventory
-Total Cost,Собівартість списання,inventory
-Reason,Причина,inventory
-"Кількість „{0}“ перевищує очікувану за документом „{1}“ ({2})","Кількість „{0}“ перевищує очікувану за документом „{1}“ ({2})",inventory
-"Кількість „{0}“ перевищує оформлену до відвантаження за документом „{1}“ ({2})","Кількість „{0}“ перевищує оформлену до відвантаження за документом „{1}“ ({2})",inventory
-"Недостатньо залишку „{0}“ у комірці „{1}“ складу „{2}“: потрібно {3}, є {4}","Недостатньо залишку „{0}“ у комірці „{1}“ складу „{2}“: потрібно {3}, є {4}",inventory
-без комірки,без комірки,inventory
-"Серійний номер „{0}“ відсутній на складі „{1}“","Серійний номер „{0}“ відсутній на складі „{1}“",inventory
-"Серійний номер „{0}“ уже на складі","Серійний номер „{0}“ уже на складі",inventory
-Stock Surplus,Оприбуткування запасів,inventory
-Stock Surplus Item,Оприбуткування запасів: запаси,inventory
-Stock Surplus Serial Number,Оприбуткування запасів: серійні номери,inventory
-Income Item,Стаття доходів,inventory
-Serial Text,Серійний номер (текст),inventory
-Заповнити за інвентаризацією?,Заповнити за інвентаризацією?,inventory
-"Склад, на який немає прав, буде очищено. Продовжити?","Склад, на який немає прав, буде очищено. Продовжити?",inventory
-"Недостатньо комісійних запасів „{0}“ ({1}, {2}): потрібно {3}, є {4}","Недостатньо комісійних запасів „{0}“ ({1}, {2}): потрібно {3}, є {4}",inventory
-Код „{0}“ уже використовується,Код „{0}“ уже використовується,inventory
-Не заповнено склад комірки,Не заповнено склад комірки,inventory
-Склад „{0}“ не веде адресне зберігання,Склад „{0}“ не веде адресне зберігання,inventory
-Група „{0}“ не існує,Група „{0}“ не існує,inventory
-Комірка „{0}“ не є групою,Комірка „{0}“ не є групою,inventory
-Циклічне підпорядкування,Циклічне підпорядкування,inventory
-Група належить іншому складу,Група належить іншому складу,inventory
-Глибина ієрархії комірок перевищує 5 рівнів,Глибина ієрархії комірок перевищує 5 рівнів,inventory
-Не заповнено найменування комірки,Не заповнено найменування комірки,inventory
-Комірка „{0}“ уже існує на складі „{1}“,Комірка „{0}“ уже існує на складі „{1}“,inventory
-Основною коміркою складу не може бути група,Основною коміркою складу не може бути група,inventory
-Штрихкод „{0}“ уже використовується,Штрихкод „{0}“ уже використовується,inventory
-Комірка використовується в документах — змінити склад неможливо,Комірка використовується в документах — змінити склад неможливо,inventory
-Змінити ознаку групи неможливо,Змінити ознаку групи неможливо,inventory
-У комірці „{0}“ є залишки,У комірці „{0}“ є залишки,inventory
-Stock Balance Report,Залишки запасів,inventory
+Date is required,Дата обов'язкова
+Row {0}: item is required,Рядок {0}: номенклатуру не вказано
+Row {0}: qty must be greater than zero,Рядок {0}: кількість має бути більшою за нуль
+Transfer to document,Перенести в документ
+Stock Transfer,Переміщення запасів
+Stock Transfer Item,Переміщення запасів: запаси
+Stock Transfer Serial Number,Переміщення запасів: серійні номери
+Operation Kind,Вид операції
+Warehouse From,Склад-відправник
+Warehouse To,Склад-отримувач
+Expense Item,Стаття витрат
+Business Line,Напрям діяльності
+Retail Total,Роздрібна сума
+Bin From,Комірка-відправник
+Bin To,Комірка-отримувач
+Retail Price,Роздрібна ціна
+Retail Amount,Роздрібна сума
+Stock Write-off,Списання запасів
+Stock Write-off Item,Списання запасів: запаси
+Stock Write-off Serial Number,Списання запасів: серійні номери
+Culprit,Винна особа
+Compensation Amount,Сума відшкодування
+Total Cost,Собівартість списання
+Reason,Причина
+Кількість „{0}“ перевищує очікувану за документом „{1}“ ({2}),Кількість „{0}“ перевищує очікувану за документом „{1}“ ({2})
+Кількість „{0}“ перевищує оформлену до відвантаження за документом „{1}“ ({2}),Кількість „{0}“ перевищує оформлену до відвантаження за документом „{1}“ ({2})
+"Недостатньо залишку „{0}“ у комірці „{1}“ складу „{2}“: потрібно {3}, є {4}","Недостатньо залишку „{0}“ у комірці „{1}“ складу „{2}“: потрібно {3}, є {4}"
+без комірки,без комірки
+Серійний номер „{0}“ відсутній на складі „{1}“,Серійний номер „{0}“ відсутній на складі „{1}“
+Серійний номер „{0}“ уже на складі,Серійний номер „{0}“ уже на складі
+Stock Surplus,Оприбуткування запасів
+Stock Surplus Item,Оприбуткування запасів: запаси
+Stock Surplus Serial Number,Оприбуткування запасів: серійні номери
+Income Item,Стаття доходів
+Serial Text,Серійний номер (текст)
+Заповнити за інвентаризацією?,Заповнити за інвентаризацією?
+"Склад, на який немає прав, буде очищено. Продовжити?","Склад, на який немає прав, буде очищено. Продовжити?"
+"Недостатньо комісійних запасів „{0}“ ({1}, {2}): потрібно {3}, є {4}","Недостатньо комісійних запасів „{0}“ ({1}, {2}): потрібно {3}, є {4}"
+Код „{0}“ уже використовується,Код „{0}“ уже використовується
+Не заповнено склад комірки,Не заповнено склад комірки
+Склад „{0}“ не веде адресне зберігання,Склад „{0}“ не веде адресне зберігання
+Група „{0}“ не існує,Група „{0}“ не існує
+Комірка „{0}“ не є групою,Комірка „{0}“ не є групою
+Циклічне підпорядкування,Циклічне підпорядкування
+Група належить іншому складу,Група належить іншому складу
+Глибина ієрархії комірок перевищує 5 рівнів,Глибина ієрархії комірок перевищує 5 рівнів
+Не заповнено найменування комірки,Не заповнено найменування комірки
+Комірка „{0}“ уже існує на складі „{1}“,Комірка „{0}“ уже існує на складі „{1}“
+Основною коміркою складу не може бути група,Основною коміркою складу не може бути група
+Штрихкод „{0}“ уже використовується,Штрихкод „{0}“ уже використовується
+Комірка використовується в документах — змінити склад неможливо,Комірка використовується в документах — змінити склад неможливо
+Змінити ознаку групи неможливо,Змінити ознаку групи неможливо
+У комірці „{0}“ є залишки,У комірці „{0}“ є залишки
+Stock Balance Report,Залишки запасів
 Period From,Початок періоду,inventory
 Period To,Кінець періоду,inventory
-Item Category,Категорія номенклатури,inventory
-Only Non-zero,Тільки з залишком,inventory
-Show Cost,Показувати вартість,inventory
-Show Reserve,Показувати резерв,inventory
-Display Unit,Одиниця показу,inventory
-Display Currency,Валюта відображення,inventory
-Табличну частину буде очищено. Продовжити?,Табличну частину буде очищено. Продовжити?,inventory
-Stock Reservation,Резервування запасів,inventory
-Stock Reservation Item,Резервування запасів: запаси,inventory
-From Order,З замовлення,inventory
-To Order,У замовлення,inventory
-From Production Order,З замовлення на виробництво,inventory
-To Production Order,У замовлення на виробництво,inventory
-Free Qty,Вільно,inventory
-Reserved Qty,Зарезервовано,inventory
-Stock Reservations Report,Резерви запасів,inventory
-Date,Дата,inventory
-Customer Order,Замовлення покупця,inventory
-Only Shortage,Тільки з нестачею резерву,inventory
-Резервування запасів вимкнено,Резервування запасів вимкнено,inventory
-Warehouse Stock Report,Запаси на складах,inventory
-Show Bins,Показувати комірки,inventory
-Show Pending,Показувати очікуване,inventory
-Report Variant,Варіант звіту,inventory
-Group,Групування,inventory
-Demand (unshipped),Потреба (невідвантажено),inventory
-Reserved,Зарезервовано,inventory
-Reserve Shortage,Нестача резерву,inventory
-Free Balance,Вільний залишок,inventory
-Shipment Date,Дата відвантаження,inventory
-Note,Позначка,inventory
-Serial Number History,Історія серійного номера,inventory
-Вкажіть серійний номер або номенклатуру,Вкажіть серійний номер або номенклатуру,inventory
-Кінець періоду раніше за початок,Кінець періоду раніше за початок,inventory
-Серійний номер „{0}“ не належить номенклатурі „{1}“,Серійний номер „{0}“ не належить номенклатурі „{1}“,inventory
-Організація недоступна,Організація недоступна,inventory
-Структурна одиниця не є складом або роздрібним магазином,Структурна одиниця не є складом або роздрібним магазином,inventory
-Групування: недоступний вимір,Групування: недоступний вимір,inventory
-Warehouse Price Editor,Зміна цін у документах складу,inventory
-Warehouse is required,Склад обов'язковий,inventory
-{0} is not a warehouse or a retail store,{0} не є складом або роздрібним магазином,inventory
-Counterparty price type {0} does not belong to counterparty {1},Вид цін контрагента {0} не належить контрагенту {1},inventory
-{0} is not an item group,{0} не є групою номенклатури,inventory
-{0} is read-only in the Item Picker,{0} у підборі доступне лише для читання,inventory
-Unknown parameter {0},Невідомий параметр {0},inventory
-Operation,Операція,inventory
-Warranty Until,Гарантія до,inventory
-State After Operation,Стан після операції,inventory
-Current State,Поточний стан,inventory
-Нетиповий перехід: повторне відвантаження,Нетиповий перехід: повторне відвантаження,inventory
-Історія номера,Історія номера,inventory
-Номери на складі,Номери на складі,inventory
-Відвантажені контрагенту,Відвантажені контрагенту,inventory
-На складі,На складі,inventory
-Відвантажено,Відвантажено,inventory
-Списано,Списано,inventory
-Надходження,Надходження,inventory
-Переміщення,Переміщення,inventory
-Відвантаження,Відвантаження,inventory
-Повернення,Повернення,inventory
-Списання,Списання,inventory
-Balance,Залишок,inventory
-To Receive,До отримання,inventory
-To Ship,До відвантаження,inventory
-Expected Balance,Очікуваний залишок,inventory
+Item Category,Категорія номенклатури
+Only Non-zero,Тільки з залишком
+Show Cost,Показувати вартість
+Show Reserve,Показувати резерв
+Display Unit,Одиниця показу
+Display Currency,Валюта відображення
+Табличну частину буде очищено. Продовжити?,Табличну частину буде очищено. Продовжити?
+Stock Reservation,Резервування запасів
+Stock Reservation Item,Резервування запасів: запаси
+From Order,З замовлення
+To Order,У замовлення
+From Production Order,З замовлення на виробництво
+To Production Order,У замовлення на виробництво
+Free Qty,Вільно
+Reserved Qty,Зарезервовано
+Stock Reservations Report,Резерви запасів
+Date,Дата
+Only Shortage,Тільки з нестачею резерву
+Резервування запасів вимкнено,Резервування запасів вимкнено
+Warehouse Stock Report,Запаси на складах
+Show Bins,Показувати комірки
+Show Pending,Показувати очікуване
+Report Variant,Варіант звіту
+Group,Групування
+Demand (unshipped),Потреба (невідвантажено)
+Reserved,Зарезервовано
+Reserve Shortage,Нестача резерву
+Free Balance,Вільний залишок
+Shipment Date,Дата відвантаження
+Note,Позначка
+Serial Number History,Історія серійного номера
+Вкажіть серійний номер або номенклатуру,Вкажіть серійний номер або номенклатуру
+Кінець періоду раніше за початок,Кінець періоду раніше за початок
+Серійний номер „{0}“ не належить номенклатурі „{1}“,Серійний номер „{0}“ не належить номенклатурі „{1}“
+Організація недоступна,Організація недоступна
+Структурна одиниця не є складом або роздрібним магазином,Структурна одиниця не є складом або роздрібним магазином
+Групування: недоступний вимір,Групування: недоступний вимір
+Warehouse Price Editor,Зміна цін у документах складу
+Warehouse is required,Склад обов'язковий
+{0} is not a warehouse or a retail store,{0} не є складом або роздрібним магазином
+Counterparty price type {0} does not belong to counterparty {1},Вид цін контрагента {0} не належить контрагенту {1}
+{0} is not an item group,{0} не є групою номенклатури
+{0} is read-only in the Item Picker,{0} у підборі доступне лише для читання
+Unknown parameter {0},Невідомий параметр {0}
+Operation,Операція
+Warranty Until,Гарантія до
+State After Operation,Стан після операції
+Current State,Поточний стан
+Нетиповий перехід: повторне відвантаження,Нетиповий перехід: повторне відвантаження
+Історія номера,Історія номера
+Номери на складі,Номери на складі
+Відвантажені контрагенту,Відвантажені контрагенту
+На складі,На складі
+Відвантажено,Відвантажено
+Списано,Списано
+Надходження,Надходження
+Переміщення,Переміщення
+Відвантаження,Відвантаження
+Повернення,Повернення
+Списання,Списання
+Balance,Залишок
+To Receive,До отримання
+To Ship,До відвантаження
+Expected Balance,Очікуваний залишок
 Unit,Одиниця,inventory
-Create Warehouse Receipt Order,Створити прибутковий ордер,inventory
-Create Warehouse Issue Order,Створити видатковий ордер,inventory
+Create Warehouse Receipt Order,Створити прибутковий ордер
+Create Warehouse Issue Order,Створити видатковий ордер
+Not specified,Не вказано

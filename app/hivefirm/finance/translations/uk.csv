@@ -1,228 +1,221 @@
-item_kind,Тип статті доходів і витрат,finance
-expense_class,Вид статті витрат,finance
-distribution_method,Спосіб розподілу непрямих витрат,finance
-result_group,Група результату,finance
-account_type,Тип рахунку управлінського плану,finance
-closing_step,Крок закриття місяця,finance
-closing_state,Стан закриття місяця,finance
-step_state,Стан кроку закриття,finance
-Finance,Фінанси,finance
-Business Line,Напрям діяльності,finance
-Code,Код,finance:Business Line
-Title,Найменування,finance:Business Line
-Is Overhead,Загальногосподарський,finance:Business Line
-Predefined ID,Предвизначений елемент,finance:Business Line
-Comment,Коментар,finance:Business Line
-Deletion Mark,Позначка на видалення,finance:Business Line
-income,Доходи,finance:item_kind
-expense,Витрати,finance:item_kind
-direct,Прямі,finance:expense_class
-indirect,Непрямі,finance:expense_class
-cost_of_goods,Собівартість,finance:expense_class
-exchange_difference,Курсові різниці,finance:expense_class
-other,Інші,finance:expense_class
-none,Не розподіляти,finance:distribution_method
-by_revenue,За виручкою,finance:distribution_method
-by_gross_profit,За валовим прибутком,finance:distribution_method
-by_direct_costs,За прямими витратами,finance:distribution_method
-by_cost_of_goods,За собівартістю реалізації,finance:distribution_method
+item_kind,Тип статті доходів і витрат
+expense_class,Вид статті витрат
+distribution_method,Спосіб розподілу непрямих витрат
+result_group,Група результату
+account_type,Тип рахунку управлінського плану
+closing_step,Крок закриття місяця
+closing_state,Стан закриття місяця
+step_state,Стан кроку закриття
+Finance,Фінанси
+Business Line,Напрям діяльності
+Code,Код
+Title,Найменування
+Is Overhead,Загальногосподарський
+Predefined ID,Предвизначений елемент,Business Line
+Comment,Коментар
+Deletion Mark,Позначка на видалення,Business Line
+income,Доходи
+expense,Витрати
+direct,Прямі
+indirect,Непрямі
+cost_of_goods,Собівартість
+exchange_difference,Курсові різниці
+other,Інші,Income Expense Item
+none,Не розподіляти,Income Expense Item
+by_revenue,За виручкою
+by_gross_profit,За валовим прибутком
+by_direct_costs,За прямими витратами
+by_cost_of_goods,За собівартістю реалізації
 cost_of_goods,Собівартість реалізації,finance:result_group
-direct_expense,Прямі витрати,finance:result_group
-allocated_expense,Розподілені непрямі витрати,finance:result_group
+direct_expense,Прямі витрати
+allocated_expense,Розподілені непрямі витрати
 other,Інші доходи і витрати,finance:result_group
-active,Активний,finance:account_type
-passive,Пасивний,finance:account_type
-active_passive,Активно-пасивний,finance:account_type
-result,Результатний,finance:account_type
+active,Активний
+passive,Пасивний
+active_passive,Активно-пасивний
+result,Результатний,Management Account
 check,Перевірка перед закриттям,finance:closing_step
-cost,Собівартість,finance:closing_step
-exchange_differences,Курсові різниці,finance:closing_step
+cost,Собівартість
+exchange_differences,Курсові різниці
 depreciation,Амортизація майна,finance:closing_step
-distribution,Розподіл витрат,finance:closing_step
-financial_result,Фінансовий результат,finance:closing_step
-lock,Блокування періоду,finance:closing_step
-not_started,Не виконувалось,finance:closing_state
-in_progress,Виконується,finance:closing_state
-closed,Закрито,finance:closing_state
-outdated,Потребує повторного виконання,finance:closing_state
-pending,Не виконано,finance:step_state
-done,Виконано,finance:step_state
-failed,Помилка,finance:step_state
-skipped,Вимкнено,finance:step_state
-Management Account,Управлінський план рахунків,finance
-Management Account Subconto,Субконто управлінського рахунку,finance
-Account Type,Тип рахунку,finance
-Currency Tracking,Валютний облік,finance
-Quantity Tracking,Кількісний облік,finance
-Currency Accounting,Валютний облік,finance
-Quantity Accounting,Кількісний облік,finance
-Reference DocType,Тип значення,finance
-Is Dynamic,Динамічне,finance
-Turnover Only,Лише обороти,finance
-Income Expense Item,Стаття доходів і витрат,finance
-Parent Item,Група,finance:Income Expense Item
-Item Kind,Тип статті,finance:Income Expense Item
-Expense Class,Вид статті витрат,finance:Income Expense Item
-Distribution Method,Спосіб розподілу,finance:Income Expense Item
-Management Account,Рахунок управлінського обліку,finance:Income Expense Item
-Expense Element,Елемент витрат,finance:Income Expense Item
-Month Closing,Закриття місяця,finance
-Month Closing Step,Крок закриття місяця,finance
-Month Closing Issue,Проблема закриття місяця,finance
-Period Month,Місяць,finance:Month Closing
-Closing State,Стан закриття,finance:Month Closing
-Cost Method,Метод собівартості,finance:Month Closing
-Lock After Closing,Заблокувати після закриття,finance:Month Closing
-Lock Date Target,Дата блокування,finance:Month Closing
-Transfer To Ledger,Передати в бухоблік,finance:Month Closing
-Responsible,Відповідальний,finance:Month Closing
-Steps,Кроки,finance:Month Closing
-Issues,Проблеми,finance:Month Closing
-Step,Крок,finance:Month Closing Step
-Enabled,Увімкнено,finance:Month Closing Step
-Mandatory,Обов’язковий,finance:Month Closing Step
-Step State,Стан кроку,finance:Month Closing Step
-Started At,Початок,finance:Month Closing Step
-Finished At,Завершення,finance:Month Closing Step
-Severity,Серйозність,finance:Month Closing Issue
-Document Type,Тип документа,finance:Month Closing Issue
-Document,Документ,finance:Month Closing Issue
-error,Помилка,finance:severity
-warning,Попередження,finance:severity
-Period Lock,Заборона редагування,finance
-Period Lock Role,Роль-виключення,finance
-Lock Date,Дата заборони,finance:Period Lock
-Exception Roles,Ролі-виключення,finance:Period Lock
-Income Expense,Доходи і витрати,finance
-Organization,Організація,finance:Income Expense
-Department,Підрозділ,finance:Income Expense
-Business Line,Напрям діяльності,finance:Income Expense
-Income Expense Item,Стаття доходів і витрат,finance:Income Expense
-Order Type,Тип замовлення,finance:Income Expense
-Order,Замовлення,finance:Income Expense
-Income,Доходи,finance:Income Expense
-Expense,Витрати,finance:Income Expense
+distribution,Розподіл витрат
+financial_result,Фінансовий результат
+lock,Блокування періоду
+not_started,Не виконувалось
+in_progress,Виконується,Month Closing
+closed,Закрито,Month Closing
+outdated,Потребує повторного виконання
+pending,Не виконано
+done,Виконано
+failed,Помилка
+skipped,Вимкнено,Month Closing Step
+Management Account,Управлінський план рахунків
+Management Account Subconto,Субконто управлінського рахунку
+Account Type,Тип рахунку
+Currency Tracking,Валютний облік
+Quantity Tracking,Кількісний облік
+Currency Accounting,Валютний облік
+Quantity Accounting,Кількісний облік
+Reference DocType,Тип значення
+Is Dynamic,Динамічне
+Turnover Only,Лише обороти
+Income Expense Item,Стаття доходів і витрат,Income Expense
+Income Expense Item,Стаття доходів і витрат,Income Expense Cash Basis
+Income Expense Item,Стаття доходів і витрат,Income Expense Item
+Income Expense Item,Стаття доходів і витрат,Other Expenses Item
+Parent Item,Група,Income Expense Item
+Item Kind,Тип статті
+Expense Class,Вид статті витрат
+Distribution Method,Спосіб розподілу
+Management Account,Рахунок управлінського обліку,Income Expense Item
+Expense Element,Елемент витрат
+Month Closing,Закриття місяця
+Month Closing Step,Крок закриття місяця
+Month Closing Issue,Проблема закриття місяця
+Period Month,Місяць
+Closing State,Стан закриття
+Cost Method,Метод собівартості
+Lock After Closing,Заблокувати після закриття
+Lock Date Target,Дата блокування
+Transfer To Ledger,Передати в бухоблік
+Responsible,Відповідальний
+Steps,Кроки
+Issues,Проблеми
+Step,Крок
+Enabled,Увімкнено
+Mandatory,Обов’язковий
+Step State,Стан кроку
+Started At,Початок
+Finished At,Завершення
+Severity,Серйозність
+Document Type,Тип документа
+Document,Документ
+error,Помилка
+warning,Попередження,Month Closing Issue
+Period Lock,Заборона редагування
+Period Lock Role,Роль-виключення
+Lock Date,Дата заборони
+Exception Roles,Ролі-виключення
+Income Expense,Доходи і витрати
+Organization,Організація
+Department,Підрозділ
+Order Type,Тип замовлення
+Order,Замовлення
+Income,Доходи
+Expense,Витрати
 Organization Type,Тип організації
-Income Expense Cash Basis,Доходи і витрати касовим методом,finance
-Organization,Організація,finance:Income Expense Cash Basis
-Business Line,Напрям діяльності,finance:Income Expense Cash Basis
-Income Expense Item,Стаття доходів і витрат,finance:Income Expense Cash Basis
-Settlement Document Type,Тип документа розрахунків,finance:Income Expense Cash Basis
-Settlement Document,Документ розрахунків,finance:Income Expense Cash Basis
-Payment Document Type,Тип документа оплати,finance:Income Expense Cash Basis
-Payment Document,Документ оплати,finance:Income Expense Cash Basis
-Income,Доходи,finance:Income Expense Cash Basis
-Expense,Витрати,finance:Income Expense Cash Basis
-Other Expenses,Інші витрати,finance
-Other Expenses Item,Витрати,finance
-Contract,Договір,finance
-Supplier Document Number,Номер документа постачальника,finance
-Supplier Document Date,Дата документа постачальника,finance
-Amount Includes VAT,Сума включає ПДВ,finance
-VAT Total,Усього ПДВ,finance
-Expenses,Витрати,finance
-Description,Опис,finance
-Production Order,Замовлення на виробництво,finance
-VAT Rate,Ставка ПДВ,finance
-VAT Amount,Сума ПДВ,finance
-Management Entry,Управлінська проводка,finance
-Registrar Type,Тип реєстратора,finance:Management Entry
-Registrar,Реєстратор,finance:Management Entry
-Posting Date,Дата і час,finance:Management Entry
-Organization,Організація,finance:Management Entry
-Debit Account,Рахунок дебету,finance:Management Entry
-Credit Account,Рахунок кредиту,finance:Management Entry
-Subconto Debit Type 1,Вид субконто дебету 1,finance:Management Entry
-Subconto Debit 1,Субконто дебету 1,finance:Management Entry
-Subconto Debit Type 2,Вид субконто дебету 2,finance:Management Entry
-Subconto Debit 2,Субконто дебету 2,finance:Management Entry
-Subconto Debit Type 3,Вид субконто дебету 3,finance:Management Entry
-Subconto Debit 3,Субконто дебету 3,finance:Management Entry
-Subconto Credit Type 1,Вид субконто кредиту 1,finance:Management Entry
-Subconto Credit 1,Субконто кредиту 1,finance:Management Entry
-Subconto Credit Type 2,Вид субконто кредиту 2,finance:Management Entry
-Subconto Credit 2,Субконто кредиту 2,finance:Management Entry
-Subconto Credit Type 3,Вид субконто кредиту 3,finance:Management Entry
-Subconto Credit 3,Субконто кредиту 3,finance:Management Entry
-Amount,Сума,finance:Management Entry
-Quantity Debit,Кількість Дт,finance:Management Entry
-Quantity Credit,Кількість Кт,finance:Management Entry
-Currency,Валюта,finance:Management Entry
-Currency Amount Debit,Валютна сума Дт,finance:Management Entry
-Currency Amount Credit,Валютна сума Кт,finance:Management Entry
-Content,Зміст,finance:Management Entry
-Management Totals,Управлінські підсумки,finance
-Period,Період,finance:Management Totals
-Organization,Організація,finance:Management Totals
-Account,Рахунок,finance:Management Totals
-Subconto 1,Субконто 1,finance:Management Totals
-Subconto 2,Субконто 2,finance:Management Totals
-Subconto 3,Субконто 3,finance:Management Totals
-Currency,Валюта,finance:Management Totals
-Debit,Дебет,finance:Management Totals
-Credit,Кредит,finance:Management Totals
-Quantity Debit,Кількість Дт,finance:Management Totals
-Quantity Credit,Кількість Кт,finance:Management Totals
-Currency Debit,Валюта Дт,finance:Management Totals
-Currency Credit,Валюта Кт,finance:Management Totals
-Financial Result,Фінансовий результат,finance
-Item Group,Група статей,finance:Financial Result
-Organization,Організація,finance:Financial Result
-Business Line,Напрям діяльності,finance:Financial Result
-Income,Доходи,finance:Financial Result
-Expense,Витрати,finance:Financial Result
-Stock Cost Layer,Шари собівартості FIFO,finance:Stock Cost Layer
-Receipt Document Type,Тип документа надходження,finance:Stock Cost Layer
-Receipt Document,Документ надходження,finance:Stock Cost Layer
-Receipt Moment,Момент надходження,finance:Stock Cost Layer
-Quantity Balance,Залишок кількості,finance:Stock Cost Layer
-Amount Balance,Залишок вартості,finance:Stock Cost Layer
-Регістр „Шари собівартості FIFO“ змінюють лише документи проведення,Регістр „Шари собівартості FIFO“ змінюють лише документи проведення,finance:Stock Cost Layer
-Income Expense Cash Report,Доходи і витрати (касовий метод),finance
-Period From,Період з,finance:Income Expense Cash Report
-Period To,Період по,finance:Income Expense Cash Report
-Payment Document Type,Тип документа оплати,finance:Income Expense Cash Report
-Payment Document,Документ оплати,finance:Income Expense Cash Report
-Periodicity,Періодичність,finance:Income Expense Cash Report
-Cumulative From Year Start,Накопичувати з початку року,finance:Income Expense Cash Report
-Income,Доходи,finance:Income Expense Cash Report
-Expense,Витрати,finance:Income Expense Cash Report
-Result,Результат,finance:Income Expense Cash Report
-Total,Всього,finance:Income Expense Cash Report
-Year To Date,З початку року,finance:Income Expense Cash Report
-Limit Share,Частка ліміту,finance:Income Expense Cash Report
-Manual Operation,Операція (ручна),finance
-Manual Operation Entry,Проводка ручної операції,finance
-Posting Date,Дата,finance:Manual Operation
-Posting Time,Час,finance:Manual Operation
-Organization,Організація,finance:Manual Operation
-Content,Зміст операції,finance:Manual Operation
-Total Amount,Сума проводок,finance:Manual Operation
-Comment,Коментар,finance:Manual Operation
-Deletion Mark,Позначка на видалення,finance:Manual Operation
-Entries,Проводки,finance:Manual Operation
-Debit Account,Рахунок Дт,finance:Manual Operation Entry
-Credit Account,Рахунок Кт,finance:Manual Operation Entry
-Subconto Debit 1,Субконто Дт 1,finance:Manual Operation Entry
-Subconto Debit Type 1,Тип субконто Дт 1,finance:Manual Operation Entry
-Subconto Debit 2,Субконто Дт 2,finance:Manual Operation Entry
-Subconto Debit Type 2,Тип субконто Дт 2,finance:Manual Operation Entry
-Subconto Debit 3,Субконто Дт 3,finance:Manual Operation Entry
-Subconto Debit Type 3,Тип субконто Дт 3,finance:Manual Operation Entry
-Subconto Credit 1,Субконто Кт 1,finance:Manual Operation Entry
-Subconto Credit Type 1,Тип субконто Кт 1,finance:Manual Operation Entry
-Subconto Credit 2,Субконто Кт 2,finance:Manual Operation Entry
-Subconto Credit Type 2,Тип субконто Кт 2,finance:Manual Operation Entry
-Subconto Credit 3,Субконто Кт 3,finance:Manual Operation Entry
-Subconto Credit Type 3,Тип субконто Кт 3,finance:Manual Operation Entry
-Amount,Сума,finance:Manual Operation Entry
-Quantity,Кількість,finance:Manual Operation Entry
-Currency,Валюта,finance:Manual Operation Entry
-Currency Amount,Валютна сума,finance:Manual Operation Entry
-Content,Зміст,finance:Manual Operation Entry
-Profit And Loss,Прибутки і збитки,finance
-Allocate Indirect Expenses,Розподіляти непрямі витрати,finance
-"Share Of Income, %",% від доходів,finance
+Income Expense Cash Basis,Доходи і витрати касовим методом
+Settlement Document Type,Тип документа розрахунків
+Settlement Document,Документ розрахунків
+Payment Document Type,Тип документа оплати
+Payment Document,Документ оплати
+Other Expenses,Інші витрати
+Other Expenses Item,Витрати
+Contract,Договір
+Supplier Document Number,Номер документа постачальника
+Supplier Document Date,Дата документа постачальника
+Amount Includes VAT,Сума включає ПДВ
+VAT Total,Усього ПДВ
+Expenses,Витрати
+Description,Опис
+Production Order,Замовлення на виробництво
+VAT Rate,Ставка ПДВ
+VAT Amount,Сума ПДВ
+Management Entry,Управлінська проводка
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Posting Date,Дата і час,Management Entry
+Debit Account,Рахунок дебету,Management Entry
+Credit Account,Рахунок кредиту,Management Entry
+Subconto Debit Type 1,Вид субконто дебету 1
+Subconto Debit 1,Субконто дебету 1
+Subconto Debit Type 2,Вид субконто дебету 2
+Subconto Debit 2,Субконто дебету 2
+Subconto Debit Type 3,Вид субконто дебету 3
+Subconto Debit 3,Субконто дебету 3
+Subconto Credit Type 1,Вид субконто кредиту 1
+Subconto Credit 1,Субконто кредиту 1
+Subconto Credit Type 2,Вид субконто кредиту 2
+Subconto Credit 2,Субконто кредиту 2
+Subconto Credit Type 3,Вид субконто кредиту 3
+Subconto Credit 3,Субконто кредиту 3
+Amount,Сума
+Quantity Debit,Кількість Дт
+Quantity Credit,Кількість Кт
+Currency,Валюта
+Currency Amount Debit,Валютна сума Дт
+Currency Amount Credit,Валютна сума Кт
+Content,Зміст
+Management Totals,Управлінські підсумки
+Period,Період
+Account,Рахунок
+Subconto 1,Субконто 1
+Subconto 2,Субконто 2
+Subconto 3,Субконто 3
+Debit,Дебет
+Credit,Кредит
+Currency Debit,Валюта Дт
+Currency Credit,Валюта Кт
+Financial Result,Фінансовий результат
+Item Group,Група номенклатури
+Stock Cost Layer,Шари собівартості FIFO
+Receipt Document Type,Тип документа надходження
+Receipt Document,Документ надходження
+Receipt Moment,Момент надходження
+Quantity Balance,Залишок кількості
+Amount Balance,Залишок вартості
+Регістр „Шари собівартості FIFO“ змінюють лише документи проведення,Регістр „Шари собівартості FIFO“ змінюють лише документи проведення
+Income Expense Cash Report,Доходи і витрати (касовий метод)
+Period From,Період з,Income Expense Cash Report
+Period To,Період по,Income Expense Cash Report
+Periodicity,Періодичність
+Cumulative From Year Start,Накопичувати з початку року
+Result,Результат
+Total,Всього
+Year To Date,З початку року
+Limit Share,Частка ліміту
+Manual Operation,Операція (ручна)
+Manual Operation Entry,Проводка ручної операції
+Posting Date,Дата
+Posting Time,Час
+Content,Зміст операції,Manual Operation
+Total Amount,Сума проводок,Manual Operation
+Deletion Mark,Позначка на видалення,Manual Operation
+Entries,Проводки,Manual Operation
+Debit Account,Рахунок Дт
+Credit Account,Рахунок Кт
+Subconto Debit 1,Субконто Дт 1,Manual Operation Entry
+Subconto Debit Type 1,Тип субконто Дт 1,Manual Operation Entry
+Subconto Debit 2,Субконто Дт 2,Manual Operation Entry
+Subconto Debit Type 2,Тип субконто Дт 2,Manual Operation Entry
+Subconto Debit 3,Субконто Дт 3,Manual Operation Entry
+Subconto Debit Type 3,Тип субконто Дт 3,Manual Operation Entry
+Subconto Credit 1,Субконто Кт 1,Manual Operation Entry
+Subconto Credit Type 1,Тип субконто Кт 1,Manual Operation Entry
+Subconto Credit 2,Субконто Кт 2,Manual Operation Entry
+Subconto Credit Type 2,Тип субконто Кт 2,Manual Operation Entry
+Subconto Credit 3,Субконто Кт 3,Manual Operation Entry
+Subconto Credit Type 3,Тип субконто Кт 3,Manual Operation Entry
+Quantity,Кількість
+Currency Amount,Валютна сума
+Profit And Loss,Прибутки і збитки
+Allocate Indirect Expenses,Розподіляти непрямі витрати
+"Share Of Income, %",% від доходів
 Net Result,Чистий результат,finance
-"Margin, %","Рентабельність, %",finance
-Report Variant,Варіант звіту,finance
+"Margin, %","Рентабельність, %"
+Report Variant,Варіант звіту
+Compare with Date,Порівняти з датою
+Drilldown,Розшифровка
+Expand by,Розгорнути за
+Include Current Result,Враховувати поточний результат
+Income and Expense Items,Статті доходів і витрат
+Only With Movement,Лише з рухом
+Only the first rows are shown,Показано лише перші рядки
+Show Off-Balance,Показувати позабалансові
+Show in,Показувати в
+Subconto Levels,Рівні субконто
+Subconto Type 1,Вид субконто 1
+Subconto Type 2,Вид субконто 2
+Subconto Type 3,Вид субконто 3
+"not checked with a filter on account, subconto or currency","не перевіряється з відбором за рахунком, субконто чи валютою"
+Item Group,Група статей,Financial Result

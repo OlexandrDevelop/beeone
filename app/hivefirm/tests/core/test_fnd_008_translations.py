@@ -218,7 +218,7 @@ class TestFnd008Translations(IntegrationTestCase):
         with path.open(encoding="utf-8") as f:
             payments = [row for row in csv.reader(f) if row and row[0] == "payment"]
         self.assertEqual(payments, [
-            ["payment", dict(PAYMENT_DIRECTION)["payment"], "money"],
+            ["payment", dict(PAYMENT_DIRECTION)["payment"]],
             ["payment", "Витрата", "Cash Flow Item"],
         ])
 
@@ -228,7 +228,7 @@ class TestFnd008Translations(IntegrationTestCase):
         except ImportError:
             self.skipTest("Requires Frappe translation loader")
         loaded = get_translations_from_apps("uk", apps=["hivefirm"])
-        self.assertEqual(loaded["payment:money"], "Виплата")
+        self.assertEqual(loaded["payment"], "Виплата")
         self.assertEqual(loaded["payment:Cash Flow Item"], "Витрата")
 
     def test_no_conflicting_translations(self):

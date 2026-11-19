@@ -528,7 +528,7 @@ class TestGro010CashReceiptStructure(HiveFirmTestCase):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
                 self.assertEqual(rows[key][1], expected)
-                self.assertEqual(rows[key][2:], ["money"])
+                self.assertEqual(rows[key][2:], [])
                 self.assertEqual(frappe._(key, lang="uk", context="money"), expected)
         self.assertEqual(_meta().title_field or "name", "name", "the title is the number")
         known = set()

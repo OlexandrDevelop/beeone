@@ -649,8 +649,8 @@ class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
                 self.assertTrue(rows[key][1].strip())
-                # the format of the existing rows: source, translation, module context
-                self.assertEqual(rows[key][2:], ["sales"])
+                # Frappe applies only plain rows or DocType contexts; a module tag in the third column is never looked up
+                self.assertEqual(rows[key][2:], [])
         # every field label and Select option of the document and of its tables is translated somewhere in the app
         known = set()
         for csv_path in (SALES.parent).glob("*/translations/uk.csv"):

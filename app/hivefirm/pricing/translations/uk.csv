@@ -1,103 +1,103 @@
-rounding_method,Спосіб округлення,pricing
-price_setting_kind,Види операцій встановлення цін,pricing
-discount_nature,Вид знижки / націнки,pricing
-discount_assignment,Спосіб призначення знижки,pricing
-discount_apply_method,Спосіб застосування знижок,pricing
-discount_scope_kind,Область дії автоматичної знижки,pricing
-discount_condition_kind,Вид умови автоматичної знижки,pricing
-comparison_kind,Вид порівняння,pricing
-weekday,День тижня,pricing
-discount_card_kind,Вид дисконтної картки,pricing
-accumulation_period,Період накопичення,pricing
-card_code_kind,Вид коду картки,pricing
-price_change_method,Метод зміни цін,pricing
-price_fill_mode,Режим заповнення цін,pricing
-price_calculation_method,Спосіб розрахунку ціни,pricing
-discount_card_status,Статус дисконтної картки,pricing
-step_0_01,"До 0,01",pricing
-step_0_05,"До 0,05",pricing
-step_0_10,"До 0,10",pricing
-step_0_50,"До 0,50",pricing
-step_1,До 1,pricing
-step_5,До 5,pricing
-step_10,До 10,pricing
-step_50,До 50,pricing
-step_100,До 100,pricing
-own_prices,Ціни номенклатури,pricing
-counterparty_prices,Ціни контрагента,pricing
-discount,Знижка,pricing
-markup,Націнка,pricing
-percent,Відсоток,pricing
-amount,Сума,pricing
-max,Максимальна,pricing
-sum,Сума,pricing
-sequential,Послідовно,pricing
-all_items,Усі товари,pricing
-listed_items,Перелічені товари,pricing
-document_amount,Сума документа,pricing
-item_quantity,Кількість товару,pricing
-counterparty_segment,Сегмент контрагента,pricing
-card_type,Вид дисконтної картки,pricing
-ge,Не менше,pricing
-gt,Більше,pricing
-eq,Дорівнює,pricing
-le,Не більше,pricing
-lt,Менше,pricing
-mon,Понеділок,pricing
-tue,Вівторок,pricing
-wed,Середа,pricing
-thu,Четвер,pricing
-fri,П'ятниця,pricing
-sat,Субота,pricing
-sun,Неділя,pricing
-fixed,Фіксована,pricing
-accumulative,Накопичувальна,pricing
-all_time,За весь час,pricing
-year,За рік,pricing
-quarter,За квартал,pricing
-month,За місяць,pricing
-barcode,Штрихкод,pricing
-magnetic,Магнітний код,pricing
-from_price_type,Від іншого виду цін,pricing
-by_percent,Змінити на відсоток,pricing
-by_amount,Змінити на суму,pricing
-from_counterparty_price,Від ціни контрагента,pricing
-only_missing,Лише відсутні,pricing
-overwrite,Перезаписати,pricing
-manual,Вручну,pricing
-markup_percent,Націнка на базовий вид,pricing
-formula,За формулою,pricing
+rounding_method,Спосіб округлення
+price_setting_kind,Види операцій встановлення цін
+discount_nature,Вид знижки / націнки
+discount_assignment,Спосіб призначення знижки
+discount_apply_method,Спосіб застосування знижок
+discount_scope_kind,Область дії автоматичної знижки
+discount_condition_kind,Вид умови автоматичної знижки
+comparison_kind,Вид порівняння
+weekday,День тижня
+discount_card_kind,Вид дисконтної картки
+accumulation_period,Період накопичення
+card_code_kind,Вид коду картки
+price_change_method,Метод зміни цін
+price_fill_mode,Режим заповнення цін
+price_calculation_method,Спосіб розрахунку ціни
+discount_card_status,Статус дисконтної картки
+step_0_01,"До 0,01"
+step_0_05,"До 0,05"
+step_0_10,"До 0,10"
+step_0_50,"До 0,50"
+step_1,До 1
+step_5,До 5
+step_10,До 10
+step_50,До 50
+step_100,До 100
+own_prices,Ціни номенклатури
+counterparty_prices,Ціни контрагента
+discount,Знижка
+markup,Націнка
+percent,Відсоток
+amount,Сума
+max,Максимальна
+sum,Сума
+sequential,Послідовно
+all_items,Усі товари
+listed_items,Перелічені товари
+document_amount,Сума документа
+item_quantity,Кількість товару
+counterparty_segment,Сегмент контрагента
+card_type,Вид дисконтної картки
+ge,Не менше
+gt,Більше
+eq,Дорівнює
+le,Не більше
+lt,Менше
+mon,Понеділок
+tue,Вівторок
+wed,Середа
+thu,Четвер
+fri,П'ятниця
+sat,Субота
+sun,Неділя
+fixed,Фіксована,Discount Card Type
+accumulative,Накопичувальна
+all_time,За весь час
+year,За рік,Discount Card Type
+quarter,За квартал,Discount Card Type
+month,За місяць,Discount Card Type
+barcode,Штрихкод
+magnetic,Магнітний код
+from_price_type,Від іншого виду цін
+by_percent,Змінити на відсоток
+by_amount,Змінити на суму
+from_counterparty_price,Від ціни контрагента
+only_missing,Лише відсутні
+overwrite,Перезаписати
+manual,Вручну
+markup_percent,Націнка на базовий вид
+formula,За формулою
 active,Діє,pricing
-blocked,Заблокована,pricing
-expired,Прострочена,pricing
-Discount Type,Види знижок і націнок,pricing
-Title,Найменування,pricing
-Discount Method,Спосіб розрахунку,pricing
-Value,Значення,pricing
-Is Markup,Це націнка,pricing
-Comment,Коментар,pricing
-Deletion Mark,Позначка вилучення,pricing
-title,Найменування,pricing
-discount_method,Спосіб розрахунку,pricing
-value,Значення,pricing
-is_markup,Це націнка,pricing
-comment,Коментар,pricing
+blocked,Заблокована
+expired,Прострочена
+Discount Type,Види знижок і націнок
+Title,Найменування
+Discount Method,Спосіб розрахунку
+Value,Значення
+Is Markup,Це націнка
+Comment,Коментар
+Deletion Mark,Позначка вилучення,Price Setting
+title,Найменування
+discount_method,Спосіб розрахунку
+value,Значення
+is_markup,Це націнка
+comment,Коментар
 deletion_mark,Позначка вилучення,pricing
 
-Nature,Знижка / націнка,pricing
-Percent,Відсоток,pricing
-Disabled,Позначка на видалення,pricing
-Price Type,Вид цін,pricing
-Currency,Валюта,pricing
-Dynamic,Динамічний,pricing
-Base Price Type,Базовий вид цін,pricing
-Markup Percent,Відсоток націнки,pricing
-Rounding Method,Метод округлення,pricing
-Round Up,Округлювати вгору,pricing
-For Sale,Для продажу,pricing
-For Purchase,Для закупівлі,pricing
-Amount Includes VAT,Сума включає ПДВ,pricing
-Code,Код,pricing
+Nature,Знижка / націнка
+Percent,Відсоток
+Disabled,Позначка на видалення
+Price Type,Вид цін
+Currency,Валюта
+Dynamic,Динамічний
+Base Price Type,Базовий вид цін
+Markup Percent,Відсоток націнки
+Rounding Method,Метод округлення
+Round Up,Округлювати вгору
+For Sale,Для продажу
+For Purchase,Для закупівлі
+Amount Includes VAT,Сума включає ПДВ
+Code,Код
 Discount Card Type,Вид дисконтної картки
 Discount Card Type Scale,Шкала знижок
 Card Kind,Вид картки
@@ -142,36 +142,34 @@ Conversion Factor,Коефіцієнт
 Item,Номенклатура
 UOM,Одиниця виміру
 Registrar,Реєстратор
-Price Type,Вид цін
 Counterparty Price Type,Вид цін контрагента
 Counterparty,Контрагент
-Is Default,Основний,pricing
+Is Default,Основний
 Counterparty Item Price,Ціни контрагентів
 Supplier SKU,Артикул постачальника
 Price,Ціна
-Price Setting,Встановлення цін,pricing
-Price Setting Row,Рядок встановлення цін,pricing
-Price Setting Counterparty Row,Рядок встановлення цін контрагента,pricing
-Operation Kind,Вид операції,pricing
-Rows Count,Кількість рядків,pricing
-Counterparty Prices,Ціни контрагента,pricing
-Basis Document,Підстава,pricing
-Current Price,Поточна ціна,pricing
-New Price,Нова ціна,pricing
-Posting Time,Час,pricing
-Posting Date,Дата,pricing
-Prices,Ціни,pricing
-Additional,Додатково,pricing
-Price List,Прайс-лист,pricing
-Price Types,Види цін,pricing
+Price Setting,Встановлення цін
+Price Setting Row,Рядок встановлення цін
+Price Setting Counterparty Row,Рядок встановлення цін контрагента
+Operation Kind,Вид операції
+Rows Count,Кількість рядків
+Counterparty Prices,Ціни контрагента
+Basis Document,Підстава,Price Setting
+Current Price,Поточна ціна
+New Price,Нова ціна
+Posting Time,Час
+Posting Date,Дата
+Prices,Ціни
+Additional,Додатково
+Price List,Прайс-лист
+Price Types,Види цін
 Item Group,Група номенклатури,pricing
-Only With Price,Лише з цінами,pricing
-Only In Stock,Лише в наявності,pricing
-Show Stock,Показувати залишок,pricing
-Show Images,Показувати зображення,pricing
-Show Variants,Показувати характеристики,pricing
-Report Currency,Валюта звіту,pricing
-Price With VAT,Ціна з ПДВ,pricing
-Item Code,Код,pricing
-Item,Номенклатура,pricing
-SKU,Артикул,pricing
+Only With Price,Лише з цінами
+Only In Stock,Лише в наявності
+Show Stock,Показувати залишок
+Show Images,Показувати зображення
+Show Variants,Показувати характеристики
+Report Currency,Валюта звіту
+Price With VAT,Ціна з ПДВ
+Item Code,Код
+SKU,Артикул

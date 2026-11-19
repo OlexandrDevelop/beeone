@@ -1,42 +1,48 @@
-land,Земельні ділянки,assets
-buildings,Будинки та споруди,assets
-machinery,Машини та обладнання,assets
-vehicles,Транспортні засоби,assets
-tools_furniture,"Інструменти, прилади, інвентар (меблі)",assets
-other_fixed,Інші основні засоби,assets
-low_value,Малоцінні необоротні матеріальні активи,assets
-intangible,Нематеріальні активи,assets
-straight_line,Прямолінійний,assets
-linear,Прямолінійний,assets
-reducing_balance,Зменшення залишкової вартості,assets
-declining_balance,Зменшення залишкової вартості,assets
-accelerated_reducing,Прискореного зменшення залишкової вартості,assets
-cumulative,Кумулятивний,assets
-production,Виробничий,assets
-units_of_production,Виробничий,assets
-none,Без амортизації,assets
-once_100,100 % при введенні,assets
-once_50_50,50 % + 50 %,assets
-not_accepted,Не прийнято до обліку,assets
-in_use,В експлуатації,assets
-disposed,Вибуло,assets
+land,Земельні ділянки
+buildings,Будинки та споруди
+machinery,Машини та обладнання
+vehicles,Транспортні засоби
+tools_furniture,"Інструменти, прилади, інвентар (меблі)"
+other_fixed,Інші основні засоби
+low_value,Малоцінні необоротні матеріальні активи
+intangible,Нематеріальні активи
+straight_line,Прямолінійний
+linear,Прямолінійний
+reducing_balance,Зменшення залишкової вартості
+declining_balance,Зменшення залишкової вартості
+accelerated_reducing,Прискореного зменшення залишкової вартості
+cumulative,Кумулятивний
+production,Виробничий,Asset Acquisition Item
+production,Виробничий,Asset Depreciation Params
+production,Виробничий,Depreciation Row
+production,Виробничий,Fixed Asset
+units_of_production,Виробничий
+none,Без амортизації,Asset Acquisition Item
+none,Без амортизації,Asset Depreciation Params
+none,Без амортизації,Depreciation Row
+none,Без амортизації,Fixed Asset
+once_100,100 % при введенні
+once_50_50,50 % + 50 %
+not_accepted,Не прийнято до обліку
+in_use,В експлуатації
+disposed,Вибуло
 accepted,Прийнято до обліку,assets
-depreciating,В експлуатації,assets
-suspended,Призупинено,assets
+depreciating,В експлуатації
+suspended,Призупинено
 written_off,Вибуло,assets
-write_off,"Списання (ліквідація)",assets
-sale,Продаж,assets
-shortage,Нестача при інвентаризації,assets
-free_transfer,Безоплатна передача,assets
-from_inventory,Із запасів,assets
-from_investments,Із капітальних інвестицій,assets
-surplus,Оприбуткування лишку,assets
-Fixed Asset,Майно,assets
+write_off,Списання (ліквідація)
+sale,Продаж
+shortage,Нестача при інвентаризації,Asset Disposal
+free_transfer,Безоплатна передача
+from_inventory,Із запасів
+from_investments,Із капітальних інвестицій
+surplus,Оприбуткування лишку,Asset Acquisition
+Fixed Asset,Основний засіб
 Code,Код
 Title,Найменування
-Is Group,Це група,assets
+Is Group,Це група,Fixed Asset
 Parent Asset,Входить до групи
-Full Name,Повне найменування,assets
+Full Name,Повне найменування
 Asset Group,Група НА
 Inventory Number,Інвентарний номер
 Serial Number,Заводський номер
@@ -48,39 +54,61 @@ Default Liquidation Value,Ліквідаційна вартість за зам�
 State,Стан
 Passport / Technical Specifications,Паспорт / технічні характеристики
 Comment,Коментар
-Deletion Mark,Позначка на видалення,assets
-Asset Balance,Майно,assets
-Organization,Організація,assets
-Asset,Майно,assets
-Department,Підрозділ,assets
-Accountable Person,МВО,assets
-Initial Cost,Первісна вартість,assets
-Accumulated Depreciation,Накопичений знос,assets
-Quantity,Кількість,assets
-Asset Depreciation Params,Параметри амортизації,assets
-Valid From,Діє з,assets
-Depreciation Method,Метод амортизації,assets
-Liquidation Value,Ліквідаційна вартість,assets
-Total Production Volume,Загальний обсяг продукції,assets
-Cost Department,Підрозділ витрат,assets
-Expense Item,Стаття витрат,assets
-Business Line,Напрям діяльності,assets
-Asset Count,Інвентаризація майна,assets
-Asset Count Row,Рядок інвентаризації майна,assets
-Count Basis,Підстава інвентаризації,assets
-Commission Head,Голова комісії,assets
-Surplus Total,"Лишок, всього",assets
-Shortage Total,"Нестача, всього",assets
-Department (Accounting),Підрозділ (за обліком),assets
-Responsible (Accounting),МВО (за обліком),assets
-Asset Acquisition,Прийняття до обліку майна,assets
-Asset Acquisition Item,Рядок прийняття до обліку майна,assets
-Commissioning Date,Дата введення в експлуатацію,assets
-Opening Depreciation,Накопичений знос на дату,assets
-Total Opening Depreciation,Разом накопичений знос,assets
-Useful Life (months),Строк корисного використання (міс.),assets
-Asset Disposal,Списання майна,assets
-Asset Disposal Item,Рядок списання майна,assets
-Sale Document,Видаткова накладна (продаж),assets
-Depreciation Before,Накопичений знос,assets
-Final Depreciation,Дознос при вибутті,assets
+Deletion Mark,Позначка на видалення,Asset Acquisition
+Deletion Mark,Позначка на видалення,Asset Count
+Deletion Mark,Позначка на видалення,Asset Disposal
+Deletion Mark,Позначка на видалення,Asset Transfer
+Deletion Mark,Позначка на видалення,Depreciation
+Deletion Mark,Позначка на видалення,Fixed Asset
+Asset Balance,Майно
+Organization,Організація
+Asset,Майно
+Department,Підрозділ
+Accountable Person,Підзвітна особа
+Initial Cost,Первісна вартість
+Accumulated Depreciation,Накопичена амортизація
+Quantity,Кількість
+Asset Depreciation Params,Параметри амортизації
+Valid From,Діє з
+Depreciation Method,Метод амортизації
+Liquidation Value,Ліквідаційна вартість
+Total Production Volume,Загальний обсяг продукції
+Cost Department,Підрозділ витрат
+Expense Item,Стаття витрат
+Business Line,Напрям діяльності
+Asset Count,Інвентаризація майна
+Asset Count Row,Рядок інвентаризації майна
+Count Basis,Підстава інвентаризації
+Commission Head,Голова комісії
+Surplus Total,"Лишок, всього"
+Shortage Total,"Нестача, всього"
+Department (Accounting),Підрозділ (за обліком)
+Responsible (Accounting),МВО (за обліком)
+Asset Acquisition,Прийняття до обліку майна
+Asset Acquisition Item,Рядок прийняття до обліку майна
+Commissioning Date,Дата введення в експлуатацію
+Opening Depreciation,Накопичений знос на дату
+Total Opening Depreciation,Разом накопичений знос
+Useful Life (months),Строк корисного використання (міс.)
+Asset Disposal,Списання майна
+Asset Disposal Item,Рядок списання майна
+Sale Document,Видаткова накладна (продаж)
+Depreciation Before,Накопичений знос
+Final Depreciation,Дознос при вибутті
+Accumulated Depreciation Before,Накопичена амортизація до
+Asset Transfer,Переміщення ОЗ
+Asset Transfer Item,Рядок переміщення ОЗ
+Created By Month Closing,Створено закриттям місяця
+Department From,Підрозділ-відправник
+Department To,Підрозділ-одержувач
+Depreciation Amount,Сума амортизації
+Depreciation Month,Місяць амортизації
+Depreciation Row,Рядок амортизації
+Expense Department,Підрозділ витрат
+Production Volume,Обсяг продукції
+Residual Value Before,Залишкова вартість до
+Responsible From,Відповідальний-відправник
+Responsible To,Відповідальний-одержувач
+Fixed Asset,Майно,Fixed Asset
+Accountable Person,МВО,Asset Balance
+Accumulated Depreciation,Накопичений знос,Asset Balance

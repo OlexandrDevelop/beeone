@@ -1,136 +1,151 @@
-settlement_type,Тип розрахунків,settlements
-debt_offset_kind,Вид операції взаємозаліку,settlements
-debt_adjustment_kind,Вид коригування боргу,settlements
-adjustment_direction,Напрям коригування,settlements
-reconciliation_state,Стан акта звірки,settlements
-aging_basis,База розрахунку прострочення,settlements
-debt,Борг,settlements
-advance,Аванс,settlements
-counter_claims,Залік зустрічних вимог,settlements
-debt_transfer,Перенесення боргу,settlements
-advance_offset,Зарахування авансу,settlements
-inter_organization,Між організаціями,settlements
-write_off_receivable,Списання дебіторської заборгованості,settlements
-write_off_payable,Списання кредиторської заборгованості,settlements
-manual,Ручне коригування,settlements
-increase,Збільшити борг,settlements
-decrease,Зменшити борг,settlements
-draft,Чернетка,settlements
-sent,Надіслано контрагенту,settlements
-agreed,Погоджено,settlements
-disputed,Є розбіжності,settlements
+settlement_type,Тип розрахунків
+debt_offset_kind,Вид операції взаємозаліку
+debt_adjustment_kind,Вид коригування боргу
+adjustment_direction,Напрям коригування
+reconciliation_state,Стан акта звірки
+aging_basis,База розрахунку прострочення
+debt,Борг
+advance,Аванс
+counter_claims,Залік зустрічних вимог
+debt_transfer,Перенесення боргу
+advance_offset,Зарахування авансу
+inter_organization,Між організаціями
+write_off_receivable,Списання дебіторської заборгованості
+write_off_payable,Списання кредиторської заборгованості
+manual,Ручне коригування,Debt Adjustment
+increase,Збільшити борг
+decrease,Зменшити борг
+draft,Чернетка
+sent,Надіслано контрагенту,Reconciliation Act
+agreed,Погоджено
+disputed,Є розбіжності
 due_date,За строком оплати,settlements
-document_date,За датою документа,settlements
-customer,Покупці,settlements
-supplier,Постачальники,settlements
-Customer Settlements,Розрахунки з покупцями,settlements
-Settlement Document Type,Тип документа розрахунків,settlements
-Settlement Document,Документ розрахунків,settlements
-Settlement Customer Order,Замовлення,settlements
-Settlement Type,Тип розрахунків,settlements
-Amount in Settlement Currency,Сума у валюті розрахунків,settlements
-Amount in Accounting Currency,Сума в валюті обліку,settlements
-Organization,Організація,settlements
-Counterparty,Контрагент,settlements
-Contract,Договір,settlements
-Amount,Сума,settlements
-Registrar Type,Тип реєстратора,settlements
-Registrar,Реєстратор,settlements
-Line No,Номер рядка,settlements
-Posting Date,Дата проведення,settlements
-Posting Time,Час проведення,settlements
-Direction,Напрям руху,settlements
+document_date,За датою документа
+customer,Покупці,Debt Adjustment Row
+customer,Покупці,Debt Offset Advance
+customer,Покупці,Debt Offset Transfer
+supplier,Постачальники
+Customer Settlements,Розрахунки з покупцями
+Settlement Document Type,Тип документа розрахунків
+Settlement Document,Документ розрахунків
+Settlement Customer Order,Замовлення
+Settlement Type,Тип розрахунків
+Amount in Settlement Currency,Сума у валюті розрахунків
+Amount in Accounting Currency,Сума в валюті обліку
+Organization,Організація
+Counterparty,Контрагент
+Contract,Договір
+Amount,Сума
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Line No,Номер рядка,Customer Settlements
+Line No,Номер рядка,Supplier Settlements
+Posting Date,Дата проведення,Customer Settlements
+Posting Date,Дата проведення,Debt Adjustment
+Posting Date,Дата проведення,Debt Offset
+Posting Date,Дата проведення,Reconciliation Act
+Posting Date,Дата проведення,Supplier Settlements
+Posting Time,Час проведення,Customer Settlements
+Posting Time,Час проведення,Debt Adjustment
+Posting Time,Час проведення,Debt Offset
+Posting Time,Час проведення,Supplier Settlements
+Direction,Напрям руху,Customer Settlements
+Direction,Напрям руху,Debt Adjustment Row
+Direction,Напрям руху,Supplier Settlements
 Settlements,Взаєморозрахунки
-Supplier Settlements,Розрахунки з постачальниками,settlements
-Settlement Supplier Order,Замовлення,settlements
-Customer Order,Замовлення покупця,settlements
-Mirror Contract,Дзеркальний договір,settlements
-Settlement Amount,Сума взаєморозрахунків,settlements
-Supplier Order,Замовлення постачальнику,settlements
-Ledger Kind,Вид обліку,settlements
-From Counterparty,Контрагент (звідки),settlements
-From Contract,Договір (звідки),settlements
-From Document,Документ (звідки),settlements
-To Counterparty,Контрагент (куди),settlements
-To Contract,Договір (куди),settlements
-To Document,Документ (куди),settlements
-Advance Document,Документ-оплата,settlements
-Debt Document,Документ боргу,settlements
-Operation Kind,Вид операції,settlements
-Second Organization,Друга організація,settlements
-Second Counterparty,Другий контрагент,settlements
-Document Amount,Сума документа,settlements
-Basis,Підстава,settlements
-Responsible,Відповідальний,settlements
-Comment,Коментар,settlements
-Deletion Mark,Помітка на видалення,settlements
-Customer Debts,Заборгованість покупців,settlements
-Supplier Debts,Заборгованість постачальників,settlements
-Debt Transfers,Перенесення боргу,settlements
-Advance Rows,Зарахування авансу,settlements
-Debt Offset,Взаємозалік,settlements
-Debt Offset Customer Debt,Взаємозалік: заборгованість покупця,settlements
-Debt Offset Supplier Debt,Взаємозалік: заборгованість постачальника,settlements
-Debt Offset Transfer,Взаємозалік: перенесення боргу,settlements
-Debt Offset Advance,Взаємозалік: зарахування авансу,settlements
-Advance Document Type,Тип документа-оплати,settlements
-Debt Document Type,Тип документа боргу,settlements
-To Document Type,Тип документа (куди),settlements
-Counterparty is required,Контрагент обов'язковий,settlements
-Reconciliation Act,Акт звірки,settlements
-Reconciliation Act Row,Акт звірки: дані обліку,settlements
-Reconciliation Act Counterparty Row,Акт звірки: дані контрагента,settlements
-Sent Date,Дата відправлення,settlements
-Agreed Date,Дата погодження,settlements
-Signed By,Підписав (керівник),settlements
-Opening Balance (Ours),Сальдо на початок (наше),settlements
-Closing Balance (Ours),Сальдо на кінець (наше),settlements
-Closing Balance (Counterparty),Сальдо на кінець (контрагента),settlements
-Difference,Розбіжність,settlements
-Accounting Data,Дані обліку,settlements
-Counterparty Data,Дані контрагента,settlements
-Our Debit,Наш дебет,settlements
-Our Credit,Наш кредит,settlements
-Their Debit,Їх дебет,settlements
-Their Credit,Їх кредит,settlements
-Debt Adjustment,Коригування боргу,settlements
-Debt Adjustment Row,Коригування боргу: заборгованість,settlements
-Debts,Заборгованість,settlements
-Adjustment Amount,Сума коригування,settlements
-Income and Expense Item,Стаття доходів і витрат,settlements
-Doubtful Debt Reserve Created,Резерв сумнівних боргів створювався,settlements
-Customer Settlements Report,Розрахунки з покупцями,settlements
-Period From,Період з,settlements
-Period To,Період по,settlements
-Show In,Показувати в,settlements
+Supplier Settlements,Розрахунки з постачальниками
+Settlement Supplier Order,Замовлення
+Customer Order,Замовлення покупця
+Mirror Contract,Дзеркальний договір
+Settlement Amount,Сума взаєморозрахунків,Debt Adjustment Row
+Settlement Amount,Сума взаєморозрахунків,Debt Offset Advance
+Settlement Amount,Сума взаєморозрахунків,Debt Offset Customer Debt
+Settlement Amount,Сума взаєморозрахунків,Debt Offset Supplier Debt
+Settlement Amount,Сума взаєморозрахунків,Debt Offset Transfer
+Supplier Order,Замовлення постачальнику
+Ledger Kind,Вид обліку
+From Counterparty,Контрагент (звідки)
+From Contract,Договір (звідки)
+From Document,Документ (звідки)
+To Counterparty,Контрагент (куди)
+To Contract,Договір (куди)
+To Document,Документ (куди)
+Advance Document,Документ-оплата
+Debt Document,Документ боргу
+Operation Kind,Вид операції
+Second Organization,Друга організація
+Second Counterparty,Другий контрагент
+Document Amount,Сума документа
+Basis,Підстава
+Responsible,Відповідальний
+Comment,Коментар
+Deletion Mark,Помітка на видалення,Debt Adjustment
+Deletion Mark,Помітка на видалення,Debt Offset
+Deletion Mark,Помітка на видалення,Reconciliation Act
+Customer Debts,Заборгованість покупців
+Supplier Debts,Заборгованість постачальників
+Debt Transfers,Перенесення боргу
+Advance Rows,Зарахування авансу
+Debt Offset,Взаємозалік
+Debt Offset Customer Debt,Взаємозалік: заборгованість покупця
+Debt Offset Supplier Debt,Взаємозалік: заборгованість постачальника
+Debt Offset Transfer,Взаємозалік: перенесення боргу
+Debt Offset Advance,Взаємозалік: зарахування авансу
+Advance Document Type,Тип документа-оплати
+Debt Document Type,Тип документа боргу
+To Document Type,Тип документа (куди)
+Counterparty is required,Контрагент обов'язковий
+Reconciliation Act,Акт звірки
+Reconciliation Act Row,Акт звірки: дані обліку
+Reconciliation Act Counterparty Row,Акт звірки: дані контрагента
+Sent Date,Дата відправлення
+Agreed Date,Дата погодження
+Signed By,Підписав (керівник)
+Opening Balance (Ours),Сальдо на початок (наше)
+Closing Balance (Ours),Сальдо на кінець (наше)
+Closing Balance (Counterparty),Сальдо на кінець (контрагента)
+Difference,Розбіжність
+Accounting Data,Дані обліку
+Counterparty Data,Дані контрагента
+Our Debit,Наш дебет
+Our Credit,Наш кредит
+Their Debit,Їх дебет
+Their Credit,Їх кредит
+Debt Adjustment,Коригування боргу
+Debt Adjustment Row,Коригування боргу: заборгованість
+Debts,Заборгованість
+Adjustment Amount,Сума коригування
+Income and Expense Item,Стаття доходів і витрат
+Doubtful Debt Reserve Created,Резерв сумнівних боргів створювався
+Customer Settlements Report,Розрахунки з покупцями
+Period From,Період з,Reconciliation Act
+Period To,Період по,Reconciliation Act
+Show In,Показувати в
 Settlement Currency,Валюта розрахунків,settlements
-Accounting Currency,Валюта обліку,settlements
-Opening Debt,Борг на початок,settlements
-Opening Advance,Аванс на початок,settlements
-Closing Debt,Борг на кінець,settlements
-Closing Advance,Аванс на кінець,settlements
+Accounting Currency,Валюта обліку
+Opening Debt,Борг на початок
+Opening Advance,Аванс на початок
+Closing Debt,Борг на кінець
+Closing Advance,Аванс на кінець
 Receipt,Прихід,settlements
 Expense,Видаток,settlements
-Overdue,Прострочено,settlements
-Only With Debt,Лише з боргом,settlements
-Debt,Борг,settlements
-Advance,Аванс,settlements
-Receivables Aging,Дебіторка за термінами,settlements
-As of Date,На дату,settlements
-Counterparty Group,Група контрагентів,settlements
-Aging Basis,База розрахунку прострочення,settlements
+Overdue,Прострочено
+Only With Debt,Лише з боргом
+Debt,Борг
+Advance,Аванс
+Receivables Aging,Дебіторка за термінами
+As of Date,На дату
+Counterparty Group,Група контрагентів
+Aging Basis,База розрахунку прострочення
 Due Date,За строком оплати,settlements
-Document Date,За датою документа,settlements
-Intervals (days),Інтервали (днів),settlements
-Settlement Currency,Валюта розрахунків,settlements
-Accounting Currency,Валюта обліку,settlements
-Show In,Показувати в,settlements
-Only Overdue,Лише прострочені,settlements
-Total Debt,Усього боргу,settlements
-Not Due,Не прострочено,settlements
-Advance,Аванс,settlements
-Max Overdue Days,Макс. днів прострочення,settlements
-Overdue,Прострочено,settlements
-Intervals must be increasing,Інтервали мають зростати,settlements
-As of Date is required,Вкажіть дату аналізу,settlements
-As of Date cannot be in the future,Дата аналізу не може бути в майбутньому,settlements
+Document Date,Дата документа
+Intervals (days),Інтервали (днів)
+Only Overdue,Лише прострочені
+Total Debt,Усього боргу
+Not Due,Не прострочено
+Max Overdue Days,Макс. днів прострочення
+Intervals must be increasing,Інтервали мають зростати
+As of Date is required,Вкажіть дату аналізу
+As of Date cannot be in the future,Дата аналізу не може бути в майбутньому
+From Document Type,З типу документа
+{0} is required,Не заповнено: {0}

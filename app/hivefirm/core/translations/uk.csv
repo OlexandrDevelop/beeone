@@ -83,3 +83,30 @@ Up · Ctrl + Shift + ↑,Вгору · Ctrl + Shift + ↑
 {0} has unsaved changes.,У записі {0} є незаписані зміни.
 Main,Основне
 Additional fields,Додатково
+Account {0} not found,Рахунок {0} не знайдено
+Actions,Дії
+Campaign Mailing,Розсилка
+Check,Перевірити
+Correspondence,Кореспонденція
+Depreciation,Амортизація
+Duplicate,Дублікат
+End,Кінець
+Errors,Помилки
+Not posted,Не проведено
+OK,OK
+Recipient,Одержувач
+Resource Load Register,Завантаження ресурсів
+Restore,Відновити
+Show,Показувати
+Start,Початок
+Supplier Orders Register,Замовлення постачальникам (регістр)
+Tax Invoice Adjustment,Коригування податкової накладної
+Text,Текст
+VAT Liabilities,Податкові зобов'язання з ПДВ
+Verify,Перевірити
+leads,ліди
+rows,рядків
+segment,Сегмент
+zero_other,Нульова ставка: інші операції
+{0} cannot be a grouping of register {1},{0} не може бути групуванням регістра {1}
+{0}: {1},{0}: {1}

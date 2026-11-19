@@ -4,7 +4,7 @@ write_off_method,Спосіб списання
 barcode_type,Тип штрихкоду
 vat_kind,Вид ставки ПДВ
 serial_state,Стан серійного номера
-stock,Запас,products
+stock,Запас,Item
 service,Послуга
 work,Робота
 operation,Операція
@@ -20,7 +20,7 @@ upca,UPC-A
 itf14,ITF-14
 internal,Внутрішній
 weighed,Ваговий
-other,Інший,products
+other,Інший,Item Barcode
 taxable,Оподатковується
 exempt,Звільнено
 not_object,Не об'єкт
@@ -29,137 +29,146 @@ shipped,Відвантажено
 written_off,Списано
 unknown,Невідомо
 Products,Номенклатура,products
-UOM,UOM,products
+UOM,UOM,Customs Code
+UOM,UOM,Item Barcode
+UOM,UOM,Item Bundle Item
+UOM,UOM,Item UOM
+UOM,UOM,UOM
 Unit of Measure,Класифікатор одиниць виміру,products
-Code,Код,products
-Name,Найменування,products
+Code,Код
+Name,Найменування
 Symbol,Скорочення,products
-International Symbol,Міжнародне скорочення,products
-Only whole quantities,Лише цілі кількості,products
-Comment,Коментар,products
+International Symbol,Міжнародне скорочення
+Only whole quantities,Лише цілі кількості
+Comment,Коментар
 Deletion Mark,Позначка на видалення,products
-VAT Rate,Ставки ПДВ,products
-Rate,Ставка,products
-Is VAT Free,Без ПДВ,products
-Not Subject to VAT,Не об'єкт,products
+VAT Rate,Ставки ПДВ,Item
+VAT Rate,Ставки ПДВ,VAT Rate
+Rate,Ставка,VAT Rate
+Is VAT Free,Без ПДВ
+Not Subject to VAT,Не об'єкт
 rate,Ставка
 is_vat_free,Без ПДВ
 not_subject_to_vat,Не об'єкт
 
-VAT Code,Код ставки ПДВ,products
-VAT Name,Найменування ставки ПДВ,products
-VAT Kind,Вид ставки ПДВ,products
-Disabled,Позначка на видалення,products
-Item Category,Категорія номенклатури,products
-Category Code,Код,products
-Category Name,Найменування,products
-Use Variants,Вести облік за характеристиками,products
-Description,Опис,products
-piece,штука,products
-pair,пара,products
-set,комплект,products
-package,упаковка,products
-kilogram,кілограм,products
-gram,грам,products
-ton,тонна,products
-meter,метр,products
-centimeter,сантиметр,products
-millimeter,міліметр,products
-kilometer,кілометр,products
-square meter,квадратний метр,products
-cubic meter,кубічний метр,products
-liter,літр,products
-hour,година,products
-minute,хвилина,products
+VAT Code,Код ставки ПДВ
+VAT Name,Найменування ставки ПДВ
+VAT Kind,Вид ставки ПДВ
+Disabled,Позначка на видалення
+Item Category,Категорія номенклатури
+Category Code,Код
+Category Name,Найменування
+Use Variants,Вести облік за характеристиками
+Description,Опис
+piece,штука
+pair,пара
+set,комплект
+package,упаковка
+kilogram,кілограм
+gram,грам
+ton,тонна
+meter,метр
+centimeter,сантиметр
+millimeter,міліметр
+kilometer,кілометр
+square meter,квадратний метр
+cubic meter,кубічний метр
+liter,літр
+hour,година
+minute,хвилина
 day,доба,products
-Piece,Штука,products
-Pair,Пара,products
-Set,Комплект,products
-Package,Упаковка,products
-Kilogram,Кілограм,products
-Gram,Грам,products
-Ton,Тонна,products
-Meter,Метр,products
-Centimeter,Сантиметр,products
-Millimeter,Міліметр,products
-Kilometer,Кілометр,products
-Square meter,Квадратний метр,products
-Cubic meter,Кубічний метр,products
-Liter,Літр,products
-Hour,Година,products
-Minute,Хвилина,products
+Piece,Штука
+Pair,Пара
+Set,Комплект
+Package,Упаковка
+Kilogram,Кілограм
+Gram,Грам
+Ton,Тонна
+Meter,Метр
+Centimeter,Сантиметр
+Millimeter,Міліметр
+Kilometer,Кілометр
+Square meter,Квадратний метр
+Cubic meter,Кубічний метр
+Liter,Літр
+Hour,Година
+Minute,Хвилина
 Day,Доба,products
-Item,Номенклатура,products
-Is Group,Це група,products
-Parent Item,Батьківська група,products
-Item Code,Код,products
-Item Name,Найменування,products
-Full Name,Повне найменування,products
-SKU,Артикул,products
-Item Type,Тип номенклатури,products
-Category,Категорія,products
-Stock UOM,Одиниця виміру,products
-Service Code,Код послуги (ДКПП),products
-Weight,Вага,products
-Standard Duration (Hours),Нормативна тривалість (годин),products
-Min Stock,Мінімальний залишок,products
-Order Multiple,Кратність замовлення,products
-Replenishment Method,Спосіб поповнення,products
-Write-off Method,Спосіб списання,products
-Use Batches,Вести облік за партіями,products
-Use Serial Numbers,Вести облік за серійними номерами,products
-Image,Зображення,products
-Item UOM,Одиниця номенклатури,products
-UOM Code,Код одиниці,products
-UOM Name,Найменування одиниці,products
-Conversion Factor,Коефіцієнт,products
-Volume,Об'єм,products
-uom_code,Код одиниці,products
-conversion_factor,Коефіцієнт,products
-Item Variant,Характеристика номенклатури,products
-Item Variant Attribute,Значення властивості характеристики,products
-Variant Code,Код характеристики,products
-Variant Name,Найменування характеристики,products
-variant_code,Код характеристики,products
-variant_name,Найменування характеристики,products
-Attribute,Властивість,products
-Item Batch,Партія номенклатури,products
-Serial Number,Серійний номер,products
-Warranty Until,Гарантія до,products
-Production Date,Дата виготовлення,products
-Serial Number State,Стан серійного номера,products
-Batch No,Номер партії,products
-Manufacturing Date,Дата виготовлення,products
-Expiry Date,Термін придатності,products
-Supplier,Постачальник,products
-Код послуги має формат NN.NN.NN,Код послуги має формат NN.NN.NN,products
-Повне найменування не може перевищувати {0} символів,Повне найменування не може перевищувати {0} символів,products
-Item Barcode,Штрихкод номенклатури,products
-Barcode,Штрихкод,products
-Barcode Type,Тип штрихкоду,products
-Created On,Створено,products
-Customs Code,Коди УКТЗЕД,products
-Parent Code,Батьківська група,products
-Customs Name,Найменування,products
-"Код УКТЗЕД має містити 2, 4, 6, 8 або 10 цифр","Код УКТЗЕД має містити 2, 4, 6, 8 або 10 цифр",products
-Item Bundle,Набір номенклатури,products
-Item Bundle Item,Склад набору,products
-bundle_item,Набір,products
-components,Склад набору,products
-cost_share,Частка вартості,products
-Bundle Item,Набір,products
-Components,Склад набору,products
-Cost Share,"Частка вартості, %",products
-Component,Компонент,products
-Item Catalog,Каталог номенклатури,products
+Item,Номенклатура
+Is Group,Це група,Customs Code
+Is Group,Це група,Item
+Parent Item,Батьківська група,Item
+Item Code,Код
+Item Name,Найменування
+Full Name,Повне найменування
+SKU,Артикул
+Item Type,Тип номенклатури,Item
+Category,Категорія
+Stock UOM,Одиниця виміру
+Service Code,Код послуги (ДКПП)
+Weight,Вага
+Standard Duration (Hours),Нормативна тривалість (годин)
+Min Stock,Мінімальний залишок
+Order Multiple,Кратність замовлення
+Replenishment Method,Спосіб поповнення
+Write-off Method,Спосіб списання
+Use Batches,Вести облік за партіями
+Use Serial Numbers,Вести облік за серійними номерами
+Image,Зображення
+Item UOM,Одиниця номенклатури
+UOM Code,Код одиниці
+UOM Name,Найменування одиниці
+Conversion Factor,Коефіцієнт
+Volume,Об'єм
+uom_code,Код одиниці
+conversion_factor,Коефіцієнт
+Item Variant,Характеристика номенклатури,Item Barcode
+Item Variant,Характеристика номенклатури,Item Bundle Item
+Item Variant,Характеристика номенклатури,Item Variant
+Item Variant,Характеристика номенклатури,Serial Number
+Item Variant Attribute,Значення властивості характеристики
+Variant Code,Код характеристики
+Variant Name,Найменування характеристики
+variant_code,Код характеристики
+variant_name,Найменування характеристики
+Attribute,Властивість
+Item Batch,Партія номенклатури
+Serial Number,Серійний номер,Serial Number
+Warranty Until,Гарантія до
+Production Date,Дата виготовлення
+Serial Number State,Стан серійного номера
+Batch No,Номер партії
+Manufacturing Date,Дата виготовлення
+Expiry Date,Термін придатності
+Supplier,Постачальник
+Код послуги має формат NN.NN.NN,Код послуги має формат NN.NN.NN
+Повне найменування не може перевищувати {0} символів,Повне найменування не може перевищувати {0} символів
+Item Barcode,Штрихкод номенклатури
+Barcode,Штрихкод
+Barcode Type,Тип штрихкоду
+Created On,Створено
+Customs Code,Коди УКТЗЕД
+Parent Code,Батьківська група
+Customs Name,Найменування
+"Код УКТЗЕД має містити 2, 4, 6, 8 або 10 цифр","Код УКТЗЕД має містити 2, 4, 6, 8 або 10 цифр"
+Item Bundle,Набір номенклатури
+Item Bundle Item,Склад набору
+bundle_item,Набір
+components,Склад набору
+cost_share,Частка вартості
+Bundle Item,Набір
+Components,Склад набору
+Cost Share,"Частка вартості, %",Item Bundle Item
+Component,Компонент
+Item Catalog,Каталог номенклатури
 Item Group,Група,products
-Price Types,Види цін,products
-Default Supplier,Основний постачальник,products
-Only In Stock,Лише в наявності,products
-Days Without Movement,Показати без руху (днів),products
-Include Disabled,Включити позначені на видалення,products
-Search,Пошук,products
-Available Stock,Вільний залишок,products
-Expected,Очікується,products
-Last Purchase Price,Остання закупівельна ціна,products
-Item Bulk Edit,Групова зміна реквізитів номенклатури,products
+Price Types,Види цін
+Default Supplier,Основний постачальник
+Only In Stock,Лише в наявності
+Days Without Movement,Показати без руху (днів)
+Include Disabled,Включити позначені на видалення
+Search,Пошук
+Available Stock,Вільний залишок
+Expected,Очікується
+Last Purchase Price,Остання закупівельна ціна
+Item Bulk Edit,Групова зміна реквізитів номенклатури

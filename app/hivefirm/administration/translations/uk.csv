@@ -1,180 +1,184 @@
-access_kind,Види доступу,administration
-scope,Обсяг перепроведення,administration
-on_error,Дія при помилці,administration
-mode,Режим видалення,administration
-target,Об'єкт завантаження,administration
-import_mode,Режим завантаження,administration
-error_policy,Політика помилок,administration
-criteria,Критерій пошуку дублів,administration
-direction,Напрям обміну,administration
-schedule,Розклад,administration
-last_status,Статус запуску,administration
-transform,Перетворення значення,administration
-action,Дія журналу змін,administration
-log_level,Рівні журналювання,administration
-organization,Організації,administration
-warehouse,Склади,administration
-counterparty_group,Групи контрагентів,administration
-posted,Проведені,administration
+access_kind,Види доступу
+scope,Обсяг перепроведення
+on_error,Дія при помилці
+mode,Режим видалення
+target,Об'єкт завантаження
+import_mode,Режим завантаження
+error_policy,Політика помилок
+criteria,Критерій пошуку дублів
+direction,Напрям обміну
+schedule,Розклад
+last_status,Статус запуску
+transform,Перетворення значення
+action,Дія журналу змін
+log_level,Рівні журналювання
+organization,Організації,Access Profile Access Kind
+warehouse,Склад
+counterparty_group,Групи контрагентів
+posted,Проведені
 all,Проведені і непроведені,administration:scope
-stop,Зупинитися,administration
-continue,Пропустити і продовжити,administration
+stop,Зупинитися
+continue,Пропустити і продовжити
 all,Автоматично всі позначені,administration:mode
-selected,Вибірково,administration
-item,Номенклатура,administration
+selected,Вибірково
+item,Номенклатура
 counterparty,Контрагенти,administration
-item_price,Ціни номенклатури,administration
-insert,Лише створити нові,administration
-update,Лише оновити наявні,administration
-upsert,Створити або оновити,administration
-skip,Пропускати помилкові,administration
-abort,Все або нічого,administration
-edrpou,За ЄДРПОУ/РНОКПП,administration
-itn,За ІПН,administration
-name,За найменуванням,administration
+item_price,Ціни номенклатури
+insert,Лише створити нові
+update,Лише оновити наявні
+upsert,Створити або оновити
+skip,Пропускати помилкові
+abort,Все або нічого
+edrpou,За ЄДРПОУ/РНОКПП
+itn,За ІПН
+name,За найменуванням
 all,За кодами і найменуванням,administration:criteria
-Import,Імпорт,administration
-Export,Експорт,administration
-Manual,Вручну,administration
-Hourly,Щогодини,administration
-Daily,Щодня,administration
-Weekly,Щотижня,administration
-Success,Успішно,administration
-Partial,Частково,administration
-Failed,Помилка,administration
-Strip,Обрізати пробіли,administration
-Upper,Верхній регістр,administration
-Lower,Нижній регістр,administration
-Number,Число,administration
-Integer,Ціле,administration
-Date,Дата,administration
-Create,Створення,administration
-Update,Зміна,administration
-Submit,Проведення,administration
-Cancel,Скасування проведення,administration
-Delete,Видалення,administration
-info,Інформація,administration
+Import,Імпорт
+Export,Експорт
+Manual,Вручну
+Hourly,Щогодини,Exchange Rule
+Daily,Щодня
+Weekly,Щотижня
+Success,Успішно
+Partial,Частково
+Failed,Помилка
+Strip,Обрізати пробіли
+Upper,Верхній регістр
+Lower,Нижній регістр
+Number,Число,Exchange Rule Mapping
+Integer,Ціле
+Date,Дата
+Create,Створення,Change Log View
+Update,Зміна,Change Log View
+Submit,Проведення,Change Log View
+Cancel,Скасування проведення,Change Log View
+Delete,Видалення,Change Log View
+info,Інформація
 warning,Попередження,administration
-error,Помилка,administration
-Access Profile,Профіль доступу,administration
-Exchange Rule,Правило обміну,administration
-Access Profile Role,Роль профілю доступу,administration
+error,Помилка
+Access Profile,Профіль доступу
+Exchange Rule,Правило обміну
+Access Profile Role,Роль профілю доступу
 Title,Назва,administration
-Exchange Direction,Напрям обміну,administration
-Schedule,Розклад,administration
-Target DocType,Цільовий тип документа,administration
-Format,Формат,administration
+Exchange Direction,Напрям обміну
+Schedule,Розклад
+Target DocType,Цільовий тип документа
+Format,Формат
 Is Active,Активне,administration
-Description,Опис,administration
-Roles,Ролі,administration
-Role,Роль,administration
-Deletion Mark,Позначка на видалення,administration
-Change Log View,Журнал змін,administration
-Timestamp,Дата і час,administration
-User,Користувач,administration
-Action,Дія,administration
-Object Type,Вид об'єкта,administration
-Object,Об'єкт,administration
-Field,Поле,administration
-Old Value,Було,administration
-New Value,Стало,administration
-Activity Log Report,Журнал реєстрації,administration
-csv,CSV,administration
+Description,Опис
+Roles,Ролі
+Role,Роль
+Deletion Mark,Позначка на видалення,Access Group
+Deletion Mark,Позначка на видалення,Access Profile
+Change Log View,Журнал змін
+Timestamp,Дата і час
+User,Користувач
+Action,Дія
+Object Type,Вид об'єкта
+Object,Об'єкт
+Field,Поле
+Old Value,Було
+New Value,Стало
+Activity Log Report,Журнал реєстрації,Activity Log Report
+csv,CSV
 export,Експорт,administration
-import,Імпорт,administration
-json,JSON,administration
-sync,Синхронізація,administration
-xml,XML,administration
-Date and Time,Дата і час,administration
-IP Address,IP-адреса,administration
+import,Імпорт
+json,JSON
+sync,Синхронізація
+xml,XML
+Date and Time,Дата і час
+IP Address,IP-адреса
 Operation,Подія,administration
-Status,Результат,administration
-Subject,Опис,administration
+Status,Статус
+Subject,Тема
 Content,Деталі,administration
-Reference,Об’єкт,administration
-Period From,Період з,administration
-Period To,Період по,administration
-Log Level,Рівень журналювання,administration
-Search Text,Текст пошуку,administration
-Record Limit,Кількість записів,administration
-Login,Вхід,administration
-Logout,Вихід,administration
-Impersonate,Вхід від імені іншого користувача,administration
-Processing,Обробка,administration
-Exchange,Обмін,administration
-Settings,Налаштування,administration
+Reference,Об’єкт
+Period From,Період з,Change Log View
+Period To,Період по,Change Log View
+Log Level,Рівень журналювання
+Search Text,Текст пошуку
+Record Limit,Кількість записів
+Login,Вхід
+Logout,Вихід
+Impersonate,Вхід від імені іншого користувача
+Processing,Обробка
+Exchange,Обмін
+Settings,Налаштування
 
-Access Profile Access Kind,Вид доступу профілю,administration
-Access Kind,Вид доступу,administration
-All Allowed,Всі дозволені,administration
-Profile Name,Найменування профілю,administration
-Is Supplied,Постачається із застосунком,administration
-Supplied ID,Ідентифікатор постачання,administration
-Role Profile,Профіль платформи,administration
-Access Kinds,Види доступу,administration
-Rule Name,Найменування,administration
-rule_name,Найменування,administration
-Handler,Обробник,administration
-handler,Обробник,administration
-Direction,Напрям,administration
-Enabled,Увімкнено,administration
-enabled,Увімкнено,administration
-Last Run,Останній запуск,administration
-last_run,Останній запуск,administration
-Last Status,Статус останнього запуску,administration
-Options,Параметри,administration
-options,Параметри,administration
-Mappings,Відповідність полів,administration
-mappings,Відповідність полів,administration
-Exchange Rule Mapping,Відповідність полів правила обміну,administration
-exchange_rule_mapping,Відповідність полів правила обміну,administration
-Source Field,Поле джерела,administration
-source,Поле джерела,administration
-Target Field,Поле призначення,administration
-Transform,Перетворення,administration
-Default Value,Значення за замовчуванням,administration
-default_value,Значення за замовчуванням,administration
-Limit,Кількість записів,administration
-limit,Кількість записів,administration
-period_from,Період з,administration
-period_to,Період по,administration
-Параметри мають бути коректним JSON-об'єктом,Параметри мають бути коректним JSON-об'єктом,administration
-Delete Marked Items,Видалення позначених об'єктів,administration
-Mode,Режим,administration
-Object Types,Види об'єктів,administration
-Selected for Deletion,Вибрані для видалення,administration
-Blocking References,Посилається непозначених,administration
-Stop on First Error,Зупинитися при першій помилці,administration
-delete_flag,Видалити,administration
-object_type,Вид об'єкта,administration
-object_name,Об'єкт,administration
-blocking_refs,Посилається непозначених,administration
-stop_on_error,Зупинитися при першій помилці,administration
-background,У фоні,administration
-Background,У фоні,administration
-Automatically All Marked,Автоматично всі позначені,administration
-Selected,Вибірково,administration
-Find Marked Items,Знайти позначені,administration
-Access Group,Група доступу,administration
-Access Group User,Користувач групи доступу,administration
-Access Group Organization,Організація групи доступу,administration
-Access Group Warehouse,Склад групи доступу,administration
-Access Group Counterparty Group,Група контрагентів групи доступу,administration
-Group Name,Найменування групи,administration
-Profile,Профіль,administration
-Responsible,Відповідальний,administration
-Comment,Коментар,administration
-All Organizations,Усі організації,administration
-All Warehouses,Усі склади,administration
-All Counterparty Groups,Усі групи контрагентів,administration
-Users,Користувачі,administration
-Organizations,Організації,administration
-Warehouses,Склади,administration
-Counterparty Groups,Групи контрагентів,administration
-Batch Reposting,Групове перепроведення документів,administration
-Register Integrity Check,Перевірка регістрів,administration
-Недостатньо прав для перевірки регістрів,Недостатньо прав для перевірки регістрів,administration
-Місяць має вигляд РРРР-ММ: {0},Місяць має вигляд РРРР-ММ: {0},administration
-Місяць не може бути пізнішим за поточний: {0},Місяць не може бути пізнішим за поточний: {0},administration
-Регістр „{0}“ не існує,Регістр „{0}“ не існує,administration
-Під час закриття місяця виправлення підсумків заборонене,Під час закриття місяця виправлення підсумків заборонене,administration
+Access Profile Access Kind,Вид доступу профілю
+Access Kind,Вид доступу
+All Allowed,Всі дозволені
+Profile Name,Найменування профілю
+Is Supplied,Постачається із застосунком
+Supplied ID,Ідентифікатор постачання
+Role Profile,Профіль платформи
+Access Kinds,Види доступу
+Rule Name,Найменування
+rule_name,Найменування
+Handler,Обробник
+handler,Обробник
+Direction,Напрям
+Enabled,Увімкнено
+enabled,Увімкнено
+Last Run,Останній запуск
+last_run,Останній запуск
+Last Status,Статус останнього запуску
+Options,Параметри
+options,Параметри
+Mappings,Відповідність полів
+mappings,Відповідність полів
+Exchange Rule Mapping,Відповідність полів правила обміну
+exchange_rule_mapping,Відповідність полів правила обміну
+Source Field,Поле джерела
+source,Джерело
+Target Field,Поле призначення
+Transform,Перетворення
+Default Value,Значення за замовчуванням
+default_value,Значення за замовчуванням
+Limit,Кількість записів
+limit,Кількість записів
+period_from,Період з
+period_to,Період по
+Параметри мають бути коректним JSON-об'єктом,Параметри мають бути коректним JSON-об'єктом
+Delete Marked Items,Видалення позначених об'єктів
+Mode,Режим
+Object Types,Види об'єктів
+Selected for Deletion,Вибрані для видалення
+Blocking References,Посилається непозначених
+Stop on First Error,Зупинитися при першій помилці
+delete_flag,Видалити
+object_type,Вид об'єкта
+object_name,Об'єкт
+blocking_refs,Посилається непозначених
+stop_on_error,Зупинитися при першій помилці
+background,У фоні
+Background,У фоні
+Automatically All Marked,Автоматично всі позначені
+Selected,Вибірково
+Find Marked Items,Знайти позначені
+Access Group,Група доступу
+Access Group User,Користувач групи доступу
+Access Group Organization,Організація групи доступу
+Access Group Warehouse,Склад групи доступу
+Access Group Counterparty Group,Група контрагентів групи доступу
+Group Name,Найменування групи
+Profile,Профіль
+Responsible,Відповідальний
+Comment,Коментар
+All Organizations,Усі організації
+All Warehouses,Усі склади
+All Counterparty Groups,Усі групи контрагентів
+Users,Користувачі
+Organizations,Організації
+Warehouses,Склади
+Counterparty Groups,Групи контрагентів
+Batch Reposting,Групове перепроведення документів
+Register Integrity Check,Перевірка регістрів
+Недостатньо прав для перевірки регістрів,Недостатньо прав для перевірки регістрів
+Місяць має вигляд РРРР-ММ: {0},Місяць має вигляд РРРР-ММ: {0}
+Місяць не може бути пізнішим за поточний: {0},Місяць не може бути пізнішим за поточний: {0}
+Регістр „{0}“ не існує,Регістр „{0}“ не існує
+Під час закриття місяця виправлення підсумків заборонене,Під час закриття місяця виправлення підсумків заборонене
+Access Groups Count,Кількість груп доступу
+Supplied,Постачається
+warehouse,Склади,Access Profile Access Kind

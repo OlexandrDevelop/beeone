@@ -193,7 +193,8 @@ def missing_uk() -> list[str]:
 
     # Read all translations from hivefirm modules uk.csv
     app_dir = _get_app_dir()
-    for mod in _get_all_modules():
+    modules = _get_all_modules()
+    for mod in modules:
         csv_path = app_dir / mod / "translations" / "uk.csv"
         if not csv_path.is_file():
             continue
@@ -204,6 +205,10 @@ def missing_uk() -> list[str]:
                     continue
                 source = row[0].strip()
                 translation = row[1].strip() if len(row) > 1 else ""
+                context = row[2].strip() if len(row) > 2 else ""
+                # Frappe looks a context up as a DocType ("Label:Item"); a module tag never applies
+                if context.split(":", 1)[0] in modules:
+                    continue
                 if source and translation:
                     all_translations[source] = translation
 

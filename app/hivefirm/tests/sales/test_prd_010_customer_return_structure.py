@@ -494,7 +494,7 @@ class TestPrd010CustomerReturnStructure(HiveFirmTestCase):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
                 self.assertTrue(rows[key][1].strip())
-                self.assertEqual(rows[key][2:], ["sales"])
+                self.assertEqual(rows[key][2:], [])
         known = set()
         for csv_path in SALES.parent.glob("*/translations/uk.csv"):
             with csv_path.open(encoding="utf-8", newline="") as stream:

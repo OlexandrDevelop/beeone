@@ -1,110 +1,132 @@
-assembly,Складання,manufacturing
-disassembly,Розбирання,manufacturing
-planned,Планується,manufacturing
+assembly,Складання
+disassembly,Розбирання
+planned,Планується,Production Order
 open,Планується,manufacturing
-in_progress,У виробництві,manufacturing
-completed,Виконано,manufacturing
-done,Виконано,manufacturing
-closed,Закрито,manufacturing
-canceled,Скасовано,manufacturing
-cancelled,Скасовано,manufacturing
-draft,Чернетка,manufacturing
-active,Діюча,manufacturing
-per_unit,На одиницю продукції,manufacturing
-unit,На одиницю продукції,manufacturing
-fixed,На весь випуск,manufacturing
-total,На весь випуск,manufacturing
-materials,Матеріали,manufacturing
-labour,Оплата праці,manufacturing
-labor,Оплата праці,manufacturing
-ssc,Внески ЄСВ,manufacturing
-esv,Внески ЄСВ,manufacturing
-other,Інші витрати,manufacturing
-norms,За нормативом операцій,manufacturing
-norm,За нормативом операцій,manufacturing
-by_norms,За нормативом операцій,manufacturing
-wip,З незавершеного виробництва,manufacturing
-actual,З незавершеного виробництва,manufacturing
-Code,Код,manufacturing
-Title,Найменування,manufacturing
-Standard Time (Minutes),Типова норма часу (хвилини),manufacturing
-Standard Rate,Типова розцінка,manufacturing
-Comment,Коментар,manufacturing
-Deletion Mark,Позначка на видалення,manufacturing
-Operation,Технологічна операція,manufacturing
-Manufacturing,Виробництво,manufacturing
-Item,Номенклатура,manufacturing
-Norm Hours,Типова норма часу (год),manufacturing
-Rate,Типова розцінка за годину,manufacturing
-Resource Kind,Вид ресурсу,manufacturing
-Work Kind,Вид робіт,manufacturing
-Description,Опис,manufacturing
-norm_hours,Типова норма часу (год),manufacturing
+in_progress,У виробництві,Production Order
+completed,Виконано,Production Order
+done,Виконано
+closed,Закрито,Bill of Materials
+closed,Закрито,Production Order
+canceled,Скасовано,Production Order
+cancelled,Скасовано
+draft,Чернетка
+active,Діюча,Bill of Materials
+per_unit,На одиницю продукції
+unit,На одиницю продукції
+fixed,На весь випуск,Bill of Materials Item
+total,На весь випуск
+materials,Матеріали,Material Allocation Cost
+materials,Матеріали,Work In Progress
+labour,Оплата праці,Material Allocation Cost
+labour,Оплата праці,Work In Progress
+labor,Оплата праці
+ssc,Внески ЄСВ,Material Allocation Cost
+ssc,Внески ЄСВ,Work In Progress
+esv,Внески ЄСВ
+other,Інші витрати,Material Allocation Cost
+other,Інші витрати,Work In Progress
+norms,За нормативом операцій
+norm,За нормативом операцій
+by_norms,За нормативом операцій
+wip,З незавершеного виробництва
+actual,З незавершеного виробництва
+Code,Код
+Title,Найменування
+Standard Time (Minutes),Типова норма часу (хвилини)
+Standard Rate,Типова розцінка
+Comment,Коментар
+Deletion Mark,Позначка на видалення,Bill of Materials
+Deletion Mark,Позначка на видалення,Material Allocation
+Deletion Mark,Позначка на видалення,Operation
+Deletion Mark,Позначка на видалення,Production
+Deletion Mark,Позначка на видалення,Production Order
+Operation,Технологічна операція,Operation
+Manufacturing,Виробництво
+Item,Номенклатура
+Norm Hours,Типова норма часу (год)
+Rate,Типова розцінка за годину,Operation
+Resource Kind,Вид ресурсу
+Work Kind,Вид робіт
+Description,Опис
+norm_hours,Типова норма часу (год)
 rate,Типова розцінка за годину,manufacturing
-Bill of Materials,Специфікація,manufacturing
-Bill of Materials Item,Матеріал специфікації,manufacturing
-Product,Продукція,manufacturing
-Item Variant,Характеристика номенклатури,manufacturing
-Output Qty,Кількість продукції,manufacturing
-UOM,Одиниця виміру,manufacturing
-Conversion Factor,Коефіцієнт,manufacturing
-State,Стан,manufacturing
-Valid From,Діє з,manufacturing
-Valid To,Діє по,manufacturing
-Materials,Матеріали,manufacturing
-Qty Kind,Вид кількості,manufacturing
-Qty,Кількість,manufacturing
-Wastage Percent,Відсоток відходів,manufacturing
-Nested BOM,Вкладена специфікація,manufacturing
-Production Order,Замовлення на виробництво,manufacturing
-Production Order Item,Замовлення на виробництво: продукція,manufacturing
-Posting Date,Дата,manufacturing
-Posting Time,Час,manufacturing
-Organization,Організація,manufacturing
-Customer Order,Замовлення покупця,manufacturing
-Department,Підрозділ,manufacturing
-Output Warehouse,Склад випуску,manufacturing
-Materials Warehouse,Склад матеріалів,manufacturing
-Start Date,Початок,manufacturing
-Finish Date,Закінчення,manufacturing
-Reserve Materials,Резервувати матеріали,manufacturing
-Business Line,Напрям діяльності,manufacturing
-Responsible,Відповідальний,manufacturing
-Planned Cost,Планова вартість,manufacturing
-Products,Продукція,manufacturing
-UOM Type,Вид одиниці виміру,manufacturing
-Produced Qty,Вироблено,manufacturing
-Work In Progress,Незавершене виробництво,manufacturing
-Product Variant,Характеристика продукції,manufacturing
-Cost Element,Елемент витрат,manufacturing
-Amount,Сума,manufacturing
-Registrar Type,Тип реєстратора,manufacturing
-Registrar,Реєстратор,manufacturing
-Line No,Номер рядка,manufacturing
-Direction,Напрям руху,manufacturing
-Material Allocation,Розподіл запасів,manufacturing
-Material Allocation Cost,Розподіл запасів: витрати до розподілу,manufacturing
-Material Allocation Product,Розподіл запасів: продукція,manufacturing
-Costs to Allocate,Витрати до розподілу,manufacturing
-Balance to Allocate,Залишок до розподілу,manufacturing
-Allocate,Розподілити,manufacturing
-Allocated,Розподілено,manufacturing
-Qty (base),Кількість (база),manufacturing
-"Share, %","Частка, %",manufacturing
-Production,Виробництво,manufacturing
-Production Product,Виробництво: продукція,manufacturing
-Production Material,Виробництво: матеріали,manufacturing
-Operation Kind,Вид операції,manufacturing
-Source Warehouse,Склад-джерело,manufacturing
-Target Warehouse,Склад-призначення,manufacturing
-Labour Source,Спосіб врахування оплати праці,manufacturing
-WIP Release Percent,"Частка НЗВ, що відноситься на випуск, %",manufacturing
-Limit To Order,Не випускати більше замовленого,manufacturing
-Materials Cost,Вартість матеріалів,manufacturing
-Labour Cost,Вартість праці,manufacturing
-Total Cost,Собівартість випуску,manufacturing
-Product Row,Рядок продукції,manufacturing
-Batch,Партія,manufacturing
-Bin,Комірка,manufacturing
-Cost Share,"Частка собівартості, %",manufacturing
-Material Requirements,Потреби в матеріалах,manufacturing
+Bill of Materials,Специфікація
+Bill of Materials Item,Матеріал специфікації
+Product,Продукція
+Item Variant,Характеристика номенклатури,Bill of Materials
+Item Variant,Характеристика номенклатури,Bill of Materials Item
+Item Variant,Характеристика номенклатури,Material Allocation Product
+Item Variant,Характеристика номенклатури,Production Material
+Item Variant,Характеристика номенклатури,Production Order Item
+Item Variant,Характеристика номенклатури,Production Orders Register
+Item Variant,Характеристика номенклатури,Production Product
+Output Qty,Кількість продукції
+UOM,Одиниця виміру
+Conversion Factor,Коефіцієнт
+State,Стан
+Valid From,Діє з
+Valid To,Діє по,Bill of Materials
+Materials,Матеріали
+Qty Kind,Вид кількості
+Qty,Кількість
+Wastage Percent,Відсоток відходів
+Nested BOM,Вкладена специфікація
+Production Order,Замовлення на виробництво
+Production Order Item,Замовлення на виробництво: продукція
+Posting Date,Дата
+Posting Time,Час
+Organization,Організація
+Customer Order,Замовлення покупця
+Department,Підрозділ
+Output Warehouse,Склад випуску
+Materials Warehouse,Склад матеріалів
+Start Date,Початок
+Finish Date,Закінчення
+Reserve Materials,Резервувати матеріали
+Business Line,Напрям діяльності
+Responsible,Відповідальний
+Planned Cost,Планова вартість
+Products,Номенклатура
+UOM Type,Вид одиниці виміру
+Produced Qty,Вироблено
+Work In Progress,Незавершене виробництво
+Product Variant,Характеристика продукції
+Cost Element,Елемент витрат
+Amount,Сума
+Registrar Type,Тип реєстратора
+Registrar,Реєстратор
+Line No,Номер рядка,Production Orders Register
+Line No,Номер рядка,Work In Progress
+Direction,Напрям руху,Production Orders Register
+Direction,Напрям руху,Work In Progress
+Material Allocation,Розподіл запасів
+Material Allocation Cost,Розподіл запасів: витрати до розподілу
+Material Allocation Product,Розподіл запасів: продукція
+Costs to Allocate,Витрати до розподілу
+Balance to Allocate,Залишок до розподілу
+Allocate,Розподілити
+Allocated,Розподілено
+Qty (base),Кількість (база)
+"Share, %","Частка, %"
+Production,Виробництво
+Production Product,Виробництво: продукція
+Production Material,Виробництво: матеріали
+Operation Kind,Вид операції
+Source Warehouse,Склад-джерело
+Target Warehouse,Склад-призначення
+Labour Source,Спосіб врахування оплати праці
+WIP Release Percent,"Частка НЗВ, що відноситься на випуск, %"
+Limit To Order,Не випускати більше замовленого
+Materials Cost,Вартість матеріалів
+Labour Cost,Вартість праці
+Total Cost,Собівартість випуску,Production
+Product Row,Рядок продукції
+Batch,Партія
+Bin,Комірка
+Cost Share,"Частка собівартості, %"
+Material Requirements,Потреби в матеріалах
+Production Orders Register,Замовлення на виробництво (регістр)
+Qty To Produce,Кількість до виробництва
+Products,Продукція,Production Order
+Products,Продукція,Material Allocation
+Products,Продукція,Production

@@ -1,36 +1,38 @@
-employee,Співробітник,services
-equipment,Обладнання,services
-workplace,Робоче місце,services
-room,Приміщення,services
-hourly,Погодинний,services
-piecework,Відрядний,services
-done,Виконано,services
-paid,Оплачено,services
-work_order,Замовлення-наряд,services
-unavailable,Недоступність,services
-day,День,services
-week,Тиждень,services
+employee,Співробітник,Resource Kind
+equipment,Обладнання
+workplace,Робоче місце
+room,Приміщення
+hourly,Погодинний,Worked Time Register
+piecework,Відрядний,Worked Time Register
+done,Виконано
+paid,Оплачено,Piecework Order
+work_order,Замовлення-наряд
+unavailable,Недоступність
+day,День
+week,Тиждень
 month,Місяць,services
-Resource Type,Тип ресурсу,services
-Resource Kind,Вид ресурсу,services
-Title,Найменування,services
-Comment,Коментар,services
-Deletion Mark,Позначка на видалення,services
+Resource Type,Тип ресурсу
+Resource Kind,Вид ресурсу
+Title,Найменування
+Comment,Коментар
+Deletion Mark,Позначка на видалення,Enterprise Resource
+Deletion Mark,Позначка на видалення,Resource Kind
+Deletion Mark,Позначка на видалення,Work Kind
 Services,Роботи і послуги,services
-Колір має бути у форматі #RRGGBB,Колір має бути у форматі #RRGGBB,services
-Work Kind,Вид робіт,services
-Code,Код,services
-Is Group,Група,services
-Parent Work Kind,Входить до групи,services
-Is Billable,Оплачується замовником,services
-Item,Номенклатура,services
+Колір має бути у форматі #RRGGBB,Колір має бути у форматі #RRGGBB
+Work Kind,Вид робіт
+Code,Код
+Is Group,Група
+Parent Work Kind,Входить до групи
+Is Billable,Оплачується замовником
+Item,Номенклатура
 Enterprise Resource,Ресурс підприємства
 Enterprise Resource Unavailability,Недоступність ресурсу підприємства
 Capacity,Потужність
 Cost Per Hour,Вартість години
 Unavailability,Недоступність
-Date From,Початок
-Date To,Кінець
+Date From,Дата з
+Date To,Дата по
 Piecework Order,Відрядний наряд
 Piecework Order Row,Рядок відрядного наряду
 Posting Date,Дата
@@ -44,7 +46,7 @@ Employee,Співробітник
 Qty,Кількість
 Uom,Одиниця виміру
 Conversion Factor,Коефіцієнт
-Rate,Розцінка
+Rate,Ставка
 Amount,Сума
 Не заповнено список „Роботи“,Не заповнено список „Роботи“
 Відрядні наряди вимкнено в налаштуваннях обліку,Відрядні наряди вимкнено в налаштуваннях обліку
@@ -58,20 +60,25 @@ Time Sheet Entry,Облік робочого часу
 Time Sheet Entry Row,Рядок обліку робочого часу
 Work Date,Дата роботи
 Total Hours,Усього годин
-Entries,Час
+Entries,Проводки
 Не заповнено список „Час“,Не заповнено список „Час“
 Облік робочого часу вимкнено в налаштуваннях обліку,Облік робочого часу вимкнено в налаштуваннях обліку
 Години в рядку {0} мають бути більшими за нуль і не більшими за 24,Години в рядку {0} мають бути більшими за нуль і не більшими за 24
 Вид робіт „{0}“ (рядок {1}) — група,Вид робіт „{0}“ (рядок {1}) — група
-Worked Time Register,Відпрацьований час,services
-Record Kind,Вид запису,services:Worked Time Register
-Operation / Service,Операція / послуга,services:Worked Time Register
-Order Type,Тип замовлення,services:Worked Time Register
-Order,Замовлення,services:Worked Time Register
-Billable,Оплачується замовником,services:Worked Time Register
-Exclude From Payroll,Не включати в нарахування,services:Worked Time Register
-Hours,Години,services:Worked Time Register
-Piece Quantity,Кількість (відрядна),services:Worked Time Register
-Piece Amount,Сума (відрядна),services:Worked Time Register
+Worked Time Register,Відпрацьований час
+Record Kind,Вид запису
+Operation / Service,Операція / послуга
+Order Type,Тип замовлення
+Billable,Оплачується замовником
+Exclude From Payroll,Не включати в нарахування
+Hours,Години,Worked Time Register
+Piece Quantity,Кількість (відрядна)
+Piece Amount,Сума (відрядна)
 Недопустимий тип замовлення „{0}“,Недопустимий тип замовлення „{0}“
 Регістр „Відпрацьований час“ змінюють лише документи проведення,Регістр „Відпрацьований час“ змінюють лише документи проведення
+Load Kind,Вид завантаження
+Slots,Слоти
+Date From,Початок,Enterprise Resource Unavailability
+Date To,Кінець,Enterprise Resource Unavailability
+Rate,Розцінка,Piecework Order Row
+Entries,Час,Time Sheet Entry

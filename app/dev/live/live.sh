@@ -1,0 +1,48 @@
+#!/bin/bash
+# Live development on the Easypanel HiveFirm stack (general_hive-firm).
+#   live.sh on       containers run the host checkouts; Python reloads by itself, JS/CSS with a page reload
+#   live.sh off      back to the code baked into the image (same as after an Easypanel Deploy)
+#   live.sh status   which mode is active
+#   live.sh migrate  bench migrate + clear-cache (DocType JSON, patches, fixtures)
+#   live.sh cache    bench clear-cache (hooks.py, translations, boot)
+#   live.sh restart  restart worker/scheduler/websocket (background-job code)
+#   live.sh build    bench build --app frappe (only after beeone JS/SCSS bundle changes)
+#   live.sh bench …  any bench command for the site
+set -euo pipefail
+EP=/etc/easypanel/projects/general/hive-firm/code
+HERE=$(cd "$(dirname "$0")" && pwd)
+BEEONE=/home/dev/projects/beeone
+P=general_hive-firm
+BACKEND=${P}-backend-1
+SERVICES=(backend worker scheduler websocket frontend)
+SITE=$(sed -n 's/^SITE_NAME=//p' "$EP/.env")
+compose() { docker compose -p "$P" --project-directory "$EP" -f "$EP/docker-compose.yml" -f "$EP/docker-compose.override.yml" "$@"; }
+in_bench() { docker exec -w /home/frappe/frappe-bench "$BACKEND" "$@"; }
+bench_site() { in_bench bench --site "$SITE" "$@"; }
+is_live() { docker inspect "$BACKEND" --format '{{range .Mounts}}{{.Source}} {{end}}' 2>/dev/null | grep -q /home/dev/projects/HiveFirm; }
+
+case "${1:-status}" in
+on)
+    # the frappe bundles of the image (same beeone commit) seed the checkout once; later builds write there
+    [ -d "$BEEONE/frappe/public/dist" ] || docker cp "$BACKEND:/home/frappe/frappe-bench/sites/assets/frappe/dist" "$BEEONE/frappe/public/dist"
+    compose -f "$HERE/compose.live.yml" up -d --no-deps --no-build "${SERVICES[@]}"
+    in_bench bash -c 'cd sites/assets && for a in frappe hivefirm; do rm -rf "$a" && ln -s "/home/frappe/frappe-bench/apps/$a/$a/public" "$a"; done'
+    bench_site set-config -p developer_mode 1
+    bench_site clear-cache
+    echo "live: https://$SITE runs $(git -C /home/dev/projects/HiveFirm rev-parse --short HEAD) (HiveFirm) + $(git -C "$BEEONE" rev-parse --short HEAD) (beeone) with local changes"
+    ;;
+off)
+    compose up -d --no-deps --no-build "${SERVICES[@]}"
+    in_bench bash -c 'find sites/assets -maxdepth 1 -type l -delete && cp -a /home/frappe/image-assets/. sites/assets/'
+    bench_site set-config -p developer_mode 0
+    bench_site clear-cache
+    echo "image mode"
+    ;;
+status) is_live && echo live || echo image ;;
+migrate) bench_site migrate && bench_site clear-cache ;;
+cache) bench_site clear-cache ;;
+restart) docker restart ${P}-worker-1 ${P}-scheduler-1 ${P}-websocket-1 >/dev/null && echo restarted ;;
+build) in_bench bench build --app frappe && bench_site clear-cache ;;
+bench) shift; bench_site "$@" ;;
+*) sed -n '2,10p' "$0"; exit 1 ;;
+esac

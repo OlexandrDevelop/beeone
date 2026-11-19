@@ -376,8 +376,8 @@ class TestKom016UserDefault(HiveFirmTestCase):
 
         for row in rows:
             if row and row[0] == DOCTYPE:
-                self.assertGreaterEqual(len(row), 3)
-                self.assertEqual(row[2], "company")
+                # a plain row: Frappe never looks up a module tag in the third column
+                self.assertEqual(row[2:], [])
 
         previous = getattr(frappe.local, "lang", None)
         frappe.local.lang = "uk"

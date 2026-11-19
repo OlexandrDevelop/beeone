@@ -723,8 +723,8 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
                 self.assertTrue(rows[key][1].strip())
-                # the format of the existing rows: source, translation, module context
-                self.assertEqual(rows[key][2:], ["money"])
+                # Frappe applies only plain rows or DocType contexts; a module tag in the third column is never looked up
+                self.assertEqual(rows[key][2:], [])
         self.assertEqual(rows[DOCTYPE][1], "Видаток з каси")
         self.assertEqual(rows[CHILD][1], "Розшифровка платежу")
         self.assertEqual(frappe._(DOCTYPE, lang="uk", context="money"), "Видаток з каси")

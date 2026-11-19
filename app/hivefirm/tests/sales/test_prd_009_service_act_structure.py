@@ -491,8 +491,8 @@ class TestPrd009ServiceActStructure(HiveFirmTestCase):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
                 self.assertTrue(rows[key][1].strip())
-                # the format of the existing rows: source, translation, module context
-                self.assertEqual(rows[key][2:], ["sales"])
+                # Frappe applies only plain rows or DocType contexts; a module tag in the third column is never looked up
+                self.assertEqual(rows[key][2:], [])
         known = set()
         for csv_path in SALES.parent.glob("*/translations/uk.csv"):
             with csv_path.open(encoding="utf-8", newline="") as stream:

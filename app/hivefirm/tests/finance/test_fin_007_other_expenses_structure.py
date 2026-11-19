@@ -380,7 +380,7 @@ class TestFin007OtherExpensesStructure(HiveFirmTestCase):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
                 self.assertEqual(rows[key][1], expected)
-                self.assertEqual(rows[key][2:], ["finance"])
+                self.assertEqual(rows[key][2:], [])
         known = set()
         for csv_path in APP.glob("*/translations/uk.csv"):
             with csv_path.open(encoding="utf-8", newline="") as stream:

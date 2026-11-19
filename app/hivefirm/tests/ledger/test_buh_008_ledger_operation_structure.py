@@ -445,8 +445,8 @@ class TestBuh008LedgerOperationStructure(HiveFirmTestCase):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
                 self.assertTrue(rows[key][1].strip())
-                # the format of the existing rows: source, translation, module context
-                self.assertEqual(rows[key][2:], ["ledger"])
+                # Frappe applies only plain rows or DocType contexts; a module tag in the third column is never looked up
+                self.assertEqual(rows[key][2:], [])
         self.assertEqual(rows[DOCTYPE][1], "Операція (бухгалтерська)")
         self.assertEqual(frappe._(DOCTYPE, lang="uk", context="ledger"), "Операція (бухгалтерська)")
         # every label resolves in the context of the module ledger: a row without context or a row of ledger
