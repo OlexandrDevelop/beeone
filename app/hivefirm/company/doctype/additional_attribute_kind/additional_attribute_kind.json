@@ -6,19 +6,28 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "tab_main",
   "code",
   "title",
   "scope",
   "hint",
   "required",
   "predefined",
-  "comment",
   "disabled",
   "deletion_mark",
+  "section_comment",
+  "comment",
+  "tab_types",
   "value_types",
+  "tab_list_values",
   "list_values"
  ],
  "fields": [
+  {
+   "fieldname": "tab_main",
+   "fieldtype": "Tab Break",
+   "label": "Main"
+  },
   {
    "fieldname": "code",
    "fieldtype": "Data",
@@ -46,7 +55,8 @@
    "label": "Scope",
    "options": "item\nitem_variant\ncounterparty\ncontract\norganization\ndocument",
    "read_only": 0,
-   "reqd": 1
+   "reqd": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "hint",
@@ -54,7 +64,8 @@
    "label": "Hint",
    "length": 255,
    "read_only": 0,
-   "reqd": 0
+   "reqd": 0,
+   "in_list_view": 0
   },
   {
    "default": "0",
@@ -62,7 +73,8 @@
    "fieldtype": "Check",
    "label": "Required",
    "read_only": 0,
-   "reqd": 0
+   "reqd": 0,
+   "in_list_view": 1
   },
   {
    "default": "0",
@@ -71,13 +83,6 @@
    "hidden": 1,
    "label": "Predefined",
    "read_only": 1,
-   "reqd": 0
-  },
-  {
-   "fieldname": "comment",
-   "fieldtype": "Text",
-   "label": "Comment",
-   "read_only": 0,
    "reqd": 0
   },
   {
@@ -98,16 +103,40 @@
    "reqd": 0
   },
   {
+   "fieldname": "section_comment",
+   "fieldtype": "Section Break",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Text",
+   "label": "Comment",
+   "read_only": 0,
+   "reqd": 0
+  },
+  {
+   "fieldname": "tab_types",
+   "fieldtype": "Tab Break",
+   "label": "Value Types"
+  },
+  {
    "fieldname": "value_types",
    "fieldtype": "Table",
    "label": "Value Types",
-   "options": "Characteristic Value Type"
+   "options": "Characteristic Value Type",
+   "reqd": 0
+  },
+  {
+   "fieldname": "tab_list_values",
+   "fieldtype": "Tab Break",
+   "label": "List Values"
   },
   {
    "fieldname": "list_values",
    "fieldtype": "Table",
    "label": "List Values",
-   "options": "Additional Attribute Kind List Value"
+   "options": "Additional Attribute Kind List Value",
+   "depends_on": "eval:(doc.value_types||[]).some(r => r.value_type === 'List')"
   }
  ],
  "index_web_pages_for_search": 1,
