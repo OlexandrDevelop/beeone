@@ -246,6 +246,37 @@ def _fill_by_stock_count(doc, count):
         _recalculate_row(doc, row)
 
 
+NO_SURPLUS = "Немає надлишків для оприбуткування"
+CONFIRM_REFILL = "Табличну частину буде перезаповнено за інвентаризацією. Продовжити?"
+
+
+def check_count_basis(count):
+    """А18 precondition: the stock count is posted and has a surplus row."""
+    docstatus = frappe.db.get_value("Stock Count", count, "docstatus")
+    if docstatus != 1:
+        frappe.throw(f"Інвентаризацію „{count}“ не проведено")
+    has_surplus = frappe.db.sql(
+        "select 1 from `tabStock Count Item` where parent = %s and parenttype = 'Stock Count'"
+        " and coalesce(actual_qty, 0) > coalesce(accounting_qty, 0) limit 1",
+        count,
+    )
+    if not has_surplus:
+        frappe.throw(NO_SURPLUS)
+
+
+def fill_from_count(doc):
+    """Command «Заповнити за інвентаризацією»: А18 for a document with `stock_count`; a non-empty table asks to confirm."""
+    count = doc.get("stock_count")
+    if not count:
+        frappe.throw("Не вказано інвентаризацію")
+    check_count_basis(count)
+    if _rows(doc):
+        confirm(CONFIRM_REFILL, key="refill_by_stock_count")
+        doc.set(TABLE, [])
+    _fill_by_stock_count(doc, count)
+    calc_stock_surplus_totals(doc)
+
+
 # ---------------------------------------------------------------- totals
 
 

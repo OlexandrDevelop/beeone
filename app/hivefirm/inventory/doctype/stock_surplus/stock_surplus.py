@@ -261,3 +261,25 @@ def _check_not_used(movements):
             result = frappe.db.sql(f"select coalesce(sum(`qty`), 0) from `tab{register}` where {' and '.join(where)}", args)  # noqa: S608
             if flt(result[0][0]) < -EPSILON:
                 frappe.throw(USED_MESSAGE, frappe.ValidationError)
+
+
+@frappe.whitelist()
+def make_from_count(source_name):
+    """Stock Surplus on the basis of a posted Stock Count (SKL-033, А18); registered in `BASIS` by SKL-025."""
+    from hivefirm.inventory.doctype.stock_surplus import stock_surplus_form as form
+
+    form.check_count_basis(source_name)
+    count = frappe.db.get_value("Stock Count", source_name, ["organization", "warehouse", "department"], as_dict=True)
+    doc = frappe.new_doc(DOCTYPE)
+    doc.organization = count.organization
+    doc.warehouse = count.warehouse
+    doc.department = count.department
+    doc.stock_count = source_name
+    doc.operation_kind = "surplus"
+    doc.income_item = form._surplus_income_item()
+    doc.business_line = form._setting("default_business_line")
+    doc.posting_date = nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    form._fill_by_stock_count(doc, source_name)
+    form.calc_stock_surplus_totals(doc)
+    return doc
