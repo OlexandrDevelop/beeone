@@ -20,12 +20,12 @@ tests: hivefirm/tests/ledger/test_buh_120_period_closing_list.py
 2. Форма документа: шапка, ТЧ «Кроки», команди «Виконати закриття», «Виконати з кроку…», «Скасувати закриття», «Журнал проводок» (відкриває `Ledger Journal` з відбором за документом), «ОСВ за місяць» (відкриває `Ledger Trial Balance` з періодом і організацією) — сервер `command_context(doc)` повертає параметри відкриття звітів.
 
 ## Тести
-- [ ] `test_list_columns` — метадані списку: Місяць, Організація, Стан, Номер, Відповідальний.
-- [ ] `test_year_filter` — відбір за роком 2026 не повертає закриття 2025.
-- [ ] `test_row_color` — рядок зі станом `error` має червоний індикатор.
-- [ ] `test_commands_present` — у формі є 5 команд.
-- [ ] `test_journal_context` — `command_context(doc)["journal"]` = {registrar: doc.name}.
-- [ ] `test_trial_balance_context` — `command_context(doc)["trial_balance"]` = {organization, from: 2026-03-01, to: 2026-03-31}.
+- [x] `test_list_columns` — метадані списку: Місяць, Організація, Стан, Номер, Відповідальний.
+- [x] `test_year_filter` — відбір за роком 2026 не повертає закриття 2025.
+- [x] `test_row_color` — рядок зі станом `error` має червоний індикатор.
+- [x] `test_commands_present` — у формі є 5 команд.
+- [x] `test_journal_context` — `command_context(doc)["journal"]` = {registrar: doc.name}.
+- [x] `test_trial_balance_context` — `command_context(doc)["trial_balance"]` = {organization, from: 2026-03-01, to: 2026-03-31}.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.
