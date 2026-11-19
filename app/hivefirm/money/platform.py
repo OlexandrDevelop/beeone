@@ -124,3 +124,9 @@ DOC_EVENTS = {
     }
     for _doctype in ("Cash Payment", "Bank Payment")
 }
+
+# GRO-225: Card Payment on the basis of Customer Order, Sales Invoice for Payment, Sales Shipment, Customer Return;
+# Bank Receipt («Від еквайрера») on the basis of Card Payment.
+from hivefirm.money.doctype.card_payment.card_payment_basis import basis_entries as _card_payment_basis  # noqa: E402
+
+BASIS = BASIS + _card_payment_basis()
