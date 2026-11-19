@@ -1,0 +1,90 @@
+{%- set p = build_context(doc) -%}
+<div class="sales-shipment">
+  <h2 style="text-align:center">{{ p.title }}{% if p.draft %} ПРОЕКТ{% endif %}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr>
+      <td style="width:50%;vertical-align:top">
+        <b>Постачальник</b><br>
+        {{ p.organization.name }}<br>
+        {%- if p.organization.code %}Код ЄДРПОУ: {{ p.organization.code }}<br>{% endif %}
+        {%- if p.organization.vat_number %}ІПН: {{ p.organization.vat_number }}<br>{% endif %}
+        {%- if p.organization.address %}Адреса: {{ p.organization.address }}<br>{% endif %}
+        {%- if p.organization.iban %}IBAN: {{ p.organization.iban }}{% endif %}
+        {%- if p.organization.bank %}, {{ p.organization.bank }}{% endif %}
+      </td>
+      <td style="vertical-align:top">
+        <b>Покупець</b><br>
+        {{ p.counterparty.name }}<br>
+        {%- if p.counterparty.code %}Код ЄДРПОУ: {{ p.counterparty.code }}{% endif %}
+      </td>
+    </tr>
+  </table>
+  {%- if p.contract %}
+  <p>{{ p.contract }}</p>
+  {%- endif %}
+  {%- if p.warehouse %}
+  <p>Склад: {{ p.warehouse }}</p>
+  {%- endif %}
+  {%- set cols = 6 + (1 if p.has_discount else 0) + (2 if p.taxable else 0) -%}
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Найменування</th><th>Од.</th>
+        <th style="text-align:right">Кількість</th><th style="text-align:right">Ціна</th>
+        {%- if p.has_discount %}<th style="text-align:right">Знижка</th>{% endif %}
+        <th style="text-align:right">Сума</th>
+        {%- if p.taxable %}<th>Ставка ПДВ</th><th style="text-align:right">ПДВ</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in p.rows %}
+      <tr>
+        <td>{{ r.no }}</td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.uom }}</td>
+        <td style="text-align:right">{{ "%.3f"|format(r.qty) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.price) }}</td>
+        {%- if p.has_discount %}<td style="text-align:right">{{ "%.2f"|format(r.discount_amount) }}</td>{% endif %}
+        <td style="text-align:right">{{ "%.2f"|format(r.amount) }}</td>
+        {%- if p.taxable %}<td>{{ r.vat_rate }}</td><td style="text-align:right">{{ "%.2f"|format(r.vat_amount) }}</td>{% endif %}
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  {%- if p.assets %}
+  <h3>Майно</h3>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>Найменування</th><th style="text-align:right">Сума</th>
+        {%- if p.taxable %}<th style="text-align:right">ПДВ</th>{% endif %}
+        <th style="text-align:right">Всього</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for a in p.assets %}
+      <tr>
+        <td>{{ a.name }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(a.amount) }}</td>
+        {%- if p.taxable %}<td style="text-align:right">{{ "%.2f"|format(a.vat_amount) }}</td>{% endif %}
+        <td style="text-align:right">{{ "%.2f"|format(a.total) }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  {%- endif %}
+  <table style="width:100%;margin-top:10px">
+    <tr><td style="text-align:right">Разом без ПДВ:</td><td style="text-align:right;width:20%">{{ "%.2f"|format(p.base_total) }}</td></tr>
+    {%- if p.taxable %}
+    <tr><td style="text-align:right">ПДВ:</td><td style="text-align:right">{{ "%.2f"|format(p.vat_total) }}</td></tr>
+    {%- endif %}
+    <tr><td style="text-align:right"><b>Всього:</b></td><td style="text-align:right"><b>{{ "%.2f"|format(p.total) }}</b></td></tr>
+  </table>
+  <p>Всього на суму: <b>{{ amount_in_words(p.total, doc.currency, "uk") }}</b></p>
+  <table style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Відпустив<br>{{ p.released_by }}<br>________________</td>
+      <td style="vertical-align:top">Отримав<br>{{ p.received_by }}<br>________________</td>
+    </tr>
+  </table>
+</div>
