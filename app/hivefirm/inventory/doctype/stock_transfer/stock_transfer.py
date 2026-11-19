@@ -5,7 +5,7 @@
 
 Header and row behavior is in stock_transfer_form.py (SKL-045, SKL-046); the checks on save and on posting are here
 (SKL-047); the movements of «Запаси», «Запаси на складах», «до відвантаження», «до отримання» are SKL-048
-(serial numbers and income and expenses are SKL-049).
+and, for serial numbers and income and expenses, SKL-049.
 Source: docs/склад/переміщення-запасів.md («Поведінка полів», «Перевірки при записі і проведенні», «Рухи по регістрах»).
 """
 
@@ -26,7 +26,9 @@ STOCK = "Stock"
 IN_WAREHOUSES = "Stock In Warehouses"
 TO_SHIP = "Stock To Ship"
 TO_RECEIVE = "Stock To Receive"
-MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, TO_RECEIVE]
+SERIAL_STOCK = "Serial Numbers Stock"
+INCOME = "Income Expense"
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, TO_RECEIVE, SERIAL_STOCK, INCOME]
 USED_MESSAGE = "Запаси за документом уже використано"
 EPSILON = 1e-9
 
@@ -70,6 +72,7 @@ class StockTransfer(HiveFirmDocument):
         if self.docstatus != 2:
             balances.check_stock(self, movements)
             balances.check_bin_stock(self, movements)
+            balances.check_serials(self, movements)
         prior = self.get_doc_before_save()
         first_posting = self.docstatus == 1 and prior is not None and prior.docstatus == 0
         if not first_posting:
@@ -437,7 +440,79 @@ def collect_movements(doc):
                 to_receive.append({**dims(target, "receipt"), "basis_document_type": DOCTYPE, "basis_document": doc.name})
             else:
                 in_warehouses.append({**dims(target, "receipt"), "bin": row.get("bin_to") or None})
-    return {STOCK: stock, IN_WAREHOUSES: in_warehouses, TO_SHIP: to_ship, TO_RECEIVE: to_receive}
+    serial_stock = _serial_movements(doc, order_from, order_to)
+    income = _income_movements(doc, stock)
+    return {
+        STOCK: stock,
+        IN_WAREHOUSES: in_warehouses,
+        TO_SHIP: to_ship,
+        TO_RECEIVE: to_receive,
+        SERIAL_STOCK: serial_stock,
+        INCOME: income,
+    }
+
+
+def _serial_movements(doc, order_from, order_to):
+    """Serial numbers: expense `in_stock` from the sender, receipt `in_stock` to the receiver (`written_off` for a department).
+
+    A side that is an order warehouse is written by its order, not by the document.
+    """
+    to_department = doc.get("operation_kind") == "to_department"
+    rows = {row.idx: row for row in _rows(doc)}
+    result = []
+    for serial in doc.get(SERIALS) or []:
+        row = rows.get(serial.get("inventory_row"))
+        if row is None or not serial.get("serial_number"):
+            continue
+        dims = {
+            "organization": doc.get("organization"),
+            "serial_number": serial.serial_number,
+            "qty": 1,
+            "line_no": row.idx,
+        }
+        if not order_from:
+            result.append(
+                {
+                    **dims,
+                    "warehouse": doc.get("warehouse_from"),
+                    "bin": row.get("bin_from") or None,
+                    "state": "in_stock",
+                    "qty": -1,
+                    "direction": "expense",
+                }
+            )
+        if to_department:
+            result.append({**dims, "warehouse": None, "bin": None, "state": "written_off", "direction": "receipt"})
+        elif not order_to:
+            result.append(
+                {
+                    **dims,
+                    "warehouse": doc.get("warehouse_to"),
+                    "bin": row.get("bin_to") or None,
+                    "state": "in_stock",
+                    "direction": "receipt",
+                }
+            )
+    return result
+
+
+def _income_movements(doc, stock):
+    """Expense of a transfer to a department: the cost of the transfer (sum of the `Stock` expense amounts)."""
+    if doc.get("operation_kind") != "to_department":
+        return []
+    amount = round(-sum(flt(r.get("amount")) for r in stock if r.get("direction") == "expense"), 2)
+    if not amount:
+        return []
+    return [
+        {
+            "organization": doc.get("organization"),
+            "department": doc.get("department"),
+            "business_line": doc.get("business_line"),
+            "income_expense_item": doc.get("expense_item"),
+            "expense": amount,
+            "direction": "expense",
+        }
+    ]
 
 
 def _check_not_used(movements):
