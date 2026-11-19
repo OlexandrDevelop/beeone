@@ -59,6 +59,9 @@ frappe.query_reports["Payroll Summary"] = {
         report.set_filter_value("period", [year_start, end]);
         report.set_filter_value("earning_class", "accrual,deduction,employer_contribution");
 
+        report.page.add_inner_button(__("Excel"), () => payroll_summary_export(report, "xlsx"), __("Export"));
+        report.page.add_inner_button(__("PDF"), () => payroll_summary_export(report, "pdf"), __("Export"));
+
         if (!report.get_filter("variant")) {
             const field = report.page.add_field({
                 fieldname: "variant",
@@ -77,4 +80,65 @@ frappe.query_reports["Payroll Summary"] = {
             report.set_filter_value("variant", "Фонд оплати праці по підрозділах");
         }
     },
+    // ZAR-095: negative figures red, plan deviation over 10 % yellow and over 20 % red, group and grand totals bold
+    formatter(value, row, column, data, default_formatter) {
+        value = default_formatter(value, row, column, data);
+        if (!data) return value;
+        const tone = (data.tones || {})[column.fieldname];
+        if (tone === "negative") value = `<span style="color: #a50e0e">${value}</span>`;
+        else if (tone === "yellow") value = `<div style="background: #fff3b0; margin: -4px; padding: 4px;">${value}</div>`;
+        else if (tone === "red") value = `<div style="background: #a50e0e; color: #fff; margin: -4px; padding: 4px;">${value}</div>`;
+        if (data.bold) value = `<b>${value}</b>`;
+        return value;
+    },
+    after_datatable_render(datatable) {
+        const report = frappe.query_report;
+        payroll_summary_header(report);
+        const wrapper = $(datatable.wrapper || (report.datatable && report.datatable.wrapper));
+        wrapper.off("dblclick.zar095").on("dblclick.zar095", ".dt-cell", function () {
+            const row = (report.data || [])[cint($(this).attr("data-row-index"))];
+            const column = report.columns && report.columns[cint($(this).attr("data-col-index")) - 1];
+            if (!row || !column || !row.drill) return;
+            frappe.call({
+                method: PS + "drilldown",
+                args: { row: { drill: row.drill }, column: column.fieldname, filters: report.get_filter_values() },
+                callback(r) {
+                    payroll_summary_open(r.message);
+                },
+            });
+        });
+    },
 };
+
+function payroll_summary_open(route) {
+    if (!route) return;
+    const [kind, first, second] = route;
+    frappe.route_options = second || {};
+    frappe.set_route(kind === "Report" ? "query-report" : kind, first);
+}
+
+function payroll_summary_header(report) {
+    frappe.call({
+        method: PS + "get_header",
+        args: { filters: report.get_filter_values() },
+        callback(r) {
+            const h = r.message;
+            if (!h) return;
+            const lines = [h.title, ...(h.lines || [])].map((l) => frappe.utils.escape_html(l));
+            report.page.main.find(".payroll-summary-header").remove();
+            report.page.main.find(".report-wrapper").before(
+                `<div class="payroll-summary-header" style="padding: 10px 15px; color: var(--text-muted);">${lines
+                    .map((l) => `<div>${l}</div>`)
+                    .join("")}</div>`
+            );
+        },
+    });
+}
+
+function payroll_summary_export(report, file_type) {
+    open_url_post(frappe.request.url, {
+        cmd: PS + "export_file",
+        filters: JSON.stringify(report.get_filter_values()),
+        file_type: file_type,
+    });
+}

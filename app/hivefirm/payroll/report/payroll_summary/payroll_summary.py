@@ -1,7 +1,7 @@
 """Script Report «Payroll Summary» (ZAR-091): skeleton with parameters, grouping, variants and rights;
 ZAR-092: behaviour of the parameters (they check and narrow one another).
 
-Source: docs/зарплата/звіт-зведення-нарахувань.md. Register reading, figures and totals: ZAR-093 (payroll_summary_data.py); variants: ZAR-094 (variants.py); styling: ZAR-095.
+Source: docs/зарплата/звіт-зведення-нарахувань.md. Register reading, figures and totals: ZAR-093 (payroll_summary_data.py); variants: ZAR-094 (variants.py); presentation (drill-down, tones, header, export): ZAR-095.
 """
 
 import frappe
@@ -42,6 +42,12 @@ VARIANTS = {
 # plan_deviation highlight thresholds, % (the document: constants of the report)
 DEVIATION_YELLOW = 10
 DEVIATION_RED = 20
+# the names of the constants in the spec of the report
+payroll_summary_tolerance_warn = DEVIATION_YELLOW
+payroll_summary_tolerance_bad = DEVIATION_RED
+
+YELLOW = "#fff3b0"
+RED = "#a50e0e"
 
 
 def default_period(today=None):
@@ -240,4 +246,167 @@ def execute(filters=None):
     filters = normalize_filters(filters)
     conditions, values = register_conditions(filters)
     columns, rows = data.summary(filters, conditions, values)
-    return variants.finish(filters, columns, rows, conditions, values)
+    columns, rows = variants.finish(filters, columns, rows, conditions, values)
+    return columns, mark_rows(filters, rows)
+
+
+# --- presentation (ZAR-095) -----------------------------------------------------------------------------------
+
+
+def deviation_tone(planned, deviation):
+    """`yellow` when |deviation| is over 10 % of `planned`, `red` over 20 %; None up to 10 % and for `planned` = 0."""
+    from decimal import Decimal
+
+    planned, deviation = Decimal(str(planned or 0)), Decimal(str(deviation or 0))
+    if not planned:
+        return None
+    share = abs(deviation) * 100 / abs(planned)
+    if share > payroll_summary_tolerance_bad:
+        return "red"
+    if share > payroll_summary_tolerance_warn:
+        return "yellow"
+    return None
+
+
+def row_tones(row):
+    """{fieldname: tone} of a row: negative figures `negative`, `plan_deviation` (total and by month) `yellow` / `red`."""
+    tones = {}
+    for name, value in row.items():
+        if name in ("indent", "is_group", "is_total") or isinstance(value, (str, bool)) or value is None:
+            continue
+        if value < 0:
+            tones[name] = "negative"
+    for name in row:
+        if name != "plan_deviation" and not name.startswith("plan_deviation_"):
+            continue
+        suffix = name[len("plan_deviation") :]
+        tone = deviation_tone(row.get("planned" + suffix), row.get(name))
+        if tone:
+            tones[name] = tone
+    return tones
+
+
+def mark_rows(filters, rows):
+    """Add to each row `tones`, `bold` (group and grand totals) and `drill` (the dimensions the row stands for)."""
+    from hivefirm.payroll.report.payroll_summary import payroll_summary_data as data
+
+    group_by = data.group_by_of(filters)
+    for row in rows:
+        row["tones"] = row_tones(row)
+        row["bold"] = 1 if row.get("is_total") or row.get("is_group") else 0
+        row["drill"] = {name: row.get(name) for name in group_by if row.get(name)}
+    return rows
+
+
+def _filters(filters):
+    return frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else filters or {})
+
+
+def month_of_column(column, filters):
+    """(first day, last day) of the month a column such as `accrued_2026_03` stands for; the whole period otherwise."""
+    suffix = (column or "")[-7:]
+    if len(suffix) == 7 and suffix[4] == "_" and suffix[:4].isdigit() and suffix[5:].isdigit():
+        first = getdate(f"{suffix[:4]}-{suffix[5:]}-01")
+        return str(first), str(get_last_day(first))
+    start, end = period_bounds(filters)
+    return str(start), str(end)
+
+
+@frappe.whitelist()
+def drilldown(row=None, column=None, filters=None):
+    """The route of a click: on an employee row without a kind (and without a figure to list) the Payslip of the
+    month; on a sum the list of Payroll Accrual documents by the organization, month, department, employee and kind."""
+    check_access()
+    row, filters = _filters(row), normalize_filters(filters)
+    drill = row.get("drill") or {}
+    start, end = month_of_column(column, filters)
+    employee, kind = drill.get("employee"), drill.get("earning_kind")
+    if employee and not kind and column in (None, "", "employee"):
+        return ["Report", "Payslip", {"pay_period": str(get_first_day(getdate(start))), "employee": employee,
+                                      "organization": filters.get("organization")}]
+    conditions = {"pay_period": ["between", [start, end]], "registrar_type": "Payroll Accrual"}
+    for field in ("organization", "department", "employee", "earning_kind"):
+        value = drill.get(field) or filters.get(field)
+        if field == "earning_kind" and isinstance(value, list):
+            value = ["in", value] if value else None
+        if value:
+            conditions[field] = value
+    for field in ("department", "organization"):
+        if filters.get(field) and not drill.get(field):
+            conditions[field] = filters[field]
+    names = frappe.get_all("Payroll Register", filters=conditions, pluck="registrar", distinct=True, ignore_permissions=True)
+    return ["List", "Payroll Accrual", {"name": ["in", names or [""]]}]
+
+
+def header(filters):
+    """Title, period, organization and the filters in force."""
+    filters = _filters(filters)
+    start, end = period_bounds(filters) if filters.get("period") else default_period()
+    lines = [f"{_('Період')}: {start} – {end}"]
+    if filters.get("organization"):
+        lines.append(f"{_('Організація')}: {filters['organization']}")
+    for field, label in (("department", "Підрозділ"), ("employee", "Співробітник"), ("business_line", "Напрям діяльності"),
+                         ("production_order", "Замовлення на виробництво")):
+        if filters.get(field):
+            lines.append(f"{_(label)}: {filters[field]}")
+    kinds = parse_list(filters.get("earning_kind"))
+    if kinds:
+        lines.append(f"{_('Вид нарахування / утримання')}: {', '.join(kinds)}")
+    classes = parse_list(filters.get("earning_class"))
+    if classes and set(classes) != set(EARNING_CLASSES):
+        lines.append(f"{_('Клас')}: {', '.join(classes)}")
+    if filters.get("variant"):
+        lines.append(f"{_('Варіант')}: {_(filters['variant'])}")
+    return {"title": _("Зведення нарахувань"), "lines": lines}
+
+
+@frappe.whitelist()
+def get_header(filters=None):
+    check_access()
+    return header(filters)
+
+
+def table_model(filters):
+    """Table model of `frappe.beeone.report_export`: the rows as the screen shows them (bold totals, tones)."""
+    filters = _filters(filters)
+    columns, data = execute(filters)
+    head = header(filters)
+    rows = []
+    for row in data:
+        style = {}
+        for name, tone in row.get("tones", {}).items():
+            style[name] = {"color": RED} if tone in ("negative", "red") else {"background": YELLOW}
+            if tone == "red":
+                style[name] = {"color": "#ffffff", "background": RED}
+        rows.append(
+            {
+                "kind": "total" if row.get("is_total") else "group",
+                "level": row.get("indent") or 0,
+                "bold": bool(row.get("bold")),
+                "cells": {c["fieldname"]: row.get(c["fieldname"]) for c in columns},
+                "format": style,
+            }
+        )
+    kinds = {"Currency": "money", "Float": "qty"}
+    return {
+        "title": head["title"],
+        "lines": head["lines"],
+        "columns": [
+            {"key": c["fieldname"], "label": _(c["label"]), "kind": kinds.get(c.get("fieldtype"), "label")}
+            for c in columns
+        ],
+        "rows": rows,
+    }
+
+
+@frappe.whitelist()
+def export_file(filters=None, file_type="xlsx"):
+    """Excel/PDF file of the report as the screen shows it."""
+    from frappe.beeone import report_export as export
+
+    check_access()
+    table = table_model(filters)
+    content = export.to_pdf(table) if file_type == "pdf" else export.to_xlsx(table)
+    frappe.response["filename"] = f"payroll_summary.{'pdf' if file_type == 'pdf' else 'xlsx'}"
+    frappe.response["filecontent"] = content
+    frappe.response["type"] = "binary"
