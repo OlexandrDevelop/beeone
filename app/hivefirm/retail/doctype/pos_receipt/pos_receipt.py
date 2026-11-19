@@ -4,7 +4,7 @@
 """POS Receipt (ROZ-006): retail receipt, structure, numbering and rights.
 
 Single source of truth: docs/роздріб/чек.md.
-Totals (ROZ-070) and checks are here; fiscalization is ROZ-080 (hivefirm.retail.fiscalization), movements are later tasks.
+Totals (ROZ-070) and checks are here; fiscalization is ROZ-080 (hivefirm.retail.fiscalization), movements are ROZ-083/084 (posting_stock, posting_sales) and later tasks.
 
 The cashier works only with the receipts of the registers allowed to them by a User Permission on
 POS Register. Frappe has no role inheritance, so the user is restricted only when the cashier role is
@@ -22,7 +22,7 @@ from frappe.utils import add_to_date, flt, get_datetime, getdate, now_datetime, 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.forms import recalculate_totals
 from hivefirm.core.numbering import name_for
-from hivefirm.retail import amounts, posting_stock, pricing_adapter, receipt_states, shift_service, stock_adapter
+from hivefirm.retail import amounts, posting_sales, posting_stock, pricing_adapter, receipt_states, shift_service, stock_adapter
 
 DEFAULT_PREFIX = "Ч"
 CASHIER_ROLE = "Касир"
@@ -148,6 +148,7 @@ class POSReceipt(HiveFirmDocument):
 
     def before_submit(self):
         posting_stock.ensure_movement_registers()
+        posting_sales.ensure_movement_registers()
         if self.is_new_receipt_state():
             self.check_shift()
         posting.check_period_lock(self)
@@ -416,8 +417,8 @@ class POSReceipt(HiveFirmDocument):
         return fiscalize(self.name)
 
     def make_movements(self):
-        # ROZ-083: «Запаси» and «Запаси на складах» (expense); other registers belong to later tasks
-        return posting_stock.collect(self)
+        # ROZ-083: «Запаси» and «Запаси на складах» (expense); ROZ-084: «Серійні номери», «Продажі»; the rest are later tasks
+        return {**posting_stock.collect(self), **posting_sales.collect(self)}
 
     def check_balances(self):
         # ROZ-083: the quantity in «Запаси» must not become negative unless the register allows it
