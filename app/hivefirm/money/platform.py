@@ -157,3 +157,14 @@ from hivefirm.money.basis import expense_report_basis_entries  # noqa: E402
 
 BASIS = [_e for _e in BASIS if not (_e.get("source") == "Expense Report" and _e.get("target") == "Cash Receipt")]
 BASIS = BASIS + expense_report_basis_entries()
+
+# GRO-151: Bank Receipt on the basis of Customer Order, Sales Invoice for Payment, Sales Shipment, Service Act,
+# Cash Payment «Здача в банк»; Bank Receipt → Bank Payment (refund). The Cash Payment created by a service withdrawal
+# is followed by the Bank Receipt «Інкасація».
+from hivefirm.money.doctype.bank_receipt.bank_receipt_basis import basis_entries as _bank_receipt_basis  # noqa: E402
+
+BASIS = BASIS + _bank_receipt_basis()
+DOC_EVENTS["Cash Payment"]["on_submit"] = [
+    DOC_EVENTS["Cash Payment"]["on_submit"],
+    "hivefirm.money.doctype.bank_receipt.bank_receipt_basis.create_receipt_after_collection",
+]
