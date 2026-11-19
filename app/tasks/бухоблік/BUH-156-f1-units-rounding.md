@@ -21,15 +21,15 @@ tests: hivefirm/tests/ledger/test_buh_156_f1_units_rounding.py
 4. Якщо `d` більше 5 одиниць за модулем — коригування не виконується, лишається перевірка рівності (BUH-158).
 
 ## Тести
-- [ ] `test_round_half_up` — 1 500,00 грн → 2 тис. грн; 1 499,99 → 1; 2 500,00 → 3.
-- [ ] `test_unit_uah_no_rounding` — `unit = грн` → 1500,00 залишається 1500.00.
-- [ ] `test_each_line_rounded_separately` — 1011 = 600 грн → 1 тис.; 1012 = 600 → 1; 1010 = 0 (з округлених).
-- [ ] `test_totals_from_rounded` — 1095 = Σ округлених рядків розділу I.
-- [ ] `test_diff_adjusted_in_larger_line_liability` — актив 1300 = 11, пасив 1900 = 10 (після округлення); 1690 = 400, 1190 = 100 → 1690 += 1 → 1900 = 11.
-- [ ] `test_diff_adjusted_in_larger_line_asset` — 1190 більше за 1690: 1190 −= d → 1300 = 1900.
-- [ ] `test_tie_goes_to_1690` — рівні 1190 і 1690 → коригується 1690.
-- [ ] `test_large_diff_not_adjusted` — d = 9 → не коригується.
-- [ ] `test_no_diff_no_change` — 1300 = 1900 → рядки не змінюються.
+- [x] `test_round_half_up` — 1 500,00 грн → 2 тис. грн; 1 499,99 → 1; 2 500,00 → 3.
+- [x] `test_unit_uah_no_rounding` — `unit = грн` → 1500,00 залишається 1500.00.
+- [x] `test_each_line_rounded_separately` — 1011 = 600 грн → 1 тис.; 1012 = 600 → 1; 1010 = 0 (з округлених).
+- [x] `test_totals_from_rounded` — 1095 = Σ округлених рядків розділу I.
+- [x] `test_diff_adjusted_in_larger_line_liability` — актив 1300 = 11, пасив 1900 = 10 (після округлення); 1690 = 400, 1190 = 100 → 1690 += 1 → 1900 = 11.
+- [x] `test_diff_adjusted_in_larger_line_asset` — 1190 більше за 1690: 1190 −= d → 1300 = 1900.
+- [x] `test_tie_goes_to_1690` — рівні 1190 і 1690 → коригується 1690.
+- [x] `test_large_diff_not_adjusted` — d = 9 → не коригується.
+- [x] `test_no_diff_no_change` — 1300 = 1900 → рядки не змінюються.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

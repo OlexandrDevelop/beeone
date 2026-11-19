@@ -20,13 +20,13 @@ tests: hivefirm/tests/ledger/test_buh_136_card_quantity_currency.py
 3. Підсумковий рядок оборотів містить суми `qty_dr`, `qty_cr`, `cur_dr`, `cur_cr`.
 
 ## Тести
-- [ ] `test_quantity_columns_for_281` — 281: Дт 5 шт, Кт 2 шт → `running_qty` 3,000 після двох рядків.
-- [ ] `test_quantity_opening` — до періоду залишок 10 шт → сальдо кількості на початок 10,000.
-- [ ] `test_quantity_hidden_when_off` — `with_quantity = False` — колонок кількості немає.
-- [ ] `test_currency_filter_only_selected` — 312: проводки USD і EUR; `currency = USD` → лише USD.
-- [ ] `test_currency_running_balance` — USD: Дт 100, Кт 30 → `running_cur` 70,00.
-- [ ] `test_currency_not_allowed_for_non_currency` — `currency` для 311 → помилка «Рахунок 311 не веде валютний облік».
-- [ ] `test_turnover_row_totals_quantity` — рядок оборотів містить Σ кількостей.
+- [x] `test_quantity_columns_for_281` — 281: Дт 5 шт, Кт 2 шт → `running_qty` 3,000 після двох рядків.
+- [x] `test_quantity_opening` — до періоду залишок 10 шт → сальдо кількості на початок 10,000.
+- [x] `test_quantity_hidden_when_off` — `with_quantity = False` — колонок кількості немає.
+- [x] `test_currency_filter_only_selected` — 312: проводки USD і EUR; `currency = USD` → лише USD.
+- [x] `test_currency_running_balance` — USD: Дт 100, Кт 30 → `running_cur` 70,00.
+- [x] `test_currency_not_allowed_for_non_currency` — `currency` для 311 → помилка «Рахунок 311 не веде валютний облік».
+- [x] `test_turnover_row_totals_quantity` — рядок оборотів містить Σ кількостей.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

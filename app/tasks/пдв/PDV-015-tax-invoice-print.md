@@ -20,10 +20,10 @@ tests: hivefirm/tests/vat/test_pdv_015_tax_invoice_print.py
 3. Не ототожнювати друкований HTML із офіційним XML/квитанцією ЄРПН.
 
 ## Тести
-- [ ] `test_print_renders_correct_source_rows` — Назва, номер, дата, організація, buyer, УКТЗЕД і суми із ПН.
-- [ ] `test_print_per_rate_totals` — Змішані ставки показують коректні округлені розділи.
-- [ ] `test_print_ukrainian` — Друковані підписи українською.
-- [ ] `test_print_does_not_mark_erpn_registered` — Створення PDF/HTML не оновлює erpn_status.
+- [x] `test_print_renders_correct_source_rows` — Назва, номер, дата, організація, buyer, УКТЗЕД і суми із ПН.
+- [x] `test_print_per_rate_totals` — Змішані ставки показують коректні округлені розділи.
+- [x] `test_print_ukrainian` — Друковані підписи українською.
+- [x] `test_print_does_not_mark_erpn_registered` — Створення PDF/HTML не оновлює erpn_status.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

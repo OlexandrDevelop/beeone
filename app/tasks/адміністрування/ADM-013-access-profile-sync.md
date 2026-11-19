@@ -21,11 +21,11 @@ tests: hivefirm/tests/administration/test_adm_013_role_profile_sync.py
 4. Видів доступу `access_kinds` не слід автоматично перетворювати на списки дозволених конкретних організацій: ці значення належать групі.
 
 ## Тести
-- [ ] `test_sync_platform_role_profile` — Склад Role Profile == roles профілю після sync.
-- [ ] `test_sync_affects_only_member_users` — Зміни впливають лише на групи і користувачів цього профілю.
-- [ ] `test_system_roles_preserved` — Не зачіпати чужі системні ролі.
-- [ ] `test_multiple_profile_support_gate` — Невизначеність платформи → fail-closed і явне питання, не автоматичний вибір.
-- [ ] `test_access_kind_scope_not_embedded` — Конкретні organ/warehouse permissions не вводяться в профіль.
+- [x] `test_sync_platform_role_profile` — Склад Role Profile == roles профілю після sync.
+- [x] `test_sync_affects_only_member_users` — Зміни впливають лише на групи і користувачів цього профілю.
+- [x] `test_system_roles_preserved` — Не зачіпати чужі системні ролі.
+- [x] `test_multiple_profile_support_gate` — Невизначеність платформи → fail-closed і явне питання, не автоматичний вибір.
+- [x] `test_access_kind_scope_not_embedded` — Конкретні organ/warehouse permissions не вводяться в профіль.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

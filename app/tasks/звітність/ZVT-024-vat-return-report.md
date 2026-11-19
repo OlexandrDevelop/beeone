@@ -21,13 +21,13 @@ tests: hivefirm/tests/tax_reporting/test_zvt_024_vat_formulas.py
 4. Параметри org/periodicity/tax status формують точний інтервал; величини й округлення за документацією, форму ДПС не вигадувати.
 
 ## Тести
-- [ ] `test_vat_payable_and_negative_exclusive` — Зобов'язання=120, кредит=100 => 17=20,18=0; навпаки => 17=0,18=20.
-- [ ] `test_vat_rate_breakdown` — Обороти ставок 20/14/7/0 розподілено по внутрішніх рядках.
-- [ ] `test_registered_credit_only` — Незареєстрований credit не підвищує рядок 13.
-- [ ] `test_unregistered_liabilities_remain` — ПН без ЄРПН не випадає із податкових зобов'язань.
-- [ ] `test_prior_accepted_period_carry` — Від'ємне значення переноситься лише з accepted попередньої звітної декларації.
-- [ ] `test_manual_adjustment_audited` — Рядок 15 може бути ручним із документованим підтвердженням, сума перераховується.
-- [ ] `test_org_period_scoping` — Зміна org/periode не читає чужі регістри.
+- [x] `test_vat_payable_and_negative_exclusive` — Зобов'язання=120, кредит=100 => 17=20,18=0; навпаки => 17=0,18=20.
+- [x] `test_vat_rate_breakdown` — Обороти ставок 20/14/7/0 розподілено по внутрішніх рядках.
+- [x] `test_registered_credit_only` — Незареєстрований credit не підвищує рядок 13.
+- [x] `test_unregistered_liabilities_remain` — ПН без ЄРПН не випадає із податкових зобов'язань.
+- [x] `test_prior_accepted_period_carry` — Від'ємне значення переноситься лише з accepted попередньої звітної декларації.
+- [x] `test_manual_adjustment_audited` — Рядок 15 може бути ручним із документованим підтвердженням, сума перераховується.
+- [x] `test_org_period_scoping` — Зміна org/periode не читає чужі регістри.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

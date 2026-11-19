@@ -23,13 +23,13 @@ tests: hivefirm/tests/ledger/test_buh_014_f1_structure.py
 5. Функція `last_completed_quarter_end(today)`.
 
 ## Тести
-- [ ] `test_report_registered` — звіт існує, ролі Бухгалтер, Керівник.
-- [ ] `test_report_date_default` — `on_date("2026-05-17")` → `report_date = 2026-03-31`; `on_date("2026-01-10")` → `2025-12-31`.
-- [ ] `test_report_date_only_quarter_end` — `report_date = 2026-04-30` → помилка «Звітна дата має бути кінцем кварталу».
-- [ ] `test_unit_default` — `unit` = «тис. грн».
-- [ ] `test_columns` — колонки `line_name`, `line_code`, `opening`, `closing`.
-- [ ] `test_single_org_only` — кілька організацій відхиляються; організація без бухобліку не пропонується.
-- [ ] `test_access_denied` — користувач без ролі — `PermissionError`.
+- [x] `test_report_registered` — звіт існує, ролі Бухгалтер, Керівник.
+- [x] `test_report_date_default` — `on_date("2026-05-17")` → `report_date = 2026-03-31`; `on_date("2026-01-10")` → `2025-12-31`.
+- [x] `test_report_date_only_quarter_end` — `report_date = 2026-04-30` → помилка «Звітна дата має бути кінцем кварталу».
+- [x] `test_unit_default` — `unit` = «тис. грн».
+- [x] `test_columns` — колонки `line_name`, `line_code`, `opening`, `closing`.
+- [x] `test_single_org_only` — кілька організацій відхиляються; організація без бухобліку не пропонується.
+- [x] `test_access_denied` — користувач без ролі — `PermissionError`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

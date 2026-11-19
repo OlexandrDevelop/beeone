@@ -21,12 +21,12 @@ tests: hivefirm/tests/vat/test_pdv_010_tax_invoice_basis.py
 4. Валюта ≠ UAH перераховується за курсом НБУ на invoice_date з multiplicity, округлення до 2 десяткових; відсутній курс — blocking validation.
 
 ## Тести
-- [ ] `test_internal_and_invoice_number_distinct` — `name` та `invoice_number` не змішуються.
-- [ ] `test_sequence_organization_year_concurrent` — Два паралельні створення мають унікальний invoice_number, numbering by organization/year.
-- [ ] `test_copy_and_resubmit_retains_number` — Скасування/перепроведення не видає новий номер без явного дозволу.
-- [ ] `test_first_event_shipment_remaining` — Shipment більше вже виписаного → тільки залишок в ПН.
-- [ ] `test_advance_offset_no_double_vat` — Prepayment→shipment: ПН лише на різницю.
-- [ ] `test_fx_rate_date_and_multiplicity` — ПН в іноземній валюті за курсом date/multiplicity із заокругленням.
+- [x] `test_internal_and_invoice_number_distinct` — `name` та `invoice_number` не змішуються.
+- [x] `test_sequence_organization_year_concurrent` — Два паралельні створення мають унікальний invoice_number, numbering by organization/year.
+- [x] `test_copy_and_resubmit_retains_number` — Скасування/перепроведення не видає новий номер без явного дозволу.
+- [x] `test_first_event_shipment_remaining` — Shipment більше вже виписаного → тільки залишок в ПН.
+- [x] `test_advance_offset_no_double_vat` — Prepayment→shipment: ПН лише на різницю.
+- [x] `test_fx_rate_date_and_multiplicity` — ПН в іноземній валюті за курсом date/multiplicity із заокругленням.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

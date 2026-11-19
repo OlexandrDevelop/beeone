@@ -22,18 +22,18 @@ tests: hivefirm/tests/ledger/test_buh_102_ledger_operation_subconto_behavior.py
 4. Субконто необов'язкове (порожнє допускається). Службові колонки видів/типів субконто заповнюються з рахунку при записі.
 
 ## Тести
-- [ ] `test_contract_fills_counterparty` — субконто 2 (договір) задано, субконто 1 порожнє → контрагент = власник договору.
-- [ ] `test_counterparty_change_clears_foreign_contract` — контрагент змінено на іншого → договір очищено; договір того ж контрагента лишається.
-- [ ] `test_cash_box_sets_currency` — 302, субконто 1 = каса з валютою USD → `currency_dr = USD`.
-- [ ] `test_bank_account_sets_currency` — 312 + рахунок у EUR → `currency_dr = EUR`.
-- [ ] `test_choice_contract_by_counterparty_and_org` — фільтр договорів: власник = контрагент рядка, організація = організація документа.
-- [ ] `test_choice_cash_box_by_org` — каси інших організацій не пропонуються.
-- [ ] `test_dynamic_kind_requires_type_first` — для 361 субконто 3 (динамічне): допустимі типи — з `allowed_doctypes`; вибір документа, не з переліку, відхиляється.
-- [ ] `test_value_wrong_type_rejected` — в субконто «Контрагенти» вказано номенклатуру → «Рядок 1: значення «Цукор» не може бути субконто «Контрагенти» рахунку 361».
-- [ ] `test_contract_of_other_counterparty_rejected` — → «Рядок 1: договір «Д-5» не належить контрагенту «Ромашка»».
-- [ ] `test_cash_box_of_other_org_rejected` — каса іншої організації відхиляється.
-- [ ] `test_empty_subconto_allowed` — рядок з порожнім субконто зберігається.
-- [ ] `test_service_kind_columns_filled_on_save` — після запису `subconto_dr_kind_1` = `counterparty` і `subconto_dr_doctype_1` = `Counterparty` для рядка з Дт 361.
+- [x] `test_contract_fills_counterparty` — субконто 2 (договір) задано, субконто 1 порожнє → контрагент = власник договору.
+- [x] `test_counterparty_change_clears_foreign_contract` — контрагент змінено на іншого → договір очищено; договір того ж контрагента лишається.
+- [x] `test_cash_box_sets_currency` — 302, субконто 1 = каса з валютою USD → `currency_dr = USD`.
+- [x] `test_bank_account_sets_currency` — 312 + рахунок у EUR → `currency_dr = EUR`.
+- [x] `test_choice_contract_by_counterparty_and_org` — фільтр договорів: власник = контрагент рядка, організація = організація документа.
+- [x] `test_choice_cash_box_by_org` — каси інших організацій не пропонуються.
+- [x] `test_dynamic_kind_requires_type_first` — для 361 субконто 3 (динамічне): допустимі типи — з `allowed_doctypes`; вибір документа, не з переліку, відхиляється.
+- [x] `test_value_wrong_type_rejected` — в субконто «Контрагенти» вказано номенклатуру → «Рядок 1: значення «Цукор» не може бути субконто «Контрагенти» рахунку 361».
+- [x] `test_contract_of_other_counterparty_rejected` — → «Рядок 1: договір «Д-5» не належить контрагенту «Ромашка»».
+- [x] `test_cash_box_of_other_org_rejected` — каса іншої організації відхиляється.
+- [x] `test_empty_subconto_allowed` — рядок з порожнім субконто зберігається.
+- [x] `test_service_kind_columns_filled_on_save` — після запису `subconto_dr_kind_1` = `counterparty` і `subconto_dr_doctype_1` = `Counterparty` для рядка з Дт 361.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

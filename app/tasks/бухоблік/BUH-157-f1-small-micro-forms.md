@@ -20,14 +20,14 @@ tests: hivefirm/tests/ledger/test_buh_157_f1_small_micro_forms.py
 3. Заголовок звіту: «Баланс (Звіт про фінансовий стан) — форма № 1-м» / «№ 1-мс».
 
 ## Тести
-- [ ] `test_full_form_all_rows` — `full` повертає всі рядки каталогу (63 записи документа розкрито за кодами).
-- [ ] `test_small_hides_zero_rows` — `small`: нульові 1015, 1110, 1200 не виводяться.
-- [ ] `test_small_shows_nonzero_row` — `small`: 1130 з сумою 100 виводиться з кодом 1130.
-- [ ] `test_small_always_shows_totals` — `small`: 1300 і 1900 присутні й при нулях.
-- [ ] `test_micro_same_as_small_rules` — `micro` дає той самий набір правил показу.
-- [ ] `test_codes_unchanged` — коди рядків у `small` збігаються з кодами `full`.
-- [ ] `test_title_forms` — заголовки «форма № 1-м» і «форма № 1-мс».
-- [ ] `test_form_follows_policy` — `statement_form` із політики → відповідний варіант без явного параметра.
+- [x] `test_full_form_all_rows` — `full` повертає всі рядки каталогу (63 записи документа розкрито за кодами).
+- [x] `test_small_hides_zero_rows` — `small`: нульові 1015, 1110, 1200 не виводяться.
+- [x] `test_small_shows_nonzero_row` — `small`: 1130 з сумою 100 виводиться з кодом 1130.
+- [x] `test_small_always_shows_totals` — `small`: 1300 і 1900 присутні й при нулях.
+- [x] `test_micro_same_as_small_rules` — `micro` дає той самий набір правил показу.
+- [x] `test_codes_unchanged` — коди рядків у `small` збігаються з кодами `full`.
+- [x] `test_title_forms` — заголовки «форма № 1-м» і «форма № 1-мс».
+- [x] `test_form_follows_policy` — `statement_form` із політики → відповідний варіант без явного параметра.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

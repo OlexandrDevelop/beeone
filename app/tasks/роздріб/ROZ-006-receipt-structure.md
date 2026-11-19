@@ -26,16 +26,16 @@ tests: hivefirm/tests/retail/test_roz_006_pos_receipt_structure.py
 8. Переклади.
 
 ## Тести
-- [ ] `test_header_fields` — поля шапки з п. 2 існують з типами й `reqd` (`receipt_uid` Data 36 unique, `fiscal_code` Data 40, `fiscal_qr` Data 250, `receipt_email` Data 100).
-- [ ] `test_inventory_columns` — ТЧ `inventory` має колонки з п. 3 (`qty` Float precision 3, `discount_percent` Percent, `vat_rate` Link `VAT Rate`).
-- [ ] `test_serial_and_payment_columns` — ТЧ `serial_numbers` (`inventory_row`, `serial_number`) і `payments` (`payment_kind`, `amount`, `auth_code` Data 20, `rrn` Data 20, `card_mask` Data 19).
-- [ ] `test_submittable_with_deletion_mark` — `is_submittable == 1`, поле `deletion_mark` є.
-- [ ] `test_default_status_draft_and_mode_online` — нова чернетка має `receipt_status == "draft"`, `fiscal_mode == "online"`, `amount_includes_vat == 1`.
-- [ ] `test_numbering_prefix_per_register` — номери двох чеків однієї каси `Ч…-1`, `Ч…-2`; на іншій касі нумерація окрема.
-- [ ] `test_roles` — «Касир» створює чек; «Бухгалтер» лише читає.
-- [ ] `test_cashier_rls_by_register` — касир каси А не бачить чеків каси Б (User Permission за касою).
-- [ ] `test_posted_editable_registered` — `POS Receipt` у `POSTED_EDITABLE`.
-- [ ] `test_factories` — `make_pos_receipt()` повертає чернетку з 1 рядком; `make_fiscalized_pos_receipt()` — `docstatus == 1`, `receipt_status == "fiscalized"`.
+- [x] `test_header_fields` — поля шапки з п. 2 існують з типами й `reqd` (`receipt_uid` Data 36 unique, `fiscal_code` Data 40, `fiscal_qr` Data 250, `receipt_email` Data 100).
+- [x] `test_inventory_columns` — ТЧ `inventory` має колонки з п. 3 (`qty` Float precision 3, `discount_percent` Percent, `vat_rate` Link `VAT Rate`).
+- [x] `test_serial_and_payment_columns` — ТЧ `serial_numbers` (`inventory_row`, `serial_number`) і `payments` (`payment_kind`, `amount`, `auth_code` Data 20, `rrn` Data 20, `card_mask` Data 19).
+- [x] `test_submittable_with_deletion_mark` — `is_submittable == 1`, поле `deletion_mark` є.
+- [x] `test_default_status_draft_and_mode_online` — нова чернетка має `receipt_status == "draft"`, `fiscal_mode == "online"`, `amount_includes_vat == 1`.
+- [x] `test_numbering_prefix_per_register` — номери двох чеків однієї каси `Ч…-1`, `Ч…-2`; на іншій касі нумерація окрема.
+- [x] `test_roles` — «Касир» створює чек; «Бухгалтер» лише читає.
+- [x] `test_cashier_rls_by_register` — касир каси А не бачить чеків каси Б (User Permission за касою).
+- [x] `test_posted_editable_registered` — `POS Receipt` у `POSTED_EDITABLE`.
+- [x] `test_factories` — `make_pos_receipt()` повертає чернетку з 1 рядком; `make_fiscalized_pos_receipt()` — `docstatus == 1`, `receipt_status == "fiscalized"`.
 
 ## Поза межами
 Усе, що не структура, — ROZ-070…ROZ-090.

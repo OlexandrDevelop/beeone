@@ -20,11 +20,11 @@ tests: hivefirm/tests/administration/test_adm_015_profile_list.py
 3. Форма елемента має вкладки `roles`, `access_kinds`, `is_supplied`, `supplied_id`, `role_profile` та команди, permission gating server-side.
 
 ## Тести
-- [ ] `test_list_expected_fields` — Чотири колонки й сортування по назві.
-- [ ] `test_deleted_filter_default` — Позначені приховані за замовчуванням.
-- [ ] `test_selector_excludes_deleted` — Форма вибору не повертає marked.
-- [ ] `test_group_count_not_stored` — Кількість груп рахується по linked Access Group.
-- [ ] `test_read_only_metadata_tab` — supplied fields доступні лише як read-only.
+- [x] `test_list_expected_fields` — Чотири колонки й сортування по назві.
+- [x] `test_deleted_filter_default` — Позначені приховані за замовчуванням.
+- [x] `test_selector_excludes_deleted` — Форма вибору не повертає marked.
+- [x] `test_group_count_not_stored` — Кількість груп рахується по linked Access Group.
+- [x] `test_read_only_metadata_tab` — supplied fields доступні лише як read-only.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

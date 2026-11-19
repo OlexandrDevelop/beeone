@@ -27,19 +27,19 @@ tests: hivefirm/tests/retail/test_roz_040_pos_register_behavior.py
 8. `code` — 9-значний порядковий номер із ведучими нулями при першому записі.
 
 ## Тести
-- [ ] `test_defaults_on_create` — `organization`, `currency == "UAH"`, `allow_negative_stock == 0`, `print_receipt == 1`.
-- [ ] `test_retail_customer_and_contract_defaults` — `retail_customer` = «Роздрібний покупець», `retail_contract` = його основний договір.
-- [ ] `test_business_line_from_constant` — `business_line` = значення `default_business_line`.
-- [ ] `test_single_fiscal_device_autofilled` — один вільний пристрій → підставлено; два → порожньо; єдиний, зайнятий іншою касою → порожньо.
-- [ ] `test_cash_box_single_or_main` — одна каса в гривні → вона; дві каси, одна «Основна каса» → вона; дві без такої → порожньо.
-- [ ] `test_single_acquiring_contract_autofilled`.
-- [ ] `test_store_change_fills_warehouse_price_type_and_title` — магазин «Центр» з `retail_price_type = «Роздрібна»` → `warehouse == store`, `price_type == «Роздрібна»`, `title == "Каса Центр"`.
-- [ ] `test_store_change_keeps_manual_title` — вручну «Каса №1» → не змінюється.
-- [ ] `test_organization_change_clears_dependents` — зміна організації очищує магазин, склад, пристрій, касу, еквайринг, договір.
-- [ ] `test_currency_change_clears_cash_box`.
-- [ ] `test_retail_customer_change_resets_contract` — інший роздрібний контрагент → договір = його основний.
-- [ ] `test_copy` — `title == "Каса Центр (копія)"`, `fiscal_device` порожній, новий `code`, касири скопійовані.
-- [ ] `test_code_sequence` — `000000001`, `000000002`.
+- [x] `test_defaults_on_create` — `organization`, `currency == "UAH"`, `allow_negative_stock == 0`, `print_receipt == 1`.
+- [x] `test_retail_customer_and_contract_defaults` — `retail_customer` = «Роздрібний покупець», `retail_contract` = його основний договір.
+- [x] `test_business_line_from_constant` — `business_line` = значення `default_business_line`.
+- [x] `test_single_fiscal_device_autofilled` — один вільний пристрій → підставлено; два → порожньо; єдиний, зайнятий іншою касою → порожньо.
+- [x] `test_cash_box_single_or_main` — одна каса в гривні → вона; дві каси, одна «Основна каса» → вона; дві без такої → порожньо.
+- [x] `test_single_acquiring_contract_autofilled`.
+- [x] `test_store_change_fills_warehouse_price_type_and_title` — магазин «Центр» з `retail_price_type = «Роздрібна»` → `warehouse == store`, `price_type == «Роздрібна»`, `title == "Каса Центр"`.
+- [x] `test_store_change_keeps_manual_title` — вручну «Каса №1» → не змінюється.
+- [x] `test_organization_change_clears_dependents` — зміна організації очищує магазин, склад, пристрій, касу, еквайринг, договір.
+- [x] `test_currency_change_clears_cash_box`.
+- [x] `test_retail_customer_change_resets_contract` — інший роздрібний контрагент → договір = його основний.
+- [x] `test_copy` — `title == "Каса Центр (копія)"`, `fiscal_device` порожній, новий `code`, касири скопійовані.
+- [x] `test_code_sequence` — `000000001`, `000000002`.
 
 ## Поза межами
 Обмеження вибору — ROZ-041; перевірки — ROZ-042; ТЧ «Касири» — ROZ-043.

@@ -21,12 +21,12 @@ tests: hivefirm/tests/vat/test_pdv_011_invoice_lines.py
 4. Summary: групувати `bases` за ставкою та пільгою, `item` приховати, total_base/total_vat/total_amount = сума вже округлених рядків; ніяких float drift.
 
 ## Тести
-- [ ] `test_shipment_line_rounding_and_totals` — 3 од. × 10.01 та ставка 20% дають розрахунки рядків із Decimal(2) і відповідний підсумок.
-- [ ] `test_advance_vat_inside_amount` — 120.00 із ставкою 20% => база 100.00, ПДВ 20.00.
-- [ ] `test_zero_and_exempt_vat` — Нульова/без ПДВ ставка => vat_amount 0, а для Без ПДВ потрібен exemption_code у PDV-012.
-- [ ] `test_summary_rate_and_exemption_grouping` — Декілька bases групуються за парою ставка/код пільги.
-- [ ] `test_item_fill_code_and_uom` — Зміна item підтягує УКТЗЕД/ДКПП і класифікатор одиниць.
-- [ ] `test_totals_after_delete_and_copy` — Додавання/видалення/копія рядка перераховує суми без stale aggregate.
+- [x] `test_shipment_line_rounding_and_totals` — 3 од. × 10.01 та ставка 20% дають розрахунки рядків із Decimal(2) і відповідний підсумок.
+- [x] `test_advance_vat_inside_amount` — 120.00 із ставкою 20% => база 100.00, ПДВ 20.00.
+- [x] `test_zero_and_exempt_vat` — Нульова/без ПДВ ставка => vat_amount 0, а для Без ПДВ потрібен exemption_code у PDV-012.
+- [x] `test_summary_rate_and_exemption_grouping` — Декілька bases групуються за парою ставка/код пільги.
+- [x] `test_item_fill_code_and_uom` — Зміна item підтягує УКТЗЕД/ДКПП і класифікатор одиниць.
+- [x] `test_totals_after_delete_and_copy` — Додавання/видалення/копія рядка перераховує суми без stale aggregate.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

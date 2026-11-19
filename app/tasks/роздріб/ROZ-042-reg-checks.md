@@ -24,18 +24,18 @@ tests: hivefirm/tests/retail/test_roz_042_pos_register_checks.py
 6. Каса організації, склад і магазин узгоджені з організацією (серверний дубль @choice, ROZ-041).
 
 ## Тести
-- [ ] `test_empty_title_rejected` — «Не заповнено поле „Найменування“».
-- [ ] `test_duplicate_title_rejected` — «Каса РРО „Каса Центр“ уже існує»; інша організація дозволена.
-- [ ] `test_organization_locked_after_shifts` — «Організація не змінюється: за касою є зміни».
-- [ ] `test_warehouse_locked_with_open_shift` — «Закрийте зміну перед зміною складу»; після закриття — можна.
-- [ ] `test_fiscal_device_locked_with_open_shift` — «Закрийте зміну перед зміною пристрою».
-- [ ] `test_deletion_mark_blocked_with_open_shift` — «Спершу закрийте зміну».
-- [ ] `test_deletion_mark_allowed_when_closed`.
-- [ ] `test_empty_price_type_rejected` — «Вид цін не може бути порожнім».
-- [ ] `test_empty_retail_customer_rejected` — «Для каси не задано контрагента / договір роздрібного покупця».
-- [ ] `test_empty_business_line_rejected`.
-- [ ] `test_allow_negative_stock_manager_only` — «Касир» міняє → «Дозвіл продажу з від'ємним залишком змінює лише керівник»; «Керівник» — успішно.
-- [ ] `test_valid_register_saves` — повний набір значень зберігається без помилок.
+- [x] `test_empty_title_rejected` — «Не заповнено поле „Найменування“».
+- [x] `test_duplicate_title_rejected` — «Каса РРО „Каса Центр“ уже існує»; інша організація дозволена.
+- [x] `test_organization_locked_after_shifts` — «Організація не змінюється: за касою є зміни».
+- [x] `test_warehouse_locked_with_open_shift` — «Закрийте зміну перед зміною складу»; після закриття — можна.
+- [x] `test_fiscal_device_locked_with_open_shift` — «Закрийте зміну перед зміною пристрою».
+- [x] `test_deletion_mark_blocked_with_open_shift` — «Спершу закрийте зміну».
+- [x] `test_deletion_mark_allowed_when_closed`.
+- [x] `test_empty_price_type_rejected` — «Вид цін не може бути порожнім».
+- [x] `test_empty_retail_customer_rejected` — «Для каси не задано контрагента / договір роздрібного покупця».
+- [x] `test_empty_business_line_rejected`.
+- [x] `test_allow_negative_stock_manager_only` — «Касир» міняє → «Дозвіл продажу з від'ємним залишком змінює лише керівник»; «Керівник» — успішно.
+- [x] `test_valid_register_saves` — повний набір значень зберігається без помилок.
 
 ## Поза межами
 Ролі й ТЧ «Касири» — ROZ-043.

@@ -22,13 +22,13 @@ tests: hivefirm/tests/retail/test_roz_054_pos_shift_xreport.py
 4. Помилка/офлайн: знімок не змінюється; `provider_message` = текст помилки без секретів.
 
 ## Тести
-- [ ] `test_x_report_updates_snapshot` — емулятор зі збереженими продажами (чек готівка 2500, картка 1500) → `sell_cash == 25.00`, `sell_card == 15.00`, `receipts_count == 1`.
-- [ ] `test_x_report_converts_minor_units` — `service_in` 5000 → `50.00`.
-- [ ] `test_x_report_recalculates_expected_cash` — `opening 100`, `sell_cash 25`, `service_in 50` → `expected_cash == 175.00`.
-- [ ] `test_x_report_keeps_open` — після виклику `shift_state == "open"`.
-- [ ] `test_x_report_requires_open_shift` — «Зміна не відкрита».
-- [ ] `test_x_report_error_keeps_snapshot_and_writes_message` — режим `error` → суми без змін, `provider_message` непорожнє.
-- [ ] `test_x_report_offline` — режим `offline` → «Немає зв'язку з сервером ПРРО»; суми без змін.
+- [x] `test_x_report_updates_snapshot` — емулятор зі збереженими продажами (чек готівка 2500, картка 1500) → `sell_cash == 25.00`, `sell_card == 15.00`, `receipts_count == 1`.
+- [x] `test_x_report_converts_minor_units` — `service_in` 5000 → `50.00`.
+- [x] `test_x_report_recalculates_expected_cash` — `opening 100`, `sell_cash 25`, `service_in 50` → `expected_cash == 175.00`.
+- [x] `test_x_report_keeps_open` — після виклику `shift_state == "open"`.
+- [x] `test_x_report_requires_open_shift` — «Зміна не відкрита».
+- [x] `test_x_report_error_keeps_snapshot_and_writes_message` — режим `error` → суми без змін, `provider_message` непорожнє.
+- [x] `test_x_report_offline` — режим `offline` → «Немає зв'язку з сервером ПРРО»; суми без змін.
 
 ## Поза межами
 Друкована форма X-звіту — ROZ-057.

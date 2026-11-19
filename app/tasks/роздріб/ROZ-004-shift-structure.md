@@ -24,14 +24,14 @@ tests: hivefirm/tests/retail/test_roz_004_pos_shift_structure.py
 6. Переклади.
 
 ## Тести
-- [ ] `test_header_fields` — поля з п. 2 з типами й `reqd` (`opening_cash` Currency, `shift_id` Data 40, `z_report_no` Data 40).
-- [ ] `test_not_submittable` — `is_submittable == 0`.
-- [ ] `test_default_state_open_and_mode_online` — нова зміна має `shift_state == "open"`, `fiscal_mode == "online"`.
-- [ ] `test_numbering_prefix` — номер нової зміни починається з `ЗМ` (за наявності запису нумерації з фабрики `make_numbering_setting("POS Shift", "ЗМ")`).
-- [ ] `test_roles` — «Касир» створює зміну; «Бухгалтер» лише читає (`PermissionError` на `save`).
-- [ ] `test_factory_open_shift` — `make_pos_shift()` повертає зміну `open` з касою, магазином, касиром з каси.
-- [ ] `test_factory_closed_shift` — `make_closed_pos_shift()` має `shift_state == "closed"` і непорожній `z_report_no`.
-- [ ] `test_desk_but_not_posted_editable` — `POS Shift` є в `DESK` і відсутній у `POSTED_EDITABLE`.
+- [x] `test_header_fields` — поля з п. 2 з типами й `reqd` (`opening_cash` Currency, `shift_id` Data 40, `z_report_no` Data 40).
+- [x] `test_not_submittable` — `is_submittable == 0`.
+- [x] `test_default_state_open_and_mode_online` — нова зміна має `shift_state == "open"`, `fiscal_mode == "online"`.
+- [x] `test_numbering_prefix` — номер нової зміни починається з `ЗМ` (за наявності запису нумерації з фабрики `make_numbering_setting("POS Shift", "ЗМ")`).
+- [x] `test_roles` — «Касир» створює зміну; «Бухгалтер» лише читає (`PermissionError` на `save`).
+- [x] `test_factory_open_shift` — `make_pos_shift()` повертає зміну `open` з касою, магазином, касиром з каси.
+- [x] `test_factory_closed_shift` — `make_closed_pos_shift()` має `shift_state == "closed"` і непорожній `z_report_no`.
+- [x] `test_desk_but_not_posted_editable` — `POS Shift` є в `DESK` і відсутній у `POSTED_EDITABLE`.
 
 ## Поза межами
 Усе, що не структура: ROZ-050…ROZ-059. Поле `retail_report` стає `Link` на `Retail Sales Report Doc` у ROZ-009 (та задача змінює це поле).

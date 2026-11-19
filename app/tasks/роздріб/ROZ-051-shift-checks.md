@@ -29,22 +29,22 @@ tests: hivefirm/tests/retail/test_roz_051_pos_shift_checks.py
 10. Редагування: закрита зміна змінюється лише роллю «Адміністратор»; для інших — «Закриту зміну змінювати не можна»; до створення звіту дозволені поля `comment`, `counted_cash` (редагування на місці). Видалити/скасувати можна лише зміну без чеків і без Z-звіту — інакше «Зміну з чеками або Z-звітом видалити не можна».
 
 ## Тести
-- [ ] `test_cashier_not_in_register_rejected` — «Користувач не є касиром каси „Каса Центр“».
-- [ ] `test_only_one_open_shift_per_register` — «На касі „Каса Центр“ уже відкрито зміну ЗМ-0001».
-- [ ] `test_open_allowed_on_other_register`.
-- [ ] `test_previous_unclosed_over_limit_blocks` — попередня відкрита 25 год тому, `shift_max_hours = 24` → «Закрийте попередню зміну».
-- [ ] `test_date_before_previous_close_rejected` — «Дата відкриття раніше за закриття попередньої зміни».
-- [ ] `test_period_lock_blocks_date` — дата в закритому періоді відхиляється.
-- [ ] `test_org_store_must_match_register`.
-- [ ] `test_negative_opening_cash_rejected` — «Залишок готівки в касі від'ємний».
-- [ ] `test_z_report_no_only_when_closed` — `open` з `z_report_no` → «Номер Z-звіту має бути лише в закритій зміні»; `closed` без → «Для закритої зміни не вказано номер Z-звіту».
-- [ ] `test_offline_requires_allow_offline` — «Офлайн-режим для пристрою не дозволено».
-- [ ] `test_single_report_per_shift` — «Для зміни ЗМ-0001 звіт уже створено».
-- [ ] `test_closed_shift_immutable_for_cashier` — «Закриту зміну змінювати не можна».
-- [ ] `test_closed_shift_editable_by_administrator`.
-- [ ] `test_comment_and_counted_cash_editable_before_report` — зміна `comment` і `counted_cash` у закритій зміні без звіту дозволена для «Керівник».
-- [ ] `test_delete_with_receipts_forbidden` — «Зміну з чеками або Z-звітом видалити не можна».
-- [ ] `test_delete_empty_open_shift_allowed`.
+- [x] `test_cashier_not_in_register_rejected` — «Користувач не є касиром каси „Каса Центр“».
+- [x] `test_only_one_open_shift_per_register` — «На касі „Каса Центр“ уже відкрито зміну ЗМ-0001».
+- [x] `test_open_allowed_on_other_register`.
+- [x] `test_previous_unclosed_over_limit_blocks` — попередня відкрита 25 год тому, `shift_max_hours = 24` → «Закрийте попередню зміну».
+- [x] `test_date_before_previous_close_rejected` — «Дата відкриття раніше за закриття попередньої зміни».
+- [x] `test_period_lock_blocks_date` — дата в закритому періоді відхиляється.
+- [x] `test_org_store_must_match_register`.
+- [x] `test_negative_opening_cash_rejected` — «Залишок готівки в касі від'ємний».
+- [x] `test_z_report_no_only_when_closed` — `open` з `z_report_no` → «Номер Z-звіту має бути лише в закритій зміні»; `closed` без → «Для закритої зміни не вказано номер Z-звіту».
+- [x] `test_offline_requires_allow_offline` — «Офлайн-режим для пристрою не дозволено».
+- [x] `test_single_report_per_shift` — «Для зміни ЗМ-0001 звіт уже створено».
+- [x] `test_closed_shift_immutable_for_cashier` — «Закриту зміну змінювати не можна».
+- [x] `test_closed_shift_editable_by_administrator`.
+- [x] `test_comment_and_counted_cash_editable_before_report` — зміна `comment` і `counted_cash` у закритій зміні без звіту дозволена для «Керівник».
+- [x] `test_delete_with_receipts_forbidden` — «Зміну з чеками або Z-звітом видалити не можна».
+- [x] `test_delete_empty_open_shift_allowed`.
 
 ## Поза межами
 Стани — ROZ-052; виклики провайдера — ROZ-053…ROZ-055.

@@ -19,16 +19,16 @@ tests: hivefirm/tests/ledger/test_buh_167_f2_small_micro.py
 2. Коди 2-мс ті самі, що і 2-м.
 
 ## Тести
-- [ ] `test_small_lines_only` — у `small` лише коди 2000, 2160, 2280, 2050, 2165, 2285, 2290, 2300, 2350.
-- [ ] `test_small_other_income` — 2120 = 50, 2220 = 40, 2240 = 30 → 2160 = 120.
-- [ ] `test_small_total_income` — 2000 = 1000, 2160 = 120 → 2280 = 1120.
-- [ ] `test_small_other_expenses` — 2130 = 100, 2150 = 30, 2180 = 20, 2250 = 20, 2270 = 10 → 2165 = 180.
-- [ ] `test_small_total_expenses` — 2050 = 600, 2165 = 180 → 2285 = 780.
-- [ ] `test_small_pretax_signed` — 2280 − 2285 = 340; при збитку -50 одним рядком зі знаком.
-- [ ] `test_small_net` — 2290 = 340, 2300 = 61,20 → 2350 = 278,80.
-- [ ] `test_micro_same_codes` — `micro` має ті самі коди й формули.
-- [ ] `test_titles` — заголовки «форма № 2-м» і «форма № 2-мс».
-- [ ] `test_small_no_gross_profit` — у `small` немає 2090/2095, 2130, 2150.
+- [x] `test_small_lines_only` — у `small` лише коди 2000, 2160, 2280, 2050, 2165, 2285, 2290, 2300, 2350.
+- [x] `test_small_other_income` — 2120 = 50, 2220 = 40, 2240 = 30 → 2160 = 120.
+- [x] `test_small_total_income` — 2000 = 1000, 2160 = 120 → 2280 = 1120.
+- [x] `test_small_other_expenses` — 2130 = 100, 2150 = 30, 2180 = 20, 2250 = 20, 2270 = 10 → 2165 = 180.
+- [x] `test_small_total_expenses` — 2050 = 600, 2165 = 180 → 2285 = 780.
+- [x] `test_small_pretax_signed` — 2280 − 2285 = 340; при збитку -50 одним рядком зі знаком.
+- [x] `test_small_net` — 2290 = 340, 2300 = 61,20 → 2350 = 278,80.
+- [x] `test_micro_same_codes` — `micro` має ті самі коди й формули.
+- [x] `test_titles` — заголовки «форма № 2-м» і «форма № 2-мс».
+- [x] `test_small_no_gross_profit` — у `small` немає 2090/2095, 2130, 2150.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

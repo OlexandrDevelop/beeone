@@ -21,13 +21,13 @@ tests: hivefirm/tests/retail/test_roz_059_pos_shift_basis.py
 3. Кнопки «Створити на підставі» у формі зміни.
 
 ## Тести
-- [ ] `test_basis_entries_registered` — обидва записи в `BASIS`.
-- [ ] `test_report_from_closed_shift` — поля звіту заповнені з зміни: `operation_kind == "automated"`, `period_from` = дата відкриття.
-- [ ] `test_report_not_offered_for_open_shift` — `when` хибне для `open`.
-- [ ] `test_report_not_offered_if_exists` — після створення звіту команда недоступна.
-- [ ] `test_cash_movement_from_open_shift` — `pos_register`, `shift`, `cashier`, `cash_box` перенесені; `purpose == "Інкасація виручки"`; `operation_kind == "service_out"`.
-- [ ] `test_cash_movement_amount_is_difference_abs` — `cash_difference = -15.50` → `amount == 15.50`; при `cash_difference = 0`, `expected_cash = 1350` → `amount == 1350.00`.
-- [ ] `test_cash_movement_not_offered_for_closed_shift`.
+- [x] `test_basis_entries_registered` — обидва записи в `BASIS`.
+- [x] `test_report_from_closed_shift` — поля звіту заповнені з зміни: `operation_kind == "automated"`, `period_from` = дата відкриття.
+- [x] `test_report_not_offered_for_open_shift` — `when` хибне для `open`.
+- [x] `test_report_not_offered_if_exists` — після створення звіту команда недоступна.
+- [x] `test_cash_movement_from_open_shift` — `pos_register`, `shift`, `cashier`, `cash_box` перенесені; `purpose == "Інкасація виручки"`; `operation_kind == "service_out"`.
+- [x] `test_cash_movement_amount_is_difference_abs` — `cash_difference = -15.50` → `amount == 15.50`; при `cash_difference = 0`, `expected_cash = 1350` → `amount == 1350.00`.
+- [x] `test_cash_movement_not_offered_for_closed_shift`.
 
 ## Поза межами
 Автоматичне створення звіту при закритті — ROZ-155.

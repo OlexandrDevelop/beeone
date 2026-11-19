@@ -24,14 +24,14 @@ tests: hivefirm/tests/retail/test_roz_043_pos_register_cashiers.py
 6. Права `can_close_shift`/`can_refund` перевіряються документами Зміна, Повернення (ROZ-051, ROZ-106).
 
 ## Тести
-- [ ] `test_row_defaults` — новий рядок: закривати зміну — так; повернення — ні.
-- [ ] `test_employee_filled_from_user` — користувач пов'язаний із співробітником «Іваненко І.» → `employee` заповнено.
-- [ ] `test_employee_empty_when_user_unlinked`.
-- [ ] `test_user_without_role_rejected` — «Користувач „petro@example.com“ не має ролі „Касир“».
-- [ ] `test_duplicate_cashier_rejected` — «Касир уже доданий».
-- [ ] `test_choice_excludes_added_and_inactive` — у списку немає вже доданого і вимкненого користувача.
-- [ ] `test_employee_other_org_rejected` — «Співробітник „Сидоренко С.“ не належить організації каси».
-- [ ] `test_cashier_with_role_saves`.
+- [x] `test_row_defaults` — новий рядок: закривати зміну — так; повернення — ні.
+- [x] `test_employee_filled_from_user` — користувач пов'язаний із співробітником «Іваненко І.» → `employee` заповнено.
+- [x] `test_employee_empty_when_user_unlinked`.
+- [x] `test_user_without_role_rejected` — «Користувач „petro@example.com“ не має ролі „Касир“».
+- [x] `test_duplicate_cashier_rejected` — «Касир уже доданий».
+- [x] `test_choice_excludes_added_and_inactive` — у списку немає вже доданого і вимкненого користувача.
+- [x] `test_employee_other_org_rejected` — «Співробітник „Сидоренко С.“ не належить організації каси».
+- [x] `test_cashier_with_role_saves`.
 
 ## Поза межами
 Перевірка права конкретної дії — задачі документів.

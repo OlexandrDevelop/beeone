@@ -23,14 +23,14 @@ tests: hivefirm/tests/ledger/test_buh_015_f2_structure.py
 5. `period_label(report_date)`: «I квартал», «півріччя», «9 місяців», «рік» + рік. Поведінка параметрів — як у Ф1 (форма з параметрів бухобліку на звітну дату) — BUH-160.
 
 ## Тести
-- [ ] `test_report_registered` — звіт існує з ролями.
-- [ ] `test_period_labels` — 31.03.2026 → «I квартал 2026»; 30.06 → «півріччя 2026»; 30.09 → «9 місяців 2026»; 31.12 → «рік 2026».
-- [ ] `test_period_range` — `report_date = 2026-06-30` → поточний період 01.01.2026–30.06.2026, попередній 01.01.2025–30.06.2025.
-- [ ] `test_report_date_only_quarter_end` — `report_date = 2026-05-31` → «Звітна дата має бути кінцем кварталу».
-- [ ] `test_unit_default` — «тис. грн».
-- [ ] `test_columns` — колонки `line_name`, `line_code`, `current`, `previous`.
-- [ ] `test_section_iv_not_filled` — рядків 2600–2650 у звіті немає.
-- [ ] `test_access_denied` — користувач без ролі — `PermissionError`.
+- [x] `test_report_registered` — звіт існує з ролями.
+- [x] `test_period_labels` — 31.03.2026 → «I квартал 2026»; 30.06 → «півріччя 2026»; 30.09 → «9 місяців 2026»; 31.12 → «рік 2026».
+- [x] `test_period_range` — `report_date = 2026-06-30` → поточний період 01.01.2026–30.06.2026, попередній 01.01.2025–30.06.2025.
+- [x] `test_report_date_only_quarter_end` — `report_date = 2026-05-31` → «Звітна дата має бути кінцем кварталу».
+- [x] `test_unit_default` — «тис. грн».
+- [x] `test_columns` — колонки `line_name`, `line_code`, `current`, `previous`.
+- [x] `test_section_iv_not_filled` — рядків 2600–2650 у звіті немає.
+- [x] `test_access_denied` — користувач без ролі — `PermissionError`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

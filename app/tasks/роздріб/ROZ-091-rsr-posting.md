@@ -22,8 +22,8 @@ tests: hivefirm/tests/retail/test_roz_091_retail_sales_report_posting.py
 4. Тести проведення та скасування.
 
 ## Тести
-- [ ] `test_posting_stock` — Проведення списує продані за зміну запаси.
-- [ ] `test_cancel_reversal` — Скасування проведення очищує рухи.
+- [x] `test_posting_stock` — Проведення списує продані за зміну запаси.
+- [x] `test_cancel_reversal` — Скасування проведення очищує рухи.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

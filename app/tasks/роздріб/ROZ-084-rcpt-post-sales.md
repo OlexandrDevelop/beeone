@@ -22,16 +22,16 @@ tests: hivefirm/tests/retail/test_roz_084_pos_receipt_post_sales.py
 3. Умова — статуси `fiscalized`/`offline_pending`.
 
 ## Тести
-- [ ] `test_serial_expense_written` — 2 серійні номери → 2 рухи `qty 1`, склад чека, стан «Продано».
-- [ ] `test_no_serial_register_without_rows`.
-- [ ] `test_sales_turnover_basic` — рядок `qty 2`, `price 60.00`, 20 %, без знижки: `amount 120.00`, `vat_amount 20.00` → Sales: `qty 2`, `amount 100.00`, `vat_amount 20.00`, `amount_currency 120.00`, `discount_amount 0`, `cost 0`.
-- [ ] `test_sales_discount_resource` — рядок 100.00 зі знижкою 10.00 (сума 90.00, ПДВ 15.00) → `amount 75.00`, `discount_amount 10.00`, `amount_currency 90.00`.
-- [ ] `test_sales_dimensions` — `sales_document` = чек, `counterparty` = «Роздрібний покупець», `business_line`, `discount_card` з шапки.
-- [ ] `test_sales_responsible_is_cashier_employee`.
-- [ ] `test_sales_qty_in_base_units` — ящик×2 (12) → `qty 24`.
-- [ ] `test_service_written_to_sales_not_stock` — послуга пише Sales, не пише Stock.
-- [ ] `test_no_vat_item` — «Без ПДВ»: `amount` = сума, `vat_amount 0`.
-- [ ] `test_draft_writes_nothing`.
+- [x] `test_serial_expense_written` — 2 серійні номери → 2 рухи `qty 1`, склад чека, стан «Продано».
+- [x] `test_no_serial_register_without_rows`.
+- [x] `test_sales_turnover_basic` — рядок `qty 2`, `price 60.00`, 20 %, без знижки: `amount 120.00`, `vat_amount 20.00` → Sales: `qty 2`, `amount 100.00`, `vat_amount 20.00`, `amount_currency 120.00`, `discount_amount 0`, `cost 0`.
+- [x] `test_sales_discount_resource` — рядок 100.00 зі знижкою 10.00 (сума 90.00, ПДВ 15.00) → `amount 75.00`, `discount_amount 10.00`, `amount_currency 90.00`.
+- [x] `test_sales_dimensions` — `sales_document` = чек, `counterparty` = «Роздрібний покупець», `business_line`, `discount_card` з шапки.
+- [x] `test_sales_responsible_is_cashier_employee`.
+- [x] `test_sales_qty_in_base_units` — ящик×2 (12) → `qty 24`.
+- [x] `test_service_written_to_sales_not_stock` — послуга пише Sales, не пише Stock.
+- [x] `test_no_vat_item` — «Без ПДВ»: `amount` = сума, `vat_amount 0`.
+- [x] `test_draft_writes_nothing`.
 
 ## Поза межами
 Бухгалтерські проводки й ПДВ — зведена ПН та підсистема `бухоблік`.

@@ -21,11 +21,11 @@ tests: hivefirm/tests/services/test_rob_012_time_posting.py
 4. Не переписувати табель/зарплату напряму: ці підсистеми споживають регістр через власні tasks.
 
 ## Тести
-- [ ] `test_hourly_register_payload` — Два рядки дають два коректні рухи hourly з order/item/billable.
-- [ ] `test_ledger_not_changed` — Time entry не створює безпосередніх payroll movement.
-- [ ] `test_unpost_removes_rows` — Скасування відновлює нульовий рух за цим документом.
-- [ ] `test_repost_idempotent` — Подвійний submit/repost не дублює години.
-- [ ] `test_repost_paid_denied` — Якщо payroll уже використав години — зміна заблокована.
+- [x] `test_hourly_register_payload` — Два рядки дають два коректні рухи hourly з order/item/billable.
+- [x] `test_ledger_not_changed` — Time entry не створює безпосередніх payroll movement.
+- [x] `test_unpost_removes_rows` — Скасування відновлює нульовий рух за цим документом.
+- [x] `test_repost_idempotent` — Подвійний submit/repost не дублює години.
+- [x] `test_repost_paid_denied` — Якщо payroll уже використав години — зміна заблокована.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

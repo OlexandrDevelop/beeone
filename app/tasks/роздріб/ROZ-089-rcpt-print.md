@@ -20,16 +20,16 @@ tests: hivefirm/tests/retail/test_roz_089_pos_receipt_print.py
 3. Суми у форматі `1 234,50`.
 
 ## Тести
-- [ ] `test_fiscal_receipt_contains_codes` — HTML містить фіскальний номер пристрою, `fiscal_code`, час.
-- [ ] `test_fiscal_receipt_vat_by_group` — рядки 20 % (120.00, ПДВ 20.00) і «Без ПДВ» (30.00) → «А» база «100,00» ПДВ «20,00», «Г» база «30,00».
-- [ ] `test_fiscal_receipt_has_qr` — є зображення QR з вмістом `fiscal_qr`.
-- [ ] `test_fiscal_receipt_payments_and_change` — готівка 137.50 за отримано 200 → «Решта: 62,50».
-- [ ] `test_test_mode_banner` — `test_mode = 1` → «ТЕСТ».
-- [ ] `test_email_line` — `receipt_email = "a@b.ua"` → «Електронний чек надіслано на a@b.ua».
-- [ ] `test_copy_marked_not_fiscal` — копія містить «Не фіскальний документ».
-- [ ] `test_copy_has_cashier_and_totals`.
-- [ ] `test_amount_format` — 1234.5 → «1 234,50».
-- [ ] `test_print_blocked_for_draft` — для чернетки фіскальна форма недоступна: «Чек не фіскалізовано».
+- [x] `test_fiscal_receipt_contains_codes` — HTML містить фіскальний номер пристрою, `fiscal_code`, час.
+- [x] `test_fiscal_receipt_vat_by_group` — рядки 20 % (120.00, ПДВ 20.00) і «Без ПДВ» (30.00) → «А» база «100,00» ПДВ «20,00», «Г» база «30,00».
+- [x] `test_fiscal_receipt_has_qr` — є зображення QR з вмістом `fiscal_qr`.
+- [x] `test_fiscal_receipt_payments_and_change` — готівка 137.50 за отримано 200 → «Решта: 62,50».
+- [x] `test_test_mode_banner` — `test_mode = 1` → «ТЕСТ».
+- [x] `test_email_line` — `receipt_email = "a@b.ua"` → «Електронний чек надіслано на a@b.ua».
+- [x] `test_copy_marked_not_fiscal` — копія містить «Не фіскальний документ».
+- [x] `test_copy_has_cashier_and_totals`.
+- [x] `test_amount_format` — 1234.5 → «1 234,50».
+- [x] `test_print_blocked_for_draft` — для чернетки фіскальна форма недоступна: «Чек не фіскалізовано».
 
 ## Поза межами
 Друк Z-звіту — ROZ-057.

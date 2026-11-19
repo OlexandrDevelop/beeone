@@ -19,12 +19,12 @@ tests: hivefirm/tests/ledger/test_buh_143_osva_params_behavior.py
 2. `@choice` для `levels`: лише види субконто вибраного рахунку, «Субрахунки», «Валюта».
 
 ## Тести
-- [ ] `test_levels_from_account` — 361 → `levels` = [counterparty, contract, settlement_document].
-- [ ] `test_levels_group_starts_with_subaccounts` — 36 → `levels` починається з «Субрахунки».
-- [ ] `test_filters_pruned` — відбір по «Склади» при переході 281 → 361 очищено.
-- [ ] `test_quantity_flag` — 281 → `with_quantity = True`; 361 → `False`.
-- [ ] `test_currency_cleared` — `currency = USD` для 312; перехід на 311 → порожня.
-- [ ] `test_levels_choice_restricted` — рівень «Номенклатура» для 361 недоступний.
+- [x] `test_levels_from_account` — 361 → `levels` = [counterparty, contract, settlement_document].
+- [x] `test_levels_group_starts_with_subaccounts` — 36 → `levels` починається з «Субрахунки».
+- [x] `test_filters_pruned` — відбір по «Склади» при переході 281 → 361 очищено.
+- [x] `test_quantity_flag` — 281 → `with_quantity = True`; 361 → `False`.
+- [x] `test_currency_cleared` — `currency = USD` для 312; перехід на 311 → порожня.
+- [x] `test_levels_choice_restricted` — рівень «Номенклатура» для 361 недоступний.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

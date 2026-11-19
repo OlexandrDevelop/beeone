@@ -20,10 +20,10 @@ tests: hivefirm/tests/tax_reporting/test_zvt_027_vat_print.py
 3. Показати варіанти лише секції та порівняння попереднього періоду, не підміняти ними звіт для подання.
 
 ## Тести
-- [ ] `test_print_sections_and_addenda` — Друк має титул, секції, Д1/Д5 якщо включено.
-- [ ] `test_rows_drilldown_to_movement` — Drill-down повертає лише дозволені джерела й документи.
-- [ ] `test_manual_rows_highlighted` — Змінені вручну суми позначено.
-- [ ] `test_print_does_not_submit` — Друк не створює XML/КЕП/квитанцій.
+- [x] `test_print_sections_and_addenda` — Друк має титул, секції, Д1/Д5 якщо включено.
+- [x] `test_rows_drilldown_to_movement` — Drill-down повертає лише дозволені джерела й документи.
+- [x] `test_manual_rows_highlighted` — Змінені вручну суми позначено.
+- [x] `test_print_does_not_submit` — Друк не створює XML/КЕП/квитанцій.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

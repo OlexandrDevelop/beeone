@@ -21,11 +21,11 @@ tests: hivefirm/tests/crm/test_crm_018_lead_list.py
 4. Server-side RLS однаковий для списку, export, select і REST. Позначені на видалення приховані з вибору.
 
 ## Тести
-- [ ] `test_lead_list_columns_filters` — Всі нормативні колонки й фільтри.
-- [ ] `test_idle_threshold_config` — Поріг N днів береться з налаштування, не жорстка константа.
-- [ ] `test_my_leads_rls_enforced_server` — Чужі ліди не повертаються у списку і REST.
-- [ ] `test_commands_use_server_policy` — Конвертація і Restore не можуть обходити серверні перевірки.
-- [ ] `test_deleted_not_selectable` — Позначений Lead недоступний у формі вибору.
+- [x] `test_lead_list_columns_filters` — Всі нормативні колонки й фільтри.
+- [x] `test_idle_threshold_config` — Поріг N днів береться з налаштування, не жорстка константа.
+- [x] `test_my_leads_rls_enforced_server` — Чужі ліди не повертаються у списку і REST.
+- [x] `test_commands_use_server_policy` — Конвертація і Restore не можуть обходити серверні перевірки.
+- [x] `test_deleted_not_selectable` — Позначений Lead недоступний у формі вибору.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

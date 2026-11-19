@@ -22,15 +22,15 @@ tests: hivefirm/tests/retail/test_roz_044_pos_register_list.py
 5. Права: читання — «Касир» (лише свої каси за ТЧ «Касири»), «Бухгалтер», «Керівник»; зміна — «Адміністратор», «Керівник».
 
 ## Тести
-- [ ] `test_shift_state_without_shifts` — `closed`.
-- [ ] `test_shift_state_open` — відкрита зміна → `open`.
-- [ ] `test_shift_state_uses_latest_shift` — стара закрита й нова відкрита → `open`.
-- [ ] `test_shift_state_close_error` — остання `close_error` → `close_error`.
-- [ ] `test_list_columns_and_filters` — п'ять колонок; відбори `organization`, `store`.
-- [ ] `test_marked_hidden`.
-- [ ] `test_cashier_sees_only_own_registers` — касир каси А не бачить каси Б у `frappe.get_list`.
-- [ ] `test_accountant_sees_all_read_only`.
-- [ ] `test_link_title_and_search` — пошук за `title`; подання посилання — `title`.
+- [x] `test_shift_state_without_shifts` — `closed`.
+- [x] `test_shift_state_open` — відкрита зміна → `open`.
+- [x] `test_shift_state_uses_latest_shift` — стара закрита й нова відкрита → `open`.
+- [x] `test_shift_state_close_error` — остання `close_error` → `close_error`.
+- [x] `test_list_columns_and_filters` — п'ять колонок; відбори `organization`, `store`.
+- [x] `test_marked_hidden`.
+- [x] `test_cashier_sees_only_own_registers` — касир каси А не бачить каси Б у `frappe.get_list`.
+- [x] `test_accountant_sees_all_read_only`.
+- [x] `test_link_title_and_search` — пошук за `title`; подання посилання — `title`.
 
 ## Поза межами
 Сторінка РМК — ROZ-300…

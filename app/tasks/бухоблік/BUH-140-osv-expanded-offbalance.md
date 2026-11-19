@@ -21,14 +21,14 @@ tests: hivefirm/tests/ledger/test_buh_140_osv_expanded_offbalance.py
 3. `department`: відбір за субконто «Підрозділи» (лише рахунки з таким субконто, інші рядки без змін відсікаються).
 
 ## Тести
-- [ ] `test_expanded_361` — 361: контрагент А Дт 100, контрагент Б Кт 40 → розгорнуто: `closing_dr = 100`, `closing_cr = 40`; без розгортання — `closing_dr = 60`.
-- [ ] `test_expanded_only_for_counterparty_employee_first_subconto` — для 631 з першим субконто «Контрагенти» розгортається; для 372 з «Працівники» — також; для 281 (активний) — ні.
-- [ ] `test_expanded_totals_still_balanced` — при розгорнутому сальдо Σ closing_dr = Σ closing_cr.
-- [ ] `test_collapsed_when_flag_off` — `expanded_balance = 0` — згорнуте сальдо.
-- [ ] `test_off_balance_block` — `off_balance = 1`: рахунок 024 виводиться окремим блоком після балансових; «Разом забалансові» = його оборот.
-- [ ] `test_off_balance_hidden_by_default` — за замовчуванням забалансових рядків немає.
-- [ ] `test_off_balance_not_in_main_total` — забалансові не входять у «Разом».
-- [ ] `test_department_filter` — `department = П1`: лише проводки із субконто «Підрозділ» П1 (рахунки 91, 92, 93, 23).
+- [x] `test_expanded_361` — 361: контрагент А Дт 100, контрагент Б Кт 40 → розгорнуто: `closing_dr = 100`, `closing_cr = 40`; без розгортання — `closing_dr = 60`.
+- [x] `test_expanded_only_for_counterparty_employee_first_subconto` — для 631 з першим субконто «Контрагенти» розгортається; для 372 з «Працівники» — також; для 281 (активний) — ні.
+- [x] `test_expanded_totals_still_balanced` — при розгорнутому сальдо Σ closing_dr = Σ closing_cr.
+- [x] `test_collapsed_when_flag_off` — `expanded_balance = 0` — згорнуте сальдо.
+- [x] `test_off_balance_block` — `off_balance = 1`: рахунок 024 виводиться окремим блоком після балансових; «Разом забалансові» = його оборот.
+- [x] `test_off_balance_hidden_by_default` — за замовчуванням забалансових рядків немає.
+- [x] `test_off_balance_not_in_main_total` — забалансові не входять у «Разом».
+- [x] `test_department_filter` — `department = П1`: лише проводки із субконто «Підрозділ» П1 (рахунки 91, 92, 93, 23).
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

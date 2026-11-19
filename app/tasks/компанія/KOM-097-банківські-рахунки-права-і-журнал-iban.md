@@ -27,24 +27,24 @@ tests: hivefirm/tests/company/test_kom_097_bank_account_rights.py
 5. Переклади.
 
 ## Тести
-- [ ] `test_sales_manager_creates_counterparty_account` — «Менеджер з продажу» створює рахунок контрагента.
-- [ ] `test_purchaser_creates_counterparty_account` — «Закупівельник» створює рахунок контрагента.
-- [ ] `test_sales_manager_cannot_create_organization_account` — `PermissionError`.
-- [ ] `test_purchaser_cannot_create_organization_account` — `PermissionError`.
-- [ ] `test_accountant_creates_both_types` — «Бухгалтер-обліковець» створює обидва типи.
-- [ ] `test_manager_and_admin_create_both_types` — «Керівник» і «Адміністратор» теж.
-- [ ] `test_cashier_cannot_create` — «Касир» → `PermissionError`.
-- [ ] `test_sales_manager_cannot_change_iban` — зміна IBAN існуючого рахунку → «Недостатньо прав для зміни номера рахунку (IBAN)».
-- [ ] `test_purchaser_cannot_change_iban`.
-- [ ] `test_accountant_can_change_iban` — і «Керівник», і «Адміністратор».
-- [ ] `test_sales_manager_can_change_comment` — зміна `comment` рахунку контрагента проходить.
-- [ ] `test_sales_manager_cannot_change_payment_limit` — «Недостатньо прав для зміни ліміту платежу».
-- [ ] `test_accountant_can_change_payment_limit`.
-- [ ] `test_iban_change_logged` — зміна IBAN бухгалтером → `iban_history()[0] == {old: <старий>, new: <новий>, user: <бухгалтер>, date: 2026-03-15}`.
-- [ ] `test_iban_history_ignores_other_fields`.
-- [ ] `test_everyone_reads` — усі 7 ролей читають рахунок організації.
-- [ ] `test_sales_manager_scoped_by_counterparty_permission` — з User Permission на контрагента А менеджер не створює рахунок контрагенту Б.
-- [ ] `test_uk_messages` — переклади повідомлень.
+- [x] `test_sales_manager_creates_counterparty_account` — «Менеджер з продажу» створює рахунок контрагента.
+- [x] `test_purchaser_creates_counterparty_account` — «Закупівельник» створює рахунок контрагента.
+- [x] `test_sales_manager_cannot_create_organization_account` — `PermissionError`.
+- [x] `test_purchaser_cannot_create_organization_account` — `PermissionError`.
+- [x] `test_accountant_creates_both_types` — «Бухгалтер-обліковець» створює обидва типи.
+- [x] `test_manager_and_admin_create_both_types` — «Керівник» і «Адміністратор» теж.
+- [x] `test_cashier_cannot_create` — «Касир» → `PermissionError`.
+- [x] `test_sales_manager_cannot_change_iban` — зміна IBAN існуючого рахунку → «Недостатньо прав для зміни номера рахунку (IBAN)».
+- [x] `test_purchaser_cannot_change_iban`.
+- [x] `test_accountant_can_change_iban` — і «Керівник», і «Адміністратор».
+- [x] `test_sales_manager_can_change_comment` — зміна `comment` рахунку контрагента проходить.
+- [x] `test_sales_manager_cannot_change_payment_limit` — «Недостатньо прав для зміни ліміту платежу».
+- [x] `test_accountant_can_change_payment_limit`.
+- [x] `test_iban_change_logged` — зміна IBAN бухгалтером → `iban_history()[0] == {old: <старий>, new: <новий>, user: <бухгалтер>, date: 2026-03-15}`.
+- [x] `test_iban_history_ignores_other_fields`.
+- [x] `test_everyone_reads` — усі 7 ролей читають рахунок організації.
+- [x] `test_sales_manager_scoped_by_counterparty_permission` — з User Permission на контрагента А менеджер не створює рахунок контрагенту Б.
+- [x] `test_uk_messages` — переклади повідомлень.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

@@ -22,19 +22,19 @@ tests: hivefirm/tests/sales/test_prd_172_sales_report_variants.py
 5. Варіант «Продажі за місяцями» відкривається з періодом поточного року (1 січня — сьогодні).
 
 ## Тести
-- [ ] `test_six_standard_variants` — рівно шість назв за пунктом 1.
-- [ ] `test_variant_by_item_grouping` — групування `[item, item_variant]`.
-- [ ] `test_variant_by_counterparty_levels` — `[counterparty, contract, sales_document]`.
-- [ ] `test_variant_by_manager_levels` — `[responsible, counterparty]`.
-- [ ] `test_variant_by_month_period_is_year` — період 01.01–сьогодні, групування `[month, item]`.
-- [ ] `test_variant_returns_only` — у даних продаж 500 і повернення −100: варіант «Повернення» дає лише −100.
-- [ ] `test_aliases_resolve` — «Продажі в динаміці» → варіант «Продажі за місяцями»; «Продажі з собівартістю» має `show_profit = 1`.
-- [ ] `test_abc_classes_default` — частки товарів 50, 30, 15, 5 (накопичені 50, 80, 95, 100) → A, A, B, C.
-- [ ] `test_abc_custom_thresholds` — пороги 70/90 для тих самих даних: накопичені 50, 80, 95, 100 → A, B, C, C.
-- [ ] `test_abc_single_row_is_a` — один товар зі 100 % → A.
-- [ ] `test_abc_thresholds_validation` — 95/80 → «Пороги ABC некоректні»; 80/101 → те саме.
-- [ ] `test_abc_sorted_by_share_desc` — вихід відсортований за часткою за спаданням.
-- [ ] `test_user_variant_saved_not_altering_standard` — збережений користувачем варіант з іншим групуванням не змінює `VARIANTS`.
+- [x] `test_six_standard_variants` — рівно шість назв за пунктом 1.
+- [x] `test_variant_by_item_grouping` — групування `[item, item_variant]`.
+- [x] `test_variant_by_counterparty_levels` — `[counterparty, contract, sales_document]`.
+- [x] `test_variant_by_manager_levels` — `[responsible, counterparty]`.
+- [x] `test_variant_by_month_period_is_year` — період 01.01–сьогодні, групування `[month, item]`.
+- [x] `test_variant_returns_only` — у даних продаж 500 і повернення −100: варіант «Повернення» дає лише −100.
+- [x] `test_aliases_resolve` — «Продажі в динаміці» → варіант «Продажі за місяцями»; «Продажі з собівартістю» має `show_profit = 1`.
+- [x] `test_abc_classes_default` — частки товарів 50, 30, 15, 5 (накопичені 50, 80, 95, 100) → A, A, B, C.
+- [x] `test_abc_custom_thresholds` — пороги 70/90 для тих самих даних: накопичені 50, 80, 95, 100 → A, B, C, C.
+- [x] `test_abc_single_row_is_a` — один товар зі 100 % → A.
+- [x] `test_abc_thresholds_validation` — 95/80 → «Пороги ABC некоректні»; 80/101 → те саме.
+- [x] `test_abc_sorted_by_share_desc` — вихід відсортований за часткою за спаданням.
+- [x] `test_user_variant_saved_not_altering_standard` — збережений користувачем варіант з іншим групуванням не змінює `VARIANTS`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен тест ≤ 20 с.

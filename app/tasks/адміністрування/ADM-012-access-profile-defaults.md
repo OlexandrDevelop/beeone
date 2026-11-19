@@ -20,10 +20,10 @@ tests: hivefirm/tests/administration/test_adm_012_supplied_profiles.py
 3. Міграція повторно запускається без дублів і без повернення видалених користувачем ролей.
 
 ## Тести
-- [ ] `test_supplied_ids_exact` — Стандартні профілі мають нормативні supplied_id і унікальні назви.
-- [ ] `test_admin_immutable` — Склад administrator не можна оновити користувачем.
-- [ ] `test_upgrade_preserves_customization` — Роль, видалена користувачем з manager, після міграції не повертається.
-- [ ] `test_upgrade_idempotent` — Подвійне встановлення не дублює profile/roles.
+- [x] `test_supplied_ids_exact` — Стандартні профілі мають нормативні supplied_id і унікальні назви.
+- [x] `test_admin_immutable` — Склад administrator не можна оновити користувачем.
+- [x] `test_upgrade_preserves_customization` — Роль, видалена користувачем з manager, після міграції не повертається.
+- [x] `test_upgrade_idempotent` — Подвійне встановлення не дублює profile/roles.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

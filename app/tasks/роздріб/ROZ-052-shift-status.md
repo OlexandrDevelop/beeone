@@ -21,14 +21,14 @@ tests: hivefirm/tests/retail/test_roz_052_pos_shift_status.py
 4. Побічні дії «Закрита»: створення звіту про роздрібні продажі (ROZ-155), заборона проведення чеків (ROZ-078).
 
 ## Тести
-- [ ] `test_allowed_transitions` — для кожного дозволеного переходу `set_state` проходить.
-- [ ] `test_closed_is_final` — `closed → open` → «Недозволений перехід стану зміни: closed → open».
-- [ ] `test_open_cannot_jump_to_closed` — `open → closed` → «Недозволений перехід стану зміни: open → closed».
-- [ ] `test_close_error_retry` — `close_error → closing` дозволено.
-- [ ] `test_direct_field_edit_rejected` — `doc.shift_state = "closed"; doc.save()` → «Стан зміни змінюється лише командами».
-- [ ] `test_close_command_requires_can_close_shift` — касир з `can_close_shift = 0` → «У користувача немає права закривати зміну»; «Керівник» дозволено.
-- [ ] `test_machine_registered` — `STATUS_MACHINES["POS Shift"]` містить ці переходи.
-- [ ] `test_commands_exposed` — список команд для стану `open`: «X-звіт», «Закрити зміну»; для `close_error`: «Повторити закриття».
+- [x] `test_allowed_transitions` — для кожного дозволеного переходу `set_state` проходить.
+- [x] `test_closed_is_final` — `closed → open` → «Недозволений перехід стану зміни: closed → open».
+- [x] `test_open_cannot_jump_to_closed` — `open → closed` → «Недозволений перехід стану зміни: open → closed».
+- [x] `test_close_error_retry` — `close_error → closing` дозволено.
+- [x] `test_direct_field_edit_rejected` — `doc.shift_state = "closed"; doc.save()` → «Стан зміни змінюється лише командами».
+- [x] `test_close_command_requires_can_close_shift` — касир з `can_close_shift = 0` → «У користувача немає права закривати зміну»; «Керівник» дозволено.
+- [x] `test_machine_registered` — `STATUS_MACHINES["POS Shift"]` містить ці переходи.
+- [x] `test_commands_exposed` — список команд для стану `open`: «X-звіт», «Закрити зміну»; для `close_error`: «Повторити закриття».
 
 ## Поза межами
 Реалізація викликів провайдера — ROZ-053…ROZ-055.

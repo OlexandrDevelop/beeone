@@ -22,13 +22,13 @@ tests: hivefirm/tests/ledger/test_buh_009_period_closing_structure.py
 4. Права: виконання і скасування — Бухгалтер; перегляд — Бухгалтер, Керівник. `POSTED_EDITABLE` не включає документ (перепроведення — командою закриття). `DESK`, фабрика `make_ledger_period_closing(**values)`.
 
 ## Тести
-- [ ] `test_header_fields` — шапка має поля з таблиці «Поля шапки».
-- [ ] `test_steps_child_fields` — ТЧ `steps` має колонки `step`, `state`, `entries_count`, `entries_amount`, `message`, `executed_at`.
-- [ ] `test_numbering_zpb` — номер організації має вигляд `<префікс>ЗПБ-000001`, лічильник скидається щороку.
-- [ ] `test_worst_state_order` — `worst_state([done, warning])` = warning; `[done, error, pending]` = error; `[done, pending]` = pending; `[skipped, done]` = done; `[skipped]` = skipped.
-- [ ] `test_copy_forbidden` — копіювання документа заборонено.
-- [ ] `test_permissions` — Бухгалтер проводить; Керівник лише читає.
-- [ ] `test_not_in_posted_editable` — документ відсутній у `POSTED_EDITABLE`.
+- [x] `test_header_fields` — шапка має поля з таблиці «Поля шапки».
+- [x] `test_steps_child_fields` — ТЧ `steps` має колонки `step`, `state`, `entries_count`, `entries_amount`, `message`, `executed_at`.
+- [x] `test_numbering_zpb` — номер організації має вигляд `<префікс>ЗПБ-000001`, лічильник скидається щороку.
+- [x] `test_worst_state_order` — `worst_state([done, warning])` = warning; `[done, error, pending]` = error; `[done, pending]` = pending; `[skipped, done]` = done; `[skipped]` = skipped.
+- [x] `test_copy_forbidden` — копіювання документа заборонено.
+- [x] `test_permissions` — Бухгалтер проводить; Керівник лише читає.
+- [x] `test_not_in_posted_editable` — документ відсутній у `POSTED_EDITABLE`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

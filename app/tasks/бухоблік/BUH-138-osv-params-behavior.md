@@ -19,10 +19,10 @@ tests: hivefirm/tests/ledger/test_buh_138_osv_params_behavior.py
 2. Кнопки швидкого вибору виставляють обидві дати.
 
 ## Тести
-- [ ] `test_date_from_after_date_to` — `date_from = 2026-05-10`, `date_to = 2026-04-30` → `date_to = 2026-05-31`.
-- [ ] `test_date_from_before_keeps_date_to` — `date_from = 2026-04-10`, `date_to = 2026-04-30` → без змін.
-- [ ] `test_leap_february` — `date_from = 2028-02-10` → `date_to = 2028-02-29`.
-- [ ] `test_preset_sets_both` — пресет «квартал» виставляє обидві дати.
+- [x] `test_date_from_after_date_to` — `date_from = 2026-05-10`, `date_to = 2026-04-30` → `date_to = 2026-05-31`.
+- [x] `test_date_from_before_keeps_date_to` — `date_from = 2026-04-10`, `date_to = 2026-04-30` → без змін.
+- [x] `test_leap_february` — `date_from = 2028-02-10` → `date_to = 2028-02-29`.
+- [x] `test_preset_sets_both` — пресет «квартал» виставляє обидві дати.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

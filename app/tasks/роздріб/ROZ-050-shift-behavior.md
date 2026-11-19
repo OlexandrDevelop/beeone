@@ -25,17 +25,17 @@ tests: hivefirm/tests/retail/test_roz_050_pos_shift_behavior.py
 7. `comment` — вільний текст, окремої поведінки немає.
 
 ## Тести
-- [ ] `test_on_create_fills_moment_and_cashier` — дата/час = зафіксований «зараз» 2026-03-15 09:00; `cashier` = поточний користувач; `shift_state == "open"`.
-- [ ] `test_register_defaults_to_single_user_register` — користувач — касир однієї каси → `pos_register` заповнено.
-- [ ] `test_register_change_fills_org_store` — `organization`, `store` з каси.
-- [ ] `test_opening_cash_from_register_balance` — залишок каси 1250,00 → `opening_cash == 1250.00`.
-- [ ] `test_opening_cash_zero_when_no_movements`.
-- [ ] `test_expected_cash_formula` — `opening 1000`, `sell_cash 500`, `return_cash 50`, `service_in 200`, `service_out 300` → `expected_cash == 1350.00`.
-- [ ] `test_difference_formula` — `counted_cash 1340` → `cash_difference == -10.00`; `1360` → `10.00`.
-- [ ] `test_difference_zero_without_counted` — `counted_cash` порожнє → 0.
-- [ ] `test_prepare_close_defaults_counted_to_expected` — `counted_cash == expected_cash`.
-- [ ] `test_totals_recalculated_on_x_values` — зміна `sell_cash` з 500 на 700 → `expected_cash` +200.
-- [ ] `test_copy_forbidden` — «Зміну не можна скопіювати».
+- [x] `test_on_create_fills_moment_and_cashier` — дата/час = зафіксований «зараз» 2026-03-15 09:00; `cashier` = поточний користувач; `shift_state == "open"`.
+- [x] `test_register_defaults_to_single_user_register` — користувач — касир однієї каси → `pos_register` заповнено.
+- [x] `test_register_change_fills_org_store` — `organization`, `store` з каси.
+- [x] `test_opening_cash_from_register_balance` — залишок каси 1250,00 → `opening_cash == 1250.00`.
+- [x] `test_opening_cash_zero_when_no_movements`.
+- [x] `test_expected_cash_formula` — `opening 1000`, `sell_cash 500`, `return_cash 50`, `service_in 200`, `service_out 300` → `expected_cash == 1350.00`.
+- [x] `test_difference_formula` — `counted_cash 1340` → `cash_difference == -10.00`; `1360` → `10.00`.
+- [x] `test_difference_zero_without_counted` — `counted_cash` порожнє → 0.
+- [x] `test_prepare_close_defaults_counted_to_expected` — `counted_cash == expected_cash`.
+- [x] `test_totals_recalculated_on_x_values` — зміна `sell_cash` з 500 на 700 → `expected_cash` +200.
+- [x] `test_copy_forbidden` — «Зміну не можна скопіювати».
 
 ## Поза межами
 Перевірки — ROZ-051; обмін з провайдером — ROZ-053…ROZ-055.

@@ -19,11 +19,11 @@ tests: hivefirm/tests/ledger/test_buh_023_tax_kind_data.py
 2. `install_tax_kinds()` ідемпотентна, `is_predefined = 1`; користувач може змінити найменування й КБК, не код і рахунок.
 
 ## Тести
-- [ ] `test_six_predefined` — рівно 6 записів `is_predefined = 1` з кодами vat, income_tax, pit, military_levy, ssc, single_tax.
-- [ ] `test_accounts` — vat→641, military_levy→642, ssc→651, single_tax→641.
-- [ ] `test_budget_codes` — `vat.budget_code == "14010100"`, `income_tax` — `11021000`, `single_tax` — `18050400`; у ssc порожній.
-- [ ] `test_name_editable_code_not` — зміна найменування дозволена, зміна рахунку `vat` відхилена.
-- [ ] `test_idempotent` — повторний виклик не дублює.
+- [x] `test_six_predefined` — рівно 6 записів `is_predefined = 1` з кодами vat, income_tax, pit, military_levy, ssc, single_tax.
+- [x] `test_accounts` — vat→641, military_levy→642, ssc→651, single_tax→641.
+- [x] `test_budget_codes` — `vat.budget_code == "14010100"`, `income_tax` — `11021000`, `single_tax` — `18050400`; у ssc порожній.
+- [x] `test_name_editable_code_not` — зміна найменування дозволена, зміна рахунку `vat` відхилена.
+- [x] `test_idempotent` — повторний виклик не дублює.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

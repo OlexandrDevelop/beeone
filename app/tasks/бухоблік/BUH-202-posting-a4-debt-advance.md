@@ -21,17 +21,17 @@ tests: hivefirm/tests/ledger/test_buh_202_posting_a4_debt_advance.py
 3. Один рух = одна проводка; нульові суми пропускаються.
 
 ## Тести
-- [ ] `test_debt_movement_to_settlement_account` — рух «Борг» покупця 1200,00 за договором в UAH → рахунок 361 із субконто (контрагент, договір, документ).
-- [ ] `test_advance_movement_to_advance_account` — рух «Аванс» → 681 для покупця, 371 для постачальника.
-- [ ] `test_supplier_debt_631` — рух «Борг» постачальнику → 631.
-- [ ] `test_currency_contract_uses_currency_accounts` — договір у USD: борг → 362, борг постачальнику → 632; `currency_amount` = `amount_currency`.
-- [ ] `test_advance_currency_accounts` — аванс покупця у USD → 681 (валютний), аванс постачальнику → 371.
-- [ ] `test_settlement_document_subconto` — ДР = документ розрахунків руху, а не поточний документ, якщо рух гасить інший документ.
-- [ ] `test_split_payment_two_entries` — оплата 1000 = борг 700 + аванс 300 → дві проводки: 700 на 361, 300 на 681.
-- [ ] `test_zero_movement_skipped` — рух з нулем не дає проводки.
-- [ ] `test_account_from_register_override` — запис регістру «Рахунки обліку» для договору перевизначає 361 на користувацький субрахунок.
-- [ ] `test_other_contract_kind_sign` — договір «Інше», дебіторська → 377, кредиторська → 685.
-- [ ] `test_no_second_calculation` — при зміні регістру розрахунків після проведення проводка не перераховується без перепроведення.
+- [x] `test_debt_movement_to_settlement_account` — рух «Борг» покупця 1200,00 за договором в UAH → рахунок 361 із субконто (контрагент, договір, документ).
+- [x] `test_advance_movement_to_advance_account` — рух «Аванс» → 681 для покупця, 371 для постачальника.
+- [x] `test_supplier_debt_631` — рух «Борг» постачальнику → 631.
+- [x] `test_currency_contract_uses_currency_accounts` — договір у USD: борг → 362, борг постачальнику → 632; `currency_amount` = `amount_currency`.
+- [x] `test_advance_currency_accounts` — аванс покупця у USD → 681 (валютний), аванс постачальнику → 371.
+- [x] `test_settlement_document_subconto` — ДР = документ розрахунків руху, а не поточний документ, якщо рух гасить інший документ.
+- [x] `test_split_payment_two_entries` — оплата 1000 = борг 700 + аванс 300 → дві проводки: 700 на 361, 300 на 681.
+- [x] `test_zero_movement_skipped` — рух з нулем не дає проводки.
+- [x] `test_account_from_register_override` — запис регістру «Рахунки обліку» для договору перевизначає 361 на користувацький субрахунок.
+- [x] `test_other_contract_kind_sign` — договір «Інше», дебіторська → 377, кредиторська → 685.
+- [x] `test_no_second_calculation` — при зміні регістру розрахунків після проведення проводка не перераховується без перепроведення.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

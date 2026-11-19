@@ -26,16 +26,16 @@ tests: hivefirm/tests/retail/test_roz_071_pos_receipt_behavior_customer.py
 7. `on_change("contract")`: поведінки немає.
 
 ## Тести
-- [ ] `test_counterparty_change_resets_contract` — вибір контрагента «Ромашка» → `contract` = його `main_contract`.
-- [ ] `test_counterparty_change_recalculates_discounts` — виклик `recalc_discounts` (мок).
-- [ ] `test_card_with_owner_sets_counterparty_and_contract` — картка власника «Ромашка» → `counterparty == "Ромашка"`, `contract` = його основний.
-- [ ] `test_card_without_owner_keeps_retail_customer` — анонімна картка: контрагент не змінюється.
-- [ ] `test_card_cleared_restores_retail_customer` — очищення картки → `counterparty` = `retail_customer` каси.
-- [ ] `test_card_change_recalculates_discounts_and_totals` — картка 5 % на рядку 100,00 → знижка 5,00, сума 95,00.
-- [ ] `test_price_type_change_recalculates_prices` — виклик `recalc_prices`.
-- [ ] `test_vat_taxation_non_taxable_sets_no_vat` — перехід до «Не оподатковується ПДВ» → всі `vat_rate == "Без ПДВ"`, `vat_amount == 0`.
-- [ ] `test_vat_taxation_taxable_restores_item_rates` — повернення → ставки з номенклатури (20 %), `vat_amount` для суми 120,00 = 20,00.
-- [ ] `test_receipt_email_default_from_owner` — контрагент-не-роздрібний з e-mail `a@b.ua` → `receipt_email == "a@b.ua"`; для роздрібного — порожнє.
+- [x] `test_counterparty_change_resets_contract` — вибір контрагента «Ромашка» → `contract` = його `main_contract`.
+- [x] `test_counterparty_change_recalculates_discounts` — виклик `recalc_discounts` (мок).
+- [x] `test_card_with_owner_sets_counterparty_and_contract` — картка власника «Ромашка» → `counterparty == "Ромашка"`, `contract` = його основний.
+- [x] `test_card_without_owner_keeps_retail_customer` — анонімна картка: контрагент не змінюється.
+- [x] `test_card_cleared_restores_retail_customer` — очищення картки → `counterparty` = `retail_customer` каси.
+- [x] `test_card_change_recalculates_discounts_and_totals` — картка 5 % на рядку 100,00 → знижка 5,00, сума 95,00.
+- [x] `test_price_type_change_recalculates_prices` — виклик `recalc_prices`.
+- [x] `test_vat_taxation_non_taxable_sets_no_vat` — перехід до «Не оподатковується ПДВ» → всі `vat_rate == "Без ПДВ"`, `vat_amount == 0`.
+- [x] `test_vat_taxation_taxable_restores_item_rates` — повернення → ставки з номенклатури (20 %), `vat_amount` для суми 120,00 = 20,00.
+- [x] `test_receipt_email_default_from_owner` — контрагент-не-роздрібний з e-mail `a@b.ua` → `receipt_email == "a@b.ua"`; для роздрібного — порожнє.
 
 ## Поза межами
 Обмеження вибору цих полів — ROZ-077; перевірки — ROZ-078, ROZ-079.

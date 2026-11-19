@@ -23,17 +23,17 @@ tests: hivefirm/tests/retail/test_roz_075_pos_receipt_behavior_payments.py
 6. Решта готівкою з картки не видається: рядок «Картка» перераховується, якщо `document_amount` зменшився нижче суми оплат.
 
 ## Тести
-- [ ] `test_first_payment_cash_remaining` — чек 137.50, новий рядок → `payment_kind == "cash"`, `amount == 137.50`.
-- [ ] `test_card_row_gets_remainder` — готівка 50.00 вже є, додано «Картка» → `amount == 87.50`.
-- [ ] `test_card_amount_capped` — картка 100.00 при залишку 87.50 → 87.50.
-- [ ] `test_one_row_per_kind` — другий вибір «Готівка» не додає рядок, а змінює існуючий.
-- [ ] `test_change_computed` — чек 137.50, готівка 137.50, `cash_received 200.00` → `change == 62.50`.
-- [ ] `test_change_with_mixed_payment` — картка 50.00, готівка 87.50, `cash_received 100.00` → `change == 12.50`.
-- [ ] `test_change_never_negative` — `cash_received 100`, готівка 137.50 → `change == 0.00`.
-- [ ] `test_cash_received_default_equals_cash_payment`.
-- [ ] `test_first_payment_follows_total_changes` — зміна кількості рядка чека змінює суму першої оплати.
-- [ ] `test_card_trimmed_when_total_drops` — картка 100.00, чек зменшено до 80.00 → картка 80.00.
-- [ ] `test_acquiring_contract_filled_for_card` — шапка порожня → підставлено з каси.
+- [x] `test_first_payment_cash_remaining` — чек 137.50, новий рядок → `payment_kind == "cash"`, `amount == 137.50`.
+- [x] `test_card_row_gets_remainder` — готівка 50.00 вже є, додано «Картка» → `amount == 87.50`.
+- [x] `test_card_amount_capped` — картка 100.00 при залишку 87.50 → 87.50.
+- [x] `test_one_row_per_kind` — другий вибір «Готівка» не додає рядок, а змінює існуючий.
+- [x] `test_change_computed` — чек 137.50, готівка 137.50, `cash_received 200.00` → `change == 62.50`.
+- [x] `test_change_with_mixed_payment` — картка 50.00, готівка 87.50, `cash_received 100.00` → `change == 12.50`.
+- [x] `test_change_never_negative` — `cash_received 100`, готівка 137.50 → `change == 0.00`.
+- [x] `test_cash_received_default_equals_cash_payment`.
+- [x] `test_first_payment_follows_total_changes` — зміна кількості рядка чека змінює суму першої оплати.
+- [x] `test_card_trimmed_when_total_drops` — картка 100.00, чек зменшено до 80.00 → картка 80.00.
+- [x] `test_acquiring_contract_filled_for_card` — шапка порожня → підставлено з каси.
 
 ## Поза межами
 Сума оплат = сума чека — ROZ-079.

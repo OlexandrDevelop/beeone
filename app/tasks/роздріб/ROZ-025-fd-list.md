@@ -20,12 +20,12 @@ tests: hivefirm/tests/retail/test_roz_025_fd_list.py
 3. Групи форми елемента «Основне», «Облікові дані», «Офлайн і зміна» (розкладка в `.json`).
 
 ## Тести
-- [ ] `test_list_columns_and_filters` — `get_list_settings` повертає 5 колонок у вказаному порядку; відбори `organization`, `provider`.
-- [ ] `test_marked_hidden_by_default` — позначений на видалення не в `frappe.get_list` за замовчуванням.
-- [ ] `test_link_title_includes_provider` — `get_link_title("Fiscal Device Setting", name) == "Каса-1 (Checkbox)"`.
-- [ ] `test_search_by_title` — пошук «Каса» знаходить пристрій.
-- [ ] `test_search_by_fiscal_number` — пошук «4000123456» знаходить той самий.
-- [ ] `test_form_groups` — розкладка містить секції «Основне», «Облікові дані», «Офлайн і зміна» у цьому порядку.
+- [x] `test_list_columns_and_filters` — `get_list_settings` повертає 5 колонок у вказаному порядку; відбори `organization`, `provider`.
+- [x] `test_marked_hidden_by_default` — позначений на видалення не в `frappe.get_list` за замовчуванням.
+- [x] `test_link_title_includes_provider` — `get_link_title("Fiscal Device Setting", name) == "Каса-1 (Checkbox)"`.
+- [x] `test_search_by_title` — пошук «Каса» знаходить пристрій.
+- [x] `test_search_by_fiscal_number` — пошук «4000123456» знаходить той самий.
+- [x] `test_form_groups` — розкладка містить секції «Основне», «Облікові дані», «Офлайн і зміна» у цьому порядку.
 
 ## Поза межами
 Права на секрети — ROZ-002.

@@ -21,13 +21,13 @@ tests: hivefirm/tests/administration/test_adm_014_profile_checks.py
 4. RLS немає; edit/mark тільки System Manager, груповому відповідальному — лише read.
 
 ## Тести
-- [ ] `test_name_required_and_unique` — Порожнє ім'я → «Не заповнено поле „Найменування“»; case-insensitive duplicate rejected.
-- [ ] `test_roles_nonempty_and_unique` — Порожній `roles` → «У профілі не вказано жодної ролі»; дубль ролі із номером рядка.
-- [ ] `test_access_kind_unique` — Дубль `access_kind` з row number rejected.
-- [ ] `test_admin_role_set_locked` — Зміна administrator → «Склад профілю „Адміністратор“ змінювати не можна».
-- [ ] `test_admin_delete_mark_locked` — Admin mark → «Профіль „Адміністратор“ не можна позначити на видалення».
-- [ ] `test_read_only_for_other_roles` — Без System Manager зміна через direct API заборонена.
-- [ ] `test_deletion_reference_guard` — Позначка на видалення не виконує фізичне delete profile із групами.
+- [x] `test_name_required_and_unique` — Порожнє ім'я → «Не заповнено поле „Найменування“»; case-insensitive duplicate rejected.
+- [x] `test_roles_nonempty_and_unique` — Порожній `roles` → «У профілі не вказано жодної ролі»; дубль ролі із номером рядка.
+- [x] `test_access_kind_unique` — Дубль `access_kind` з row number rejected.
+- [x] `test_admin_role_set_locked` — Зміна administrator → «Склад профілю „Адміністратор“ змінювати не можна».
+- [x] `test_admin_delete_mark_locked` — Admin mark → «Профіль „Адміністратор“ не можна позначити на видалення».
+- [x] `test_read_only_for_other_roles` — Без System Manager зміна через direct API заборонена.
+- [x] `test_deletion_reference_guard` — Позначка на видалення не виконує фізичне delete profile із групами.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

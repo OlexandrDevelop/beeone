@@ -24,24 +24,24 @@ tests: hivefirm/tests/ledger/test_buh_044_account_mapping_checks.py
 6. `expense_element` обов'язковий для `income_expense`, якщо стаття — витрат (за замовчуванням `other`).
 
 ## Тести
-- [ ] `test_object_type_not_allowed` — `settlements` з об'єктом-статтею «Банківські послуги» → «Об'єкт «Банківські послуги» не може мати рахунок призначення «Розрахунки з контрагентом»».
-- [ ] `test_stock_object_only_stock_type_item` — `stock` з номенклатурою типу «Послуга» відхиляється тим самим повідомленням; для `revenue` приймається.
-- [ ] `test_payroll_object_unit_or_earning` — `payroll_expense` з підрозділом — проходить; зі складом — відхиляється.
-- [ ] `test_account_purpose_stock_allows` — `stock` приймає 201, 22, 26, 281, 152 (283 — лише для `consigned_stock`); 361 → «Рахунок 361 не можна використовувати як «Запаси»».
-- [ ] `test_account_revenue` — `revenue` приймає 702, 712; відхиляє 902.
-- [ ] `test_account_cost_of_sales` — `cost_of_sales` приймає 902, 943; відхиляє 949.
-- [ ] `test_account_settlements` — `settlements` приймає 361, 377, 631, 685; відхиляє 371.
-- [ ] `test_account_advances` — `advances` приймає 371, 681; відхиляє 361.
-- [ ] `test_account_income_expense` — `income_expense` приймає 23, 39, 69, 719, 949; відхиляє 361.
-- [ ] `test_account_payroll` — `payroll_expense` приймає 23, 91, 92, 93, 949; відхиляє 902.
-- [ ] `test_group_and_off_balance_rejected` — груповий 28 і забалансовий 024 відхиляються.
-- [ ] `test_user_subaccount_allowed` — користувацький субрахунок 2811 приймається для `stock`, якщо він кількісний з субконто «Номенклатура».
-- [ ] `test_stock_account_without_item_subconto` — рахунок 23 для `stock` (не 15х/20х) недопустимий; субрахунок користувача без «Номенклатури» → «Рахунок 2812 не веде облік за номенклатурою».
-- [ ] `test_currency_account_not_currency` — `currency_account = 361` → «Рахунок 361 не веде валютний облік».
-- [ ] `test_warehouse_cleared_for_revenue` — запис `revenue` зі складом після збереження має порожній склад.
-- [ ] `test_warehouse_type_restricted` — склад типу «Підрозділ» відхиляється.
-- [ ] `test_unique_key_message` — другий запис `stock`/усі організації/за замовчуванням/без складу → «Для Запаси / усіх організацій / за замовчуванням /  уже вказано рахунок» (склад порожній — підставляється порожній рядок).
-- [ ] `test_expense_element_required_for_expense_item` — `income_expense` зі статтею витрат без елемента → помилка обов'язковості.
+- [x] `test_object_type_not_allowed` — `settlements` з об'єктом-статтею «Банківські послуги» → «Об'єкт «Банківські послуги» не може мати рахунок призначення «Розрахунки з контрагентом»».
+- [x] `test_stock_object_only_stock_type_item` — `stock` з номенклатурою типу «Послуга» відхиляється тим самим повідомленням; для `revenue` приймається.
+- [x] `test_payroll_object_unit_or_earning` — `payroll_expense` з підрозділом — проходить; зі складом — відхиляється.
+- [x] `test_account_purpose_stock_allows` — `stock` приймає 201, 22, 26, 281, 152 (283 — лише для `consigned_stock`); 361 → «Рахунок 361 не можна використовувати як «Запаси»».
+- [x] `test_account_revenue` — `revenue` приймає 702, 712; відхиляє 902.
+- [x] `test_account_cost_of_sales` — `cost_of_sales` приймає 902, 943; відхиляє 949.
+- [x] `test_account_settlements` — `settlements` приймає 361, 377, 631, 685; відхиляє 371.
+- [x] `test_account_advances` — `advances` приймає 371, 681; відхиляє 361.
+- [x] `test_account_income_expense` — `income_expense` приймає 23, 39, 69, 719, 949; відхиляє 361.
+- [x] `test_account_payroll` — `payroll_expense` приймає 23, 91, 92, 93, 949; відхиляє 902.
+- [x] `test_group_and_off_balance_rejected` — груповий 28 і забалансовий 024 відхиляються.
+- [x] `test_user_subaccount_allowed` — користувацький субрахунок 2811 приймається для `stock`, якщо він кількісний з субконто «Номенклатура».
+- [x] `test_stock_account_without_item_subconto` — рахунок 23 для `stock` (не 15х/20х) недопустимий; субрахунок користувача без «Номенклатури» → «Рахунок 2812 не веде облік за номенклатурою».
+- [x] `test_currency_account_not_currency` — `currency_account = 361` → «Рахунок 361 не веде валютний облік».
+- [x] `test_warehouse_cleared_for_revenue` — запис `revenue` зі складом після збереження має порожній склад.
+- [x] `test_warehouse_type_restricted` — склад типу «Підрозділ» відхиляється.
+- [x] `test_unique_key_message` — другий запис `stock`/усі організації/за замовчуванням/без складу → «Для Запаси / усіх організацій / за замовчуванням /  уже вказано рахунок» (склад порожній — підставляється порожній рядок).
+- [x] `test_expense_element_required_for_expense_item` — `income_expense` зі статтею витрат без елемента → помилка обов'язковості.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

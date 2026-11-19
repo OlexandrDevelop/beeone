@@ -21,14 +21,14 @@ tests: hivefirm/tests/vat/test_pdv_017_incoming_vat_posting.py
 4. Unpost/repost/posted_edit атомарні й ідемпотентні, блокуються після поданої декларації або закритого періоду, без мовчазного зміщення періоду кредиту.
 
 ## Тести
-- [ ] `test_registered_full_credit` — База=100, VAT=20, Full → credit 20 у місяці erpn_reg_date.
-- [ ] `test_proportional_credit_split` — VAT=20 і share=50% → credit=10, no_right=10.
-- [ ] `test_no_right_zero_credit` — VAT=20 No-right → credit=0, no_right=20.
-- [ ] `test_adjustment_negative_sign` — Коригування -5 кредиту не створює позитивного дубля.
-- [ ] `test_first_event_once` — Два одночасні submit не витрачають один залишок двічі.
-- [ ] `test_cancel_and_repost_idempotent` — Unpost/repost обороти відновлюють без дубля.
-- [ ] `test_submitted_return_locks_cancel` — Після декларації «Подано» credit-period cannot be changed/unposted.
-- [ ] `test_no_accounting_duplication` — VAT module не створює Дт641/Кт644 дубльовано.
+- [x] `test_registered_full_credit` — База=100, VAT=20, Full → credit 20 у місяці erpn_reg_date.
+- [x] `test_proportional_credit_split` — VAT=20 і share=50% → credit=10, no_right=10.
+- [x] `test_no_right_zero_credit` — VAT=20 No-right → credit=0, no_right=20.
+- [x] `test_adjustment_negative_sign` — Коригування -5 кредиту не створює позитивного дубля.
+- [x] `test_first_event_once` — Два одночасні submit не витрачають один залишок двічі.
+- [x] `test_cancel_and_repost_idempotent` — Unpost/repost обороти відновлюють без дубля.
+- [x] `test_submitted_return_locks_cancel` — Після декларації «Подано» credit-period cannot be changed/unposted.
+- [x] `test_no_accounting_duplication` — VAT module не створює Дт641/Кт644 дубльовано.
 
 ## Критерії готовності
 - Відповідні позитивні, негативні, concurrent/rollback assertions виконані у вказаному test file з доказом commit/exit code/expected/actual.

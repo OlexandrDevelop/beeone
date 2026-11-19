@@ -22,21 +22,21 @@ tests: hivefirm/tests/ledger/test_buh_046_account_resolver_a2.py
 4. Результат несе `expense_element` знайденого запису (або `other`). Рішення: у Ф2 елемент береться з регістру «Рахунки обліку» (`income_expense`), а не з поля `expense_element` статті; поле статті — лише початкове значення при заведенні запису (найближче до BAS, де елемент витрат — реквізит рахунку/статті витрат, але обліковий).
 
 ## Тести
-- [ ] `test_exact_key_wins` — є записи (stock, ТОВ Ромашка, товар X, склад W)→281 і (stock, усі, товар X, —)→282 → результат 281.
-- [ ] `test_org_item_no_warehouse` — немає запису зі складом: береться (P, O, X, порожній).
-- [ ] `test_all_orgs_item_warehouse` — (P, порожня, X, W) раніше за (P, порожня, X, порожній).
-- [ ] `test_item_falls_back_to_category` — запису для товару немає, є для його категорії → рахунок категорії.
-- [ ] `test_item_falls_back_to_parent_category` — є запис лише для батьківської категорії → беремо її.
-- [ ] `test_contract_falls_back_to_counterparty` — запису для договору немає, є для контрагента → рахунок контрагента.
-- [ ] `test_item_group_walks_up` — для статті: запис для батьківської групи статей.
-- [ ] `test_org_default_without_object` — (P, O, порожній, порожній) раніше за (P, порожня, порожній, порожній).
-- [ ] `test_global_default_record` — тільки (P, порожня, порожній, порожній) → цей рахунок.
-- [ ] `test_fallback_to_builtin_default` — жодного запису → `default_account`: для звичайного запасу `281`.
-- [ ] `test_currency_account_used` — договір у валюті, запис з `account = 361`, `currency_account = 362` → 362.
-- [ ] `test_currency_account_empty_uses_default_pair` — `currency_account` порожній, `account = 361` → 362; `631` → 632.
-- [ ] `test_expense_element_returned` — запис income_expense з `expense_element = labour` → результат несе `labour`; без запису — `other`.
-- [ ] `test_cache_per_document` — другий виклик з тими ж аргументами не читає БД; після `on_submit` кеш скинуто.
-- [ ] `test_other_contract_sign` — договір `other`, sign=debit → `377`, sign=credit → `685`.
+- [x] `test_exact_key_wins` — є записи (stock, ТОВ Ромашка, товар X, склад W)→281 і (stock, усі, товар X, —)→282 → результат 281.
+- [x] `test_org_item_no_warehouse` — немає запису зі складом: береться (P, O, X, порожній).
+- [x] `test_all_orgs_item_warehouse` — (P, порожня, X, W) раніше за (P, порожня, X, порожній).
+- [x] `test_item_falls_back_to_category` — запису для товару немає, є для його категорії → рахунок категорії.
+- [x] `test_item_falls_back_to_parent_category` — є запис лише для батьківської категорії → беремо її.
+- [x] `test_contract_falls_back_to_counterparty` — запису для договору немає, є для контрагента → рахунок контрагента.
+- [x] `test_item_group_walks_up` — для статті: запис для батьківської групи статей.
+- [x] `test_org_default_without_object` — (P, O, порожній, порожній) раніше за (P, порожня, порожній, порожній).
+- [x] `test_global_default_record` — тільки (P, порожня, порожній, порожній) → цей рахунок.
+- [x] `test_fallback_to_builtin_default` — жодного запису → `default_account`: для звичайного запасу `281`.
+- [x] `test_currency_account_used` — договір у валюті, запис з `account = 361`, `currency_account = 362` → 362.
+- [x] `test_currency_account_empty_uses_default_pair` — `currency_account` порожній, `account = 361` → 362; `631` → 632.
+- [x] `test_expense_element_returned` — запис income_expense з `expense_element = labour` → результат несе `labour`; без запису — `other`.
+- [x] `test_cache_per_document` — другий виклик з тими ж аргументами не читає БД; після `on_submit` кеш скинуто.
+- [x] `test_other_contract_sign` — договір `other`, sign=debit → `377`, sign=credit → `685`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

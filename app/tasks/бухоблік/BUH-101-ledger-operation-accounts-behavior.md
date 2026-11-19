@@ -20,16 +20,16 @@ tests: hivefirm/tests/ledger/test_buh_101_ledger_operation_accounts_behavior.py
 3. `@choice("Ledger Operation", "entries.account_dr")` і `…account_cr`: не групові рахунки, без позначених на видалення (групові показуються, але не вибираються).
 
 ## Тести
-- [ ] `test_idx_renumbered` — три рядки, видалено другий → номери 1, 2.
-- [ ] `test_account_change_clears_wrong_subconto` — рядок: Дт 361 (Контрагент, Договір, Документ), заповнено контрагента; зміна Дт на 281 (Номенклатура, Склад) → субконто 1 (контрагент) очищено.
-- [ ] `test_subconto_headers_follow_account` — для 361 заголовки «Контрагенти», «Договори», «Документи розрахунків з контрагентами»; для 301 — «Каси», «Статті руху грошових коштів»; для 401 (без субконто) — всі клітинки недоступні.
-- [ ] `test_non_quantity_account_resets_qty` — Дт 361 → `qty_dr = 0`, клітинка недоступна; Дт 281 → доступна.
-- [ ] `test_non_currency_account_clears_currency` — Дт 311 → `currency_dr` і `currency_amount_dr` очищені.
-- [ ] `test_currency_account_takes_credit_currency` — Кт 312 (USD), Дт змінено на 302 → `currency_dr = USD`.
-- [ ] `test_off_balance_conflict_clears_credit` — Дт 024, Кт 702 → Кт очищено; повідомлення «Балансовий і забалансовий рахунки не можна поєднувати в одній проводці».
-- [ ] `test_credit_side_symmetric` — зміна Кт на 024 при Дт 361 → Дт очищено з тим самим повідомленням.
-- [ ] `test_account_choice_excludes_groups` — фільтр вибору Дт не містить груп `28`, `36`.
-- [ ] `test_account_choice_excludes_deleted` — рахунок з `deletion_mark = 1` не вибирається.
+- [x] `test_idx_renumbered` — три рядки, видалено другий → номери 1, 2.
+- [x] `test_account_change_clears_wrong_subconto` — рядок: Дт 361 (Контрагент, Договір, Документ), заповнено контрагента; зміна Дт на 281 (Номенклатура, Склад) → субконто 1 (контрагент) очищено.
+- [x] `test_subconto_headers_follow_account` — для 361 заголовки «Контрагенти», «Договори», «Документи розрахунків з контрагентами»; для 301 — «Каси», «Статті руху грошових коштів»; для 401 (без субконто) — всі клітинки недоступні.
+- [x] `test_non_quantity_account_resets_qty` — Дт 361 → `qty_dr = 0`, клітинка недоступна; Дт 281 → доступна.
+- [x] `test_non_currency_account_clears_currency` — Дт 311 → `currency_dr` і `currency_amount_dr` очищені.
+- [x] `test_currency_account_takes_credit_currency` — Кт 312 (USD), Дт змінено на 302 → `currency_dr = USD`.
+- [x] `test_off_balance_conflict_clears_credit` — Дт 024, Кт 702 → Кт очищено; повідомлення «Балансовий і забалансовий рахунки не можна поєднувати в одній проводці».
+- [x] `test_credit_side_symmetric` — зміна Кт на 024 при Дт 361 → Дт очищено з тим самим повідомленням.
+- [x] `test_account_choice_excludes_groups` — фільтр вибору Дт не містить груп `28`, `36`.
+- [x] `test_account_choice_excludes_deleted` — рахунок з `deletion_mark = 1` не вибирається.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

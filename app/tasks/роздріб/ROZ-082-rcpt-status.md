@@ -22,19 +22,19 @@ tests: hivefirm/tests/retail/test_roz_082_pos_receipt_status.py
 5. Права: скасувати чужий чек — «Керівник»; скасувати чек із записаними рядками — з PIN керівника (ROZ-306), параметр `manager_override`.
 
 ## Тести
-- [ ] `test_draft_to_awaiting_payment`.
-- [ ] `test_awaiting_to_fiscalized_offline_pending_and_error`.
-- [ ] `test_error_back_to_awaiting_payment`.
-- [ ] `test_offline_pending_to_fiscalized`.
-- [ ] `test_cancel_from_draft_and_awaiting`.
-- [ ] `test_fiscalized_cannot_be_cancelled` — `fiscalized → cancelled` → «Недозволений перехід статусу чека: fiscalized → cancelled».
-- [ ] `test_cancelled_is_final` — `cancelled → draft` відхилено.
-- [ ] `test_direct_field_edit_rejected` — `receipt_status = "fiscalized"` вручну → «Статус чека змінюється лише командами».
-- [ ] `test_returned_when_fully_returned` — повернення всієї кількості обох рядків → `returned`.
-- [ ] `test_not_returned_when_partial` — частково → `fiscalized`.
-- [ ] `test_rows_editable_flags` — `draft` і `awaiting_payment` істина; інші хибні.
-- [ ] `test_cancel_by_other_cashier_rejected` — чужий чек, касир → «Скасувати чужий чек може лише керівник».
-- [ ] `test_machine_registered` — `STATUS_MACHINES["POS Receipt"]` містить 8 переходів з п. 1.
+- [x] `test_draft_to_awaiting_payment`.
+- [x] `test_awaiting_to_fiscalized_offline_pending_and_error`.
+- [x] `test_error_back_to_awaiting_payment`.
+- [x] `test_offline_pending_to_fiscalized`.
+- [x] `test_cancel_from_draft_and_awaiting`.
+- [x] `test_fiscalized_cannot_be_cancelled` — `fiscalized → cancelled` → «Недозволений перехід статусу чека: fiscalized → cancelled».
+- [x] `test_cancelled_is_final` — `cancelled → draft` відхилено.
+- [x] `test_direct_field_edit_rejected` — `receipt_status = "fiscalized"` вручну → «Статус чека змінюється лише командами».
+- [x] `test_returned_when_fully_returned` — повернення всієї кількості обох рядків → `returned`.
+- [x] `test_not_returned_when_partial` — частково → `fiscalized`.
+- [x] `test_rows_editable_flags` — `draft` і `awaiting_payment` істина; інші хибні.
+- [x] `test_cancel_by_other_cashier_rejected` — чужий чек, касир → «Скасувати чужий чек може лише керівник».
+- [x] `test_machine_registered` — `STATUS_MACHINES["POS Receipt"]` містить 8 переходів з п. 1.
 
 ## Поза межами
 Виклики провайдера — ROZ-080.

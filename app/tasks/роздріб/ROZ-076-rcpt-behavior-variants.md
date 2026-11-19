@@ -26,17 +26,17 @@ tests: hivefirm/tests/retail/test_roz_076_pos_receipt_behavior_variants.py
 8. Сканування серійного номера в РМК додає рядок ТЧ (метод `add_serial(doc, inventory_row, code)`).
 
 ## Тести
-- [ ] `test_fifo_batch_autofilled` — партії P1 (залишок 5, старіша) і P2 (10) → `batch == "P1"`.
-- [ ] `test_fifo_skips_empty_batch` — P1 з нульовим залишком → `P2`.
-- [ ] `test_no_batch_for_items_without_batch_accounting` — `batch` порожня.
-- [ ] `test_variant_change_reprices_and_clears_batch` — характеристика «L» → ціна 150.00 (замість 140.00), `batch` перераховано за FIFO для «L».
-- [ ] `test_variant_choice_limited_to_item` — характеристика іншого товару відхиляється через `@choice`.
-- [ ] `test_batch_choice_only_with_stock` — партія без залишку не пропонується.
-- [ ] `test_serial_table_only_for_serial_items` — для звичайного товару додавання серійного номера відхиляється «Рядок {n} не потребує серійних номерів».
-- [ ] `test_serial_choice_in_stock_only` — номер, якого немає на складі чека, не пропонується.
-- [ ] `test_serial_not_in_stock_rejected` — «Серійний номер „SN-9“ відсутній на складі „Магазин Центр“».
-- [ ] `test_qty_decrease_trims_serials` — 3 номери, `qty 3→2` → 2 номери.
-- [ ] `test_add_serial_helper` — `add_serial(doc, 1, "SN-1")` додає рядок з `inventory_row == 1`.
+- [x] `test_fifo_batch_autofilled` — партії P1 (залишок 5, старіша) і P2 (10) → `batch == "P1"`.
+- [x] `test_fifo_skips_empty_batch` — P1 з нульовим залишком → `P2`.
+- [x] `test_no_batch_for_items_without_batch_accounting` — `batch` порожня.
+- [x] `test_variant_change_reprices_and_clears_batch` — характеристика «L» → ціна 150.00 (замість 140.00), `batch` перераховано за FIFO для «L».
+- [x] `test_variant_choice_limited_to_item` — характеристика іншого товару відхиляється через `@choice`.
+- [x] `test_batch_choice_only_with_stock` — партія без залишку не пропонується.
+- [x] `test_serial_table_only_for_serial_items` — для звичайного товару додавання серійного номера відхиляється «Рядок {n} не потребує серійних номерів».
+- [x] `test_serial_choice_in_stock_only` — номер, якого немає на складі чека, не пропонується.
+- [x] `test_serial_not_in_stock_rejected` — «Серійний номер „SN-9“ відсутній на складі „Магазин Центр“».
+- [x] `test_qty_decrease_trims_serials` — 3 номери, `qty 3→2` → 2 номери.
+- [x] `test_add_serial_helper` — `add_serial(doc, 1, "SN-1")` додає рядок з `inventory_row == 1`.
 
 ## Поза межами
 Перевірка кількості серійних номерів — ROZ-078.

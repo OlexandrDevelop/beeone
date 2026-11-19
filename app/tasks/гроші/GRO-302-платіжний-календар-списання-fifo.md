@@ -27,16 +27,16 @@ tests: hivefirm/tests/money/test_gro_302_payment_calendar_fifo.py
 
 ## Тести
 Використовується фабрика `post_payment_calendar` (GRO-005); документ планування ЗП-1.
-- [ ] `test_exact_date_match` — план 1000.00 на 2026-03-20; оплата 1000.00 з `payment_date` 2026-03-20 → один рядок Видатку 1000.00 на 2026-03-20.
-- [ ] `test_fifo_two_dates` — план 400.00 на 03-10 і 600.00 на 03-25; оплата 700.00 без дати → Видаток 400.00 (03-10) і 300.00 (03-25).
-- [ ] `test_date_mismatch_uses_earliest` — план 400.00 на 03-10 і 600.00 на 03-25; оплата 100.00 з `payment_date` 03-18 (немає плану) → 100.00 списується з 03-10.
-- [ ] `test_overpayment_goes_to_last_date` — план 500.00 на 03-10; оплата 800.00 → Видаток 500.00 і 300.00, обидва на 03-10; залишок −300.00.
-- [ ] `test_no_plan_negative` — плану немає; оплата 200.00 з датою 03-12 → Видаток 200.00 на 03-12.
-- [ ] `test_amount_split_proportionally` — оплата 1000.00 USD (amount 41000.00 UAH) списується 400.00/600.00: `amount` 16400.00 і 24600.00, сума 41000.00.
-- [ ] `test_close_rows_clear_positive_balance` — план 300.00 (03-10) і 200.00 (03-25), `calendar_close_rows` → два Видатки, залишок 0.
-- [ ] `test_close_rows_skips_overpaid` — дата із залишком −50.00 не гаситься (не створює рух).
-- [ ] `test_direction_isolated` — план `payment` не зменшується оплатою з `direction=receipt`.
-- [ ] `test_plan_balance_by_date` — `calendar_plan_balance` повертає 400.00 на 03-10 і 600.00 на 03-25.
+- [x] `test_exact_date_match` — план 1000.00 на 2026-03-20; оплата 1000.00 з `payment_date` 2026-03-20 → один рядок Видатку 1000.00 на 2026-03-20.
+- [x] `test_fifo_two_dates` — план 400.00 на 03-10 і 600.00 на 03-25; оплата 700.00 без дати → Видаток 400.00 (03-10) і 300.00 (03-25).
+- [x] `test_date_mismatch_uses_earliest` — план 400.00 на 03-10 і 600.00 на 03-25; оплата 100.00 з `payment_date` 03-18 (немає плану) → 100.00 списується з 03-10.
+- [x] `test_overpayment_goes_to_last_date` — план 500.00 на 03-10; оплата 800.00 → Видаток 500.00 і 300.00, обидва на 03-10; залишок −300.00.
+- [x] `test_no_plan_negative` — плану немає; оплата 200.00 з датою 03-12 → Видаток 200.00 на 03-12.
+- [x] `test_amount_split_proportionally` — оплата 1000.00 USD (amount 41000.00 UAH) списується 400.00/600.00: `amount` 16400.00 і 24600.00, сума 41000.00.
+- [x] `test_close_rows_clear_positive_balance` — план 300.00 (03-10) і 200.00 (03-25), `calendar_close_rows` → два Видатки, залишок 0.
+- [x] `test_close_rows_skips_overpaid` — дата із залишком −50.00 не гаситься (не створює рух).
+- [x] `test_direction_isolated` — план `payment` не зменшується оплатою з `direction=receipt`.
+- [x] `test_plan_balance_by_date` — `calendar_plan_balance` повертає 400.00 на 03-10 і 600.00 на 03-25.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен тест ≤ 20 с.

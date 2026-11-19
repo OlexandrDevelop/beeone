@@ -20,13 +20,13 @@ tests: hivefirm/tests/retail/test_roz_036_prov_dps_importer.py
 3. Реєстрація `registry.IMPORTERS["dps_prro"]`.
 
 ## Тести
-- [ ] `test_normalize_sale` — `Pay [Cash 1000, Card 1500]`, `Total 2500` → `kind sell`, `payments {"cash": 1000, "card": 1500}`, `shift == "D-1"`.
-- [ ] `test_normalize_return` — `DocType "Return"` → `kind return`.
-- [ ] `test_unknown_doctype` — `"ServiceIn"` → «Receipt d-1: unknown type ServiceIn».
-- [ ] `test_unknown_payment` — `Type "Bonus"` → «Receipt d-2: unknown payment Bonus».
-- [ ] `test_goods_mapping` — `Rows` → `goods [{"code": "A1", "quantity": 2000, "price": 1250}]`.
-- [ ] `test_normalize_z_report` — `ZNumber "7"`, `SellCash 10000`, `ReturnCash 500` → `id == "7"`, відповідні суми.
-- [ ] `test_registered`.
+- [x] `test_normalize_sale` — `Pay [Cash 1000, Card 1500]`, `Total 2500` → `kind sell`, `payments {"cash": 1000, "card": 1500}`, `shift == "D-1"`.
+- [x] `test_normalize_return` — `DocType "Return"` → `kind return`.
+- [x] `test_unknown_doctype` — `"ServiceIn"` → «Receipt d-1: unknown type ServiceIn».
+- [x] `test_unknown_payment` — `Type "Bonus"` → «Receipt d-2: unknown payment Bonus».
+- [x] `test_goods_mapping` — `Rows` → `goods [{"code": "A1", "quantity": 2000, "price": 1250}]`.
+- [x] `test_normalize_z_report` — `ZNumber "7"`, `SellCash 10000`, `ReturnCash 500` → `id == "7"`, відповідні суми.
+- [x] `test_registered`.
 
 ## Поза межами
 Завантаження імпортованих чеків у документи.

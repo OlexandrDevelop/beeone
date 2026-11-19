@@ -22,16 +22,16 @@ tests: hivefirm/tests/ledger/test_buh_163_f2_turnover_engine.py
 4. `max(,)`, посилання на інші рядки; порядок за залежностями.
 
 ## Тести
-- [ ] `test_chk_basic` — Кт 702 1000, Дт 702 100 (повернення) → ЧК(702) = 900.
-- [ ] `test_chd_basic` — Дт 902 600, Кт 902 50 → ЧД(902) = 550.
-- [ ] `test_excludes_79_correspondence` — Дт 702 Кт 791 (К4) 900 не змінює ЧК(702).
-- [ ] `test_report_same_before_and_after_closing` — звіт до і після К4/К5 однаковий.
-- [ ] `test_vat_reduces_income` — Дт 361 Кт 702 1200 і Дт 702 Кт 643 200 → ЧК(702) = 1000.
-- [ ] `test_excludes_internal_subaccount_moves` — Дт 7021 Кт 7022 не впливає на ЧК(702).
-- [ ] `test_subaccounts_included` — ЧК(70) не використовується; ЧК(702) включає 7021.
-- [ ] `test_by_article_condition` — 746: charity_aid Кт 80 і інша стаття Кт 20 → `ЧК(746) за charity_aid` = 80; ЧК(746) = 100.
-- [ ] `test_period_bounds` — проводка 31.12.2025 не входить у період 01.01–31.03.2026.
-- [ ] `test_other_org_excluded` — іншої організації не включено.
+- [x] `test_chk_basic` — Кт 702 1000, Дт 702 100 (повернення) → ЧК(702) = 900.
+- [x] `test_chd_basic` — Дт 902 600, Кт 902 50 → ЧД(902) = 550.
+- [x] `test_excludes_79_correspondence` — Дт 702 Кт 791 (К4) 900 не змінює ЧК(702).
+- [x] `test_report_same_before_and_after_closing` — звіт до і після К4/К5 однаковий.
+- [x] `test_vat_reduces_income` — Дт 361 Кт 702 1200 і Дт 702 Кт 643 200 → ЧК(702) = 1000.
+- [x] `test_excludes_internal_subaccount_moves` — Дт 7021 Кт 7022 не впливає на ЧК(702).
+- [x] `test_subaccounts_included` — ЧК(70) не використовується; ЧК(702) включає 7021.
+- [x] `test_by_article_condition` — 746: charity_aid Кт 80 і інша стаття Кт 20 → `ЧК(746) за charity_aid` = 80; ЧК(746) = 100.
+- [x] `test_period_bounds` — проводка 31.12.2025 не входить у період 01.01–31.03.2026.
+- [x] `test_other_org_excluded` — іншої організації не включено.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

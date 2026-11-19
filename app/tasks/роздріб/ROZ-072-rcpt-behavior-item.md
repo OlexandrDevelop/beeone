@@ -27,21 +27,21 @@ tests: hivefirm/tests/retail/test_roz_072_pos_receipt_behavior_item.py
 
 ## Тести
 `pricing_adapter.get_price` підміняється таблицею цін: Хліб 12.50, Молоко 38.00 (за «шт»), Молоко «ящик» (12 шт) 420.00.
-- [ ] `test_item_selection_fills_row` — вибір «Хліб» → `uom == "шт"`, `conversion_factor == 1`, `price == 12.50`, `vat_rate` = 20 %, `qty == 1`.
-- [ ] `test_item_selection_clears_variant_and_batch`.
-- [ ] `test_item_without_price_rejected` — «Для „Сік“ не задано ціну (вид цін „Роздрібна“)».
-- [ ] `test_uom_change_reprices` — «Молоко», одиниця «ящик» → `price == 420.00`, `qty` не змінилась.
-- [ ] `test_uom_without_own_price_uses_base_times_factor` — одиниці «упаковка» (6 шт) без власної ціни → `price == 228.00` (38.00 × 6).
-- [ ] `test_add_by_barcode_adds_row` — штрихкод «4820000000011» → рядок «Хліб», `qty == 1`, `barcode` заповнено.
-- [ ] `test_second_scan_increments_qty` — повторне сканування → один рядок, `qty == 2`.
-- [ ] `test_scan_with_different_price_adds_new_row` — наявний рядок має змінену ціну → новий рядок.
-- [ ] `test_unknown_barcode` — «Штрихкод 999 не знайдено».
-- [ ] `test_weight_barcode_gives_quantity` — «2012345001503» (код 12345, 150 г, контрольна 3), «Сир ваговий» 120.00/кг → `qty == 0.150`, сума 18.00.
-- [ ] `test_weight_barcode_bad_check_digit` — «2012345001504» → «Штрихкод 2012345001504 не знайдено».
-- [ ] `test_barcode_field_change_refills_row` — зміна `barcode` на штрихкод «Молока» перезаповнює `item`.
-- [ ] `test_recalc_prices_for_all_rows` — зміна виду цін перераховує кожен рядок.
-- [ ] `test_manual_price_requires_right` — «Касир» змінює `price` → «Змінювати ціну в чеку може лише керівник»; «Керівник» (право `change_prices`) — успішно.
-- [ ] `test_item_vat_non_taxable_gives_no_vat` — чек з «Не оподатковується ПДВ» → `vat_rate == "Без ПДВ"`.
+- [x] `test_item_selection_fills_row` — вибір «Хліб» → `uom == "шт"`, `conversion_factor == 1`, `price == 12.50`, `vat_rate` = 20 %, `qty == 1`.
+- [x] `test_item_selection_clears_variant_and_batch`.
+- [x] `test_item_without_price_rejected` — «Для „Сік“ не задано ціну (вид цін „Роздрібна“)».
+- [x] `test_uom_change_reprices` — «Молоко», одиниця «ящик» → `price == 420.00`, `qty` не змінилась.
+- [x] `test_uom_without_own_price_uses_base_times_factor` — одиниці «упаковка» (6 шт) без власної ціни → `price == 228.00` (38.00 × 6).
+- [x] `test_add_by_barcode_adds_row` — штрихкод «4820000000011» → рядок «Хліб», `qty == 1`, `barcode` заповнено.
+- [x] `test_second_scan_increments_qty` — повторне сканування → один рядок, `qty == 2`.
+- [x] `test_scan_with_different_price_adds_new_row` — наявний рядок має змінену ціну → новий рядок.
+- [x] `test_unknown_barcode` — «Штрихкод 999 не знайдено».
+- [x] `test_weight_barcode_gives_quantity` — «2012345001503» (код 12345, 150 г, контрольна 3), «Сир ваговий» 120.00/кг → `qty == 0.150`, сума 18.00.
+- [x] `test_weight_barcode_bad_check_digit` — «2012345001504» → «Штрихкод 2012345001504 не знайдено».
+- [x] `test_barcode_field_change_refills_row` — зміна `barcode` на штрихкод «Молока» перезаповнює `item`.
+- [x] `test_recalc_prices_for_all_rows` — зміна виду цін перераховує кожен рядок.
+- [x] `test_manual_price_requires_right` — «Касир» змінює `price` → «Змінювати ціну в чеку може лише керівник»; «Керівник» (право `change_prices`) — успішно.
+- [x] `test_item_vat_non_taxable_gives_no_vat` — чек з «Не оподатковується ПДВ» → `vat_rate == "Без ПДВ"`.
 
 ## Поза межами
 Кількість, суми, знижки — ROZ-073, ROZ-074.

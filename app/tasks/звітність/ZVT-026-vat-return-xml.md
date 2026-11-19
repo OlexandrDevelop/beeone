@@ -21,12 +21,12 @@ tests: hivefirm/tests/tax_reporting/test_zvt_026_vat_xml.py
 4. Будь-яка невідома/застаріла або непідтверджена схема ДПС → fail-closed; випуск лише після регуляторної перевірки XSD.
 
 ## Тести
-- [ ] `test_d1_lines_by_counterparty` — D1 містить суми/контрагента/ПН і не губить рядків.
-- [ ] `test_d5_if_adjustments` — D5 лише при реальних коригуваннях.
-- [ ] `test_missing_tin_blocks_xml` — Без ІПН/ознаки неплатника не створюється submission XML.
-- [ ] `test_unsupported_schema_blocks` — Немає підтвердженої версії XSD => BLOCKED.
-- [ ] `test_xml_package_versioned` — Коректний main+attachments та declared registry version.
-- [ ] `test_no_signing_in_report_module` — Пакетний XML не запускає KEP напряму.
+- [x] `test_d1_lines_by_counterparty` — D1 містить суми/контрагента/ПН і не губить рядків.
+- [x] `test_d5_if_adjustments` — D5 лише при реальних коригуваннях.
+- [x] `test_missing_tin_blocks_xml` — Без ІПН/ознаки неплатника не створюється submission XML.
+- [x] `test_unsupported_schema_blocks` — Немає підтвердженої версії XSD => BLOCKED.
+- [x] `test_xml_package_versioned` — Коректний main+attachments та declared registry version.
+- [x] `test_no_signing_in_report_module` — Пакетний XML не запускає KEP напряму.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

@@ -29,22 +29,22 @@ tests: hivefirm/tests/retail/test_roz_035_prov_dps.py
 
 ## Тести
 `StubTransport` + `SignatureEmulator`; тіла запитів розбираються `verify` у тесті.
-- [ ] `test_request_body_is_signed_json` — тіло `POST /fs/cmd` проходить `SignatureEmulator.verify`; розпакований JSON `{"Command": "OpenShift", "FiscalNumber": "4000123456"}`.
-- [ ] `test_key_never_logged_or_returned` — пароль ключа `kep-pass` відсутній у логері `beeone_providers` та в `repr(device)`.
-- [ ] `test_open_shift_result` — відповідь `{"ShiftId": "D-1", "OpenedAt": "2026-03-15T09:00:00"}` → `{"shift_id": "D-1", "opened_at": "2026-03-15T09:00:00"}`.
-- [ ] `test_sell_document_fields` — чек `u-1`, товар A1 кількість 2000 ціна 1250 група «А», готівка 2500 → у JSON `DocType "Sale"`, `Rows[0] == {"Code": "A1", "Name": "Хліб", "Qty": 2000, "Price": 1250, "TaxGroup": "А"}`, `Pay == [{"Type": "Cash", "Sum": 2500}]`, `Total == 2500`, `Id == "u-1"`.
-- [ ] `test_local_number_increments_per_shift` — два чеки → `LocalNumber` 1 і 2; після нового `open_shift` — знову 1.
-- [ ] `test_sell_result_mapping` — `{"FiscalCode": "DPS-55", "FiscalDate": "2026-03-15T10:00:00", "Qr": "https://cabinet.tax.gov.ua/q/55"}` → ключі `fiscal_code`, `fiscal_datetime`, `qr`.
-- [ ] `test_sell_offline_on_connection_loss` — `FiscalOffline`; повторний виклик із тим самим `Id`/`CreatedAt` дає ті ж значення полів у підписаному документі.
-- [ ] `test_refund_has_related_id`.
-- [ ] `test_service_documents` — `service_in(5000)` → `DocType "ServiceIn"`, `Sum 5000`; `service_out(3000)` → `ServiceOut`.
-- [ ] `test_x_report_maps_z_keys` — усі вісім значень.
-- [ ] `test_close_shift_z_number` — `ZNumber "7"` → `z_report_no == "7"`.
-- [ ] `test_error_response` — `{"Error": {"Code": 12, "Message": "Зміна не відкрита"}}` → `FiscalError("Зміна не відкрита")`.
-- [ ] `test_invalid_response_signature` — відповідь з пошкодженим підписом → «Відповідь ДПС має недійсний підпис».
-- [ ] `test_ping_numbers`.
-- [ ] `test_test_mode_url` — `test_mode` → URL з `test-cabinet.tax.gov.ua`.
-- [ ] `test_registered`.
+- [x] `test_request_body_is_signed_json` — тіло `POST /fs/cmd` проходить `SignatureEmulator.verify`; розпакований JSON `{"Command": "OpenShift", "FiscalNumber": "4000123456"}`.
+- [x] `test_key_never_logged_or_returned` — пароль ключа `kep-pass` відсутній у логері `beeone_providers` та в `repr(device)`.
+- [x] `test_open_shift_result` — відповідь `{"ShiftId": "D-1", "OpenedAt": "2026-03-15T09:00:00"}` → `{"shift_id": "D-1", "opened_at": "2026-03-15T09:00:00"}`.
+- [x] `test_sell_document_fields` — чек `u-1`, товар A1 кількість 2000 ціна 1250 група «А», готівка 2500 → у JSON `DocType "Sale"`, `Rows[0] == {"Code": "A1", "Name": "Хліб", "Qty": 2000, "Price": 1250, "TaxGroup": "А"}`, `Pay == [{"Type": "Cash", "Sum": 2500}]`, `Total == 2500`, `Id == "u-1"`.
+- [x] `test_local_number_increments_per_shift` — два чеки → `LocalNumber` 1 і 2; після нового `open_shift` — знову 1.
+- [x] `test_sell_result_mapping` — `{"FiscalCode": "DPS-55", "FiscalDate": "2026-03-15T10:00:00", "Qr": "https://cabinet.tax.gov.ua/q/55"}` → ключі `fiscal_code`, `fiscal_datetime`, `qr`.
+- [x] `test_sell_offline_on_connection_loss` — `FiscalOffline`; повторний виклик із тим самим `Id`/`CreatedAt` дає ті ж значення полів у підписаному документі.
+- [x] `test_refund_has_related_id`.
+- [x] `test_service_documents` — `service_in(5000)` → `DocType "ServiceIn"`, `Sum 5000`; `service_out(3000)` → `ServiceOut`.
+- [x] `test_x_report_maps_z_keys` — усі вісім значень.
+- [x] `test_close_shift_z_number` — `ZNumber "7"` → `z_report_no == "7"`.
+- [x] `test_error_response` — `{"Error": {"Code": 12, "Message": "Зміна не відкрита"}}` → `FiscalError("Зміна не відкрита")`.
+- [x] `test_invalid_response_signature` — відповідь з пошкодженим підписом → «Відповідь ДПС має недійсний підпис».
+- [x] `test_ping_numbers`.
+- [x] `test_test_mode_url` — `test_mode` → URL з `test-cabinet.tax.gov.ua`.
+- [x] `test_registered`.
 
 ## Поза межами
 Читання ключа з налаштування подання (підсистема `звітність`); імпортер — ROZ-036; обмеження офлайну по годинах — перевіряє Чек (ROZ-079).

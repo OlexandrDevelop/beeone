@@ -28,22 +28,22 @@ tests: hivefirm/tests/retail/test_roz_077_pos_receipt_choice.py
 9. `payments.payment_kind`: `cash`, `card`; значення `bonus` не вибирається (рішення: бонуси не використовуються) — «Вид оплати „Бонуси“ не використовується»; «Картка» лише коли у каси/чеку є еквайрингова угода — «Для оплати карткою не задано еквайрингову угоду».
 
 ## Тести
-- [ ] `test_register_must_have_open_shift_and_user_is_cashier` — каса без відкритої зміни не проходить.
-- [ ] `test_cashier_must_be_register_cashier`.
-- [ ] `test_warehouse_must_equal_register_warehouse` — «Склад чека має збігатися зі складом каси».
-- [ ] `test_counterparty_must_be_customer`.
-- [ ] `test_contract_of_other_counterparty_rejected` — «Договір „Д-5“ не належить контрагенту».
-- [ ] `test_discount_card_expired` — картка `X-100` діє до 2026-02-28, чек 2026-03-15 → «Дисконтна картка X-100 недійсна на 15.03.2026».
-- [ ] `test_discount_card_disabled_rejected`.
-- [ ] `test_price_type_change_manager_only` — касир → «Змінювати вид цін у чеку може лише керівник».
-- [ ] `test_taxable_for_non_payer_rejected` — «Організація не платник ПДВ: оберіть „Не оподатковується ПДВ“».
-- [ ] `test_item_type_stock_service_bundle_allowed` — запас, послуга, набір проходять.
-- [ ] `test_item_type_work_rejected` — «У рядку 1 номенклатура „Монтаж“ не запас».
-- [ ] `test_item_group_and_marked_rejected`.
-- [ ] `test_uom_must_belong_to_item`.
-- [ ] `test_barcode_of_other_item_rejected` — «Штрихкод 4820000000028 не належить номенклатурі рядка 1».
-- [ ] `test_bonus_payment_rejected` — «Вид оплати „Бонуси“ не використовується».
-- [ ] `test_card_without_acquiring_rejected` — «Для оплати карткою не задано еквайрингову угоду».
+- [x] `test_register_must_have_open_shift_and_user_is_cashier` — каса без відкритої зміни не проходить.
+- [x] `test_cashier_must_be_register_cashier`.
+- [x] `test_warehouse_must_equal_register_warehouse` — «Склад чека має збігатися зі складом каси».
+- [x] `test_counterparty_must_be_customer`.
+- [x] `test_contract_of_other_counterparty_rejected` — «Договір „Д-5“ не належить контрагенту».
+- [x] `test_discount_card_expired` — картка `X-100` діє до 2026-02-28, чек 2026-03-15 → «Дисконтна картка X-100 недійсна на 15.03.2026».
+- [x] `test_discount_card_disabled_rejected`.
+- [x] `test_price_type_change_manager_only` — касир → «Змінювати вид цін у чеку може лише керівник».
+- [x] `test_taxable_for_non_payer_rejected` — «Організація не платник ПДВ: оберіть „Не оподатковується ПДВ“».
+- [x] `test_item_type_stock_service_bundle_allowed` — запас, послуга, набір проходять.
+- [x] `test_item_type_work_rejected` — «У рядку 1 номенклатура „Монтаж“ не запас».
+- [x] `test_item_group_and_marked_rejected`.
+- [x] `test_uom_must_belong_to_item`.
+- [x] `test_barcode_of_other_item_rejected` — «Штрихкод 4820000000028 не належить номенклатурі рядка 1».
+- [x] `test_bonus_payment_rejected` — «Вид оплати „Бонуси“ не використовується».
+- [x] `test_card_without_acquiring_rejected` — «Для оплати карткою не задано еквайрингову угоду».
 
 ## Поза межами
 Інші перевірки запису/проведення — ROZ-078, ROZ-079.

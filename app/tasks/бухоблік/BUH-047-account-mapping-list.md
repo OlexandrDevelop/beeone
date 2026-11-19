@@ -21,11 +21,11 @@ tests: hivefirm/tests/ledger/test_buh_047_account_mapping_list.py
 4. Групове видалення записів — лише Бухгалтер, Адміністратор.
 
 ## Тести
-- [ ] `test_eight_tabs_in_order` — `mapping_tabs()` повертає 8 вкладок у порядку stock, revenue, cost_of_sales, consigned_stock, settlements, advances, income_expense, payroll_expense.
-- [ ] `test_tab_counts` — два записи `stock` і один `revenue` → кількості 2 і 1.
-- [ ] `test_tab_filter` — відбір вкладки «Дохід від реалізації» повертає лише записи `revenue`.
-- [ ] `test_columns_order` — колонки списку в порядку з опису.
-- [ ] `test_create_from_tab_sets_purpose` — `new(..., account_purpose="advances")` зберігає призначення вкладки.
+- [x] `test_eight_tabs_in_order` — `mapping_tabs()` повертає 8 вкладок у порядку stock, revenue, cost_of_sales, consigned_stock, settlements, advances, income_expense, payroll_expense.
+- [x] `test_tab_counts` — два записи `stock` і один `revenue` → кількості 2 і 1.
+- [x] `test_tab_filter` — відбір вкладки «Дохід від реалізації» повертає лише записи `revenue`.
+- [x] `test_columns_order` — колонки списку в порядку з опису.
+- [x] `test_create_from_tab_sets_purpose` — `new(..., account_purpose="advances")` зберігає призначення вкладки.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

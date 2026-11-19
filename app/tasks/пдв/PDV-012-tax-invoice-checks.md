@@ -21,14 +21,14 @@ tests: hivefirm/tests/vat/test_pdv_012_invoice_checks.py
 4. Перевірки й помилки повторюють текст source docs, не встановлювати нових нормативних строків у коді.
 
 ## Тести
-- [ ] `test_org_non_vat_rejected` — Організація неплатник VAT на дату → «Організація „{о}“ не є платником ПДВ на {дата}».
-- [ ] `test_org_missing_tin` — Без ІПН організації → «Не заповнено ІПН організації».
-- [ ] `test_conditional_base_counterparty` — Звичайна без договору/основи і summary без reason відхиляються.
-- [ ] `test_first_event_exhausted_denied` — ПН з already invoiced quantity не проводить повторну подію.
-- [ ] `test_bad_uktzed_and_dkpp` — Неправильний товарний/послуговий код → точна помилка з docs.
-- [ ] `test_exempt_code_required` — Без VAT rate з пустим exemption_code → «У рядку {n} вкажіть код пільги».
-- [ ] `test_total_mismatch_rejected` — Зміна total_amount клієнтом не обходить серверний перерахунок.
-- [ ] `test_erpn_registered_immutable` — Зареєстрована ПН не підміняється через direct API.
+- [x] `test_org_non_vat_rejected` — Організація неплатник VAT на дату → «Організація „{о}“ не є платником ПДВ на {дата}».
+- [x] `test_org_missing_tin` — Без ІПН організації → «Не заповнено ІПН організації».
+- [x] `test_conditional_base_counterparty` — Звичайна без договору/основи і summary без reason відхиляються.
+- [x] `test_first_event_exhausted_denied` — ПН з already invoiced quantity не проводить повторну подію.
+- [x] `test_bad_uktzed_and_dkpp` — Неправильний товарний/послуговий код → точна помилка з docs.
+- [x] `test_exempt_code_required` — Без VAT rate з пустим exemption_code → «У рядку {n} вкажіть код пільги».
+- [x] `test_total_mismatch_rejected` — Зміна total_amount клієнтом не обходить серверний перерахунок.
+- [x] `test_erpn_registered_immutable` — Зареєстрована ПН не підміняється через direct API.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

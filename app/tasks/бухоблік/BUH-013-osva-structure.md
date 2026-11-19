@@ -20,11 +20,11 @@ tests: hivefirm/tests/ledger/test_buh_013_osva_structure.py
 2. Параметри: `date_from`, `date_to` (місяць), `organizations` (як в ОСВ), `account` (обов'язковий, будь-який, у т. ч. груповий — з усіма субрахунками), `levels` (список: види субконто рахунку, «Субрахунки», «Валюта»; за замовчуванням усі субконто по порядку), `subconto_filters` (таблиця вид → список значень), `currency` (лише валютні рахунки), `with_quantity` (так для кількісних), `by_corr` (ні).
 
 ## Тести
-- [ ] `test_report_registered` — звіт існує, ролі Бухгалтер, Керівник.
-- [ ] `test_defaults` — дати поточного місяця; `by_corr = 0`.
-- [ ] `test_account_required` — без рахунку → «Не вказано рахунок».
-- [ ] `test_group_account_allowed` — `account = 36` дозволено.
-- [ ] `test_access_denied` — користувач без ролі — `PermissionError`.
+- [x] `test_report_registered` — звіт існує, ролі Бухгалтер, Керівник.
+- [x] `test_defaults` — дати поточного місяця; `by_corr = 0`.
+- [x] `test_account_required` — без рахунку → «Не вказано рахунок».
+- [x] `test_group_account_allowed` — `account = 36` дозволено.
+- [x] `test_access_denied` — користувач без ролі — `PermissionError`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

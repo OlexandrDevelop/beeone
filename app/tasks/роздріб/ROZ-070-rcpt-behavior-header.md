@@ -25,17 +25,17 @@ tests: hivefirm/tests/retail/test_roz_070_pos_receipt_behavior_header.py
 6. Підсумки (`totals`) викликаються після кожної зміни — реалізація ROZ-073.
 
 ## Тести
-- [ ] `test_on_create_basic_fields` — `receipt_status == "draft"`, `fiscal_mode == "online"`, `currency == "UAH"`, `amount_includes_vat == 1`, `cashier` = поточний користувач, дата й час = зафіксований «зараз».
-- [ ] `test_receipt_uid_is_uuid` — `len(receipt_uid) == 36`; два нові чеки мають різні `receipt_uid`.
-- [ ] `test_fill_from_register` — з каси скопійовані `organization`, `store`, `warehouse`, `price_type`, `acquiring_contract`, `business_line`; `counterparty` = «Роздрібний покупець», `contract` = договір каси.
-- [ ] `test_shift_is_open_shift_of_register` — є відкрита зміна → `shift` = вона.
-- [ ] `test_no_open_shift_leaves_shift_empty` — зміни немає → `shift` порожнє.
-- [ ] `test_vat_taxation_payer` — платник ПДВ на дату → «Оподатковується ПДВ»; неплатник → «Не оподатковується ПДВ».
-- [ ] `test_register_change_refills_dependents` — зміна каси на іншу змінює `warehouse`, `price_type`, `shift`.
-- [ ] `test_register_change_recalculates_prices` — виклик `recalc_prices` (мок) один раз.
-- [ ] `test_copy_resets_fiscal_fields` — після `copy` порожні `fiscal_code`, `fiscal_qr`, `cash_received`; `receipt_status == "draft"`; новий `receipt_uid`; `discount_card` збережено.
-- [ ] `test_copy_keeps_rows_without_serials_and_payments` — рядки скопійовано, `serial_numbers` і `payments` порожні.
-- [ ] `test_copy_uses_current_shift_and_moment`.
+- [x] `test_on_create_basic_fields` — `receipt_status == "draft"`, `fiscal_mode == "online"`, `currency == "UAH"`, `amount_includes_vat == 1`, `cashier` = поточний користувач, дата й час = зафіксований «зараз».
+- [x] `test_receipt_uid_is_uuid` — `len(receipt_uid) == 36`; два нові чеки мають різні `receipt_uid`.
+- [x] `test_fill_from_register` — з каси скопійовані `organization`, `store`, `warehouse`, `price_type`, `acquiring_contract`, `business_line`; `counterparty` = «Роздрібний покупець», `contract` = договір каси.
+- [x] `test_shift_is_open_shift_of_register` — є відкрита зміна → `shift` = вона.
+- [x] `test_no_open_shift_leaves_shift_empty` — зміни немає → `shift` порожнє.
+- [x] `test_vat_taxation_payer` — платник ПДВ на дату → «Оподатковується ПДВ»; неплатник → «Не оподатковується ПДВ».
+- [x] `test_register_change_refills_dependents` — зміна каси на іншу змінює `warehouse`, `price_type`, `shift`.
+- [x] `test_register_change_recalculates_prices` — виклик `recalc_prices` (мок) один раз.
+- [x] `test_copy_resets_fiscal_fields` — після `copy` порожні `fiscal_code`, `fiscal_qr`, `cash_received`; `receipt_status == "draft"`; новий `receipt_uid`; `discount_card` збережено.
+- [x] `test_copy_keeps_rows_without_serials_and_payments` — рядки скопійовано, `serial_numbers` і `payments` порожні.
+- [x] `test_copy_uses_current_shift_and_moment`.
 
 ## Поза межами
 Контрагент, картка, ціни, ПДВ-режим — ROZ-071; рядки — ROZ-072…ROZ-076.

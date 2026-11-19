@@ -24,16 +24,16 @@ tests: hivefirm/tests/retail/test_roz_005_pos_cash_register_structure.py
 6. Переклади.
 
 ## Тести
-- [ ] `test_register_kind_and_roles_of_fields` — вид `Accumulation: Balance`; `organization`, `pos_register`, `currency`, `shift` — виміри; `amount` — ресурс; `movement_kind` — реквізит.
-- [ ] `test_movement_kind_options` — `sale`, `return`, `service_in`, `service_out`.
-- [ ] `test_totals_mode` — підсумки «Monthly turnovers + current balance».
-- [ ] `test_balance_ignores_shift_dimension` — прихід 100,00 у зміні A і видаток 40,00 у зміні B за однією касою → залишок каси 60,00.
-- [ ] `test_negative_balance_rejected` — видаток 50,01 при залишку 50,00 → «У касі РРО недостатньо готівки: залишок 50.00», рухів немає.
-- [ ] `test_exact_balance_allowed` — видаток 50,00 при залишку 50,00 проходить.
-- [ ] `test_other_register_not_affected` — від'ємний залишок іншої каси не блокує проведення.
-- [ ] `test_user_with_negative_right_still_blocked` — користувач з правом «проводити з від'ємним залишком» (роль «Керівник») не обходить контроль.
-- [ ] `test_administrator_override_logged` — «Адміністратор» проводить видаток понад залишок; створено `Activity Log` з текстом «Проведення з від'ємним залишком каси РРО {код каси}».
-- [ ] `test_factory_balance_helper` — `make_pos_cash_balance(cash, 70)` дає залишок 70,00.
+- [x] `test_register_kind_and_roles_of_fields` — вид `Accumulation: Balance`; `organization`, `pos_register`, `currency`, `shift` — виміри; `amount` — ресурс; `movement_kind` — реквізит.
+- [x] `test_movement_kind_options` — `sale`, `return`, `service_in`, `service_out`.
+- [x] `test_totals_mode` — підсумки «Monthly turnovers + current balance».
+- [x] `test_balance_ignores_shift_dimension` — прихід 100,00 у зміні A і видаток 40,00 у зміні B за однією касою → залишок каси 60,00.
+- [x] `test_negative_balance_rejected` — видаток 50,01 при залишку 50,00 → «У касі РРО недостатньо готівки: залишок 50.00», рухів немає.
+- [x] `test_exact_balance_allowed` — видаток 50,00 при залишку 50,00 проходить.
+- [x] `test_other_register_not_affected` — від'ємний залишок іншої каси не блокує проведення.
+- [x] `test_user_with_negative_right_still_blocked` — користувач з правом «проводити з від'ємним залишком» (роль «Керівник») не обходить контроль.
+- [x] `test_administrator_override_logged` — «Адміністратор» проводить видаток понад залишок; створено `Activity Log` з текстом «Проведення з від'ємним залишком каси РРО {код каси}».
+- [x] `test_factory_balance_helper` — `make_pos_cash_balance(cash, 70)` дає залишок 70,00.
 
 ## Поза межами
 Самі рухи пишуть задачі `posting` Чека, Повернення, Службового внесення/видачі.

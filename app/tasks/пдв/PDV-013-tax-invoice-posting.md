@@ -21,12 +21,12 @@ tests: hivefirm/tests/vat/test_pdv_013_tax_invoice_posting.py
 4. Звіряти signed document status перед скасуванням: не порушувати незмінність ЄРПН.
 
 ## Тести
-- [ ] `test_liabilities_exact_movement` — ПН 100 base, 20 VAT → один оборот у VAT Liabilities.
-- [ ] `test_first_event_remaining_reduced` — Після ПН залишок першої події зменшений один раз.
-- [ ] `test_submit_retry_idempotent` — Повтор submit не дублює рухи/проводки.
-- [ ] `test_cancel_reverses_only_allowed` — Cancel до подання відновлює рухи, після реєстрації не порушує реєстр.
-- [ ] `test_no_negative_first_event` — Паралельне перевищення резерву події відхиляється.
-- [ ] `test_bookkeeping_owned_by_ledger` — Немає дубльованих Дт643/Кт641 у VAT module.
+- [x] `test_liabilities_exact_movement` — ПН 100 base, 20 VAT → один оборот у VAT Liabilities.
+- [x] `test_first_event_remaining_reduced` — Після ПН залишок першої події зменшений один раз.
+- [x] `test_submit_retry_idempotent` — Повтор submit не дублює рухи/проводки.
+- [x] `test_cancel_reverses_only_allowed` — Cancel до подання відновлює рухи, після реєстрації не порушує реєстр.
+- [x] `test_no_negative_first_event` — Паралельне перевищення резерву події відхиляється.
+- [x] `test_bookkeeping_owned_by_ledger` — Немає дубльованих Дт643/Кт641 у VAT module.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

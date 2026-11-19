@@ -21,12 +21,12 @@ tests: hivefirm/tests/pricing/test_cin_015_price_posting.py
 4. Прямий запис у регістри цін поза `Price Setting` заборонено (включно API/import).
 
 ## Тести
-- [ ] `test_own_price_register` — 2 рядки -> 2 історичні записи з точним period.
-- [ ] `test_vendor_price_register` — Vendor lines не потрапляють у власний регістр цін.
-- [ ] `test_unpost_returns_previous_price` — Скасування ціни 120 повертає попередню 100 на date slice.
-- [ ] `test_repost_no_duplicate` — Повторення двічі не створює два записи.
-- [ ] `test_existing_orders_unmodified` — Вже створене замовлення не змінюється при історичній ціні.
-- [ ] `test_direct_write_denied` — Спроба прямого запису ціни без Price Setting відхиляється.
+- [x] `test_own_price_register` — 2 рядки -> 2 історичні записи з точним period.
+- [x] `test_vendor_price_register` — Vendor lines не потрапляють у власний регістр цін.
+- [x] `test_unpost_returns_previous_price` — Скасування ціни 120 повертає попередню 100 на date slice.
+- [x] `test_repost_no_duplicate` — Повторення двічі не створює два записи.
+- [x] `test_existing_orders_unmodified` — Вже створене замовлення не змінюється при історичній ціні.
+- [x] `test_direct_write_denied` — Спроба прямого запису ціни без Price Setting відхиляється.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

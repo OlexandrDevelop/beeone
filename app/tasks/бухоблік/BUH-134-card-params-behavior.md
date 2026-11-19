@@ -19,11 +19,11 @@ tests: hivefirm/tests/ledger/test_buh_134_card_params_behavior.py
 2. `@choice` для значень `subconto_filters`: за типом виду субконто, не позначені на видалення.
 
 ## Тести
-- [ ] `test_subconto_filters_pruned` — відбір по «Договори» при зміні рахунку 361 → 281 очищено; по «Номенклатура» — не було, лишається порожнім.
-- [ ] `test_subconto_filter_kept_if_present` — відбір по «Контрагенти» при зміні 361 → 631 лишається.
-- [ ] `test_with_quantity_follows_account` — 281 → `with_quantity = True`; 361 → `False`.
-- [ ] `test_currency_cleared_for_non_currency` — `currency = USD` для 312; зміна на 311 → порожня.
-- [ ] `test_choice_value_by_kind` — для виду «Склади» пропонуються Business Unit, без позначених на видалення.
+- [x] `test_subconto_filters_pruned` — відбір по «Договори» при зміні рахунку 361 → 281 очищено; по «Номенклатура» — не було, лишається порожнім.
+- [x] `test_subconto_filter_kept_if_present` — відбір по «Контрагенти» при зміні 361 → 631 лишається.
+- [x] `test_with_quantity_follows_account` — 281 → `with_quantity = True`; 361 → `False`.
+- [x] `test_currency_cleared_for_non_currency` — `currency = USD` для 312; зміна на 311 → порожня.
+- [x] `test_choice_value_by_kind` — для виду «Склади» пропонуються Business Unit, без позначених на видалення.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

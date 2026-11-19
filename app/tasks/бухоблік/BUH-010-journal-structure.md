@@ -22,13 +22,13 @@ tests: hivefirm/tests/ledger/test_buh_010_journal_structure.py
 4. Тести викликають `execute(filters)` модуля звіту, що повертає `(columns, data)`.
 
 ## Тести
-- [ ] `test_report_registered` — звіт `Ledger Journal` існує, ref doctype `Ledger Entry`, ролі Бухгалтер, Керівник.
-- [ ] `test_defaults_dates` — `on_date("2026-03-15")`: `date_from = 2026-03-01`, `date_to = 2026-03-31`, `limit = 5000`.
-- [ ] `test_defaults_org` — `organizations` = основна організація користувача.
-- [ ] `test_date_order_validated` — `date_from > date_to` → помилка перевірки періоду.
-- [ ] `test_organizations_choice` — організація без бухобліку не пропонується; організація поза RLS користувача — також.
-- [ ] `test_registrar_type_choice` — `registrar_type` пропонує лише DocType, що мають проводки (у тесті — `Ledger Operation`).
-- [ ] `test_access_denied_for_other_roles` — користувач без ролей бухобліку отримує `PermissionError`.
+- [x] `test_report_registered` — звіт `Ledger Journal` існує, ref doctype `Ledger Entry`, ролі Бухгалтер, Керівник.
+- [x] `test_defaults_dates` — `on_date("2026-03-15")`: `date_from = 2026-03-01`, `date_to = 2026-03-31`, `limit = 5000`.
+- [x] `test_defaults_org` — `organizations` = основна організація користувача.
+- [x] `test_date_order_validated` — `date_from > date_to` → помилка перевірки періоду.
+- [x] `test_organizations_choice` — організація без бухобліку не пропонується; організація поза RLS користувача — також.
+- [x] `test_registrar_type_choice` — `registrar_type` пропонує лише DocType, що мають проводки (у тесті — `Ledger Operation`).
+- [x] `test_access_denied_for_other_roles` — користувач без ролей бухобліку отримує `PermissionError`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

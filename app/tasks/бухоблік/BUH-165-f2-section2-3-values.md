@@ -21,20 +21,20 @@ tests: hivefirm/tests/ledger/test_buh_165_f2_section2_3_values.py
 3. Рядки 2500–2520 — суми за елементами, 2550 = Σ; попередження: якщо 2550 < 2130 + 2150 — «Перевірте статті витрат: елементи витрат менші за адміністративні витрати і витрати на збут».
 
 ## Тести
-- [ ] `test_comprehensive_income` — 2350 = 278,80, 2355 = 0, 2460 = 0 → 2465 = 278,80; при збитку 2355 = 50 → 2465 = -50.
-- [ ] `test_section2_zero_rows` — 2400–2455 = 0.
-- [ ] `test_materials_element` — Дт 23 Кт 201 (стаття materials) 100 → 2500 = 100.
-- [ ] `test_labour_element` — Дт 92 Кт 661 (стаття payroll, елемент labour) 300 → 2505 = 300.
-- [ ] `test_social_element` — Дт 92 Кт 651 (social_contributions) 66 → 2510 = 66.
-- [ ] `test_depreciation_element` — Дт 91 Кт 131 (depreciation) 40 → 2515 = 40.
-- [ ] `test_other_element_default` — стаття без запису → 2520.
-- [ ] `test_excludes_internal_redistribution` — Дт 23 Кт 91 150 (К3) не входить у 2500–2520.
-- [ ] `test_excludes_production_output` — Дт 26 Кт 23 не входить.
-- [ ] `test_excludes_closing` — Дт 791 Кт 92 не входить (кореспонденція з 79).
-- [ ] `test_947_949_included` — Дт 947 Кт 281 20 (стаття shortage) → 2520 = 20.
-- [ ] `test_total_2550` — 2550 = Σ п'яти рядків.
-- [ ] `test_warning_elements_less_than_admin_sales` — 2130 + 2150 = 500, 2550 = 400 → попередження «Перевірте статті витрат: елементи витрат менші за адміністративні витрати і витрати на збут».
-- [ ] `test_no_warning_when_enough` — 2550 ≥ 2130 + 2150 — без попередження.
+- [x] `test_comprehensive_income` — 2350 = 278,80, 2355 = 0, 2460 = 0 → 2465 = 278,80; при збитку 2355 = 50 → 2465 = -50.
+- [x] `test_section2_zero_rows` — 2400–2455 = 0.
+- [x] `test_materials_element` — Дт 23 Кт 201 (стаття materials) 100 → 2500 = 100.
+- [x] `test_labour_element` — Дт 92 Кт 661 (стаття payroll, елемент labour) 300 → 2505 = 300.
+- [x] `test_social_element` — Дт 92 Кт 651 (social_contributions) 66 → 2510 = 66.
+- [x] `test_depreciation_element` — Дт 91 Кт 131 (depreciation) 40 → 2515 = 40.
+- [x] `test_other_element_default` — стаття без запису → 2520.
+- [x] `test_excludes_internal_redistribution` — Дт 23 Кт 91 150 (К3) не входить у 2500–2520.
+- [x] `test_excludes_production_output` — Дт 26 Кт 23 не входить.
+- [x] `test_excludes_closing` — Дт 791 Кт 92 не входить (кореспонденція з 79).
+- [x] `test_947_949_included` — Дт 947 Кт 281 20 (стаття shortage) → 2520 = 20.
+- [x] `test_total_2550` — 2550 = Σ п'яти рядків.
+- [x] `test_warning_elements_less_than_admin_sales` — 2130 + 2150 = 500, 2550 = 400 → попередження «Перевірте статті витрат: елементи витрат менші за адміністративні витрати і витрати на збут».
+- [x] `test_no_warning_when_enough` — 2550 ≥ 2130 + 2150 — без попередження.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

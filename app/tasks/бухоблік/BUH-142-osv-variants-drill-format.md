@@ -22,19 +22,19 @@ tests: hivefirm/tests/ledger/test_buh_142_osv_variants_drill_format.py
 4. Контрольні співвідношення: closing = opening + turnover_dr − turnover_cr; сальдо 000 на кінець = 0 після введення залишків; після К5 сальдо класів 7, 9 (крім 91 і 23) і 79 = 0; сальдо рахунку = Σ рядків ОСВ по рахунку.
 
 ## Тести
-- [ ] `test_variant_default` — основний варіант = параметри за замовчуванням.
-- [ ] `test_variant_qty_currency` — варіант 2 вмикає обидва прапорці.
-- [ ] `test_variant_level_one` — варіант 3: деталізація «Рахунки», розгортання вимкнено.
-- [ ] `test_drill_balance_to_account_report` — клітинка сальдо 361 → `Ledger Account Trial Balance` із `account = 361`, тим самим періодом/організаціями.
-- [ ] `test_drill_turnover_to_card` — клітинка обороту → `Ledger Account Card`.
-- [ ] `test_drill_subconto_to_card_with_filter` — розгорнутий рядок контрагента К → картка з відбором за К.
-- [ ] `test_header_text` — шапка «Оборотно-сальдова відомість за 01.03.2026 – 31.03.2026».
-- [ ] `test_opposite_balance_red_hint` — активний 281 з кредитовим сальдо: тон червоний, підказка «Сальдо протилежне виду рахунку».
-- [ ] `test_unbalanced_total_hint` — штучно порушений баланс (прямий запис підсумків) → рядок «Разом» червоний з підказкою «Порушено баланс: дебет не дорівнює кредиту».
-- [ ] `test_account_000_zero_after_opening_balances` — після операції введення залишків з 000 сальдо 000 = 0.
-- [ ] `test_classes_7_9_zero_after_closing` — після повного закриття (К4, К5) сальдо 70х…98х, крім 91 і 23, та 79 = 0.
-- [ ] `test_equals_account_report_sum` — сальдо 361 = Σ рядків ОСВ по рахунку 361.
-- [ ] `test_export` — xlsx/pdf експорт; орієнтація альбомна A4.
+- [x] `test_variant_default` — основний варіант = параметри за замовчуванням.
+- [x] `test_variant_qty_currency` — варіант 2 вмикає обидва прапорці.
+- [x] `test_variant_level_one` — варіант 3: деталізація «Рахунки», розгортання вимкнено.
+- [x] `test_drill_balance_to_account_report` — клітинка сальдо 361 → `Ledger Account Trial Balance` із `account = 361`, тим самим періодом/організаціями.
+- [x] `test_drill_turnover_to_card` — клітинка обороту → `Ledger Account Card`.
+- [x] `test_drill_subconto_to_card_with_filter` — розгорнутий рядок контрагента К → картка з відбором за К.
+- [x] `test_header_text` — шапка «Оборотно-сальдова відомість за 01.03.2026 – 31.03.2026».
+- [x] `test_opposite_balance_red_hint` — активний 281 з кредитовим сальдо: тон червоний, підказка «Сальдо протилежне виду рахунку».
+- [x] `test_unbalanced_total_hint` — штучно порушений баланс (прямий запис підсумків) → рядок «Разом» червоний з підказкою «Порушено баланс: дебет не дорівнює кредиту».
+- [x] `test_account_000_zero_after_opening_balances` — після операції введення залишків з 000 сальдо 000 = 0.
+- [x] `test_classes_7_9_zero_after_closing` — після повного закриття (К4, К5) сальдо 70х…98х, крім 91 і 23, та 79 = 0.
+- [x] `test_equals_account_report_sum` — сальдо 361 = Σ рядків ОСВ по рахунку 361.
+- [x] `test_export` — xlsx/pdf експорт; орієнтація альбомна A4.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

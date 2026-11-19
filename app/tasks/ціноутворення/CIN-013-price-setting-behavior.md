@@ -21,11 +21,11 @@ tests: hivefirm/tests/pricing/test_cin_013_setting_behavior.py
 4. «Розрахувати ціни» використовує єдину формулу з опису формування цін, при відсутності source позначає рядок, не вигадує ціну.
 
 ## Тести
-- [ ] `test_old_price_strictly_before_timestamp` — Ціна на 11:00 100, документ на 12:00 120, сам документ не є old_price.
-- [ ] `test_unit_conversion` — p=60 за 3 одиниці, коефіцієнт 2 => old_price=40.
-- [ ] `test_variant_fallback` — Відсутня характеристика → fallback generic без зміни currency.
-- [ ] `test_copy_recalculates_old` — Copy змінює номер/дату і перераховує old_price.
-- [ ] `test_operation_kind_visibility` — Різні види операцій відкривають тільки відповідну ТЧ.
+- [x] `test_old_price_strictly_before_timestamp` — Ціна на 11:00 100, документ на 12:00 120, сам документ не є old_price.
+- [x] `test_unit_conversion` — p=60 за 3 одиниці, коефіцієнт 2 => old_price=40.
+- [x] `test_variant_fallback` — Відсутня характеристика → fallback generic без зміни currency.
+- [x] `test_copy_recalculates_old` — Copy змінює номер/дату і перераховує old_price.
+- [x] `test_operation_kind_visibility` — Різні види операцій відкривають тільки відповідну ТЧ.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

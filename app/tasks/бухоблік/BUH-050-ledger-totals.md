@@ -22,14 +22,14 @@ tests: hivefirm/tests/ledger/test_buh_050_ledger_totals.py
 4. `rebuild_totals(organization=None, from_period=None)` викликає `accounting_totals.rebuild("Ledger Entry", organization, from_period)`; використовується обробкою «Перевірка регістрів» та після зміни `turnover_only`.
 
 ## Тести
-- [ ] `test_mapping_keys` — `accounting_totals_mapping()` містить усі ключі з опису; `account.debit == "account_dr"`.
-- [ ] `test_hook_registered` — `ACCOUNTING_TOTALS["Ledger Entry"]` зібрано хуком `beeone_accounting_totals`.
-- [ ] `test_totals_after_posting` — проводка Дт 301 Кт 702 на 1000,00 від 2026-03-10: в `Ledger Totals` `period = 2026-03-01`, `account = 301`, `debit = 1000`; для 702 `credit = 1000`.
-- [ ] `test_totals_two_months` — проводки в березні й квітні дають окремі рядки підсумків.
-- [ ] `test_quantity_totals` — проводка на 281 з `qty_dr = 5` → `qty_debit = 5`.
-- [ ] `test_turnover_only_subconto_empty` — 301 з субконто 2 «Статті руху» (лише обороти): `subconto_2` у підсумках порожнє.
-- [ ] `test_rebuild_restores_totals` — після ручного видалення рядків підсумків `rebuild_totals()` відновлює ті самі значення.
-- [ ] `test_reversal_negative_amount` — сторно (`amount = -200`) зменшує `debit` рахунку на 200.
+- [x] `test_mapping_keys` — `accounting_totals_mapping()` містить усі ключі з опису; `account.debit == "account_dr"`.
+- [x] `test_hook_registered` — `ACCOUNTING_TOTALS["Ledger Entry"]` зібрано хуком `beeone_accounting_totals`.
+- [x] `test_totals_after_posting` — проводка Дт 301 Кт 702 на 1000,00 від 2026-03-10: в `Ledger Totals` `period = 2026-03-01`, `account = 301`, `debit = 1000`; для 702 `credit = 1000`.
+- [x] `test_totals_two_months` — проводки в березні й квітні дають окремі рядки підсумків.
+- [x] `test_quantity_totals` — проводка на 281 з `qty_dr = 5` → `qty_debit = 5`.
+- [x] `test_turnover_only_subconto_empty` — 301 з субконто 2 «Статті руху» (лише обороти): `subconto_2` у підсумках порожнє.
+- [x] `test_rebuild_restores_totals` — після ручного видалення рядків підсумків `rebuild_totals()` відновлює ті самі значення.
+- [x] `test_reversal_negative_amount` — сторно (`amount = -200`) зменшує `debit` рахунку на 200.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

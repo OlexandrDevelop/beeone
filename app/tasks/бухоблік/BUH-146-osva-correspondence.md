@@ -20,10 +20,10 @@ tests: hivefirm/tests/ledger/test_buh_146_osva_correspondence.py
 2. Рядок кореспонденції розшифровується в `Ledger Journal` з відбором Дт/Кт.
 
 ## Тести
-- [ ] `test_corr_rows_for_361` — 361: Дт 361 Кт 702 (500), Дт 311 Кт 361 (200) → під групою рядки: 702 → Дт 500; 311 → Кт 200.
-- [ ] `test_corr_sums_equal_turnover` — Σ кореспонденцій по Дт = `turnover_dr` групи.
-- [ ] `test_corr_hidden_by_default` — без прапорця рядків немає.
-- [ ] `test_drill_to_journal` — розшифровка рядка 361/702 повертає фільтри журналу `account_dr=361`, `account_cr=702`.
+- [x] `test_corr_rows_for_361` — 361: Дт 361 Кт 702 (500), Дт 311 Кт 361 (200) → під групою рядки: 702 → Дт 500; 311 → Кт 200.
+- [x] `test_corr_sums_equal_turnover` — Σ кореспонденцій по Дт = `turnover_dr` групи.
+- [x] `test_corr_hidden_by_default` — без прапорця рядків немає.
+- [x] `test_drill_to_journal` — розшифровка рядка 361/702 повертає фільтри журналу `account_dr=361`, `account_cr=702`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

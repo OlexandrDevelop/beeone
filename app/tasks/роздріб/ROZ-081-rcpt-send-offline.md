@@ -21,15 +21,15 @@ tests: hivefirm/tests/retail/test_roz_081_pos_receipt_send_offline.py
 4. Закриття зміни блокується, поки такі чеки є (ROZ-055).
 
 ## Тести
-- [ ] `test_sends_in_time_order` — три чеки з різним часом → виклики `sell` у порядку часу.
-- [ ] `test_success_marks_fiscalized_replaces_code` — локальний «OFF-…» замінено кодом емулятора.
-- [ ] `test_mode_stays_offline`.
-- [ ] `test_no_new_movements_written` — кількість рухів регістрів чека не змінилась.
-- [ ] `test_connection_lost_stops` — режим `offline` → `sent == 0`, `remaining == 3`.
-- [ ] `test_error_on_one_receipt_continues` — другий чек отримує `FiscalError` (одноразово), перший і третій відправлені, другий `offline_pending` з `provider_message`.
-- [ ] `test_same_uid_and_created_at_sent` — `id` і `created_at` збігаються з оригіналом.
-- [ ] `test_job_processes_all_registers` — `send_all_offline_receipts()` обробляє чеки двох кас.
-- [ ] `test_no_pending_returns_zero` — `{sent: 0, failed: 0, remaining: 0}`.
+- [x] `test_sends_in_time_order` — три чеки з різним часом → виклики `sell` у порядку часу.
+- [x] `test_success_marks_fiscalized_replaces_code` — локальний «OFF-…» замінено кодом емулятора.
+- [x] `test_mode_stays_offline`.
+- [x] `test_no_new_movements_written` — кількість рухів регістрів чека не змінилась.
+- [x] `test_connection_lost_stops` — режим `offline` → `sent == 0`, `remaining == 3`.
+- [x] `test_error_on_one_receipt_continues` — другий чек отримує `FiscalError` (одноразово), перший і третій відправлені, другий `offline_pending` з `provider_message`.
+- [x] `test_same_uid_and_created_at_sent` — `id` і `created_at` збігаються з оригіналом.
+- [x] `test_job_processes_all_registers` — `send_all_offline_receipts()` обробляє чеки двох кас.
+- [x] `test_no_pending_returns_zero` — `{sent: 0, failed: 0, remaining: 0}`.
 
 ## Поза межами
 Закриття зміни — ROZ-055.

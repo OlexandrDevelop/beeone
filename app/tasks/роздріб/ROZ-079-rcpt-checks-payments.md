@@ -25,22 +25,22 @@ tests: hivefirm/tests/retail/test_roz_079_pos_receipt_checks_payments.py
 7. Контрагент неіменного чека = `retail_customer` каси — «Для чека без картки покупець має бути „Роздрібний покупець“».
 
 ## Тести
-- [ ] `test_payment_sum_must_equal_total` — чек 137.50, оплата 130.00 → «Сума оплат 130.00 не дорівнює сумі чека 137.50».
-- [ ] `test_payment_sum_excludes_change` — готівка 137.50, `cash_received 200` проходить.
-- [ ] `test_duplicate_payment_kind_rejected` — «Вид оплати „cash“ вказано двічі».
-- [ ] `test_zero_payment_row_rejected`.
-- [ ] `test_card_requires_acquiring_contract` — «Для оплати карткою не задано еквайрингову угоду».
-- [ ] `test_card_requires_auth_code_and_rrn` — «Вкажіть код авторизації та RRN».
-- [ ] `test_card_over_total_rejected` — «Оплата карткою перевищує суму чека».
-- [ ] `test_card_mask_required` — повний номер «4111111111111111» → «Номер картки має бути замаскований»; «411111******1111» проходить.
-- [ ] `test_cash_received_too_small` — готівка 137.50, `cash_received 100` → «Отримана сума менша за суму до оплати готівкою».
-- [ ] `test_email_format` — «abc» → «Неправильна адреса електронної пошти».
-- [ ] `test_offline_requires_allow_offline` — `fiscal_mode = offline` при `allow_offline = 0` відхиляється.
-- [ ] `test_offline_limit_exceeded` — найстаріший `offline_pending` чек 37 год тому, ліміт 36 → «Офлайн-режим триває понад 36 год: з'єднайтеся з провайдером».
-- [ ] `test_offline_within_limit_passes` — 35 год проходить.
-- [ ] `test_fiscalized_receipt_immutable` — зміна `qty` фіскалізованого → «Чек фіскалізовано: зміни заборонені; оформіть повернення».
-- [ ] `test_fiscalized_comment_editable`.
-- [ ] `test_anonymous_receipt_counterparty` — чек без картки з іншим контрагентом → «Для чека без картки покупець має бути „Роздрібний покупець“».
+- [x] `test_payment_sum_must_equal_total` — чек 137.50, оплата 130.00 → «Сума оплат 130.00 не дорівнює сумі чека 137.50».
+- [x] `test_payment_sum_excludes_change` — готівка 137.50, `cash_received 200` проходить.
+- [x] `test_duplicate_payment_kind_rejected` — «Вид оплати „cash“ вказано двічі».
+- [x] `test_zero_payment_row_rejected`.
+- [x] `test_card_requires_acquiring_contract` — «Для оплати карткою не задано еквайрингову угоду».
+- [x] `test_card_requires_auth_code_and_rrn` — «Вкажіть код авторизації та RRN».
+- [x] `test_card_over_total_rejected` — «Оплата карткою перевищує суму чека».
+- [x] `test_card_mask_required` — повний номер «4111111111111111» → «Номер картки має бути замаскований»; «411111******1111» проходить.
+- [x] `test_cash_received_too_small` — готівка 137.50, `cash_received 100` → «Отримана сума менша за суму до оплати готівкою».
+- [x] `test_email_format` — «abc» → «Неправильна адреса електронної пошти».
+- [x] `test_offline_requires_allow_offline` — `fiscal_mode = offline` при `allow_offline = 0` відхиляється.
+- [x] `test_offline_limit_exceeded` — найстаріший `offline_pending` чек 37 год тому, ліміт 36 → «Офлайн-режим триває понад 36 год: з'єднайтеся з провайдером».
+- [x] `test_offline_within_limit_passes` — 35 год проходить.
+- [x] `test_fiscalized_receipt_immutable` — зміна `qty` фіскалізованого → «Чек фіскалізовано: зміни заборонені; оформіть повернення».
+- [x] `test_fiscalized_comment_editable`.
+- [x] `test_anonymous_receipt_counterparty` — чек без картки з іншим контрагентом → «Для чека без картки покупець має бути „Роздрібний покупець“».
 
 ## Поза межами
 Фіскалізація — ROZ-080; рух грошей — ROZ-085.

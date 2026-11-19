@@ -22,20 +22,20 @@ tests: hivefirm/tests/ledger/test_buh_135_card_lines_and_balance.py
 4. `side` фільтрує: `debit` — лише де рахунок у дебеті; `corr_account` — лише проводки з цим кореспондуючим (з субрахунками). Відбір за субконто діє на тій стороні, де рахунок. Ліміт: «Показано перші {n} проводок; звузьте період або відбори».
 
 ## Тести
-- [ ] `test_opening_balance_row` — до періоду є Дт 1000 → рядок «Сальдо на початок» = 1000,00 Д.
-- [ ] `test_running_balance` — сальдо 1000 Д; проводки Дт 200, Кт 500 → залишки 1200 Д, 700 Д.
-- [ ] `test_balance_flips_to_credit` — сальдо 100 Д, Кт 250 → 150 К.
-- [ ] `test_turnover_and_closing_rows` — Σ дебет, Σ кредит і сальдо на кінець = початок + Дт − Кт.
-- [ ] `test_order_within_document` — дві проводки документа йдуть за `line_no`.
-- [ ] `test_same_account_both_sides_twice` — Дт 281 Кт 281 (переміщення) — два рядки: дебетовий і кредитовий.
-- [ ] `test_group_account_includes_subaccounts` — картка `36` включає проводки 361 і 362.
-- [ ] `test_side_debit_only` — `side = debit` — лише дебетові рядки.
-- [ ] `test_corr_account_filter` — `corr_account = 702` залишає лише проводки з 702; субрахунки 702х включено.
-- [ ] `test_subconto_filter_own_side` — відбір контрагента К працює на стороні рахунку, а не кореспондуючої.
-- [ ] `test_registrar_presentation` — колонка «Документ» = «Видаткова накладна ТД-00125 від 05.11.2026».
-- [ ] `test_limit_message` — `limit = 1` і 2 проводки → «Показано перші 1 проводок; звузьте період або відбори».
-- [ ] `test_corr_subconto_column` — `corr_subconto` — значення субконто іншої сторони через «; ».
-- [ ] `test_other_org_excluded` — проводки іншої організації не входять.
+- [x] `test_opening_balance_row` — до періоду є Дт 1000 → рядок «Сальдо на початок» = 1000,00 Д.
+- [x] `test_running_balance` — сальдо 1000 Д; проводки Дт 200, Кт 500 → залишки 1200 Д, 700 Д.
+- [x] `test_balance_flips_to_credit` — сальдо 100 Д, Кт 250 → 150 К.
+- [x] `test_turnover_and_closing_rows` — Σ дебет, Σ кредит і сальдо на кінець = початок + Дт − Кт.
+- [x] `test_order_within_document` — дві проводки документа йдуть за `line_no`.
+- [x] `test_same_account_both_sides_twice` — Дт 281 Кт 281 (переміщення) — два рядки: дебетовий і кредитовий.
+- [x] `test_group_account_includes_subaccounts` — картка `36` включає проводки 361 і 362.
+- [x] `test_side_debit_only` — `side = debit` — лише дебетові рядки.
+- [x] `test_corr_account_filter` — `corr_account = 702` залишає лише проводки з 702; субрахунки 702х включено.
+- [x] `test_subconto_filter_own_side` — відбір контрагента К працює на стороні рахунку, а не кореспондуючої.
+- [x] `test_registrar_presentation` — колонка «Документ» = «Видаткова накладна ТД-00125 від 05.11.2026».
+- [x] `test_limit_message` — `limit = 1` і 2 проводки → «Показано перші 1 проводок; звузьте період або відбори».
+- [x] `test_corr_subconto_column` — `corr_subconto` — значення субконто іншої сторони через «; ».
+- [x] `test_other_org_excluded` — проводки іншої організації не входять.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

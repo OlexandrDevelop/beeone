@@ -21,11 +21,11 @@ tests: hivefirm/tests/crm/test_crm_014_lead_fields.py
 4. При зміні суми/дати/відповідального тригерити оновлення прогнозу/активності лише після збереження, без непогоджених побічних ефектів.
 
 ## Тести
-- [ ] `test_default_new_and_copy` — New/Copy: різні `code`; `stage/status=Новий`; conversion link очищено.
-- [ ] `test_company_contact_visibility` — Зміна компанії ховає контактну особу та очищує відповідне поле при false.
-- [ ] `test_contact_registry_roundtrip` — Введення телефону/email створює чи змінює рядок регістра, картка показує обчислені primary values.
-- [ ] `test_no_duplicate_contact_storage` — Контакт не дублюється у самостійному Lead-джерелі.
-- [ ] `test_responsible_employee_default` — Відповідальний — активний Employee поточного користувача.
+- [x] `test_default_new_and_copy` — New/Copy: різні `code`; `stage/status=Новий`; conversion link очищено.
+- [x] `test_company_contact_visibility` — Зміна компанії ховає контактну особу та очищує відповідне поле при false.
+- [x] `test_contact_registry_roundtrip` — Введення телефону/email створює чи змінює рядок регістра, картка показує обчислені primary values.
+- [x] `test_no_duplicate_contact_storage` — Контакт не дублюється у самостійному Lead-джерелі.
+- [x] `test_responsible_employee_default` — Відповідальний — активний Employee поточного користувача.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

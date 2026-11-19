@@ -29,20 +29,20 @@ tests: hivefirm/tests/retail/test_roz_041_pos_register_choice.py
 10. `organization`: доступні за RLS користувача.
 
 ## Тести
-- [ ] `test_store_must_be_automated_retail` — склад-«підрозділ» або неавтоматизований магазин → «Магазин „Лоток“ не автоматизована торгова точка»; автоматизований проходить.
-- [ ] `test_store_of_other_organization_rejected`.
-- [ ] `test_warehouse_types` — підрозділ відхиляється, склад і магазин проходять.
-- [ ] `test_warehouse_other_org_rejected` — «Склад „Склад-2“ належить іншій організації».
-- [ ] `test_fiscal_device_other_org_rejected`.
-- [ ] `test_fiscal_device_used_by_other_register` — «Пристрій „Checkbox 1“ використовується касою „Каса Центр“».
-- [ ] `test_fiscal_device_own_value_allowed_on_resave`.
-- [ ] `test_cash_box_other_currency_rejected` — «Каса „Валютна“ має іншу валюту».
-- [ ] `test_currency_only_uah` — USD → «Каса РРО працює тільки в національній валюті».
-- [ ] `test_price_type_must_be_sale_with_vat` — закупівельний або без ПДВ відхиляється «Вид цін „Закупівельна“ не підходить для роздрібу».
-- [ ] `test_acquiring_other_org_rejected`.
-- [ ] `test_retail_contract_must_belong_to_customer` — «Договір „Д-7“ не належить контрагенту».
-- [ ] `test_business_line_inactive_rejected`.
-- [ ] `test_choice_filters_in_form` — `choice_filters(doc, "store")` повертає фільтри п. 1.
+- [x] `test_store_must_be_automated_retail` — склад-«підрозділ» або неавтоматизований магазин → «Магазин „Лоток“ не автоматизована торгова точка»; автоматизований проходить.
+- [x] `test_store_of_other_organization_rejected`.
+- [x] `test_warehouse_types` — підрозділ відхиляється, склад і магазин проходять.
+- [x] `test_warehouse_other_org_rejected` — «Склад „Склад-2“ належить іншій організації».
+- [x] `test_fiscal_device_other_org_rejected`.
+- [x] `test_fiscal_device_used_by_other_register` — «Пристрій „Checkbox 1“ використовується касою „Каса Центр“».
+- [x] `test_fiscal_device_own_value_allowed_on_resave`.
+- [x] `test_cash_box_other_currency_rejected` — «Каса „Валютна“ має іншу валюту».
+- [x] `test_currency_only_uah` — USD → «Каса РРО працює тільки в національній валюті».
+- [x] `test_price_type_must_be_sale_with_vat` — закупівельний або без ПДВ відхиляється «Вид цін „Закупівельна“ не підходить для роздрібу».
+- [x] `test_acquiring_other_org_rejected`.
+- [x] `test_retail_contract_must_belong_to_customer` — «Договір „Д-7“ не належить контрагенту».
+- [x] `test_business_line_inactive_rejected`.
+- [x] `test_choice_filters_in_form` — `choice_filters(doc, "store")` повертає фільтри п. 1.
 
 ## Поза межами
 Унікальність і заборони при відкритій зміні — ROZ-042.

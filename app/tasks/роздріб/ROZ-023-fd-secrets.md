@@ -22,15 +22,15 @@ tests: hivefirm/tests/retail/test_roz_023_fd_secrets.py
 5. Усі повідомлення провайдера (`provider_message`, виключення `FiscalError`) проходять `strip_secrets` у задачах інтеграції.
 
 ## Тести
-- [ ] `test_password_stored_encrypted` — після `save()` значення в таблиці `__Auth` не дорівнює відкритому тексту; `get_secret(name, "license_key") == "LK-SECRET-1"`.
-- [ ] `test_form_shows_mask_only` — `doc.get_password` недоступний з `as_dict()`: у `as_dict()` значення — маска `*****`.
-- [ ] `test_api_get_does_not_return_secret` — `frappe.client.get` для «Керівник» не містить `LK-SECRET-1`.
-- [ ] `test_empty_input_keeps_value` — повторний `save()` з порожнім `license_key` лишає старий ключ.
-- [ ] `test_new_value_replaces` — введення `LK-SECRET-2` замінює; `get_secret` повертає `LK-SECRET-2`.
-- [ ] `test_get_secret_blocked_for_http_request` — `get_secret` з `frappe.local.request` → `PermissionError`.
-- [ ] `test_strip_secrets_masks_all` — текст «auth failed LK-SECRET-1 pass hunter2 login cashier1» → «auth failed *** pass *** login ***».
-- [ ] `test_public_dict_has_no_secret_fields` — немає ключів `license_key`, `provider_password`.
-- [ ] `test_secrets_not_in_provider_log` — виклик емулятора з `api_key="LK-SECRET-1"` не залишає секрету в логері `beeone_providers`.
+- [x] `test_password_stored_encrypted` — після `save()` значення в таблиці `__Auth` не дорівнює відкритому тексту; `get_secret(name, "license_key") == "LK-SECRET-1"`.
+- [x] `test_form_shows_mask_only` — `doc.get_password` недоступний з `as_dict()`: у `as_dict()` значення — маска `*****`.
+- [x] `test_api_get_does_not_return_secret` — `frappe.client.get` для «Керівник» не містить `LK-SECRET-1`.
+- [x] `test_empty_input_keeps_value` — повторний `save()` з порожнім `license_key` лишає старий ключ.
+- [x] `test_new_value_replaces` — введення `LK-SECRET-2` замінює; `get_secret` повертає `LK-SECRET-2`.
+- [x] `test_get_secret_blocked_for_http_request` — `get_secret` з `frappe.local.request` → `PermissionError`.
+- [x] `test_strip_secrets_masks_all` — текст «auth failed LK-SECRET-1 pass hunter2 login cashier1» → «auth failed *** pass *** login ***».
+- [x] `test_public_dict_has_no_secret_fields` — немає ключів `license_key`, `provider_password`.
+- [x] `test_secrets_not_in_provider_log` — виклик емулятора з `api_key="LK-SECRET-1"` не залишає секрету в логері `beeone_providers`.
 
 ## Поза межами
 Реалізації провайдерів — ROZ-031…ROZ-036.

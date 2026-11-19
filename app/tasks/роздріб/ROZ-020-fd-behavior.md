@@ -26,18 +26,18 @@ tests: hivefirm/tests/retail/test_roz_020_fd_behavior.py
 7. `on_copy`: новий `code`; `title` = оригінал + « (копія)»; `fiscal_number`, `serial_number`, `license_key`, `provider_password`, `connection_state`, `last_check` очищуються; `provider` та інші поля копіюються.
 
 ## Тести
-- [ ] `test_code_assigned_on_first_save` — перший запис у порожній базі отримує `code == "000000001"`, наступний — `"000000002"`.
-- [ ] `test_default_organization` — `new("Fiscal Device Setting")` має `organization` з налаштувань користувача.
-- [ ] `test_title_filled_on_provider_and_number` — вибрано `checkbox`, `fiscal_number = "4000123456"` → `title == "Checkbox 4000123456"`.
-- [ ] `test_title_not_overwritten_when_edited` — якщо `title` задано вручну «Каса №1», зміна номера не міняє його.
-- [ ] `test_provider_change_asks_to_clear_foreign_secrets` — пристрій `checkbox` з `provider_login = "cashier1"`; зміна на `dps_prro` → запит «Облікові дані іншого провайдера буде видалено»; після підтвердження `provider_login` порожній.
-- [ ] `test_provider_change_without_foreign_values_no_prompt` — порожні облікові дані → запиту немає.
-- [ ] `test_emulator_sets_test_mode` — вибір `emulator` → `test_mode == 1`.
-- [ ] `test_organization_change_clears_kep` — зміна організації очищає `kep_setting`.
-- [ ] `test_single_kep_setting_autofilled` — `dps_prro`, в організації одне налаштування подання → `kep_setting` заповнено.
-- [ ] `test_allow_offline_fills_limit_from_tax_parameter` — параметр `prro_offline_limit_hours = 36`; `allow_offline = 1` → `offline_limit_hours == 36`; значення параметра 24 → 24.
-- [ ] `test_allow_offline_off_clears_limit` — `allow_offline = 0` → `offline_limit_hours` порожнє.
-- [ ] `test_copy_clears_secrets_and_number` — копія пристрою: `fiscal_number == ""`, `license_key` порожній, `title == "Checkbox 4000123456 (копія)"`, `provider == "checkbox"`, новий `code`.
+- [x] `test_code_assigned_on_first_save` — перший запис у порожній базі отримує `code == "000000001"`, наступний — `"000000002"`.
+- [x] `test_default_organization` — `new("Fiscal Device Setting")` має `organization` з налаштувань користувача.
+- [x] `test_title_filled_on_provider_and_number` — вибрано `checkbox`, `fiscal_number = "4000123456"` → `title == "Checkbox 4000123456"`.
+- [x] `test_title_not_overwritten_when_edited` — якщо `title` задано вручну «Каса №1», зміна номера не міняє його.
+- [x] `test_provider_change_asks_to_clear_foreign_secrets` — пристрій `checkbox` з `provider_login = "cashier1"`; зміна на `dps_prro` → запит «Облікові дані іншого провайдера буде видалено»; після підтвердження `provider_login` порожній.
+- [x] `test_provider_change_without_foreign_values_no_prompt` — порожні облікові дані → запиту немає.
+- [x] `test_emulator_sets_test_mode` — вибір `emulator` → `test_mode == 1`.
+- [x] `test_organization_change_clears_kep` — зміна організації очищає `kep_setting`.
+- [x] `test_single_kep_setting_autofilled` — `dps_prro`, в організації одне налаштування подання → `kep_setting` заповнено.
+- [x] `test_allow_offline_fills_limit_from_tax_parameter` — параметр `prro_offline_limit_hours = 36`; `allow_offline = 1` → `offline_limit_hours == 36`; значення параметра 24 → 24.
+- [x] `test_allow_offline_off_clears_limit` — `allow_offline = 0` → `offline_limit_hours` порожнє.
+- [x] `test_copy_clears_secrets_and_number` — копія пристрою: `fiscal_number == ""`, `license_key` порожній, `title == "Checkbox 4000123456 (копія)"`, `provider == "checkbox"`, новий `code`.
 
 ## Поза межами
 Перевірки при записі — ROZ-021, ROZ-022; шифрування — ROZ-023; кнопка «Перевірити з'єднання» — ROZ-024.

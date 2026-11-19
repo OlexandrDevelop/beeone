@@ -20,15 +20,15 @@ tests: hivefirm/tests/ledger/test_buh_106_ledger_operation_commands.py
 2. Команда «Заповнити за шаблоном» (відкриті питання: «додається»): `fill_from_template(doc, source)` копіює рядки і `operation_content` з вибраної раніше проведеної операції цієї ж організації (шаблон = попередня операція). Рішення: окремого довідника типових операцій в описі й переліку об'єктів немає, тому шаблоном є існуюча операція; найближче за результатом до BAS.
 
 ## Тести
-- [ ] `test_storno_negates_amounts` — операція 1000,00 з `qty_dr = 5` → сторно: `amount = -1000.00`, `qty_dr = -5`.
-- [ ] `test_storno_content` — зміст «Нарахування податку» → «Сторно: Нарахування податку».
-- [ ] `test_storno_keeps_accounts_and_subconto` — рахунки й субконто рядків ідентичні.
-- [ ] `test_storno_new_draft_current_date` — нова операція — чернетка з поточною датою.
-- [ ] `test_storno_only_for_submitted` — сторно чернетки → помилка «Документ не проведено» (текст платформи).
-- [ ] `test_storno_posts_negative_entries` — проведення сторно дає в регістрі від'ємні суми; ОСВ нетто = 0.
-- [ ] `test_template_copies_rows` — `fill_from_template` переносить усі рядки і зміст.
-- [ ] `test_template_other_org_rejected` — операція іншої організації не пропонується.
-- [ ] `test_no_basis_entries` — `BASIS` модуля не містить записів для `Ledger Operation`.
+- [x] `test_storno_negates_amounts` — операція 1000,00 з `qty_dr = 5` → сторно: `amount = -1000.00`, `qty_dr = -5`.
+- [x] `test_storno_content` — зміст «Нарахування податку» → «Сторно: Нарахування податку».
+- [x] `test_storno_keeps_accounts_and_subconto` — рахунки й субконто рядків ідентичні.
+- [x] `test_storno_new_draft_current_date` — нова операція — чернетка з поточною датою.
+- [x] `test_storno_only_for_submitted` — сторно чернетки → помилка «Документ не проведено» (текст платформи).
+- [x] `test_storno_posts_negative_entries` — проведення сторно дає в регістрі від'ємні суми; ОСВ нетто = 0.
+- [x] `test_template_copies_rows` — `fill_from_template` переносить усі рядки і зміст.
+- [x] `test_template_other_org_rejected` — операція іншої організації не пропонується.
+- [x] `test_no_basis_entries` — `BASIS` модуля не містить записів для `Ledger Operation`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

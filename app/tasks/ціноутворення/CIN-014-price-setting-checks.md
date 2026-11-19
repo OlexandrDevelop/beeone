@@ -21,13 +21,13 @@ tests: hivefirm/tests/pricing/test_cin_014_price_checks.py
 4. Message text повинен збігатися з «Перевірки при записі і проведенні»; серверна перевірка не обходиться API.
 
 ## Тести
-- [ ] `test_missing_vendor_fields` — Для counterparty_prices без counterparty/type помилка.
-- [ ] `test_wrong_table_for_operation` — ТЧ не того виду відхилено.
-- [ ] `test_duplicate_price_key` — Один key двічі → «Рядки {a} і {b} задають ціну для того самого вибору».
-- [ ] `test_negative_price_denied` — -1 → «Ціна не може бути від'ємною (рядок {n})».
-- [ ] `test_zero_price_warning` — 0 → warning, а проведення дозволено.
-- [ ] `test_later_record_warning` — Пізніший timestamp → warning, не помилка.
-- [ ] `test_dynamic_price_type_denied` — Динамічний вид цін не записують напряму.
+- [x] `test_missing_vendor_fields` — Для counterparty_prices без counterparty/type помилка.
+- [x] `test_wrong_table_for_operation` — ТЧ не того виду відхилено.
+- [x] `test_duplicate_price_key` — Один key двічі → «Рядки {a} і {b} задають ціну для того самого вибору».
+- [x] `test_negative_price_denied` — -1 → «Ціна не може бути від'ємною (рядок {n})».
+- [x] `test_zero_price_warning` — 0 → warning, а проведення дозволено.
+- [x] `test_later_record_warning` — Пізніший timestamp → warning, не помилка.
+- [x] `test_dynamic_price_type_denied` — Динамічний вид цін не записують напряму.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

@@ -24,19 +24,19 @@ tests: hivefirm/tests/retail/test_roz_073_pos_receipt_behavior_amounts.py
 7. `recalc_vat(doc)` перераховує ставки й ПДВ усіх рядків (для ROZ-071).
 
 ## Тести
-- [ ] `test_amount_basic` — `qty 3`, `price 12.50`, без знижки → `amount 37.50`, `vat_amount 6.25` (20 %), `total 37.50`.
-- [ ] `test_amount_fractional_quantity` — `qty 0.150`, `price 120.00` → `amount 18.00`, `vat_amount 3.00`.
-- [ ] `test_vat_rounding` — `qty 3`, `price 33.33`, ставка 7 % → `amount 99.99`, `vat_amount 6.54`.
-- [ ] `test_no_vat_rate_zero_vat` — «Без ПДВ» → `vat_amount 0.00`.
-- [ ] `test_discount_percent_to_amount` — рядок 100.00, 10 % → `discount_amount 10.00`, `amount 90.00`, `vat_amount 15.00`.
-- [ ] `test_discount_amount_to_percent` — рядок 200.00, знижка 25.00 → `discount_percent 12.50`.
-- [ ] `test_qty_change_keeps_percent_recomputes_amount` — знижка 10 %, `qty 1→2`, ціна 100.00 → `discount_amount 20.00`, `amount 180.00`.
-- [ ] `test_totals_sum_rows` — рядки 37.50 (ПДВ 6.25) і 90.00 (ПДВ 15.00, знижка 10.00) → `document_amount 127.50`, `vat_amount 21.25`, `discount_amount 10.00`.
-- [ ] `test_remove_row_updates_totals_and_idx` — видалення першого рядка → `idx` рядка стає 1, підсумки перераховані.
-- [ ] `test_vat_rate_manual_change_requires_manager` — «Касир» → «Змінювати ставку ПДВ у чеку може лише керівник».
-- [ ] `test_totals_on_server_insert` — чек, вставлений через `insert()` з неправильним `document_amount`, отримує правильний.
-- [ ] `test_round_half_up` — `qty 0.5`, `price 0.05` → `qty × price = 0.025` → `amount 0.03` (половина вгору).
-- [ ] `test_percent_from_amount_zero_gross` — `gross 0` → `0`.
+- [x] `test_amount_basic` — `qty 3`, `price 12.50`, без знижки → `amount 37.50`, `vat_amount 6.25` (20 %), `total 37.50`.
+- [x] `test_amount_fractional_quantity` — `qty 0.150`, `price 120.00` → `amount 18.00`, `vat_amount 3.00`.
+- [x] `test_vat_rounding` — `qty 3`, `price 33.33`, ставка 7 % → `amount 99.99`, `vat_amount 6.54`.
+- [x] `test_no_vat_rate_zero_vat` — «Без ПДВ» → `vat_amount 0.00`.
+- [x] `test_discount_percent_to_amount` — рядок 100.00, 10 % → `discount_amount 10.00`, `amount 90.00`, `vat_amount 15.00`.
+- [x] `test_discount_amount_to_percent` — рядок 200.00, знижка 25.00 → `discount_percent 12.50`.
+- [x] `test_qty_change_keeps_percent_recomputes_amount` — знижка 10 %, `qty 1→2`, ціна 100.00 → `discount_amount 20.00`, `amount 180.00`.
+- [x] `test_totals_sum_rows` — рядки 37.50 (ПДВ 6.25) і 90.00 (ПДВ 15.00, знижка 10.00) → `document_amount 127.50`, `vat_amount 21.25`, `discount_amount 10.00`.
+- [x] `test_remove_row_updates_totals_and_idx` — видалення першого рядка → `idx` рядка стає 1, підсумки перераховані.
+- [x] `test_vat_rate_manual_change_requires_manager` — «Касир» → «Змінювати ставку ПДВ у чеку може лише керівник».
+- [x] `test_totals_on_server_insert` — чек, вставлений через `insert()` з неправильним `document_amount`, отримує правильний.
+- [x] `test_round_half_up` — `qty 0.5`, `price 0.05` → `qty × price = 0.025` → `amount 0.03` (половина вгору).
+- [x] `test_percent_from_amount_zero_gross` — `gross 0` → `0`.
 
 ## Поза межами
 Знижки за правилами — ROZ-074; оплата — ROZ-075.

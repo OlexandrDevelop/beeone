@@ -20,12 +20,12 @@ tests: hivefirm/tests/ledger/test_buh_145_osva_quantity_currency.py
 2. `currency` заповнена (лише валютні рахунки): тільки ця валюта, 6 колонок `opening_cur_dr` … `closing_cur_cr` (15,2); також для рівня «Валюта» у `levels`; сума в межах однієї валюти.
 
 ## Тести
-- [ ] `test_quantity_by_warehouse_item` — 281: склади-номенклатура; кількість 10 → 8 після обороту Кт 2.
-- [ ] `test_quantity_levels_sum` — підсумок складу = Σ кількостей номенклатури.
-- [ ] `test_currency_filter` — 312 з USD і EUR; `currency = USD` — лише USD.
-- [ ] `test_currency_level` — рівень «Валюта» дає окремі групи USD, EUR.
-- [ ] `test_currency_not_for_non_currency` — `currency` для 311 → «Рахунок 311 не веде валютний облік».
-- [ ] `test_no_quantity_columns_for_non_quantity` — для 361 без прапорця колонок немає.
+- [x] `test_quantity_by_warehouse_item` — 281: склади-номенклатура; кількість 10 → 8 після обороту Кт 2.
+- [x] `test_quantity_levels_sum` — підсумок складу = Σ кількостей номенклатури.
+- [x] `test_currency_filter` — 312 з USD і EUR; `currency = USD` — лише USD.
+- [x] `test_currency_level` — рівень «Валюта» дає окремі групи USD, EUR.
+- [x] `test_currency_not_for_non_currency` — `currency` для 311 → «Рахунок 311 не веде валютний облік».
+- [x] `test_no_quantity_columns_for_non_quantity` — для 361 без прапорця колонок немає.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

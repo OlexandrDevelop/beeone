@@ -21,11 +21,11 @@ tests: hivefirm/tests/crm/test_crm_016_convert_lead.py
 4. Не переносити вигадані ЄДРПОУ/ІПН/адресу; для ФОП залишається ручний вибір окремого виду контрагента згідно docs.
 
 ## Тести
-- [ ] `test_atomic_convert_all_entities` — Один лід → один контрагент/контакт/контактні записи, Lead статус converted і дата.
-- [ ] `test_rolls_back_on_contact_failure` — Помилка створення контакту → відсутні часткові Counterparty/Lead/status/register.
-- [ ] `test_concurrent_conversion_idempotent` — Два запити не створюють двох контрагентів.
-- [ ] `test_missing_source_details_not_invented` — ІПН і адреса не генеруються.
-- [ ] `test_conversion_adds_lead_history` — Історія подій лишається з посиланням на ліда та новий контрагент.
+- [x] `test_atomic_convert_all_entities` — Один лід → один контрагент/контакт/контактні записи, Lead статус converted і дата.
+- [x] `test_rolls_back_on_contact_failure` — Помилка створення контакту → відсутні часткові Counterparty/Lead/status/register.
+- [x] `test_concurrent_conversion_idempotent` — Два запити не створюють двох контрагентів.
+- [x] `test_missing_source_details_not_invented` — ІПН і адреса не генеруються.
+- [x] `test_conversion_adds_lead_history` — Історія подій лишається з посиланням на ліда та новий контрагент.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

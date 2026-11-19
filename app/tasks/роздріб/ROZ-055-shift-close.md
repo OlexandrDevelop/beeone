@@ -24,19 +24,19 @@ tests: hivefirm/tests/retail/test_roz_055_pos_shift_close.py
 6. У офлайн-зміні (`fiscal_mode = offline`) закриття вимагає відновлення зв'язку.
 
 ## Тести
-- [ ] `test_close_ok_sets_closed_with_z_number` — емулятор → `shift_state == "closed"`, `z_report_no == "EMU-Z-0001-1"`, `closed_at` заповнено.
-- [ ] `test_close_requires_counted_cash` — `counted_cash=None` → «Введіть фактичний залишок готівки».
-- [ ] `test_close_blocked_by_offline_pending_receipt` — є чек `offline_pending` → «Відправте офлайн-чеки або скасуйте чернетки».
-- [ ] `test_close_blocked_by_draft_receipt` — чернетка → те саме повідомлення.
-- [ ] `test_close_difference_saved` — `expected_cash 1000`, `counted_cash 990` → `cash_difference == -10.00`.
-- [ ] `test_close_z_matches_receipts_no_warning` — Z-суми дорівнюють чекам → повідомлення про розбіжність немає.
-- [ ] `test_close_z_mismatch_warns_and_closes` — Z готівка 100.00 проти чеків 90.00, картка 50.00 проти 50.00 → «Розбіжність між Z-звітом і чеками: готівка 10.00, картка 0.00»; зміна закрита.
-- [ ] `test_close_provider_error_sets_close_error` — режим `error` → `close_error`, `provider_message` непорожнє, суми без змін.
-- [ ] `test_close_offline_stays_closing` — режим `offline` → `closing`.
-- [ ] `test_retry_after_error_succeeds` — після `close_error` режим `ok` → `closed`.
-- [ ] `test_close_requires_right` — касир з `can_close_shift = 0` → «У користувача немає права закривати зміну».
-- [ ] `test_close_creates_retail_report` — після успіху викликано `create_retail_report` (мок) один раз.
-- [ ] `test_close_offline_shift_needs_connection` — зміна `fiscal_mode = "offline"`, режим `offline` → залишається `closing`.
+- [x] `test_close_ok_sets_closed_with_z_number` — емулятор → `shift_state == "closed"`, `z_report_no == "EMU-Z-0001-1"`, `closed_at` заповнено.
+- [x] `test_close_requires_counted_cash` — `counted_cash=None` → «Введіть фактичний залишок готівки».
+- [x] `test_close_blocked_by_offline_pending_receipt` — є чек `offline_pending` → «Відправте офлайн-чеки або скасуйте чернетки».
+- [x] `test_close_blocked_by_draft_receipt` — чернетка → те саме повідомлення.
+- [x] `test_close_difference_saved` — `expected_cash 1000`, `counted_cash 990` → `cash_difference == -10.00`.
+- [x] `test_close_z_matches_receipts_no_warning` — Z-суми дорівнюють чекам → повідомлення про розбіжність немає.
+- [x] `test_close_z_mismatch_warns_and_closes` — Z готівка 100.00 проти чеків 90.00, картка 50.00 проти 50.00 → «Розбіжність між Z-звітом і чеками: готівка 10.00, картка 0.00»; зміна закрита.
+- [x] `test_close_provider_error_sets_close_error` — режим `error` → `close_error`, `provider_message` непорожнє, суми без змін.
+- [x] `test_close_offline_stays_closing` — режим `offline` → `closing`.
+- [x] `test_retry_after_error_succeeds` — після `close_error` режим `ok` → `closed`.
+- [x] `test_close_requires_right` — касир з `can_close_shift = 0` → «У користувача немає права закривати зміну».
+- [x] `test_close_creates_retail_report` — після успіху викликано `create_retail_report` (мок) один раз.
+- [x] `test_close_offline_shift_needs_connection` — зміна `fiscal_mode = "offline"`, режим `offline` → залишається `closing`.
 
 ## Поза межами
 Створення звіту — ROZ-155; друк — ROZ-057.

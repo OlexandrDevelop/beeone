@@ -22,13 +22,13 @@ tests: hivefirm/tests/ledger/test_buh_008_ledger_operation_structure.py
 4. Права: створення, зміна, проведення — Бухгалтер; перегляд — Бухгалтер, Керівник; редагування проведеного — Бухгалтер у відкритому періоді. `POSTED_EDITABLE` (П17), `DESK["ledger"]`, фабрика `make_ledger_operation(entries=None, **values)` (рядки як словники; організація з ведучим бухобліком і параметрами — через `make_ledger_policy`).
 
 ## Тести
-- [ ] `test_doctype_header_fields` — шапка містить поля з таблиці «Поля шапки» з типами й обов'язковістю.
-- [ ] `test_entries_child_fields` — ТЧ `entries` містить усі колонки, включно зі службовими видами/типами субконто.
-- [ ] `test_numbering_prefix` — номер документа організації «Ромашка» має вигляд `<префікс>БО-000001`; наступний — `…000002`.
-- [ ] `test_numbering_resets_yearly` — документ 2027 року починає лічильник знову.
-- [ ] `test_submittable_and_posted_editable` — документ submittable і присутній у `POSTED_EDITABLE`.
-- [ ] `test_permissions_accountant_only` — Бухгалтер створює і проводить; Керівник лише читає.
-- [ ] `test_factory` — `make_ledger_operation(entries=[{...}])` повертає записаний документ з рядком.
+- [x] `test_doctype_header_fields` — шапка містить поля з таблиці «Поля шапки» з типами й обов'язковістю.
+- [x] `test_entries_child_fields` — ТЧ `entries` містить усі колонки, включно зі службовими видами/типами субконто.
+- [x] `test_numbering_prefix` — номер документа організації «Ромашка» має вигляд `<префікс>БО-000001`; наступний — `…000002`.
+- [x] `test_numbering_resets_yearly` — документ 2027 року починає лічильник знову.
+- [x] `test_submittable_and_posted_editable` — документ submittable і присутній у `POSTED_EDITABLE`.
+- [x] `test_permissions_accountant_only` — Бухгалтер створює і проводить; Керівник лише читає.
+- [x] `test_factory` — `make_ledger_operation(entries=[{...}])` повертає записаний документ з рядком.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

@@ -21,13 +21,13 @@ tests: hivefirm/tests/services/test_rob_011_time_checks.py
 4. Повідомлення й права з `Перевірки при записі і проведенні`.
 
 ## Тести
-- [ ] `test_required_header` — Без organization/employee/department → normative error.
-- [ ] `test_hours_daily_cap_including_other_docs` — 15 + 10 год на одній даті і Employee => reject.
-- [ ] `test_employee_not_working_at_date` — Звільнений співробітник на work_date → error.
-- [ ] `test_closed_order_rejected` — Закрите замовлення не можна списати.
-- [ ] `test_feature_flag_off` — use_time_tracking=false → error.
-- [ ] `test_payroll_locked_time` — Включені в payroll години не змінюються.
-- [ ] `test_closed_period` — Закритий період не допускає cancel.
+- [x] `test_required_header` — Без organization/employee/department → normative error.
+- [x] `test_hours_daily_cap_including_other_docs` — 15 + 10 год на одній даті і Employee => reject.
+- [x] `test_employee_not_working_at_date` — Звільнений співробітник на work_date → error.
+- [x] `test_closed_order_rejected` — Закрите замовлення не можна списати.
+- [x] `test_feature_flag_off` — use_time_tracking=false → error.
+- [x] `test_payroll_locked_time` — Включені в payroll години не змінюються.
+- [x] `test_closed_period` — Закритий період не допускає cancel.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

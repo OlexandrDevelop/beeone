@@ -23,15 +23,15 @@ tests: hivefirm/tests/retail/test_roz_085_pos_receipt_post_cash.py
 4. Контролю від'ємних залишків для приходу немає.
 
 ## Тести
-- [ ] `test_cash_receipt_written` — готівка 137.50 (`cash_received 200`, решта 62.50) → Прихід `137.50`, `movement_kind == "sale"`, `shift` = зміна чека.
-- [ ] `test_change_not_subtracted_twice` — запис дорівнює рядку оплати, а не `cash_received`.
-- [ ] `test_no_cash_row_without_cash_payment` — лише картка → у «POS Cash Register» нічого.
-- [ ] `test_acquiring_written_for_card` — картка 50.00 → Прихід у «Acquiring Settlements» `50.00`, `settlement_document` = чек.
-- [ ] `test_mixed_payment_writes_both` — готівка 87.50 + картка 50.00 → обидва регістри.
-- [ ] `test_acquiring_dimension_from_receipt_contract`.
-- [ ] `test_register_balance_increases` — залишок каси перед 100.00, після 237.50.
-- [ ] `test_draft_writes_nothing`.
-- [ ] `test_offline_pending_writes_cash`.
+- [x] `test_cash_receipt_written` — готівка 137.50 (`cash_received 200`, решта 62.50) → Прихід `137.50`, `movement_kind == "sale"`, `shift` = зміна чека.
+- [x] `test_change_not_subtracted_twice` — запис дорівнює рядку оплати, а не `cash_received`.
+- [x] `test_no_cash_row_without_cash_payment` — лише картка → у «POS Cash Register» нічого.
+- [x] `test_acquiring_written_for_card` — картка 50.00 → Прихід у «Acquiring Settlements» `50.00`, `settlement_document` = чек.
+- [x] `test_mixed_payment_writes_both` — готівка 87.50 + картка 50.00 → обидва регістри.
+- [x] `test_acquiring_dimension_from_receipt_contract`.
+- [x] `test_register_balance_increases` — залишок каси перед 100.00, після 237.50.
+- [x] `test_draft_writes_nothing`.
+- [x] `test_offline_pending_writes_cash`.
 
 ## Поза межами
 Повернення — ROZ-112.

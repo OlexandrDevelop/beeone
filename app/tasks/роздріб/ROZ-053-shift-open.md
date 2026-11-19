@@ -25,14 +25,14 @@ tests: hivefirm/tests/retail/test_roz_053_pos_shift_open.py
 
 ## Тести
 Емулятор; режим — `frappe.flags.fiscal_emulator_mode`.
-- [ ] `test_open_creates_shift_with_provider_id` — режим `ok` → зміна `open`, `shift_id == "EMU-0001-1"`.
-- [ ] `test_open_uses_register_balance` — залишок 250,00 → `opening_cash == 250.00`.
-- [ ] `test_open_error_creates_nothing` — режим `error` → `FiscalError`, документів `POS Shift` не додалося.
-- [ ] `test_open_offline_not_allowed` — режим `offline`, `allow_offline = 0` → «Немає зв'язку з сервером ПРРО», зміни немає.
-- [ ] `test_open_offline_allowed` — `allow_offline = 1` → зміна з `fiscal_mode == "offline"`, `shift_id` порожній.
-- [ ] `test_open_blocked_when_open_exists` — «На касі „Каса Центр“ уже відкрито зміну ЗМ-0001» (до виклику провайдера: у емуляторі `shift_open` лишається False).
-- [ ] `test_open_requires_cashier_role` — користувач не з ТЧ «Касири» → «Користувач не є касиром каси „Каса Центр“».
-- [ ] `test_open_message_has_no_secrets` — помилка провайдера з ключем → у повідомленні `***`.
+- [x] `test_open_creates_shift_with_provider_id` — режим `ok` → зміна `open`, `shift_id == "EMU-0001-1"`.
+- [x] `test_open_uses_register_balance` — залишок 250,00 → `opening_cash == 250.00`.
+- [x] `test_open_error_creates_nothing` — режим `error` → `FiscalError`, документів `POS Shift` не додалося.
+- [x] `test_open_offline_not_allowed` — режим `offline`, `allow_offline = 0` → «Немає зв'язку з сервером ПРРО», зміни немає.
+- [x] `test_open_offline_allowed` — `allow_offline = 1` → зміна з `fiscal_mode == "offline"`, `shift_id` порожній.
+- [x] `test_open_blocked_when_open_exists` — «На касі „Каса Центр“ уже відкрито зміну ЗМ-0001» (до виклику провайдера: у емуляторі `shift_open` лишається False).
+- [x] `test_open_requires_cashier_role` — користувач не з ТЧ «Касири» → «Користувач не є касиром каси „Каса Центр“».
+- [x] `test_open_message_has_no_secrets` — помилка провайдера з ключем → у повідомленні `***`.
 
 ## Поза межами
 X-звіт і закриття — ROZ-054, ROZ-055.

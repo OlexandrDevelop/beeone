@@ -20,17 +20,17 @@ tests: hivefirm/tests/ledger/test_buh_105_ledger_operation_posting.py
 2. Контроль залишків немає. Скасування видаляє проводки; повторне проведення і запис проведеного на місці замінюють набір цілком; у закритому періоді — заборона.
 
 ## Тести
-- [ ] `test_two_rows_two_entries` — два рядки → два записи регістру, `rule_code = "ОБ"`, `is_manual = 1`.
-- [ ] `test_entry_fields_copied` — рядок Дт 301 (каса К1), Кт 401, 1000,00 → запис з цими рахунками, субконто, `amount = 1000`, дата й час документа.
-- [ ] `test_content_fallback` — порожній `content` рядка → `content` запису = `operation_content`; заповнений — його.
-- [ ] `test_not_collapsed` — два однакові рядки лишаються двома записами.
-- [ ] `test_quantity_and_currency_written` — Дт 281, `qty_dr = 5`; Дт 312 USD 100/4100 — записані відповідні кількість і валютна сума.
-- [ ] `test_off_balance_one_sided` — Дт 024 без Кт → запис з порожнім `account_cr`.
-- [ ] `test_cancel_removes_entries` — скасування видаляє всі проводки документа.
-- [ ] `test_repost_replaces` — зміна суми у проведеному документі (редагування на місці) замінює запис, кількість записів не зростає.
-- [ ] `test_closed_period_blocks_cancel` — скасування в закритому періоді заборонено.
-- [ ] `test_negative_storno_written` — рядок з сумою -300 записується як -300.
-- [ ] `test_totals_updated` — `Ledger Totals` оновлено після проведення й після скасування.
+- [x] `test_two_rows_two_entries` — два рядки → два записи регістру, `rule_code = "ОБ"`, `is_manual = 1`.
+- [x] `test_entry_fields_copied` — рядок Дт 301 (каса К1), Кт 401, 1000,00 → запис з цими рахунками, субконто, `amount = 1000`, дата й час документа.
+- [x] `test_content_fallback` — порожній `content` рядка → `content` запису = `operation_content`; заповнений — його.
+- [x] `test_not_collapsed` — два однакові рядки лишаються двома записами.
+- [x] `test_quantity_and_currency_written` — Дт 281, `qty_dr = 5`; Дт 312 USD 100/4100 — записані відповідні кількість і валютна сума.
+- [x] `test_off_balance_one_sided` — Дт 024 без Кт → запис з порожнім `account_cr`.
+- [x] `test_cancel_removes_entries` — скасування видаляє всі проводки документа.
+- [x] `test_repost_replaces` — зміна суми у проведеному документі (редагування на місці) замінює запис, кількість записів не зростає.
+- [x] `test_closed_period_blocks_cancel` — скасування в закритому періоді заборонено.
+- [x] `test_negative_storno_written` — рядок з сумою -300 записується як -300.
+- [x] `test_totals_updated` — `Ledger Totals` оновлено після проведення й після скасування.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

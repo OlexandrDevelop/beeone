@@ -21,12 +21,12 @@ tests: hivefirm/tests/ledger/test_buh_012_osv_structure.py
 3. Швидкий вибір періоду: місяць, квартал, рік, з початку року (`period_presets(today)`).
 
 ## Тести
-- [ ] `test_report_registered` — звіт існує, ролі Бухгалтер, Керівник.
-- [ ] `test_defaults` — дати поточного місяця; `detail_level` = «Рахунки і субрахунки»; `expanded_balance = 1`; `hide_empty = 1`; `off_balance = 0`.
-- [ ] `test_period_presets` — на 2026-05-17: місяць 01.05–31.05, квартал 01.04–30.06, рік 01.01–31.12, з початку року 01.01–17.05.
-- [ ] `test_org_choice` — лише організації з бухобліком у періоді та доступні за RLS.
-- [ ] `test_department_param` — параметр `department` існує і приймає Business Unit типу «Підрозділ».
-- [ ] `test_access_denied` — користувач без ролі бухобліку — `PermissionError`.
+- [x] `test_report_registered` — звіт існує, ролі Бухгалтер, Керівник.
+- [x] `test_defaults` — дати поточного місяця; `detail_level` = «Рахунки і субрахунки»; `expanded_balance = 1`; `hide_empty = 1`; `off_balance = 0`.
+- [x] `test_period_presets` — на 2026-05-17: місяць 01.05–31.05, квартал 01.04–30.06, рік 01.01–31.12, з початку року 01.01–17.05.
+- [x] `test_org_choice` — лише організації з бухобліком у періоді та доступні за RLS.
+- [x] `test_department_param` — параметр `department` існує і приймає Business Unit типу «Підрозділ».
+- [x] `test_access_denied` — користувач без ролі бухобліку — `PermissionError`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

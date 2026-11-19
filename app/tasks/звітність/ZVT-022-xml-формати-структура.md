@@ -21,8 +21,8 @@ tests: hivefirm/tests/tax_reporting/test_zvt_022_tax_xml_export.py
 4. Реєстрація в меню адміністрування та звітності.
 
 ## Тести
-- [ ] `test_page_exists` — Сторінка `Tax XML Export` створена.
-- [ ] `test_xml_export_registered` — Сторінка зареєстрована в платформі.
+- [x] `test_page_exists` — Сторінка `Tax XML Export` створена.
+- [x] `test_xml_export_registered` — Сторінка зареєстрована в платформі.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

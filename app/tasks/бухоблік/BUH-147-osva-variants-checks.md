@@ -22,16 +22,16 @@ tests: hivefirm/tests/ledger/test_buh_147_osva_variants_checks.py
 4. Перевірки: Σ `closing_dr` − Σ `closing_cr` при розгорнутому сальдо = згорнуте сальдо рахунку в ОСВ; обороти = обороти ОСВ; кожен рядок closing = opening + Дт − Кт; кількість 281 за складами/номенклатурою = залишки `склад/регістр-запаси.md` на ту саму дату (розбіжність через документи, проведені до введення залишків, пояснюється в журналі).
 
 ## Тести
-- [ ] `test_variant_counterparties` — варіант 2 для 361: `levels = [counterparty, contract]`; для 281 варіант недоступний.
-- [ ] `test_variant_stock` — варіант 3 для 281: `levels = [warehouse, item]`, `with_quantity = True`.
-- [ ] `test_variant_corr` — варіант 4: `by_corr = True`.
-- [ ] `test_drill_to_card_with_subconto` — рядок контрагент-договір → картка з відборами за обома.
-- [ ] `test_header` — «Оборотно-сальдова відомість по рахунку 361 за 01.03.2026 – 31.03.2026».
-- [ ] `test_opposite_balance_red` — пасивний рахунок з дебетовим сальдо — червоним.
-- [ ] `test_sum_equals_osv_collapsed` — Σ розгорнутого сальдо 361 (Дт − Кт) = згорнуте сальдо в ОСВ.
-- [ ] `test_turnover_equals_osv` — обороти по рахунку = обороти ОСВ.
-- [ ] `test_qty_matches_stock_register` — кількість 281 за складом-номенклатурою = залишок `Stock Register` (фабрика регістру запасів) на ту саму дату.
-- [ ] `test_export` — xlsx/pdf не падає.
+- [x] `test_variant_counterparties` — варіант 2 для 361: `levels = [counterparty, contract]`; для 281 варіант недоступний.
+- [x] `test_variant_stock` — варіант 3 для 281: `levels = [warehouse, item]`, `with_quantity = True`.
+- [x] `test_variant_corr` — варіант 4: `by_corr = True`.
+- [x] `test_drill_to_card_with_subconto` — рядок контрагент-договір → картка з відборами за обома.
+- [x] `test_header` — «Оборотно-сальдова відомість по рахунку 361 за 01.03.2026 – 31.03.2026».
+- [x] `test_opposite_balance_red` — пасивний рахунок з дебетовим сальдо — червоним.
+- [x] `test_sum_equals_osv_collapsed` — Σ розгорнутого сальдо 361 (Дт − Кт) = згорнуте сальдо в ОСВ.
+- [x] `test_turnover_equals_osv` — обороти по рахунку = обороти ОСВ.
+- [x] `test_qty_matches_stock_register` — кількість 281 за складом-номенклатурою = залишок `Stock Register` (фабрика регістру запасів) на ту саму дату.
+- [x] `test_export` — xlsx/pdf не падає.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

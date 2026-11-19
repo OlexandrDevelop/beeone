@@ -21,13 +21,13 @@ tests: hivefirm/tests/crm/test_crm_015_lead_checks.py
 4. RLS: менеджер продажу читає/змінює своїх, керівник усіх; відновити lost/converted може лише керівник. Ізольоване серверне enforcement, не лише форма.
 
 ## Тести
-- [ ] `test_required_name_message` — Без назви → «Не заповнено поле „Найменування“».
-- [ ] `test_contact_required` — Без телефону/email → «Вкажіть телефон або e-mail ліда».
-- [ ] `test_company_contact_required` — Без контактної особи для компанії → «Вкажіть контактну особу».
-- [ ] `test_lost_reason_required` — Lost без lost_reason → «Вкажіть причину втрати».
-- [ ] `test_duplicate_warning_not_blocking` — Один нормалізований номер/регістрований e-mail → warning без блокування Save.
-- [ ] `test_amount_and_active_employee` — Від'ємна сума, звільнений відповідальний або неактивний source → server reject.
-- [ ] `test_rls_cross_owner_denial` — Менеджер не читає/не змінює чужих; керівник читає; RLS не обходиться direct API.
+- [x] `test_required_name_message` — Без назви → «Не заповнено поле „Найменування“».
+- [x] `test_contact_required` — Без телефону/email → «Вкажіть телефон або e-mail ліда».
+- [x] `test_company_contact_required` — Без контактної особи для компанії → «Вкажіть контактну особу».
+- [x] `test_lost_reason_required` — Lost без lost_reason → «Вкажіть причину втрати».
+- [x] `test_duplicate_warning_not_blocking` — Один нормалізований номер/регістрований e-mail → warning без блокування Save.
+- [x] `test_amount_and_active_employee` — Від'ємна сума, звільнений відповідальний або неактивний source → server reject.
+- [x] `test_rls_cross_owner_denial` — Менеджер не читає/не змінює чужих; керівник читає; RLS не обходиться direct API.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

@@ -25,15 +25,15 @@ tests: hivefirm/tests/ledger/test_buh_100_ledger_operation_header_behavior.py
 7. `operation_content`: підказка — 20 останніх змістів операцій поточного користувача (`recent_contents()`); `document_amount` лише для читання; `comment` редагується в будь-якому стані; видимість `organization` — якщо організацій більше однієї; `owner` лише для читання.
 
 ## Тести
-- [ ] `test_defaults` — `on_date("2026-03-15")`: нова операція має `posting_date = 2026-03-15`, організацію користувача, `owner` = поточний користувач.
-- [ ] `test_single_org_default` — в базі одна організація — підставляється вона.
-- [ ] `test_copy_resets_date_number` — копія документа від 2026-01-10 → дата 2026-03-15, номер порожній, рядки збережені.
-- [ ] `test_date_change_warns_when_ledger_off` — організація не веде бухоблік на 2025-12-31: `change(doc, "posting_date", "2025-12-31")` → попередження «Організація «Ромашка» не веде бухоблік на 31.12.2025».
-- [ ] `test_org_change_warns_about_subconto` — рядок із субконто «Каси» → після зміни організації попередження «Перевірте субконто: вони могли належати попередній організації»; значення збережені.
-- [ ] `test_org_choice_only_with_ledger` — організація без запису `Ledger Policy` на дату не входить у вибір.
-- [ ] `test_responsible_choice_excludes_dismissed` — звільнений співробітник не вибирається.
-- [ ] `test_recent_contents_last_20` — після 25 операцій `recent_contents()` повертає 20 останніх, без повторів.
-- [ ] `test_organization_hidden_with_single_org` — метадані ховають `organization`, якщо організація одна.
+- [x] `test_defaults` — `on_date("2026-03-15")`: нова операція має `posting_date = 2026-03-15`, організацію користувача, `owner` = поточний користувач.
+- [x] `test_single_org_default` — в базі одна організація — підставляється вона.
+- [x] `test_copy_resets_date_number` — копія документа від 2026-01-10 → дата 2026-03-15, номер порожній, рядки збережені.
+- [x] `test_date_change_warns_when_ledger_off` — організація не веде бухоблік на 2025-12-31: `change(doc, "posting_date", "2025-12-31")` → попередження «Організація «Ромашка» не веде бухоблік на 31.12.2025».
+- [x] `test_org_change_warns_about_subconto` — рядок із субконто «Каси» → після зміни організації попередження «Перевірте субконто: вони могли належати попередній організації»; значення збережені.
+- [x] `test_org_choice_only_with_ledger` — організація без запису `Ledger Policy` на дату не входить у вибір.
+- [x] `test_responsible_choice_excludes_dismissed` — звільнений співробітник не вибирається.
+- [x] `test_recent_contents_last_20` — після 25 операцій `recent_contents()` повертає 20 останніх, без повторів.
+- [x] `test_organization_hidden_with_single_org` — метадані ховають `organization`, якщо організація одна.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

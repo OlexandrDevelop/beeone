@@ -21,13 +21,13 @@ tests: hivefirm/tests/pricing/test_cin_016_auto_discounts.py
 4. Застосувати обчислену знижку і `auto_discount_detail` без дублів при повторному виклику; server-side навіть без UI.
 
 ## Тести
-- [ ] `test_schedule_and_date` — П'ятниця 18:00 в інтервалі застосовується; інший день не застосовується.
-- [ ] `test_match_all_vs_any` — Умови кількість+segment коректно по all/any.
-- [ ] `test_scope_group_variant` — Знижка на категорію не зачіпає чужий variant.
-- [ ] `test_fixed_amount_allocation` — 50 грн на 2 рядки — пропорційно з точним penny remainder.
-- [ ] `test_max_sum_and_sequential` — 10%+20%: max20, sum30, sequential28%.
-- [ ] `test_disabled_never_applies` — disabled discount і відсутній feature flag пропускаються.
-- [ ] `test_idempotent_detail` — Повторний виклик не додає ще 10%.
+- [x] `test_schedule_and_date` — П'ятниця 18:00 в інтервалі застосовується; інший день не застосовується.
+- [x] `test_match_all_vs_any` — Умови кількість+segment коректно по all/any.
+- [x] `test_scope_group_variant` — Знижка на категорію не зачіпає чужий variant.
+- [x] `test_fixed_amount_allocation` — 50 грн на 2 рядки — пропорційно з точним penny remainder.
+- [x] `test_max_sum_and_sequential` — 10%+20%: max20, sum30, sequential28%.
+- [x] `test_disabled_never_applies` — disabled discount і відсутній feature flag пропускаються.
+- [x] `test_idempotent_detail` — Повторний виклик не додає ще 10%.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

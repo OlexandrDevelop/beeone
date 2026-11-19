@@ -25,26 +25,26 @@ tests: hivefirm/tests/ledger/test_buh_016_posting_rules_engine.py
 7. Тестовий DocType `HF Test Doc Posting` (лише в тесті) з ТЧ і рядками для перевірки движка; фабрика `make_posting_rule_context`.
 
 ## Тести
-- [ ] `test_rules_registered_by_doctype` — `@rule("Т-1", "HF Test Doc Posting")` з'являється в `rules_for("HF Test Doc Posting", None)`; для іншого DocType — ні.
-- [ ] `test_operation_filter` — правило з `operation="sale"` не застосовується до документа з видом `return`.
-- [ ] `test_condition_false_skips` — `when` повертає False → проводки немає.
-- [ ] `test_order_of_rules` — правила Т-1, Т-2 повертають проводки в порядку реєстрації; `line_no` 1, 2.
-- [ ] `test_org_without_ledger_clears_set` — організація без `Ledger Policy`: після проведення в `Ledger Entry` немає записів документа, документ проводиться без помилки.
-- [ ] `test_zero_amount_zero_qty_skipped` — проводка 0,00 / 0 не пишеться; 0,00 / кількість 5 на кількісному рахунку — пишеться.
-- [ ] `test_identical_entries_collapsed` — два рядки джерела з однаковими рахунками й субконто: 100,00 + 250,00 → один запис 350,00.
-- [ ] `test_different_subconto_not_collapsed` — різні номенклатури → два записи.
-- [ ] `test_error_message_text` — рахунок без потрібного субконто → «Не вдалося сформувати проводку 281 — 631 (Надходження запасів): …», проведення відхилено.
-- [ ] `test_error_rolls_back_management_movements` — після помилки правила рухів управлінського регістра теж немає.
-- [ ] `test_same_transaction` — проводки й рухи записані в одній транзакції (відкат тесту прибирає обидва).
-- [ ] `test_repost_replaces_set` — перепроведення зі зміненою сумою замінює запис, а не додає.
-- [ ] `test_cancel_removes_entries` — скасування проведення видаляє проводки документа.
-- [ ] `test_edit_in_place_replaces` — запис проведеного документа на місці (П17) перераховує проводки.
-- [ ] `test_documents_before_enabling` — документ проведено до `Ledger Policy`; після створення політики і перепроведення з'являються проводки.
-- [ ] `test_documents_without_rules` — DocType без правил — набір порожній, помилки немає.
-- [ ] `test_rule_code_and_content_recorded` — `rule_code` і `content` проводки збігаються з правилом.
-- [ ] `test_extender_hook_integration` — `HiveFirmDocument` додає `Ledger Entry` до рухів через `MOVEMENT_EXTENDERS`; тести FND-006 (`test_submit_writes_movements`) залишаються зеленими.
-- [ ] `test_movements_visible_in_document_movements` — `Document Movements` документа містить регістр `Ledger Entry`.
-- [ ] `test_read_rights` — Бухгалтер і Керівник читають проводки; Менеджер продажів — ні.
+- [x] `test_rules_registered_by_doctype` — `@rule("Т-1", "HF Test Doc Posting")` з'являється в `rules_for("HF Test Doc Posting", None)`; для іншого DocType — ні.
+- [x] `test_operation_filter` — правило з `operation="sale"` не застосовується до документа з видом `return`.
+- [x] `test_condition_false_skips` — `when` повертає False → проводки немає.
+- [x] `test_order_of_rules` — правила Т-1, Т-2 повертають проводки в порядку реєстрації; `line_no` 1, 2.
+- [x] `test_org_without_ledger_clears_set` — організація без `Ledger Policy`: після проведення в `Ledger Entry` немає записів документа, документ проводиться без помилки.
+- [x] `test_zero_amount_zero_qty_skipped` — проводка 0,00 / 0 не пишеться; 0,00 / кількість 5 на кількісному рахунку — пишеться.
+- [x] `test_identical_entries_collapsed` — два рядки джерела з однаковими рахунками й субконто: 100,00 + 250,00 → один запис 350,00.
+- [x] `test_different_subconto_not_collapsed` — різні номенклатури → два записи.
+- [x] `test_error_message_text` — рахунок без потрібного субконто → «Не вдалося сформувати проводку 281 — 631 (Надходження запасів): …», проведення відхилено.
+- [x] `test_error_rolls_back_management_movements` — після помилки правила рухів управлінського регістра теж немає.
+- [x] `test_same_transaction` — проводки й рухи записані в одній транзакції (відкат тесту прибирає обидва).
+- [x] `test_repost_replaces_set` — перепроведення зі зміненою сумою замінює запис, а не додає.
+- [x] `test_cancel_removes_entries` — скасування проведення видаляє проводки документа.
+- [x] `test_edit_in_place_replaces` — запис проведеного документа на місці (П17) перераховує проводки.
+- [x] `test_documents_before_enabling` — документ проведено до `Ledger Policy`; після створення політики і перепроведення з'являються проводки.
+- [x] `test_documents_without_rules` — DocType без правил — набір порожній, помилки немає.
+- [x] `test_rule_code_and_content_recorded` — `rule_code` і `content` проводки збігаються з правилом.
+- [x] `test_extender_hook_integration` — `HiveFirmDocument` додає `Ledger Entry` до рухів через `MOVEMENT_EXTENDERS`; тести FND-006 (`test_submit_writes_movements`) залишаються зеленими.
+- [x] `test_movements_visible_in_document_movements` — `Document Movements` документа містить регістр `Ledger Entry`.
+- [x] `test_read_rights` — Бухгалтер і Керівник читають проводки; Менеджер продажів — ні.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

@@ -25,20 +25,20 @@ tests: hivefirm/tests/ledger/test_buh_043_account_mapping_behavior.py
 7. `@choice` для `object` — допустимі типи за призначенням (див. BUH-044), без позначених на видалення; для `warehouse` — Business Unit типу «Склад» або «Роздрібний магазин»; для `organization` — доступні користувачу.
 
 ## Тести
-- [ ] `test_default_purpose_stock` — `new("Ledger Account Mapping")` → `account_purpose = "stock"`.
-- [ ] `test_default_purpose_from_filter` — відбір списку `account_purpose = revenue` → нова форма з `revenue`.
-- [ ] `test_object_from_item_card` — відкриття з картки номенклатури X → `object_type = Item`, `object = X`.
-- [ ] `test_purpose_change_clears_incompatible_object` — `stock` + номенклатура → зміна на `settlements` очищує `object`.
-- [ ] `test_purpose_change_keeps_compatible_object` — `revenue` → `cost_of_sales` лишає номенклатуру.
-- [ ] `test_purpose_change_clears_warehouse` — `stock` зі складом → `settlements` очищує `warehouse`.
-- [ ] `test_purpose_change_clears_account` — рахунок 281 при зміні на `settlements` очищується.
-- [ ] `test_purpose_change_clears_expense_element` — `income_expense` з `materials` → `stock`: `expense_element` порожній.
-- [ ] `test_org_change_clears_foreign_warehouse` — склад організації А, нова організація Б → `warehouse` порожній.
-- [ ] `test_currency_account_default_361_362` — `settlements` + account 361 → `currency_account = 362`; 631 → 632; 377 → порожній.
-- [ ] `test_expense_element_default_other` — `income_expense` → `expense_element = other`.
-- [ ] `test_warehouse_choice_types` — фільтр складів: лише «Склад» і «Роздрібний магазин».
-- [ ] `test_visibility_by_purpose` — метадані: `warehouse` видимий для `stock`, прихований для `revenue`; `expense_element` видимий лише для `income_expense`.
-- [ ] `test_object_column_title` — заголовок для `settlements` — «Контрагент / договір»; для `payroll_expense` — «Підрозділ / вид нарахування».
+- [x] `test_default_purpose_stock` — `new("Ledger Account Mapping")` → `account_purpose = "stock"`.
+- [x] `test_default_purpose_from_filter` — відбір списку `account_purpose = revenue` → нова форма з `revenue`.
+- [x] `test_object_from_item_card` — відкриття з картки номенклатури X → `object_type = Item`, `object = X`.
+- [x] `test_purpose_change_clears_incompatible_object` — `stock` + номенклатура → зміна на `settlements` очищує `object`.
+- [x] `test_purpose_change_keeps_compatible_object` — `revenue` → `cost_of_sales` лишає номенклатуру.
+- [x] `test_purpose_change_clears_warehouse` — `stock` зі складом → `settlements` очищує `warehouse`.
+- [x] `test_purpose_change_clears_account` — рахунок 281 при зміні на `settlements` очищується.
+- [x] `test_purpose_change_clears_expense_element` — `income_expense` з `materials` → `stock`: `expense_element` порожній.
+- [x] `test_org_change_clears_foreign_warehouse` — склад організації А, нова організація Б → `warehouse` порожній.
+- [x] `test_currency_account_default_361_362` — `settlements` + account 361 → `currency_account = 362`; 631 → 632; 377 → порожній.
+- [x] `test_expense_element_default_other` — `income_expense` → `expense_element = other`.
+- [x] `test_warehouse_choice_types` — фільтр складів: лише «Склад» і «Роздрібний магазин».
+- [x] `test_visibility_by_purpose` — метадані: `warehouse` видимий для `stock`, прихований для `revenue`; `expense_element` видимий лише для `income_expense`.
+- [x] `test_object_column_title` — заголовок для `settlements` — «Контрагент / договір»; для `payroll_expense` — «Підрозділ / вид нарахування».
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

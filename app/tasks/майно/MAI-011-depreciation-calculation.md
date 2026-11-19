@@ -21,13 +21,13 @@ tests: hivefirm/tests/assets/test_mai_011_depreciation_methods.py
 4. Табличні рядки із asset/department/method/cost/accumulated/amount формуються за регістром на початок місяця, не довільним ручним підсумком.
 
 ## Тести
-- [ ] `test_commission_next_month_only` — Введення 14 травня не амортизується у травні, починається червень.
-- [ ] `test_straight_line` — C=1200,L=0,T=12 => 100.00.
-- [ ] `test_production_method` — C=1000,L=100,volume=10,total=100 => 90.00.
-- [ ] `test_none_method_zero` — No depreciation => 0.
-- [ ] `test_last_month_cap` — Residual 51,L=50 -> максимум 1.
-- [ ] `test_once_50_50_second_half_on_disposal` — Друга половина не нараховується в наступному місяці.
-- [ ] `test_reducing_methods_reference_vectors` — Зменшуваний/прискорений/кумулятивний — точні golden fixtures і capped rounding.
+- [x] `test_commission_next_month_only` — Введення 14 травня не амортизується у травні, починається червень.
+- [x] `test_straight_line` — C=1200,L=0,T=12 => 100.00.
+- [x] `test_production_method` — C=1000,L=100,volume=10,total=100 => 90.00.
+- [x] `test_none_method_zero` — No depreciation => 0.
+- [x] `test_last_month_cap` — Residual 51,L=50 -> максимум 1.
+- [x] `test_once_50_50_second_half_on_disposal` — Друга половина не нараховується в наступному місяці.
+- [x] `test_reducing_methods_reference_vectors` — Зменшуваний/прискорений/кумулятивний — точні golden fixtures і capped rounding.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

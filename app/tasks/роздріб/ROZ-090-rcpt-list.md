@@ -21,15 +21,15 @@ tests: hivefirm/tests/retail/test_roz_090_pos_receipt_list.py
 4. Права/RLS: «Касир» — створює, проводить, скасовує чернетки своєї зміни, чужі не бачить (за касою); «Керівник» — зміна цін, знижки понад ліміт, довведення; «Бухгалтер» — читання.
 
 ## Тести
-- [ ] `test_list_columns` — сім колонок.
-- [ ] `test_quick_filter_pending` — лише `offline_pending`.
-- [ ] `test_quick_filter_error` — лише `fiscal_error`.
-- [ ] `test_status_indicators` — карта «статус → колір».
-- [ ] `test_cashier_sees_own_register_only`.
-- [ ] `test_cashier_cannot_read_others_receipts` — чужий чек → `PermissionError`.
-- [ ] `test_accountant_read_only`.
-- [ ] `test_manager_sees_all`.
-- [ ] `test_form_commands_by_status` — для `fiscal_error` є «Повторити»; для `fiscalized` — «Повернення», «Друк».
+- [x] `test_list_columns` — сім колонок.
+- [x] `test_quick_filter_pending` — лише `offline_pending`.
+- [x] `test_quick_filter_error` — лише `fiscal_error`.
+- [x] `test_status_indicators` — карта «статус → колір».
+- [x] `test_cashier_sees_own_register_only`.
+- [x] `test_cashier_cannot_read_others_receipts` — чужий чек → `PermissionError`.
+- [x] `test_accountant_read_only`.
+- [x] `test_manager_sees_all`.
+- [x] `test_form_commands_by_status` — для `fiscal_error` є «Повторити»; для `fiscalized` — «Повернення», «Друк».
 
 ## Поза межами
 Права на зміну цін — ROZ-072.

@@ -23,15 +23,15 @@ tests: hivefirm/tests/retail/test_roz_024_fd_check_connection.py
 
 ## Тести
 Пристрій емулятор; режим емулятора задається `frappe.flags.fiscal_emulator_mode`.
-- [ ] `test_ping_ok_sets_online` — режим `ok` → `connection_state == "online"`, `last_check` = зафіксований «зараз» (2026-03-15 10:00:00).
-- [ ] `test_ping_fills_empty_numbers` — `ping()` повертає `{fiscal_number: "4000999111", serial_number: "SN-77"}`; порожні поля заповнені.
-- [ ] `test_ping_keeps_existing_numbers` — наявний `fiscal_number` не перезаписується.
-- [ ] `test_ping_offline` — режим `offline` → `connection_state == "offline"`, повідомлення «Немає зв'язку з сервером ПРРО».
-- [ ] `test_ping_error_keeps_state` — режим `error` → стан без змін, `last_check` оновлено, повідомлення не містить `license_key`.
-- [ ] `test_ping_does_not_open_shift` — після `check_connection` у емуляторі `shift_open == False`.
-- [ ] `test_check_connection_requires_manager_role` — «Касир» → `PermissionError`.
-- [ ] `test_x_report_requires_open_shift` — «Спершу відкрийте зміну».
-- [ ] `test_x_report_returns_z_keys` — з відкритою зміною повертає словник з усіма ключами `Z_KEYS`, нульові.
+- [x] `test_ping_ok_sets_online` — режим `ok` → `connection_state == "online"`, `last_check` = зафіксований «зараз» (2026-03-15 10:00:00).
+- [x] `test_ping_fills_empty_numbers` — `ping()` повертає `{fiscal_number: "4000999111", serial_number: "SN-77"}`; порожні поля заповнені.
+- [x] `test_ping_keeps_existing_numbers` — наявний `fiscal_number` не перезаписується.
+- [x] `test_ping_offline` — режим `offline` → `connection_state == "offline"`, повідомлення «Немає зв'язку з сервером ПРРО».
+- [x] `test_ping_error_keeps_state` — режим `error` → стан без змін, `last_check` оновлено, повідомлення не містить `license_key`.
+- [x] `test_ping_does_not_open_shift` — після `check_connection` у емуляторі `shift_open == False`.
+- [x] `test_check_connection_requires_manager_role` — «Касир» → `PermissionError`.
+- [x] `test_x_report_requires_open_shift` — «Спершу відкрийте зміну».
+- [x] `test_x_report_returns_z_keys` — з відкритою зміною повертає словник з усіма ключами `Z_KEYS`, нульові.
 
 ## Поза межами
 Створення фактичної зміни — ROZ-053.

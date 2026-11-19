@@ -23,14 +23,14 @@ tests: hivefirm/tests/retail/test_roz_008_pos_cash_movement_structure.py
 5. Переклади.
 
 ## Тести
-- [ ] `test_header_fields` — поля з п. 2 з типами (`purpose` Data 250, `amount` Currency reqd, `fiscal_code` Data 40).
-- [ ] `test_operation_kind_options` — опції `operation_kind` = `options("CASH_MOVEMENT_KIND")`; default `service_in`.
-- [ ] `test_counterparty_kind_options` — `cash_box`, `bank`; default `cash_box`.
-- [ ] `test_submittable_and_numbering` — `is_submittable == 1`; номер починається з `СВ`.
-- [ ] `test_default_status_draft` — `receipt_status == "draft"`.
-- [ ] `test_roles` — «Касир» створює; «Бухгалтер» лише читає.
-- [ ] `test_posted_editable_registered` — `POS Cash Movement` у `POSTED_EDITABLE`.
-- [ ] `test_factory` — `make_pos_cash_movement()` повертає чернетку з `amount == 100`.
+- [x] `test_header_fields` — поля з п. 2 з типами (`purpose` Data 250, `amount` Currency reqd, `fiscal_code` Data 40).
+- [x] `test_operation_kind_options` — опції `operation_kind` = `options("CASH_MOVEMENT_KIND")`; default `service_in`.
+- [x] `test_counterparty_kind_options` — `cash_box`, `bank`; default `cash_box`.
+- [x] `test_submittable_and_numbering` — `is_submittable == 1`; номер починається з `СВ`.
+- [x] `test_default_status_draft` — `receipt_status == "draft"`.
+- [x] `test_roles` — «Касир» створює; «Бухгалтер» лише читає.
+- [x] `test_posted_editable_registered` — `POS Cash Movement` у `POSTED_EDITABLE`.
+- [x] `test_factory` — `make_pos_cash_movement()` повертає чернетку з `amount == 100`.
 
 ## Поза межами
 Поведінка, перевірки, рухи, автоматичні документи інкасації — ROZ-130…ROZ-142.

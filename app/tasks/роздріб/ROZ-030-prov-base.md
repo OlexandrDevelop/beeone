@@ -22,21 +22,21 @@ tests: hivefirm/tests/retail/test_roz_030_prov_base.py
 5. У `hivefirm/retail/platform.py` змінні `FISCAL_PROVIDERS = {...}` і `RECEIPT_IMPORTERS = {...}` для хуків платформи `beeone_fiscal_providers`/`beeone_receipt_importers` (спільний `hooks.py` не змінюється; збирання цих змінних у хуки — доповнення FND-007, а `resolve_device` не залежить від нього).
 
 ## Тести
-- [ ] `test_to_minor_rounds_half_up` — `to_minor("12.345") == 1235`, `to_minor(100) == 10000`, `to_minor("0.01") == 1`.
-- [ ] `test_to_thousandths` — `2.5 → 2500`, `0.001 → 1`, `3 → 3000`.
-- [ ] `test_from_minor` — `from_minor(1235) == Decimal("12.35")`.
-- [ ] `test_vat_group_mapping` — 20→«А», 7→«Б», 0→«В», `None`→«Г».
-- [ ] `test_vat_group_unknown_rate` — 14 → «Ставку ПДВ 14% не відображено в групах провайдера».
-- [ ] `test_local_fiscal_code` — `local_fiscal_code("000000003", "ЗМ-0001", 7) == "OFF-000000003-ЗМ-0001-00007"`.
-- [ ] `test_stub_transport_records_calls` — після запиту `calls[0]` містить метод, URL, заголовки, тіло.
-- [ ] `test_stub_unknown_route_fails` — маршруту немає → `AssertionError`.
-- [ ] `test_transport_down_becomes_offline_for_sell` — тестовий нащадок `BaseFiscalDevice` + `down()` → `sell` піднімає `FiscalOffline`.
-- [ ] `test_transport_down_becomes_error_for_other_calls` — `open_shift` → `FiscalError("Немає зв'язку з сервером ПРРО")`.
-- [ ] `test_http_error_message_without_secret` — відповідь 400 `{"message": "bad key LK-SECRET-1"}` → `FiscalError` з текстом «bad key ***» (ключ є в `config`).
-- [ ] `test_resolve_device_emulator_same_instance` — двічі `resolve_device(name)` для емулятора повертає один об'єкт; `reset_emulators()` — новий.
-- [ ] `test_resolve_device_emulator_mode` — `frappe.flags.fiscal_emulator_mode = "offline"` → `sell` піднімає `FiscalOffline`.
-- [ ] `test_resolve_unknown_provider` — невідомий провайдер → помилка «Провайдер {p} не зареєстровано».
-- [ ] `test_log_call_masks_secrets` — виклик `_call` із `config["license_key"]` не залишає секрету в логері `beeone_providers`.
+- [x] `test_to_minor_rounds_half_up` — `to_minor("12.345") == 1235`, `to_minor(100) == 10000`, `to_minor("0.01") == 1`.
+- [x] `test_to_thousandths` — `2.5 → 2500`, `0.001 → 1`, `3 → 3000`.
+- [x] `test_from_minor` — `from_minor(1235) == Decimal("12.35")`.
+- [x] `test_vat_group_mapping` — 20→«А», 7→«Б», 0→«В», `None`→«Г».
+- [x] `test_vat_group_unknown_rate` — 14 → «Ставку ПДВ 14% не відображено в групах провайдера».
+- [x] `test_local_fiscal_code` — `local_fiscal_code("000000003", "ЗМ-0001", 7) == "OFF-000000003-ЗМ-0001-00007"`.
+- [x] `test_stub_transport_records_calls` — після запиту `calls[0]` містить метод, URL, заголовки, тіло.
+- [x] `test_stub_unknown_route_fails` — маршруту немає → `AssertionError`.
+- [x] `test_transport_down_becomes_offline_for_sell` — тестовий нащадок `BaseFiscalDevice` + `down()` → `sell` піднімає `FiscalOffline`.
+- [x] `test_transport_down_becomes_error_for_other_calls` — `open_shift` → `FiscalError("Немає зв'язку з сервером ПРРО")`.
+- [x] `test_http_error_message_without_secret` — відповідь 400 `{"message": "bad key LK-SECRET-1"}` → `FiscalError` з текстом «bad key ***» (ключ є в `config`).
+- [x] `test_resolve_device_emulator_same_instance` — двічі `resolve_device(name)` для емулятора повертає один об'єкт; `reset_emulators()` — новий.
+- [x] `test_resolve_device_emulator_mode` — `frappe.flags.fiscal_emulator_mode = "offline"` → `sell` піднімає `FiscalOffline`.
+- [x] `test_resolve_unknown_provider` — невідомий провайдер → помилка «Провайдер {p} не зареєстровано».
+- [x] `test_log_call_masks_secrets` — виклик `_call` із `config["license_key"]` не залишає секрету в логері `beeone_providers`.
 
 ## Поза межами
 Конкретні протоколи провайдерів — ROZ-031…ROZ-036.

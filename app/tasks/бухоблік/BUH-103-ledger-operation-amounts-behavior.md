@@ -24,17 +24,17 @@ tests: hivefirm/tests/ledger/test_buh_103_ledger_operation_amounts_behavior.py
 6. Валюта в рядку: `@choice` — валюта ≠ валюта обліку, без позначених на видалення; колонки видимі, якщо увімкнено облік у валютах.
 
 ## Тести
-- [ ] `test_qty_dr_copies_to_cr` — Дт 281, Кт 282, `qty_dr = 5` → `qty_cr = 5`.
-- [ ] `test_qty_not_overwritten_if_set` — `qty_cr = 3` уже заповнено → `qty_dr = 5` її не змінює.
-- [ ] `test_qty_cr_copies_to_dr` — симетрично.
-- [ ] `test_currency_amount_to_amount` — курс USD = 41,00, кратність 1, `currency_amount_dr = 100` → `amount = 4100.00`.
-- [ ] `test_currency_amount_with_multiplicity` — кратність 10, курс 410,00 за 10 одиниць, `currency_amount_dr = 100` → `amount = round(100 × 410.00 / 10, 2) = 4100.00`.
-- [ ] `test_amount_not_overwritten` — `amount = 500` заповнено → зміна валютної суми не змінює `amount`.
-- [ ] `test_currency_change_recalculates` — `currency_amount_dr = 100`, `amount = 0`, потім задано `currency_dr` → `amount` перераховано.
-- [ ] `test_negative_amount_allowed` — `amount = -200` приймається.
-- [ ] `test_document_amount_sum` — рядки 100,00 і 250,50 → `document_amount = 350.50`; після видалення першого — 250.50.
-- [ ] `test_document_amount_server_recalc` — документ вставлений через API з `document_amount = 1` має правильну суму після запису.
-- [ ] `test_currency_choice_excludes_base` — гривня не пропонується у `currency_dr`.
+- [x] `test_qty_dr_copies_to_cr` — Дт 281, Кт 282, `qty_dr = 5` → `qty_cr = 5`.
+- [x] `test_qty_not_overwritten_if_set` — `qty_cr = 3` уже заповнено → `qty_dr = 5` її не змінює.
+- [x] `test_qty_cr_copies_to_dr` — симетрично.
+- [x] `test_currency_amount_to_amount` — курс USD = 41,00, кратність 1, `currency_amount_dr = 100` → `amount = 4100.00`.
+- [x] `test_currency_amount_with_multiplicity` — кратність 10, курс 410,00 за 10 одиниць, `currency_amount_dr = 100` → `amount = round(100 × 410.00 / 10, 2) = 4100.00`.
+- [x] `test_amount_not_overwritten` — `amount = 500` заповнено → зміна валютної суми не змінює `amount`.
+- [x] `test_currency_change_recalculates` — `currency_amount_dr = 100`, `amount = 0`, потім задано `currency_dr` → `amount` перераховано.
+- [x] `test_negative_amount_allowed` — `amount = -200` приймається.
+- [x] `test_document_amount_sum` — рядки 100,00 і 250,50 → `document_amount = 350.50`; після видалення першого — 250.50.
+- [x] `test_document_amount_server_recalc` — документ вставлений через API з `document_amount = 1` має правильну суму після запису.
+- [x] `test_currency_choice_excludes_base` — гривня не пропонується у `currency_dr`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

@@ -24,14 +24,14 @@ tests: hivefirm/tests/retail/test_roz_088_pos_receipt_post_bundle.py
 
 ## Тести
 Набір «Подарунковий» = Хліб ×2 (ціна 12.50) + Молоко ×1 (ціна 38.00); ціна набору 60.00, ПДВ 20 %.
-- [ ] `test_bundle_row_is_single_row` — у документі один рядок.
-- [ ] `test_stock_expense_by_components` — 3 набори → Видаток «Хліб» 6, «Молоко» 3.
-- [ ] `test_sales_split_by_prices_without_cost_share` — частки за цінами компонентів: Хліб 25.00/63.00 = 0.3968, Молоко 38.00/63.00; сума набору без ПДВ 50.00 розподілена 19.84 + 30.16.
-- [ ] `test_sales_split_by_cost_share` — `cost_share` Хліб 30 %, Молоко 70 % → 15.00 + 35.00.
-- [ ] `test_split_rounding_remainder_on_last` — сума компонентів = сума набору без ПДВ.
-- [ ] `test_insufficient_component_stock_rejected` — «Недостатньо „Молоко“ на складі „Магазин Центр“: залишок 2, потрібно 3».
-- [ ] `test_qty_chain_conversion` — 2 набори, одиниця «ящик» набору (conversion 5), компонент 1×(conversion 1) → `qty` компонента 10.
-- [ ] `test_bundle_vat_split` — ПДВ набору розподілено пропорційно, сума ПДВ компонентів = ПДВ набору.
+- [x] `test_bundle_row_is_single_row` — у документі один рядок.
+- [x] `test_stock_expense_by_components` — 3 набори → Видаток «Хліб» 6, «Молоко» 3.
+- [x] `test_sales_split_by_prices_without_cost_share` — частки за цінами компонентів: Хліб 25.00/63.00 = 0.3968, Молоко 38.00/63.00; сума набору без ПДВ 50.00 розподілена 19.84 + 30.16.
+- [x] `test_sales_split_by_cost_share` — `cost_share` Хліб 30 %, Молоко 70 % → 15.00 + 35.00.
+- [x] `test_split_rounding_remainder_on_last` — сума компонентів = сума набору без ПДВ.
+- [x] `test_insufficient_component_stock_rejected` — «Недостатньо „Молоко“ на складі „Магазин Центр“: залишок 2, потрібно 3».
+- [x] `test_qty_chain_conversion` — 2 набори, одиниця «ящик» набору (conversion 5), компонент 1×(conversion 1) → `qty` компонента 10.
+- [x] `test_bundle_vat_split` — ПДВ набору розподілено пропорційно, сума ПДВ компонентів = ПДВ набору.
 
 ## Поза межами
 Друк «Склад набору» — не входить до чека.

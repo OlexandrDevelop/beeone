@@ -24,15 +24,15 @@ tests: hivefirm/tests/retail/test_roz_003_pos_register_structure.py
 6. Переклади.
 
 ## Тести
-- [ ] `test_header_fields` — поля з п. 2 існують з типами, зв'язками й `reqd` (`title` Data 100, `code` Data 9, `currency` read_only).
-- [ ] `test_link_targets` — `store`, `warehouse` → `Business Unit`; `fiscal_device` → `Fiscal Device Setting`; `acquiring_contract` → `Acquiring Terminal`; `retail_customer` → `Counterparty`; `retail_contract` → `Counterparty Contract`; `cash_box` → `Cash Box`.
-- [ ] `test_cashiers_child_table` — ТЧ `cashiers` має колонки `user` (reqd), `employee`, `can_close_shift`, `can_refund`.
-- [ ] `test_cashier_roles_can_read_not_write` — «Касир» читає, але `save()` → `PermissionError`.
-- [ ] `test_manager_can_write` — «Керівник» створює і змінює касу.
-- [ ] `test_accountant_read_only` — «Бухгалтер» читає, не змінює.
-- [ ] `test_disabled_mirrors_deletion_mark` — як у ROZ-002.
-- [ ] `test_factory` — `make_pos_register()` повертає записану касу; `currency` — гривня.
-- [ ] `test_desk_registered` — `POS Register` у розділі «Роздріб».
+- [x] `test_header_fields` — поля з п. 2 існують з типами, зв'язками й `reqd` (`title` Data 100, `code` Data 9, `currency` read_only).
+- [x] `test_link_targets` — `store`, `warehouse` → `Business Unit`; `fiscal_device` → `Fiscal Device Setting`; `acquiring_contract` → `Acquiring Terminal`; `retail_customer` → `Counterparty`; `retail_contract` → `Counterparty Contract`; `cash_box` → `Cash Box`.
+- [x] `test_cashiers_child_table` — ТЧ `cashiers` має колонки `user` (reqd), `employee`, `can_close_shift`, `can_refund`.
+- [x] `test_cashier_roles_can_read_not_write` — «Касир» читає, але `save()` → `PermissionError`.
+- [x] `test_manager_can_write` — «Керівник» створює і змінює касу.
+- [x] `test_accountant_read_only` — «Бухгалтер» читає, не змінює.
+- [x] `test_disabled_mirrors_deletion_mark` — як у ROZ-002.
+- [x] `test_factory` — `make_pos_register()` повертає записану касу; `currency` — гривня.
+- [x] `test_desk_registered` — `POS Register` у розділі «Роздріб».
 
 ## Поза межами
 Заповнення, обмеження вибору, перевірки, ТЧ «Касири» — ROZ-040…ROZ-044.

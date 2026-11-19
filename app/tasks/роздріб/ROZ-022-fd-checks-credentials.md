@@ -23,22 +23,22 @@ tests: hivefirm/tests/retail/test_roz_022_fd_checks_credentials.py
 5. `auto_close_time` порожнє — попередження (не помилка) «Автозакриття зміни не задано: зміна має бути закрита не рідше ніж раз на {n} год», {n} = параметр `shift_max_hours` (24).
 
 ## Тести
-- [ ] `test_checkbox_requires_license_key` — «Вкажіть ключ ліцензії».
-- [ ] `test_checkbox_requires_login` — «Вкажіть логін касира провайдера».
-- [ ] `test_checkbox_requires_password` — «Вкажіть пароль касира провайдера».
-- [ ] `test_vchasno_requires_only_license_key` — з `license_key` проходить без логіну й пароля.
-- [ ] `test_dps_requires_kep` — «Вкажіть ключ КЕП».
-- [ ] `test_emulator_needs_no_credentials`.
-- [ ] `test_kep_expired` — сертифікат діє до 2026-02-01, сьогодні 2026-03-15 → «Сертифікат КЕП недійсний (до 01.02.2026)».
-- [ ] `test_kep_tax_id_mismatch` — код сертифіката 12345678, організації 87654321 → «ЄДРПОУ/РНОКПП сертифіката не збігається з організацією».
-- [ ] `test_kep_other_org_rejected` — налаштування чужої організації відхиляється через `@choice`.
-- [ ] `test_api_url_must_be_https` — `http://api.checkbox.in.ua` → «Адреса має починатися з https».
-- [ ] `test_api_url_foreign_host_rejected` — `https://evil.example.com` для `checkbox` → «Адреса не належить провайдеру»; `https://dev-api.checkbox.in.ua/api/v1` проходить.
-- [ ] `test_offline_limit_required` — `allow_offline = 1`, ліміт порожній → «Вкажіть максимальну тривалість офлайн-режиму».
-- [ ] `test_offline_limit_range` — 0 і 169 → «Тривалість офлайн-режиму має бути від 1 до 168 годин»; 168 для `checkbox` проходить.
-- [ ] `test_dps_offline_limit_not_above_parameter` — `dps_prro`, параметр 36, ліміт 48 → «Для ПРРО ДПС офлайн-режим не довший за 36 год»; 36 проходить.
-- [ ] `test_auto_close_warning_when_empty` — порожнє `auto_close_time` → повідомлення-попередження з «24 год»; запис збережено.
-- [ ] `test_auto_close_no_warning_when_set` — `auto_close_time = "23:30:00"` → попередження немає.
+- [x] `test_checkbox_requires_license_key` — «Вкажіть ключ ліцензії».
+- [x] `test_checkbox_requires_login` — «Вкажіть логін касира провайдера».
+- [x] `test_checkbox_requires_password` — «Вкажіть пароль касира провайдера».
+- [x] `test_vchasno_requires_only_license_key` — з `license_key` проходить без логіну й пароля.
+- [x] `test_dps_requires_kep` — «Вкажіть ключ КЕП».
+- [x] `test_emulator_needs_no_credentials`.
+- [x] `test_kep_expired` — сертифікат діє до 2026-02-01, сьогодні 2026-03-15 → «Сертифікат КЕП недійсний (до 01.02.2026)».
+- [x] `test_kep_tax_id_mismatch` — код сертифіката 12345678, організації 87654321 → «ЄДРПОУ/РНОКПП сертифіката не збігається з організацією».
+- [x] `test_kep_other_org_rejected` — налаштування чужої організації відхиляється через `@choice`.
+- [x] `test_api_url_must_be_https` — `http://api.checkbox.in.ua` → «Адреса має починатися з https».
+- [x] `test_api_url_foreign_host_rejected` — `https://evil.example.com` для `checkbox` → «Адреса не належить провайдеру»; `https://dev-api.checkbox.in.ua/api/v1` проходить.
+- [x] `test_offline_limit_required` — `allow_offline = 1`, ліміт порожній → «Вкажіть максимальну тривалість офлайн-режиму».
+- [x] `test_offline_limit_range` — 0 і 169 → «Тривалість офлайн-режиму має бути від 1 до 168 годин»; 168 для `checkbox` проходить.
+- [x] `test_dps_offline_limit_not_above_parameter` — `dps_prro`, параметр 36, ліміт 48 → «Для ПРРО ДПС офлайн-режим не довший за 36 год»; 36 проходить.
+- [x] `test_auto_close_warning_when_empty` — порожнє `auto_close_time` → повідомлення-попередження з «24 год»; запис збережено.
+- [x] `test_auto_close_no_warning_when_set` — `auto_close_time = "23:30:00"` → попередження немає.
 
 ## Поза межами
 Унікальність, організація, емулятор — ROZ-021; шифрування — ROZ-023.

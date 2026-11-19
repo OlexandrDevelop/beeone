@@ -28,25 +28,25 @@ tests: hivefirm/tests/retail/test_roz_078_pos_receipt_checks_rows.py
 10. `fiscal_code` обов'язковий для статусів `fiscalized`, `offline_pending` і унікальний у межах каси — «Фіскальний код {к} уже використано на касі „{р}“».
 
 ## Тести
-- [ ] `test_closed_shift_rejected` — «Чек можна провести лише у відкритій зміні».
-- [ ] `test_register_without_open_shift` — «Зміну на касі „Каса Центр“ закрито: відкрийте зміну».
-- [ ] `test_not_a_cashier_rejected` — «Користувач не є касиром каси „Каса Центр“».
-- [ ] `test_date_outside_shift_rejected` — «Дата чека поза зміною».
-- [ ] `test_period_lock_blocks`.
-- [ ] `test_manual_date_requires_manager`.
-- [ ] `test_currency_must_be_uah` — «Чек оформлюється в національній валюті».
-- [ ] `test_no_rows_rejected_on_submit` — «Додайте товари до чека».
-- [ ] `test_zero_qty_rejected` — «У рядку 1 кількість має бути більшою за нуль».
-- [ ] `test_zero_price_rejected` — «У рядку 2 ціна має бути більшою за нуль»; «Керівник» дозволено.
-- [ ] `test_discount_over_amount_rejected` — «Знижка в рядку 1 більша за суму».
-- [ ] `test_amount_mismatch_rejected` — рядок `qty 2`, `price 10`, `amount 25` вставлено через API → «Сума в рядку 1 не відповідає кількості й ціні».
-- [ ] `test_missing_price_message` — «Для „Сік“ не задано ціну (вид цін „Роздрібна“)».
-- [ ] `test_fractional_qty_for_piece_rejected` — `qty 1.5` «шт» → «У рядку 1 кількість має бути цілою»; для «кг» дозволено.
-- [ ] `test_zero_document_rejected` — «Сума чека має бути більшою за нуль».
-- [ ] `test_serial_count_mismatch` — `qty 3`, 2 номери → «У рядку 1 вказано 2 серійних номерів із 3».
-- [ ] `test_serial_already_sold` — «Серійний номер „SN-1“ уже продано».
-- [ ] `test_fiscal_code_required_and_unique` — порожній при `fiscalized` відхиляється; дубль на касі → «Фіскальний код FC-1 уже використано на касі „Каса Центр“».
-- [ ] `test_valid_receipt_passes` — коректний чек проходить усі перевірки.
+- [x] `test_closed_shift_rejected` — «Чек можна провести лише у відкритій зміні».
+- [x] `test_register_without_open_shift` — «Зміну на касі „Каса Центр“ закрито: відкрийте зміну».
+- [x] `test_not_a_cashier_rejected` — «Користувач не є касиром каси „Каса Центр“».
+- [x] `test_date_outside_shift_rejected` — «Дата чека поза зміною».
+- [x] `test_period_lock_blocks`.
+- [x] `test_manual_date_requires_manager`.
+- [x] `test_currency_must_be_uah` — «Чек оформлюється в національній валюті».
+- [x] `test_no_rows_rejected_on_submit` — «Додайте товари до чека».
+- [x] `test_zero_qty_rejected` — «У рядку 1 кількість має бути більшою за нуль».
+- [x] `test_zero_price_rejected` — «У рядку 2 ціна має бути більшою за нуль»; «Керівник» дозволено.
+- [x] `test_discount_over_amount_rejected` — «Знижка в рядку 1 більша за суму».
+- [x] `test_amount_mismatch_rejected` — рядок `qty 2`, `price 10`, `amount 25` вставлено через API → «Сума в рядку 1 не відповідає кількості й ціні».
+- [x] `test_missing_price_message` — «Для „Сік“ не задано ціну (вид цін „Роздрібна“)».
+- [x] `test_fractional_qty_for_piece_rejected` — `qty 1.5` «шт» → «У рядку 1 кількість має бути цілою»; для «кг» дозволено.
+- [x] `test_zero_document_rejected` — «Сума чека має бути більшою за нуль».
+- [x] `test_serial_count_mismatch` — `qty 3`, 2 номери → «У рядку 1 вказано 2 серійних номерів із 3».
+- [x] `test_serial_already_sold` — «Серійний номер „SN-1“ уже продано».
+- [x] `test_fiscal_code_required_and_unique` — порожній при `fiscalized` відхиляється; дубль на касі → «Фіскальний код FC-1 уже використано на касі „Каса Центр“».
+- [x] `test_valid_receipt_passes` — коректний чек проходить усі перевірки.
 
 ## Поза межами
 Оплата, еквайринг, офлайн, незмінність — ROZ-079; залишки запасів — ROZ-083.

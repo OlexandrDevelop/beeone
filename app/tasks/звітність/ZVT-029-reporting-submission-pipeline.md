@@ -22,14 +22,14 @@ tests: hivefirm/tests/tax_reporting/test_zvt_029_submission_pipeline.py
 5. Завантаження вхідних ПН з ЄРПН — лише якщо підтверджена capability шлюзу; мапити тільки перевірені поля, дедуплікувати; без capability команда повертає «Недоступно». Config production/staging endpoints лише з налаштувань, не вигадувати поточний протокол без evidence.
 
 ## Тести
-- [ ] `test_signed_xml_hash_immutable` — Змінений документ після підпису → «Документ змінено після підписання».
-- [ ] `test_invalid_cert_and_secret_redaction` — Прострочений/чужий сертифікат або хибний пароль → no sign, жодних секретів у логах.
-- [ ] `test_transport_timeout_no_auto_resend` — Timeout після send: немає автоматичного другого POST; спочатку reconcile receipts.
-- [ ] `test_receipt_signature_hash_rejected` — Неправильний підпис/ланцюг ДПС або інший xml_hash → no status change.
-- [ ] `test_receipt1_not_final_registration` — Квитанція №1 не позначає ПН «зареєстровано»; лише прийнята квитанція №2.
-- [ ] `test_duplicate_receipt_idempotent` — Повтор valid receipt не дублює запис чи статус.
-- [ ] `test_erpn_incoming_requires_gateway_capability` — Unsupported fetch incoming ERPN → «Недоступно», без вигаданих incoming documents.
-- [ ] `test_document_failure_does_not_stop_batch` — Невдалий документ не блокує решту пакета; помилка прив'язана до свого рядка.
+- [x] `test_signed_xml_hash_immutable` — Змінений документ після підпису → «Документ змінено після підписання».
+- [x] `test_invalid_cert_and_secret_redaction` — Прострочений/чужий сертифікат або хибний пароль → no sign, жодних секретів у логах.
+- [x] `test_transport_timeout_no_auto_resend` — Timeout після send: немає автоматичного другого POST; спочатку reconcile receipts.
+- [x] `test_receipt_signature_hash_rejected` — Неправильний підпис/ланцюг ДПС або інший xml_hash → no status change.
+- [x] `test_receipt1_not_final_registration` — Квитанція №1 не позначає ПН «зареєстровано»; лише прийнята квитанція №2.
+- [x] `test_duplicate_receipt_idempotent` — Повтор valid receipt не дублює запис чи статус.
+- [x] `test_erpn_incoming_requires_gateway_capability` — Unsupported fetch incoming ERPN → «Недоступно», без вигаданих incoming documents.
+- [x] `test_document_failure_does_not_stop_batch` — Невдалий документ не блокує решту пакета; помилка прив'язана до свого рядка.
 
 ## Критерії готовності
 - Відповідні позитивні, негативні, concurrent/rollback assertions виконані у вказаному test file з доказом commit/exit code/expected/actual.

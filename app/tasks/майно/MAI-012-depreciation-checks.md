@@ -21,12 +21,12 @@ tests: hivefirm/tests/assets/test_mai_012_depreciation_checks.py
 4. Дослівні validation messages з docs; жодних прихованих автоматичних бухгалтерських проводок.
 
 ## Тести
-- [ ] `test_org_month_unique_concurrent` — Два одночасні docs за один org+month — тільки один.
-- [ ] `test_over_depreciation_error` — Сума > residual−L → «Амортизація в рядку {n} перевищує допустиму».
-- [ ] `test_stale_register_detected` — Зміна накопиченого зносу після формування → «Дані активу „{а}“ змінилися, оновіть рядок».
-- [ ] `test_production_volume_required` — Без volume повідомлення з docs.
-- [ ] `test_closed_period_blocks` — Закритий період заблокований для всіх команд.
-- [ ] `test_next_month_dependency` — Не дозволяти unpost попереднього місяця, якщо наступний уже існує.
+- [x] `test_org_month_unique_concurrent` — Два одночасні docs за один org+month — тільки один.
+- [x] `test_over_depreciation_error` — Сума > residual−L → «Амортизація в рядку {n} перевищує допустиму».
+- [x] `test_stale_register_detected` — Зміна накопиченого зносу після формування → «Дані активу „{а}“ змінилися, оновіть рядок».
+- [x] `test_production_volume_required` — Без volume повідомлення з docs.
+- [x] `test_closed_period_blocks` — Закритий період заблокований для всіх команд.
+- [x] `test_next_month_dependency` — Не дозволяти unpost попереднього місяця, якщо наступний уже існує.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

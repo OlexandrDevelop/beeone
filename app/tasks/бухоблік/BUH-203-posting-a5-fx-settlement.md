@@ -20,17 +20,17 @@ tests: hivefirm/tests/ledger/test_buh_203_posting_a5_fx_settlement.py
 2. Рішення документа: курсова різниця розраховується в документі оплати (для погашення) і при переоцінці К2 (для залишку); авансові рухи не переоцінюються. Погашення в гривневому договорі різниці не дає. Зміст «Курсова різниця при розрахунках».
 
 ## Тести
-- [ ] `test_receivable_paid_at_higher_rate_gain` — борг покупця 100 USD оцінений за 40,00 = 4000,00; оплата 100 USD за 41,00 = 4100,00 → Дт 361 Кт 714 на 100,00.
-- [ ] `test_receivable_paid_at_lower_rate_loss` — оплата за 39,00 = 3900,00 → Дт 945 Кт 362 на 100,00.
-- [ ] `test_payable_paid_at_lower_rate_gain` — борг постачальнику 100 USD = 4000,00 (632); оплата за 39,00 = 3900,00 → Дт 632 Кт 714 на 100,00.
-- [ ] `test_payable_paid_at_higher_rate_loss` — оплата за 41,00 → Дт 945 Кт 632 на 100,00.
-- [ ] `test_valuation_after_revaluation` — після К2 оцінка боргу = за курсом переоцінки (41,00); оплата за 41,00 → різниці немає.
-- [ ] `test_advance_not_difference` — рух «Аванс» різниці не дає.
-- [ ] `test_uah_contract_no_difference` — гривневий договір — немає.
-- [ ] `test_partial_payment` — борг 100 USD (4000,00), оплата 40 USD за 41,00 → оцінка частки 1600,00, оплата 1640,00 → різниця 40,00.
-- [ ] `test_currency_amount_zero` — `currency_amount` проводки різниці = 0.
-- [ ] `test_subconto_from_settlement_account` — субконто проводки 361/362 = (контрагент, договір, документ боргу).
-- [ ] `test_no_entry_when_zero_difference` — однаковий курс — проводки немає.
+- [x] `test_receivable_paid_at_higher_rate_gain` — борг покупця 100 USD оцінений за 40,00 = 4000,00; оплата 100 USD за 41,00 = 4100,00 → Дт 361 Кт 714 на 100,00.
+- [x] `test_receivable_paid_at_lower_rate_loss` — оплата за 39,00 = 3900,00 → Дт 945 Кт 362 на 100,00.
+- [x] `test_payable_paid_at_lower_rate_gain` — борг постачальнику 100 USD = 4000,00 (632); оплата за 39,00 = 3900,00 → Дт 632 Кт 714 на 100,00.
+- [x] `test_payable_paid_at_higher_rate_loss` — оплата за 41,00 → Дт 945 Кт 632 на 100,00.
+- [x] `test_valuation_after_revaluation` — після К2 оцінка боргу = за курсом переоцінки (41,00); оплата за 41,00 → різниці немає.
+- [x] `test_advance_not_difference` — рух «Аванс» різниці не дає.
+- [x] `test_uah_contract_no_difference` — гривневий договір — немає.
+- [x] `test_partial_payment` — борг 100 USD (4000,00), оплата 40 USD за 41,00 → оцінка частки 1600,00, оплата 1640,00 → різниця 40,00.
+- [x] `test_currency_amount_zero` — `currency_amount` проводки різниці = 0.
+- [x] `test_subconto_from_settlement_account` — субконто проводки 361/362 = (контрагент, договір, документ боргу).
+- [x] `test_no_entry_when_zero_difference` — однаковий курс — проводки немає.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

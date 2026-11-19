@@ -21,13 +21,13 @@ tests: hivefirm/tests/vat/test_pdv_016_incoming_tax_checks.py
 4. Точні тексти помилок з «Перевірки при записі і проведенні». Не формувати кредит до успіху checks або з необмеженої/недійсної квитанції.
 
 ## Тести
-- [ ] `test_non_payer_rejected` — Організація не VAT payer → «Організація „{о}“ не є платником ПДВ».
-- [ ] `test_missing_erpn_registration` — Invoice без номера/дати ЄРПН → «Податковий кредит можливий лише за ПН, зареєстрованою в ЄРПН».
-- [ ] `test_duplicate_supplier_invoice` — Той самий supplier/number/date вдруге → «ПН постачальника {н} від {д} уже зареєстрована».
-- [ ] `test_adjustment_needs_source` — Adjustment без ПН-основи не проходить.
-- [ ] `test_invalid_vat_amount_rejected` — ПДВ у рядку != база×ставка → «ПДВ у рядку {n} не відповідає базі та ставці».
-- [ ] `test_fully_covered_first_event` — Сума вже покрита → «За документом „{д}“ вже отримано ПН на всю суму».
-- [ ] `test_tax_period_from_erpn_date` — Пізня реєстрація дає період erpn_reg_date, а не invoice_date; deadline із конфіга.
+- [x] `test_non_payer_rejected` — Організація не VAT payer → «Організація „{о}“ не є платником ПДВ».
+- [x] `test_missing_erpn_registration` — Invoice без номера/дати ЄРПН → «Податковий кредит можливий лише за ПН, зареєстрованою в ЄРПН».
+- [x] `test_duplicate_supplier_invoice` — Той самий supplier/number/date вдруге → «ПН постачальника {н} від {д} уже зареєстрована».
+- [x] `test_adjustment_needs_source` — Adjustment без ПН-основи не проходить.
+- [x] `test_invalid_vat_amount_rejected` — ПДВ у рядку != база×ставка → «ПДВ у рядку {n} не відповідає базі та ставці».
+- [x] `test_fully_covered_first_event` — Сума вже покрита → «За документом „{д}“ вже отримано ПН на всю суму».
+- [x] `test_tax_period_from_erpn_date` — Пізня реєстрація дає період erpn_reg_date, а не invoice_date; deadline із конфіга.
 
 ## Критерії готовності
 - Відповідні позитивні, негативні, concurrent/rollback assertions виконані у вказаному test file з доказом commit/exit code/expected/actual.

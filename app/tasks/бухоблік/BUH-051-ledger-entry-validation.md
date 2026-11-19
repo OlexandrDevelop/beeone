@@ -25,21 +25,21 @@ tests: hivefirm/tests/ledger/test_buh_051_ledger_entry_validation.py
 7. Правила `normalize_accounting_entry`, які мають відбитися у тестах: груповий рахунок не проводиться; кількість лише на кількісних (інакше обнуляється); валюта лише на валютних; не більше 3 субконто; субконто має бути визначене на рахунку; динамічне субконто — пара (DocType, значення); одна сторона — лише для забалансового; балансовий і забалансовий в одній проводці заборонені; сума і кількість не нульові одночасно; від'ємна сума допустима.
 
 ## Тести
-- [ ] `test_group_account_rejected` — Дт `28` (груповий) → «Не вдалося сформувати проводку 28 — 702 (Продаж): …» з причиною платформи про групу.
-- [ ] `test_quantity_zeroed_on_non_quantity_account` — Дт 301 з `qty_dr = 3` → у регістрі `qty_dr = 0`.
-- [ ] `test_currency_kept_only_on_currency_account` — Дт 302 з валютою USD і 100 → валюта й валютна сума збережені; Дт 301 → обнулені.
-- [ ] `test_subconto_not_defined_on_account` — субконто «Склади» на 301 → помилка нормалізації.
-- [ ] `test_more_than_three_subconto` — чотири субконто → помилка.
-- [ ] `test_one_side_only_off_balance` — Дт 024 без Кт → проводка записана; Дт 361 без Кт → помилка.
-- [ ] `test_balance_with_off_balance_mix` — Дт 361 Кт 024 → помилка.
-- [ ] `test_zero_amount_and_qty_rejected_or_skipped` — сума 0 і кількість 0 — рядок пропущено; сума 0 і кількість 5 на кількісному рахунку — записано.
-- [ ] `test_negative_amount_storno` — сума -50 записується.
-- [ ] `test_identical_entries_collapsed` — дві однакові проводки 100 і 250 → один запис 350.
-- [ ] `test_error_message_format` — при помилці текст точно «Не вдалося сформувати проводку 361 — 702 (Реалізація): …» і `Ledger Entry` документа порожній.
-- [ ] `test_period_lock_blocks` — дата документа до дати заборони → документ не проводиться.
-- [ ] `test_org_without_ledger_clears_set` — організація без бухобліку: попередній набір видалено, нових немає, помилки немає.
-- [ ] `test_line_no_sequential` — `line_no` 1, 2, 3 у порядку передачі.
-- [ ] `test_replace_on_repost` — перепроведення замінює набір, не додає.
+- [x] `test_group_account_rejected` — Дт `28` (груповий) → «Не вдалося сформувати проводку 28 — 702 (Продаж): …» з причиною платформи про групу.
+- [x] `test_quantity_zeroed_on_non_quantity_account` — Дт 301 з `qty_dr = 3` → у регістрі `qty_dr = 0`.
+- [x] `test_currency_kept_only_on_currency_account` — Дт 302 з валютою USD і 100 → валюта й валютна сума збережені; Дт 301 → обнулені.
+- [x] `test_subconto_not_defined_on_account` — субконто «Склади» на 301 → помилка нормалізації.
+- [x] `test_more_than_three_subconto` — чотири субконто → помилка.
+- [x] `test_one_side_only_off_balance` — Дт 024 без Кт → проводка записана; Дт 361 без Кт → помилка.
+- [x] `test_balance_with_off_balance_mix` — Дт 361 Кт 024 → помилка.
+- [x] `test_zero_amount_and_qty_rejected_or_skipped` — сума 0 і кількість 0 — рядок пропущено; сума 0 і кількість 5 на кількісному рахунку — записано.
+- [x] `test_negative_amount_storno` — сума -50 записується.
+- [x] `test_identical_entries_collapsed` — дві однакові проводки 100 і 250 → один запис 350.
+- [x] `test_error_message_format` — при помилці текст точно «Не вдалося сформувати проводку 361 — 702 (Реалізація): …» і `Ledger Entry` документа порожній.
+- [x] `test_period_lock_blocks` — дата документа до дати заборони → документ не проводиться.
+- [x] `test_org_without_ledger_clears_set` — організація без бухобліку: попередній набір видалено, нових немає, помилки немає.
+- [x] `test_line_no_sequential` — `line_no` 1, 2, 3 у порядку передачі.
+- [x] `test_replace_on_repost` — перепроведення замінює набір, не додає.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

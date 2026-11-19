@@ -26,14 +26,14 @@ tests: hivefirm/tests/retail/test_roz_009_rsr_structure.py
 8. Переклади.
 
 ## Тести
-- [ ] `test_header_fields` — поля з п. 2 з типами (`operation_kind` options `automated\nnon_automated`, `period_from` Date reqd).
-- [ ] `test_inventory_columns` — колонки з п. 3 (`cost` Currency, `qty` precision 3).
-- [ ] `test_card_payment_columns` — `acquiring_contract` Link reqd, `amount` Currency reqd.
-- [ ] `test_numbering_prefix` — номер починається з `ЗР`.
-- [ ] `test_retail_report_links_updated` — поле `retail_report` у `POS Shift`, `POS Receipt`, `POS Return` має `fieldtype == "Link"`, `options == "Retail Sales Report Doc"`.
-- [ ] `test_roles` — «Бухгалтер» створює і проводить; «Касир» лише читає.
-- [ ] `test_submittable_and_posted_editable` — `is_submittable == 1`; у `POSTED_EDITABLE`.
-- [ ] `test_factories` — `make_retail_sales_report()` повертає чернетку `non_automated` з 1 рядком.
+- [x] `test_header_fields` — поля з п. 2 з типами (`operation_kind` options `automated\nnon_automated`, `period_from` Date reqd).
+- [x] `test_inventory_columns` — колонки з п. 3 (`cost` Currency, `qty` precision 3).
+- [x] `test_card_payment_columns` — `acquiring_contract` Link reqd, `amount` Currency reqd.
+- [x] `test_numbering_prefix` — номер починається з `ЗР`.
+- [x] `test_retail_report_links_updated` — поле `retail_report` у `POS Shift`, `POS Receipt`, `POS Return` має `fieldtype == "Link"`, `options == "Retail Sales Report Doc"`.
+- [x] `test_roles` — «Бухгалтер» створює і проводить; «Касир» лише читає.
+- [x] `test_submittable_and_posted_editable` — `is_submittable == 1`; у `POSTED_EDITABLE`.
+- [x] `test_factories` — `make_retail_sales_report()` повертає чернетку `non_automated` з 1 рядком.
 
 ## Поза межами
 Поведінка, перевірки, створення зі зміни, рухи, друк — ROZ-150…ROZ-162.

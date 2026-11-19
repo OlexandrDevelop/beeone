@@ -22,18 +22,18 @@ tests: hivefirm/tests/ledger/test_buh_139_osv_core_columns.py
 4. Відбір `accounts` (з субрахунками); `hide_empty` — рядки, де всі шість сум = 0, не показуються; кілька організацій — зведена відомість (суми додаються).
 
 ## Тести
-- [ ] `test_opening_turnover_closing` — до періоду Дт 301 1000; у періоді Дт 301 500, Кт 301 200 → opening_dr 1000, turnover 500/200, closing_dr 1300.
-- [ ] `test_opening_credit_column` — сальдо на початок -300 → `opening_cr = 300`, `opening_dr = 0`.
-- [ ] `test_account_tree_levels` — рахунок 28 → 281, 282 з відступами; рахунок 28 містить суму субрахунків.
-- [ ] `test_detail_level_accounts` — «Рахунки» — лише `28`, без 281/282, суми згорнуто.
-- [ ] `test_sort_by_code_string` — порядок 10, 103, 104, 11, 20, 201.
-- [ ] `test_total_row_balanced` — Σ opening_dr = Σ opening_cr, Σ turnover_dr = Σ turnover_cr, Σ closing_dr = Σ closing_cr на наборі з трьох проводок.
-- [ ] `test_total_not_double_counting` — «Разом» = сума рахунків першого рівня, не першого + субрахунків.
-- [ ] `test_hide_empty_true` — рахунок з усіма нулями не виводиться; `hide_empty = 0` — виводиться.
-- [ ] `test_accounts_filter_with_sub` — відбір `36` → 361 і 362 (з групою).
-- [ ] `test_multi_org_summed` — дві організації: суми додаються.
-- [ ] `test_other_org_excluded` — організація поза відбором не входить.
-- [ ] `test_closing_formula_per_account` — для кожного рахунку closing = opening + turnover_dr − turnover_cr зі знаком (перевірка у тесті на 5 рахунках).
+- [x] `test_opening_turnover_closing` — до періоду Дт 301 1000; у періоді Дт 301 500, Кт 301 200 → opening_dr 1000, turnover 500/200, closing_dr 1300.
+- [x] `test_opening_credit_column` — сальдо на початок -300 → `opening_cr = 300`, `opening_dr = 0`.
+- [x] `test_account_tree_levels` — рахунок 28 → 281, 282 з відступами; рахунок 28 містить суму субрахунків.
+- [x] `test_detail_level_accounts` — «Рахунки» — лише `28`, без 281/282, суми згорнуто.
+- [x] `test_sort_by_code_string` — порядок 10, 103, 104, 11, 20, 201.
+- [x] `test_total_row_balanced` — Σ opening_dr = Σ opening_cr, Σ turnover_dr = Σ turnover_cr, Σ closing_dr = Σ closing_cr на наборі з трьох проводок.
+- [x] `test_total_not_double_counting` — «Разом» = сума рахунків першого рівня, не першого + субрахунків.
+- [x] `test_hide_empty_true` — рахунок з усіма нулями не виводиться; `hide_empty = 0` — виводиться.
+- [x] `test_accounts_filter_with_sub` — відбір `36` → 361 і 362 (з групою).
+- [x] `test_multi_org_summed` — дві організації: суми додаються.
+- [x] `test_other_org_excluded` — організація поза відбором не входить.
+- [x] `test_closing_formula_per_account` — для кожного рахунку closing = opening + turnover_dr − turnover_cr зі знаком (перевірка у тесті на 5 рахунках).
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

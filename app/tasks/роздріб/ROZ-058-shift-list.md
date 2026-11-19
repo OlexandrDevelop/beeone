@@ -20,13 +20,13 @@ tests: hivefirm/tests/retail/test_roz_058_pos_shift_list.py
 3. Права: відкриття/закриття — «Касир» (закриття за `can_close_shift`), «Керівник»; читання — «Бухгалтер»; RLS за організацією; «Касир» бачить зміни своїх кас.
 
 ## Тести
-- [ ] `test_list_columns` — шість колонок у вказаному порядку.
-- [ ] `test_quick_filter_open` — відфільтровує `open`, `closing`, `close_error`, не `closed`.
-- [ ] `test_total_sold_column` — `sell_cash 25 + sell_card 15 → 40.00`.
-- [ ] `test_cashier_sees_own_registers_shifts` — зміни чужої каси не видно.
-- [ ] `test_accountant_reads_all_in_org`.
-- [ ] `test_rls_by_organization` — користувач з правом лише на організацію А не бачить змін організації Б.
-- [ ] `test_form_commands_by_state` — для `open` є «X-звіт», «Закрити зміну»; для `closed` їх немає.
+- [x] `test_list_columns` — шість колонок у вказаному порядку.
+- [x] `test_quick_filter_open` — відфільтровує `open`, `closing`, `close_error`, не `closed`.
+- [x] `test_total_sold_column` — `sell_cash 25 + sell_card 15 → 40.00`.
+- [x] `test_cashier_sees_own_registers_shifts` — зміни чужої каси не видно.
+- [x] `test_accountant_reads_all_in_org`.
+- [x] `test_rls_by_organization` — користувач з правом лише на організацію А не бачить змін організації Б.
+- [x] `test_form_commands_by_state` — для `open` є «X-звіт», «Закрити зміну»; для `closed` їх немає.
 
 ## Поза межами
 Права на дії — ROZ-052.

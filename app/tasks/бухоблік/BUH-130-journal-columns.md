@@ -20,20 +20,20 @@ tests: hivefirm/tests/ledger/test_buh_130_journal_columns.py
 2. Відбори: період; організації; `account_dr`/`account_cr` (з субрахунками); `registrar` (період ігнорується); `registrar_type`; `rule_code`; `manual_only` (`is_manual = 1`); `subconto_value` (значення є в субконто Дт або Кт). Сортування: дата, документ, номер рядка. Читання — `queries.entries` (BUH-052); ліміт: перевищення → повідомлення «Показано перші {n} проводок; звузьте період або відбори».
 
 ## Тести
-- [ ] `test_period_filter` — проводки 2026-03-05 і 2026-04-02; період березня → одна.
-- [ ] `test_sort_order` — проводки двох документів одного дня — за документом, у межах — за `line_no`.
-- [ ] `test_filter_account_dr_with_subaccounts` — відбір Дт `36` повертає проводки Дт 361 і 362.
-- [ ] `test_filter_account_cr` — відбір Кт `702`.
-- [ ] `test_registrar_ignores_period` — `registrar` = документ від 2025-12-10 при періоді березня 2026 → всі проводки документа.
-- [ ] `test_registrar_type_filter` — `registrar_type = Ledger Operation` залишає лише проводки операцій.
-- [ ] `test_rule_code_filter` — `rule_code = "К1"` → лише проводки кроку К1.
-- [ ] `test_manual_only` — `manual_only` показує лише `is_manual = 1`.
-- [ ] `test_subconto_value_any_side` — контрагент К у субконто Кт 631 і Дт 361 → обидві проводки знайдено.
-- [ ] `test_subconto_columns_joined` — субконто «Ромашка; Договір 5; Рахунок-фактура 7» через «; ».
-- [ ] `test_org_column_only_if_multiple` — при одній організації колонки `organization` немає; при двох — є.
-- [ ] `test_limit_truncation_message` — `limit = 2` і 3 проводки → 2 рядки та повідомлення «Показано перші 2 проводок; звузьте період або відбори».
-- [ ] `test_amount_total_row` — рядок підсумку суми дорівнює сумі рядків.
-- [ ] `test_columns_order` — порядок колонок за описом.
+- [x] `test_period_filter` — проводки 2026-03-05 і 2026-04-02; період березня → одна.
+- [x] `test_sort_order` — проводки двох документів одного дня — за документом, у межах — за `line_no`.
+- [x] `test_filter_account_dr_with_subaccounts` — відбір Дт `36` повертає проводки Дт 361 і 362.
+- [x] `test_filter_account_cr` — відбір Кт `702`.
+- [x] `test_registrar_ignores_period` — `registrar` = документ від 2025-12-10 при періоді березня 2026 → всі проводки документа.
+- [x] `test_registrar_type_filter` — `registrar_type = Ledger Operation` залишає лише проводки операцій.
+- [x] `test_rule_code_filter` — `rule_code = "К1"` → лише проводки кроку К1.
+- [x] `test_manual_only` — `manual_only` показує лише `is_manual = 1`.
+- [x] `test_subconto_value_any_side` — контрагент К у субконто Кт 631 і Дт 361 → обидві проводки знайдено.
+- [x] `test_subconto_columns_joined` — субконто «Ромашка; Договір 5; Рахунок-фактура 7» через «; ».
+- [x] `test_org_column_only_if_multiple` — при одній організації колонки `organization` немає; при двох — є.
+- [x] `test_limit_truncation_message` — `limit = 2` і 3 проводки → 2 рядки та повідомлення «Показано перші 2 проводок; звузьте період або відбори».
+- [x] `test_amount_total_row` — рядок підсумку суми дорівнює сумі рядків.
+- [x] `test_columns_order` — порядок колонок за описом.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

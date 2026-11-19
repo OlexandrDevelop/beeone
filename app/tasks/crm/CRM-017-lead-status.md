@@ -21,12 +21,12 @@ tests: hivefirm/tests/crm/test_crm_017_lead_status.py
 4. Неприпустимий перехід відхиляти в API/server hooks, не тільки в UI.
 
 ## Тести
-- [ ] `test_new_event_sets_in_progress` — Перша виконана подія змінює статус на В роботі та last_activity.
-- [ ] `test_stage_history_prev_and_next` — Зміна етапу пише one register row із before/after.
-- [ ] `test_won_calls_conversion_atomically` — Won призводить до CRM-016, а не просто встановлення converted.
-- [ ] `test_lost_requires_reason` — Lost без reason відхиляється.
-- [ ] `test_restore_permissions` — Менеджер не відновлює, керівник може; direct writes заблоковані.
-- [ ] `test_no_duplicate_history_on_retry` — Ідемпотентний повтор не додає дубль переходу.
+- [x] `test_new_event_sets_in_progress` — Перша виконана подія змінює статус на В роботі та last_activity.
+- [x] `test_stage_history_prev_and_next` — Зміна етапу пише one register row із before/after.
+- [x] `test_won_calls_conversion_atomically` — Won призводить до CRM-016, а не просто встановлення converted.
+- [x] `test_lost_requires_reason` — Lost без reason відхиляється.
+- [x] `test_restore_permissions` — Менеджер не відновлює, керівник може; direct writes заблоковані.
+- [x] `test_no_duplicate_history_on_retry` — Ідемпотентний повтор не додає дубль переходу.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

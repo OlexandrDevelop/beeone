@@ -21,14 +21,14 @@ tests: hivefirm/tests/tax_reporting/test_zvt_025_vat_controls.py
 4. Не вважати самі test names перевіркою: кожен із семи контрольних кодів має окремий позитивний та негативний кейс.
 
 ## Тести
-- [ ] `test_vat1_liabilities_reconcile` — VAT-1 mismatch => blocking.
-- [ ] `test_vat2_credit_reconcile` — VAT-2 mismatch => blocking.
-- [ ] `test_vat3_tin_missing` — Без ІПН в додатку => blocking із reference source.
-- [ ] `test_vat4_exclusive_rows` — 17 і 18 ненульові одночасно => blocking.
-- [ ] `test_vat5_accounts_difference_warning` — Розбіжності 643/644 => warning, без перекриття фінансових даних.
-- [ ] `test_vat6_unregistered_warning` — Неподана/нереєстрована ПН у граничний термін => warning.
-- [ ] `test_vat7_period_overlap` — Декларації за перекритий період => blocking.
-- [ ] `test_vat_rows_identity` — 17−18=10.1−16 завжди для затверджених формул.
+- [x] `test_vat1_liabilities_reconcile` — VAT-1 mismatch => blocking.
+- [x] `test_vat2_credit_reconcile` — VAT-2 mismatch => blocking.
+- [x] `test_vat3_tin_missing` — Без ІПН в додатку => blocking із reference source.
+- [x] `test_vat4_exclusive_rows` — 17 і 18 ненульові одночасно => blocking.
+- [x] `test_vat5_accounts_difference_warning` — Розбіжності 643/644 => warning, без перекриття фінансових даних.
+- [x] `test_vat6_unregistered_warning` — Неподана/нереєстрована ПН у граничний термін => warning.
+- [x] `test_vat7_period_overlap` — Декларації за перекритий період => blocking.
+- [x] `test_vat_rows_identity` — 17−18=10.1−16 завжди для затверджених формул.
 
 ## Критерії готовності
 - Усі тести зазначеного файлу `tests` фактично зелені; позначка `[x]` без результату запуску не є доказом.

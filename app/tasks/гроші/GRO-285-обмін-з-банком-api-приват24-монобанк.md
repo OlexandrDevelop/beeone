@@ -24,23 +24,23 @@ tests: hivefirm/tests/money/test_gro_285_bank_api.py
 6. Парсери підключаються до реєстру GRO-283 під ключами `privat24`, `monobank`. У тестах HTTP підміняється (мок).
 
 ## Тести
-- [ ] `test_monobank_parses_response` — відповідь `[{id:'a1', time:1773561600, description:'ТОВ Ромашка', amount:150025, counterEdrpou:'32855961', counterIban:'UA…'}]` → рядок `amount == 1500.25`, `external_id == 'a1'`, `counterparty_code == '32855961'`.
-- [ ] `test_monobank_negative_amount` — `amount: -50000` → `-500.00`.
-- [ ] `test_monobank_period_max_31` — запит на 32 дні відхиляється GRO-282 до звернення в API (API не викликано).
-- [ ] `test_monobank_request_url_and_token` — запит іде на `statement/<account>/<from>/<to>` із заголовком `X-Token` із `options.access_token`.
-- [ ] `test_monobank_rate_limit_blocks_second_call` — два запуски поспіль для одного рахунку: другий не викликає API, статус `Partial`, повідомлення «Монобанк API: повторний запит можливий через 59 с» (за мок-часом +1 с).
-- [ ] `test_monobank_rate_limit_after_60s` — через 61 с запит дозволений.
-- [ ] `test_monobank_rate_limit_per_account` — інший рахунок не блокується.
-- [ ] `test_privat24_parses_response` — відповідь AutoClient з 2 операціями → 2 рядки з `external_id` з `REF`+`REFN`, правильними знаками.
-- [ ] `test_privat24_period_max_90` — 91 день відхиляється, 90 — дозволено.
-- [ ] `test_api_error_rolls_back` — HTTP 500 на другій сторінці → жодного рядка, `Failed`.
-- [ ] `test_token_not_in_log` — токен відсутній у журналі при помилці 401.
-- [ ] `test_timeout_20s` — мок з відповіддю довше 20 с → `Failed`, причина «Час очікування відповіді банку вичерпано».
-- [ ] `test_refresh_status_loads_new_operations` — `refresh_status` для `monobank` підтягує нові операції за період після останнього завантаження.
-- [ ] `test_refresh_status_rejected_order` — доручення `sent`, API повертає «відхилено» → `order_state == 'rejected'`.
-- [ ] `test_refresh_status_accepted_unchanged` — «прийнято» → стан `sent`.
-- [ ] `test_refresh_status_never_sets_paid` — жодна відповідь API не ставить `paid`.
-- [ ] `test_parsers_registered` — реєстр має парсери `privat24` і `monobank`.
+- [x] `test_monobank_parses_response` — відповідь `[{id:'a1', time:1773561600, description:'ТОВ Ромашка', amount:150025, counterEdrpou:'32855961', counterIban:'UA…'}]` → рядок `amount == 1500.25`, `external_id == 'a1'`, `counterparty_code == '32855961'`.
+- [x] `test_monobank_negative_amount` — `amount: -50000` → `-500.00`.
+- [x] `test_monobank_period_max_31` — запит на 32 дні відхиляється GRO-282 до звернення в API (API не викликано).
+- [x] `test_monobank_request_url_and_token` — запит іде на `statement/<account>/<from>/<to>` із заголовком `X-Token` із `options.access_token`.
+- [x] `test_monobank_rate_limit_blocks_second_call` — два запуски поспіль для одного рахунку: другий не викликає API, статус `Partial`, повідомлення «Монобанк API: повторний запит можливий через 59 с» (за мок-часом +1 с).
+- [x] `test_monobank_rate_limit_after_60s` — через 61 с запит дозволений.
+- [x] `test_monobank_rate_limit_per_account` — інший рахунок не блокується.
+- [x] `test_privat24_parses_response` — відповідь AutoClient з 2 операціями → 2 рядки з `external_id` з `REF`+`REFN`, правильними знаками.
+- [x] `test_privat24_period_max_90` — 91 день відхиляється, 90 — дозволено.
+- [x] `test_api_error_rolls_back` — HTTP 500 на другій сторінці → жодного рядка, `Failed`.
+- [x] `test_token_not_in_log` — токен відсутній у журналі при помилці 401.
+- [x] `test_timeout_20s` — мок з відповіддю довше 20 с → `Failed`, причина «Час очікування відповіді банку вичерпано».
+- [x] `test_refresh_status_loads_new_operations` — `refresh_status` для `monobank` підтягує нові операції за період після останнього завантаження.
+- [x] `test_refresh_status_rejected_order` — доручення `sent`, API повертає «відхилено» → `order_state == 'rejected'`.
+- [x] `test_refresh_status_accepted_unchanged` — «прийнято» → стан `sent`.
+- [x] `test_refresh_status_never_sets_paid` — жодна відповідь API не ставить `paid`.
+- [x] `test_parsers_registered` — реєстр має парсери `privat24` і `monobank`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен тест ≤ 20 с; реальні мережеві виклики в тестах заборонені.

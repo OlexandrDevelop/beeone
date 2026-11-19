@@ -24,17 +24,17 @@ tests: hivefirm/tests/ledger/test_buh_110_period_closing_header_behavior.py
 6. Правило К5: `step5_needed(policy, period)`: `month` — завжди; `quarter` — березень, червень, вересень, грудень; `year` — грудень.
 
 ## Тести
-- [ ] `test_default_period_previous_month` — `on_date("2026-04-10")`: `period = 2026-03-01`, `posting_date = 2026-03-31`, час 23:59:59.
-- [ ] `test_default_period_first_unclosed` — при `on_date("2026-05-10")` і проведених закриттях січня–березня попередній місяць (квітень) незакритий → `period = 2026-04-01`; якщо закрито й квітень — `period = 2026-05-01`.
-- [ ] `test_period_snapped_and_posting_date` — `change(doc, "period", "2026-02-17")` → `period = 2026-02-01`, `posting_date = 2026-02-28`.
-- [ ] `test_steps_filled_six` — після зміни місяця ТЧ має 6 рядків К0…К5 в порядку з усіма «Не виконано» (місячна періодичність).
-- [ ] `test_step5_skipped_quarter` — `quarter`: для лютого К5 = «Не потрібен», для березня «Не виконано».
-- [ ] `test_step5_year` — `year`: лише грудень — «Не виконано», решта «Не потрібен».
-- [ ] `test_org_change_refills_steps` — зміна організації скидає стани кроків у «Не виконано».
-- [ ] `test_org_choice_with_ledger_only` — організація без бухобліку у вибраному місяці не пропонується.
-- [ ] `test_period_not_before_start` — місяць до початку бухобліку (запис Ledger Policy від 2026-02-01) не пропонується.
-- [ ] `test_state_color` — `state_color(done)` = green, `warning` = orange (жовтий), `error` = red.
-- [ ] `test_readonly_after_submit` — після проведення `organization` і `period` лише для читання.
+- [x] `test_default_period_previous_month` — `on_date("2026-04-10")`: `period = 2026-03-01`, `posting_date = 2026-03-31`, час 23:59:59.
+- [x] `test_default_period_first_unclosed` — при `on_date("2026-05-10")` і проведених закриттях січня–березня попередній місяць (квітень) незакритий → `period = 2026-04-01`; якщо закрито й квітень — `period = 2026-05-01`.
+- [x] `test_period_snapped_and_posting_date` — `change(doc, "period", "2026-02-17")` → `period = 2026-02-01`, `posting_date = 2026-02-28`.
+- [x] `test_steps_filled_six` — після зміни місяця ТЧ має 6 рядків К0…К5 в порядку з усіма «Не виконано» (місячна періодичність).
+- [x] `test_step5_skipped_quarter` — `quarter`: для лютого К5 = «Не потрібен», для березня «Не виконано».
+- [x] `test_step5_year` — `year`: лише грудень — «Не виконано», решта «Не потрібен».
+- [x] `test_org_change_refills_steps` — зміна організації скидає стани кроків у «Не виконано».
+- [x] `test_org_choice_with_ledger_only` — організація без бухобліку у вибраному місяці не пропонується.
+- [x] `test_period_not_before_start` — місяць до початку бухобліку (запис Ledger Policy від 2026-02-01) не пропонується.
+- [x] `test_state_color` — `state_color(done)` = green, `warning` = orange (жовтий), `error` = red.
+- [x] `test_readonly_after_submit` — після проведення `organization` і `period` лише для читання.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

@@ -30,25 +30,25 @@ tests: hivefirm/tests/retail/test_roz_031_prov_checkbox.py
 
 ## Тести
 Усі через `StubTransport`; `config`: ліцензія `LK-SECRET-1`, логін `cashier1`, пароль `hunter2`.
-- [ ] `test_signin_then_open_shift` — перший виклик робить `POST /cashier/signin` з `{"login": "cashier1", "password": "hunter2"}`, потім `POST /shifts`; результат `{"shift_id": "SH-1", "opened_at": "2026-03-15T09:00:00"}`.
-- [ ] `test_headers_have_license_and_bearer` — заголовки: `X-License-Key == "LK-SECRET-1"`, `Authorization == "Bearer TOKEN-1"`.
-- [ ] `test_token_cached` — два виклики → один `signin`.
-- [ ] `test_relogin_once_on_401` — перша відповідь 401 → повторний `signin` і повторний виклик успішні; друга 401 → `FiscalError`.
-- [ ] `test_sell_payload` — чек `{id: "u-1", goods: [{code: "A1", name: "Хліб", quantity: 2000, price: 1250, vat_group: "А"}], payments: {cash: 2500, card: 0}, total: 2500}` → тіло `goods[0] = {"good": {"code": "A1", "name": "Хліб", "price": 1250}, "quantity": 2000, "taxes": ["А"]}`, `payments == [{"type": "CASH", "value": 2500}]`.
-- [ ] `test_sell_mixed_payments` — готівка 1000, картка 1500 → два елементи `CASH 1000` і `CASHLESS 1500`.
-- [ ] `test_sell_result_mapping` — відповідь `{"id": "r-9", "fiscal_code": "FC-123", "fiscal_date": "2026-03-15T10:00:01"}` → `{"fiscal_code": "FC-123", "fiscal_datetime": "2026-03-15T10:00:01", "qr": "https://check.checkbox.in.ua/r-9"}`.
-- [ ] `test_sell_offline_on_connection_loss` — `down()` → `FiscalOffline`.
-- [ ] `test_refund_has_related_receipt` — тіло `POST /receipts/return` містить `related_receipt_id`.
-- [ ] `test_service_in_positive_out_negative` — `service_in(5000)` → `value 5000`; `service_out(3000)` → `value -3000`.
-- [ ] `test_x_report_maps_z_keys` — відповідь з `CASH {sell_sum: 10000, return_sum: 500, service_in: 2000, service_out: 1000}`, `CASHLESS {sell_sum: 7000, return_sum: 0}`, лічильники 5 і 1 → `sell_cash=10000, sell_card=7000, return_cash=500, return_card=0, service_in=2000, service_out=1000, receipts_count=5, returns_count=1`.
-- [ ] `test_close_shift_returns_z_report_no` — `z_report.serial = "Z-17"` → `z_report_no == "Z-17"`, усі `Z_KEYS` присутні.
-- [ ] `test_ping_keeps_configured_numbers`.
-- [ ] `test_ping_reads_numbers_when_missing` — `config.fiscal_number=""` → береться з відповіді.
-- [ ] `test_send_receipt_email` — `POST /receipts/r-9/email` з `{"email": "a@b.ua"}`.
-- [ ] `test_error_message_from_provider` — 400 `{"message": "Зміна вже відкрита"}` → `FiscalError("Зміна вже відкрита")`.
-- [ ] `test_secrets_absent_from_exceptions_and_logs` — помилка з відповіді, що містить `LK-SECRET-1` і `hunter2`, не залишає їх у тексті виключення.
-- [ ] `test_test_mode_uses_dev_url` — `test_mode=True` → URL починається з `https://dev-api.checkbox.in.ua/api/v1`; `api_url` задано → використовується він.
-- [ ] `test_registered_in_registry` — `resolve_device` для пристрою `checkbox` повертає `CheckboxDevice`.
+- [x] `test_signin_then_open_shift` — перший виклик робить `POST /cashier/signin` з `{"login": "cashier1", "password": "hunter2"}`, потім `POST /shifts`; результат `{"shift_id": "SH-1", "opened_at": "2026-03-15T09:00:00"}`.
+- [x] `test_headers_have_license_and_bearer` — заголовки: `X-License-Key == "LK-SECRET-1"`, `Authorization == "Bearer TOKEN-1"`.
+- [x] `test_token_cached` — два виклики → один `signin`.
+- [x] `test_relogin_once_on_401` — перша відповідь 401 → повторний `signin` і повторний виклик успішні; друга 401 → `FiscalError`.
+- [x] `test_sell_payload` — чек `{id: "u-1", goods: [{code: "A1", name: "Хліб", quantity: 2000, price: 1250, vat_group: "А"}], payments: {cash: 2500, card: 0}, total: 2500}` → тіло `goods[0] = {"good": {"code": "A1", "name": "Хліб", "price": 1250}, "quantity": 2000, "taxes": ["А"]}`, `payments == [{"type": "CASH", "value": 2500}]`.
+- [x] `test_sell_mixed_payments` — готівка 1000, картка 1500 → два елементи `CASH 1000` і `CASHLESS 1500`.
+- [x] `test_sell_result_mapping` — відповідь `{"id": "r-9", "fiscal_code": "FC-123", "fiscal_date": "2026-03-15T10:00:01"}` → `{"fiscal_code": "FC-123", "fiscal_datetime": "2026-03-15T10:00:01", "qr": "https://check.checkbox.in.ua/r-9"}`.
+- [x] `test_sell_offline_on_connection_loss` — `down()` → `FiscalOffline`.
+- [x] `test_refund_has_related_receipt` — тіло `POST /receipts/return` містить `related_receipt_id`.
+- [x] `test_service_in_positive_out_negative` — `service_in(5000)` → `value 5000`; `service_out(3000)` → `value -3000`.
+- [x] `test_x_report_maps_z_keys` — відповідь з `CASH {sell_sum: 10000, return_sum: 500, service_in: 2000, service_out: 1000}`, `CASHLESS {sell_sum: 7000, return_sum: 0}`, лічильники 5 і 1 → `sell_cash=10000, sell_card=7000, return_cash=500, return_card=0, service_in=2000, service_out=1000, receipts_count=5, returns_count=1`.
+- [x] `test_close_shift_returns_z_report_no` — `z_report.serial = "Z-17"` → `z_report_no == "Z-17"`, усі `Z_KEYS` присутні.
+- [x] `test_ping_keeps_configured_numbers`.
+- [x] `test_ping_reads_numbers_when_missing` — `config.fiscal_number=""` → береться з відповіді.
+- [x] `test_send_receipt_email` — `POST /receipts/r-9/email` з `{"email": "a@b.ua"}`.
+- [x] `test_error_message_from_provider` — 400 `{"message": "Зміна вже відкрита"}` → `FiscalError("Зміна вже відкрита")`.
+- [x] `test_secrets_absent_from_exceptions_and_logs` — помилка з відповіді, що містить `LK-SECRET-1` і `hunter2`, не залишає їх у тексті виключення.
+- [x] `test_test_mode_uses_dev_url` — `test_mode=True` → URL починається з `https://dev-api.checkbox.in.ua/api/v1`; `api_url` задано → використовується він.
+- [x] `test_registered_in_registry` — `resolve_device` для пристрою `checkbox` повертає `CheckboxDevice`.
 
 ## Поза межами
 Імпорт уже фіскалізованих чеків — ROZ-032.

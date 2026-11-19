@@ -21,12 +21,12 @@ tests: hivefirm/tests/assets/test_mai_013_depreciation_posting.py
 4. Unpost/repost/posted_edit атомарно змінюють усі рухи лише дозволеного періоду; після наступного місяця або списання asset — блокування.
 
 ## Тести
-- [ ] `test_asset_register_depreciation` — Знос збільшується на amount при нульових cost/qty руху.
-- [ ] `test_expense_register_aggregation` — Два активи того самого cost center агрегуються в правильній статті.
-- [ ] `test_optional_accounting` — Немає бухобліку -> немає Дт/Кт; є -> правила Кт131..133.
-- [ ] `test_cancel_all_movements` — Unpost повертає balances і витрати, без залишкових рухів.
-- [ ] `test_retry_idempotent` — Retry не дублює рухи.
-- [ ] `test_closed_period_or_disposal_denied` — Зміни після списання/наступного місяця заблоковані.
+- [x] `test_asset_register_depreciation` — Знос збільшується на amount при нульових cost/qty руху.
+- [x] `test_expense_register_aggregation` — Два активи того самого cost center агрегуються в правильній статті.
+- [x] `test_optional_accounting` — Немає бухобліку -> немає Дт/Кт; є -> правила Кт131..133.
+- [x] `test_cancel_all_movements` — Unpost повертає balances і витрати, без залишкових рухів.
+- [x] `test_retry_idempotent` — Retry не дублює рухи.
+- [x] `test_closed_period_or_disposal_denied` — Зміни після списання/наступного місяця заблоковані.
 
 ## Критерії готовності
 - Кожен наведений тест має конкретні вхідні дані, expected/actual і negative side effects; усі тести `tests` пройдені в зазначеному commit.

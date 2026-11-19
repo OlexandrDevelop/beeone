@@ -26,15 +26,15 @@ tests: hivefirm/tests/retail/test_roz_007_pos_return_structure.py
 8. Переклади.
 
 ## Тести
-- [ ] `test_header_fields` — поля шапки з п. 2 з типами (`reason` Data 250 reqd, `receipt` Link `POS Receipt` reqd).
-- [ ] `test_inventory_columns` — колонки з п. 3 (`receipt_row` Int reqd, `restock` Check default 1).
-- [ ] `test_serial_and_payment_columns` — ТЧ `serial_numbers` і `payments` з колонками з п. 4–5.
-- [ ] `test_submittable` — `is_submittable == 1`.
-- [ ] `test_numbering_prefix` — номер починається з `ЧП`.
-- [ ] `test_default_status_draft` — `receipt_status == "draft"`, `fiscal_mode == "online"`.
-- [ ] `test_roles` — «Касир» створює; «Бухгалтер» лише читає.
-- [ ] `test_posted_editable_registered` — `POS Return` у `POSTED_EDITABLE`.
-- [ ] `test_factory` — `make_pos_return()` повертає чернетку з посиланням на чек і одним рядком.
+- [x] `test_header_fields` — поля шапки з п. 2 з типами (`reason` Data 250 reqd, `receipt` Link `POS Receipt` reqd).
+- [x] `test_inventory_columns` — колонки з п. 3 (`receipt_row` Int reqd, `restock` Check default 1).
+- [x] `test_serial_and_payment_columns` — ТЧ `serial_numbers` і `payments` з колонками з п. 4–5.
+- [x] `test_submittable` — `is_submittable == 1`.
+- [x] `test_numbering_prefix` — номер починається з `ЧП`.
+- [x] `test_default_status_draft` — `receipt_status == "draft"`, `fiscal_mode == "online"`.
+- [x] `test_roles` — «Касир» створює; «Бухгалтер» лише читає.
+- [x] `test_posted_editable_registered` — `POS Return` у `POSTED_EDITABLE`.
+- [x] `test_factory` — `make_pos_return()` повертає чернетку з посиланням на чек і одним рядком.
 
 ## Поза межами
 Поведінка, перевірки, рухи, друк — ROZ-100…ROZ-116.

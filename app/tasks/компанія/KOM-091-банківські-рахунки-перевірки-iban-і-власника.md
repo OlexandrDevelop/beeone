@@ -29,32 +29,32 @@ tests: hivefirm/tests/company/test_kom_091_bank_account_checks.py
 
 ## Тести
 Приклад: банк «Банк Альфа» (МФО 300001), IBAN — `make_iban("300001", 1)`; контрагент — `make("Counterparty")`.
-- [ ] `test_required_fields` — по одному порожньому з `owner_type`, `owner`, `iban`, `bank`, `currency` → «Не заповнено поле „{мітка}“» для кожного.
-- [ ] `test_owner_must_exist_in_type_doctype` — `owner_type = counterparty`, `owner` = ім'я організації → «Власник рахунку має бути контрагентом».
-- [ ] `test_owner_organization_message` — `owner_type = organization`, `owner` = контрагент → «Власник рахунку має бути організацією».
-- [ ] `test_iban_valid_ua_saves` — валідний IBAN з МФО банку записується.
-- [ ] `test_iban_ua_wrong_length` — `UA21300001` + 10 цифр (26 символів) → «IBAN України має містити 29 символів».
-- [ ] `test_iban_ua_too_long` — 30 символів → те саме.
-- [ ] `test_iban_bad_checksum` — валідний IBAN зі зміненою контрольною цифрою → «IBAN „UA…“ не пройшов перевірку контрольних цифр».
-- [ ] `test_iban_bad_format_chars` — `UA21-3000…` → повідомлення про контрольні цифри.
-- [ ] `test_iban_normalized_on_api_insert` — IBAN з пробілами й малими літерами через `insert()` проходить і зберігається нормалізованим.
-- [ ] `test_iban_foreign_valid_saves` — валідний `DE89370400440532013000` записується з банком, МФО якого не збігається.
-- [ ] `test_iban_foreign_bad_checksum` — `DE00…` → повідомлення про контрольні цифри.
-- [ ] `test_mfo_mismatch_rejected` — IBAN МФО 300001, банк МФО 305299 «Банк Бета» → «Код банку в IBAN (МФО 300001) не збігається з МФО банку „Банк Бета“ (305299)».
-- [ ] `test_mfo_not_checked_for_foreign_iban`.
-- [ ] `test_unique_per_owner` — другий рахунок з тим самим IBAN в «Ромашка» → «Рахунок „UA…“ уже існує у власника „Ромашка“».
-- [ ] `test_same_iban_for_different_owners_ok` — той самий IBAN в організації та контрагента записується.
-- [ ] `test_unique_message_uses_counterparty_name` — дубль у контрагента «Покупець» → «… у власника „Покупець“».
-- [ ] `test_resave_same_account_ok`.
-- [ ] `test_inactive_bank_rejected_for_new` — банк з `is_active = 0` → «Банк „Банк Гамма“ не діє».
-- [ ] `test_inactive_bank_kept_for_existing` — рахунок створено при діючому банку, банк став недіючим → повторний запис без зміни банку проходить.
-- [ ] `test_inactive_bank_rejected_when_changed` — зміна `bank` на недіючий → «Банк … не діє».
-- [ ] `test_bank_choice_filter` — `choice_filters` для `bank` = `is_active 1`, `deletion_mark 0`.
-- [ ] `test_owner_choice_filter_counterparty` — для `counterparty` — `is_group 0`, `deletion_mark 0`; група контрагентів не вибирається.
-- [ ] `test_marked_owner_rejected` — новий рахунок з власником `deletion_mark = 1` → «Елемент „Ромашка“ позначено на видалення».
-- [ ] `test_code_unique` — «Код „00000001“ уже використовується».
-- [ ] `test_checks_order_length_before_checksum` — UA з 28 символами і хибною сумою → повідомлення про довжину.
-- [ ] `test_uk_messages` — переклади повідомлень.
+- [x] `test_required_fields` — по одному порожньому з `owner_type`, `owner`, `iban`, `bank`, `currency` → «Не заповнено поле „{мітка}“» для кожного.
+- [x] `test_owner_must_exist_in_type_doctype` — `owner_type = counterparty`, `owner` = ім'я організації → «Власник рахунку має бути контрагентом».
+- [x] `test_owner_organization_message` — `owner_type = organization`, `owner` = контрагент → «Власник рахунку має бути організацією».
+- [x] `test_iban_valid_ua_saves` — валідний IBAN з МФО банку записується.
+- [x] `test_iban_ua_wrong_length` — `UA21300001` + 10 цифр (26 символів) → «IBAN України має містити 29 символів».
+- [x] `test_iban_ua_too_long` — 30 символів → те саме.
+- [x] `test_iban_bad_checksum` — валідний IBAN зі зміненою контрольною цифрою → «IBAN „UA…“ не пройшов перевірку контрольних цифр».
+- [x] `test_iban_bad_format_chars` — `UA21-3000…` → повідомлення про контрольні цифри.
+- [x] `test_iban_normalized_on_api_insert` — IBAN з пробілами й малими літерами через `insert()` проходить і зберігається нормалізованим.
+- [x] `test_iban_foreign_valid_saves` — валідний `DE89370400440532013000` записується з банком, МФО якого не збігається.
+- [x] `test_iban_foreign_bad_checksum` — `DE00…` → повідомлення про контрольні цифри.
+- [x] `test_mfo_mismatch_rejected` — IBAN МФО 300001, банк МФО 305299 «Банк Бета» → «Код банку в IBAN (МФО 300001) не збігається з МФО банку „Банк Бета“ (305299)».
+- [x] `test_mfo_not_checked_for_foreign_iban`.
+- [x] `test_unique_per_owner` — другий рахунок з тим самим IBAN в «Ромашка» → «Рахунок „UA…“ уже існує у власника „Ромашка“».
+- [x] `test_same_iban_for_different_owners_ok` — той самий IBAN в організації та контрагента записується.
+- [x] `test_unique_message_uses_counterparty_name` — дубль у контрагента «Покупець» → «… у власника „Покупець“».
+- [x] `test_resave_same_account_ok`.
+- [x] `test_inactive_bank_rejected_for_new` — банк з `is_active = 0` → «Банк „Банк Гамма“ не діє».
+- [x] `test_inactive_bank_kept_for_existing` — рахунок створено при діючому банку, банк став недіючим → повторний запис без зміни банку проходить.
+- [x] `test_inactive_bank_rejected_when_changed` — зміна `bank` на недіючий → «Банк … не діє».
+- [x] `test_bank_choice_filter` — `choice_filters` для `bank` = `is_active 1`, `deletion_mark 0`.
+- [x] `test_owner_choice_filter_counterparty` — для `counterparty` — `is_group 0`, `deletion_mark 0`; група контрагентів не вибирається.
+- [x] `test_marked_owner_rejected` — новий рахунок з власником `deletion_mark = 1` → «Елемент „Ромашка“ позначено на видалення».
+- [x] `test_code_unique` — «Код „00000001“ уже використовується».
+- [x] `test_checks_order_length_before_checksum` — UA з 28 символами і хибною сумою → повідомлення про довжину.
+- [x] `test_uk_messages` — переклади повідомлень.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

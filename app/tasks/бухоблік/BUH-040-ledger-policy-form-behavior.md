@@ -25,17 +25,17 @@ tests: hivefirm/tests/ledger/test_buh_040_ledger_policy_form_behavior.py
 7. Після запису з `ledger_enabled` = 1 форма отримує підказку «Документи організації, проведені з {місяць}, сформують проводки після перепроведення. Перепровести зараз?»; «так» відкриває групове перепроведення (`адміністрування/групове-перепроведення.md`) з відбором за організацією і періодом (серверна функція `repost_hint(doc)` повертає текст і параметри відбору).
 
 ## Тести
-- [ ] `test_defaults_legal_entity` — юрособа: `ledger_enabled = 1`, `statement_form = small`, `result_closing_period = month`, `period` = 2026-03-01 при `on_date("2026-03-15")`.
-- [ ] `test_defaults_fop_disabled` — ФОП: `ledger_enabled = 0`.
-- [ ] `test_org_from_user_default` — без відбору `organization` = основна організація користувача.
-- [ ] `test_org_change_updates_enabled` — зміна організації з юрособи на ФОП → `ledger_enabled = 0`.
-- [ ] `test_org_change_keeps_current_month_period` — у новій організації вже є запис на поточний місяць (2026-03-01): `period` = 2026-03-01; унікальність спрацьовує при записі (див. BUH-041). Рішення: опис вимагає лише підстановки першого числа поточного місяця.
-- [ ] `test_copy_next_month` — копія запису з `period = 2026-03-01` має `period = 2026-04-01`.
-- [ ] `test_period_snapped_to_month_start` — `change(doc, "period", "2026-03-17")` → `2026-03-01`.
-- [ ] `test_choice_excludes_deleted_org` — організація з `deletion_mark = 1` не вибирається.
-- [ ] `test_dependent_fields_hidden_when_disabled` — метадані форми для `ledger_enabled = 0` ховають/блокують `statement_form` і `result_closing_period`.
-- [ ] `test_repost_hint_text` — `repost_hint(doc)` для травня 2026 → текст «Документи організації, проведені з травня 2026, сформують проводки після перепроведення. Перепровести зараз?» і відбір {organization, from: 2026-05-01}.
-- [ ] `test_single_org_hides_organization` — в базі одна організація — поле приховане, значення заповнене.
+- [x] `test_defaults_legal_entity` — юрособа: `ledger_enabled = 1`, `statement_form = small`, `result_closing_period = month`, `period` = 2026-03-01 при `on_date("2026-03-15")`.
+- [x] `test_defaults_fop_disabled` — ФОП: `ledger_enabled = 0`.
+- [x] `test_org_from_user_default` — без відбору `organization` = основна організація користувача.
+- [x] `test_org_change_updates_enabled` — зміна організації з юрособи на ФОП → `ledger_enabled = 0`.
+- [x] `test_org_change_keeps_current_month_period` — у новій організації вже є запис на поточний місяць (2026-03-01): `period` = 2026-03-01; унікальність спрацьовує при записі (див. BUH-041). Рішення: опис вимагає лише підстановки першого числа поточного місяця.
+- [x] `test_copy_next_month` — копія запису з `period = 2026-03-01` має `period = 2026-04-01`.
+- [x] `test_period_snapped_to_month_start` — `change(doc, "period", "2026-03-17")` → `2026-03-01`.
+- [x] `test_choice_excludes_deleted_org` — організація з `deletion_mark = 1` не вибирається.
+- [x] `test_dependent_fields_hidden_when_disabled` — метадані форми для `ledger_enabled = 0` ховають/блокують `statement_form` і `result_closing_period`.
+- [x] `test_repost_hint_text` — `repost_hint(doc)` для травня 2026 → текст «Документи організації, проведені з травня 2026, сформують проводки після перепроведення. Перепровести зараз?» і відбір {organization, from: 2026-05-01}.
+- [x] `test_single_org_hides_organization` — в базі одна організація — поле приховане, значення заповнене.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

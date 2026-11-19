@@ -21,18 +21,18 @@ tests: hivefirm/tests/ledger/test_buh_027_ledger_account_subconto_table.py
 4. `turnover_only`: нове значення вимагає перебудови підсумків (нагадування в повідомленні форми: функція `rebuild_needed(account)` ставить прапорець, який читає обробка «Перевірка регістрів»).
 
 ## Тести
-- [ ] `test_idx_renumbered_after_delete` — три рядки, видалено перший → `idx` 1, 2.
-- [ ] `test_max_three_rows` — четвертий рядок → «Рахунок може мати не більше трьох субконто».
-- [ ] `test_kind_required` — рядок без виду → «Не заповнено вид субконто в рядку 2».
-- [ ] `test_duplicate_kind` — двічі `counterparty` → «Вид субконто «Контрагенти» указано двічі».
-- [ ] `test_kind_change_resets_turnover_only` — `turnover_only = 1`, зміна виду → `turnover_only == 0`.
-- [ ] `test_kind_choice_excludes_used` — фільтр вибору в другому рядку не містить вид першого.
-- [ ] `test_copy_account_copies_rows` — копія 361 має ті самі три рядки.
-- [ ] `test_child_takes_parent_rows` — новий субрахунок 3611 із батьком 361: рядки субконто = батьківські.
-- [ ] `test_change_blocked_with_entries_add` — рахунок з проводками, додати рядок → «Рахунок 3611 використовується в проводках; склад субконто змінити не можна».
-- [ ] `test_change_blocked_with_entries_reorder` — поміняти порядок рядків місцями — те саме повідомлення.
-- [ ] `test_change_blocked_with_entries_turnover_only` — змінити `turnover_only` — те саме повідомлення.
-- [ ] `test_predefined_table_readonly` — додати рядок у 301 — відхилено.
+- [x] `test_idx_renumbered_after_delete` — три рядки, видалено перший → `idx` 1, 2.
+- [x] `test_max_three_rows` — четвертий рядок → «Рахунок може мати не більше трьох субконто».
+- [x] `test_kind_required` — рядок без виду → «Не заповнено вид субконто в рядку 2».
+- [x] `test_duplicate_kind` — двічі `counterparty` → «Вид субконто «Контрагенти» указано двічі».
+- [x] `test_kind_change_resets_turnover_only` — `turnover_only = 1`, зміна виду → `turnover_only == 0`.
+- [x] `test_kind_choice_excludes_used` — фільтр вибору в другому рядку не містить вид першого.
+- [x] `test_copy_account_copies_rows` — копія 361 має ті самі три рядки.
+- [x] `test_child_takes_parent_rows` — новий субрахунок 3611 із батьком 361: рядки субконто = батьківські.
+- [x] `test_change_blocked_with_entries_add` — рахунок з проводками, додати рядок → «Рахунок 3611 використовується в проводках; склад субконто змінити не можна».
+- [x] `test_change_blocked_with_entries_reorder` — поміняти порядок рядків місцями — те саме повідомлення.
+- [x] `test_change_blocked_with_entries_turnover_only` — змінити `turnover_only` — те саме повідомлення.
+- [x] `test_predefined_table_readonly` — додати рядок у 301 — відхилено.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

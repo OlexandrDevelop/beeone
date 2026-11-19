@@ -21,16 +21,16 @@ tests: hivefirm/tests/ledger/test_buh_026_ledger_account_flags.py
 4. `is_predefined` приховане, 0 при створенні й копіюванні.
 
 ## Тести
-- [ ] `test_is_group_set_when_child_created` — після створення 2811 під 281 поле `is_group` у 281 = 1.
-- [ ] `test_is_group_cleared_when_last_child_deleted` — видалення єдиного субрахунку знімає `is_group`.
-- [ ] `test_is_group_read_only` — спроба змінити `is_group` вручну ігнорується сервером.
-- [ ] `test_off_balance_change_blocked` — рахунок з проводками: `off_balance` 0→1 → «Рахунок 3611 використовується в проводках; ознаку «Забалансовий» змінити не можна».
-- [ ] `test_quantity_change_blocked` — → «Рахунок 3611 використовується в проводках; ознаку «Кількісний облік» змінити не можна».
-- [ ] `test_currency_change_blocked` — → «Рахунок 3611 використовується в проводках; ознаку «Валютний облік» змінити не можна».
-- [ ] `test_flags_change_allowed_without_entries` — без проводок ознаки змінюються.
-- [ ] `test_subaccount_inherits_off_balance` — субрахунок забалансового батька створюється з `off_balance = 1`.
-- [ ] `test_currency_visible_only_if_enabled` — при вимкненому обліку в валютах `currency_accounting` прихований у метаданих форми.
-- [ ] `test_copy_keeps_flags_not_predefined` — копія 302 має ті самі К/В ознаки і `is_predefined = 0`.
+- [x] `test_is_group_set_when_child_created` — після створення 2811 під 281 поле `is_group` у 281 = 1.
+- [x] `test_is_group_cleared_when_last_child_deleted` — видалення єдиного субрахунку знімає `is_group`.
+- [x] `test_is_group_read_only` — спроба змінити `is_group` вручну ігнорується сервером.
+- [x] `test_off_balance_change_blocked` — рахунок з проводками: `off_balance` 0→1 → «Рахунок 3611 використовується в проводках; ознаку «Забалансовий» змінити не можна».
+- [x] `test_quantity_change_blocked` — → «Рахунок 3611 використовується в проводках; ознаку «Кількісний облік» змінити не можна».
+- [x] `test_currency_change_blocked` — → «Рахунок 3611 використовується в проводках; ознаку «Валютний облік» змінити не можна».
+- [x] `test_flags_change_allowed_without_entries` — без проводок ознаки змінюються.
+- [x] `test_subaccount_inherits_off_balance` — субрахунок забалансового батька створюється з `off_balance = 1`.
+- [x] `test_currency_visible_only_if_enabled` — при вимкненому обліку в валютах `currency_accounting` прихований у метаданих форми.
+- [x] `test_copy_keeps_flags_not_predefined` — копія 302 має ті самі К/В ознаки і `is_predefined = 0`.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

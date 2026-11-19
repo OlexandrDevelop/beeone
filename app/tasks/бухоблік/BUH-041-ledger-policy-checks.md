@@ -23,15 +23,15 @@ tests: hivefirm/tests/ledger/test_buh_041_ledger_policy_checks.py
 5. `statement_form` і `result_closing_period` обов'язкові, коли `ledger_enabled`; зміна `result_closing_period` не з січня → не помилка, а повідомлення-попередження «Періодичність змінюється не з початку року; рахунок 79 може мати сальдо на кінець кварталу» (`frappe.msgprint`, запис дозволено).
 
 ## Тести
-- [ ] `test_unique_org_period` — другий запис організації «Ромашка» на 2026-03-01 → «Для організації «Ромашка» уже є параметри, що діють з березня 2026».
-- [ ] `test_closed_period_blocked` — дата заборони 2026-02-28, запис на 2026-02-01 → «Не можна змінювати параметри бухобліку за закритий період (до 28.02.2026)».
-- [ ] `test_disable_with_entries_blocked` — на запис існують проводки → «За період з березня 2026 є бухгалтерські проводки організації «Ромашка»; вимкнути бухоблік не можна».
-- [ ] `test_fop_enabled_rejected` — ФОП з `ledger_enabled = 1` → «Для ФОП регламентований бухоблік не ведеться».
-- [ ] `test_legal_entity_disabled_rejected` — юрособа з `ledger_enabled = 0` → «Для юридичної особи бухоблік вимкнути не можна».
-- [ ] `test_statement_form_required` — юрособа без `statement_form` → помилка обов'язковості поля.
-- [ ] `test_result_closing_period_required` — юрособа без `result_closing_period` → помилка обов'язковості.
-- [ ] `test_mid_year_period_change_warns` — зміна `month` → `quarter` у записі від 2026-04-01 → попередження про рахунок 79, запис проходить.
-- [ ] `test_jan_period_change_no_warning` — та сама зміна у записі від 2026-01-01 — без попередження.
+- [x] `test_unique_org_period` — другий запис організації «Ромашка» на 2026-03-01 → «Для організації «Ромашка» уже є параметри, що діють з березня 2026».
+- [x] `test_closed_period_blocked` — дата заборони 2026-02-28, запис на 2026-02-01 → «Не можна змінювати параметри бухобліку за закритий період (до 28.02.2026)».
+- [x] `test_disable_with_entries_blocked` — на запис існують проводки → «За період з березня 2026 є бухгалтерські проводки організації «Ромашка»; вимкнути бухоблік не можна».
+- [x] `test_fop_enabled_rejected` — ФОП з `ledger_enabled = 1` → «Для ФОП регламентований бухоблік не ведеться».
+- [x] `test_legal_entity_disabled_rejected` — юрособа з `ledger_enabled = 0` → «Для юридичної особи бухоблік вимкнути не можна».
+- [x] `test_statement_form_required` — юрособа без `statement_form` → помилка обов'язковості поля.
+- [x] `test_result_closing_period_required` — юрособа без `result_closing_period` → помилка обов'язковості.
+- [x] `test_mid_year_period_change_warns` — зміна `month` → `quarter` у записі від 2026-04-01 → попередження про рахунок 79, запис проходить.
+- [x] `test_jan_period_change_no_warning` — та сама зміна у записі від 2026-01-01 — без попередження.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен ≤ 20 с.

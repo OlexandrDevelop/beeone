@@ -21,13 +21,13 @@ tests: hivefirm/tests/retail/test_roz_057_pos_shift_print.py
 
 ## Тести
 Друк через `frappe.get_print` у тестах.
-- [ ] `test_x_report_contains_totals` — зміна з `sell_cash 25`, `sell_card 15`, `receipts_count 1` → у HTML «25,00», «15,00», «1».
-- [ ] `test_x_report_title_and_register` — заголовок «X-звіт», назва каси й касир.
-- [ ] `test_z_report_has_number_and_difference` — `z_report_no «Z-17»`, `cash_difference -10` → «Z-17», «-10,00».
-- [ ] `test_z_report_vat_by_rates` — чеки з ПДВ 20 % (сума 120,00, ПДВ 20,00) → рядок «20 %» з базою «100,00» і ПДВ «20,00».
-- [ ] `test_z_report_always_ukrainian` — мова користувача `en` → текст «Z-звіт».
-- [ ] `test_z_report_only_for_closed` — для відкритої зміни — помилка «Z-звіт доступний лише для закритої зміни».
-- [ ] `test_amount_format` — 1234.5 → «1 234,50».
+- [x] `test_x_report_contains_totals` — зміна з `sell_cash 25`, `sell_card 15`, `receipts_count 1` → у HTML «25,00», «15,00», «1».
+- [x] `test_x_report_title_and_register` — заголовок «X-звіт», назва каси й касир.
+- [x] `test_z_report_has_number_and_difference` — `z_report_no «Z-17»`, `cash_difference -10` → «Z-17», «-10,00».
+- [x] `test_z_report_vat_by_rates` — чеки з ПДВ 20 % (сума 120,00, ПДВ 20,00) → рядок «20 %» з базою «100,00» і ПДВ «20,00».
+- [x] `test_z_report_always_ukrainian` — мова користувача `en` → текст «Z-звіт».
+- [x] `test_z_report_only_for_closed` — для відкритої зміни — помилка «Z-звіт доступний лише для закритої зміни».
+- [x] `test_amount_format` — 1234.5 → «1 234,50».
 
 ## Поза межами
 Фіскальний чек — ROZ-089.

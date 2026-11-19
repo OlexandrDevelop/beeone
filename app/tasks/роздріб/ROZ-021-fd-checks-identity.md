@@ -24,18 +24,18 @@ tests: hivefirm/tests/retail/test_roz_021_fd_checks_identity.py
 6. `deletion_mark = 1` для пристрою, що вказаний у каси — «Пристрій використовується касою РРО „{к}“» ({к} = `title` каси).
 
 ## Тести
-- [ ] `test_empty_title_rejected` — «Не заповнено поле „Найменування“».
-- [ ] `test_duplicate_title_same_org_rejected` — друге «Каса-1» в тій же організації → «Фіскальний пристрій „Каса-1“ уже є»; в іншій організації — дозволено.
-- [ ] `test_duplicate_title_ignores_marked` — перший запис позначено на видалення → повторна «Каса-1» дозволена.
-- [ ] `test_duplicate_fiscal_number_rejected` — «Фіскальний номер 4000123456 уже використовується».
-- [ ] `test_dps_number_digits_only` — `dps_prro`, номер «40001A» → «Фіскальний номер має містити лише цифри (до 10)»; «40001234567» (11 цифр) — те саме.
-- [ ] `test_checkbox_number_allows_letters_and_dash` — `checkbox`, «CB-7788-AA» проходить; «CB 77» → «Фіскальний номер містить недопустимі символи».
-- [ ] `test_emulator_rejected_in_production` — `developer_mode` вимкнено, `provider = emulator` → «Емулятор у робочій базі заборонений»; з `developer_mode` — проходить.
-- [ ] `test_organization_locked_after_shifts` — є зміна на касі пристрою; зміна організації → «Організація не змінюється: за пристроєм є зміни».
-- [ ] `test_provider_and_number_locked_after_shifts` — «Провайдер і фіскальний номер не змінюються: за пристроєм є зміни».
-- [ ] `test_fields_free_without_shifts` — без змін усе редагується.
-- [ ] `test_test_mode_blocked_with_open_shift` — відкрита зміна; `test_mode` 0→1 → «Спершу закрийте зміну»; при закритій — дозволено.
-- [ ] `test_deletion_mark_blocked_when_used` — пристрій вказаний у касі «Каса Центр» → «Пристрій використовується касою РРО „Каса Центр“»; для вільного — дозволено.
+- [x] `test_empty_title_rejected` — «Не заповнено поле „Найменування“».
+- [x] `test_duplicate_title_same_org_rejected` — друге «Каса-1» в тій же організації → «Фіскальний пристрій „Каса-1“ уже є»; в іншій організації — дозволено.
+- [x] `test_duplicate_title_ignores_marked` — перший запис позначено на видалення → повторна «Каса-1» дозволена.
+- [x] `test_duplicate_fiscal_number_rejected` — «Фіскальний номер 4000123456 уже використовується».
+- [x] `test_dps_number_digits_only` — `dps_prro`, номер «40001A» → «Фіскальний номер має містити лише цифри (до 10)»; «40001234567» (11 цифр) — те саме.
+- [x] `test_checkbox_number_allows_letters_and_dash` — `checkbox`, «CB-7788-AA» проходить; «CB 77» → «Фіскальний номер містить недопустимі символи».
+- [x] `test_emulator_rejected_in_production` — `developer_mode` вимкнено, `provider = emulator` → «Емулятор у робочій базі заборонений»; з `developer_mode` — проходить.
+- [x] `test_organization_locked_after_shifts` — є зміна на касі пристрою; зміна організації → «Організація не змінюється: за пристроєм є зміни».
+- [x] `test_provider_and_number_locked_after_shifts` — «Провайдер і фіскальний номер не змінюються: за пристроєм є зміни».
+- [x] `test_fields_free_without_shifts` — без змін усе редагується.
+- [x] `test_test_mode_blocked_with_open_shift` — відкрита зміна; `test_mode` 0→1 → «Спершу закрийте зміну»; при закритій — дозволено.
+- [x] `test_deletion_mark_blocked_when_used` — пристрій вказаний у касі «Каса Центр» → «Пристрій використовується касою РРО „Каса Центр“»; для вільного — дозволено.
 
 ## Поза межами
 Облікові дані, адреса, офлайн, КЕП — ROZ-022.

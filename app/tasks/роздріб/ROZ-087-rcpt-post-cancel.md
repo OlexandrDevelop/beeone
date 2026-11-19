@@ -21,14 +21,14 @@ tests: hivefirm/tests/retail/test_roz_087_pos_receipt_post_cancel.py
 4. Повторне проведення (перепроведення на місці) після зміни `comment` не змінює рухів.
 
 ## Тести
-- [ ] `test_cancel_fiscalized_forbidden` — «Чек фіскалізовано: зміни заборонені; оформіть повернення».
-- [ ] `test_cancel_offline_pending_forbidden`.
-- [ ] `test_edit_comment_in_place_ok` — `comment` змінено, рухи ті самі (кількість і значення).
-- [ ] `test_edit_qty_in_place_rejected` — «Чек фіскалізовано: зміни заборонені; оформіть повернення».
-- [ ] `test_edit_in_closed_period_rejected`.
-- [ ] `test_repost_keeps_movements` — після зміни коментаря рухи по всіх регістрах ідентичні.
-- [ ] `test_delete_draft_allowed`.
-- [ ] `test_delete_fiscalized_rejected`.
+- [x] `test_cancel_fiscalized_forbidden` — «Чек фіскалізовано: зміни заборонені; оформіть повернення».
+- [x] `test_cancel_offline_pending_forbidden`.
+- [x] `test_edit_comment_in_place_ok` — `comment` змінено, рухи ті самі (кількість і значення).
+- [x] `test_edit_qty_in_place_rejected` — «Чек фіскалізовано: зміни заборонені; оформіть повернення».
+- [x] `test_edit_in_closed_period_rejected`.
+- [x] `test_repost_keeps_movements` — після зміни коментаря рухи по всіх регістрах ідентичні.
+- [x] `test_delete_draft_allowed`.
+- [x] `test_delete_fiscalized_rejected`.
 
 ## Поза межами
 Виправлення помилкового чека — Повернення по чеку.
