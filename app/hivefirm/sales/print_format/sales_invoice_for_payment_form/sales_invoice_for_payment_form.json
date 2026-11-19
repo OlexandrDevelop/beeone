@@ -1,0 +1,17 @@
+{
+ "doctype": "Print Format",
+ "name": "Invoice for Payment",
+ "module": "Sales",
+ "doc_type": "Sales Invoice for Payment",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0
+}
