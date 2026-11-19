@@ -104,3 +104,38 @@ def read_only_fields(doc):
     if name and set_in_use(name):
         fields.append("scope")
     return fields
+
+
+KIND_MESSAGE = "Вид „{значення}“ недоступний для вибору"
+KIND_DOCTYPE = "Additional Attribute Kind"
+
+
+@choice(DOCTYPE, "attributes.attribute_kind", message=KIND_MESSAGE)
+def choice_attribute_kind(doc, row=None):
+    """Kinds of the set's scope, not disabled, not yet in the table of this set."""
+    filters = {"scope": _get(doc, "scope") or DEFAULT_SCOPE, "disabled": 0}
+    taken = [
+        _get(r, "attribute_kind")
+        for r in _get(doc, TABLE) or []
+        if _get(r, "attribute_kind") and r is not row
+    ]
+    if taken:
+        filters["name"] = ["not in", taken]
+    return filters
+
+
+@on_change(DOCTYPE, "attributes.attribute_kind")
+def on_change_attribute_kind(doc, row=None):
+    """The row flags come from the kind; the user may change `required_in_set` by hand."""
+    if row is None:
+        return
+    kind = _get(row, "attribute_kind")
+    required = frappe.db.get_value(KIND_DOCTYPE, kind, "required") if kind else 0
+    _set(row, "required_in_set", 1 if required else 0)
+    _set(row, "read_only", 0)
+    _set(row, "section", None)
+
+
+def row_readonly_columns(row):
+    """`idx` is the row order; it is not editable."""
+    return ["idx"]

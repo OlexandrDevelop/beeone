@@ -79,6 +79,7 @@ class AdditionalAttribute(HiveFirmCatalog):
         self._check_code()
         self._check_scope_change()
         self._check_predefined_disabled()
+        self._check_attribute_rows()
 
     def _check_title(self):
         title = (self.title or "").strip()
@@ -127,6 +128,22 @@ class AdditionalAttribute(HiveFirmCatalog):
     def _check_predefined_disabled(self):
         if self.predefined and self.disabled:
             frappe.throw(_("Предвизначений елемент видаляти не можна"))
+
+    def _check_attribute_rows(self):
+        seen = set()
+        for row in self.get("attributes") or []:
+            kind = row.attribute_kind
+            if not kind:
+                frappe.throw(_("Не заповнено поле „Вид реквізиту“"))
+            label = frappe.db.get_value("Additional Attribute Kind", kind, ["title", "scope"], as_dict=True)
+            title = (label or {}).get("title") or kind
+            if label and label.scope != self.scope:
+                frappe.throw(_("Вид „{0}“ належить іншій області").format(title))
+            if kind in seen:
+                frappe.throw(_("Вид „{0}“ уже є в наборі").format(title))
+            seen.add(kind)
+        for index, row in enumerate(self.get("attributes") or [], start=1):
+            row.idx = index
 
     def on_trash(self):
         if self.predefined:
