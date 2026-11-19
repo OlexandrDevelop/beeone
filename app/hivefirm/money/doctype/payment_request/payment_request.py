@@ -156,6 +156,16 @@ def get_commands(name):
     return result
 
 
+def set_state_system(name, new_state):
+    """The system move «Погоджено» ⇄ «Оплачено» (GRO-236): only the transitions marked `system`."""
+    old = frappe.db.get_value(DOCTYPE, name, "approval_state")
+    if old == new_state:
+        return
+    if not _transitions().get((old, new_state), {}).get("system"):
+        _check_transition(old, new_state)
+    frappe.db.set_value(DOCTYPE, name, "approval_state", new_state)
+
+
 class PaymentRequest(HiveFirmDocument):
     def autoname(self):
         if platform_numbering.get_setting_for(self):

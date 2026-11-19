@@ -113,3 +113,14 @@ STATUS_MACHINES["Payment Order"] = {
 from hivefirm.money.basis import cash_payment_outgoing_basis_entries  # noqa: E402
 
 BASIS = BASIS + cash_payment_outgoing_basis_entries()
+
+# GRO-236: posting, cancelling and editing in place of the payments recalculate paid_amount of their requests (A1).
+_PAID = "hivefirm.money.doctype.payment_request.payment_request_paid"
+DOC_EVENTS = {
+    _doctype: {
+        "on_submit": f"{_PAID}.on_submit",
+        "on_cancel": f"{_PAID}.on_cancel",
+        "on_update_after_submit": f"{_PAID}.on_update_after_submit",
+    }
+    for _doctype in ("Cash Payment", "Bank Payment")
+}

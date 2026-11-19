@@ -549,3 +549,9 @@ def _multi_currency_allowed(doc):
 @totals(DOCTYPE)
 def validate_payment_request_choices(doc):
     check_choices(doc)
+
+
+@totals(DOCTYPE)
+def calculate_balance(doc):
+    """The totals row «Залишок» = document_amount − paid_amount: shown in the form, not stored (GRO-236)."""
+    doc.balance = frappe.utils.flt(doc.get("document_amount")) - frappe.utils.flt(doc.get("paid_amount"))
