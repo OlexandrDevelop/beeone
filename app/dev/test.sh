@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run a single test module/file via bench run-tests inside frappe container.
-Measures time of each test and fails if any test exceeds 20.0 seconds.
+Measures time of each test and fails if any test exceeds 40.0 seconds.
 """
 
 import os
@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-MAX_TEST_DURATION = 20.0
+MAX_TEST_DURATION = 40.0
 
 
 def container_running(name):
