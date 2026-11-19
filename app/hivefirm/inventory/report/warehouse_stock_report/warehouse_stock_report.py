@@ -299,7 +299,7 @@ def _query(filters, register, bin_level):
     sql = f"""
         select s.`organization`, s.`warehouse`, {bin_field} as bin, s.`item`, s.`item_variant`, s.`batch`,
             i.`category` as category, i.`item_name` as item_name{basis},
-            coalesce(sum(case when s.`direction` = %(receipt)s then s.`qty` else -s.`qty` end), 0) as qty
+            coalesce(sum(s.`qty`), 0) as qty
         from `tab{register}` s left join `tabItem` i on i.`name` = s.`item`
         where {where}
         group by s.`organization`, s.`warehouse`, {bin_field}, s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`{basis}
@@ -496,7 +496,7 @@ def get_pending_basis(kind, warehouse=None, item=None, item_variant=None, batch=
     rows = frappe.db.sql(
         f"""
         select s.`basis_document_type`, s.`basis_document`, s.`warehouse`,
-            coalesce(sum(case when s.`direction` = %(receipt)s then s.`qty` else -s.`qty` end), 0) as qty
+            coalesce(sum(s.`qty`), 0) as qty
         from `tab{register}` s where {" and ".join(conditions)}
         group by s.`basis_document_type`, s.`basis_document`, s.`warehouse`
         """,
@@ -525,7 +525,7 @@ def self_check(filters):
     values = {"receipt": "receipt"}
     where = _scope(base, BIN_REGISTER, "s", values, bool(base.show_bins))
     register = frappe.db.sql(
-        f"""select s.`warehouse`, coalesce(sum(case when s.`direction` = %(receipt)s then s.`qty` else -s.`qty` end), 0) as qty
+        f"""select s.`warehouse`, coalesce(sum(s.`qty`), 0) as qty
         from `tab{BIN_REGISTER}` s left join `tabItem` i on i.`name` = s.`item` where {where} group by s.`warehouse`""",
         values, as_dict=True,
     )

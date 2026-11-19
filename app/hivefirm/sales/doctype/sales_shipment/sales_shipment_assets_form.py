@@ -44,7 +44,7 @@ def organization_assets(organization):
     """Assets that are on the books of the organization (positive balance of the register «Майно»)."""
     return frappe.db.sql_list(
         "select asset from `tabAsset Balance` where organization = %s "
-        "group by asset having sum(case when direction = 'receipt' then qty else -qty end) > 0",
+        "group by asset having sum(qty) > 0",
         (organization,),
     )
 

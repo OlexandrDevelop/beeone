@@ -31,7 +31,7 @@ def serial_balance(serial_number, warehouse, bin_=None, organization=None):
         conditions.append(f"`{key}` = %({key})s")
         values[key] = value
     result = frappe.db.sql(
-        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        "select coalesce(sum(qty), 0) "
         f"from `tabSerial Numbers Stock` where {' and '.join(conditions)}",
         values,
     )

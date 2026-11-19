@@ -86,7 +86,7 @@ def _has_stock_balance(unit):
         """select 1 from `tabStock`
         where warehouse = %s
         group by organization, item, item_variant, batch
-        having round(sum(case when direction = 'receipt' then qty else -qty end), 3) != 0 limit 1""",
+        having round(sum(qty), 3) != 0 limit 1""",
         (unit,),
     )
     return bool(rows)

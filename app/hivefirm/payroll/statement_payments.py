@@ -98,7 +98,7 @@ def paid_by_employee(name):
             limit_page_length=0,
         )
         for r in rows:
-            paid[r.employee] = round(paid.get(r.employee, 0) + flt(r.amount), 2)
+            paid[r.employee] = round(paid.get(r.employee, 0) - flt(r.amount), 2)
     return paid
 
 

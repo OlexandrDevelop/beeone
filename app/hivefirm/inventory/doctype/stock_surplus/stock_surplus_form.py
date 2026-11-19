@@ -86,8 +86,8 @@ def _average_cost(doc, row):
     """А17 (1): amount / qty of the balance of the item on the warehouse in the register «Stock», per base unit; None if balance <= 0."""
     where, values = _register_filters(doc, row, True)
     result = frappe.db.sql(
-        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0), "
-        "coalesce(sum(case when direction = 'receipt' then amount else -amount end), 0) "
+        "select coalesce(sum(qty), 0), "
+        "coalesce(sum(amount), 0) "
         f"from `tabStock` where {where}",
         values,
     )
@@ -691,7 +691,7 @@ def _serial_in_stock(serial_text, item):
     names = frappe.get_all("Serial Number", filters={"serial_number": serial_text, "item": item}, pluck="name")
     for name in names:
         result = frappe.db.sql(
-            "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+            "select coalesce(sum(qty), 0) "
             "from `tabSerial Numbers Stock` where serial_number = %s",
             (name,),
         )

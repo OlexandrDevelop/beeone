@@ -610,8 +610,8 @@ class CashPayment(HiveFirmDocument):
             "cash_account_type": "Cash Box",
             "cash_account": self.cash_box,
             "currency": self.currency,
-            "amount_currency": amount,
-            "amount": self._base_amount(amount),
+            "amount_currency": -amount,
+            "amount": -self._base_amount(amount),
             "cash_flow_item": self.get("cash_flow_item"),
             "counterparty": self.get("counterparty"),
             "direction": "expense",
@@ -643,8 +643,8 @@ class CashPayment(HiveFirmDocument):
                     "planning_document_type": planning[0],
                     "planning_document": planning[1],
                     "currency": self.currency,
-                    "amount_currency": amount,
-                    "amount": self._base_amount(amount),
+                    "amount_currency": -amount,
+                    "amount": -self._base_amount(amount),
                     "movement": "expense",
                 }
             )
@@ -689,7 +689,7 @@ class CashPayment(HiveFirmDocument):
                     "organization": self.organization,
                     "employee": line.employee,
                     "pay_period": pay_period,
-                    "amount": self._base_amount(share),
+                    "amount": -self._base_amount(share),
                     "direction": "expense",
                 }
             )

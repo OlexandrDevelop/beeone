@@ -90,7 +90,7 @@ def finance_enabled() -> bool:
 
 def _stock_positions(organizations: list[str], on_date: date) -> list[dict]:
     """Cost, quantity and the date of the last movement of every position (warehouse, item, variant, batch) at the end of
-    `on_date`; the register keeps `amount` unsigned and `direction` gives the sign."""
+    `on_date`; the register keeps `amount` signed (an expense is negative), so the balance is the plain sum."""
     values: dict = {"on_date": on_date}
     conditions = ["s.`posting_date` <= %(on_date)s", _organizations_condition(organizations, "s", values)]
     rights = _row_rights(STOCK_REGISTER, "s")
@@ -98,8 +98,8 @@ def _stock_positions(organizations: list[str], on_date: date) -> list[dict]:
         conditions.append(rights)
     sql = f"""
         select s.`warehouse`, s.`item`, s.`item_variant`, s.`batch`,
-            coalesce(sum(case when s.`direction` = 'receipt' then s.`amount` else -s.`amount` end), 0) as cost,
-            coalesce(sum(case when s.`direction` = 'receipt' then s.`qty` else -s.`qty` end), 0) as qty,
+            coalesce(sum(s.`amount`), 0) as cost,
+            coalesce(sum(s.`qty`), 0) as qty,
             max(s.`posting_date`) as last_move
         from `tabStock` s
         where {" and ".join(conditions)}
@@ -231,7 +231,7 @@ def _planned_by_date(organizations: list[str], on_date: date, end: date) -> dict
         conditions.append(rights)
     sql = f"""
         select c.`payment_date`, c.`direction`,
-            coalesce(sum(case when c.`movement` = 'receipt' then c.`amount` else -c.`amount` end), 0) as amount
+            coalesce(sum(c.`amount`), 0) as amount
         from `tabPayment Calendar` c
         where {" and ".join(conditions)}
         group by c.`payment_date`, c.`direction`

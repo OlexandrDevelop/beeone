@@ -266,7 +266,7 @@ def _num(row, field, default=0.0):
 def _balance_sql(extra=""):
     return (
         "select {cols} from `tabStock In Warehouses` where warehouse = %s {extra} "
-        "group by {group} having sum(case when direction = 'receipt' then qty else -qty end) > 0"
+        "group by {group} having sum(qty) > 0"
     ).replace("{extra}", extra)
 
 
@@ -433,7 +433,7 @@ def _serial_in_place(doc, serial_number, bin_=None):
         conditions.append("bin = %s")
         values.append(bin_)
     result = frappe.db.sql(
-        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        "select coalesce(sum(qty), 0) "
         f"from `tabSerial Numbers Stock` where {' and '.join(conditions)}",
         values,
     )

@@ -396,9 +396,7 @@ def self_check(serial_number):
     )
     receipts = [r for r in recs if r.direction == "receipt"]
     last_state = receipts[-1].state if receipts else None
-    in_stock = sum(
-        (cint(r.qty) if r.direction == "receipt" else -cint(r.qty)) for r in recs if r.state == STATE_IN_STOCK
-    )
+    in_stock = sum(cint(r.qty) for r in recs if r.state == STATE_IN_STOCK)
     errors = []
     if last_state != state:
         errors.append(f"state: register {last_state}, catalog {state}")

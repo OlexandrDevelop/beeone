@@ -273,7 +273,7 @@ def _bins_with_balance(warehouse, item):
         return []
     rows = frappe.db.sql(
         "select bin from `tabStock In Warehouses` where warehouse = %s and item = %s and bin is not null and bin != '' "
-        "group by bin having sum(case when direction = 'receipt' then qty else -qty end) > 0",
+        "group by bin having sum(qty) > 0",
         (warehouse, item),
     )
     return [r[0] for r in rows]
@@ -425,7 +425,7 @@ def picking_items(doc):
         return []
     rows = frappe.db.sql(
         "select item from `tabStock In Warehouses` where warehouse = %s group by item, bin "
-        "having sum(case when direction = 'receipt' then qty else -qty end) > 0",
+        "having sum(qty) > 0",
         (warehouse,),
     )
     return sorted({r[0] for r in rows})
@@ -509,7 +509,7 @@ def _serial_in_place(doc, serial_number, bin_=None):
         conditions.append("bin = %s")
         values.append(bin_)
     result = frappe.db.sql(
-        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        "select coalesce(sum(qty), 0) "
         f"from `tabSerial Numbers Stock` where {' and '.join(conditions)}",
         values,
     )

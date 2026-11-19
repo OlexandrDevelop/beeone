@@ -135,11 +135,11 @@ def _collect(filters, keys, amount_field):
         return result.setdefault(tuple(row.get(k) for k in keys), {"opening": 0, "receipt": 0, "expense": 0})
 
     for row in _sums("Cash Balance", base + [["posting_date", "<", filters.period_from]], keys, amount_field):
-        sign = 1 if row.direction == "receipt" else -1
-        slot(row)["opening"] += sign * flt(row.total)
+        slot(row)["opening"] += flt(row.total)  # the stored amount is signed: an expense is negative
     period = base + [["posting_date", "between", [filters.period_from, filters.period_to]]]
     for row in _sums("Cash Balance", period, keys, amount_field):
-        slot(row)[row.direction] += flt(row.total)
+        # the report shows the expense as a positive number
+        slot(row)[row.direction] += flt(row.total) * (1 if row.direction == "receipt" else -1)
     return result
 
 
@@ -162,7 +162,7 @@ def _transit(filters, amount_field):
     balances = {}
     for row in rows:
         key = (row.organization, row.acquiring_terminal, row.currency)
-        balances[key] = balances.get(key, 0) + (1 if row.direction == "receipt" else -1) * flt(row.total)
+        balances[key] = balances.get(key, 0) + flt(row.total)
     return [
         {
             "organization": org,

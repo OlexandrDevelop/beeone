@@ -28,12 +28,12 @@ def onec_balances(ctx, register, keys, resource):
 
 
 def hf_balances(doctype, keys, resource, where=""):
-	"""Balance by `keys`. HiveFirm registers write an expense either negative (stock, settlements) or positive with the
-	direction «expense» (cash): an expense is counted as −|value| in both cases."""
+	"""Balance by `keys`: the plain sum of `resource`. Every HiveFirm register stores an expense with the minus sign
+	(docs/05-платформа.md «Знак видатку»), the same as `frappe.beeone.registers.query.balance`."""
 	table = f'"tab{doctype}"'
 	cols = ", ".join(keys)
 	rows = frappe.db.sql(
-		f"""select {cols}, sum(case when direction='expense' then -abs({resource}) else {resource} end)
+		f"""select {cols}, sum({resource})
 		from {table} {where} group by {cols}"""
 	)
 	return {tuple(r[:-1]): float(r[-1] or 0) for r in rows}

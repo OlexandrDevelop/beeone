@@ -150,7 +150,8 @@ def _register_documents(filters, key, column, amount_field):
             "document": row.registrar,
             "counterparty": row.counterparty,
             "cash_flow_item": row.cash_flow_item,
-            "amount": (1 if row.direction == "receipt" or not signed else -1) * flt(row.get(amount_field), 2),
+            # opening/closing show the stored sign; the expense column shows the expense as a positive number
+            "amount": (-1 if row.direction == "expense" and not signed else 1) * flt(row.get(amount_field), 2),
         }
         for row in rows
     ]
@@ -181,7 +182,7 @@ def _transit_documents(filters, key, amount_field):
             "document": row.registrar or row.settlement_document,
             "counterparty": None,
             "cash_flow_item": None,
-            "amount": (1 if row.direction == "receipt" else -1) * flt(row.get(amount_field), 2),
+            "amount": flt(row.get(amount_field), 2),
         }
         for row in rows
     ]

@@ -43,7 +43,7 @@ def _paid(source) -> Decimal:
         },
         fields=["amount_currency"],
     )
-    return sum((_d(row.amount_currency) for row in rows), Decimal(0))
+    return -sum((_d(row.amount_currency) for row in rows), Decimal(0))  # an expense is stored negative
 
 
 def _contract_debt(source) -> Decimal:
@@ -56,9 +56,9 @@ def _contract_debt(source) -> Decimal:
             "contract": source.contract,
             "settlement_type": "debt",
         },
-        fields=["amount_currency", "direction"],
+        fields=["amount_currency"],
     )
-    return sum((_d(r.amount_currency) * (1 if r.direction == "receipt" else -1) for r in rows), Decimal(0))
+    return sum((_d(r.amount_currency) for r in rows), Decimal(0))
 
 
 def _due(source, contract) -> Decimal:

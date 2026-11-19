@@ -27,3 +27,4 @@ execute:from hivefirm.company.data import ensure_predefined_business_units; ensu
 hivefirm.money.patches.seed_cash_limits
 hivefirm.money.patches.register_archive_job
 execute:from hivefirm.ledger.closing.runner import ensure_sequence; ensure_sequence()
+hivefirm.patches.t2264_expense_sign

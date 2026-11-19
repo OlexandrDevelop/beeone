@@ -199,7 +199,7 @@ def _orders_with_service_balance():
         join `tabItem` i on i.name = r.item
         where i.item_type in %(types)s
         group by r.customer_order
-        having sum(case when r.direction = 'receipt' then r.qty else -r.qty end) > 0
+        having sum(r.qty) > 0
         """,
         {"types": SERVICE_TYPES},
     )

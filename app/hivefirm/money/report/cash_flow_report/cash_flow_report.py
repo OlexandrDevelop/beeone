@@ -160,11 +160,8 @@ def _month_columns(filters):
 
 
 def _signed(row):
-    """Amount of a register row: positive for a receipt, negative for an expense."""
-    amount = flt(row.amount)
-    if row.direction == "expense" and amount > 0:
-        return -amount
-    return amount
+    """Amount of a register row: positive for a receipt, negative for an expense (as stored)."""
+    return flt(row.amount)
 
 
 def _dimension_filters(filters):

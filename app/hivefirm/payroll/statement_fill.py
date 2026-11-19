@@ -48,7 +48,7 @@ def _included_in_other_statements(doc, employee):
 def _paid_for_month(doc, employee):
     """Posted payouts of the month of accrual: the expense of the register «Розрахунки з персоналом»."""
     rows = frappe.db.sql(
-        """select coalesce(sum(amount), 0) from `tabPayroll Settlements`
+        """select coalesce(-sum(amount), 0) from `tabPayroll Settlements`
         where organization = %(organization)s and employee = %(employee)s and pay_period = %(pay_period)s
         and direction = 'expense'""",
         {"organization": doc.organization, "employee": employee, "pay_period": frappe.utils.get_first_day(doc.pay_period)},

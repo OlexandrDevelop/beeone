@@ -84,7 +84,7 @@ def is_credited(name) -> bool:
     """True when the balance of «Розрахунки з еквайрерами» for the document is 0 (credited in full).
     Receipt (payment) minus expense (refund / credit by «Надходження на рахунок»); a document without movements is not credited."""
     rows = frappe.db.sql(
-        """select coalesce(sum(case when direction = 'expense' then -amount_currency else amount_currency end), 0), count(*)
+        """select coalesce(sum(amount_currency), 0), count(*)
         from `tabAcquiring Settlements`
         where settlement_document_type = 'Card Payment' and settlement_document = %s""",
         (name,),
@@ -284,9 +284,10 @@ class CardPayment(HiveFirmDocument):
         }
 
     def acquiring_movements(self) -> list[dict]:
-        """«Розрахунки з еквайрерами»: one row from the header, always; receipt for a payment, expense for a refund.
+        """«Розрахунки з еквайрерами»: one row from the header, always; receipt for a payment, expense (negative) for a refund.
         The commission is informative and does not change the balance; the balance is not controlled."""
         amount = round(float(self.get("document_amount") or 0), 2)
+        sign = -1 if self.get("operation_kind") == "customer_refund" else 1
         rate = float(self.get("exchange_rate") or 1)
         multiplicity = int(self.get("exchange_multiplicity") or 1)
         percent = float(frappe.db.get_value("Acquiring Terminal", self.get("acquiring_terminal"), "commission_percent") or 0)
@@ -297,8 +298,8 @@ class CardPayment(HiveFirmDocument):
                 "currency": self.get("currency"),
                 "settlement_document_type": self.doctype,
                 "settlement_document": self.name,
-                "amount_currency": amount,
-                "amount": round(amount * rate / multiplicity, 2),
+                "amount_currency": sign * amount,
+                "amount": sign * round(amount * rate / multiplicity, 2),
                 "commission_currency": round(amount * percent / 100, 2),
                 "direction": "expense" if self.get("operation_kind") == "customer_refund" else "receipt",
                 "line_no": 1,
@@ -440,8 +441,8 @@ class CardPayment(HiveFirmDocument):
                         "planning_document_type": order_type,
                         "planning_document": order,
                         "currency": self.get("currency"),
-                        "amount_currency": part,
-                        "amount": self._base_amount(part),
+                        "amount_currency": -part,
+                        "amount": -self._base_amount(part),
                         "movement": "expense",
                     }
                 )
@@ -463,7 +464,7 @@ class CardPayment(HiveFirmDocument):
                     "invoice": row.invoice,
                     "counterparty": self.get("counterparty"),
                     "currency": currency,
-                    "amount": round(float(row.get("settlement_amount") or 0), 2),
+                    "amount": -round(float(row.get("settlement_amount") or 0), 2),
                     "direction": "expense",
                 }
             )

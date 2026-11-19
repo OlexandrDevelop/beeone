@@ -38,7 +38,7 @@ def inventory_row(doc, number):
 def serial_balance(serial_number):
     """Balance of the number on any warehouse by the register «Серійні номери в запасах»."""
     result = frappe.db.sql(
-        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        "select coalesce(sum(qty), 0) "
         "from `tabSerial Numbers Stock` where serial_number = %(serial_number)s",
         {"serial_number": serial_number},
     )

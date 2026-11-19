@@ -286,7 +286,7 @@ def _balance(table, where, values):
 
 def _bin_balance(warehouse, bin_, item, variant, batch):
     result = frappe.db.sql(
-        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) from `tabStock In Warehouses` "
+        "select coalesce(sum(qty), 0) from `tabStock In Warehouses` "
         "where warehouse = %s and bin = %s and item = %s and coalesce(item_variant, '') = %s and coalesce(batch, '') = %s",
         (warehouse, bin_, item, variant or "", batch or ""),
     )
@@ -595,7 +595,7 @@ def _order_warehouse(warehouse):
 def _register_rest(register, warehouse, doc):
     """Rest of the register on the document: receipts minus expenses."""
     result = frappe.db.sql(
-        f"select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) from `tab{register}` "  # noqa: S608
+        f"select coalesce(sum(qty), 0) from `tab{register}` "  # noqa: S608
         "where warehouse = %s and basis_document_type = 'Stock Transfer' and basis_document = %s",
         (warehouse, doc.name),
     )

@@ -903,7 +903,7 @@ def _settlement_balances(terminal, names=None):
         conditions.append("settlement_document in %s")
         values.append(tuple(names))
     rows = frappe.db.sql(
-        f"""select settlement_document, sum(case when direction = 'expense' then -amount_currency else amount_currency end)
+        f"""select settlement_document, sum(amount_currency)
         from `tabAcquiring Settlements` where {' and '.join(conditions)} and settlement_document_type = 'Card Payment'
         group by settlement_document""",
         values,

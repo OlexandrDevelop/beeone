@@ -271,6 +271,8 @@ def _query(filters):
     where = _condition(filters, values)
 
     def part(field, direction, period):
+        """Sum of the stored (signed) `field` of the movements of `direction` in the period or before it; the
+        sum of an expense is negative."""
         return (
             "coalesce(sum(case when s.`direction` = %(" + direction + ")s and "
             + ("s.`posting_date` >= %(date_from)s" if period else "s.`posting_date` < %(date_from)s")
@@ -282,13 +284,13 @@ def _query(filters):
     sql = f"""
         select s.`organization`, s.`warehouse`, s.`item`, s.`item_variant`, s.`batch`, i.`category` as category,
             i.`item_name` as item_name,
-            {part("qty", "receipt", False)} - {part("qty", "expense", False)} as opening_qty,
+            {part("qty", "receipt", False)} + {part("qty", "expense", False)} as opening_qty,
             {part("qty", "receipt", True)} as receipt_qty,
-            {part("qty", "expense", True)} as expense_qty,
-            {part("amount", "receipt", False)} - {part("amount", "expense", False)} as opening_cost,
+            -{part("qty", "expense", True)} as expense_qty,
+            {part("amount", "receipt", False)} + {part("amount", "expense", False)} as opening_cost,
             {part("amount", "receipt", True)} as receipt_cost,
-            {part("amount", "expense", True)} as expense_cost,
-            coalesce(sum(case when {reserved} then (case when s.`direction` = 'receipt' then s.`qty` else -s.`qty` end) else 0 end), 0) as reserve_qty
+            -{part("amount", "expense", True)} as expense_cost,
+            coalesce(sum(case when {reserved} then (s.`qty`) else 0 end), 0) as reserve_qty
         from `tabStock` s left join `tabItem` i on i.`name` = s.`item`
         where {where}
         group by s.`organization`, s.`warehouse`, s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`
@@ -565,7 +567,7 @@ def get_registrars(kind, date_from, date_to, warehouse=None, item=None, item_var
 def _register_sums(filters, extra, group):
     values = {}
     where = _condition(filters, values)
-    sql = f"""select {group} as `key`, coalesce(sum(case when s.`direction` = 'receipt' then s.`qty` else -s.`qty` end), 0) as qty
+    sql = f"""select {group} as `key`, coalesce(sum(s.`qty`), 0) as qty
         from `tabStock` s left join `tabItem` i on i.`name` = s.`item` where {where}{extra} group by {group}"""
     return frappe.db.sql(sql, values, as_dict=True)
 

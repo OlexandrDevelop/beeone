@@ -99,8 +99,8 @@ def payment_calendar_rows(doc) -> list[dict]:
                     "planning_document_type": order_type,
                     "planning_document": order,
                     "currency": doc.currency,
-                    "amount_currency": part,
-                    "amount": base_amount(doc, part),
+                    "amount_currency": -part,
+                    "amount": -base_amount(doc, part),
                     "movement": "expense",
                 }
             )
@@ -123,7 +123,7 @@ def invoice_rows(doc) -> list[dict]:
                 "invoice": row.invoice,
                 "counterparty": doc.get("counterparty"),
                 "currency": currency,
-                "amount": round(float(row.get("settlement_amount") or 0), 2),
+                "amount": -round(float(row.get("settlement_amount") or 0), 2),
                 "direction": "expense",
             }
         )

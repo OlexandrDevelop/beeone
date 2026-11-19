@@ -596,7 +596,7 @@ def verify(filters=None, report=None):
 
     if periods:
         # the «Залишки грошових коштів» (GRO-311) opening: Cash Balance rows before the start of `period_from`,
-        # receipts minus expenses, in the accounting currency (the same rule as its `_collect`)
+        # the plain sum of the signed amounts, in the accounting currency (the same rule as its `_collect`)
         conditions = [["posting_date", "<", filters.period_from]]
         if filters.organization:
             conditions.append(["organization", "=", filters.organization])
@@ -604,13 +604,13 @@ def verify(filters=None, report=None):
         for row in frappe.get_list(
             "Cash Balance",
             filters=conditions,
-            fields=["organization", "direction", {"SUM": "amount", "as": "total"}],
-            group_by="organization, direction",
+            fields=["organization", {"SUM": "amount", "as": "total"}],
+            group_by="organization",
             limit_page_length=0,
         ):
             if organizations is not None and row.get("organization") not in organizations:
                 continue
-            cash_opening += (1 if row.get("direction") == "receipt" else -1) * flt(row.get("total"))
+            cash_opening += flt(row.get("total"))
         expected = round(convert(cash_opening), 2)
         actual = flt(by_metric["opening"].get(periods[0]["fieldname"]))
         checks.append(_check("opening_equals_cash_balance", abs(expected - actual) <= CHECK_TOLERANCE, expected, actual, periods[0]["fieldname"]))

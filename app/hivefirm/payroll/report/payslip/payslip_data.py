@@ -25,7 +25,7 @@ def _signed_sum(organization, employee, first, last, *, until=None):
     posted up to `until` (the end of the day, inclusive) or before the month when `until` is None."""
     posting = "posting_date <= %(until)s" if until else "posting_date < %(first)s"
     rows = frappe.db.sql(
-        f"""select sum(case when direction = 'expense' then -amount else amount end)
+        f"""select sum(amount)
         from `tabPayroll Settlements`
         where organization = %(organization)s and employee = %(employee)s
           and pay_period <= %(first)s and {posting}""",
@@ -41,7 +41,7 @@ def _month_sum(organization, employee, first, last, direction, registrar_type=No
         conditions = " and registrar_type = %(registrar_type)s"
         values["registrar_type"] = registrar_type
     rows = frappe.db.sql(
-        f"""select sum(amount) from `tabPayroll Settlements`
+        f"""select {"-" if direction == "expense" else ""}sum(amount) from `tabPayroll Settlements`
         where organization = %(organization)s and employee = %(employee)s and direction = %(direction)s
           and posting_date between %(first)s and %(last)s{conditions}""",
         values,

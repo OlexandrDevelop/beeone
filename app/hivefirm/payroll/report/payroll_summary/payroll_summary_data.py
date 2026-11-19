@@ -169,7 +169,7 @@ def settlement_facts(filters, employees):
         values["organization"] = filters["organization"]
     where = " and ".join(conditions)
     paid = frappe.db.sql(
-        f"""select employee, posting_date, sum(amount) as amount
+        f"""select employee, posting_date, -sum(amount) as amount
         from `tabPayroll Settlements`
         where {where} and direction = 'expense' and posting_date >= %(start)s and posting_date <= %(end)s
         group by employee, posting_date""",
@@ -178,7 +178,7 @@ def settlement_facts(filters, employees):
     )
     debts = frappe.db.sql(
         f"""select employee,
-            sum(case when direction = 'expense' then -amount else amount end) as amount
+            sum(amount) as amount
         from `tabPayroll Settlements`
         where {where} and posting_date <= %(end)s group by employee""",
         values,

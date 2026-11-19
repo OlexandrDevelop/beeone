@@ -69,7 +69,7 @@ frappe.query_reports["Warehouse Stock Report"] = {
 				// balance → the turnovers of the position in the bin (registrar documents)
 				frappe.call({ method: `${WSR_METHOD}.get_turnovers`, args: { ...params(data), bin: data.drill_bin } }).then((r) => {
 					const rows = (r.message || []).map((m) =>
-						`<tr><td>${m.posting_date}</td><td><a href="/app/${frappe.router.slug(m.registrar_type)}/${m.registrar}">${__(m.registrar_type)} ${m.registrar}</a></td><td>${m.bin || ""}</td><td>${m.direction === "expense" ? "-" : ""}${m.qty}</td></tr>`
+						`<tr><td>${m.posting_date}</td><td><a href="/app/${frappe.router.slug(m.registrar_type)}/${m.registrar}">${__(m.registrar_type)} ${m.registrar}</a></td><td>${m.bin || ""}</td><td>${m.qty}</td></tr>`
 					).join("");
 					frappe.msgprint({ title: __("Balance"), message: `<table class="table table-bordered"><tr><th>${__("Date")}</th><th>${__("Registrar")}</th><th>${__("Storage Bin")}</th><th>${__("Quantity")}</th></tr>${rows}</table>` });
 				});

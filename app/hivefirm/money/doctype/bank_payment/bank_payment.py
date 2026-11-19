@@ -259,8 +259,8 @@ class BankPayment(HiveFirmDocument):
             "cash_account_type": "Bank Account",
             "cash_account": self.bank_account,
             "currency": self.currency,
-            "amount_currency": amount,
-            "amount": self._base_amount(amount),
+            "amount_currency": -amount,
+            "amount": -self._base_amount(amount),
             "cash_flow_item": self.get("cash_flow_item"),
             "counterparty": self.get("counterparty"),
             "direction": "expense",
@@ -320,8 +320,8 @@ class BankPayment(HiveFirmDocument):
                     "planning_document_type": planning[0],
                     "planning_document": planning[1],
                     "currency": self.currency,
-                    "amount_currency": amount,
-                    "amount": self._base_amount(amount),
+                    "amount_currency": -amount,
+                    "amount": -self._base_amount(amount),
                     "movement": "expense",
                 }
             )
@@ -346,7 +346,7 @@ class BankPayment(HiveFirmDocument):
                     "organization": self.organization,
                     "employee": line.employee,
                     "pay_period": pay_period,
-                    "amount": self._base_amount(share),
+                    "amount": -self._base_amount(share),
                     "direction": "expense",
                 }
             )
@@ -637,7 +637,7 @@ class BankPayment(HiveFirmDocument):
                 spec("УП-СР-3", "34", (row.tax,), self._base_amount(row.amount))
         elif kind == "payroll":
             for row in movements.get("Payroll Settlements") or []:
-                spec("УП-СР-4", "33", (row["employee"],), row["amount"])
+                spec("УП-СР-4", "33", (row["employee"],), abs(row["amount"]))
         elif kind == "cash_withdrawal":
             spec("УП-СР-5", "10.1", (("Cash Box", self.cash_box),), self._base_amount(self.get("document_amount")))
         elif kind == "currency_exchange":

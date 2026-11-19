@@ -74,9 +74,9 @@ def _receipt_debt(receipt) -> float:
             "settlement_document": receipt.name,
             "settlement_type": "debt",
         },
-        fields=["amount_currency", "direction"],
+        fields=["amount_currency"],
     )
-    return float(sum((_d(r.amount_currency) * (1 if r.direction == "receipt" else -1) for r in rows), Decimal(0)))
+    return float(sum((_d(r.amount_currency) for r in rows), Decimal(0)))
 
 
 @frappe.whitelist()

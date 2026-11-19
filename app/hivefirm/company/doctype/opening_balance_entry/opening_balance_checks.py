@@ -433,7 +433,7 @@ def accepted_assets(organization):
     """Assets with a balance in the register «Майно» for the organization (already accepted)."""
     return frappe.db.sql_list(
         "select asset from `tabAsset Balance` where organization = %s "
-        "group by asset having sum(case when direction = 'receipt' then qty else -qty end) > 0",
+        "group by asset having sum(qty) > 0",
         (organization,),
     )
 

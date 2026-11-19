@@ -126,8 +126,7 @@ def _currency_factor(currency, date) -> Decimal:
 
 
 def cash_transfer_movements(doc):
-    """Expense of the source and receipt of the target (the money registers write an expense as a positive amount with
-    the direction «expense», as the other money documents)."""
+    """Expense of the source (negative amounts, direction «expense») and receipt of the target."""
     rows = []
     for side, direction in (("source", "expense"), ("target", "receipt")):
         kind = doc.get(f"{side}_kind")
@@ -137,9 +136,10 @@ def cash_transfer_movements(doc):
         amount = _dec(doc.get(f"{side}_amount"))
         if not account or not amount:
             continue
+        sign = -1 if direction == "expense" else 1
         rows.append({"organization": doc.get("organization"), "cash_kind": kind, "cash_account_type": account_type,
-            "cash_account": account, "currency": currency, "amount_currency": _money(amount),
-            "amount": _money(amount * _currency_factor(currency, doc.get("posting_date"))),
+            "cash_account": account, "currency": currency, "amount_currency": _money(sign * amount),
+            "amount": _money(sign * amount * _currency_factor(currency, doc.get("posting_date"))),
             "cash_flow_item": doc.get("cash_flow_item"), "direction": direction})
     return {"Cash Balance": rows}
 

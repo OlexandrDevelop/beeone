@@ -59,7 +59,7 @@ def _signed_sum(doctype, filters):
         conditions.append(f"`{key}` = %({key})s")
         values[key] = value
     result = frappe.db.sql(
-        f"select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        f"select coalesce(sum(qty), 0) "
         f"from `tab{doctype}` where {' and '.join(conditions)}",
         values,
     )
@@ -106,7 +106,7 @@ def accepted_contracts(organization, item):
     rows = frappe.db.sql(
         "select contract from `tabConsignment Stock` where organization = %s and kind = 'accepted' "
         "and state = 'on_hand' and item = %s and contract is not null and contract != '' "
-        "group by contract having sum(case when direction = 'receipt' then qty else -qty end) > 0",
+        "group by contract having sum(qty) > 0",
         (organization, item),
     )
     return [row[0] for row in rows]
@@ -420,7 +420,7 @@ def bin_choice(doc, row=None):
     if item:
         rows = frappe.db.sql(
             "select bin from `tabStock In Warehouses` where warehouse = %s and item = %s and bin is not null "
-            "group by bin having sum(case when direction = 'receipt' then qty else -qty end) != 0",
+            "group by bin having sum(qty) != 0",
             (pricing._get(doc, "warehouse"), item),
         )
         filters["name"] = ["in", [r[0] for r in rows] or [""]]

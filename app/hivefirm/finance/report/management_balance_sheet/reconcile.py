@@ -25,8 +25,8 @@ def _organization_filters(organization):
 
 
 def _register_total(doctype, as_of_date, organization):
-    """Sum of register records up to the date: receipts add, expenses subtract."""
-    fields = ["direction", "amount"]
+    """Sum of register records up to the date (an expense is stored negative, so it is the plain sum)."""
+    fields = ["amount"]
     if doctype.endswith("Settlements"):
         fields.append("settlement_type")
     total = 0
@@ -35,9 +35,7 @@ def _register_total(doctype, as_of_date, organization):
         filters={"posting_date": ["<=", getdate(as_of_date)], **_organization_filters(organization)},
         fields=fields,
     ):
-        sign = 1 if row.direction == "receipt" else -1
-        if row.get("settlement_type") == "advance":
-            sign = -sign  # an advance is the opposite side of the debt
+        sign = -1 if row.get("settlement_type") == "advance" else 1  # an advance is the opposite side of the debt
         total += sign * flt(row.amount)
     return flt(total, 2)
 
@@ -47,10 +45,9 @@ def _asset_residual(as_of_date, organization):
     for row in frappe.get_all(
         "Asset Balance",
         filters={"posting_date": ["<=", getdate(as_of_date)], **_organization_filters(organization)},
-        fields=["direction", "cost", "depreciation"],
+        fields=["cost", "depreciation"],
     ):
-        sign = 1 if row.direction == "receipt" else -1
-        total += sign * (flt(row.cost) - flt(row.depreciation))
+        total += flt(row.cost) - flt(row.depreciation)
     return flt(total, 2)
 
 

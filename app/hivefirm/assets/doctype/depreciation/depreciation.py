@@ -430,8 +430,8 @@ def register_totals(organization, asset) -> tuple[Decimal, Decimal]:
     """(cost, accumulated depreciation) of the register «Майно» for the asset on the whole register."""
     row = frappe.db.sql(
         """select
-            coalesce(sum(case when direction = 'expense' then -cost else cost end), 0),
-            coalesce(sum(case when direction = 'expense' then -depreciation else depreciation end), 0)
+            coalesce(sum(cost), 0),
+            coalesce(sum(depreciation), 0)
         from "tabAsset Balance" where organization = %s and asset = %s""",
         (organization, asset),
     )[0]
@@ -455,8 +455,8 @@ def asset_balance(organization, asset, before) -> tuple[Decimal, Decimal]:
     """(cost, accumulated depreciation) of the register «Майно» before the date `before`."""
     row = frappe.db.sql(
         """select
-            coalesce(sum(case when direction = 'expense' then -cost else cost end), 0),
-            coalesce(sum(case when direction = 'expense' then -depreciation else depreciation end), 0)
+            coalesce(sum(cost), 0),
+            coalesce(sum(depreciation), 0)
         from "tabAsset Balance"
         where organization = %s and asset = %s and posting_date < %s""",
         (organization, asset, before),
@@ -469,7 +469,7 @@ def year_start_accumulated(organization, asset, period_month, accumulated) -> De
     the months of this year before `period_month` is taken back (the opening depreciation stays)."""
     year_first = period_month.replace(month=1)
     row = frappe.db.sql(
-        """select coalesce(sum(case when direction = 'expense' then -depreciation else depreciation end), 0)
+        """select coalesce(sum(depreciation), 0)
         from "tabAsset Balance"
         where organization = %s and asset = %s and registrar_type = 'Depreciation'
             and posting_date >= %s and posting_date < %s""",
@@ -594,7 +594,7 @@ def candidate_assets(organization, period_month) -> list[str]:
         r[0]
         for r in frappe.db.sql(
             """select asset from "tabAsset Balance" where organization = %s and posting_date < %s
-            group by asset having sum(case when direction = 'expense' then -cost else cost end) > 0 order by asset""",
+            group by asset having sum(cost) > 0 order by asset""",
             (organization, month_start(period_month)),
         )
     ]

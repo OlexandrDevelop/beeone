@@ -69,7 +69,7 @@ def _order_remainder(order) -> float:
     if frappe.db.exists("Payment Calendar", {"planning_document": order.name}):
         return order_balance(order.name)
     paid = frappe.db.sql(
-        """select coalesce(sum(case when direction = 'receipt' then amount_currency else -amount_currency end), 0)
+        """select coalesce(sum(amount_currency), 0)
         from `tabCustomer Settlements` where customer_order = %s and settlement_type = 'advance'""",
         (order.name,),
     )[0][0]

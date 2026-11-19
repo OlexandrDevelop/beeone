@@ -417,7 +417,7 @@ def _serial_in_place(doc, serial_number, bin_=None, warehouse=None):
         conditions.append("bin = %s")
         values.append(bin_)
     result = frappe.db.sql(
-        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        "select coalesce(sum(qty), 0) "
         f"from `tabSerial Numbers Stock` where {' and '.join(conditions)}",
         values,
     )
@@ -490,7 +490,7 @@ def basis_candidates(doc):
     rows = frappe.db.sql(
         "select basis_document_type, basis_document from `tabStock To Ship` "
         f"where {' and '.join(where)} group by basis_document_type, basis_document "
-        "having sum(case when direction = 'expense' then -qty else qty end) > 0",
+        "having sum(qty) > 0",
         values,
     )
     result = {}

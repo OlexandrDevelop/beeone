@@ -543,8 +543,8 @@ class BankReceipt(HiveFirmDocument):
                     "planning_document_type": order_type,
                     "planning_document": order,
                     "currency": self.currency,
-                    "amount_currency": amount,
-                    "amount": self.base_amount(amount),
+                    "amount_currency": -amount,
+                    "amount": -self.base_amount(amount),
                     "movement": "expense",
                 }
             )
@@ -566,7 +566,7 @@ class BankReceipt(HiveFirmDocument):
                     "invoice": row.invoice,
                     "counterparty": self.get("counterparty"),
                     "currency": currency,
-                    "amount": round(float(row.get("settlement_amount") or 0), 2),
+                    "amount": -round(float(row.get("settlement_amount") or 0), 2),
                     "direction": "expense",
                 }
             )
@@ -587,8 +587,8 @@ class BankReceipt(HiveFirmDocument):
                     "currency": self.currency,
                     "settlement_document_type": "Card Payment" if operation else "Bank Receipt",
                     "settlement_document": operation or self.get("name"),
-                    "amount_currency": amount,
-                    "amount": self.base_amount(amount),
+                    "amount_currency": -amount,
+                    "amount": -self.base_amount(amount),
                     "commission_currency": round(float(row.get("commission_amount") or 0), 2),
                     "direction": "expense",
                 }

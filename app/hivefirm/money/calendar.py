@@ -4,8 +4,8 @@
 """Payment Calendar: the shared write-off of the plan (FIFO by `payment_date`) and the plan balance (GRO-302).
 
 Source: docs/гроші/регістр-платіжний-календар.md (Хто пише, Типові запити). The payment documents and the closing of the
-orders write the «Видаток» rows built here; the rows carry positive resources, the platform stores an expense with the
-minus sign. An overpayment is allowed: the balance of the plan may go negative.
+orders write the «Видаток» rows built here; the rows carry negative resources (an expense is stored with the minus sign,
+docs/05-платформа.md «Знак видатку»). An overpayment is allowed: the balance of the plan may go negative.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -147,8 +147,8 @@ def calendar_expense_rows(
                 "planning_document_type": doc_type,
                 "planning_document": planning_document,
                 "currency": currency,
-                "amount_currency": float(part),
-                "amount": float(part_amount),
+                "amount_currency": -float(part),
+                "amount": -float(part_amount),
                 "movement": "expense",
             }
         )
@@ -166,8 +166,8 @@ def calendar_close_rows(planning_document) -> list[dict]:
             continue
         item = {field: row.get(field) for field in CLOSE_GROUP}
         item["payment_date"] = frappe.utils.getdate(row["payment_date"])
-        item["amount_currency"] = float(rest)
-        item["amount"] = float(_round(_d(row.get("amount"))))
+        item["amount_currency"] = -float(rest)
+        item["amount"] = -float(_round(_d(row.get("amount"))))
         item["movement"] = "expense"
         result.append(item)
     return sorted(result, key=lambda item: item["payment_date"])

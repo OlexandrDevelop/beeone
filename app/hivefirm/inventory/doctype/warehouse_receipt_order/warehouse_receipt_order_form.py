@@ -490,7 +490,7 @@ def serial_number_choice(doc, row=None):
 
 def _serial_in_stock(serial_number):
     result = frappe.db.sql(
-        "select coalesce(sum(case when direction = 'receipt' then qty else -qty end), 0) "
+        "select coalesce(sum(qty), 0) "
         "from `tabSerial Numbers Stock` where serial_number = %s",
         (serial_number,),
     )

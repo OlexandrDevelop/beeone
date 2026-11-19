@@ -4,7 +4,8 @@
 """Queries of the register Payroll Settlements (ZAR-046): debt on a date, balance by months, turnover and the payout warning.
 
 The balance is positive while the organization owes the employee; a payout above the debt is only warned about and the
-balance goes negative (an advance)."""
+balance goes negative (an advance). A payout is stored with the minus sign (docs/05-платформа.md «Знак видатку»), so
+the balance is the plain sum of `amount`; the turnover reports the expense as a positive number."""
 
 from decimal import Decimal
 
@@ -21,10 +22,6 @@ def _month_start(value):
 
 def _dec(value):
     return Decimal(str(value or 0))
-
-
-def _signed(direction_field="direction"):
-    return f"case when {direction_field} = 'expense' then -amount else amount end"
 
 
 def _conditions(organization, employee=None, pay_period=None):
@@ -44,10 +41,10 @@ def debt_on(organization, date, employee=None, pay_period=None):
     conditions, values = _conditions(organization, employee, pay_period)
     values["date"] = frappe.utils.getdate(date)
     rows = frappe.db.sql(
-        f"""select employee, pay_period, sum({_signed()}) as amount from `tab{REGISTER}`
+        f"""select employee, pay_period, sum(amount) as amount from `tab{REGISTER}`
         where {" and ".join(conditions)} and posting_date <= %(date)s
         group by employee, pay_period
-        having sum({_signed()}) != 0
+        having sum(amount) != 0
         order by employee, pay_period""",
         values,
         as_dict=True,
@@ -63,7 +60,7 @@ def debt_for(employee, pay_period, date, organization=None):
         conditions.append("organization = %(organization)s")
         values["organization"] = organization
     rows = frappe.db.sql(
-        f"select sum({_signed()}) from `tab{REGISTER}` where {' and '.join(conditions)}", values
+        f"select sum(amount) from `tab{REGISTER}` where {' and '.join(conditions)}", values
     )
     return _dec(rows[0][0] if rows else 0)
 
@@ -75,7 +72,7 @@ def turnover(organization, date_from, date_to, employee=None):
     rows = frappe.db.sql(
         f"""select employee, pay_period,
             sum(case when direction = 'receipt' then amount else 0 end) as receipt,
-            sum(case when direction = 'expense' then amount else 0 end) as expense
+            -sum(case when direction = 'expense' then amount else 0 end) as expense
         from `tab{REGISTER}`
         where {" and ".join(conditions)} and posting_date >= %(date_from)s and posting_date <= %(date_to)s
         group by employee, pay_period order by employee, pay_period""",
