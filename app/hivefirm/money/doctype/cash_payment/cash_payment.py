@@ -166,6 +166,29 @@ class CashPayment(HiveFirmDocument):
     def before_cancel(self):
         self.check_period_open()
 
+    def before_update_after_submit(self):
+        """GRO-131, editing in place (П17): the base class reposts the document in the same transaction (the movements
+        are replaced); here the period of the old and the new date and the cash balance are checked again.
+        A failed check rejects the save, so the old movements stay."""
+        self.check_not_deleted()
+        ensure_movement_registers()
+        old = self.get_doc_before_save()
+        if old is not None and old.get("posting_date") != self.get("posting_date"):
+            self.check_period_open(old)
+        self.check_period_open()
+        self.check_details_sum()
+        self.check_cash_balance()
+        self.check_payroll_balance()
+        self.check_row_documents()
+        self.check_counterparty_limit()
+        for check in SUBMIT_CHECKS:
+            check(self)
+
+    def before_rename(self, old, new, merge=False):
+        """GRO-131: the number of a posted document is changed only by the Керівник."""
+        if self.docstatus == 1 and "Керівник" not in frappe.get_roles() and frappe.session.user != "Administrator":
+            frappe.throw("Змінити номер проведеного документа може лише Керівник")
+
     def on_cancel(self):
         """GRO-126: the balance of the following days grows; over the cash limit only warns (the register rows are already removed)."""
         from hivefirm.money.cash_limits import cash_box_limit_warning
@@ -193,11 +216,12 @@ class CashPayment(HiveFirmDocument):
         if self.get("deletion_mark"):
             frappe.throw("Документ позначено на видалення")
 
-    def check_period_open(self):
+    def check_period_open(self, doc=None):
         from frappe.beeone.registers import posting
 
-        if posting.period_locked(self):
-            frappe.throw(f"Дата документа в закритому періоді ({_lock_date(self)}); зміна неможлива")
+        doc = doc or self
+        if posting.period_locked(doc):
+            frappe.throw(f"Дата документа в закритому періоді ({_lock_date(doc)}); зміна неможлива")
 
     def check_details_sum(self):
         from hivefirm.money.doctype.cash_payment.cash_payment_form import TABLE_KINDS
