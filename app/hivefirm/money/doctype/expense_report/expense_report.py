@@ -24,7 +24,11 @@ ADVANCE_REGISTER = "Advance Holder Settlements"
 STOCK = "Stock"
 IN_WAREHOUSES = "Stock In Warehouses"
 PURCHASES = "Purchases Register"
-MOVEMENT_REGISTERS = [ADVANCE_REGISTER, STOCK, IN_WAREHOUSES, PURCHASES]
+SUPPLIERS = "Supplier Settlements"
+INCOME_EXPENSE = "Income Expense"
+CASH_BASIS = "Income Expense Cash Basis"
+TAX_BOOK = "Tax Book Entry"
+MOVEMENT_REGISTERS = [ADVANCE_REGISTER, STOCK, IN_WAREHOUSES, PURCHASES, SUPPLIERS, INCOME_EXPENSE, CASH_BASIS, TAX_BOOK]
 # the roles that see the reports of every advance holder
 WIDE_ROLES = {"Бухгалтер-обліковець", "Керівник", "System Manager"}
 
@@ -211,8 +215,140 @@ class ExpenseReport(HiveFirmDocument):
             )
         return rows
 
+    # ------------------------------------------------------------ GRO-190: suppliers, income and expense, the book
+
+    def _debt_balance(self, row, by_documents) -> float:
+        """The supplier debt (in the contract currency) by the contract of the row, or by its settlement document under
+        «за документами», without this document: the balance «before the document»."""
+        conditions = ["organization = %(organization)s", "contract = %(contract)s", "settlement_type = 'debt'"]
+        values = {"organization": self.organization, "contract": row.get("contract")}
+        if by_documents:
+            if not row.get("settlement_document"):
+                return 0.0
+            conditions.append("settlement_document_type = %(kind)s and settlement_document = %(document)s")
+            values.update(kind=row.get("settlement_document_type"), document=row.get("settlement_document"))
+        if self.get("name"):
+            conditions.append("(registrar is null or registrar != %(own)s or registrar_type != 'Expense Report')")
+            values["own"] = self.name
+        found = frappe.db.sql(
+            f"select coalesce(sum(amount_currency), 0) from `tabSupplier Settlements` where {' and '.join(conditions)}", values
+        )
+        return float(found[0][0]) if found else 0.0
+
+    def _supplier_row(self, row, direction, settlement_type, share, settlement_amount, by_documents) -> dict:
+        """An expense is negative, a receipt positive; `share` is the part of the payment amount."""
+        sign = 1 if direction == "receipt" else -1
+        document_type = document = None
+        if by_documents:
+            if settlement_type == "debt":
+                document_type, document = row.get("settlement_document_type"), row.get("settlement_document")
+            else:
+                document_type, document = "Expense Report", self.name
+        return {
+            "organization": self.organization,
+            "counterparty": row.get("counterparty"),
+            "contract": row.get("contract"),
+            "settlement_document_type": document_type,
+            "settlement_document": document,
+            "settlement_type": settlement_type,
+            "amount_currency": sign * round(settlement_amount, 2),
+            "amount": sign * self._base_amount(share),
+            "direction": direction,
+        }
+
+    def _store_settlement_type(self, row, settlement_type):
+        if row.get("settlement_type") == settlement_type:
+            return
+        row.settlement_type = settlement_type
+        if row.get("name") and not row.is_new():
+            row.db_set("settlement_type", settlement_type, update_modified=False)
+
+    def supplier_settlement_movements(self) -> list[dict]:
+        """А3: by the contract the debt is cleared up to its balance (expense «Борг») and the rest is the receipt «Аванс»;
+        by the documents the type is the one of the row."""
+        rows = []
+        for row in self.get("supplier_payments") or []:
+            payment = round(float(row.get("payment_amount") or 0), 2)
+            settlement = round(float(row.get("settlement_amount") or 0), 2)
+            if payment <= 0 or settlement <= 0 or not row.get("contract"):
+                continue
+            by_documents = frappe.db.get_value("Counterparty Contract", row.contract, "settlement_mode") == "by_documents"
+            if by_documents:
+                kind = row.get("settlement_type") or "debt"
+                direction = "expense" if kind == "debt" else "receipt"
+                rows.append(self._supplier_row(row, direction, kind, payment, settlement, True))
+                continue
+            take = round(min(settlement, max(self._debt_balance(row, False), 0)), 2)
+            closed = round(payment * take / settlement, 2) if take else 0
+            if take > 0:
+                rows.append(self._supplier_row(row, "expense", "debt", closed, take, False))
+            if round(settlement - take, 2) > 0:
+                rows.append(self._supplier_row(row, "receipt", "advance", round(payment - closed, 2), settlement - take, False))
+            self._store_settlement_type(row, "debt" if take > 0 else "advance")
+        return rows
+
+    def income_expense_movements(self) -> list[dict]:
+        """An expense per row by its item and business line and the department of the header; the amount is without VAT."""
+        return [
+            {
+                "organization": self.organization,
+                "department": self.get("department"),
+                "business_line": row.get("business_line"),
+                "income_expense_item": row.get("income_expense_item"),
+                "expense": self._base_amount(row.get("amount")),
+                "direction": "expense",
+            }
+            for row in self.get("expenses") or []
+        ]
+
+    def cash_basis_movements(self) -> list[dict]:
+        from hivefirm.company.settings import is_enabled
+
+        if not is_enabled("use_cash_basis_reporting"):
+            return []
+        return [
+            {
+                "organization": self.organization,
+                "business_line": row.get("business_line"),
+                "income_expense_item": row.get("income_expense_item"),
+                "payment_document_type": "Expense Report",
+                "payment_document": self.name,
+                "expense": self._base_amount(row.get("amount")),
+                "direction": "expense",
+            }
+            for row in self.get("expenses") or []
+        ]
+
+    def tax_book_movements(self) -> list[dict]:
+        """The expenses of a sole proprietor on the general system: a receipt «Витрата» per row."""
+        from hivefirm.retail import tax_adapter
+
+        if not self.get("expenses") or tax_adapter.book_kind(self.organization, self.posting_date) != "fop_general":
+            return []
+        return [
+            {
+                "organization": self.organization,
+                "entry_kind": "expense",
+                "source_document_type": "Expense Report",
+                "source_document": self.name,
+                "counterparty": row.get("supplier"),
+                "item": row.get("income_expense_item"),
+                "description": row.get("description"),
+                "amount": self._base_amount(row.get("amount")),
+                "vat_amount": self._base_amount(row.get("vat_amount")),
+                "entry_date": self.posting_date,
+                "is_manual": 0,
+                "direction": "receipt",
+            }
+            for row in self.get("expenses") or []
+        ]
+
     def make_movements(self) -> dict:
         return {
+            SUPPLIERS: self.supplier_settlement_movements(),
+            INCOME_EXPENSE: self.income_expense_movements(),
+            CASH_BASIS: self.cash_basis_movements(),
+            TAX_BOOK: self.tax_book_movements(),
             ADVANCE_REGISTER: self.advance_holder_movements(),
             STOCK: self.stock_movements(True),
             IN_WAREHOUSES: self.stock_movements(False),
