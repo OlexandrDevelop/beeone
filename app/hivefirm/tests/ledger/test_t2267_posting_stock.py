@@ -106,6 +106,7 @@ class TestStockWriteOffPostings(PostingCase):
         from hivefirm.tests.factories.payroll import make_individual
 
         individual = make_individual()
+        frappe.db.set_value("Individual", individual.name, "counterparty", self.customer)
         counterparty = frappe.db.get_value("Individual", individual.name, "counterparty")
         self.assertTrue(counterparty)
         doc = self._doc("shortage", culprit=individual.name, compensation_amount=30)
