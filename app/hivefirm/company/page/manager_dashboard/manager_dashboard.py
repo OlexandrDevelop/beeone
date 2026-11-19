@@ -6,7 +6,8 @@ from __future__ import annotations
 import frappe
 
 from hivefirm.company import enums
-from hivefirm.company.dashboard import registry
+from hivefirm.company.dashboard import cache, currency, registry
+from hivefirm.company.dashboard import params as dashboard_params
 
 ALLOWED_ROLES = {"Administrator", "Керівник", "Адміністратор"}
 
@@ -32,17 +33,27 @@ def options_list() -> list[str]:
     return enums.options("periodicity").split("\n")
 
 
+def _compute_widget(widget: dict, params: dict) -> dict | None:
+    """Compute the widget and bring its amounts to the display currency; a missing rate is a message, not an error."""
+    data = widget["compute"](params)
+    if data is None:
+        return None
+    today = dashboard_params.current_date()
+    _start, period_end = dashboard_params.period_range(params["period"], today)
+    return currency.apply_display_currency(data, params, period_end, today)
+
+
 @frappe.whitelist()
-def get_dashboard(params=None) -> dict:
-    """Return the computed widgets; read-only. Widgets with `compute(params)` are added by KOM-178…KOM-180."""
+def get_dashboard(params=None, refresh=0) -> dict:
+    """Return the computed widgets; read-only. Results are cached (`dashboard_cache_minutes`); `refresh` bypasses the cache."""
     _check_access()
     params = _normalize(params)
+    refresh = bool(frappe.utils.cint(refresh))
     widgets = []
     for widget in registry.widgets_in_order():
-        compute = widget.get("compute")
-        if compute is None:
+        if widget.get("compute") is None:
             continue
-        data = compute(params) or {}
+        data = cache.get_or_compute(widget["id"], params, lambda w=widget: _compute_widget(w, params) or {}, refresh)
         widgets.append({k: widget[k] for k in ("id", "block", "title", "drilldown")} | data)
     return {"widgets": widgets}
 
