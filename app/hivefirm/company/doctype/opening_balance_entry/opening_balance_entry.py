@@ -15,6 +15,11 @@ from hivefirm.company.doctype.opening_balance_entry.opening_balance_checks impor
     check_inventory_on_save,
     check_on_validate,
 )
+from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import (
+    MANAGEMENT_ENTRY,
+    build_management_entries,
+    ensure_management_register,
+)
 from hivefirm.company.doctype.opening_balance_entry.opening_balance_posting import (
     ensure_movement_registers,
     make_movements,
@@ -38,6 +43,7 @@ OPTIONAL_KINDS = {
 
 def on_doctype_update():
     ensure_movement_registers()
+    ensure_management_register()
 
 
 def _rule_values(**extra):
@@ -111,10 +117,13 @@ class OpeningBalanceEntry(HiveFirmDocument):
 
     def before_submit(self):
         ensure_movement_registers()
+        ensure_management_register()
         check_before_submit(self)
 
     def make_movements(self):
-        return make_movements(self)
+        movements = make_movements(self)
+        movements[MANAGEMENT_ENTRY] = build_management_entries(self)  # KOM-213
+        return movements
 
     def before_cancel(self):
         check_before_cancel(self)
