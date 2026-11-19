@@ -442,3 +442,12 @@ jinja = {
 
 # KOM-144: Additional Attribute Kind picker («title (scope)», scope of the opener, no disabled)
 standard_queries = {**globals().get("standard_queries", {}), "Additional Attribute Kind": "hivefirm.company.doctype.additional_attribute_kind.additional_attribute_kind.search_link"}
+
+# GRO-116: context of the print form «Прибутковий касовий ордер (КО-1)»
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.money.print_format.cash_receipt_order.cash_receipt_order.cash_receipt_order_context",
+    ],
+}
