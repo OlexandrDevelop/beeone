@@ -1,12 +1,46 @@
-// ZAR-087: parameters and variants of the Payslip report; parameter behaviour is ZAR-088.
+// ZAR-087/088: parameters, variants and parameter behaviour of the Payslip report.
+const PAYSLIP = "hivefirm.payroll.report.payslip.payslip";
+
 function previous_month_start() {
     const first = frappe.datetime.month_start();
     return frappe.datetime.add_months(first, -1);
 }
 
+let syncing = false;
+
+// ask the server for the consistent state: month to its first day, a foreign employee cleared,
+// the self-service role forced to its own employee without employer contributions
+function sync_params() {
+    const report = frappe.query_report;
+    if (syncing || !report) return;
+    syncing = true;
+    frappe
+        .xcall(PAYSLIP + ".params_state", { filters: report.get_filter_values() })
+        .then((state) => {
+            report.set_filter_value({
+                pay_period: state.pay_period,
+                employee: state.employee || "",
+                department: state.department || "",
+                show_contributions: state.show_contributions,
+            });
+            const employee = report.get_filter("employee");
+            if (employee) {
+                employee.df.read_only = state.employee_locked ? 1 : 0;
+                employee.df.reqd = state.employee_locked ? 1 : 0;
+                employee.refresh();
+            }
+            const contributions = report.get_filter("show_contributions");
+            if (contributions) {
+                contributions.df.hidden = state.show_contributions_enabled ? 0 : 1;
+                contributions.refresh();
+            }
+        })
+        .finally(() => (syncing = false));
+}
+
 frappe.query_reports["Payslip"] = {
     filters: [
-        { fieldname: "pay_period", label: __("Pay Period"), fieldtype: "Date", reqd: 1, default: previous_month_start() },
+        { fieldname: "pay_period", label: __("Pay Period"), fieldtype: "Date", reqd: 1, default: previous_month_start(), on_change: () => sync_params() },
         {
             fieldname: "organization",
             label: __("Organization"),
@@ -14,14 +48,35 @@ frappe.query_reports["Payslip"] = {
             options: "Organization",
             reqd: 1,
             default: frappe.defaults.get_user_default("Organization"),
+            on_change: () => {
+                // a new organization drops the employee and the department
+                const report = frappe.query_report;
+                report.set_filter_value({ employee: "", department: "" });
+                sync_params();
+            },
         },
-        { fieldname: "employee", label: __("Employee"), fieldtype: "Link", options: "Employee" },
+        {
+            fieldname: "employee",
+            label: __("Employee"),
+            fieldtype: "Link",
+            options: "Employee",
+            // only employees of the organization with records for the month (and in the department)
+            get_query: () => {
+                const f = frappe.query_report.get_filter_values();
+                return {
+                    query: PAYSLIP + ".employee_query",
+                    filters: { organization: f.organization, pay_period: f.pay_period, department: f.department },
+                };
+            },
+            on_change: () => sync_params(),
+        },
         {
             fieldname: "department",
             label: __("Department"),
             fieldtype: "Link",
             options: "Business Unit",
             get_query: () => ({ filters: { unit_type: "department" } }),
+            on_change: () => sync_params(),
         },
         { fieldname: "show_contributions", label: __("Show Employer Contributions"), fieldtype: "Check", default: 0 },
         {
@@ -32,10 +87,8 @@ frappe.query_reports["Payslip"] = {
         },
     ],
     onload(report) {
-        // no right «Бачити зарплату» → employer contributions cannot be switched on
-        if (!frappe.user.has_role("Бачити зарплату") && !frappe.user.has_role("System Manager")) {
-            const field = report.get_filter("show_contributions");
-            if (field) field.df.hidden = 1, field.refresh();
-        }
+        // no right «Бачити зарплату» → employer contributions cannot be switched on;
+        // the self-service role gets its own employee, locked
+        sync_params();
     },
 };

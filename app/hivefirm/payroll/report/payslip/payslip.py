@@ -1,14 +1,16 @@
 """Script Report «Payslip» (ZAR-087): skeleton with parameters, variants and rights.
 
-Source: docs/зарплата/звіт-розрахунковий-листок.md. Parameter behaviour is ZAR-088, the data ZAR-089,
-the layout and print ZAR-090; until then `execute` returns the columns and no rows.
+Source: docs/зарплата/звіт-розрахунковий-листок.md. Parameter behaviour (ZAR-088) lives here too; the data is
+ZAR-089, the layout and print ZAR-090; until then `execute` returns the columns and no rows.
 """
 
 from copy import deepcopy
 
 import frappe
 from frappe import _
-from frappe.utils import add_months, get_first_day, getdate, nowdate
+from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
+
+from hivefirm.payroll.employee_history import state_on
 
 REPORT = "Payslip"
 REPORT_ROLES = ("Кадровик", "Бухгалтер")
@@ -17,6 +19,7 @@ VIEW_SALARY_RIGHT = "Бачити зарплату"
 
 EMPLOYEE_SHEET = "Листок співробітника"
 UNIT_SHEETS = "Листки підрозділу"
+EMPLOYEE_LIMIT = 500
 SELF_SERVICE = "Листок для співробітника (самообслуговування)"
 VARIANTS = (EMPLOYEE_SHEET, UNIT_SHEETS, SELF_SERVICE)
 DEFAULT_VARIANT = EMPLOYEE_SHEET
@@ -117,6 +120,134 @@ def check_access(user=None):
         frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
+def month_start(value=None):
+    return get_first_day(getdate(value or nowdate()))
+
+
+def own_employee(user=None, organization=None):
+    """The Employee linked to the user (optionally in the organization), or None."""
+    filters = {"user": user or frappe.session.user, "deletion_mark": 0}
+    if organization:
+        filters["organization"] = organization
+    return frappe.db.get_value("Employee", filters, "name")
+
+
+def employees_with_records(organization, pay_period, department=None):
+    """Employees of the organization with a record in the accruals or settlements register for the
+    month; with `department` only those who work in it at the month end."""
+    period = month_start(pay_period)
+    names = set()
+    for doctype in ("Payroll Register", "Payroll Settlements"):
+        names.update(
+            frappe.get_all(
+                doctype,
+                filters={"organization": organization, "pay_period": period},
+                pluck="employee",
+                ignore_permissions=True,
+            )
+        )
+    if department:
+        end = get_last_day(period)
+        names = {
+            name
+            for name in names
+            if (state := state_on(name, end)) and state["is_working"] and state["department"] == department
+        }
+    return sorted(names)
+
+
+def normalize_filters(filters, user=None):
+    """Bring the parameters to one consistent state: the month to its first day (not later than the
+    current month), the dependent `employee` / `department` cleared when they do not belong, the
+    self-service role held to its own employee and without employer contributions."""
+    user = user or frappe.session.user
+    filters = apply_variant(filters, user)
+    filters.pay_period = str(month_start(filters.get("pay_period") or default_pay_period()))
+    if getdate(filters.pay_period) > month_start():
+        frappe.throw(_("Місяць не може бути пізніше за поточний"))
+    organization = filters.get("organization") or default_organization()
+    filters.organization = organization
+    if organization and user != "Administrator" and not frappe.has_permission("Organization", "read", organization, user=user):
+        frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+    if filters.get("department"):
+        if frappe.db.get_value("Business Unit", filters.department, "unit_type") != "department":
+            filters.department = None
+    if is_self_service(user):
+        own = own_employee(user, organization)
+        if not own:
+            frappe.throw(_("Користувача не пов'язано зі співробітником організації"), frappe.PermissionError)
+        if filters.get("employee") and filters.employee != own:
+            frappe.throw(_("Not permitted"), frappe.PermissionError)
+        filters.employee = own
+        filters.show_contributions = 0
+        return filters
+
+    employee = filters.get("employee")
+    if employee:
+        allowed = employees_with_records(organization, filters.pay_period, filters.get("department"))
+        if employee not in allowed:
+            org = frappe.db.get_value("Employee", employee, "organization")
+            if org != organization or filters.get("department"):
+                # foreign organization or not in the department at the month end
+                filters.employee = None
+    return filters
+
+
+def check_selection(filters):
+    """The employees of the run: the chosen one, else every employee with records for the month."""
+    if filters.get("variant") == UNIT_SHEETS and not filters.get("department"):
+        frappe.throw(_("Вкажіть підрозділ"))
+    if filters.get("employee"):
+        return [filters.employee]
+    employees = employees_with_records(filters.organization, filters.pay_period, filters.get("department"))
+    if len(employees) > EMPLOYEE_LIMIT:
+        frappe.throw(_("Уточніть відбір: понад {0} співробітників").format(EMPLOYEE_LIMIT))
+    return employees
+
+
+@frappe.whitelist()
+def employee_query(doctype, txt, searchfield, start, page_len, filters):
+    """@choice for `employee`: employees of the organization with records for the month (and in the
+    department at the month end); the self-service role gets only the own one."""
+    filters = frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else filters or {})
+    organization = filters.get("organization") or default_organization()
+    if is_self_service():
+        names = [n for n in [own_employee(organization=organization)] if n]
+    else:
+        names = employees_with_records(
+            organization, filters.get("pay_period") or default_pay_period(), filters.get("department")
+        )
+    if not names:
+        return []
+    return frappe.get_all(
+        "Employee",
+        filters={"name": ["in", names], "title": ["like", f"%{txt}%"]},
+        fields=["name", "title"],
+        order_by="title",
+        limit_start=start,
+        limit_page_length=page_len,
+        as_list=True,
+        ignore_permissions=True,
+    )
+
+
+@frappe.whitelist()
+def params_state(filters=None):
+    """Consistent parameters for the form: dependent fields cleared, self-service forced values."""
+    filters = frappe.parse_json(filters) if isinstance(filters, str) else filters
+    filters = normalize_filters(filters)
+    return {
+        "pay_period": filters.pay_period,
+        "organization": filters.organization,
+        "employee": filters.get("employee"),
+        "department": filters.get("department"),
+        "show_contributions": filters.get("show_contributions") or 0,
+        "employee_locked": is_self_service(),
+        "show_contributions_enabled": can_view_salary() and not is_self_service(),
+    }
+
+
 def get_columns():
     return [
         {"fieldname": "earning_kind", "label": "Kind", "fieldtype": "Link", "options": "Earning Deduction Kind", "width": 220},
@@ -131,7 +262,8 @@ def get_columns():
 
 
 def execute(filters=None):
-    """(columns, data); the data stays empty until ZAR-089, the parameter behaviour is ZAR-088."""
+    """(columns, data); the data stays empty until ZAR-089."""
     check_access()
-    apply_variant(filters)
+    filters = normalize_filters(filters)
+    check_selection(filters)
     return get_columns(), []
