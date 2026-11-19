@@ -24,6 +24,7 @@ from hivefirm.payroll.doctype.payroll_statement.payroll_statement_form import (
     _organization_accounts,
     _organization_boxes,
     month_start,
+    on_create_payroll_statement,
     recalculate_state,
 )
 
@@ -248,3 +249,82 @@ class PayrollStatement(HiveFirmDocument):
 
     def make_movements(self):
         return {}
+
+
+MODULE = "hivefirm.payroll.doctype.payroll_statement.payroll_statement"
+PAYOUT_BY_METHOD = {CASH: "Cash Payment", CARD: "Bank Payment"}
+# the money documents are filled by their own tasks; the statement gives the kind, the sheet, the box / account and the amount
+
+
+def basis_entries():
+    """Rows of the platform `BASIS`: Payroll Accrual → Payroll Statement (ZAR-084); the payouts are made by `make_payout`."""
+    return [
+        {
+            "source": "Payroll Accrual",
+            "target": "Payroll Statement",
+            "label": "Платіжна відомість",
+            "method": f"{MODULE}.make_statement_from_accrual",
+            "args": {"name": "{name}"},
+            "submitted": True,
+        },
+        {
+            "source": "Payroll Statement",
+            "target": "Cash Payment",
+            "label": "Видаток з каси",
+            "method": f"{MODULE}.make_payout",
+            "args": {"name": "{name}"},
+            "when": {"payout_method": CASH, "state": ["approved", "partially_paid"]},
+        },
+        {
+            "source": "Payroll Statement",
+            "target": "Bank Payment",
+            "label": "Списання з рахунку",
+            "method": f"{MODULE}.make_payout",
+            "args": {"name": "{name}"},
+            "when": {"payout_method": CARD, "state": ["approved", "partially_paid"]},
+        },
+    ]
+
+
+@frappe.whitelist()
+def make_statement_from_accrual(name):
+    """A draft statement on the basis of a posted accrual: the header, the payout method of the majority, rows by А2."""
+    values = frappe.db.get_value("Payroll Accrual", name, "docstatus")
+    if values != 1:
+        frappe.throw(_("Нарахування „{0}“ не проведено").format(name), frappe.ValidationError)
+    doc = frappe.new_doc("Payroll Statement")
+    doc.payroll_accrual = name
+    on_create_payroll_statement(doc)
+    doc.owner = frappe.session.user
+    doc.fill_by_accrual()
+    return doc
+
+
+@frappe.whitelist()
+def make_payout(name):
+    """A draft Cash Payment (cash) / Bank Payment (card) of kind «Виплата зарплати» for the remainder of an approved statement."""
+    from hivefirm.payroll.statement_payments import payout_rows
+
+    statement = frappe.get_doc("Payroll Statement", name)
+    statement.check_permission("read")
+    if statement.state == "draft":
+        frappe.throw(_("Відомість не затверджена"), frappe.ValidationError)
+    if statement.state == "paid":
+        frappe.throw(_("Відомість виплачена повністю"), frappe.ValidationError)
+    rows = payout_rows(name)
+    doctype = PAYOUT_BY_METHOD[statement.payout_method]
+    doc = frappe.new_doc(doctype)
+    doc.operation_kind = "payroll"
+    doc.payroll_sheet = name
+    doc.organization = statement.organization
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    if doctype == "Cash Payment":
+        doc.cash_box = statement.cash_account
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import default_cash_flow_item
+    else:
+        doc.bank_account = statement.cash_account
+        from hivefirm.money.doctype.bank_payment.bank_payment_form import default_cash_flow_item
+    doc.cash_flow_item = default_cash_flow_item("payroll")
+    doc.document_amount = round(sum(r["amount"] for r in rows), 2)
+    return doc

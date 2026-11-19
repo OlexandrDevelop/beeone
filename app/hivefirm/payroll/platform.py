@@ -42,6 +42,10 @@ BASIS: list[dict] = [
     }
     for label, kind in (("Прийняти", "hire"), ("Перевести", "transfer"), ("Звільнити", "dismissal"))
 ]
+# ZAR-084: Payroll Statement on the basis of a posted Payroll Accrual; payouts from an approved statement.
+from hivefirm.payroll.doctype.payroll_statement.payroll_statement import basis_entries as _statement_basis  # noqa: E402
+
+BASIS = BASIS + _statement_basis()
 CHANGE_LOG: list[str] = []
 DESK = {
     "payroll": [
