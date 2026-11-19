@@ -30,7 +30,8 @@
   "document_amount",
   "vat_amount",
   "deletion_mark",
-  "inventory"
+  "inventory",
+  "payment_calendar"
  ],
  "fields": [
   {
@@ -191,6 +192,12 @@
    "fieldtype": "Table",
    "label": "Inventory",
    "options": "Supplier Order Item"
+  },
+  {
+   "fieldname": "payment_calendar",
+   "fieldtype": "Table",
+   "label": "Payment Calendar",
+   "options": "Supplier Order Payment Row"
   }
  ],
  "permissions": [

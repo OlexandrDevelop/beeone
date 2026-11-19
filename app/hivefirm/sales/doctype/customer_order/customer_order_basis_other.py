@@ -110,39 +110,10 @@ def make_card_payment(source_name):
 
 @frappe.whitelist()
 def make_supplier_order(source_name):
-    from hivefirm.inventory import stock_queries
+    """А5з of the Supplier Order (docs/закупівлі/замовлення-постачальнику.md): the shortage after the reserve and the expected receipts."""
+    from hivefirm.purchases.doctype.supplier_order.supplier_order_basis import make_from_customer_order
 
-    order = _order(source_name)
-    warehouse = order.get("reserve_warehouse")
-    doc = _new("Supplier Order", order, ("organization", "currency", "exchange_rate", "exchange_multiplicity", "department"))
-    doc.customer_order = order.name
-    doc.receipt_warehouse = warehouse
-    doc.responsible = _employee()
-    free = {}
-    for row in order.get("inventory") or []:
-        if not row.get("item") or frappe.db.get_value("Item", row.item, "item_type") != "stock":
-            continue
-        key = (row.item, row.get("item_variant") or "")
-        if key not in free:
-            free[key] = Decimal(str(stock_queries.free_balance(order.organization, warehouse, row.item, row.get("item_variant") or "")[0]))
-        need = movements._base_qty(row)
-        short = max(need - max(free[key], Decimal(0)), Decimal(0))
-        free[key] -= need
-        if short <= 0:
-            continue
-        doc.append(
-            "inventory",
-            {
-                "item": row.item,
-                "item_variant": row.get("item_variant"),
-                **_uom(row),
-                "qty": float(short / _factor(row)),
-                "row_customer_order": order.name,
-            },
-        )
-    if not doc.get("inventory"):
-        frappe.throw(f"За замовленням „{order.name}“ немає нестачі запасів")
-    return doc
+    return make_from_customer_order(source_name)
 
 
 # ---------------------------------------------------------------- Production Order (П5)

@@ -43,24 +43,65 @@ def _declare(doctype, registers):
 
 # ---------------------------------------------------------------- Supplier Order
 
-SUPPLIER_ORDER_REGISTERS = ["Supplier Orders Register"]
+SUPPLIER_ORDER_REGISTERS = ["Supplier Orders Register", "Payment Calendar"]
+
+
+def _order_state_group(doc):
+    state = doc.get("order_state")
+    return frappe.db.get_value("Supplier Order State", state, "state_group") if state else None
 
 
 def supplier_order_movements(doc):
-    """Receipt of the ordered quantity per row (not for the state group «Скасоване»)."""
-    state = doc.get("order_state")
-    if state and frappe.db.get_value("Supplier Order State", state, "state_group") == "canceled":
-        return {"Supplier Orders Register": []}
+    """«Замовлення постачальникам»: receipt of the ordered quantity per row; an order of the state group «Завершене» also
+    gets the expense of its unreceived balance; a «Скасоване» order has no movements. «Платіжний календар»: the planned
+    payments to the supplier per row of the calendar (not for «Скасоване»)."""
+    group = _order_state_group(doc)
+    if group == "canceled":
+        return {"Supplier Orders Register": [], "Payment Calendar": []}
+    income: dict = {}
     rows = []
     for no, row in enumerate(doc.get("inventory") or [], start=1):
         qty = _dec(row.get("qty")) * _dec(row.get("conversion_factor") or 1)
         if not row.get("item") or qty <= 0:
             continue
+        customer_order = row.get("row_customer_order") or None
+        key = (row.item, row.get("item_variant") or None, customer_order)
+        income[key] = income.get(key, Decimal(0)) + qty
         rows.append({"organization": doc.get("organization"), "supplier_order": doc.name, "item": row.item,
-            "item_variant": row.get("item_variant") or None, "customer_order": row.get("row_customer_order") or None,
+            "item_variant": row.get("item_variant") or None, "customer_order": customer_order,
             "qty": float(qty), "expected_date": row.get("row_receipt_date") or doc.get("receipt_date"),
             "direction": "receipt", "line_no": no})
-    return {"Supplier Orders Register": rows}
+    if group == "completed":
+        from hivefirm.purchases.doctype.supplier_order.supplier_order_checks import received
+
+        remaining = dict(income)
+        for key, qty in received(doc).items():
+            remaining[key] = remaining.get(key, Decimal(0)) - qty
+        rows += [{"organization": doc.get("organization"), "supplier_order": doc.name, "item": item,
+            "item_variant": variant, "customer_order": customer_order, "qty": -float(qty),
+            "expected_date": doc.get("receipt_date"), "direction": "expense"}
+            for (item, variant, customer_order), qty in remaining.items() if qty > 0]
+    return {"Supplier Orders Register": rows, "Payment Calendar": _order_calendar_movements(doc)}
+
+
+def _order_calendar_movements(doc):
+    """A planned payment to the supplier per row of the payment calendar (the plan of the order: direction «payment»)."""
+    if not doc.get("use_payment_calendar"):
+        return []
+    rows = [row for row in doc.get("payment_calendar") or [] if row.get("payment_date")]
+    if not rows:
+        return []
+    from hivefirm.company.settings import get_setting
+
+    item = get_setting("cash_flow_item_supplier_payments")
+    if not item:
+        frappe.throw("Не задано статтю виплат постачальникам")
+    factor = _factor(doc)
+    return [{"payment_date": row.payment_date, "organization": doc.get("organization"), "direction": "payment",
+        "cash_flow_item": item, "counterparty": doc.get("counterparty"), "contract": doc.get("contract"),
+        "planning_document_type": doc.doctype, "planning_document": doc.name, "currency": doc.get("currency"),
+        "amount_currency": _money(_dec(row.get("payment_amount"))),
+        "amount": _money(_dec(row.get("payment_amount")) * factor), "movement": "receipt"} for row in rows]
 
 
 # ---------------------------------------------------------------- Landed Cost
