@@ -39,11 +39,17 @@ SUPPLIER_PAYMENT_DOCUMENTS = ("Cash Payment", "Bank Payment", "Card Payment")
 SUPPLIER_REFUND_DOCUMENTS = ("Cash Receipt", "Bank Receipt")
 
 
-MOVEMENT_REGISTERS = ["Cash Balance", "Payment Calendar", "Invoices for Payment Register"]
+MOVEMENT_REGISTERS = [
+    "Cash Balance",
+    "Payment Calendar",
+    "Invoices for Payment Register",
+    "Customer Settlements",
+    "Supplier Settlements",
+]
 
 
 def ensure_movement_registers():
-    """GRO-109: declare the registers the document writes (idempotent; the registers must exist)."""
+    """GRO-109, GRO-110: declare the registers the document writes (idempotent; the registers must exist)."""
     if not frappe.db.exists("DocType", "Document Movements"):
         return
     from frappe.beeone.registers import meta
