@@ -34,6 +34,37 @@ def ensure_characteristic_chart():
         pass
 
 
+LIST_VALUES_LIMIT = 500
+
+
+def usage_of_list_value(kind, value):
+    """Number of objects whose attribute value of the kind points to the list row `value`.
+
+    The value is stored in the object as a reference to the row name, so a rename
+    changes the display everywhere.
+    """
+    from hivefirm.company import attributes as attrs
+
+    if not kind or not value:
+        return 0
+    used = set()
+    for child in attrs._value_tables():
+        if not frappe.get_meta(child).istable:
+            continue
+        rows = frappe.get_all(
+            child,
+            filters={
+                attrs.ATTRIBUTE_COLUMN: kind,
+                attrs.VALUE_COLUMN: value,
+                "parentfield": attrs.VALUES_FIELD,
+            },
+            fields=["parenttype", "parent"],
+            ignore_permissions=True,
+        )
+        used.update((r.parenttype, r.parent) for r in rows)
+    return len(used)
+
+
 class AdditionalAttributeKind(HiveFirmCatalog):
     """Catalog of additional attribute kinds (Characteristic Chart)."""
 
@@ -105,6 +136,58 @@ class AdditionalAttributeKind(HiveFirmCatalog):
         self._check_code()
         self._check_scope_change()
         self._check_value_types()
+        self._check_list_values()
+
+    def before_validate(self):
+        self._drop_list_values_without_list_type()
+
+    def _drop_list_values_without_list_type(self):
+        """Without the `List` type the list values are ignored and not stored."""
+        from hivefirm.company.attributes import LIST_TYPE
+
+        types = {(r.get("value_type") or "").strip() for r in self.get("value_types") or []}
+        if LIST_TYPE not in types and self.get("list_values"):
+            self.set("list_values", [])
+
+    def _check_list_values(self):
+        rows = list(self.get("list_values") or [])
+        if len(rows) > LIST_VALUES_LIMIT:
+            frappe.throw(_("Список значень не може містити понад 500 елементів"))
+        seen = set()
+        for row in rows:
+            value = (row.get("list_value") or "").strip()
+            if not value:
+                frappe.throw(_("Не заповнено поле „Значення“"))
+            key = value.casefold()
+            if key in seen:
+                frappe.throw(_("Значення „{0}“ повторюється").format(key))
+            seen.add(key)
+            sort_order = row.get("sort_order")
+            if sort_order is not None and sort_order < 0:
+                frappe.throw(_("Порядок не може бути від'ємним"))
+        self._renumber_list_values(rows)
+        self._check_removed_list_values()
+
+    def _renumber_list_values(self, rows):
+        """Sort by `sort_order` (blank after filled, stable), then idx = 1..n."""
+        ordered = sorted(
+            rows,
+            key=lambda r: (r.get("sort_order") is None, r.get("sort_order") or 0),
+        )
+        self.set("list_values", ordered)
+        for index, row in enumerate(self.get("list_values"), start=1):
+            row.idx = index
+
+    def _check_removed_list_values(self):
+        if self.is_new():
+            return
+        before = self.get_doc_before_save()
+        if not before:
+            return
+        kept = {r.get("name") for r in self.get("list_values") or []}
+        for row in before.get("list_values") or []:
+            if row.get("name") not in kept and usage_of_list_value(self.name, row.get("name")) > 0:
+                frappe.throw(_("Значення використовується"))
 
     def _check_title(self):
         title = (self.title or "").strip()

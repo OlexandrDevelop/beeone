@@ -99,3 +99,23 @@ def readonly_columns(row):
     if (row.get("value_type") if hasattr(row, "get") else None) not in PRECISION_TYPES:
         columns.append("precision")
     return columns
+
+
+def list_values_visible(doc):
+    """The `list_values` table and its columns show only when `List` is among the types."""
+    from hivefirm.company.attributes import LIST_TYPE
+
+    rows = doc.get("value_types") if hasattr(doc, "get") else None
+    return any((r.get("value_type") if hasattr(r, "get") else None) == LIST_TYPE for r in rows or [])
+
+
+def visible_fields(doc):
+    fields = {"code", "title", "scope", "hint", "required", "comment", "value_types"}
+    if list_values_visible(doc):
+        fields.add("list_values")
+    return fields
+
+
+def list_value_readonly_columns(row):
+    """`idx` is automatic."""
+    return ["idx"]
