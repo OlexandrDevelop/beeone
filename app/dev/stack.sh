@@ -85,7 +85,8 @@ ensure_default_site() {
     grep -q "\"default_site\"" sites/common_site_config.json && exit 0
     bench use "$SITE_NAME" >/dev/null && echo FIXED
     # a web server that is already up (install is finished) reads the key at start
-    pgrep -f "[b]ench start" >/dev/null && echo RESTART' 2>/dev/null) || return 0
+    pgrep -f "[b]ench serve" >/dev/null && echo RESTART
+    true' 2>/dev/null) || return 0
   case "$out" in
     *FIXED*) log "default_site was missing in common_site_config.json, set it (bench use)" ;;
   esac
