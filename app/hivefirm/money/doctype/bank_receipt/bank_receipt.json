@@ -37,6 +37,7 @@
   "bank_document_date",
   "payment_purpose",
   "statement_line",
+  "recognition_state",
   "comment",
   "deletion_mark",
   "payment_details",
@@ -90,7 +91,8 @@
    "label": "Currency",
    "options": "Currency",
    "reqd": 1,
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "exchange_rate",
@@ -208,6 +210,14 @@
    "label": "Statement Line",
    "options": "Bank Statement Line",
    "read_only": 1
+  },
+  {
+   "fieldname": "recognition_state",
+   "fieldtype": "Data",
+   "label": "Recognition Status",
+   "fetch_from": "statement_line.line_state",
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "comment",
