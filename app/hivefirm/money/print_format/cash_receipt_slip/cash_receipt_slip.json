@@ -1,0 +1,18 @@
+{
+ "doctype": "Print Format",
+ "name": "cash_receipt_slip",
+ "module": "Money",
+ "doc_type": "Cash Receipt",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "html": "{%- set c = cash_receipt_slip_context(doc) -%}\n{%- set date = doc.posting_date -%}\n<div class=\"cash-receipt-slip\" style=\"border-top:1px dashed #000;padding-top:10px\">\n  {% if c.unposted %}<p style=\"text-align:center;color:#888\"><b>Не проведено</b></p>{% endif %}\n  <p>{{ c.organization_name }}<br>Ідентифікаційний код ЄДРПОУ: {{ c.edrpou }}</p>\n  <p style=\"text-align:center\"><b>Квитанція до прибуткового касового ордера № {{ doc.name }} від {{ frappe.utils.formatdate(date, \"dd.mm.yyyy\") if date else \"\" }}</b></p>\n  <p>Прийнято від: {{ doc.accepted_from or \"\" }}</p>\n  <p>Підстава: {{ doc.basis or \"\" }}</p>\n  <p>Сума: {{ c.amount }} {{ doc.currency }}</p>\n  <p>Сума прописом: {{ amount_in_words(doc.document_amount or 0, doc.currency, \"uk\") }}</p>\n  {% if c.vat %}<p>у т.ч. ПДВ {{ c.vat }} грн</p>{% endif %}\n  <table style=\"width:100%;margin-top:30px\">\n    <tr><td style=\"width:50%;vertical-align:top\">Касир<br>________________ {{ c.cashier_name }}</td>\n        <td style=\"vertical-align:top\">М.П. (печатка)</td></tr>\n  </table>\n</div>\n"
+}

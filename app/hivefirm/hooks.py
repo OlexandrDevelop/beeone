@@ -451,3 +451,12 @@ jinja = {
         "hivefirm.money.print_format.cash_receipt_order.cash_receipt_order.cash_receipt_order_context",
     ],
 }
+
+# GRO-117: context of the print form «Квитанція до ПКО»
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.money.print_format.cash_receipt_slip.cash_receipt_slip.cash_receipt_slip_context",
+    ],
+}
