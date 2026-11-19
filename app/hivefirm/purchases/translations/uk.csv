@@ -94,3 +94,7 @@ Cost Kind,Вид витрат
 Distribution Method,Спосіб розподілу
 Incoming Tax Invoice,Вхідна податкова накладна
 Expected Date,Очікувана дата
+Purchase Receipt Expense,Прибуткова накладна: витрати
+Purchase Receipt Asset,Прибуткова накладна: майно
+Purchase Receipt Serial Number,Прибуткова накладна: серійні номери
+Supplier Order Payment Row,Замовлення постачальнику: платіжний календар
