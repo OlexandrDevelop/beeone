@@ -4,7 +4,7 @@
 """Controller for the Warehouse Issue Order document, «Видатковий ордер зі складу» (SKL-067): structure, numbering, rights.
 
 Header and row behavior is in warehouse_issue_order_form.py (SKL-068, SKL-069); the checks on save and on posting are
-here (SKL-070); the posting is SKL-071. Source: docs/склад/видатковий-ордер.md («Перевірки при записі і проведенні»).
+here (SKL-070); the movements are SKL-071 (end of this file). Source: docs/склад/видатковий-ордер.md («Перевірки при записі і проведенні»).
 """
 
 import frappe
@@ -37,9 +37,26 @@ class WarehouseIssueOrder(HiveFirmDocument):
         check_save(self)
 
     def before_submit(self):
+        ensure_movement_registers()
         check_post(self)
 
+    def before_update_after_submit(self):
+        ensure_movement_registers()
+
+    def make_movements(self):
+        return movements(self)
+
+    def check_balances(self):
+        """Control of the registers after the movements are written: bins (SKL-013), to ship (SKL-014), serials (SKL-016)."""
+        from hivefirm.inventory import balances
+
+        rows = self._collect_movements()
+        balances.check_bin_stock(self, rows)
+        balances.check_to_ship(self, rows)
+        balances.check_serials(self, rows)
+
     def before_cancel(self):
+        ensure_movement_registers()
         errors = []
         check_period(self, errors)
         _throw(errors)
@@ -264,3 +281,79 @@ def check_post(doc):
     _check_date(doc, errors)
     check_period(doc, errors)
     _throw(errors)
+
+
+# ---------------------------------------------------------------- movements of the registers (SKL-071)
+
+IN_WAREHOUSES = "Stock In Warehouses"
+TO_SHIP = "Stock To Ship"
+SERIAL_STOCK = "Serial Numbers Stock"
+MOVEMENT_REGISTERS = [IN_WAREHOUSES, TO_SHIP, SERIAL_STOCK]
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; the registers must exist). It does not write «Stock»."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Warehouse Issue Order")
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Warehouse Issue Order", wanted)
+
+
+def movements(doc):
+    """{register: rows}: expense from the bin, closing of the expected shipment, expense of the serial numbers.
+
+    The quantity is in base units (`qty × conversion_factor`); an expense is a negative quantity, as in the other
+    documents. Rows with a zero quantity and rows without an item are not written. Cancelling removes the rows and
+    editing a posted order rewrites them: the platform does both from this result.
+    """
+    rows = list(doc.get(TABLE) or [])
+    in_warehouses, to_ship, serials = [], [], []
+    for no, row in enumerate(rows, 1):
+        qty = flt(row.get("qty")) * _factor(row)
+        if not row.get("item") or not qty:
+            continue
+        common = {
+            "organization": doc.organization,
+            "warehouse": doc.warehouse,
+            "item": row.item,
+            "item_variant": row.get("item_variant") or None,
+            "batch": row.get("batch") or None,
+            "qty": -qty,
+            "direction": "expense",
+            "line_no": no,
+        }
+        in_warehouses.append({**common, "bin": row.get("bin") or None})
+        to_ship.append(
+            {**common, "basis_document_type": doc.basis_document_type, "basis_document": doc.basis_document}
+        )
+    for serial in doc.get(SERIAL_TABLE) or []:
+        index = int(serial.get("inventory_row") or 0)
+        if not serial.get("serial_number") or not 0 < index <= len(rows):
+            continue
+        row = rows[index - 1]
+        if not row.get("item") or not flt(row.get("qty")) * _factor(row):
+            continue
+        serials.append(
+            {
+                "organization": doc.organization,
+                "serial_number": serial.serial_number,
+                "warehouse": doc.warehouse,
+                "bin": row.get("bin") or None,
+                "state": "in_stock",
+                "qty": -1,
+                "direction": "expense",
+                "line_no": index,
+            }
+        )
+    return {IN_WAREHOUSES: in_warehouses, TO_SHIP: to_ship, SERIAL_STOCK: serials}

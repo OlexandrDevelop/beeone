@@ -173,9 +173,8 @@ def field_state(doc, field):
 
 
 def _signed(movement):
-    """Quantity of a register movement: receipt is plus, expense is minus."""
-    qty = flt(_get(movement, "qty"))
-    return -qty if _get(movement, "direction") == "expense" else qty
+    """Quantity of a register movement: the register stores an expense already with a minus sign."""
+    return flt(_get(movement, "qty"))
 
 
 def _is_own_movement(doc, movement):
