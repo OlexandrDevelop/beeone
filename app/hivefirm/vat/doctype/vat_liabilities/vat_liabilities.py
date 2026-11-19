@@ -10,7 +10,7 @@ from frappe.model.document import Document
 REGISTER = "VAT Liabilities"
 WRITE_RIGHTS = {"write", "create", "delete", "submit", "cancel", "amend"}
 # registrars of the register: tax invoice and adjustment calculation (docs: «Хто пише»)
-TAX_DOCUMENT_TYPES = ("Tax Invoice", "Adjustment Calculation")
+TAX_DOCUMENT_TYPES = ("Tax Invoice", "Tax Invoice Adjustment", "Adjustment Calculation")
 
 INDEXES = {
     "vat_liabilities_period": ["organization", "tax_period"],

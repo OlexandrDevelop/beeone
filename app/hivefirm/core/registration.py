@@ -111,6 +111,9 @@ DOCUMENTS = [
     "hivefirm.assets.doctype.asset_disposal.asset_disposal.ensure_movement_registers",
     "hivefirm.finance.doctype.month_closing.month_closing.ensure_movement_registers",
     "hivefirm.ledger.doctype.ledger_period_closing.ledger_period_closing.ensure_movement_registers",
+    "hivefirm.vat.doctype.tax_invoice_adjustment.tax_invoice_adjustment_movements.ensure_movement_registers",
+    "hivefirm.tax_reporting.budget_settlement_movements.ensure_movement_registers",
+    "hivefirm.ledger.doctype.ledger_operation.ledger_operation.ensure_movement_registers",
 ]
 
 

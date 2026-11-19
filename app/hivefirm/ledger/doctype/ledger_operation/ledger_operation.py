@@ -22,6 +22,15 @@ RULE_CODE = "ОБ"
 SIDES = (("dr", "Дт"), ("cr", "Кт"))
 
 
+def ensure_movement_registers():
+    """Declare the register the document writes («Рухи» › Бухгалтерський), on migrate (idempotent)."""
+    if not frappe.db.exists("DocType", "Document Movements") or not frappe.db.exists("Register", LEDGER_ENTRY):
+        return
+    from hivefirm.ledger.postings.engine import _ensure_movements
+
+    _ensure_movements("Ledger Operation")
+
+
 class LedgerOperation(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)

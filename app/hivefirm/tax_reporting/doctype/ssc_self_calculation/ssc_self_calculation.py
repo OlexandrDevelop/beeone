@@ -4,7 +4,8 @@
 """SSC Self Calculation: quarterly ESV of a sole proprietor for oneself (ZVT-016).
 
 Single source of truth: docs/звітність/есв-фоп-за-себе.md. This module holds the structure, numbering and
-row-level security by organization; filling, checks and Budget Settlement movements belong to later tasks.
+row-level security by organization and the Budget Settlement movements (tax_reporting/budget_settlement_movements.py,
+T-2263); filling and checks belong to later tasks.
 """
 
 import frappe
@@ -48,3 +49,8 @@ def permission_query_conditions(user=None, **kwargs):
 class SSCSelfCalculation(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
+
+    def make_movements(self):
+        from hivefirm.tax_reporting.budget_settlement_movements import BUDGET_SETTLEMENT, ssc_rows
+
+        return {BUDGET_SETTLEMENT: ssc_rows(self)}

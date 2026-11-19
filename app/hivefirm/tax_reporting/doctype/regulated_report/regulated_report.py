@@ -4,10 +4,12 @@
 """Regulated Report: base document of the tax reporting subsystem (ZVT-009).
 
 Single source of truth: docs/звітність/регламентований-звіт.md. This module holds the structure, numbering and
-row-level security by organization; filling, checks, movements and state transitions belong to later tasks.
+row-level security by organization; the movements of «Розрахунки з бюджетом» are in
+tax_reporting/budget_settlement_movements.py (T-2263); filling, checks and state transitions belong to later tasks.
 """
 
 import frappe
+from frappe import _
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -48,3 +50,15 @@ def permission_query_conditions(user=None, **kwargs):
 class RegulatedReport(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
+
+    def make_movements(self):
+        from hivefirm.tax_reporting.budget_settlement_movements import BUDGET_SETTLEMENT, report_rows
+
+        return {BUDGET_SETTLEMENT: report_rows(self)}
+
+    def _check_before_unpost(self):
+        super()._check_before_unpost()
+        from hivefirm.tax_reporting.budget_settlement_movements import SUBMITTED_STATUSES
+
+        if self.get("status") in SUBMITTED_STATUSES:
+            frappe.throw(_("Звіт подано: створіть уточнюючий"))

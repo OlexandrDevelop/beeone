@@ -3,7 +3,8 @@
 
 """Controller for the Tax Invoice Adjustment document (PDV-007): structure and numbering.
 
-Filling from the invoice, checks, totals, movements, postings and ERPN exchange are added by later tasks.
+Totals, checks at posting and movements (T-2263) are in tax_invoice_adjustment_movements.py; filling from the
+invoice and the ERPN exchange are added by later tasks.
 """
 
 import frappe
@@ -28,12 +29,33 @@ class TaxInvoiceAdjustment(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        from hivefirm.vat.doctype.tax_invoice_adjustment.tax_invoice_adjustment_movements import recalculate
+
+        recalculate(self)
         self.check_conditional_mandatory()
         document_type = self.get("base_document_type")
         if document_type and document_type not in BASE_DOCUMENT_TYPES:
             frappe.throw(
                 _("Тип документа „{0}“ недопустимий для поля „{1}“").format(document_type, _("Base Document"))
             )
+
+    def before_submit(self):
+        from hivefirm.vat.doctype.tax_invoice_adjustment import tax_invoice_adjustment_movements as movements
+
+        movements.ensure_movement_registers()
+        movements.recalculate(self)
+        movements.check_before_posting(self)
+
+    def _check_before_unpost(self):
+        super()._check_before_unpost()
+        from hivefirm.vat.doctype.tax_invoice_adjustment import tax_invoice_adjustment_movements as movements
+
+        movements.check_before_unpost(self)
+
+    def make_movements(self):
+        from hivefirm.vat.doctype.tax_invoice_adjustment import tax_invoice_adjustment_movements as movements
+
+        return movements.make_movements(self)
 
     def check_conditional_mandatory(self):
         """The platform does not enforce `mandatory_depends_on` on the server, so the conditions are checked here."""
