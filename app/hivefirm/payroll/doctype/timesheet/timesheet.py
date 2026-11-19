@@ -8,13 +8,12 @@ The document has no movements.
 """
 
 import frappe
-from frappe.utils import flt
+from frappe import _
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
 DEFAULT_PREFIX = "ТБ"
-WORKED = "worked"
 
 
 class Timesheet(HiveFirmDocument):
@@ -26,10 +25,25 @@ class Timesheet(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        from .timesheet_form import calc_total, check_period_month, month_start
+
+        if self.period_month:
+            if self.is_new() or self.has_value_changed("period_month"):
+                check_period_month(self.period_month)
+            self.period_month = month_start(self.period_month)
+        self.check_department()
         # the total is counted by the system, never taken from the form
-        self.total_hours = flt(
-            sum(flt(row.hours) for row in self.days or [] if row.mark == WORKED), 2
-        )
+        self.total_hours = calc_total(self)
+
+    def check_department(self):
+        if not self.department:
+            return
+        unit_type = frappe.db.get_value("Business Unit", self.department, "unit_type")
+        if unit_type != "department":
+            frappe.throw(
+                _("Структурна одиниця „{0}“ не є підрозділом").format(self.department),
+                frappe.ValidationError,
+            )
 
     def make_movements(self) -> dict[str, list[dict]]:
         return {}
