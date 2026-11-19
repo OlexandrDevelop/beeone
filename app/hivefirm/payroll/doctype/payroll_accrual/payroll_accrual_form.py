@@ -265,6 +265,8 @@ def on_change_row_employee(doc, row=None):
     apply_piecework(doc, row)
     apply_hourly(doc, row)
     apply_sales_percent(doc, row)
+    apply_percent_of_base(doc, row)
+    _cascade_percent_of_base(doc, row)
     _mark_recalc(doc)
 
 
@@ -294,6 +296,24 @@ def on_change_row_kind(doc, row=None):
     apply_piecework(doc, row)
     apply_hourly(doc, row)
     apply_sales_percent(doc, row)
+    apply_percent_of_base(doc, row)
+    _cascade_percent_of_base(doc, row)
+
+
+def apply_percent_of_base(doc, row, recalc_qty=True):
+    """А4 (ZAR-056): qty = Σ amount of the base kinds of the employee in the document, amount = round(qty × percent / 100, 2)."""
+    from hivefirm.payroll.calc.percent_of_base import apply_percent_of_base as apply
+
+    apply(doc, row, recalc_qty)
+
+
+def _cascade_percent_of_base(doc, row):
+    """A change of a row recalculates the non-manual «Відсоток від бази» rows of the employee by ``calc_order``."""
+    if row is None or not row.get("employee"):
+        return
+    from hivefirm.payroll.calc.percent_of_base import recalc_dependents
+
+    recalc_dependents(doc, row.employee, changed=row)
 
 
 def _set_if_field(row, fieldname, value):
@@ -431,7 +451,9 @@ def on_change_row_qty(doc, row=None):
         return
     _recalculate_amount(row, _method(row.get("earning_kind")))
     apply_sales_percent(doc, row, recalc_qty=False)
+    apply_percent_of_base(doc, row, recalc_qty=False)
     row.is_manual = 1
+    _cascade_percent_of_base(doc, row)
     _mark_recalc(doc)
 
 
@@ -442,6 +464,7 @@ def on_change_row_rate(doc, row=None):
     _recalculate_amount(row, _method(row.get("earning_kind")))
     apply_hourly(doc, row)
     row.is_manual = 1
+    _cascade_percent_of_base(doc, row)
     _mark_recalc(doc)
 
 
@@ -450,6 +473,7 @@ def on_change_row_amount(doc, row=None):
     if row is None:
         return
     row.is_manual = 1
+    _cascade_percent_of_base(doc, row)
     _mark_recalc(doc)
 
 
