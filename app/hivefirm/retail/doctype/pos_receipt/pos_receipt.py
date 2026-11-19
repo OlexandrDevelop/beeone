@@ -11,12 +11,13 @@ POS Register. Frappe has no role inheritance, so the user is restricted only whe
 the only role that gives rights on the document.
 """
 
+import re
 import uuid
 
 import frappe
 from frappe import _
 from frappe.beeone.registers import posting
-from frappe.utils import flt, get_datetime, getdate, nowdate
+from frappe.utils import add_to_date, flt, get_datetime, getdate, now_datetime, nowdate, validate_email_address
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.forms import recalculate_totals
@@ -51,6 +52,28 @@ SERIAL_COUNT = "У рядку {0} вказано {1} серійних номер
 SERIAL_SOLD = "Серійний номер „{0}“ уже продано"
 FISCAL_CODE_REQUIRED = "Для фіскалізованого чека вкажіть фіскальний код"
 FISCAL_CODE_USED = "Фіскальний код {0} уже використано на касі „{1}“"
+PAYMENT_SUM = "Сума оплат {0} не дорівнює сумі чека {1}"
+PAYMENT_NOT_POSITIVE = "У рядку оплати {0} сума має бути більшою за нуль"
+PAYMENT_KIND_TWICE = "Вид оплати „{0}“ вказано двічі"
+NO_ACQUIRING = "Для оплати карткою не задано еквайрингову угоду"
+NO_AUTH_OR_RRN = "Вкажіть код авторизації та RRN"
+CARD_OVER_TOTAL = "Оплата карткою перевищує суму чека"
+CARD_NOT_MASKED = "Номер картки має бути замаскований"
+CASH_RECEIVED_LOW = "Отримана сума менша за суму до оплати готівкою"
+BAD_EMAIL = "Неправильна адреса електронної пошти"
+OFFLINE_NOT_ALLOWED = "Офлайн-режим для каси не дозволено"
+OFFLINE_TOO_LONG = "Офлайн-режим триває понад {0} год: з'єднайтеся з провайдером"
+FISCALIZED_IMMUTABLE = "Чек фіскалізовано: зміни заборонені; оформіть повернення"
+NOT_RETAIL_CUSTOMER = "Для чека без картки покупець має бути „Роздрібний покупець“"
+
+MASK_MAX_LENGTH = 19
+MASK_PATTERN = re.compile(r"^[0-9*Xx]+$")
+# fields that stay writable after fiscalization: the comment, the report link, status and fiscal answers
+FISCAL_WRITABLE = {
+    "comment", "retail_report", "receipt_status", "fiscal_code", "fiscal_datetime", "fiscal_qr",
+    "provider_message", "fiscal_mode", "docstatus", "deletion_mark",
+}
+SYSTEM_FIELDS = {"modified", "modified_by", "creation", "owner", "idx", "name", "parent", "parentfield", "parenttype", "doctype"}
 
 
 def _own_registers_only(user) -> bool:
@@ -107,12 +130,21 @@ class POSReceipt(HiveFirmDocument):
 
     def validate(self):
         receipt_states.check_manual_change(self)
+        self.check_fiscalized_unchanged()
         # ROZ-078: header and row checks run before the totals so a row filled through the API is not rewritten silently
         self.check_header()
         self.check_rows()
         self.check_fiscal_code()
         # ROZ-073: the totals are recomputed on the server at every save
         recalculate_totals(self)
+        # ROZ-079: payment, acquiring, offline and e-mail checks use the recomputed totals
+        self.check_payments()
+        self.check_cash_received()
+        self.check_email()
+        self.check_counterparty()
+        self.check_offline()
+        if self.receipt_status in FISCAL_STATUSES:
+            self.check_payment_sum()
 
     def before_submit(self):
         if self.is_new_receipt_state():
@@ -124,6 +156,8 @@ class POSReceipt(HiveFirmDocument):
         if flt(self.document_amount) <= 0:
             frappe.throw(_(DOCUMENT_NOT_POSITIVE))
         self.check_serials()
+        self.check_payments()
+        self.check_payment_sum()
 
     # ---------------------------------------------------------------- ROZ-078 checks
 
@@ -250,6 +284,129 @@ class POSReceipt(HiveFirmDocument):
             {"pos_register": self.pos_register, "fiscal_code": self.fiscal_code, "name": ["!=", self.name or ""]},
         ):
             frappe.throw(_(FISCAL_CODE_USED).format(self.fiscal_code, self._register_title()))
+
+    # ---------------------------------------------------------------- ROZ-079 checks
+
+    def _payment_rows(self) -> list:
+        return list(self.get("payments") or [])
+
+    def _paid_by(self, kind) -> float:
+        return sum(flt(r.amount) for r in self._payment_rows() if r.payment_kind == kind)
+
+    def check_payments(self):
+        rows = self._payment_rows()
+        seen = set()
+        for number, row in enumerate(rows, start=1):
+            if flt(row.amount) <= 0:
+                frappe.throw(_(PAYMENT_NOT_POSITIVE).format(number))
+            if row.payment_kind in seen:
+                frappe.throw(_(PAYMENT_KIND_TWICE).format(row.payment_kind))
+            seen.add(row.payment_kind)
+        cards = [r for r in rows if r.payment_kind == "card"]
+        if not cards:
+            return
+        if not self.acquiring_contract:
+            frappe.throw(_(NO_ACQUIRING))
+        for row in cards:
+            if not (row.auth_code or "").strip() or not (row.rrn or "").strip():
+                frappe.throw(_(NO_AUTH_OR_RRN))
+            if flt(row.amount) > flt(self.document_amount):
+                frappe.throw(_(CARD_OVER_TOTAL))
+            self.check_card_mask(row.card_mask)
+
+    @staticmethod
+    def check_card_mask(mask):
+        mask = (mask or "").strip()
+        if not mask:
+            return
+        # a full card number has no masking symbol
+        if len(mask) > MASK_MAX_LENGTH or not MASK_PATTERN.match(mask) or mask.isdigit():
+            frappe.throw(_(CARD_NOT_MASKED))
+
+    def check_payment_sum(self):
+        total = flt(self.document_amount, 2)
+        paid = flt(sum(flt(r.amount) for r in self._payment_rows()), 2)
+        if paid != total:
+            frappe.throw(_(PAYMENT_SUM).format(f"{paid:.2f}", f"{total:.2f}"))
+
+    def check_cash_received(self):
+        cash = self._paid_by("cash")
+        if cash and flt(self.cash_received) and flt(self.cash_received, 2) < flt(cash, 2):
+            frappe.throw(_(CASH_RECEIVED_LOW))
+
+    def check_email(self):
+        if self.receipt_email and not validate_email_address(self.receipt_email, throw=False):
+            frappe.throw(_(BAD_EMAIL))
+
+    def check_counterparty(self):
+        if self.discount_card or not self.pos_register or not self.counterparty:
+            return
+        customer = frappe.db.get_value("POS Register", self.pos_register, "retail_customer")
+        if customer and self.counterparty != customer:
+            frappe.throw(_(NOT_RETAIL_CUSTOMER))
+
+    def _offline_started_at(self):
+        """The moment of the oldest receipt of the register waiting for sending (own saved state included)."""
+        rows = frappe.get_all(
+            "POS Receipt",
+            filters={"pos_register": self.pos_register, "receipt_status": "offline_pending", "name": ["!=", self.name or ""]},
+            fields=["posting_date", "posting_time", "fiscal_datetime"],
+            ignore_permissions=True,
+        )
+        moments = [
+            get_datetime(r.fiscal_datetime or f"{getdate(r.posting_date)} {r.posting_time or '00:00:00'}") for r in rows
+        ]
+        return min(moments) if moments else None
+
+    def check_offline(self):
+        if self.fiscal_mode != "offline" or not self.pos_register:
+            return
+        before = self.get_doc_before_save()
+        if before is not None and before.get("fiscal_mode") == "offline":
+            return
+        device = frappe.db.get_value("POS Register", self.pos_register, "fiscal_device")
+        values = (
+            frappe.db.get_value("Fiscal Device Setting", device, ["allow_offline", "offline_limit_hours"], as_dict=True)
+            if device
+            else None
+        )
+        if not values or not values.allow_offline:
+            frappe.throw(_(OFFLINE_NOT_ALLOWED))
+        limit = values.offline_limit_hours
+        started = self._offline_started_at()
+        if limit and started and now_datetime() > add_to_date(started, hours=limit):
+            frappe.throw(_(OFFLINE_TOO_LONG).format(limit))
+
+    def check_fiscalized_unchanged(self):
+        """After fiscalization only the allowed fields change."""
+        before = self.get_doc_before_save()
+        if self.is_new() or before is None or before.get("receipt_status") not in FISCAL_STATUSES:
+            return
+        meta = frappe.get_meta(self.doctype)
+        for field in meta.fields:
+            name = field.fieldname
+            if name in FISCAL_WRITABLE or name in SYSTEM_FIELDS:
+                continue
+            if field.fieldtype == "Table":
+                if self._table_changed(field, before):
+                    frappe.throw(_(FISCALIZED_IMMUTABLE))
+            elif self._differs(before.get(name), self.get(name)):
+                frappe.throw(_(FISCALIZED_IMMUTABLE))
+
+    @staticmethod
+    def _differs(old, new) -> bool:
+        if old in (None, "") and new in (None, ""):
+            return False
+        if isinstance(old, (int, float)) or isinstance(new, (int, float)):
+            return flt(old, 6) != flt(new, 6)
+        return str(old) != str(new)
+
+    def _table_changed(self, field, before) -> bool:
+        old_rows, new_rows = before.get(field.fieldname) or [], self.get(field.fieldname) or []
+        if len(old_rows) != len(new_rows):
+            return True
+        columns = [f.fieldname for f in frappe.get_meta(field.options).fields if f.fieldtype not in ("Table",)]
+        return any(self._differs(o.get(c), n.get(c)) for o, n in zip(old_rows, new_rows) for c in columns)
 
     def make_movements(self):
         return {}
