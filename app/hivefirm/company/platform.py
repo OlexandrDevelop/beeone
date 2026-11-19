@@ -33,7 +33,14 @@ EXTEND_CLASSES = {
     "Currency": "hivefirm.company.doctype.currency.Currency",
 }
 
+VALIDATORS = {
+    "attribute_values": "hivefirm.company.attribute_validation.validate_attribute_values",
+}
+
 DOC_EVENTS = {
+    "*": {
+        "validate": "hivefirm.company.attribute_validation.validate_doc",
+    },
     "Currency": {
         "validate": "hivefirm.company.doctype.currency.currency_checks.validate",
         "on_trash": "hivefirm.company.doctype.currency.currency_checks.on_trash",
