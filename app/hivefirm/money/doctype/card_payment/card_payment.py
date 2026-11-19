@@ -93,6 +93,14 @@ def is_credited(name) -> bool:
     return bool(count) and round(float(balance or 0), 2) == 0
 
 
+@frappe.whitelist()
+def credited_flags(names) -> dict:
+    """GRO-226: the «Зараховано» flag for the documents shown in the list; only the documents the user may read."""
+    names = frappe.parse_json(names) if isinstance(names, str) else (names or [])
+    visible = frappe.get_list("Card Payment", filters={"name": ["in", list(names)]}, pluck="name")
+    return {name: is_credited(name) for name in visible}
+
+
 def _own_point_only(user) -> bool:
     user = user or frappe.session.user
     if user == "Administrator":
