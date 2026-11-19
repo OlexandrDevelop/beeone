@@ -163,6 +163,24 @@ class POSReceipt(HiveFirmDocument):
         self.check_payments()
         self.check_payment_sum()
 
+    def before_cancel(self):
+        """ROZ-087: a fiscalized receipt and one waiting for sending are already in the tax service: no cancelling."""
+        if (self.receipt_status or "draft") in FISCAL_STATUSES:
+            frappe.throw(_(FISCALIZED_IMMUTABLE))
+        posting.check_period_lock(self)
+
+    def before_update_after_submit(self):
+        """ROZ-087, editing in place (П17): only `comment` of a fiscalized receipt changes (the other fields are
+        rejected by `check_fiscalized_unchanged` in validate); a closed period forbids even that."""
+        before = self.get_doc_before_save()
+        if before is not None and self._differs(before.get("comment"), self.get("comment")):
+            posting.check_period_lock(self)
+
+    def on_trash(self):
+        """ROZ-087: only a draft is deleted; a fiscalized receipt is never removed."""
+        if (self.receipt_status or "draft") in FISCAL_STATUSES:
+            frappe.throw(_(FISCALIZED_IMMUTABLE))
+
     # ---------------------------------------------------------------- ROZ-078 checks
 
     def is_new_receipt_state(self) -> bool:
