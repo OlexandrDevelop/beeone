@@ -16,6 +16,8 @@ DEFAULT_PREFIX = "СР"
 
 
 MOVEMENT_REGISTERS = ["Cash Balance", "Supplier Settlements", "Customer Settlements", "Payroll Settlements", "Payment Calendar"]
+# GRO-168: registers of income and expense, budget, income and expense book, VAT first event
+MOVEMENT_REGISTERS += ["Income Expense", "Income Expense Cash Basis", "Budget Settlement", "Tax Book Entry", "VAT First Event"]
 
 
 def ensure_movement_registers():
@@ -348,6 +350,169 @@ class BankPayment(HiveFirmDocument):
             return []
         return self._split_rows("Customer Settlements", "customer_order", "advance", "debt")
 
+    # ------------------------------------------------------------ GRO-168: income and expense, budget, book, VAT first event
+
+    def _interest(self) -> float:
+        return round(float(self.get("interest_amount") or 0), 2) if self.get("operation_kind") == "loan_repayment" else 0.0
+
+    def income_expense_movements(self) -> list[dict]:
+        """«Доходи і витрати»: «Інше» is an expense of the whole amount, a loan repayment only of the interest (not the body)."""
+        kind = self.get("operation_kind")
+        if kind == "other":
+            amount = self.get("document_amount")
+        elif kind == "loan_repayment" and self._interest() > 0:
+            amount = self._interest()
+        else:
+            return []
+        return [
+            {
+                "organization": self.organization,
+                "business_line": self.get("business_line"),
+                "income_expense_item": self.get("income_expense_item"),
+                "expense": self._base_amount(amount),
+                "direction": "expense",
+            }
+        ]
+
+    def _settlement_item(self, row) -> dict | None:
+        """The item and the business line the settlement document wrote into «Доходи і витрати» (None for an advance)."""
+        if not row.get("settlement_document"):
+            return None
+        found = frappe.get_all(
+            "Income Expense",
+            filters={"registrar": row.settlement_document, "direction": "expense"},
+            fields=["income_expense_item", "business_line"],
+            order_by="line_no asc",
+            limit=1,
+        )
+        return found[0] if found else None
+
+    def cash_basis_movements(self) -> list[dict]:
+        """«Доходи і витрати касовим методом»: an expense without VAT, only when the option is on."""
+        from hivefirm.company.settings import is_enabled
+
+        kind = self.get("operation_kind")
+        if kind not in ("supplier_payment", "other", "loan_repayment") or not is_enabled("use_cash_basis_reporting"):
+            return []
+        base = {"organization": self.organization, "direction": "expense", "payment_document_type": "Bank Payment", "payment_document": self.name}
+        if kind in ("other", "loan_repayment"):
+            amount = self.get("document_amount") if kind == "other" else self._interest()
+            if not amount or float(amount) <= 0:
+                return []
+            return [
+                {
+                    **base,
+                    "business_line": self.get("business_line"),
+                    "income_expense_item": self.get("income_expense_item"),
+                    "expense": self._base_amount(amount),
+                }
+            ]
+        rows = []
+        for row in self.get("payment_details") or []:
+            item = self._settlement_item(row)
+            if not item:
+                continue
+            net = float(row.get("payment_amount") or 0) - float(row.get("vat_amount") or 0)
+            rows.append(
+                {
+                    **base,
+                    "business_line": item.business_line,
+                    "income_expense_item": item.income_expense_item,
+                    "settlement_document_type": row.get("settlement_document_type"),
+                    "settlement_document": row.get("settlement_document"),
+                    "expense": self._base_amount(net),
+                }
+            )
+        return rows
+
+    def budget_movements(self) -> list[dict]:
+        """«Розрахунки з бюджетом»: every row of «Податки» is a receipt `paid`; only an organization without accounting
+        (T-923: with accounting only the entries are written)."""
+        if self.get("operation_kind") != "tax_payment":
+            return []
+        from hivefirm.ledger.policy import ledger_enabled_on
+
+        if ledger_enabled_on(self.organization, self.posting_date):
+            return []
+        return [
+            {
+                "organization": self.organization,
+                "charge_kind": row.get("charge_kind"),
+                "tax_period": row.get("tax_period"),
+                "source_document_type": "Bank Payment",
+                "source_document": self.name,
+                "accrued": 0,
+                "paid": self._base_amount(row.get("amount")),
+                "direction": "receipt",
+            }
+            for row in self.get("taxes") or []
+        ]
+
+    def tax_book_movements(self) -> list[dict]:
+        """«Книга обліку доходів і витрат»: own SSC of a sole proprietor on the general system is an expense on the
+        payment date; other taxes are not an expense (no record)."""
+        if self.get("operation_kind") != "tax_payment":
+            return []
+        from hivefirm.retail import tax_adapter
+
+        if tax_adapter.book_kind(self.organization, self.posting_date) != "fop_general":
+            return []
+        item = frappe.db.get_value("Income Expense Item", {"predefined_id": "social_contributions"})
+        return [
+            {
+                "organization": self.organization,
+                "entry_kind": "expense",
+                "source_document_type": "Bank Payment",
+                "source_document": self.name,
+                "counterparty": self.get("counterparty"),
+                "item": item,
+                "amount": self._base_amount(row.get("amount")),
+                "vat_amount": 0,
+                "entry_date": self.posting_date,
+                "is_manual": 0,
+                "direction": "receipt",
+            }
+            for row in self.get("taxes") or []
+            if row.get("charge_kind") == "ssc_self"
+        ]
+
+    def first_event_movements(self) -> list[dict]:
+        """«ПДВ: перша подія»: a payment to a supplier opens the first event «received» (receipt), by VAT rate and contract."""
+        if self.get("operation_kind") != "supplier_payment":
+            return []
+        from hivefirm.company.policy import is_vat_payer
+
+        if not is_vat_payer(self.organization, self.posting_date):
+            return []
+        if not frappe.db.get_value("Counterparty", self.get("counterparty"), "itn"):
+            return []
+        groups: dict = {}
+        for row in self.get("payment_details") or []:
+            total = groups.setdefault((row.get("vat_rate"), row.get("contract")), [0.0, 0.0])
+            total[0] += float(row.get("payment_amount") or 0)
+            total[1] += float(row.get("vat_amount") or 0)
+        rows = []
+        for (rate, contract), (payment, vat) in groups.items():
+            if not round(vat, 2):
+                continue
+            rows.append(
+                {
+                    "organization": self.organization,
+                    "direction": "received",
+                    "counterparty": self.get("counterparty"),
+                    "contract": contract,
+                    "event_document_type": "Bank Payment",
+                    "event_document": self.name,
+                    "vat_rate": rate,
+                    "event_kind": "payment",
+                    "base": self._base_amount(payment),
+                    "vat_amount": self._base_amount(vat),
+                    "event_date": self.posting_date,
+                    "movement": "receipt",
+                }
+            )
+        return rows
+
     def make_movements(self):
         rows = [self.cash_movement(), self.exchange_movement()]
         return {
@@ -356,6 +521,11 @@ class BankPayment(HiveFirmDocument):
             "Customer Settlements": self.customer_settlement_movements(),
             "Payroll Settlements": self.payroll_movements(),
             "Payment Calendar": self.calendar_movements(),
+            "Income Expense": self.income_expense_movements(),
+            "Income Expense Cash Basis": self.cash_basis_movements(),
+            "Budget Settlement": self.budget_movements(),
+            "Tax Book Entry": self.tax_book_movements(),
+            "VAT First Event": self.first_event_movements(),
         }
 
 
