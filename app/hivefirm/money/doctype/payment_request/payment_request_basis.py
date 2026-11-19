@@ -102,3 +102,40 @@ def make_payment_request_from_receipt(source_name):
     term = frappe.db.get_value("Counterparty Contract", receipt.contract, "payment_term_days")
     date = frappe.utils.add_days(receipt.posting_date, int(term or 0))
     return build_request(RECEIPT, receipt, _receipt_debt(receipt), date)
+
+
+# ---------------------------------------------------------------- GRO-238: command «Створити платіж»
+# Source: docs/гроші/заявка-на-витрачання-коштів.md («Введення на підставі», «Форми»). The documents are filled by the
+# functions of GRO-133 (Cash Payment), GRO-171 (Bank Payment) and GRO-208 (Payment Order); here are the availability
+# check and the choice of the document by the payment form of the request.
+
+MESSAGE_NOT_APPROVED = "Заявка не погоджена"
+MESSAGE_NO_BALANCE = "Немає залишку до оплати"
+PAYMENT_TARGETS = {
+    "Cash Payment": "hivefirm.money.basis.make_cash_payment_from_request",
+    "Bank Payment": "hivefirm.money.doctype.bank_payment.bank_payment.make_from_payment_request",
+    "Payment Order": "hivefirm.money.doctype.payment_order.payment_order_basis.make_from_payment_request",
+}
+KIND_TARGETS = {"cash": "Cash Payment", "bank": "Bank Payment"}
+
+
+def check_payment_available(name):
+    """«Заявка не погоджена» for a state other than approved, «Немає залишку до оплати» for a zero balance."""
+    from hivefirm.money.doctype.payment_request.payment_request_paid import request_balance
+
+    if frappe.db.get_value("Payment Request", name, "approval_state") != "approved":
+        frappe.throw(MESSAGE_NOT_APPROVED)
+    if request_balance(name) <= 0:
+        frappe.throw(MESSAGE_NO_BALANCE)
+
+
+@frappe.whitelist()
+def create_payment(source_name, target=None):
+    """A draft payment document of the request; without `target` it is chosen by the payment form (cash → Cash Payment,
+    bank → Bank Payment). The request is not changed."""
+    check_payment_available(source_name)
+    if not target:
+        target = KIND_TARGETS.get(frappe.db.get_value("Payment Request", source_name, "cash_kind"), "Bank Payment")
+    if target not in PAYMENT_TARGETS:
+        frappe.throw(f"Введення на підставі недоступне для {target}")
+    return frappe.get_attr(PAYMENT_TARGETS[target])(source_name)

@@ -139,3 +139,8 @@ for _entry in BASIS:
     if _entry.get("source") == "Cash Receipt" and _entry.get("target") == "Cash Payment":
         _entry["method"] = _CASH_RECEIPT_OUT_METHOD
         _entry["args"] = {"source": "{name}"}
+
+# GRO-238: the three payment documents of a Payment Request are offered only for an approved request.
+for _entry in BASIS:
+    if _entry.get("source") == "Payment Request" and _entry.get("target") in ("Bank Payment", "Payment Order"):
+        _entry["when"] = {"approval_state": "approved"}

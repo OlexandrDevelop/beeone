@@ -17,11 +17,13 @@ const COMMANDS = {
 	"Повернути в чернетку": "return_to_draft",
 };
 const PATH = "hivefirm.money.doctype.payment_request.payment_request.";
+const BASIS_PATH = "hivefirm.money.doctype.payment_request.payment_request_basis.";
 
 frappe.ui.form.on("Payment Request", {
 	refresh(frm) {
 		frm.trigger("toggle_header_fields");
 		frm.trigger("add_commands");
+		frm.trigger("add_create_payment");
 	},
 	async add_commands(frm) {
 		if (frm.is_new()) {
@@ -31,6 +33,19 @@ frappe.ui.form.on("Payment Request", {
 		for (const label of names) {
 			frm.add_custom_button(__(label), () => frm.trigger("run_command", label), __("Команди"));
 		}
+	},
+	// GRO-238: «Створити платіж» — visible only in the approved state with a balance to pay;
+	// cash → Cash Payment, bank → Bank Payment
+	add_create_payment(frm) {
+		const balance = flt(frm.doc.document_amount) - flt(frm.doc.paid_amount);
+		if (frm.is_new() || frm.doc.approval_state !== "approved" || balance <= 0) {
+			return;
+		}
+		frm.add_custom_button(__("Створити платіж"), async () => {
+			const doc = await frappe.xcall(BASIS_PATH + "create_payment", { source_name: frm.doc.name });
+			frappe.model.sync(doc);
+			frappe.set_route("Form", doc.doctype, doc.name);
+		});
 	},
 	run_command(frm, label) {
 		const call = (args) =>
