@@ -18,16 +18,18 @@
     <tr><td><b>Код ЄДРПОУ одержувача</b></td><td>{{ cp.edrpou or cp.itn or "" }}</td></tr>
     <tr><td><b>Рахунок одержувача (IBAN)</b></td><td>{{ recv_acc.iban or doc.counterparty_bank_account or "" }}</td></tr>
     <tr><td><b>Банк одержувача</b></td><td>{{ recv_bank or "" }}{% if recv_acc.bank_mfo %}, МФО {{ recv_acc.bank_mfo }}{% endif %}</td></tr>
-    <tr><td><b>Сума</b></td><td>{{ "%.2f"|format(doc.document_amount or 0) }} {{ doc.currency }}</td></tr>
+    <tr><td><b>Сума</b></td><td>{{ ("{:,.2f}".format(doc.document_amount or 0)).replace(",", " ").replace(".", ",") }} {{ doc.currency }}</td></tr>
     <tr><td><b>Сума прописом</b></td><td>{{ amount_in_words(doc.document_amount or 0, doc.currency, "uk") }}</td></tr>
     <tr><td><b>Призначення платежу</b></td><td>{{ doc.payment_purpose or "" }}</td></tr>
+    <tr><td><b>Черговість платежу</b></td><td>{{ doc.payment_priority or "" }}</td></tr>
+    <tr><td><b>Виконати до</b></td><td>{{ frappe.utils.formatdate(doc.payment_date, "dd.mm.yyyy") if doc.payment_date else "" }}</td></tr>
   </table>
   {%- if doc.operation_kind == "tax_payment" and doc.taxes %}
   <table style="width:100%;border-collapse:collapse;margin-top:15px" border="1" cellpadding="4">
     <tr><th>Податок</th><th>Код бюджетної класифікації</th><th>Рахунок бюджету (IBAN)</th><th>Сума</th></tr>
     {%- for row in doc.taxes %}
     {%- set tk = frappe.db.get_value("Tax Kind", row.tax, ["tax_name", "budget_code"], as_dict=True) or {} %}
-    <tr><td>{{ tk.tax_name or row.tax }}</td><td>{{ tk.budget_code or "" }}</td><td>{{ recv_acc.iban or doc.counterparty_bank_account or "" }}</td><td style="text-align:right">{{ "%.2f"|format(row.amount or 0) }}</td></tr>
+    <tr><td>{{ tk.tax_name or row.tax }}</td><td>{{ tk.budget_code or "" }}</td><td>{{ recv_acc.iban or doc.counterparty_bank_account or "" }}</td><td style="text-align:right">{{ ("{:,.2f}".format(row.amount or 0)).replace(",", " ").replace(".", ",") }}</td></tr>
     {%- endfor %}
   </table>
   {%- endif %}
