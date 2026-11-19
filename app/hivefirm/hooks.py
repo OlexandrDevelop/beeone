@@ -430,3 +430,12 @@ jinja = {
         "hivefirm.money.print.cash_payment_order_context",
     ],
 }
+
+# ZAR-043: print context of the Timesheet П-12 form
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.timesheet_print.timesheet_print.timesheet_print_context",
+    ],
+}

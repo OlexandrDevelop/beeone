@@ -1,0 +1,18 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Timesheet",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "timesheet_print",
+ "html": "{%- set p = timesheet_print_context(doc) -%}\n<div class=\"timesheet-print\">\n  <p style=\"text-align:right\">Типова форма № П-12<br>(наказ Мінстату від 05.12.2008 № 489)</p>\n  <p>{{ p.organization }}{% if p.edrpou %}<br>Код ЄДРПОУ {{ p.edrpou }}{% endif %}{% if p.department %}<br>Підрозділ: {{ p.department }}{% endif %}</p>\n  <h2 style=\"text-align:center\">Табель обліку робочого часу</h2>\n  <p style=\"text-align:center\">за {{ p.period }}<br>№ {{ p.number }} від {{ p.date }}</p>\n  <table style=\"width:100%;border-collapse:collapse;font-size:9px\" border=\"1\" cellpadding=\"2\">\n    <tr><th>Прізвище, ім'я, по батькові</th><th>Табельний номер</th><th>Посада</th>{% for n in p.columns %}<th>{{ n }}</th>{% endfor %}<th>Відпрацьовано днів</th><th>Годин</th><th>Надурочних</th></tr>\n    {%- for r in p.rows %}\n    <tr><td>{{ r.employee_name }}</td><td>{{ r.employee_number }}</td><td>{{ r.position }}</td>{% for c in r.cells %}<td style=\"text-align:center\">{{ c }}</td>{% endfor %}<td style=\"text-align:right\">{{ r.worked_days }}</td><td style=\"text-align:right\">{{ r.hours }}</td><td style=\"text-align:right\">{{ r.overtime }}</td></tr>\n    {%- endfor %}\n    <tr><th colspan=\"{{ 3 + p.columns|length + 1 }}\">Разом годин</th><th style=\"text-align:right\">{{ p.total_hours }}</th><th></th></tr>\n  </table>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>Відповідальна особа: {{ p.responsible.position }}</td><td>______________</td><td style=\"text-align:right\">{{ p.responsible.name }}</td></tr>\n    <tr><td>Керівник {% if p.department %}підрозділу {{ p.department }}{% endif %}: {{ p.head.position }}</td><td>______________</td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td>Працівник кадрової служби</td><td>______________</td><td></td></tr>\n  </table>\n</div>\n"
+}
