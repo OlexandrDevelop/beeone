@@ -1,7 +1,7 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// Stub commands: the logic arrives in ZAR-078 and later tasks.
+// State commands (ZAR-081); «Створити виплату» is still a stub.
 frappe.ui.form.on("Payroll Statement", {
 	refresh(frm) {
 		if (frm.doc.state === "draft" || frm.is_new()) {
@@ -11,16 +11,26 @@ frappe.ui.form.on("Payroll Statement", {
 		if (frm.is_new()) return;
 		const stub = () => frappe.msgprint(__("Not implemented yet"));
 		if (frm.doc.state === "draft") {
-			frm.add_custom_button(__("Затвердити"), stub);
+			frm.add_custom_button(__("Затвердити"), () => hivefirm_state(frm, "approve"));
 		}
 		if (frm.doc.state === "approved") {
-			frm.add_custom_button(__("Повернути в чернетку"), stub);
+			frm.add_custom_button(__("Повернути в чернетку"), () => hivefirm_state(frm, "back_to_draft"));
 		}
 		if (["approved", "partially_paid"].includes(frm.doc.state)) {
 			frm.add_custom_button(__("Створити виплату"), stub);
 		}
 	},
 });
+
+// a dirty form is saved first, then the command runs on the server and the form is reloaded
+function hivefirm_state(frm, method) {
+	const run = () => frm.call(method).then(() => frm.reload_doc());
+	if (frm.is_dirty()) {
+		frm.save().then(run);
+	} else {
+		run();
+	}
+}
 
 const FILL_API = "hivefirm.payroll.statement_fill.";
 

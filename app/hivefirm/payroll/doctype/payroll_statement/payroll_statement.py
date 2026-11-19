@@ -23,6 +23,7 @@ from hivefirm.payroll.doctype.payroll_statement.payroll_statement_form import (
     _organization_accounts,
     _organization_boxes,
     month_start,
+    recalculate_state,
 )
 
 DEFAULT_PREFIX = "ПВ"
@@ -49,7 +50,53 @@ class PayrollStatement(HiveFirmDocument):
                 self.set(fieldname, None)
 
     def validate(self):
+        self.check_state()
         self.check_header()
+
+    def check_state(self):
+        """`state` is changed only by the commands «Затвердити» / «Повернути в чернетку»; a manual value is ignored.
+
+        An approved statement follows `paid_amount` (ZAR-081); a draft stays a draft.
+        """
+        if self.flags.get("state_command"):
+            return
+        before = self.get_doc_before_save()
+        self.state = before.state if before else "draft"
+        recalculate_state(self)
+
+    def has_payouts(self):
+        """Posted payouts exist: `paid_amount` in the database (the register of payouts is ZAR-082)."""
+        stored = frappe.db.get_value("Payroll Statement", self.name, "paid_amount") if not self.is_new() else 0
+        return float(stored or 0) > 0 or any(float(r.get("paid") or 0) > 0 for r in self.get("employees") or [])
+
+    def on_trash(self):
+        if self.has_payouts():
+            frappe.throw(_("За відомістю проведено виплати"), frappe.ValidationError)
+
+    def _change_state(self, target):
+        self.flags.state_command = True
+        self.state = target
+        self.save(ignore_permissions=True)
+        return self.state
+
+    @frappe.whitelist()
+    def approve(self):
+        """«Затвердити»: draft → approved; the right «Затвердження відомостей»; the checks of ZAR-083 are added here."""
+        frappe.only_for("Затвердження відомостей")
+        if self.state != "draft":
+            frappe.throw(_("Відомість затверджена; поверніть її в чернетку"), frappe.ValidationError)
+        rows = self.get("employees") or []
+        if not rows or any(float(r.get("amount") or 0) <= 0 for r in rows):
+            frappe.throw(_("Не заповнено список „Працівники“"), frappe.ValidationError)
+        return self._change_state("approved")
+
+    @frappe.whitelist()
+    def back_to_draft(self):
+        """«Повернути в чернетку»: approved → draft while there are no payouts."""
+        frappe.only_for("Затвердження відомостей")
+        if self.state != "approved" or self.has_payouts():
+            frappe.throw(_("За відомістю проведено виплати"), frappe.ValidationError)
+        return self._change_state("draft")
 
     def check_header(self):
         """Header checks: required fields, month, cash box / account, department, basis, payout method of the rows."""
@@ -114,6 +161,8 @@ class PayrollStatement(HiveFirmDocument):
         before = self.get_doc_before_save()
         old = {r.name: r for r in (before.get("employees") or [])} if before else {}
         seen = set()
+        if before and before.state != "draft" and len(self.get("employees") or []) != len(old):
+            frappe.throw(_("Відомість затверджена; поверніть її в чернетку"), frappe.ValidationError)
         for row in self.get("employees") or []:
             if row.employee in seen:
                 title = frappe.db.get_value("Employee", row.employee, "title") or row.employee

@@ -7,7 +7,29 @@
 """
 
 POSTED_EDITABLE: list[str] = ["Payroll Accrual", "Timesheet", "Hire Transfer Dismissal"]
-STATUS_MACHINES: dict = {}
+# ZAR-081: Payroll Statement states; approved → partially_paid → paid and back follow `paid_amount` (ZAR-082).
+_APPROVERS = ["Затвердження відомостей"]
+STATUS_MACHINES: dict = {
+    "Payroll Statement": {
+        "field": "state",
+        "transitions": {
+            ("draft", "approved"): {"command": "Затвердити", "roles": _APPROVERS},
+            ("approved", "draft"): {"command": "Повернути в чернетку", "roles": _APPROVERS},
+            ("approved", "partially_paid"): {"command": None, "roles": [], "system": True},
+            ("approved", "paid"): {"command": None, "roles": [], "system": True},
+            ("partially_paid", "paid"): {"command": None, "roles": [], "system": True},
+            ("partially_paid", "approved"): {"command": None, "roles": [], "system": True},
+            ("paid", "partially_paid"): {"command": None, "roles": [], "system": True},
+            ("paid", "approved"): {"command": None, "roles": [], "system": True},
+        },
+        "commands": {
+            "draft": ["Затвердити"],
+            "approved": ["Повернути в чернетку"],
+            "partially_paid": [],
+            "paid": [],
+        },
+    },
+}
 # Employee form buttons (ZAR-027): no source document, the draft is made from the card.
 BASIS: list[dict] = [
     {
