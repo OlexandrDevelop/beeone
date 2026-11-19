@@ -80,3 +80,25 @@ BASIS = BASIS + _bank_payment_basis()
 from hivefirm.money.basis import cash_payment_basis_entries  # noqa: E402
 
 BASIS = BASIS + cash_payment_basis_entries()
+
+# GRO-207: Payment Order states and commands (docs/гроші/платіжне-доручення.md, «Статуси»);
+# the checks and the commands are in hivefirm.money.doctype.payment_order.payment_order.
+_ACCOUNTANT = "Бухгалтер-обліковець"
+STATUS_MACHINES["Payment Order"] = {
+    "field": "order_state",
+    "transitions": {
+        ("prepared", "sent"): {"command": "Передати в банк", "roles": [_ACCOUNTANT, _HEAD]},
+        ("sent", "prepared"): {"command": "Повернути", "roles": [_ACCOUNTANT, _HEAD]},
+        ("rejected", "prepared"): {"command": "Повернути", "roles": [_ACCOUNTANT, _HEAD]},
+        ("sent", "rejected"): {"command": None, "roles": [], "system": True},
+        ("sent", "paid"): {"command": None, "roles": [], "system": True},
+        # the cancellation of the linked Bank Payment (GRO-172) returns the order to the state before the payment
+        ("paid", "sent"): {"command": None, "roles": [], "system": True},
+    },
+    "commands": {
+        "prepared": ["Передати в банк"],
+        "sent": ["Повернути"],
+        "rejected": ["Повернути"],
+        "paid": [],
+    },
+}

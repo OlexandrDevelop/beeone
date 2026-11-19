@@ -10,6 +10,7 @@ import frappe
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.money.platform import STATUS_MACHINES
 
 DEFAULT_PREFIX = "ПД"
 
@@ -39,6 +40,89 @@ ALWAYS_MANDATORY = (
     "payment_priority",
 )
 
+# GRO-207: states, commands and the lock of the changes
+DOCTYPE = "Payment Order"
+STATE_TITLES = {"prepared": "Підготовлено", "sent": "Передано в банк", "paid": "Оплачено", "rejected": "Відхилено банком"}
+MESSAGE_LOCKED = "Платіж передано в банк, зміна неможлива"
+# fields that stay editable in place in the state «Передано в банк»; «Оплачено» is read-only
+EDITABLE_SENT = ("comment", "order_state")
+SYSTEM_FIELDS = ("order_state", "bank_payment")
+
+
+def _title(state):
+    return STATE_TITLES.get(state, state)
+
+
+def _transitions() -> dict:
+    return STATUS_MACHINES[DOCTYPE]["transitions"]
+
+
+def transition_allowed(from_state, to_state) -> bool:
+    return (from_state, to_state) in _transitions()
+
+
+def commands(state) -> list:
+    """Commands offered for an order in the state."""
+    return list(STATUS_MACHINES[DOCTYPE]["commands"].get(state, []))
+
+
+def _check_transition(old, new, manual=False):
+    rule = _transitions().get((old, new))
+    if rule is None or (manual and rule.get("system")):
+        frappe.throw(f"Перехід зі стану „{_title(old)}“ у „{_title(new)}“ неможливий")
+
+
+def _has_role(old, new, user=None):
+    needed = set(_transitions()[(old, new)]["roles"])
+    return not needed or bool((needed | {"System Manager"}) & set(frappe.get_roles(user or frappe.session.user)))
+
+
+def _run_command(name, new_state):
+    doc = frappe.get_doc(DOCTYPE, name)
+    old = doc.order_state
+    _check_transition(old, new_state, manual=True)
+    if not _has_role(old, new_state):
+        frappe.throw("Команда доступна лише ролям Бухгалтер-обліковець, Керівник")
+    doc.flags.order_command = True
+    doc.flags.ignore_permissions = True
+    doc.order_state = new_state
+    doc.save()
+    return doc
+
+
+@frappe.whitelist()
+def send_to_bank(name):
+    """«Передати в банк»: only changes the state and locks the amounts; the upload is done by the bank exchange."""
+    return _run_command(name, "sent").order_state
+
+
+@frappe.whitelist()
+def return_order(name):
+    """«Повернути»: from «Передано в банк» or «Відхилено банком» back to «Підготовлено»."""
+    return _run_command(name, "prepared").order_state
+
+
+@frappe.whitelist()
+def get_commands(name):
+    """Commands available to the current user for the order in its state."""
+    state = frappe.db.get_value(DOCTYPE, name, "order_state")
+    result = []
+    for (source, target), rule in _transitions().items():
+        if source == state and rule["command"] and _has_role(source, target):
+            result.append(rule["command"])
+    return result
+
+
+def set_state_system(name, state):
+    """Called by the bank exchange and by the Bank Payment: bypasses the manual ban, the move must still be allowed."""
+    doc = frappe.get_doc(DOCTYPE, name)
+    _check_transition(doc.order_state, state)
+    doc.flags.order_system = True
+    doc.flags.ignore_permissions = True
+    doc.order_state = state
+    doc.save()
+    return doc
+
 
 class PaymentOrder(HiveFirmDocument):
     def autoname(self):
@@ -53,6 +137,7 @@ class PaymentOrder(HiveFirmDocument):
 
     def validate(self):
         # the closed period is not checked: the document is not posted (docs, «Дата»)
+        self.check_state()
         self.clear_foreign_fields()
         self.check_mandatory_fields()
         self.check_account()
@@ -148,3 +233,44 @@ class PaymentOrder(HiveFirmDocument):
 
     def before_insert(self):
         self.owner = frappe.session.user
+
+    # ------------------------------------------------------------ GRO-207: states and locks
+
+    def check_state(self):
+        if not self.get("order_state"):
+            self.order_state = "prepared"
+        system = self.flags.order_system
+        if self.is_new():
+            if self.order_state != "prepared" and not system:
+                _check_transition("prepared", self.order_state, manual=True)
+                if not _has_role("prepared", self.order_state):
+                    frappe.throw(f"Перехід зі стану „{_title('prepared')}“ у „{_title(self.order_state)}“ неможливий")
+            return
+        before = self.get_doc_before_save()
+        if before is None:
+            return
+        old, new = before.order_state, self.order_state
+        if old != new and not system:
+            _check_transition(old, new, manual=True)
+            if not _has_role(old, new):
+                frappe.throw("Команда доступна лише ролям Бухгалтер-обліковець, Керівник")
+        if old in ("sent", "paid") and not (system or self.flags.order_command):
+            self.check_locked(before, old)
+
+    def check_locked(self, before, state):
+        """In «Передано в банк» and «Оплачено» the amounts, rows, accounts and counterparty cannot be changed."""
+        allowed = set(EDITABLE_SENT) if state == "sent" else set()
+        skip = ("Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading")
+        for df in self.meta.fields:
+            if df.fieldtype in skip or df.fieldname in allowed:
+                continue
+            if df.fieldtype in ("Table", "Table MultiSelect"):
+                if self._rows(self.get(df.fieldname)) != self._rows(before.get(df.fieldname)):
+                    frappe.throw(MESSAGE_LOCKED)
+            elif self.has_value_changed(df.fieldname):
+                frappe.throw(MESSAGE_LOCKED)
+
+    @staticmethod
+    def _rows(rows):
+        ignored = {"modified", "creation", "modified_by", "owner", "docstatus", "name"}
+        return [{k: v for k, v in row.as_dict().items() if k not in ignored} for row in rows or []]
