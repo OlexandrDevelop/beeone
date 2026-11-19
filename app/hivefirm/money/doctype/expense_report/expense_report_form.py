@@ -12,7 +12,7 @@ Source: docs/гроші/авансовий-звіт.md (Алгоритми › �
 import frappe
 
 from hivefirm.core import forms
-from hivefirm.core.forms import on_change
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 from hivefirm.money.algorithms_expense_report import calc_line, price_from_amount, round_price
 
 DOCTYPE = "Expense Report"
@@ -699,3 +699,86 @@ def supplier_payment_state(doc, row) -> dict:
         read_only.add("settlement_type")
     required = {"settlement_document"} if by_documents and _get(row, "settlement_type") == DEBT else set()
     return {"hidden": hidden, "read_only": read_only, "required": required}
+
+
+# ---------------------------------------------------------------- GRO-180: header — number, date, organization, advance holder, department, warehouse
+
+CONFIRM_ORGANIZATION = "Підзвітну особу, склад і договори буде очищено"
+
+
+def _user_default(field):
+    from hivefirm.company.user_defaults import get_user_default
+
+    return get_user_default(field)
+
+
+def _main_department():
+    return _user_default("department") or _setting("default_department")
+
+
+def _employee_department(employee):
+    if not employee:
+        return None
+    return frappe.db.get_value("Employee", employee, "department")
+
+
+@on_create(DOCTYPE)
+def on_create_expense_report(doc):
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.organization = _user_default("organization") or _setting("default_organization")
+    doc.warehouse = _user_default("warehouse")
+    doc.department = _main_department()
+    doc.advance_holder = None
+    doc.amount_includes_vat = 1
+
+
+@on_copy(DOCTYPE)
+def on_copy_expense_report(doc, source):
+    """New date, time and number; the advances are checked again; `amount_includes_vat` stays as in the original."""
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.name = None
+    doc.set(ADVANCES, [])
+    recalc_advance_totals(doc)
+
+
+def _apply_rate(doc):
+    """А1 (GRO-102): the rate of the document currency on the document date; a missing rate is reported at save."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate
+
+    found = get_rate(doc.get("currency"), _date(doc))
+    if found:
+        doc.exchange_rate, doc.exchange_multiplicity = found
+
+
+@on_change(DOCTYPE, "posting_date")
+def on_posting_date_change(doc, row=None):
+    """New rate and amounts of the currency fields; `balance_before` of the advances on the new moment (GRO-186)."""
+    _apply_rate(doc)
+    for payment in doc.get("supplier_payments") or []:
+        _payment_settlement(doc, payment)
+    for advance in doc.get(ADVANCES) or []:
+        balance, _type = _balance_of(doc, _get(advance, "issue_document"), _get(advance, "issue_document_type"))
+        _set(advance, "balance_before", balance)
+        _set(advance, "covered_amount", min(_money(_get(advance, "covered_amount")), balance))
+    recalc_spent_total(doc)
+    recalc_advance_totals(doc)
+
+
+@on_change(DOCTYPE, "organization")
+def on_organization_change(doc, row=None):
+    confirm(CONFIRM_ORGANIZATION, key="clear_organization_dependents")
+    doc.advance_holder = None
+    doc.warehouse = None
+    for payment in doc.get("supplier_payments") or []:
+        _set(payment, "contract", None)
+        _set(payment, "settlement_document", None)
+
+
+@on_change(DOCTYPE, "advance_holder")
+def on_advance_holder_change(doc, row=None):
+    """The department of the employee (else the main one); the first choice fills the advances (GRO-186)."""
+    doc.department = _employee_department(doc.get("advance_holder")) or _main_department()
+    if doc.get("advance_holder") and not doc.get(ADVANCES):
+        fill_advances(doc)
