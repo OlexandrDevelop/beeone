@@ -216,11 +216,12 @@ class CashReceipt(HiveFirmDocument):
 
         return bool(frappe.get_meta(DOCTYPE).has_field("forbid_future_documents") and get_setting("forbid_future_documents"))
 
-    def check_period_open(self):
+    def check_period_open(self, doc=None):
         from frappe.beeone.registers import posting
 
-        if posting.period_locked(self):
-            frappe.throw(f"Дата документа в закритому періоді ({_lock_date(self)}); зміна неможлива")
+        doc = doc or self
+        if posting.period_locked(doc):
+            frappe.throw(f"Дата документа в закритому періоді ({_lock_date(doc)}); зміна неможлива")
 
     def check_number(self):
         """The number is unique within the organization and the year."""
@@ -281,6 +282,42 @@ class CashReceipt(HiveFirmDocument):
 
     def before_cancel(self):
         self.check_period_open()
+        self._used_advance_documents = self.used_advance_documents()
+
+    def on_cancel(self):
+        """GRO-112: cancelling is allowed, but the settlements that used the advance of this document may change."""
+        for name in getattr(self, "_used_advance_documents", None) or self.used_advance_documents():
+            frappe.msgprint(f"Аванс за цим документом був зараховано документом {name}", indicator="orange")
+
+    def used_advance_documents(self) -> list[str]:
+        """The documents (offsets) that cleared the advance of this receipt, by «Customer Settlements»."""
+        if not (self.get("name") and frappe.db.exists("DocType", "Customer Settlements")):
+            return []
+        return frappe.get_all(
+            "Customer Settlements",
+            filters={
+                "settlement_document_type": self.doctype,
+                "settlement_document": self.name,
+                "registrar": ["!=", self.name],
+            },
+            pluck="registrar",
+            distinct=True,
+            order_by="registrar",
+        )
+
+    def before_update_after_submit(self):
+        """GRO-112, editing in place (П17): the base class reposts the document in the same transaction (the movements
+        are replaced and the cash balance is checked by the register); here the period of the old and the new date and
+        the checks of the posting are made again. A failed check rejects the save, so the old movements stay."""
+        self.check_not_deleted()
+        ensure_movement_registers()
+        old = self.get_doc_before_save()
+        if old is not None and old.get("posting_date") != self.get("posting_date"):
+            self.check_period_open(old)
+        self.check_period_open()
+        self.check_details_sum()
+        self.check_row_documents()
+        self.check_counterparty_limit()
 
     def check_not_deleted(self):
         if self.get("deletion_mark"):
