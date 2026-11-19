@@ -102,3 +102,14 @@ for _payout_doctype in ("Cash Payment", "Bank Payment"):
     DOC_EVENTS.setdefault(_payout_doctype, {})
     DOC_EVENTS[_payout_doctype]["on_submit"] = "hivefirm.payroll.statement_payments.on_payout_change"
     DOC_EVENTS[_payout_doctype]["on_cancel"] = "hivefirm.payroll.statement_payments.on_payout_change"
+# ZAR-073: Payroll Accrual on the basis of a posted Timesheet.
+BASIS.append(
+    {
+        "source": "Timesheet",
+        "target": "Payroll Accrual",
+        "label": "Нарахування зарплати",
+        "method": "hivefirm.payroll.doctype.payroll_accrual.payroll_accrual.make_accrual_from_timesheet",
+        "args": {"name": "{name}"},
+        "submitted": True,
+    }
+)

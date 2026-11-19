@@ -90,5 +90,9 @@ function hivefirm_pick_employees(frm) {
 
 // the statement fills itself from the accrual (organization, month, department, employees by debt)
 function hivefirm_create_statement(frm) {
-	frappe.new_doc("Payroll Statement", { payroll_accrual: frm.doc.name });
+	frappe.model.open_mapped_doc({
+		method: "hivefirm.payroll.doctype.payroll_statement.payroll_statement.make_statement_from_accrual",
+		frm: frm,
+		args: { name: frm.doc.name },
+	});
 }

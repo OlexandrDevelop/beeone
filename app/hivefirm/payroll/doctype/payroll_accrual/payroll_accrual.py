@@ -648,3 +648,24 @@ def check_consistency(document):
             if have != target:
                 mismatches.append({"employee": employee, "pay_period": period, "expected": target, "actual": have})
     return mismatches
+
+
+@frappe.whitelist()
+def make_accrual_from_timesheet(name):
+    """A draft accrual on the basis of a posted timesheet (ZAR-073): organization, department, month; the date is the end
+    of the month. The tables stay empty (command «Заповнити»); the timesheet is only read."""
+    timesheet = frappe.db.get_value(
+        "Timesheet", name, ["docstatus", "organization", "department", "period_month"], as_dict=True
+    )
+    if not timesheet:
+        frappe.throw(_("Табель „{0}“ не знайдено").format(name), frappe.DoesNotExistError)
+    if timesheet.docstatus != 1:
+        frappe.throw(_("Табель не проведено"), frappe.ValidationError)
+    doc = frappe.new_doc("Payroll Accrual")
+    doc.owner = frappe.session.user
+    doc.organization = timesheet.organization
+    doc.department = timesheet.department
+    doc.pay_period = month_start(timesheet.period_month)
+    doc.posting_date = month_end(doc.pay_period)
+    doc.posting_time = frappe.utils.nowtime()
+    return doc
