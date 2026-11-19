@@ -901,3 +901,65 @@ for _table in SETTLEMENT_TABLES:
     on_change(DOCTYPE, f"{_table}.currency")(_on_settlement_currency)
     for _column in ("amount_currency", "exchange_rate", "exchange_multiplicity", "amount"):
         on_change(DOCTYPE, f"{_table}.{_column}")(_on_settlement_amount_columns)
+
+
+# ---------------------------------------------------------------- settlements: choice restrictions (KOM-202)
+
+# table -> (counterparty flag, contract kind, order doctype, state doctype, documents of shipment)
+SETTLEMENT_CHOICE = {
+    "customer_settlements": ("is_customer", "with_customer", "Customer Order", "Customer Order State", ("Sales Shipment", "Service Act")),
+    "supplier_settlements": ("is_supplier", "with_supplier", "Supplier Order", "Supplier Order State", ("Purchase Receipt",)),
+}
+
+
+def _canceled_states(state_doctype):
+    return frappe.get_all(state_doctype, filters={"state_group": "canceled"}, pluck="name", ignore_permissions=True)
+
+
+def _register_settlement_choices(table, flag, contract_kind, order_doctype, state_doctype, documents):
+    # the counterparty list is restricted by the access groups of the counterparties (RLS of the doctype)
+    @choice(DOCTYPE, f"{table}.counterparty", message="Контрагент «{значення}» недоступний для вибору")
+    def counterparty_choice(doc, row=None):
+        return {"is_group": 0, "deletion_mark": 0, flag: 1}
+
+    @choice(DOCTYPE, f"{table}.contract", message="Договір «{значення}» недоступний для вибору")
+    def contract_choice(doc, row=None):
+        return {
+            "counterparty": (_get(row, "counterparty") if row is not None else None) or "",
+            "organization": doc.get("organization") or "",
+            "contract_kind": contract_kind,
+            "deletion_mark": 0,
+        }
+
+    @choice(DOCTYPE, f"{table}.settlement_document", message="Документ розрахунків «{значення}» недоступний для вибору")
+    def settlement_document_choice(doc, row=None):
+        filters = {
+            "counterparty": (_get(row, "counterparty") if row is not None else None) or "",
+            "contract": (_get(row, "contract") if row is not None else None) or "",
+            "docstatus": 1,
+        }
+        doctype = _get(row, "settlement_document_type") if row is not None else None
+        if doctype in documents and frappe.get_meta(doctype).has_field("deletion_mark"):
+            filters["deletion_mark"] = 0
+        return filters
+
+    @choice(DOCTYPE, f"{table}.order", message="Замовлення «{значення}» недоступне для вибору")
+    def order_choice(doc, row=None):
+        filters = {
+            "counterparty": (_get(row, "counterparty") if row is not None else None) or "",
+            "contract": (_get(row, "contract") if row is not None else None) or "",
+            "organization": doc.get("organization") or "",
+            "docstatus": 1,
+        }
+        canceled = _canceled_states(state_doctype)
+        if canceled:
+            filters["order_state"] = ["not in", canceled]
+        return filters
+
+    @choice(DOCTYPE, f"{table}.settlement_type")
+    def settlement_type_choice(doc, row=None):
+        return {"name": ["in", ["debt", "advance"]]}
+
+
+for _table, _spec in SETTLEMENT_CHOICE.items():
+    _register_settlement_choices(_table, *_spec)

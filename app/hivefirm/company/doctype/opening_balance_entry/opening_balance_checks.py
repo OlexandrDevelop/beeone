@@ -3,7 +3,8 @@
 
 """Opening Balance Entry: server checks of the «Запаси» table on save (KOM-195); header checks (KOM-207).
 
-«Підзвітні особи» and «Розрахунки з персоналом» (KOM-204); «Майно» (KOM-205).
+«Підзвітні особи» and «Розрахунки з персоналом» (KOM-204); «Майно» (KOM-205);
+«Розрахунки з покупцями/постачальниками» (KOM-202).
 
 Source: docs/компанія/введення-початкових-залишків.md (ТЧ «Запаси» › Перевірки при записі;
 Поведінка полів › Шапка; Перевірки при записі і проведенні).
@@ -308,6 +309,7 @@ def check_on_validate(doc):
     check_required_fields(doc)
     check_date_before_start(doc)
     check_cash_on_save(doc)
+    check_settlements_on_save(doc)
     check_advance_on_save(doc)
     check_assets_on_save(doc)
     recalc_document_amount(doc)
@@ -474,3 +476,86 @@ def check_assets_on_submit(doc):
             frappe.throw(f"Не заповнено колонку «Метод амортизації» у рядку {n}")
         if cint(row.useful_life_months) <= 0:
             frappe.throw(f"Не заповнено колонку «Строк корисного використання, міс.» у рядку {n}")
+
+
+# ---------------------------------------------------------------- «Розрахунки з покупцями/постачальниками» (KOM-202)
+
+# operation kind -> (table, documents that may be a settlement document)
+SETTLEMENT_KINDS = {
+    "customer_settlements": ("customer_settlements", ("Sales Shipment", "Service Act")),
+    "supplier_settlements": ("supplier_settlements", ("Purchase Receipt",)),
+}
+
+
+def _document_belongs(row):
+    """The settlement document is of the allowed type, posted for the counterparty and the contract of the row."""
+    doctype = row.settlement_document_type
+    allowed = SETTLEMENT_KINDS["customer_settlements" if row.parentfield == "customer_settlements" else "supplier_settlements"][1]
+    if doctype not in allowed or not frappe.db.exists(doctype, row.settlement_document):
+        return False
+    found = frappe.db.get_value(
+        doctype, row.settlement_document, ["counterparty", "contract"], as_dict=True
+    )
+    return bool(found) and found.counterparty == row.counterparty and found.contract == row.contract
+
+
+def _order_belongs(doc, row):
+    order_doctype = "Customer Order" if row.parentfield == "customer_settlements" else "Supplier Order"
+    found = frappe.db.get_value(
+        order_doctype, row.order, ["counterparty", "contract", "organization"], as_dict=True
+    )
+    return (
+        bool(found)
+        and found.counterparty == row.counterparty
+        and found.contract == row.contract
+        and found.organization == doc.get("organization")
+    )
+
+
+def check_settlements_on_save(doc):
+    """Save: contract, settlement document and order of the row belong together; currency follows the contract;
+    rate, multiplicity, accounting amount and due date (KOM-202). The first error in the row order stops the save."""
+    spec = SETTLEMENT_KINDS.get(doc.get("operation_kind"))
+    if not spec:
+        return
+    organization = doc.get("organization")
+    date = _doc_date(doc)
+    for row in doc.get(spec[0]) or []:
+        n = row.idx
+        if row.contract:
+            contract = frappe.db.get_value(
+                "Counterparty Contract", row.contract, ["counterparty", "organization"], as_dict=True
+            )
+            if not contract or contract.counterparty != row.counterparty or contract.organization != organization:
+                frappe.throw(
+                    f"Договір «{_title('Counterparty Contract', row.contract, 'title')}» не належить "
+                    f"контрагенту «{_title('Counterparty', row.counterparty, 'title')}» (рядок {n})"
+                )
+        if row.settlement_document and not cint(row.settlement_self) and not _document_belongs(row):
+            frappe.throw(f"Документ розрахунків у рядку {n} не належить контрагенту й договору")
+        if row.order and not _order_belongs(doc, row):
+            frappe.throw(
+                f"Замовлення «{_title('Customer Order' if spec[0] == 'customer_settlements' else 'Supplier Order', row.order, 'name')}» "
+                f"не належить договору «{_title('Counterparty Contract', row.contract, 'title')}» (рядок {n})"
+            )
+        if row.contract:
+            currency = frappe.db.get_value("Counterparty Contract", row.contract, "settlement_currency")
+            if currency and row.currency != currency:
+                row.currency = currency
+                frappe.msgprint(f"Валюта рядка {n} не збігається з валютою договору", indicator="orange")
+        if row.exchange_rate not in (None, "") or rate_on(row.currency, date) is not None:
+            if flt(row.exchange_rate) <= 0:
+                frappe.throw(f"Курс у рядку {n} має бути більше нуля")
+            if flt(row.exchange_multiplicity) <= 0:
+                frappe.throw(f"Кратність у рядку {n} має бути більше нуля")
+            expected = accounting_amount(row.amount_currency, row.exchange_rate, row.exchange_multiplicity)
+            if abs(flt(row.amount) - expected) > AMOUNT_TOLERANCE + 1e-9:
+                frappe.throw(f"Сума у валюті обліку в рядку {n} не відповідає курсу")
+        if (
+            row.settlement_type == "debt"
+            and not cint(row.overdue)
+            and row.payment_due_date
+            and doc.get("posting_date")
+            and frappe.utils.getdate(row.payment_due_date) < frappe.utils.getdate(doc.posting_date)
+        ):
+            frappe.throw(f"Строк оплати у рядку {n} не може бути раніше дати документа")
