@@ -32,3 +32,4 @@ import hivefirm.ledger.postings.sales_shipment_cost  # noqa: F401
 BASIS: list = []
 
 import hivefirm.ledger.postings.service_act_return  # noqa: F401
+import hivefirm.ledger.postings.opening_balances  # noqa: F401
