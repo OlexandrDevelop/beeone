@@ -148,6 +148,11 @@ def _docs_section(path, heading="Рухи по регістрах"):
 
 
 class TestMovementsGuard(HiveFirmTestCase):
+    def setUp(self):
+        super().setUp()
+        # the declarations are cached in redis, which outlives a database reset: read them from the database
+        reg_meta.clear_cache()
+
     def test_every_submittable_doctype_is_checked(self):
         # the survey is not empty and knows the documents we rely on
         doctypes = _hivefirm_doctypes()
@@ -261,6 +266,10 @@ class TestMovementsGuard(HiveFirmTestCase):
 
 
 class TestRegistrationOnMigrate(HiveFirmTestCase):
+    def setUp(self):
+        super().setUp()
+        reg_meta.clear_cache()
+
     def _paths(self):
         from hivefirm.core.registration import DOCUMENTS, REGISTERS
 
@@ -308,7 +317,8 @@ class TestRegistrationOnMigrate(HiveFirmTestCase):
         frappe.clear_cache()
         reg_meta.clear_cache()
         after = {name: reg_meta.movement_registers(name) for name in _hivefirm_doctypes()}
-        self.assertEqual(before, after)
+        changed = {name: (before[name], after[name]) for name in after if before.get(name) != after[name]}
+        self.assertEqual(changed, {}, "ensure_all changed the registers declared for these documents (before, after)")
 
     def test_every_ensure_movement_registers_function_is_connected(self):
         """A document that declares its registers with an ensure function nobody calls is declared on no fresh site."""
