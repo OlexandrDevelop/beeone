@@ -4,13 +4,14 @@
 """Controller for the Stock Transfer document, «Переміщення запасів» (SKL-044): structure, numbering, rights.
 
 Header and row behavior is in stock_transfer_form.py (SKL-045, SKL-046); the checks on save and on posting are here
-(SKL-047), the movements are SKL-048, SKL-049.
-Source: docs/склад/переміщення-запасів.md («Поведінка полів», «Перевірки при записі і проведенні»).
+(SKL-047); the movements of «Запаси», «Запаси на складах», «до відвантаження», «до отримання» are SKL-048
+(serial numbers and income and expenses are SKL-049).
+Source: docs/склад/переміщення-запасів.md («Поведінка полів», «Перевірки при записі і проведенні», «Рухи по регістрах»).
 """
 
 import frappe
 from frappe.beeone.registers import posting
-from frappe.utils import getdate
+from frappe.utils import flt, getdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -20,6 +21,14 @@ TABLE = "inventory"
 SERIALS = "serial_numbers"
 STOCK_ITEM_TYPES = ("stock", "bundle")
 WAREHOUSE_TYPES = ("warehouse", "retail_store")
+DOCTYPE = "Stock Transfer"
+STOCK = "Stock"
+IN_WAREHOUSES = "Stock In Warehouses"
+TO_SHIP = "Stock To Ship"
+TO_RECEIVE = "Stock To Receive"
+MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, TO_RECEIVE]
+USED_MESSAGE = "Запаси за документом уже використано"
+EPSILON = 1e-9
 
 
 class StockTransfer(HiveFirmDocument):
@@ -36,11 +45,54 @@ class StockTransfer(HiveFirmDocument):
 
     def before_submit(self):
         check_post(self)
+        ensure_movement_registers()
+
+    def before_update_after_submit(self):
+        # editing a posted document in place (П17): the movements are rewritten by the platform
+        self._check_period()
 
     def before_cancel(self):
+        self._check_period()
+
+    def _check_period(self):
         errors = []
         check_period(self, errors)
         _throw(errors)
+
+    def make_movements(self):
+        return collect_movements(self)
+
+    def check_balances(self):
+        """SKL-012/013 controls over the movements; unposting or editing may not leave the receiver's stock negative."""
+        from hivefirm.inventory import balances
+
+        movements = self._collect_movements()
+        if self.docstatus != 2:
+            balances.check_stock(self, movements)
+            balances.check_bin_stock(self, movements)
+        prior = self.get_doc_before_save()
+        first_posting = self.docstatus == 1 and prior is not None and prior.docstatus == 0
+        if not first_posting:
+            _check_not_used(movements)
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; the registers must exist)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = current + [name for name in MOVEMENT_REGISTERS if name not in current]
+    if current == wanted or not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 # ---------------------------------------------------------------- checks on save and on posting (SKL-047)
@@ -311,6 +363,105 @@ def check_post(doc):
             _check_serials(doc, rows, errors)
     check_period(doc, errors)
     _throw(errors)
+
+
+# ---------------------------------------------------------------- movements (SKL-048)
+
+
+def _base_qty(row):
+    return round(flt(row.get("qty")) * (flt(row.get("conversion_factor")) or 1.0), 6)
+
+
+def _moment(doc):
+    return f"{str(doc.get('posting_date') or frappe.utils.today())[:10]} {doc.get('posting_time') or '00:00:00'}"
+
+
+def _stock_rows(doc):
+    """[(row number, row, base quantity)] of the stock rows with a non-zero quantity."""
+    result = []
+    for no, row in enumerate(_rows(doc), 1):
+        qty = _base_qty(row)
+        if not row.get("item") or not qty:
+            continue
+        if frappe.db.get_value("Item", row.item, "item_type") in STOCK_ITEM_TYPES:
+            result.append((no, row, qty))
+    return result
+
+
+def collect_movements(doc):
+    """Expense from `warehouse_from` and receipt to `warehouse_to` (А15: the cost moves unchanged), base units.
+
+    The cost is taken once per position: rows of one key are costed cumulatively, so that the sum of the rows is the
+    cost of their total quantity. Reserves are not moved (`customer_order` is empty): only the free balance is.
+    """
+    from hivefirm.inventory.costing import issue_cost
+
+    kind = doc.get("operation_kind")
+    organization, source, target = doc.get("organization"), doc.get("warehouse_from"), doc.get("warehouse_to")
+    to_department = kind == "to_department"
+    order_from, order_to = _order_warehouse(source), (not to_department) and _order_warehouse(target)
+    moment = _moment(doc)
+    stock, in_warehouses, to_ship, to_receive = [], [], [], []
+    taken: dict = {}
+    for no, row, qty in _stock_rows(doc):
+        variant, batch = row.get("item_variant") or None, row.get("batch") or None
+        key = (row.item, variant, batch)
+        before = taken.get(key, 0.0)
+        taken[key] = before + qty
+        def cost(total, row=row, variant=variant, batch=batch):
+            return issue_cost(organization, source, row.item, total, moment, variant or "", batch or "") if total else 0.0
+
+        amount = round(cost(taken[key]) - cost(before), 2)
+
+        def dims(warehouse, direction, no=no, row=row, variant=variant, batch=batch, qty=qty):
+            return {
+                "organization": organization,
+                "warehouse": warehouse,
+                "item": row.item,
+                "item_variant": variant,
+                "batch": batch,
+                "qty": qty if direction == "receipt" else -qty,
+                "direction": direction,
+                "line_no": no,
+            }
+
+        stock.append({**dims(source, "expense"), "customer_order": None, "production_order": None, "amount": -amount})
+        if not to_department:
+            stock.append({**dims(target, "receipt"), "customer_order": None, "production_order": None, "amount": amount})
+        if order_from:
+            to_ship.append({**dims(source, "receipt"), "basis_document_type": DOCTYPE, "basis_document": doc.name})
+        else:
+            in_warehouses.append({**dims(source, "expense"), "bin": row.get("bin_from") or None})
+        if not to_department:
+            if order_to:
+                to_receive.append({**dims(target, "receipt"), "basis_document_type": DOCTYPE, "basis_document": doc.name})
+            else:
+                in_warehouses.append({**dims(target, "receipt"), "bin": row.get("bin_to") or None})
+    return {STOCK: stock, IN_WAREHOUSES: in_warehouses, TO_SHIP: to_ship, TO_RECEIVE: to_receive}
+
+
+def _check_not_used(movements):
+    """Unposting or editing a posted document: the balance of the receiver's keys is not below 0, else it is used."""
+    for register, dimensions in (
+        (STOCK, ("organization", "warehouse", "item", "item_variant", "batch")),
+        (IN_WAREHOUSES, ("organization", "warehouse", "bin", "item", "item_variant", "batch")),
+    ):
+        keys = {
+            tuple((row.get(d) or None) for d in dimensions) for row in movements.get(register) or [] if flt(row.get("qty")) > 0
+        }
+        for values in keys:
+            where, args = [], []
+            for field, value in zip(dimensions, values, strict=True):
+                if value:
+                    where.append(f"`{field}` = %s")
+                    args.append(value)
+                else:
+                    where.append(f"coalesce(`{field}`, '') = ''")
+            if register == STOCK:
+                where.append("coalesce(`customer_order`, '') = '' and coalesce(`production_order`, '') = ''")
+            result = frappe.db.sql(f"select coalesce(sum(`qty`), 0) from `tab{register}` where {' and '.join(where)}", args)  # noqa: S608
+            if flt(result[0][0]) < -EPSILON:
+                frappe.throw(USED_MESSAGE, frappe.ValidationError)
 
 
 # ---------------------------------------------------------------- create on the basis of a Customer Order (SKL-050)
