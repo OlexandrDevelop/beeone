@@ -358,3 +358,13 @@ Deleted,Позначений на видалення,money
 Suggested Operation Kind,Запропонований вид операції,money
 Suggested Document Type,Запропонований тип документа,money
 Suggested Settlement Document,Запропонований документ розрахунків,money
+Recognize,Розпізнати,money
+Create documents,Створити документи,money
+Skip,Пропустити,money
+Return,Повернути,money
+Cancel import,Скасувати завантаження,money
+Document created,Створено документ,money
+Select the lines,Виберіть рядки,money
+Processed,Оброблено,money
+Delete the selected lines without documents?,Видалити вибрані рядки без документів?,money
+Period,Період,money
