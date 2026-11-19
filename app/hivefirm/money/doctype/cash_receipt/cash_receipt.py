@@ -241,7 +241,34 @@ class CashReceipt(HiveFirmDocument):
         self.check_period_open()
         self.check_details_sum()
         self.check_row_documents()
+        self.check_counterparty_limit()
         self.warn_supplier_refund()
+
+    def on_submit(self):
+        self.warn_cash_box_limit()
+
+    def check_counterparty_limit(self):
+        """GRO-108: the daily cash settlements with the counterparty (receipts + payments) within the limit."""
+        from hivefirm.money.cash_limits import check_counterparty_daily_limit
+        from hivefirm.money.doctype.cash_receipt import movements
+
+        if not self.get("counterparty") or self.get("operation_kind") in ("from_bank", "other"):
+            return
+        check_counterparty_daily_limit(
+            self.organization,
+            self.counterparty,
+            self.get("posting_date"),
+            movements.base_amount(self, self.get("document_amount")),
+            exclude_registrar=self.name,
+        )
+
+    def warn_cash_box_limit(self):
+        """GRO-108: the balance at the end of the day over the cash limit of the box only warns (the rows are written)."""
+        from hivefirm.money.cash_limits import cash_box_limit_warning
+
+        text = cash_box_limit_warning(self.get("cash_box"), self.get("posting_date"), self.get("organization"))
+        if text:
+            frappe.msgprint(text, indicator="orange")
 
     def before_cancel(self):
         self.check_period_open()

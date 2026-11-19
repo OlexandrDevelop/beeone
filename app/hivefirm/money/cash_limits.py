@@ -49,9 +49,35 @@ def check_counterparty_daily_limit(organization, counterparty, date, amount, exc
         frappe.throw(f"Перевищено добовий ліміт готівкових розрахунків з контрагентом ({limit:.2f} грн)")
 
 
-def cash_box_limit_warning(cash_box, date) -> str | None:
-    """Warning text when the balance at the end of `date` exceeds the cash limit of the box (0 — not checked)."""
+def payroll_days(organization, date) -> bool:
+    """True when a posted payroll payment of the organization falls on `date` or in the 5 working days (Mon–Fri) before it."""
+    day = getdate(date)
+    start, left = day, 5
+    while left:
+        start = add_days(start, -1)
+        if start.weekday() < 5:
+            left -= 1
+    return bool(
+        frappe.db.exists(
+            "Cash Payment",
+            {
+                "organization": organization,
+                "operation_kind": "payroll",
+                "docstatus": 1,
+                "posting_date": ("between", [start, day]),
+            },
+        )
+    )
+
+
+def cash_box_limit_warning(cash_box, date, organization=None) -> str | None:
+    """Warning text when the balance at the end of `date` exceeds the cash limit of the box (0 — not checked).
+
+    Not shown on the payroll days when the organization is given (GRO-108).
+    """
     if not cash_box or not date:
+        return None
+    if organization and payroll_days(organization, date):
         return None
     box = frappe.db.get_value("Cash Box", cash_box, ["title", "cash_limit"], as_dict=True)
     limit = flt(box.cash_limit, 2) if box else 0
