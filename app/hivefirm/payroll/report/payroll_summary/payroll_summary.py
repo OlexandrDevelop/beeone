@@ -1,6 +1,7 @@
-"""Script Report «Payroll Summary» (ZAR-091): skeleton with parameters, grouping, variants and rights.
+"""Script Report «Payroll Summary» (ZAR-091): skeleton with parameters, grouping, variants and rights;
+ZAR-092: behaviour of the parameters (they check and narrow one another).
 
-Source: docs/зарплата/звіт-зведення-нарахувань.md. Register reading, figures and totals are ZAR-092...ZAR-095.
+Source: docs/зарплата/звіт-зведення-нарахувань.md. Register reading, figures and totals are ZAR-093...ZAR-095.
 """
 
 import frappe
@@ -82,18 +83,145 @@ def period_bounds(filters):
     return get_first_day(start), get_last_day(end)
 
 
-def get_columns():
-    """Placeholder columns until the figures are implemented (ZAR-093)."""
-    return [
+def parse_list(value):
+    """A multiple value (list, JSON list or comma-separated text) as a list without blanks."""
+    if not value:
+        return []
+    if isinstance(value, str):
+        value = frappe.parse_json(value) if value.startswith("[") else value.split(",")
+    return [str(item).strip() for item in value if item and str(item).strip()]
+
+
+def normalize_period(filters):
+    """`period` as [first day of the first month, last day of the last month]; empty → the default period."""
+    if not filters.get("period"):
+        filters["period"] = default_period()
+    start, end = period_bounds(filters)
+    filters["period"] = [str(start), str(end)]
+    return filters["period"]
+
+
+def production_enabled():
+    from hivefirm.company.settings import is_enabled
+
+    return bool(is_enabled("use_production"))
+
+
+def classes_of(filters):
+    """The selected classes (all three when none is chosen); an unknown class is an error."""
+    classes = parse_list(filters.get("earning_class")) or list(EARNING_CLASSES)
+    unknown = [name for name in classes if name not in EARNING_CLASSES]
+    if unknown:
+        frappe.throw(_("Невідомий клас нарахування / утримання: {0}").format(", ".join(unknown)))
+    return classes
+
+
+def kinds_in_classes(kinds, classes):
+    """The kinds that belong to the selected classes; the others are dropped from the choice."""
+    if not kinds:
+        return []
+    found = frappe.get_all(
+        "Earning Deduction Kind", filters={"name": ["in", kinds], "earning_class": ["in", classes]}, pluck="name"
+    )
+    return [kind for kind in kinds if kind in set(found)]
+
+
+def check_department(department):
+    if frappe.db.get_value("Business Unit", department, "unit_type") != "department":
+        frappe.throw(_("Підрозділ {0} має бути типу «Підрозділ»").format(department))
+
+
+def check_employee(employee, organization):
+    if organization and frappe.db.get_value("Employee", employee, "organization") != organization:
+        frappe.throw(_("Співробітник {0} не належить організації {1}").format(employee, organization))
+
+
+def normalize_filters(filters):
+    """The checked and narrowed filters: month bounds of the period, kinds inside the classes, the dependent
+    parameters of the organization, `production_order` only with `use_production`."""
+    filters = frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else filters or {})
+    normalize_period(filters)
+    filters["earning_class"] = classes_of(filters)
+    filters["earning_kind"] = kinds_in_classes(parse_list(filters.get("earning_kind")), filters["earning_class"])
+    if filters.get("department"):
+        check_department(filters["department"])
+    if filters.get("employee"):
+        check_employee(filters["employee"], filters.get("organization"))
+    if not production_enabled():
+        filters["production_order"] = None
+    filters["compare_planned"] = 1 if frappe.utils.cint(filters.get("compare_planned")) else 0
+    return filters
+
+
+def register_conditions(filters):
+    """(SQL conditions, values) over the Payroll Register for the normalized filters (the figures are ZAR-093)."""
+    record_kinds = {"accrual": "accrued", "deduction": "withheld", "employer_contribution": "employer_contribution"}
+    start, end = filters["period"]
+    conditions = ["pr.pay_period >= %(start)s", "pr.pay_period <= %(end)s", "pr.record_kind in %(record_kinds)s"]
+    values = {"start": start, "end": end, "record_kinds": [record_kinds[name] for name in filters["earning_class"]]}
+    for field in ("organization", "department", "employee", "business_line", "production_order"):
+        if filters.get(field):
+            conditions.append(f"pr.{field} = %({field})s")
+            values[field] = filters[field]
+    if filters.get("earning_kind"):
+        conditions.append("pr.earning_kind in %(kinds)s")
+        values["kinds"] = filters["earning_kind"]
+    return conditions, values
+
+
+@frappe.whitelist()
+def params_state(filters=None):
+    """Availability and choice limits of the parameters for the filter panel."""
+    check_access()
+    filters = frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else filters or {})
+    classes = [name for name in parse_list(filters.get("earning_class")) if name in EARNING_CLASSES] or list(
+        EARNING_CLASSES
+    )
+    return {
+        "production_order": {"hidden": 0 if production_enabled() else 1},
+        "earning_kind": {"classes": classes},
+        "department": {"unit_type": "department"},
+        "employee": {"organization": filters.get("organization") or None},
+    }
+
+
+@frappe.whitelist()
+def on_organization_change(filters=None):
+    """A change of `organization` clears `department` and `employee`."""
+    return {"department": None, "employee": None}
+
+
+@frappe.whitelist()
+def earning_kind_query(doctype, txt, searchfield, start, page_len, filters):
+    """The choice of `earning_kind` inside the selected classes."""
+    classes = parse_list((filters or {}).get("earning_class")) or list(EARNING_CLASSES)
+    return frappe.get_all(
+        "Earning Deduction Kind",
+        filters={"earning_class": ["in", classes], "name": ["like", f"%{txt}%"]},
+        fields=["name"],
+        as_list=True,
+        limit_start=start,
+        limit_page_length=page_len,
+    )
+
+
+def get_columns(filters=None):
+    """Placeholder columns until the figures are implemented (ZAR-093); `compare_planned` adds `planned` and `plan_deviation`."""
+    columns = [
         {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit", "width": 160},
         {"fieldname": "employee", "label": "Employee", "fieldtype": "Link", "options": "Employee", "width": 200},
         {"fieldname": "earning_kind", "label": "Earning Or Deduction Kind", "fieldtype": "Link", "options": "Earning Deduction Kind", "width": 200},
     ]
+    if filters and filters.get("compare_planned"):
+        columns += [
+            {"fieldname": "planned", "label": "Planned", "fieldtype": "Currency", "width": 120},
+            {"fieldname": "plan_deviation", "label": "Plan Deviation", "fieldtype": "Currency", "width": 140},
+        ]
+    return columns
 
 
 def execute(filters=None):
-    """(columns, data); the access and the period are checked, the data stays empty until ZAR-092..."""
+    """(columns, data); the access and the parameters are checked, the data stays empty until ZAR-093..."""
     check_access()
-    filters = frappe._dict(filters or {})
-    period_bounds(filters)
-    return get_columns(), []
+    filters = normalize_filters(filters)
+    return get_columns(filters), []
