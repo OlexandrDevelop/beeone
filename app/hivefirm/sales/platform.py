@@ -279,3 +279,27 @@ BASIS += [
 DOC_EVENTS.setdefault("Sales Shipment", {})["before_cancel"] = [
     "hivefirm.sales.doctype.sales_shipment.sales_shipment_edit_checks.check_unpost"
 ]
+
+# Create on the basis of a posted Sales Shipment: Customer Return, Commission Agent Report, Asset Disposal (PRD-072).
+_SHIPMENT_BASIS_OUT = "hivefirm.sales.doctype.sales_shipment.sales_shipment_basis_out"
+BASIS += [
+    {
+        "source": "Sales Shipment",
+        "target": target,
+        "label": label,
+        "method": f"{_SHIPMENT_BASIS_OUT}.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        "when": when,
+    }
+    for target, label, method, when in (
+        ("Customer Return", "Повернення від покупця", "make_customer_return", {"operation_kind": ["sale"]}),
+        (
+            "Commission Agent Report",
+            "Звіт комісіонера",
+            "make_commission_report",
+            {"operation_kind": ["commission_transfer"]},
+        ),
+        ("Asset Disposal", "Списання майна", "make_asset_disposal", {"operation_kind": ["sale"]}),
+    )
+]
