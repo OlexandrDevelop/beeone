@@ -1,7 +1,7 @@
 """Script Report «Payroll Summary» (ZAR-091): skeleton with parameters, grouping, variants and rights;
 ZAR-092: behaviour of the parameters (they check and narrow one another).
 
-Source: docs/зарплата/звіт-зведення-нарахувань.md. Register reading, figures and totals are ZAR-093...ZAR-095.
+Source: docs/зарплата/звіт-зведення-нарахувань.md. Register reading, figures and totals: ZAR-093 (payroll_summary_data.py); variants and styling: ZAR-094, ZAR-095.
 """
 
 import frappe
@@ -154,7 +154,7 @@ def normalize_filters(filters):
 
 
 def register_conditions(filters):
-    """(SQL conditions, values) over the Payroll Register for the normalized filters (the figures are ZAR-093)."""
+    """(SQL conditions, values) over the Payroll Register for the normalized filters (the figures: payroll_summary_data.py, ZAR-093)."""
     record_kinds = {"accrual": "accrued", "deduction": "withheld", "employer_contribution": "employer_contribution"}
     start, end = filters["period"]
     conditions = ["pr.pay_period >= %(start)s", "pr.pay_period <= %(end)s", "pr.record_kind in %(record_kinds)s"]
@@ -206,22 +206,29 @@ def earning_kind_query(doctype, txt, searchfield, start, page_len, filters):
 
 
 def get_columns(filters=None):
-    """Placeholder columns until the figures are implemented (ZAR-093); `compare_planned` adds `planned` and `plan_deviation`."""
-    columns = [
-        {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit", "width": 160},
-        {"fieldname": "employee", "label": "Employee", "fieldtype": "Link", "options": "Employee", "width": 200},
-        {"fieldname": "earning_kind", "label": "Earning Or Deduction Kind", "fieldtype": "Link", "options": "Earning Deduction Kind", "width": 200},
-    ]
-    if filters and filters.get("compare_planned"):
-        columns += [
-            {"fieldname": "planned", "label": "Planned", "fieldtype": "Currency", "width": 120},
-            {"fieldname": "plan_deviation", "label": "Plan Deviation", "fieldtype": "Currency", "width": 140},
-        ]
-    return columns
+    """Columns of the grouping dimensions and the figures; the months are columns unless `collapse_months` is set."""
+    from hivefirm.payroll.report.payroll_summary import payroll_summary_data as data
+
+    filters = filters or {}
+    months = data.months_of(filters) if filters.get("period") else []
+    return data.columns_for(
+        filters, data.group_by_of(filters), months, bool(frappe.utils.cint(filters.get("collapse_months")))
+    )
+
+
+def check_summary(filters=None):
+    """Control ratios of the report with the registers and the Ledger (see payroll_summary_data.check_summary)."""
+    from hivefirm.payroll.report.payroll_summary import payroll_summary_data as data
+
+    check_access()
+    filters = normalize_filters(filters)
+    return data.check_summary(filters, *register_conditions(filters))
 
 
 def execute(filters=None):
-    """(columns, data); the access and the parameters are checked, the data stays empty until ZAR-093..."""
+    """(columns, data): the figures of the registers grouped by `group_by` (default: department, employee, kind)."""
+    from hivefirm.payroll.report.payroll_summary import payroll_summary_data as data
+
     check_access()
     filters = normalize_filters(filters)
-    return get_columns(filters), []
+    return data.summary(filters, *register_conditions(filters))

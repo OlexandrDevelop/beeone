@@ -430,3 +430,9 @@ Settlements,Розрахунки,payroll
 "Compare With Plan","Порівнювати з планом","payroll:Payroll Summary"
 "Production Order","Замовлення на виробництво","payroll:Payroll Summary"
 "Недостатньо прав для перегляду зарплати","Недостатньо прав для перегляду зарплати","payroll"
+Net Payable,До виплати,payroll:Payroll Summary
+Employer Contribution,ЄСВ роботодавця,payroll:Payroll Summary
+Total Personnel Cost,Загальні витрати на персонал,payroll:Payroll Summary
+Debt At End,Борг на кінець,payroll:Payroll Summary
+Planned,План,payroll:Payroll Summary
+Plan Deviation,Відхилення від плану,payroll:Payroll Summary
