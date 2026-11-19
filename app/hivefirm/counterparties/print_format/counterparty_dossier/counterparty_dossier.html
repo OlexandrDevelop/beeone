@@ -1,0 +1,35 @@
+{%- set p = counterparty_dossier_context(doc) -%}
+{%- macro table(s) -%}
+<h3>{{ s.title }}</h3>
+<table style="width:100%;border-collapse:collapse;margin-bottom:10px" border="1" cellpadding="3">
+  <thead>
+    <tr>{%- for c in s.columns %}<th>{{ c.label }}</th>{%- endfor %}</tr>
+  </thead>
+  <tbody>
+    {%- for r in s.rows %}
+    <tr>
+      {%- for c in s.columns %}
+      <td{% if c.fieldtype in ("Currency", "Float", "Int") %} style="text-align:right"{% endif %}>{{ r.get(c.fieldname ~ "_title") or r.get(c.fieldname) or "" }}</td>
+      {%- endfor %}
+    </tr>
+    {%- endfor %}
+    {%- if s.totals %}
+    <tr>
+      {%- for c in s.columns %}
+      <td{% if c.fieldtype in ("Currency", "Float", "Int") %} style="text-align:right"{% endif %}><b>{% if loop.first and not s.totals.get(c.fieldname) %}Разом{% else %}{{ s.totals.get(c.fieldname) or "" }}{% endif %}</b></td>
+      {%- endfor %}
+    </tr>
+    {%- endif %}
+  </tbody>
+</table>
+{%- endmacro -%}
+<div class="counterparty-dossier">
+  {%- for line in p.header %}
+  {%- if loop.first %}<h2 style="text-align:center">{{ line }}</h2>{% else %}<div>{{ line }}</div>{% endif %}
+  {%- endfor %}
+  {%- for s in p.first_page %}{{ table(s) }}{%- endfor %}
+  {%- for s in p.next_sections %}
+  {%- if loop.first %}<div style="page-break-before:always"></div>{% endif %}
+  {{ table(s) }}
+  {%- endfor %}
+</div>

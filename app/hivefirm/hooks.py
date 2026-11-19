@@ -382,3 +382,12 @@ jinja = {
 # KOM-176: Print Format list/editor and Print Form Setting list/form scripts
 doctype_list_js = {**globals().get("doctype_list_js", {}), "Print Format": "company/print_format_list.js", "Print Form Setting": "company/doctype/print_form_setting/print_form_setting.js"}
 doctype_js = {**globals().get("doctype_js", {}), "Print Format": "company/print_format_form.js", "Print Form Setting": "company/doctype/print_form_setting/print_form_setting.js"}
+
+# KNT-061: print context of the Counterparty Dossier
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.counterparties.dossier.counterparty_dossier_context",
+    ],
+}

@@ -1,10 +1,58 @@
 // KNT-054: filters are registered in report metadata. KNT-055: parameter behaviour (params.py is the source).
 const PARAMS = "hivefirm.counterparties.report.counterparty_dossier.params";
 const CHOICE_FIELDS = ["counterparty", "organization", "contract"];
+const DOSSIER = "hivefirm.counterparties.dossier";
 const CHANGE_FIELDS = ["counterparty", "organization", "date_from"];
 
 function call(method, args) {
     return frappe.call({ method: `${PARAMS}.${method}`, args }).then((r) => r.message);
+}
+
+function dossier_call(method, args) {
+    return frappe.call({ method: `${DOSSIER}.${method}`, args }).then((r) => r.message);
+}
+
+// KNT-061: the double click opens the source: a report with filters or the record itself
+function open_target(target) {
+    if (!target) return;
+    if (target.report) {
+        frappe.set_route("query-report", target.report, target.filters || {});
+    } else if (target.doctype && target.name) {
+        frappe.set_route("Form", target.doctype, target.name);
+    }
+}
+
+function drill(report, section, row, column) {
+    dossier_call("get_drill_target", {
+        section,
+        row: row || null,
+        filters: report.get_filter_values(),
+        column: column || null,
+    }).then(open_target);
+}
+
+function export_file(report, file_type) {
+    const filters = encodeURIComponent(JSON.stringify(report.get_filter_values()));
+    window.open(`/api/method/${DOSSIER}.export_file?filters=${filters}&file_type=${file_type}`);
+}
+
+function add_variants_menu(report) {
+    dossier_call("get_variants").then((names) => {
+        for (const name of names) {
+            report.page.add_inner_button(
+                name,
+                () => {
+                    dossier_call("get_variant_filters", { name, filters: report.get_filter_values() }).then((filters) => {
+                        for (const [field, value] of Object.entries(filters)) {
+                            if (report.get_filter_value(field) !== value) report.set_filter_value(field, value);
+                        }
+                        report.refresh();
+                    });
+                },
+                __("Variant")
+            );
+        }
+    });
 }
 
 function open_context() {
@@ -34,6 +82,18 @@ function refresh_choices(report) {
 }
 
 frappe.query_reports["Counterparty Dossier"] = {
+    // conditional formatting by the `style` mark of a row (see dossier.style)
+    formatter(value, row, column, data, default_formatter) {
+        const result = default_formatter(value, row, column, data);
+        const marks = ((data && data.style) || "").split(" ");
+        if (marks.includes("red")) return `<span style="color:#c00000">${result}</span>`;
+        if (marks.includes("muted")) return `<span style="color:#808080">${result}</span>`;
+        if (marks.includes("bold")) return `<b>${result}</b>`;
+        return result;
+    },
+    drill_down(report, section, row, column) {
+        drill(report, section, row, column);
+    },
     onload(report) {
         const ctx = open_context();
         report._dossier_choices = {};
@@ -49,6 +109,14 @@ frappe.query_reports["Counterparty Dossier"] = {
             for (const field of state.read_only) set_df(report, field, { read_only: 1 });
             set_df(report, "date_to", { max_date: state.today });
         });
+        add_variants_menu(report);
+        report.page.add_inner_button(__("Check"), () =>
+            dossier_call("run_verify", { filters: report.get_filter_values() }).then((messages) =>
+                frappe.msgprint(messages.length ? messages.join("<br>") : __("Everything matches"))
+            )
+        );
+        report.page.add_menu_item(__("Export to Excel"), () => export_file(report, "xlsx"));
+        report.page.add_menu_item(__("Export to PDF"), () => export_file(report, "pdf"));
         // "Відкріпити": the counterparty becomes editable
         report.page.add_inner_button(__("Unpin"), () => set_df(report, "counterparty", { read_only: 0 }));
         for (const field of CHOICE_FIELDS) {
