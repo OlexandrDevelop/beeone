@@ -50,10 +50,18 @@ def selected_sections(filters):
     return [section_id for section_id in SECTION_ORDER if section_id in chosen]
 
 
+def _crm_enabled():
+    from hivefirm.company.settings import is_enabled
+
+    return bool(is_enabled("use_crm"))
+
+
 def build_sections(filters):
     """Sections of the selected parts only; unselected builders are not called."""
     sections = []
     for section_id in selected_sections(filters):
+        if section_id == "crm" and not _crm_enabled():
+            continue  # «Взаємодія» exists only with CRM on (П13)
         section = SECTION_BUILDERS[section_id](filters)
         section.setdefault("id", section_id)
         section.setdefault("title", SECTION_TITLES[section_id])
@@ -95,6 +103,7 @@ def build_header(filters):
 from hivefirm.counterparties.dossier_sections import (  # noqa: E402,F401
     contacts,
     contracts,
+    crm,
     general,
     open_orders,
     payments,
