@@ -1,0 +1,64 @@
+{%- set p = build_context(doc) -%}
+{%- set f = frappe.form_dict -%}
+{%- set places = p.rows | sum(attribute="qty") -%}
+<div class="waybill">
+  <h2 style="text-align:center">Товарно-транспортна накладна (форма 1-ТН) № {{ doc.name }} від {{ p.date }}{% if p.draft %} ПРОЕКТ{% endif %}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr>
+      <td style="width:50%;vertical-align:top">
+        <b>Відправник (вантажовідправник)</b><br>
+        {{ p.organization.name }}<br>
+        {%- if p.organization.code %}Код ЄДРПОУ: {{ p.organization.code }}<br>{% endif %}
+        {%- if p.organization.address %}Адреса: {{ p.organization.address }}{% endif %}
+      </td>
+      <td style="vertical-align:top">
+        <b>Одержувач (вантажоодержувач)</b><br>
+        {{ p.counterparty.name }}<br>
+        {%- if p.counterparty.code %}Код ЄДРПОУ: {{ p.counterparty.code }}{% endif %}
+      </td>
+    </tr>
+    <tr>
+      <td>Автомобільний перевізник: {{ f.get("carrier") or "" }}</td>
+      <td>Водій: {{ f.get("driver") or "" }}</td>
+    </tr>
+    <tr>
+      <td>Автомобіль (номерний знак): {{ f.get("vehicle") or "" }}</td>
+      <td>Маршрут: {{ f.get("route_from") or "" }} — {{ f.get("route_to") or "" }}</td>
+    </tr>
+  </table>
+  {%- if p.contract %}
+  <p>{{ p.contract }}</p>
+  {%- endif %}
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Найменування вантажу</th><th>Од.</th>
+        <th style="text-align:right">Кількість</th><th style="text-align:right">Ціна</th>
+        <th style="text-align:right">Сума</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in p.rows %}
+      <tr>
+        <td>{{ r.no }}</td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.uom }}</td>
+        <td style="text-align:right">{{ "%.3f"|format(r.qty) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.price) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.total) }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  <table style="width:100%;margin-top:10px">
+    <tr><td>Всього місць: {{ "%.3f"|format(places) }}</td><td>Маса вантажу, всього: ________</td><td style="text-align:right"><b>Всього: {{ "%.2f"|format(p.rows | sum(attribute="total")) }}</b></td></tr>
+  </table>
+  <p>Всього на суму: <b>{{ amount_in_words(p.rows | sum(attribute="total"), doc.currency, "uk") }}</b></p>
+  <table style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:33%;vertical-align:top">Відпуск дозволив<br>{{ p.released_by }}<br>________________</td>
+      <td style="width:33%;vertical-align:top">Водій<br>{{ f.get("driver") or "" }}<br>________________</td>
+      <td style="vertical-align:top">Вантаж одержав<br>{{ p.received_by }}<br>________________</td>
+    </tr>
+  </table>
+</div>

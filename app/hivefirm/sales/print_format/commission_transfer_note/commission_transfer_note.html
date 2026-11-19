@@ -1,0 +1,55 @@
+{%- if doc.operation_kind != "commission_transfer" -%}
+<div class="commission-transfer-note"><p>Форма друкується лише для виду операції „Передача на комісію“</p></div>
+{%- else -%}
+{%- set p = build_context(doc) -%}
+{%- set rows_total = p.rows | sum(attribute="total") -%}
+<div class="commission-transfer-note">
+  <h2 style="text-align:center">Накладна на передачу на комісію № {{ doc.name }} від {{ p.date }}{% if p.draft %} ПРОЕКТ{% endif %}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr>
+      <td style="width:50%;vertical-align:top">
+        <b>Комітент</b><br>
+        {{ p.organization.name }}<br>
+        {%- if p.organization.code %}Код ЄДРПОУ: {{ p.organization.code }}{% endif %}
+      </td>
+      <td style="vertical-align:top">
+        <b>Комісіонер</b><br>
+        {{ p.counterparty.name }}<br>
+        {%- if p.counterparty.code %}Код ЄДРПОУ: {{ p.counterparty.code }}{% endif %}
+      </td>
+    </tr>
+  </table>
+  {%- if p.contract %}
+  <p>{{ p.contract }}</p>
+  {%- endif %}
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Найменування</th><th>Од.</th>
+        <th style="text-align:right">Кількість</th><th style="text-align:right">Ціна продажу</th>
+        <th style="text-align:right">Сума</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in p.rows %}
+      <tr>
+        <td>{{ r.no }}</td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.uom }}</td>
+        <td style="text-align:right">{{ "%.3f"|format(r.qty) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.total / r.qty if r.qty else 0) }}</td>
+        <td style="text-align:right">{{ "%.2f"|format(r.total) }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  <p style="text-align:right"><b>Всього: {{ "%.2f"|format(rows_total) }}</b></p>
+  <p>Всього на суму: <b>{{ amount_in_words(rows_total, doc.currency, "uk") }}</b></p>
+  <table style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Комітент (передав)<br>{{ p.released_by }}<br>________________</td>
+      <td style="vertical-align:top">Комісіонер (прийняв)<br>{{ p.received_by }}<br>________________</td>
+    </tr>
+  </table>
+</div>
+{%- endif -%}

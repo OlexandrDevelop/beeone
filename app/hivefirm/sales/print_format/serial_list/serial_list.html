@@ -1,0 +1,23 @@
+{%- set serials = doc.get("serial_numbers") or [] -%}
+<div class="serial-list">
+{%- if not serials %}
+  <p>У документі немає серійних номерів</p>
+{%- else %}
+  {%- set p = build_context(doc) -%}
+  <h2 style="text-align:center">Специфікація серійних номерів до видаткової накладної № {{ doc.name }} від {{ p.date }}</h2>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr><th>№ рядка запасів</th><th>Номенклатура</th><th>Серійний номер</th></tr>
+    </thead>
+    <tbody>
+      {%- for s in serials %}
+      <tr>
+        <td>{{ s.inventory_row }}</td>
+        <td>{% for r in p.rows if r.no == s.inventory_row %}{{ r.name }}{% endfor %}</td>
+        <td>{{ frappe.db.get_value("Serial Number", s.serial_number, "serial_number") or s.serial_number }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+{%- endif %}
+</div>
