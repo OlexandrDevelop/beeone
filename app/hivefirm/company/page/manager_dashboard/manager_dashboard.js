@@ -1,8 +1,10 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// Skeleton: parameters, variants and one card per widget block.
-// The widgets are added by KOM-178…KOM-180.
+// Manager Dashboard: parameters, report variants, blocks of widget cards, page settings, export and A4 print.
+const MD = "hivefirm.company.page.manager_dashboard.manager_dashboard.";
+const MD_TONES = { red: "#a50e0e", orange: "#e65100" };
+
 frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({
 		parent: wrapper,
@@ -10,31 +12,154 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 		single_column: true,
 	});
 	const body = $('<div class="manager-dashboard"></div>').appendTo($(page.body));
-	const state = { params: { period: "month", compare_previous: 1 } };
+	const state = { params: { period: "month", compare_previous: 1 }, variant: "main", layout: null, meta: null };
 
-	function refresh() {
+	function format_value(v) {
+		return v === null || v === undefined ? "" : format_currency(v, null, 2);
+	}
+
+	function tone_style(w, name) {
+		const tone = (w.tones || {})[name];
+		return tone ? `color:${MD_TONES[tone]}` : "";
+	}
+
+	function render_card(w) {
+		const card = $("<div class='manager-dashboard-widget card'>").attr("data-widget", w.id);
+		$("<div class='widget-title'>").text(__(w.title)).appendTo(card);
+		if (w.empty) {
+			$("<div class='widget-caption text-muted'>").text(w.empty).appendTo(card);
+		} else {
+			$("<div class='widget-value' style='font-size:2em;font-weight:600'>")
+				.attr("style", `font-size:2em;font-weight:600;${tone_style(w, "value")}`)
+				.attr("data-tone", (w.tones || {}).value || "")
+				.text(format_value(w.value))
+				.appendTo(card);
+			if (w.overdue) {
+				$("<div class='widget-overdue'>")
+					.attr("style", tone_style(w, "overdue"))
+					.text(`${__("з них прострочено")}: ${format_value(w.overdue)}`)
+					.appendTo(card);
+			}
+			if (w.change_percent) {
+				$("<div class='widget-change'>").text(w.change_percent).appendTo(card);
+			}
+			$("<div class='widget-caption text-muted'>").text(w.caption || "").appendTo(card);
+		}
+		if (w.drilldown) {
+			$("<a class='widget-more' href='#'>")
+				.text(__("Докладніше"))
+				.attr("data-drilldown", w.drilldown)
+				.appendTo(card);
+		}
+		return card;
+	}
+
+	function refresh(force) {
 		body.empty();
 		frappe
-			.call("hivefirm.company.page.manager_dashboard.manager_dashboard.get_dashboard", {
-				params: state.params,
-			})
+			.call(MD + "get_page", { params: state.params, variant: state.variant, refresh: force ? 1 : 0 })
 			.then((r) => {
-				const widgets = (r.message && r.message.widgets) || [];
-				widgets.forEach((w) => {
-					$("<div class='manager-dashboard-widget'>")
-						.attr("data-widget", w.id)
-						.text(__(w.title))
-						.appendTo(body);
+				const blocks = (r.message && r.message.blocks) || [];
+				blocks.forEach((b) => {
+					const section = $("<div class='manager-dashboard-block'>").attr("data-block", b.id).appendTo(body);
+					$("<h4>").text(__(b.title)).appendTo(section);
+					const row = $("<div class='manager-dashboard-cards' style='display:flex;flex-wrap:wrap;gap:12px'>").appendTo(section);
+					b.widgets.forEach((w) => render_card(w).appendTo(row));
 				});
 			});
 	}
 
+	function export_file(format) {
+		const args = $.param({
+			cmd: "hivefirm.company.dashboard.export.export_dashboard",
+			params: JSON.stringify(state.params),
+			format: format,
+			variant: state.variant,
+		});
+		window.open(`/api/method/hivefirm.company.dashboard.export.export_dashboard?${args}`);
+	}
+
+	function page_settings() {
+		const blocks = state.layout.blocks;
+		const fields = [{ fieldtype: "HTML", fieldname: "hint", options: `<p class='text-muted'>${__("Порядок блоків — зверху вниз; приховані блоки не показуються")}</p>` }];
+		blocks.forEach((b, i) => {
+			fields.push({ fieldtype: "Int", fieldname: `order_${b.id}`, label: __(state.meta.block_titles[b.id]) + " — " + __("порядок"), default: i + 1 });
+			fields.push({ fieldtype: "Check", fieldname: `hide_${b.id}`, label: __("Приховати"), default: b.hidden });
+		});
+		if (state.meta.can_set_cache) {
+			fields.push({ fieldtype: "Int", fieldname: "cache_minutes", label: __("Кеш показників, хв (0 — вимкнено)"), default: state.meta.cache_minutes });
+		}
+		const dialog = new frappe.ui.Dialog({
+			title: __("Налаштування сторінки"),
+			fields: fields,
+			primary_action_label: __("Зберегти"),
+			primary_action: (v) => {
+				const ordered = blocks
+					.map((b) => ({ id: b.id, hidden: v[`hide_${b.id}`] ? 1 : 0, order: v[`order_${b.id}`] }))
+					.sort((a, b) => a.order - b.order);
+				const saves = [frappe.call(MD + "save_layout", { layout_data: { blocks: ordered } })];
+				if (state.meta.can_set_cache && v.cache_minutes !== state.meta.cache_minutes) {
+					saves.push(frappe.call(MD + "set_cache_minutes", { minutes: v.cache_minutes }));
+					state.meta.cache_minutes = v.cache_minutes;
+				}
+				Promise.all(saves).then((res) => {
+					state.layout = res[0].message;
+					dialog.hide();
+					refresh();
+				});
+			},
+		});
+		dialog.show();
+	}
+
+	function save_variant() {
+		const dialog = new frappe.ui.Dialog({
+			title: __("Зберегти варіант"),
+			fields: [{ fieldtype: "Data", fieldname: "title", label: __("Назва"), reqd: 1 }].concat(
+				state.meta.widgets.map((w) => ({ fieldtype: "Check", fieldname: `w_${w.id}`, label: __(w.title), default: 1 }))
+			),
+			primary_action_label: __("Зберегти"),
+			primary_action: (v) => {
+				const widgets = state.meta.widgets.filter((w) => v[`w_${w.id}`]).map((w) => w.id);
+				frappe.call(MD + "save_variant", { title: v.title, widgets: widgets }).then(() => {
+					dialog.hide();
+					load_variants(v.title);
+				});
+			},
+		});
+		dialog.show();
+	}
+
+	function load_variants(select) {
+		frappe.call(MD + "get_variants").then((r) => {
+			state.meta.variants = r.message;
+			variant_field.df.options = r.message.map((v) => ({ value: v.id, label: v.title }));
+			variant_field.refresh();
+			variant_field.set_value(select || state.variant);
+		});
+	}
+
+	let variant_field;
+
 	const call = (method) => frappe.call(method).then((r) => r.message);
 	Promise.all([
-		call("hivefirm.company.page.manager_dashboard.manager_dashboard.get_layout"),
+		call(MD + "get_layout"),
 		call("hivefirm.company.dashboard.params.get_param_state"),
 	]).then(([layout, ps]) => {
+		state.layout = layout.layout;
+		state.meta = Object.assign({}, layout, { block_titles: Object.fromEntries(layout.blocks.map((b) => [b.id, b.title])) });
 		Object.assign(state.params, ps.defaults);
+		variant_field = page.add_field({
+			fieldname: "variant",
+			fieldtype: "Select",
+			label: __("Варіант"),
+			options: layout.variants.map((v) => ({ value: v.id, label: v.title })),
+			default: "main",
+			change: () => {
+				state.variant = variant_field.get_value() || "main";
+				refresh();
+			},
+		});
 		layout.params.forEach((p) => {
 			if (!ps.visibility[p.fieldname]) {
 				return;
@@ -56,7 +181,12 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 				field.set_value(initial);
 			}
 		});
-		page.set_primary_action(__("Оновити"), refresh);
+		page.set_primary_action(__("Оновити"), () => refresh(true));
+		page.add_menu_item(__("Налаштування сторінки"), page_settings);
+		page.add_menu_item(__("Зберегти варіант"), save_variant);
+		page.add_menu_item(__("Експорт в Excel"), () => export_file("xlsx"));
+		page.add_menu_item(__("Експорт в PDF"), () => export_file("pdf"));
+		page.add_menu_item(__("Друк A4"), () => export_file("print"));
 		refresh();
 	});
 	wrapper.manager_dashboard = { state, refresh };
