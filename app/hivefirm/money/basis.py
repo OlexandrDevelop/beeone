@@ -380,14 +380,16 @@ def make_expense_report_from_cash_payment(source_name):
     doc.warehouse = report._user_default("warehouse")
     doc.amount_includes_vat = 1
     doc.attachments_count = 0
+    doc.expense_purpose = (payment.get("basis") or "")[:250] or None
     balance, _issue_type = report._balance_of(doc, payment.name, CASH_PAYMENT_BASIS_SOURCE)
+    balance = balance or amount
     doc.append(
         report.ADVANCES,
         {
             "issue_document_type": CASH_PAYMENT_BASIS_SOURCE,
             "issue_document": payment.name,
-            "balance_before": balance or amount,
-            "covered_amount": amount,
+            "balance_before": balance,
+            "covered_amount": balance,
         },
     )
     report.recalc_advance_totals(doc)
@@ -431,4 +433,68 @@ def create_cash_payment_from_service_withdrawal(service_doc):
     doc.insert()
     if service_doc.docstatus == 1:
         doc.submit()
+    return doc
+
+
+# ---------------------------------------------------------------- GRO-193: on the basis of an Expense Report
+# Source: docs/гроші/авансовий-звіт.md («Введення на підставі»). Cash Payment → Expense Report is above (GRO-134);
+# here are Expense Report → Cash Receipt (the remainder) and Expense Report → Cash Payment (the overspend).
+
+EXPENSE_REPORT = "Expense Report"
+MESSAGE_NO_REMAINDER = "Немає залишку для повернення"
+MESSAGE_NO_OVERSPEND = "Немає перевитрати"
+REMAINDER_BASIS = "Повернення залишку авансу за авансовим звітом {name} від {date}"
+OVERSPEND_BASIS = "Відшкодування перевитрати за авансовим звітом {name} від {date}"
+
+
+def expense_report_basis_entries() -> list[dict]:
+    """Rows of the platform `BASIS`: a posted Expense Report → Cash Receipt (remainder) and Cash Payment (overspend)."""
+    return [
+        {
+            "source": EXPENSE_REPORT,
+            "target": target,
+            "label": label,
+            "method": f"{CASH_MODULE}.{method}",
+            "args": {"source_name": "{name}"},
+            "submitted": 1,
+        }
+        for target, label, method in (
+            ("Cash Receipt", "Надходження в касу", "make_cash_receipt_from_expense_report"),
+            ("Cash Payment", CASH_LABEL, "make_cash_payment_from_expense_report"),
+        )
+    ]
+
+
+def _report_basis_text(template, report) -> str:
+    return template.format(name=report.name, date=frappe.utils.getdate(report.get("posting_date")))[:250]
+
+
+@frappe.whitelist()
+def make_cash_receipt_from_expense_report(source_name):
+    """A posted Expense Report with a remainder → a draft Cash Receipt «Від підзвітної особи» for the remainder."""
+    from hivefirm.money.doctype.cash_receipt import basis as receipt_basis
+
+    report = load_basis(EXPENSE_REPORT, source_name)
+    if frappe.utils.flt(report.get("balance_total"), 2) <= 0:
+        frappe.throw(MESSAGE_NO_REMAINDER)
+    doc = receipt_basis.make_cash_receipt_from_expense_report(source_name)
+    doc.basis = _report_basis_text(REMAINDER_BASIS, report)
+    return doc
+
+
+@frappe.whitelist()
+def make_cash_payment_from_expense_report(source_name):
+    """A posted Expense Report with an overspend → a draft Cash Payment «Видача під звіт» for the overspend."""
+    from hivefirm.money.doctype.cash_payment import cash_payment_form as cash
+
+    report = load_basis(EXPENSE_REPORT, source_name)
+    balance = frappe.utils.flt(report.get("balance_total"), 2)
+    if balance >= 0:
+        frappe.throw(MESSAGE_NO_OVERSPEND)
+    doc = _new_cash_payment("advance_issue", report.organization, report.currency)
+    doc.advance_holder = report.advance_holder
+    doc.issued_to = frappe.get_doc("Employee", report.advance_holder)._short_name()
+    doc.basis = _report_basis_text(OVERSPEND_BASIS, report)
+    doc.document_amount = round(-balance, 2)
+    cash.calculate_totals(doc)
     return doc

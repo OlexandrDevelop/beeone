@@ -150,3 +150,10 @@ for _entry in BASIS:
 from hivefirm.money.doctype.cash_receipt.basis import receipt_basis_entries as _cash_receipt_basis  # noqa: E402
 
 BASIS = BASIS + _cash_receipt_basis()
+
+# GRO-193: Expense Report → Cash Receipt (remainder; re-points the GRO-115 entry to the method with the spec texts) and
+# Expense Report → Cash Payment (overspend).
+from hivefirm.money.basis import expense_report_basis_entries  # noqa: E402
+
+BASIS = [_e for _e in BASIS if not (_e.get("source") == "Expense Report" and _e.get("target") == "Cash Receipt")]
+BASIS = BASIS + expense_report_basis_entries()
