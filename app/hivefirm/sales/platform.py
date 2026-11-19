@@ -249,3 +249,28 @@ STATUS_COLORS = {
         "Не проведено": "light-gray",
     },
 }
+
+# Create on the basis of a posted Sales Shipment: Tax Invoice (taxable sale), Cash Receipt, Bank Receipt (PRD-073).
+# The Warehouse Issue Order is registered by `hivefirm/inventory/platform.py` (SKL-072).
+_SHIPMENT_BASIS_DOCS = "hivefirm.sales.doctype.sales_shipment.sales_shipment_basis_docs"
+BASIS += [
+    {
+        "source": "Sales Shipment",
+        "target": target,
+        "label": label,
+        "method": f"{_SHIPMENT_BASIS_DOCS}.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        "when": when,
+    }
+    for target, label, method, when in (
+        (
+            "Tax Invoice",
+            "Податкова накладна",
+            "make_tax_invoice",
+            {"vat_taxation": ["taxable"], "operation_kind": ["sale"]},
+        ),
+        ("Cash Receipt", "Надходження в касу", "make_cash_receipt", {"operation_kind": ["sale"]}),
+        ("Bank Receipt", "Надходження на рахунок", "make_bank_receipt", {"operation_kind": ["sale"]}),
+    )
+]
