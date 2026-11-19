@@ -419,3 +419,12 @@ jinja = {
         "hivefirm.payroll.print_format.statement_prints.payroll_bank_list_context",
     ],
 }
+
+# GRO-135: context of the print form «Видатковий касовий ордер (КО-2)»
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.money.print.cash_payment_order_context",
+    ],
+}

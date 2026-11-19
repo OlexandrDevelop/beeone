@@ -1,0 +1,22 @@
+{%- set c = cash_payment_order_context(doc) -%}
+{%- set date = doc.posting_date -%}
+<div class="cash-payment-order">
+  <p>{{ c.organization_name }}<br>Ідентифікаційний код ЄДРПОУ: {{ c.edrpou }}</p>
+  <h2 style="text-align:center">Видатковий касовий ордер (КО-2)</h2>
+  <p style="text-align:center"><b>№ {{ doc.name }} від {{ frappe.utils.formatdate(date, "dd.mm.yyyy") if date else "" }}</b></p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:30%"><b>Кореспондуючий рахунок</b></td><td>{{ c.account }}</td></tr>
+    <tr><td><b>Видати</b></td><td>{{ doc.issued_to or "" }}</td></tr>
+    <tr><td><b>Підстава</b></td><td>{{ doc.basis or "" }}</td></tr>
+    <tr><td><b>За документом</b></td><td>{{ doc.id_document or "" }}</td></tr>
+    <tr><td><b>Сума</b></td><td>{{ c.amount }} {{ doc.currency }}</td></tr>
+    <tr><td><b>Сума прописом</b></td><td>{{ amount_in_words(doc.document_amount or 0, doc.currency, "uk") }}</td></tr>
+    <tr><td><b>Додаток</b></td><td>{{ doc.attachment or "" }}</td></tr>
+  </table>
+  <table style="width:100%;margin-top:30px">
+    <tr><td style="width:33%;vertical-align:top">Керівник<br>________________</td>
+        <td style="width:33%;vertical-align:top">Головний бухгалтер<br>________________</td>
+        <td style="vertical-align:top">Касир<br>________________ {{ c.cashier_name }}</td></tr>
+  </table>
+  <p style="margin-top:30px">Одержувач ________________ &nbsp; «____» ____________ 20__ р.</p>
+</div>
