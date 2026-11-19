@@ -18,6 +18,22 @@ DEFAULT_PREFIX = "ТБ"
 REGISTER = "Worked Time Register"
 MESSAGE_OUTSIDE_EMPLOYMENT = "Облік часу за {0} поза трудовими відносинами співробітника „{1}“"
 MESSAGE_OVER_CAP = "Годин за {0} понад 24 для співробітника „{1}“"
+HEADER_REQUIRED = (("organization", "Організація"), ("department", "Підрозділ"), ("period_month", "Місяць"))
+MESSAGE_REQUIRED = "Не заповнено поле „{0}“"
+MESSAGE_NO_ROWS = "Не заповнено список „Дні“"
+MESSAGE_DUPLICATE = "Табель за {0} для підрозділу „{1}“ уже проведено ({2})"
+MESSAGE_BEFORE_START = "Місяць табеля раніше початку обліку"
+MESSAGE_PERIOD_CLOSED = "Дата документа в закритому періоді"
+
+# ZAR-042: extension point of the accrual (ZAR-0xx): `check(doc)` throws when the timesheet must not be cancelled or edited in place
+TIMESHEET_CANCEL_CHECKS = []
+
+
+def register_cancel_check(check):
+    """Connect a check of cancelling / editing the posted timesheet; it is called with the document."""
+    if check not in TIMESHEET_CANCEL_CHECKS:
+        TIMESHEET_CANCEL_CHECKS.append(check)
+    return check
 
 
 class Timesheet(HiveFirmDocument):
@@ -31,6 +47,9 @@ class Timesheet(HiveFirmDocument):
     def validate(self):
         from .timesheet_form import calc_total, check_period_month, month_start, validate_days
 
+        for fieldname, label in HEADER_REQUIRED:
+            if not self.get(fieldname):
+                frappe.throw(_(MESSAGE_REQUIRED).format(_(label)), frappe.MandatoryError)
         if self.period_month:
             if self.is_new() or self.has_value_changed("period_month"):
                 check_period_month(self.period_month)
@@ -49,6 +68,94 @@ class Timesheet(HiveFirmDocument):
                 _("Структурна одиниця „{0}“ не є підрозділом").format(self.department),
                 frappe.ValidationError,
             )
+
+    def before_submit(self):
+        self.check_period_open()
+        if not self.get("days"):
+            frappe.throw(_(MESSAGE_NO_ROWS), frappe.ValidationError)
+        self.check_unique()
+        self.check_start_of_accounting()
+        self.check_employment()
+
+    def before_cancel(self):
+        self.check_period_open()
+        self.run_cancel_checks()
+
+    def before_update_after_submit(self):
+        """Editing in place (П17): the base class reposts (no movements); the rows and the period are checked again,
+        and the accrual of the month blocks the edit through the extension point."""
+        self.check_period_open()
+        old = self.get_doc_before_save()
+        if old is not None and old.get("posting_date") != self.get("posting_date"):
+            self.check_period_open(old)
+        if not self.get("days"):
+            frappe.throw(_(MESSAGE_NO_ROWS), frappe.ValidationError)
+        self.check_unique()
+        self.check_start_of_accounting()
+        self.check_employment()
+        self.run_cancel_checks()
+
+    def repost(self):
+        self.check_period_open()
+        self.run_cancel_checks()
+        super().repost()
+
+    def check_period_open(self, doc=None):
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(doc or self):
+            frappe.throw(_(MESSAGE_PERIOD_CLOSED), frappe.ValidationError)
+
+    def run_cancel_checks(self):
+        for check in list(TIMESHEET_CANCEL_CHECKS):
+            check(self)
+
+    def check_unique(self):
+        """One posted timesheet per (organization, department, month)."""
+        from .timesheet_form import month_start
+
+        month = month_start(self.period_month)
+        other = frappe.db.get_value(
+            "Timesheet",
+            {
+                "docstatus": 1,
+                "organization": self.organization,
+                "department": self.department,
+                "period_month": month,
+                "name": ["!=", self.name],
+            },
+            "name",
+        )
+        if other:
+            title = frappe.db.get_value("Business Unit", self.department, "title") or self.department
+            frappe.throw(
+                _(MESSAGE_DUPLICATE).format(month.strftime("%m.%Y"), title, other), frappe.ValidationError
+            )
+
+    def check_start_of_accounting(self):
+        from hivefirm.company.settings import get_setting
+
+        from .timesheet_form import month_start
+
+        start = get_setting("accounting_start_date")
+        if start and month_start(self.period_month) < month_start(start):
+            frappe.throw(_(MESSAGE_BEFORE_START), frappe.ValidationError)
+
+    def check_employment(self):
+        """The employees work in the department on the date of each row (Employee History)."""
+        from frappe.utils import formatdate
+
+        from .timesheet_form import MESSAGE_OUTSIDE_EMPLOYMENT as MESSAGE_ROW_OUTSIDE
+        from .timesheet_form import _employee_title, employment_state
+
+        for row in self.get("days") or []:
+            if row.employee and row.work_date and not employment_state(self, row.employee, row.work_date):
+                frappe.throw(
+                    _(MESSAGE_ROW_OUTSIDE).format(
+                        formatdate(getdate(row.work_date), "dd.mm.yyyy"), _employee_title(row.employee)
+                    ),
+                    frappe.ValidationError,
+                )
 
     @frappe.whitelist()
     def mark_range(self, employee, date_from, date_to, mark):
