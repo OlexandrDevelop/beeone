@@ -219,7 +219,7 @@ class TestTaxInvoiceAdjustmentPosting(HiveFirmTestCase):
     def test_post_and_unpost(self):
         doc = self.make()
         self.assertEqual((-10, -2), (doc.delta_base, doc.delta_vat))
-        with mock.patch("hivefirm.ledger.postings.vat_adjustment.is_vat_payer", return_value=True):
+        with mock.patch("hivefirm.ledger.postings.vat._payer", return_value=True):
             doc.submit()
         (row,) = rows_of("VAT Liabilities", doc)
         self.assertEqual((-10, -2, "2026-03-01", doc.name), (row.base, row.vat_amount, str(row.tax_period), row.tax_document))
