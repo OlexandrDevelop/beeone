@@ -313,6 +313,7 @@ def check_on_validate(doc):
     check_advance_on_save(doc)
     check_assets_on_save(doc)
     check_serials_on_save(doc)
+    check_commission_on_save(doc)
     recalc_document_amount(doc)
 
 
@@ -329,6 +330,7 @@ def check_before_submit(doc):
     check_payroll_on_submit(doc)
     check_assets_on_submit(doc)
     check_serials_on_submit(doc)
+    check_commission_on_submit(doc)
     recalc_document_amount(doc)
     warn_repeated_inventory(doc)
 
@@ -615,3 +617,65 @@ def check_serials_on_submit(doc):
     for row in doc.get("inventory_serials") or []:
         if row.serial_number and serial_balance(row.serial_number) > 0:
             frappe.throw(f"Серійний номер „{_title('Serial Number', row.serial_number, 'serial_number')}“ уже на складі")
+
+
+# ---------------------------------------------------------------- «Запаси на комісії» (KOM-206)
+
+COMMISSION_CONTRACT_KINDS = {"commission_out": "with_commission_agent", "commission_in": "with_consignor"}
+
+
+def check_commission_on_save(doc):
+    """Save: contract, variant, batch and unit agree with the catalogs, amounts agree with А1; the first error stops."""
+    kind = doc.get("operation_kind")
+    if kind not in COMMISSION_CONTRACT_KINDS:
+        return
+    organization = doc.get("organization")
+    for row in doc.get("commission_stock") or []:
+        n = row.idx
+        if row.contract:
+            contract = frappe.db.get_value(
+                "Counterparty Contract",
+                row.contract,
+                ["counterparty", "organization", "contract_kind"],
+                as_dict=True,
+            )
+            if (
+                not contract
+                or contract.counterparty != row.counterparty
+                or contract.organization != organization
+                or contract.contract_kind != COMMISSION_CONTRACT_KINDS[kind]
+            ):
+                title = _title("Counterparty Contract", row.contract, "title")
+                frappe.throw(f"Договір «{title}» не є комісійним договором потрібного виду (рядок {n})")
+        if not row.counterparty:
+            frappe.throw(f"Не заповнено колонку «Контрагент» у рядку {n}")
+        if not row.item:
+            continue  # the empty column is a check of posting
+        _check_variant(row, n)
+        _check_batch(row, n)
+        _check_uom_and_factor(row, n)
+        _check_amounts(row, n)
+
+
+def check_commission_on_submit(doc):
+    """Posting: item and qty are filled; variant and contract when they are kept; the batch is optional."""
+    if doc.get("operation_kind") not in COMMISSION_CONTRACT_KINDS:
+        return
+    from hivefirm.company.settings import get_setting
+
+    use_variants = cint(get_setting("use_item_variants"))
+    use_contracts = cint(get_setting("use_contracts"))
+    for row in doc.get("commission_stock") or []:
+        n = row.idx
+        if not row.item:
+            frappe.throw(f"Не заповнено колонку «Номенклатура» у рядку {n} списку «Запаси на комісії»")
+        if flt(row.qty) <= 0:
+            _required_commission_column("Кількість", n)
+        if use_variants and frappe.db.get_value("Item", row.item, "use_variants") and not row.item_variant:
+            _required_commission_column("Характеристика", n)
+        if use_contracts and not row.contract:
+            _required_commission_column("Договір", n)
+
+
+def _required_commission_column(title, n):
+    frappe.throw(f"Не заповнено колонку «{title}» у рядку {n}")

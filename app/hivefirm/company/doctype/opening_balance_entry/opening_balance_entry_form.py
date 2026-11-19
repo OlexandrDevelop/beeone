@@ -1026,3 +1026,136 @@ def serial_number_choice(doc, row=None):
 @choice(DOCTYPE, "inventory_serials.bin")
 def serial_bin_choice(doc, row=None):
     return {"warehouse": doc.get("business_unit") or "", "deletion_mark": 0}
+
+
+# ---------------------------------------------------------------- «Запаси на комісії» (KOM-206)
+
+COMMISSION_TABLE = "commission_stock"
+COMMISSION_KINDS = ("commission_out", "commission_in")
+
+
+def _commission_kind(doc):
+    """The contract kind the rows need: «З комісіонером» for commission_out, «З комітентом» for commission_in."""
+    return doc.get("operation_kind") if doc.get("operation_kind") in COMMISSION_KINDS else None
+
+
+@on_create(DOCTYPE)
+def init_commission_rows(doc):
+    """Rows present at creation get the defaults of a new row; `idx` follows the order (the pattern of the cash rows)."""
+    for row in _rows(doc, COMMISSION_TABLE):
+        if _get(row, "item") and not _get(row, "uom"):
+            doctype, uom, factor = unit_of(_get(row, "item"), None)
+            _set(row, "uom_doctype", doctype)
+            _set(row, "uom", uom)
+            _set(row, "conversion_factor", factor)
+        if not _get(row, "qty") and _get(row, "item"):
+            _set(row, "qty", 1)
+        if not _get(row, "price"):
+            _set(row, "price", 0)
+        if not _get(row, "amount"):
+            _set(row, "amount", 0)
+    renumber(doc, COMMISSION_TABLE)
+    recalc_document_amount(doc)
+
+
+@on_change(DOCTYPE, "commission_stock.counterparty")
+def on_commission_counterparty_change(doc, row=None):
+    if row is None:
+        return
+    kind = _commission_kind(doc)
+    counterparty = _get(row, "counterparty")
+    _set(row, "contract", main_contract(counterparty, doc.get("organization"), kind) if kind and counterparty else None)
+
+
+@on_change(DOCTYPE, "commission_stock.item")
+def on_commission_item_change(doc, row=None):
+    if row is None:
+        return
+    item = _get(row, "item")
+    _set(row, "item_variant", None)
+    _set(row, "batch", None)
+    if not item:
+        for column in ("uom_doctype", "uom"):
+            _set(row, column, None)
+        for column in ("qty", "price", "amount", "conversion_factor"):
+            _set(row, column, 0)
+        recalc_document_amount(doc)
+        return
+    doctype, uom, factor = unit_of(item, None)
+    _set(row, "uom_doctype", doctype)
+    _set(row, "uom", uom)
+    _set(row, "conversion_factor", factor)
+    if not _get(row, "qty"):
+        _set(row, "qty", 1)
+    # the price is not touched: it is the cost of the stock, entered by hand
+    _recalc_changed(doc, row, "price")
+
+
+def _on_commission_amount_column(column):
+    def handler(doc, row=None):
+        _recalc_changed(doc, row, column)
+
+    return handler
+
+
+for _column in ("qty", "price", "amount"):
+    on_change(DOCTYPE, f"commission_stock.{_column}")(_on_commission_amount_column(_column))
+
+
+@on_change(DOCTYPE, "commission_stock.uom")
+def on_commission_uom_change(doc, row=None):
+    if row is None:
+        return
+    item = _get(row, "item")
+    if item and _get(row, "uom"):
+        doctype, uom, factor = unit_of(item, _get(row, "uom"))
+        _set(row, "uom_doctype", doctype)
+        _set(row, "uom", uom)
+        _set(row, "conversion_factor", factor)
+    _recalc_changed(doc, row, "uom")
+
+
+@on_change(DOCTYPE, "commission_stock.conversion_factor")
+def on_commission_factor_change(doc, row=None):
+    """The factor is a service column: it is restored from the unit of the row."""
+    if row is None or not _get(row, "item") or not _get(row, "uom"):
+        return
+    _set(row, "conversion_factor", unit_of(_get(row, "item"), _get(row, "uom"))[2])
+
+
+@choice(DOCTYPE, "commission_stock.counterparty", message="Контрагент «{значення}» недоступний для вибору")
+def commission_counterparty_choice(doc, row=None):
+    # RLS by the access groups is applied by the doctype of the counterparty
+    return {"is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "commission_stock.contract", message="Договір «{значення}» недоступний для вибору")
+def commission_contract_choice(doc, row=None):
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_calc import CONTRACT_KINDS
+
+    return {
+        "counterparty": (_get(row, "counterparty") if row is not None else None) or "",
+        "organization": doc.get("organization") or "",
+        "contract_kind": CONTRACT_KINDS.get(_commission_kind(doc), ""),
+        "deletion_mark": 0,
+    }
+
+
+@choice(DOCTYPE, "commission_stock.item")
+def commission_item_choice(doc, row=None):
+    return {"is_group": 0, "disabled": 0, "item_type": "stock"}
+
+
+@choice(DOCTYPE, "commission_stock.item_variant")
+def commission_variant_choice(doc, row=None):
+    return item_variant_choice(doc, row)
+
+
+@choice(DOCTYPE, "commission_stock.batch")
+def commission_batch_choice(doc, row=None):
+    return batch_choice(doc, row)
+
+
+@choice(DOCTYPE, "commission_stock.uom")
+def commission_uom_choice(doc, row=None):
+    return uom_choice(doc, row)
