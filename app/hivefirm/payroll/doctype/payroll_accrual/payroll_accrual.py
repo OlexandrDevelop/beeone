@@ -21,6 +21,7 @@ from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import (
 )
 
 DEFAULT_PREFIX = "НЗ"
+REGISTER = "Payroll Register"
 SETTLEMENTS = "Payroll Settlements"
 INCOME_EXPENSE = "Income Expense"
 WORK_IN_PROGRESS = "Work In Progress"
@@ -534,7 +535,52 @@ class PayrollAccrual(HiveFirmDocument):
             if flt(total.net_pay, 2) != 0
         ]
         expenses, wip = self._cost_movements()
-        return {SETTLEMENTS: rows, INCOME_EXPENSE: expenses, WORK_IN_PROGRESS: wip}
+        return {REGISTER: self._register_movements(), SETTLEMENTS: rows, INCOME_EXPENSE: expenses, WORK_IN_PROGRESS: wip}
+
+    def _register_movements(self):
+        """ZAR-069: a receipt (turnover) of «Нарахування і утримання» for every non-zero row of the three tables.
+        Storno rows keep their negative sign; deductions take the unit of the employee at the month end from HR data
+        and the default business line, without a production order."""
+        flt = frappe.utils.flt
+        pay_period = month_start(self.pay_period)
+        default_line = None
+        rows = []
+        for table, kind in (
+            ("accruals", "accrued"),
+            ("deductions", "withheld"),
+            ("contributions", "employer_contribution"),
+        ):
+            for row in self.get(table) or []:
+                amount = flt(row.amount, 2)
+                if amount == 0:
+                    continue
+                if kind == "withheld":
+                    if default_line is None:
+                        from hivefirm.company.settings import get_setting
+
+                        default_line = get_setting("default_business_line") or ""
+                    department = hr_department(row.employee, self.pay_period)
+                    business_line, production_order = default_line or None, None
+                else:
+                    department = row.department
+                    business_line, production_order = row.business_line, row.get("production_order") or None
+                rows.append(
+                    {
+                        "organization": self.organization,
+                        "employee": row.employee,
+                        "pay_period": pay_period,
+                        "record_kind": kind,
+                        "earning_kind": row.earning_kind,
+                        "department": department,
+                        "business_line": business_line,
+                        "production_order": production_order,
+                        "amount": amount,
+                        "base_amount": flt(row.get("base_amount"), 2) if kind != "accrued" else 0,
+                        "qty": flt(row.get("qty"), 3) if kind == "accrued" else 0,
+                        "direction": "receipt",
+                    }
+                )
+        return rows
 
     def _cost_movements(self):
         """ZAR-071: accrual and contribution rows without a production order are expenses; with one, work in progress.
