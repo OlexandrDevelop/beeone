@@ -198,11 +198,15 @@ def boot_session(bootinfo):
             bootinfo["hivefirm_form_doctypes"] = dts
             from hivefirm.core.choice import get_choice_fields
             bootinfo["hivefirm_choices"] = get_choice_fields()
+            from hivefirm.core.choice import get_multichoice_fields
+            bootinfo["hivefirm_multichoices"] = get_multichoice_fields()
         elif hasattr(bootinfo, "hivefirm_forms"):
             bootinfo.hivefirm_forms = dts
             bootinfo.hivefirm_form_doctypes = dts
             from hivefirm.core.choice import get_choice_fields
             bootinfo.hivefirm_choices = get_choice_fields()
+            from hivefirm.core.choice import get_multichoice_fields
+            bootinfo.hivefirm_multichoices = get_multichoice_fields()
 
 
 extend_bootinfo = boot_session

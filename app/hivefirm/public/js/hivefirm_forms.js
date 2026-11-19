@@ -48,7 +48,8 @@ frappe.provide('hivefirm.forms');
         }
 
         const handlerDoctypes = frappe.boot.hivefirm_forms || [];
-        const choiceDoctypes = Object.keys(frappe.boot.hivefirm_choices || {});
+        const choiceDoctypes = Object.keys(frappe.boot.hivefirm_choices || {})
+            .concat(Object.keys(frappe.boot.hivefirm_multichoices || {}));
         const doctypes = Array.from(new Set([
             ...(Array.isArray(handlerDoctypes) ? handlerDoctypes : Object.keys(handlerDoctypes)),
             ...choiceDoctypes
@@ -91,10 +92,29 @@ frappe.provide('hivefirm.forms');
         });
     }
 
+    // A registered Small Text field becomes a MultiSelect control: the stored value stays a comma list.
+    function setupMultiChoices(frm, fields) {
+        fields.forEach(function(fieldname) {
+            const df = (frm.meta.fields || []).find(function(f) { return f.fieldname === fieldname; });
+            if (!df || df.fieldtype === 'MultiSelect') return;
+            frappe.call({
+                method: 'hivefirm.core.api.multichoice_options',
+                args: { doctype: frm.doctype, fieldname: fieldname },
+                async: false,
+                callback: function(r) {
+                    df.fieldtype = 'MultiSelect';
+                    df.options = (r && r.message || []).join('\n');
+                }
+            });
+        });
+    }
+
     function setupFormHandlers(doctype, choiceFields) {
+        const multiFields = (frappe.boot.hivefirm_multichoices || {})[doctype] || [];
         frappe.ui.form.on(doctype, {
             setup: function(frm) {
                 setupChoiceQueries(frm, choiceFields);
+                setupMultiChoices(frm, multiFields);
             },
             onload: function(frm) {
                 if (frm.is_new() && !frm.doc.__defaults_applied) {

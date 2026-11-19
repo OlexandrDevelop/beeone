@@ -243,7 +243,14 @@ def choice_filters(doc, fieldname: str, row_name=None):
     return choice_registry.choice_filters(doc, fieldname, row_name=row_name)
 
 
+def multichoice_options(doctype: str, fieldname: str):
+    """Return the values a registered multi-select field offers."""
+    _check_doctype_permission(doctype)
+    return choice_registry.multichoice_options(doctype, fieldname)
+
+
 if frappe and hasattr(frappe, "whitelist"):
     field_changed = frappe.whitelist()(field_changed)
     new_doc_defaults = frappe.whitelist()(new_doc_defaults)
     choice_filters = frappe.whitelist()(choice_filters)
+    multichoice_options = frappe.whitelist()(multichoice_options)

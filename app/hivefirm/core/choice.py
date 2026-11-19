@@ -24,6 +24,31 @@ def choice(doctype: str, fieldname: str, message=None, allow_groups=False):
     return decorator
 
 
+_multichoices = {}
+
+
+def multichoice(doctype: str, fieldname: str):
+    """Register a Small Text field holding a comma-separated list chosen from several values.
+
+    The decorated function returns the allowed values (a list of names); the stored format stays the plain comma list.
+    """
+    def decorator(fn):
+        _multichoices.setdefault(doctype, {})[fieldname] = fn
+        return fn
+    return decorator
+
+
+def get_multichoice_fields():
+    """Return multi-select field names grouped by parent DocType."""
+    return {dt: list(fields) for dt, fields in _multichoices.items()}
+
+
+def multichoice_options(doctype: str, fieldname: str):
+    """Return the values offered by a registered multi-select field."""
+    fn = _multichoices.get(doctype, {}).get(fieldname)
+    return list(fn()) if fn else []
+
+
 def get_choice_fields(doctype=None):
     """Return registered field names grouped by parent DocType."""
     if doctype:

@@ -3,7 +3,9 @@
 
 from frappe import _
 
-from hivefirm.core.choice import choice
+import frappe
+
+from hivefirm.core.choice import choice, multichoice
 from hivefirm.core.forms import on_change, on_copy, on_create
 
 
@@ -31,3 +33,8 @@ def change_dynamic(doc, row=None):
 @choice("Subconto Kind", "reference_doctype")
 def reference_choices(doc, row=None):
     return {"istable": 0, "issingle": 0}
+
+
+@multichoice("Subconto Kind", "allowed_doctypes")
+def allowed_doctype_choices():
+    return frappe.get_all("DocType", filters={"istable": 0, "issingle": 0}, pluck="name", order_by="name")
