@@ -3,7 +3,7 @@
 
 """Controller for the Hire Transfer Dismissal document (ZAR-020): structure, numbering and rights.
 
-Header behaviour is in hire_transfer_dismissal_form.py (ZAR-021), rows ZAR-022/023, checks ZAR-024, movements ZAR-025, cancellation ZAR-026.
+Header behaviour is in hire_transfer_dismissal_form.py (ZAR-021), rows ZAR-022/023, checks ZAR-024, movements ZAR-025, cancellation ZAR-026 (dependent_documents.py).
 """
 
 import frappe
@@ -124,6 +124,8 @@ class HireTransferDismissal(HiveFirmDocument):
     def _check_before_post(self):
         self.check_period_open()
         self.check_posting()
+        if self.flags.reposting:
+            self.check_dependent_documents(reposting=True)
         super()._check_before_post()
 
     def repost(self):
@@ -135,7 +137,36 @@ class HireTransferDismissal(HiveFirmDocument):
 
     def _check_before_unpost(self):
         self.check_period_open()
+        self.check_dependent_documents()
         super()._check_before_unpost()
+
+    def check_dependent_documents(self, reposting=False):
+        """ZAR-026: the records written by this document cannot go (cancel) or move back (repost) under posted documents."""
+        from hivefirm.payroll.dependent_documents import documents_after
+
+        old: dict = {}
+        for rec in frappe.get_all(
+            HISTORY, filters={"basis_document": self.name}, fields=["employee", "period"], ignore_permissions=True
+        ):
+            day = frappe.utils.getdate(rec.period)
+            old[rec.employee] = min(old.get(rec.employee, day), day)
+        new: dict = {}
+        if reposting:
+            for row in self.get("employees") or []:
+                if row.get("employee"):
+                    day = frappe.utils.getdate(row.effective_date or self.posting_date)
+                    new[row.employee] = min(new.get(row.employee, day), day)
+        for employee, was in old.items():
+            now = new.get(employee)
+            if reposting and now == was:
+                continue
+            if reposting and now is not None and now > was:
+                # moved forward: only documents between the old and the new date lose their data
+                blocked = documents_after(employee, was, before=now)
+            else:
+                blocked = documents_after(employee, min(was, now) if now else was)
+            if blocked:
+                frappe.throw(_("Є документи, що спираються на кадрові дані"))
 
     def make_movements(self) -> dict[str, list[dict]]:
         """ZAR-025: one Employee History record per row on the effective date; always written.
