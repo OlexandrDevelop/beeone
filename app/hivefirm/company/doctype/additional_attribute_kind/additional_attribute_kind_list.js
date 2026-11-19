@@ -8,6 +8,21 @@ frappe.listview_settings["Additional Attribute Kind"] = {
 	hide_name_column: true,
 	order_by: "title asc",
 
+	// «types_display» is calculated: fetch it for the loaded rows and render once more
+	refresh(listview) {
+		const rows = listview.data || [];
+		if (!rows.length || rows.every((d) => "types_display" in d && d.types_display !== undefined)) return;
+		frappe.call({
+			method: "hivefirm.company.doctype.additional_attribute_kind.additional_attribute_kind.get_types_display",
+			args: { names: rows.map((d) => d.name) },
+			callback: (r) => {
+				const map = r.message || {};
+				rows.forEach((d) => (d.types_display = map[d.name] || ""));
+				listview.render();
+			},
+		});
+	},
+
 	get_form_link_filters(doctype, frm) {
 		const filters = { disabled: 0 };
 		const scope = frm && frm.doc && frm.doc.scope;

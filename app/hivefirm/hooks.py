@@ -439,3 +439,6 @@ jinja = {
         "hivefirm.payroll.print_format.timesheet_print.timesheet_print.timesheet_print_context",
     ],
 }
+
+# KOM-144: Additional Attribute Kind picker («title (scope)», scope of the opener, no disabled)
+standard_queries = {**globals().get("standard_queries", {}), "Additional Attribute Kind": "hivefirm.company.doctype.additional_attribute_kind.additional_attribute_kind.search_link"}

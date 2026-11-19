@@ -65,8 +65,59 @@ def usage_of_list_value(kind, value):
     return len(used)
 
 
+def types_display(doc):
+    """Value types of a kind through a comma: «Int, Data» (doc or Document/dict with value_types)."""
+    rows = doc.get("value_types") if hasattr(doc, "get") else None
+    if rows is None and isinstance(doc, str):
+        rows = frappe.get_all(
+            "Characteristic Value Type", filters={"parent": doc, "parenttype": "Additional Attribute Kind"},
+            fields=["value_type"], order_by="idx asc", ignore_permissions=True,
+        )
+    return ", ".join(
+        t for t in ((r.get("value_type") or "").strip() for r in rows or []) if t
+    )
+
+
+@frappe.whitelist()
+def get_types_display(names):
+    """{name: types_display} for the list column."""
+    names = frappe.parse_json(names) if isinstance(names, str) else names
+    return {n: types_display(n) for n in (names or []) if frappe.has_permission(KIND_DOCTYPE, "read", n)}
+
+
+KIND_DOCTYPE = "Additional Attribute Kind"
+
+
+@frappe.whitelist()
+def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
+    """Picker query: «title (scope label)», by code and title; limited by filters.scope of the opener;
+    disabled and deletion-marked kinds are hidden."""
+    from hivefirm.company.attributes import scope_label
+
+    txt = (txt or "").strip()
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters)
+    flt = {"disabled": 0, "deletion_mark": 0}
+    if isinstance(filters, dict) and filters.get("scope"):
+        flt["scope"] = filters["scope"]
+    or_filters = [[KIND_DOCTYPE, f, "like", f"%{txt}%"] for f in ("code", "title")] if txt else None
+    rows = frappe.get_list(
+        KIND_DOCTYPE, filters=flt, or_filters=or_filters, fields=["name", "title", "scope"],
+        order_by="title asc", limit_start=int(start or 0), limit_page_length=int(page_len or 20),
+    )
+    return [(r.name, f"{r.title} ({_(scope_label(r.scope))})") for r in rows]
+
+
 class AdditionalAttributeKind(HiveFirmCatalog):
     """Catalog of additional attribute kinds (Characteristic Chart)."""
+
+    @property
+    def types_display(self):
+        return types_display(self)
+
+    @types_display.setter
+    def types_display(self, value):
+        """Virtual field: calculated, a written value is ignored."""
 
     def autoname(self):
         if not self.code:
