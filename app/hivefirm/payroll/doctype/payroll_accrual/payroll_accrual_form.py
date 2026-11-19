@@ -263,6 +263,7 @@ def on_change_row_employee(doc, row=None):
         if plan and "rate" in visible_row_fields(doc, row):
             row.rate = plan.amount
     apply_piecework(doc, row)
+    apply_hourly(doc, row)
     _mark_recalc(doc)
 
 
@@ -290,6 +291,7 @@ def on_change_row_kind(doc, row=None):
         if plan:
             row.rate = plan.amount
     apply_piecework(doc, row)
+    apply_hourly(doc, row)
 
 
 def _set_if_field(row, fieldname, value):
@@ -332,6 +334,23 @@ def apply_piecework(doc, row):
         new = doc.append(TABLE, {**values, "qty": group["qty"], "amount": group["amount"], "is_manual": 0})
         _set_if_field(new, "production_order", group["production_order"])
         _set_if_field(new, "source_documents", json.dumps(group["orders"]))
+
+
+def apply_hourly(doc, row):
+    """А3 (ZAR-053): qty and amount of an «Погодинна» row from the register «Відпрацьований час» of the month.
+
+    An employee without an active hourly plan record is not filled; the rate of the row is kept when it was set."""
+    if row is None or _method(row.get("earning_kind")) != "hourly":
+        return
+    employee, period = row.get("employee"), doc.get("pay_period")
+    if not (employee and period):
+        return
+    if not row.get("rate") and not planned_record(employee, row.earning_kind, period):
+        return
+    from hivefirm.payroll.calc.hourly import calc_hourly
+
+    values = calc_hourly(employee, row.get("rate"), period, doc.get("organization"))
+    row.qty, row.amount = values["qty"], values["amount"]
 
 
 def _redistribute_contributions(doc, row):
@@ -384,6 +403,7 @@ def on_change_row_rate(doc, row=None):
     if row is None:
         return
     _recalculate_amount(row, _method(row.get("earning_kind")))
+    apply_hourly(doc, row)
     row.is_manual = 1
     _mark_recalc(doc)
 
