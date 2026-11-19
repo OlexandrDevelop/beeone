@@ -160,6 +160,108 @@ def contact_person_pick_list(counterparty=None, txt=None):
     ]
 
 
+# --- Договори контрагентів: списки (KNT-029) ---
+# Джерело істини: docs/контрагенти/договори-контрагентів.md, «Форми».
+
+CONTRACT = "Counterparty Contract"
+CONTRACT_COLUMNS = (
+    ("contract_name", "Найменування"),
+    ("counterparty", "Контрагент"),
+    ("organization", "Організація"),
+    ("contract_kind", "Вид договору"),
+    ("settlement_currency", "Валюта"),
+    ("valid_until", "Дійсний до"),
+)
+CONTRACT_PICK_COLUMNS = (
+    ("contract_name", "Найменування"),
+    ("organization", "Організація"),
+    ("settlement_currency", "Валюта"),
+    ("valid_until", "Дійсний до"),
+)
+
+
+@frappe.whitelist()
+def contract_list_columns(embedded=False):
+    """Колонки списку; на вкладці контрагента (embedded) без «Контрагент»."""
+    skip = ("counterparty",) if frappe.parse_json(embedded) else ()
+    return _column_defs(CONTRACT_COLUMNS, skip)
+
+
+@frappe.whitelist()
+def pick_columns():
+    return _column_defs(CONTRACT_PICK_COLUMNS)
+
+
+@frappe.whitelist()
+def contract_list(counterparty=None, organization=None, contract_kind=None, show_closed=False):
+    """Рядки списку договорів, нові за датою договору вгорі.
+
+    Без `show_closed` прострочені (`valid_until` < сьогодні) і позначені на видалення приховані.
+    """
+    filters = {}
+    if counterparty:
+        filters["counterparty"] = counterparty
+    if organization:
+        filters["organization"] = organization
+    if contract_kind:
+        filters["contract_kind"] = contract_kind
+    show_closed = frappe.parse_json(show_closed)
+    if not show_closed:
+        filters["deletion_mark"] = 0
+    rows = frappe.get_all(
+        CONTRACT,
+        filters=filters,
+        fields=["name", "contract_date", "deletion_mark"] + [f for f, _l in CONTRACT_COLUMNS],
+        order_by="contract_date desc, creation desc",
+        limit_page_length=0,
+    )
+    if not show_closed:
+        today = frappe.utils.getdate()
+        rows = [r for r in rows if not r.valid_until or frappe.utils.getdate(r.valid_until) >= today]
+    mains = {
+        main
+        for main in frappe.get_all(
+            "Counterparty",
+            filters={"name": ["in", list({r.counterparty for r in rows})]},
+            pluck="main_contract",
+        )
+        if main
+    } if rows else set()
+    for row in rows:
+        row["is_main"] = row.name in mains
+    return rows
+
+
+@frappe.whitelist()
+def pick_list(counterparty=None, organization=None, txt=None):
+    """Форма вибору: відбір за контрагентом і організацією документа; швидкий пошук за найменуванням і номером.
+
+    Закінчені договори повертаються з `closed` (у формі вибору показуються сірим).
+    """
+    filters = {"deletion_mark": 0}
+    if counterparty:
+        filters["counterparty"] = counterparty
+    if organization:
+        filters["organization"] = organization
+    or_filters = None
+    txt = (txt or "").strip()
+    if txt:
+        like = f"%{txt}%"
+        or_filters = [["contract_name", "like", like], ["contract_number", "like", like]]
+    rows = frappe.get_all(
+        CONTRACT,
+        filters=filters,
+        or_filters=or_filters,
+        fields=["name", "contract_number", "contract_date"] + [f for f, _l in CONTRACT_PICK_COLUMNS],
+        order_by="contract_date desc, creation desc",
+        limit_page_length=0,
+    )
+    today = frappe.utils.getdate()
+    for row in rows:
+        row["closed"] = bool(row.valid_until and frappe.utils.getdate(row.valid_until) < today)
+    return rows
+
+
 # --- Контактна інформація: пошук контрагентів (KNT-039) ---
 
 
