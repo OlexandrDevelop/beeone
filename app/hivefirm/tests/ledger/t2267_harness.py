@@ -141,7 +141,7 @@ def posting_case_class():
             self.customer_contract = make_counterparty_contract(
                 counterparty=self.customer, organization=self.payer, contract_kind="with_customer", settlement_currency=self.currency
             ).name
-            self.vat20 = make_vat_rate(vat_kind="taxable", rate=20).name
+            self.vat20 = make_vat_rate(vat_kind="taxable").name
             self.item = make_item(vat_rate=self.vat20).name
             self.warehouse = make_business_unit(unit_type="warehouse").name
             self.department = make_business_unit(unit_type="department").name
