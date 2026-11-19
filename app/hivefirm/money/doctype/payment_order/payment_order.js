@@ -9,6 +9,9 @@ const COMMANDS = {
 	"Повернути": "return_order",
 };
 const PATH = "hivefirm.money.doctype.payment_order.payment_order.";
+// GRO-208: «Створити списання» (Payment Order → Bank Payment, GRO-171) is available in «Підготовлено» and «Передано в банк»
+const BANK_PAYMENT_STATES = ["prepared", "sent"];
+const MAKE_BANK_PAYMENT = "hivefirm.money.doctype.bank_payment.bank_payment.make_from_payment_order";
 
 frappe.ui.form.on("Payment Order", {
 	refresh(frm) {
@@ -43,6 +46,13 @@ frappe.ui.form.on("Payment Order", {
 	async add_commands(frm) {
 		if (frm.is_new()) {
 			return;
+		}
+		if (BANK_PAYMENT_STATES.includes(frm.doc.order_state)) {
+			frm.add_custom_button(__("Створити списання"), async () => {
+				const doc = await frappe.xcall(MAKE_BANK_PAYMENT, { source_name: frm.doc.name });
+				frappe.model.sync(doc);
+				frappe.set_route("Form", doc.doctype, doc.name);
+			});
 		}
 		const names = await frappe.xcall(PATH + "get_commands", { name: frm.doc.name });
 		for (const label of names) {

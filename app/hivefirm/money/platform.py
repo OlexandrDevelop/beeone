@@ -81,6 +81,12 @@ from hivefirm.money.basis import cash_payment_basis_entries  # noqa: E402
 
 BASIS = BASIS + cash_payment_basis_entries()
 
+# GRO-208: Payment Order on the basis of Supplier Invoice for Payment, Purchase Receipt, Supplier Order, Payment Request,
+# Payroll Statement (Payment Order → Bank Payment is registered above, GRO-171).
+from hivefirm.money.doctype.payment_order.payment_order_basis import basis_entries as _payment_order_basis  # noqa: E402
+
+BASIS = BASIS + _payment_order_basis()
+
 # GRO-207: Payment Order states and commands (docs/гроші/платіжне-доручення.md, «Статуси»);
 # the checks and the commands are in hivefirm.money.doctype.payment_order.payment_order.
 _ACCOUNTANT = "Бухгалтер-обліковець"
