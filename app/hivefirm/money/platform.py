@@ -130,3 +130,12 @@ DOC_EVENTS = {
 from hivefirm.money.doctype.card_payment.card_payment_basis import basis_entries as _card_payment_basis  # noqa: E402
 
 BASIS = BASIS + _card_payment_basis()
+
+# GRO-114: the Cash Receipt → Cash Payment entry (GRO-133) is served by hivefirm.money.doctype.cash_receipt.basis;
+# the entry is re-pointed, not duplicated: a second one would give two buttons.
+from hivefirm.money.doctype.cash_receipt.basis import NEW_METHOD as _CASH_RECEIPT_OUT_METHOD  # noqa: E402
+
+for _entry in BASIS:
+    if _entry.get("source") == "Cash Receipt" and _entry.get("target") == "Cash Payment":
+        _entry["method"] = _CASH_RECEIPT_OUT_METHOD
+        _entry["args"] = {"source": "{name}"}
