@@ -360,12 +360,12 @@ def pick(doc, item, **kwargs):
     return row
 
 
-@choice(DOCTYPE, "inventory.item")
+@choice(DOCTYPE, "inventory.item", message="Номенклатура „{значення}“ не є запасом")
 def item_choice(doc, row=None):
     return {"is_group": 0, "disabled": 0, "item_type": ["in", list(STOCK_ITEM_TYPES)]}
 
 
-@choice(DOCTYPE, "inventory.bin")
+@choice(DOCTYPE, "inventory.bin", message="Комірка „{значення}“ не належить складу або не має залишку")
 def bin_choice(doc, row=None):
     filters = {"warehouse": doc.get("warehouse") or "", "deletion_mark": 0, "is_group": 0}
     item = _get(row, "item") if row is not None else None
@@ -389,7 +389,7 @@ def _serial_in_place(doc, serial_number, bin_=None):
     return bool(result) and float(result[0][0]) > 0
 
 
-@choice(DOCTYPE, "serial_numbers.serial_number")
+@choice(DOCTYPE, "serial_numbers.serial_number", message="Серійний номер „{значення}“ відсутній на складі")
 def serial_number_choice(doc, row=None):
     number = _get(row, "inventory_row") if row is not None else None
     inventory = next((r for r in _rows(doc) if _get(r, "idx") == number), None)
@@ -405,3 +405,271 @@ def serial_number_choice(doc, row=None):
     ]
     filters["name"] = ["in", names or [""]]
     return filters
+
+
+# ---------------------------------------------------------------- choices and checks (SKL-039)
+# Source: docs/склад/списання-запасів.md (Поведінка полів › Обмеження вибору, Перевірки; Перевірки при записі і проведенні).
+
+WAREHOUSE_TYPES = ("warehouse", "retail_store")
+PERIOD_MESSAGE = "Дата документа в закритому періоді"
+HEADER_LABELS = {
+    "organization": "Організація",
+    "warehouse": "Склад",
+    "department": "Підрозділ",
+    "expense_item": "Стаття витрат",
+    "business_line": "Напрям діяльності",
+}
+EPSILON = 1e-9
+
+
+def _count_names_with_shortage(organization):
+    """Posted stock counts of the organization that have at least one row with actual_qty < accounting_qty."""
+    if not organization:
+        return [""]
+    names = frappe.db.sql(
+        "select distinct c.name from `tabStock Count` c join `tabStock Count Item` i on i.parent = c.name "
+        "where c.docstatus = 1 and c.organization = %s and i.actual_qty < i.accounting_qty",
+        (organization,),
+    )
+    return [n[0] for n in names] or [""]
+
+
+def _batches_with_balance(warehouse, item):
+    """Batches of the item that have a positive balance of the register «Stock» on the warehouse."""
+    if not warehouse or not item:
+        return []
+    rows = frappe.db.sql(
+        "select batch from `tabStock` where warehouse = %s and item = %s and batch is not null and batch != '' "
+        "group by batch having sum(qty) > 0",
+        (warehouse, item),
+    )
+    return [r[0] for r in rows]
+
+
+@choice(DOCTYPE, "warehouse", message="Структурна одиниця „{значення}“ не є складом")
+def warehouse_choice(doc, row=None):
+    return {"unit_type": ["in", list(WAREHOUSE_TYPES)], "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "department", message="Структурна одиниця „{значення}“ не є підрозділом")
+def department_choice(doc, row=None):
+    return {"unit_type": "department", "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "expense_item", message="Стаття „{значення}“ не є статтею витрат")
+def expense_item_choice(doc, row=None):
+    return {"item_kind": "expense", "is_group": 0, "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "business_line")
+def business_line_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "stock_count", message="Інвентаризація „{значення}“ належить іншому складу/організації")
+def stock_count_choice(doc, row=None):
+    organization = _get(doc, "organization")
+    return {"docstatus": 1, "organization": organization or "", "name": ["in", _count_names_with_shortage(organization)]}
+
+
+@choice(DOCTYPE, "culprit")
+def culprit_choice(doc, row=None):
+    # the culprit exists only for the kind «Нестача»; for other kinds nothing can be chosen
+    if _get(doc, "operation_kind") != "shortage":
+        return {"name": ["in", [""]]}
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "responsible")
+def responsible_choice(doc, row=None):
+    return {"state": ["!=", "dismissed"], "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "inventory.item_variant")
+def item_variant_choice(doc, row=None):
+    return {"item": _get(row, "item") or "", "disabled": 0}
+
+
+@choice(DOCTYPE, "inventory.batch", message="Партія „{значення}“ не належить номенклатурі або не має залишку на складі")
+def batch_choice(doc, row=None):
+    item = _get(row, "item") if row is not None else None
+    names = _batches_with_balance(_get(doc, "warehouse"), item)
+    return {"item": item or "", "disabled": 0, "name": ["in", names or [""]]}
+
+
+@choice(DOCTYPE, "inventory.uom")
+def uom_choice(doc, row=None):
+    # the base unit (doctype UOM) is not filtered; the units of the item are the records of Item UOM
+    return {"item": _get(row, "item") or "", "disabled": 0}
+
+
+def _title(doctype, name, field="title"):
+    return (frappe.db.get_value(doctype, name, field) if name else None) or name
+
+
+def _item_title(item):
+    return frappe.db.get_value("Item", item, "item_name") or item
+
+
+def _missing(column, no):
+    frappe.throw(f"Не заповнено колонку „{column}“ у рядку {no} списку „Запаси“", frappe.MandatoryError)
+
+
+def _is_serial_item(item):
+    return bool(frappe.db.get_value("Item", item, "use_serial_numbers"))
+
+
+def check_header(doc):
+    """Checks on save of the header: required fields, types of the units, the expense item, the stock count."""
+    for field, label in HEADER_LABELS.items():
+        if not _get(doc, field):
+            frappe.throw(f"Не заповнено поле „{label}“", frappe.MandatoryError)
+    warehouse = _get(doc, "warehouse")
+    if frappe.db.get_value("Business Unit", warehouse, "unit_type") not in WAREHOUSE_TYPES:
+        frappe.throw(f"Структурна одиниця „{_title('Business Unit', warehouse)}“ не є складом")
+    department = _get(doc, "department")
+    if frappe.db.get_value("Business Unit", department, "unit_type") != "department":
+        frappe.throw(f"Структурна одиниця „{_title('Business Unit', department)}“ не є підрозділом")
+    expense_item = _get(doc, "expense_item")
+    if frappe.db.get_value("Income Expense Item", expense_item, "item_kind") != "expense":
+        frappe.throw(f"Стаття „{_title('Income Expense Item', expense_item)}“ не є статтею витрат")
+    count = _get(doc, "stock_count")
+    if count:
+        values = frappe.db.get_value("Stock Count", count, ["organization", "warehouse"], as_dict=True)
+        if not values or values.organization != _get(doc, "organization") or values.warehouse != warehouse:
+            frappe.throw(f"Інвентаризація „{count}“ належить іншому складу/організації")
+
+
+def _check_row_owner(doc, row, no):
+    item = _get(row, "item")
+    if not item:
+        return
+    if frappe.db.get_value("Item", item, "item_type") not in STOCK_ITEM_TYPES:
+        frappe.throw(f"Номенклатура „{_item_title(item)}“ (рядок {no}) не є запасом")
+    name = _item_title(item)
+    variant, batch = _get(row, "item_variant"), _get(row, "batch")
+    if variant and frappe.db.get_value("Item Variant", variant, "item") != item:
+        frappe.throw(f"Характеристика „{_title('Item Variant', variant, 'variant_name')}“ не належить номенклатурі „{name}“ (рядок {no})")
+    if batch and frappe.db.get_value("Item Batch", batch, "item") != item:
+        frappe.throw(f"Партія „{_title('Item Batch', batch, 'batch_no')}“ не належить номенклатурі „{name}“ (рядок {no})")
+    bin_ = _get(row, "bin")
+    warehouse = _get(doc, "warehouse")
+    if bin_ and frappe.db.get_value("Storage Bin", bin_, "warehouse") != warehouse:
+        frappe.throw(f"Комірка „{_title('Storage Bin', bin_, 'code')}“ не належить складу „{_title('Business Unit', warehouse)}“ (рядок {no})")
+    uom = _get(row, "uom")
+    if uom and _get(row, "uom_doctype") == "Item UOM":
+        if frappe.db.get_value("Item UOM", uom, "item") != item:
+            frappe.throw(f"Одиниця „{_title('Item UOM', uom, 'uom_name')}“ не належить номенклатурі „{name}“ (рядок {no})")
+    elif uom and uom != frappe.db.get_value("Item", item, "stock_uom"):
+        frappe.throw(f"Одиниця „{uom}“ не належить номенклатурі „{name}“ (рядок {no})")
+
+
+def check_rows(doc):
+    """Checks on save of the rows: the references belong to their owners."""
+    for no, row in enumerate(_rows(doc), 1):
+        _check_row_owner(doc, row, no)
+
+
+def _stock_count_shortage(count):
+    """{(item, item_variant, batch): shortage in base units} over the rows of the stock count with a shortage."""
+    shortage = {}
+    rows = frappe.get_all(
+        "Stock Count Item",
+        filters={"parent": count, "parenttype": "Stock Count"},
+        fields=["item", "item_variant", "batch", "conversion_factor", "accounting_qty", "actual_qty"],
+    )
+    for r in rows:
+        diff = (float(r.accounting_qty or 0) - float(r.actual_qty or 0)) * float(r.conversion_factor or 1)
+        if diff > 0:
+            key = (r.item, r.item_variant or None, r.batch or None)
+            shortage[key] = shortage.get(key, 0.0) + diff
+    return shortage
+
+
+def _check_stock_count_on_post(doc):
+    count = _get(doc, "stock_count")
+    if not count:
+        return
+    shortage = _stock_count_shortage(count)
+    # the shortage is per item: the sum of the quantities of an item over all its rows
+    by_item, limits = {}, {}
+    for (item, _variant, _batch), qty in shortage.items():
+        limits[item] = limits.get(item, 0.0) + qty
+    for row in _rows(doc):
+        item = _get(row, "item")
+        by_item[item] = by_item.get(item, 0.0) + _num(row, "qty") * (_num(row, "conversion_factor") or 1.0)
+    for item, qty in by_item.items():
+        limit = limits.get(item, 0.0)
+        if qty > limit + EPSILON:
+            shown = int(limit) if float(limit).is_integer() else limit
+            frappe.throw(f"Кількість „{_item_title(item)}“ більша за нестачу за інвентаризацією ({shown})")
+    base = frappe.db.get_value("Stock Count", count, ["posting_date", "posting_time"], as_dict=True)
+    day = str(_get(doc, "posting_date") or frappe.utils.nowdate())[:10]
+    moment = frappe.utils.get_datetime(f"{day} {_get(doc, 'posting_time') or '00:00:00'}")
+    start = frappe.utils.get_datetime(f"{str(base.posting_date)[:10]} {base.posting_time or '00:00:00'}")
+    if moment < start:
+        frappe.throw("Дата документа раніше за дату інвентаризації")
+
+
+def _check_culprit_on_post(doc):
+    culprit = _get(doc, "culprit")
+    if not culprit:
+        return
+    if _get(doc, "operation_kind") != "shortage":
+        frappe.throw("Винну особу можна вказати лише для нестачі")
+    if not frappe.db.get_value("Individual", culprit, "counterparty"):
+        frappe.throw(f"У фізичної особи „{_title('Individual', culprit, 'full_name')}“ не вказано контрагента")
+    if _num(doc, "compensation_amount") <= 0:
+        frappe.throw("Вкажіть суму відшкодування")
+
+
+def _check_serials_on_post(doc):
+    seen = set()
+    warehouse = _get(doc, "warehouse")
+    for no, row in enumerate(_rows(doc), 1):
+        item = _get(row, "item")
+        if not _is_serial_item(item):
+            continue
+        number = _get(row, "idx") or no
+        numbers = [s for s in doc.get(SERIALS) or [] if _get(s, "inventory_row") == number]
+        needed = _num(row, "qty") * (_num(row, "conversion_factor") or 1.0)
+        if abs(len(numbers) - needed) > EPSILON:
+            shown = int(needed) if float(needed).is_integer() else needed
+            frappe.throw(f"Кількість серійних номерів ({len(numbers)}) має збігатися з кількістю {shown} у рядку {no}")
+        for serial in numbers:
+            name = _get(serial, "serial_number")
+            text = frappe.db.get_value("Serial Number", name, "serial_number") or name
+            if name in seen:
+                frappe.throw(f"Серійний номер „{text}“ повторюється в документі")
+            seen.add(name)
+            if not _serial_in_place(doc, name, _get(row, "bin") or None):
+                frappe.throw(f"Серійний номер „{text}“ відсутній на складі „{_title('Business Unit', warehouse)}“")
+
+
+def check_on_post(doc):
+    """Checks on posting: the list and the rows, the stock count, the culprit, serial numbers, the period.
+
+    The balances of the stock and of the bins are checked by the registers (SKL-012/013) over the movements (SKL-040).
+    """
+    from frappe.beeone.registers import posting
+
+    rows = _rows(doc)
+    if not rows:
+        frappe.throw("Не заповнено список „Запаси“", frappe.MandatoryError)
+    if posting.period_locked(doc):
+        frappe.throw(PERIOD_MESSAGE)
+    addressed = bool(frappe.db.get_value("Business Unit", _get(doc, "warehouse"), "use_bins"))
+    for no, row in enumerate(rows, 1):
+        item = _get(row, "item")
+        if not item:
+            _missing("Номенклатура", no)
+        if _num(row, "qty") <= 0:
+            _missing("Кількість", no)
+        if addressed and not _get(row, "bin"):
+            _missing("Комірка", no)
+        flags = frappe.db.get_value("Item", item, ["use_variants"], as_dict=True)
+        if flags and flags.use_variants and not _get(row, "item_variant"):
+            _missing("Характеристика", no)
+    _check_stock_count_on_post(doc)
+    _check_culprit_on_post(doc)
+    _check_serials_on_post(doc)
