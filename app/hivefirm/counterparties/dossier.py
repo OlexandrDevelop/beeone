@@ -20,6 +20,27 @@ def _empty_section(section_id):
 SECTION_BUILDERS = {section_id: _empty_section(section_id) for section_id in SECTION_ORDER}
 
 
+TOP_ITEMS = 10
+GROUPINGS = ("month", "quarter", "year")
+
+
+def period_label(value, grouping):
+    """Period of a movement date: «рррр-мм», «рррр-Q1…Q4» or «рррр»."""
+    from frappe.utils import getdate
+
+    day = getdate(value)
+    if grouping == "year":
+        return f"{day.year}"
+    if grouping == "quarter":
+        return f"{day.year}-Q{(day.month - 1) // 3 + 1}"
+    return f"{day.year}-{day.month:02d}"
+
+
+def grouping_of(filters, key):
+    value = filters.get(key)
+    return value if value in GROUPINGS else "month"
+
+
 def selected_sections(filters):
     """Selected section ids in the fixed order; the order given by the user is ignored."""
     raw = filters.get("sections") or []
@@ -70,5 +91,13 @@ def build_header(filters):
     return lines
 
 
-# the builders register themselves in SECTION_BUILDERS on import (KNT-056, KNT-057)
-from hivefirm.counterparties.dossier_sections import contacts, contracts, general, segments, settlements  # noqa: E402,F401
+# the builders register themselves in SECTION_BUILDERS on import (KNT-056, KNT-057, KNT-058)
+from hivefirm.counterparties.dossier_sections import (  # noqa: E402,F401
+    contacts,
+    contracts,
+    general,
+    purchases,
+    sales,
+    segments,
+    settlements,
+)
