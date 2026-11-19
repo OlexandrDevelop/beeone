@@ -179,6 +179,53 @@ def payment_order_register(names):
     return data
 
 
+LIST_FIELDS = (
+    "name", "posting_date", "operation_kind", "organization", "bank_account", "counterparty",
+    "document_amount", "currency", "order_state",
+)
+SKIP_NOT_PREPARED = "Доручення не в стані «Підготовлено»"
+
+
+@frappe.whitelist()
+def list_query(filters=None):
+    """GRO-211: rows of the list (date, number, kind, payer, receiver, amount, state); the rights and the RLS by
+    organizations are applied by frappe.get_list. Filters: period (from_date / to_date by posting_date), bank_account,
+    order_state, plus any ordinary filter."""
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters) if filters.strip() else {}
+    filters = dict(filters or {})
+    conditions = []
+    start, end = filters.pop("from_date", None), filters.pop("to_date", None)
+    if start:
+        conditions.append(["posting_date", ">=", start])
+    if end:
+        conditions.append(["posting_date", "<=", end])
+    for key, value in filters.items():
+        conditions.append([key, "in", value] if isinstance(value, (list, tuple)) else [key, "=", value])
+    return frappe.get_list(
+        DOCTYPE, filters=conditions, fields=list(LIST_FIELDS), order_by="posting_date desc, name desc", limit_page_length=0
+    )
+
+
+@frappe.whitelist()
+def send_to_bank_bulk(names):
+    """Bulk «Передати в банк»: sends the orders in «Підготовлено», the others are skipped and reported."""
+    if isinstance(names, str):
+        names = frappe.parse_json(names) if names.strip().startswith("[") else [names]
+    sent, skipped = [], []
+    for name in dict.fromkeys(names or []):
+        state = frappe.db.get_value(DOCTYPE, name, "order_state")
+        if state != "prepared":
+            skipped.append({"name": name, "reason": SKIP_NOT_PREPARED})
+            continue
+        try:
+            send_to_bank(name)
+            sent.append(name)
+        except Exception as exc:
+            skipped.append({"name": name, "reason": str(exc)})
+    return {"sent": sent, "skipped": skipped}
+
+
 def set_state_system(name, state):
     """Called by the bank exchange and by the Bank Payment: bypasses the manual ban, the move must still be allowed."""
     doc = frappe.get_doc(DOCTYPE, name)
