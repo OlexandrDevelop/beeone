@@ -5,7 +5,8 @@
 
 Three sources: debts to suppliers by the payment term, taxes and contributions by the deadline, approved payment
 requests. `in_orders` is the sum of the payment orders «Підготовлено» / «Передано в банк» on the same basis;
-`to_pay = debt − in_orders`; the rows with `to_pay` <= 0 are dropped. The creation of the orders (A2) is GRO-357.
+`to_pay = debt − in_orders`; the rows with `to_pay` <= 0 are dropped. The creation of the orders (A2, GRO-357) is at
+the end of the module: one order per selected row, each in its own savepoint, the failed rows go to the error journal.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
+from frappe import _
 from frappe.utils import add_days, add_months, get_first_day, get_last_day, getdate, today
 
 CENT = Decimal("0.01")
@@ -359,3 +361,211 @@ def build_list(organization, due_date, sources):
     rows = apply_orders(rows, documents, taxes)
     rows.sort(key=lambda r: (r["due"] or "9999-12-31", r["source"], r["recipient"] or ""))
     return rows
+
+
+# ---------------------------------------------------------------- A2: creation of the payment orders (GRO-357)
+
+PURPOSE_LIMIT = 160
+TAX_KIND_CODE = "101"
+BASIS_TYPES = ("Supplier Invoice for Payment", "Purchase Receipt", "Supplier Order", "Payment Request", "Sales Invoice for Payment")
+TREASURY_IBAN = "UA__899998%"
+
+MESSAGE_NO_ROWS = "Не вибрано жодного рядка"
+MESSAGE_NO_RECIPIENT_ACCOUNT = "Немає рахунку одержувача"
+MESSAGE_NO_CONTRACT = "Не вказано договір"
+MESSAGE_NO_TAX = "Не вказано податок"
+MESSAGE_NO_TAX_ACCOUNT = "У довіднику не знайдено єдиного рахунку для сплати податку «{0}»"
+MESSAGE_AMOUNT = "Сума до сплати має бути більшою за нуль"
+MESSAGE_ACCOUNT_CURRENCY = "Валюта рахунку одержувача відрізняється від валюти рахунку платника"
+MESSAGE_TRUNCATED = "Призначення платежу для рядка {0} обрізано до {1} символів"
+MESSAGE_RESULT = "Створено {0} доручень, помилок {1}"
+
+
+def _fmt(value):
+    return f"{float(value or 0):,.2f}".replace(",", " ").replace(".", ",")
+
+
+def _text_date(value):
+    return frappe.utils.formatdate(value, "dd.mm.yyyy") if value else ""
+
+
+def _is_open_account(account):
+    values = frappe.db.get_value("Bank Account", account, ["is_closed", "deletion_mark"]) if account else None
+    return bool(values) and not any(values)
+
+
+def recipient_account(counterparty, contract=None):
+    """The main bank account of the counterparty when it is open, else the account of the contract or the only open one."""
+    main = frappe.db.get_value("Counterparty", counterparty, "main_bank_account")
+    if _is_open_account(main) and frappe.db.get_value("Bank Account", main, "owner") == counterparty:
+        return main
+    from hivefirm.money.doctype.payment_order.payment_order_form import _open_accounts
+
+    if contract and frappe.get_meta("Counterparty Contract").has_field("bank_account"):
+        account = frappe.db.get_value("Counterparty Contract", contract, "bank_account")
+        if _is_open_account(account):
+            return account
+    accounts = _open_accounts(counterparty)
+    return accounts[0] if len(accounts) == 1 else None
+
+
+def tax_recipient(tax):
+    """The Treasury single account (art. 35¹ of the Tax Code) of the tax: an open account with the Treasury bank code
+    whose title names the tax or its budget code, else the only such account. Returns (counterparty, account)."""
+    tax_name, budget_code = frappe.db.get_value("Tax Kind", tax, ["tax_name", "budget_code"])
+    accounts = frappe.get_all(
+        "Bank Account",
+        filters={"owner_type": "counterparty", "is_closed": 0, "deletion_mark": 0, "iban": ("like", TREASURY_IBAN)},
+        fields=["name", "owner", "title"],
+        order_by="name",
+    )
+    named = [
+        a for a in accounts
+        if a.title and ((tax_name and tax_name.lower() in a.title.lower()) or (budget_code and budget_code in a.title))
+    ]
+    found = named or accounts
+    return (found[0].owner, found[0].name) if len(found) == 1 or named else (None, None)
+
+
+def supplier_purpose(basis_type, basis, vat):
+    """«Оплата за {документ} від {дата}, {ПДВ}»."""
+    number = date = None
+    if basis_type and basis:
+        meta = frappe.get_meta(basis_type)
+        values = frappe.db.get_value(basis_type, basis, ["name", "posting_date"], as_dict=True) or {}
+        number, date = values.get("name"), values.get("posting_date")
+        if meta.has_field("supplier_number") and frappe.db.get_value(basis_type, basis, "supplier_number"):
+            number = frappe.db.get_value(basis_type, basis, "supplier_number")
+            date = frappe.db.get_value(basis_type, basis, "supplier_date") or date
+    text = "Оплата за"
+    if number:
+        text += f" № {number}"
+    if date:
+        text += f" від {_text_date(date)}"
+    return f"{text}, " + (f"у т.ч. ПДВ {_fmt(vat)} грн" if vat > 0 else "без ПДВ")
+
+
+def tax_purpose(organization, tax_name):
+    """`*;101;{ЄДРПОУ / РНОКПП};{назва податку};;;` — the format of the Treasury single account."""
+    org = frappe.db.get_value("Organization", organization, ["edrpou", "rnokpp"], as_dict=True) or {}
+    return f"*;{TAX_KIND_CODE};{org.get('edrpou') or org.get('rnokpp') or ''};{tax_name};;;"
+
+
+def _new_order(kind, organization, bank_account, to_pay):
+    from hivefirm.money.doctype.payment_order import payment_order_form as form
+
+    today_ = today()
+    doc = frappe.new_doc("Payment Order")
+    doc.operation_kind = kind
+    doc.organization = organization
+    doc.posting_date = today_
+    doc.payment_date = today_
+    doc.order_state = form.STATE_PREPARED
+    doc.payment_priority = form.TAX_PRIORITY if kind == "tax_payment" else form.DEFAULT_PRIORITY
+    doc.bank_account = bank_account
+    doc.currency = frappe.db.get_value("Bank Account", bank_account, "currency")
+    doc.cash_flow_item = form.default_cash_flow_item(kind)
+    doc.document_amount = float(to_pay)
+    doc.purpose_manual = 1
+    return doc
+
+
+def _supplier_order(organization, bank_account, row):
+    from hivefirm.money.doctype.payment_order import payment_order_form as form
+
+    counterparty = row.get("counterparty")
+    if not counterparty:
+        frappe.throw(_(MESSAGE_NO_RECIPIENT_ACCOUNT))
+    contract = row.get("contract")
+    if not contract:
+        frappe.throw(_(MESSAGE_NO_CONTRACT))
+    basis_type = row.get("basis_document_type")
+    basis_type = basis_type if basis_type in BASIS_TYPES else None
+    basis = row.get("basis_document") if basis_type else None
+    doc = _new_order("supplier_payment", organization, bank_account, row["to_pay"])
+    doc.counterparty = counterparty
+    detail = doc.append(
+        "payment_details",
+        {"contract": contract, "basis_document_type": basis_type, "basis_document": basis, "payment_amount": float(row["to_pay"])},
+    )
+    form._row_vat_default(doc, detail)
+    form._recalculate_row_vat(detail)
+    form.calculate_payment_details_totals(doc)
+    account = recipient_account(counterparty, contract)
+    if not account:
+        frappe.throw(_(MESSAGE_NO_RECIPIENT_ACCOUNT))
+    doc.counterparty_bank_account = account
+    if basis_type == "Payment Request":
+        item = frappe.db.get_value("Payment Request", basis, "cash_flow_item")
+        doc.cash_flow_item = item or doc.cash_flow_item
+    doc.payment_purpose = supplier_purpose(basis_type, basis, float(detail.vat_amount or 0))
+    return doc
+
+
+def _tax_order(organization, bank_account, row):
+    tax = row.get("tax")
+    if not tax:
+        frappe.throw(_(MESSAGE_NO_TAX))
+    name = frappe.db.get_value("Tax Kind", tax, "tax_name") or tax
+    counterparty, account = tax_recipient(tax)
+    if not account:
+        frappe.throw(_(MESSAGE_NO_TAX_ACCOUNT).format(name))
+    doc = _new_order("tax_payment", organization, bank_account, row["to_pay"])
+    doc.counterparty = counterparty
+    doc.counterparty_bank_account = account
+    doc.append(
+        "taxes",
+        {"tax": tax, "charge_kind": row.get("charge_kind"), "tax_period": row.get("tax_period"), "amount": float(row["to_pay"])},
+    )
+    doc.payment_purpose = tax_purpose(organization, name)
+    return doc
+
+
+def _describe(row):
+    return row.get("basis") or row.get("recipient") or ""
+
+
+def create_order(organization, bank_account, row, index):
+    """One order «Підготовлено» for a selected row; returns (name, warning)."""
+    row = frappe._dict(row)
+    row["to_pay"] = _round(row.get("to_pay"))
+    if row["to_pay"] <= 0:
+        frappe.throw(_(MESSAGE_AMOUNT))
+    doc = (_tax_order if row.get("source") == "taxes" else _supplier_order)(organization, bank_account, row)
+    if frappe.db.get_value("Bank Account", doc.counterparty_bank_account, "currency") != doc.currency:
+        frappe.throw(_(MESSAGE_ACCOUNT_CURRENCY))
+    warning = None
+    if len(doc.payment_purpose) > PURPOSE_LIMIT:
+        doc.payment_purpose = doc.payment_purpose[:PURPOSE_LIMIT]
+        warning = _(MESSAGE_TRUNCATED).format(_describe(row), PURPOSE_LIMIT)
+    doc.insert()
+    return doc.name, warning
+
+
+def create_orders(organization, bank_account, rows):
+    """A2: the orders for the selected rows. Each order has its own savepoint; a failed row goes to the error journal and
+    the others are still created. The registers are not touched. Returns the created names, the errors, the warnings and
+    the final message."""
+    frappe.has_permission("Payment Order", "create", throw=True)
+    selected = [r for r in rows or [] if r.get("selected")]
+    if not selected:
+        frappe.throw(_(MESSAGE_NO_ROWS))
+    created, errors, warnings = [], [], []
+    for index, row in enumerate(selected, start=1):
+        point = f"payment_assistant_{index}"
+        frappe.db.savepoint(point)
+        try:
+            name, warning = create_order(organization, bank_account, row, index)
+        except Exception as exc:
+            frappe.db.rollback(save_point=point)
+            errors.append({"row": index, "basis": _describe(row), "recipient": row.get("recipient"), "error": str(exc)})
+            continue
+        created.append(name)
+        if warning:
+            warnings.append(warning)
+    return {
+        "created": created,
+        "errors": errors,
+        "warnings": warnings,
+        "message": _(MESSAGE_RESULT).format(len(created), len(errors)),
+    }

@@ -3,7 +3,7 @@
 
 """Payment Assistant page: parameters and the «До сплати» table (docs/гроші/помічник-оплати.md, GRO-355).
 
-The list (A1, GRO-356) is built in hivefirm/money/payment_assistant.py; the creation of payment orders (A2) is GRO-357.
+The list (A1, GRO-356) is built in hivefirm/money/payment_assistant.py; the creation of payment orders (A2, GRO-357) is `create_orders` below.
 """
 
 from __future__ import annotations
@@ -222,3 +222,17 @@ def get_rows(params=None) -> dict:
     from hivefirm.money.payment_assistant import build_list
 
     return {"rows": build_list(params.organization, params.due_date, params.sources), "sources": params.sources}
+
+
+@frappe.whitelist()
+def create_orders(params=None, rows=None) -> dict:
+    """A2: one payment order «Підготовлено» for each selected row; the failed rows go to the error journal."""
+    check_access()
+    params = validate_params(frappe.parse_json(params) if isinstance(params, str) else params)
+    rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
+    from hivefirm.money.payment_assistant import create_orders as create
+
+    result = create(params.organization, params.bank_account, rows)
+    lines = [result["message"], *result["warnings"], *(f"{e['row']}. {e['basis']}: {e['error']}" for e in result["errors"])]
+    frappe.msgprint("<br>".join(lines), title=_("Помічник оплати"), indicator="orange" if result["errors"] else "green")
+    return result
