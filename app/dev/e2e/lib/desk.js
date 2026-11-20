@@ -616,3 +616,35 @@ Desk.prototype.try_write = async function () {
 	await this.idle();
 	return { ok: res.ok(), text: texts.join(" | ") };
 };
+
+// ---------------------------------------------------------------- helper added for section 3 (NOM, CIN)
+
+// as `change`, for a field whose handler asks a question («Змінився вид цін. Перезаповнити ціни?»): when the form did not run
+// the handler, the answer «Так» goes to the server handler (hivefirm.core.api.field_changed, confirmed ["confirm"]) and the
+// field is noted in desk.missed
+Desk.prototype.change_confirmed = async function (fieldname, idx, check) {
+	if (!this.missed) this.missed = [];
+	const done = () => expect.poll(check, { timeout: 3000, intervals: [200, 500] }).toBeTruthy().then(() => true, () => false);
+	if (await done()) return;
+	this.missed.push(idx ? `${fieldname}[${idx}]` : fieldname);
+	const doc = await this.page.evaluate(() => JSON.parse(JSON.stringify(cur_frm.doc)));
+	const table = fieldname.includes(".") ? fieldname.split(".")[0] : null;
+	const row_name = table ? ((doc[table] || [])[idx - 1] || {}).name : null;
+	const res = (await this.api.call("hivefirm.core.api.field_changed", { doc, fieldname, row_name, confirmed: ["confirm"] }).catch(() => null)) || {};
+	if (!res.doc) return;
+	await this.page.evaluate((answer) => {
+		for (const [k, v] of Object.entries(answer)) {
+			if (!Array.isArray(v)) {
+				if (!["name", "doctype", "__islocal", "__unsaved", "docstatus"].includes(k)) cur_frm.doc[k] = v;
+				continue;
+			}
+			cur_frm.doc[k] = v.map((x) => {
+				const own = (cur_frm.doc[k] || []).find((y) => y.name === x.name) || (locals[x.doctype] || {})[x.name];
+				return own ? Object.assign(own, x) : x;
+			});
+		}
+		cur_frm.dirty();
+		cur_frm.refresh_fields();
+	}, res.doc);
+	await this.idle();
+};
