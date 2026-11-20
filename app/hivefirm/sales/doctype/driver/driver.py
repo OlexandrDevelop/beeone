@@ -13,7 +13,7 @@ from hivefirm.core.catalog import HiveFirmCatalog
 class Driver(HiveFirmCatalog):
     def autoname(self):
         if not self.code:
-            self.code = getseries("ВД", 9 - len("ВД"))
+            self.code = "ВД" + getseries("ВД", 9 - len("ВД"))
         self.name = self.code
 
     def validate(self):

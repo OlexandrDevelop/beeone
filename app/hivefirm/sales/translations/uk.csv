@@ -352,3 +352,4 @@ Trailer Weight,"Вага причепа, т",Vehicle
 Carrier,Перевізник,Vehicle
 Parking Place,Місце стоянки,Vehicle
 Approved By Manager,Погоджено керівником,Customer Order
+Title,ПІБ водія,Driver
