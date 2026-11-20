@@ -62,3 +62,5 @@ DESK["ledger"].append({"doctype": "Dividend Accrual", "subsection": "Опера�
 # BUH-218: Provision Accrual
 POSTED_EDITABLE.append("Provision Accrual")
 DESK["ledger"].append({"doctype": "Provision Accrual", "subsection": "Операції"})
+# BUH-241: General Ledger (Головна книга)
+DESK["ledger"].append({"doctype": "General Ledger", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
