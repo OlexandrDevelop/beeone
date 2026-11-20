@@ -1,0 +1,26 @@
+{
+  "doctype": "Report",
+  "name": "Ledger Account Turnover",
+  "report_name": "Ledger Account Turnover",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Головний бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "date_from", "label": "Period Start", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period End", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organizations", "label": "Organizations", "fieldtype": "MultiSelectList", "options": "Organization", "reqd": 1},
+    {"fieldname": "account", "label": "Account", "fieldtype": "Link", "options": "Ledger Account", "reqd": 1},
+    {"fieldname": "period_step", "label": "Period Step", "fieldtype": "Select", "options": "День\nТиждень\nМісяць\nКвартал\nРік", "default": "Місяць", "reqd": 1},
+    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Code", "options": "JSON"},
+    {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
+    {"fieldname": "by_corr", "label": "By Correspondence", "fieldtype": "Check", "default": 0}
+  ],
+  "columns": []
+}
