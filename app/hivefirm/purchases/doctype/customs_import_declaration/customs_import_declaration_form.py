@@ -324,7 +324,7 @@ def organization_choice(doc, row=None):
 
 @choice(DOCTYPE, "supplier", message="Контрагент „{значення}“ не підходить для цього документа")
 def supplier_choice(doc, row=None):
-    return {"is_group": 0, "deletion_mark": 0, "is_supplier": 1}
+    return {"is_group": 0, "deletion_mark": 0, "is_supplier": 1, "edrpou": ["is", "not set"]}
 
 
 @choice(DOCTYPE, "customs")
@@ -349,6 +349,13 @@ def receipt_choice(doc, row=None):
         "counterparty": _get(doc, "supplier") or "",
         "docstatus": 1,
     }
+
+
+@choice(DOCTYPE, "goods.warehouse")
+def warehouse_choice(doc, row=None):
+    receipt = _get(row, "purchase_receipt") if row is not None else None
+    warehouse = frappe.db.get_value(RECEIPT, receipt, "warehouse") if receipt else None
+    return {"name": warehouse} if warehouse else {}
 
 
 @choice(DOCTYPE, "goods.item")
