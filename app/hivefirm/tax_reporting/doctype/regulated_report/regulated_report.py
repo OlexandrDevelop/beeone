@@ -5,7 +5,7 @@
 
 Single source of truth: docs/звітність/регламентований-звіт.md. This module holds the structure, numbering and
 row-level security by organization; the movements of «Розрахунки з бюджетом» are in
-tax_reporting/budget_settlement_movements.py (T-2263); filling, checks and state transitions belong to later tasks.
+tax_reporting/budget_settlement_movements.py (T-2263); statistical kinds are filled by tax_reporting/statistics.py (ZVT-033); other filling, checks and state transitions belong to later tasks.
 """
 
 import frappe
@@ -50,6 +50,27 @@ def permission_query_conditions(user=None, **kwargs):
 class RegulatedReport(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
+
+    def validate(self):
+        from hivefirm.tax_reporting.data.report_form_rows import FORM_NAMES
+
+        if self.get("report_kind") in FORM_NAMES:
+            from hivefirm.tax_reporting import statistics
+
+            statistics.check_not_fop(self.organization)
+            statistics.check_period(self, self.report_kind)
+
+    @frappe.whitelist()
+    def fill_statistics(self):
+        """«Заповнити» of the statistical kinds (ZVT-033): rows from the accounting, manual values are kept."""
+        from hivefirm.tax_reporting import statistics
+
+        if self.get("report_kind") not in statistics.GENERATORS:
+            frappe.throw(_("Вид звіту не є статистичним"))
+        statistics.fill(self)
+        self.status = "filled"
+        self.save()
+        return self.name
 
     def make_movements(self):
         from hivefirm.tax_reporting.budget_settlement_movements import BUDGET_SETTLEMENT, report_rows
