@@ -29,10 +29,6 @@ def _minus_tax(book, tax):
     return flt(-tax, 2)
 
 
-def _manual(book, tax):
-    return 0.0
-
-
 # ---------------------------------------------------------------- amortization (BUH-253, ПКУ ст. 138)
 
 # minimum useful life in months by the asset group (ПКУ ст. 138.3.3); the data of the register «Asset Group Norm»
@@ -195,6 +191,167 @@ def amortization_components(organization, date_from, date_to):
     return result
 
 
+# ---------------------------------------------------------------- reserves (BUH-254, ПКУ ст. 139.1)
+
+RESERVE_ACCOUNTS = ("38", "471", "473", "474")
+# credit turnover with expenses: РЕЗ-1 (38), РЕЗ-3, РЕЗ-7 (471), РЕЗ-4 (473)
+RESERVE_ACCRUAL_RULES = ("РЕЗ-1", "РЕЗ-3", "РЕЗ-4", "РЕЗ-7")
+WRITE_OFF_RULE = "КБ-1"
+DEBT_ADJUSTMENT = "Debt Adjustment"
+PROFIT_RETURN = "profit_return"
+PRIOR_LOSS_LIMIT = 0.5  # ПКУ ст. 140.4.2
+DECLARATION_INCREASE_ROW, DECLARATION_DECREASE_ROW, DECLARATION_OBJECT_ROW = "10", "11", "12"
+
+
+def _account_condition(column):
+    return "(" + " or ".join(f"{column} like %s" for _account in RESERVE_ACCOUNTS) + ")", [
+        f"{account}%" for account in RESERVE_ACCOUNTS
+    ]
+
+
+def _reserve_turnover(organization, date_from, date_to, side):
+    """{account: amount} of the reserve accounts for the period: credit with the accrual rules, debit as a whole."""
+    condition, values = _account_condition(f"account_{side}")
+    sql = f"""select account_{side} as account, sum(amount) as amount from "tabLedger Entry"
+        where organization = %s and posting_date >= %s and posting_date <= %s and {condition}"""
+    params = [organization, getdate(date_from), getdate(date_to)] + values
+    if side == "cr":
+        sql += " and rule_code in (" + ", ".join(["%s"] * len(RESERVE_ACCRUAL_RULES)) + ")"
+        params += list(RESERVE_ACCRUAL_RULES)
+    sql += f" group by account_{side} order by account_{side}"
+    return {row.account: flt(row.amount, 2) for row in frappe.db.sql(sql, params, as_dict=True)}
+
+
+def reserves_book(organization, date_from, date_to):
+    """Accrued for the period (the expenses credited to the reserve accounts)."""
+    return flt(sum(_reserve_turnover(organization, date_from, date_to, "cr").values()), 2)
+
+
+def reserves_tax(organization, date_from, date_to):
+    """Used for the period (the debit turnover of the reserve accounts)."""
+    return flt(sum(_reserve_turnover(organization, date_from, date_to, "dr").values()), 2)
+
+
+def reserves_components(organization, date_from, date_to):
+    """Separate rows: «+ нараховано» and «− використано» per reserve account (the account card is the drill-down)."""
+    result = []
+    for account, amount in _reserve_turnover(organization, date_from, date_to, "cr").items():
+        result.append({"component": f"Нараховано: рахунок {account}", "account": account, "book_amount": amount})
+    for account, amount in _reserve_turnover(organization, date_from, date_to, "dr").items():
+        result.append({"component": f"Використано: рахунок {account}", "account": account, "tax_amount": amount})
+    return result
+
+
+# ---------------------------------------------------------------- doubtful and hopeless debts (ПКУ ст. 139.2)
+
+
+def _write_offs(organization, date_from, date_to, hopeless=False):
+    """Write-off without reserve (КБ-1); `hopeless` — only the adjustments marked as hopeless debt (ст. 14.1.11)."""
+    join = ""
+    if hopeless:
+        join = (
+            f' join "tabDebt Adjustment" a on a.name = e.registrar and e.registrar_type = %s'
+            " and a.is_hopeless_debt = 1 and a.deletion_mark = 0"
+        )
+    sql = f"""select sum(e.amount) from "tabLedger Entry" e{join}
+        where e.organization = %s and e.posting_date >= %s and e.posting_date <= %s and e.rule_code = %s"""
+    params = ([DEBT_ADJUSTMENT] if hopeless else []) + [organization, getdate(date_from), getdate(date_to), WRITE_OFF_RULE]
+    return flt(frappe.db.sql(sql, params)[0][0], 2)
+
+
+def debts_book(organization, date_from, date_to):
+    return _write_offs(organization, date_from, date_to)
+
+
+def debts_tax(organization, date_from, date_to):
+    return _write_offs(organization, date_from, date_to, hopeless=True)
+
+
+def debts_components(organization, date_from, date_to):
+    return [
+        {
+            "component": "Списання боргу без резерву",
+            "account": "944",
+            "book_amount": debts_book(organization, date_from, date_to),
+        },
+        {
+            "component": "Безнадійна заборгованість (ст. 14.1.11)",
+            "account": "944",
+            "tax_amount": debts_tax(organization, date_from, date_to),
+        },
+    ]
+
+
+# ---------------------------------------------------------------- losses of the past years (ПКУ ст. 140.4.2)
+
+
+def _declarations(organization, **filters):
+    return frappe.get_all(
+        "Regulated Report",
+        filters={
+            "organization": organization,
+            "report_kind": PROFIT_RETURN,
+            "status": ("not in", ("outdated", "rejected")),
+            **filters,
+        },
+        fields=["name"],
+        order_by="creation desc",
+        limit_page_length=1,
+    )
+
+
+def _declaration_row(report, row_code, manual_only=False):
+    filters = {"parent": report, "parenttype": "Regulated Report", "row_code": row_code}
+    if manual_only:
+        filters["is_manual"] = 1
+    rows = frappe.get_all("Regulated Report Row", filters=filters, fields=["value"], limit_page_length=1)
+    return flt(rows[0].value, 2) if rows else 0.0
+
+
+def prior_loss_amount(organization, date_from, date_to):
+    """Negative taxable object of the previous year (the year declaration), within 50 %."""
+    year = getdate(date_from).year - 1
+    found = _declarations(organization, periodicity="year", year=year)
+    if not found:
+        return 0.0
+    taxable = _declaration_row(found[0].name, DECLARATION_OBJECT_ROW)
+    if taxable >= 0:
+        return 0.0
+    return flt(-taxable * PRIOR_LOSS_LIMIT, 2)
+
+
+# ---------------------------------------------------------------- manual differences (declaration)
+
+
+def _manual_values(organization, date_from, date_to):
+    """(increase, decrease) entered by hand in the declaration of the same period."""
+    found = _declarations(organization, period_from=getdate(date_from), period_to=getdate(date_to))
+    if not found:
+        return 0.0, 0.0
+    return (
+        _declaration_row(found[0].name, DECLARATION_INCREASE_ROW, manual_only=True),
+        _declaration_row(found[0].name, DECLARATION_DECREASE_ROW, manual_only=True),
+    )
+
+
+def manual_book(organization, date_from, date_to):
+    return _manual_values(organization, date_from, date_to)[0]
+
+
+def manual_tax(organization, date_from, date_to):
+    return _manual_values(organization, date_from, date_to)[1]
+
+
+def manual_components(organization, date_from, date_to):
+    increase, decrease = _manual_values(organization, date_from, date_to)
+    result = []
+    if increase:
+        result.append({"component": "Збільшення (вручну)", "book_amount": increase})
+    if decrease:
+        result.append({"component": "Зменшення (вручну)", "tax_amount": decrease})
+    return result
+
+
 TAX_DIFFERENCE_KINDS = [
     {
         "kind": "Амортизація необоротних активів",
@@ -207,34 +364,34 @@ TAX_DIFFERENCE_KINDS = [
     {
         "kind": "Резерви і забезпечення",
         "article": "ст. 139.1",
-        "book_amount": _zero,
-        "tax_amount": _zero,
+        "book_amount": reserves_book,
+        "tax_amount": reserves_tax,
         "adjustment": _book_minus_tax,
-        "components": _no_components,
+        "components": reserves_components,
     },
     {
         "kind": "Сумнівні та безнадійні борги",
         "article": "ст. 139.2",
-        "book_amount": _zero,
-        "tax_amount": _zero,
+        "book_amount": debts_book,
+        "tax_amount": debts_tax,
         "adjustment": _book_minus_tax,
-        "components": _no_components,
+        "components": debts_components,
     },
     {
         "kind": "Збитки минулих років",
         "article": "ст. 140.4.2",
         "book_amount": _zero,
-        "tax_amount": _zero,
+        "tax_amount": prior_loss_amount,
         "adjustment": _minus_tax,
         "components": _no_components,
     },
     {
         "kind": "Трансфертне ціноутворення, платежі нерезидентам, у юрисдикції з низьким рівнем оподаткування",
         "article": "ст. 39, 140.5.4, 140.5.7",
-        "book_amount": _zero,
-        "tax_amount": _zero,
-        "adjustment": _manual,
-        "components": _no_components,
+        "book_amount": manual_book,
+        "tax_amount": manual_tax,
+        "adjustment": _book_minus_tax,
+        "components": manual_components,
     },
 ]
 
@@ -268,6 +425,7 @@ def kind_rows(organization, date_from, date_to, only_kind=None):
                     "book_amount": flt(part.get("book_amount"), 2),
                     "tax_amount": flt(part.get("tax_amount"), 2),
                     "adjustment": entry["adjustment"](flt(part.get("book_amount"), 2), flt(part.get("tax_amount"), 2)),
+                    "account": part.get("account"),
                     "indent": 1,
                 }
             )

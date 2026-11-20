@@ -142,6 +142,7 @@ def get_columns(filters=None):
     return [
         {"fieldname": "kind", "label": _("Difference Kind"), "fieldtype": "Data", "width": 360},
         {"fieldname": "article", "label": _("PKU Article"), "fieldtype": "Data", "width": 160},
+        {"fieldname": "account", "label": _("Account"), "fieldtype": "Link", "options": "Ledger Account", "width": 90},
         {"fieldname": "book_amount", "label": _("Book Amount"), "fieldtype": "Currency", "precision": 2, "width": 150},
         {"fieldname": "tax_amount", "label": _("Tax Amount"), "fieldtype": "Currency", "precision": 2, "width": 150},
         {"fieldname": "adjustment", "label": _("Adjustment"), "fieldtype": "Currency", "precision": 2, "width": 150},
