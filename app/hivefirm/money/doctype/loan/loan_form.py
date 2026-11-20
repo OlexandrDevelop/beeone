@@ -4,14 +4,15 @@
 """Loan: behavior of the header fields — defaults, copy, lender, contract, kind, term, dates (GRO-331); FND-004.
 
 Source of truth: docs/гроші/кредити-і-позики.md, "Поведінка полів › Шапка" and "Алгоритми › А1".
-Server checks, choice limits and prohibitions are GRO-332.
+Server checks and prohibitions are in loan.py (GRO-332); the choice limits are here.
 """
 
 import frappe
 from frappe.utils import date_diff, getdate
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_copy, on_create
-from hivefirm.money.doctype.loan.loan import ledger_account_for
+from hivefirm.money.doctype.loan.loan import LOCKED_AFTER_POSTING, ledger_account_for
 
 DOCTYPE = "Loan"
 OTHER_KIND = "other"
@@ -118,6 +119,21 @@ def on_change_term_kind(doc, row=None):
     _recalculate_account(doc)
 
 
+@choice(DOCTYPE, "lender")
+def lender_choice(doc, row=None):
+    return {"deletion_mark": 0}
+
+
+@choice(DOCTYPE, "contract", message="Договір „{значення}“ не належить кредитору")
+def contract_choice(doc, row=None):
+    return {"counterparty": _get(doc, "lender") or ""}
+
+
 def read_only_fields(doc):
-    """`code`, `organization`, `currency` and `ledger_account` always."""
-    return ["code", "organization", "currency", "ledger_account"]
+    """`code`, `organization`, `currency` and `ledger_account` always; the terms once documents are posted."""
+    fields = ["code", "organization", "currency", "ledger_account"]
+    from hivefirm.money.doctype.loan.loan import has_posted_documents
+
+    if _get(doc, "name") and not doc.get("__islocal") and has_posted_documents(doc.name):
+        fields += list(LOCKED_AFTER_POSTING)
+    return fields

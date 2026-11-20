@@ -4,11 +4,15 @@
 """Controller for the Loan catalog (docs/гроші/кредити-і-позики.md, GRO-330)."""
 
 import frappe
+from frappe import _
+from frappe.utils import flt, getdate, nowdate
 
 from hivefirm.core.catalog import HiveFirmCatalog
 from hivefirm.money.enums import LOAN_KIND
 
 HRYVNIA = "UAH"
+LOCKED_AFTER_POSTING = ("lender", "contract", "loan_kind", "term_kind")
+END_OF_TIME = "9999-12-31"
 
 # A1 (docs/гроші/кредити-і-позики.md): (loan_kind, term_kind) -> (hryvnia account, foreign currency account)
 LEDGER_ACCOUNTS = {
@@ -29,6 +33,21 @@ def ledger_account_for(loan_kind, term_kind, currency):
     return accounts[0] if currency in (None, "", HRYVNIA) else accounts[1]
 
 
+def _amount(value):
+    return f"{flt(value):,.2f}".replace(",", " ").replace(".", ",")
+
+
+def has_posted_documents(loan):
+    """True when a posted receipt, payment or interest accrual refers to the loan."""
+    for table in ("Bank Receipt", "Bank Payment"):
+        if frappe.db.exists(table, {"loan": loan, "docstatus": 1}):
+            return True
+    return bool(frappe.db.sql(
+        """select 1 from `tabLoan Interest Accrual Row` r
+        join `tabLoan Interest Accrual` a on a.name = r.parent
+        where a.docstatus = 1 and r.loan = %s limit 1""", (loan,)))
+
+
 class Loan(HiveFirmCatalog):
     """Received bank credits, loans and repayable financial aid: the terms of one loan contract."""
 
@@ -47,6 +66,11 @@ class Loan(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
+        self.check_lender_and_contract()
+        self.check_code()
+        self.check_numbers_and_dates()
+        self.check_locked_fields()
+        self.check_deletion_mark()
         # The organization and the currency are not chosen by hand: they are those of the contract.
         if self.contract:
             organization, currency = frappe.db.get_value(
@@ -60,6 +84,61 @@ class Loan(HiveFirmCatalog):
             self.ledger_account = None
         if not (self.loan_title or "").strip():
             self.loan_title = self.default_title()
+
+    def check_lender_and_contract(self):
+        if not self.lender:
+            frappe.throw(_("Не заповнено поле „Кредитор“"))
+        if not self.contract:
+            return
+        owner = frappe.db.get_value("Counterparty Contract", self.contract, "counterparty")
+        if owner != self.lender:
+            frappe.throw(_("Договір {0} не належить кредитору {1}").format(self.contract, self.lender))
+        other = frappe.db.get_value(
+            "Loan", {"contract": self.contract, "name": ["!=", self.name or ""]}, "name")
+        if other:
+            frappe.throw(_("Для договору {0} вже є кредит {1}").format(self.contract, other))
+
+    def check_code(self):
+        if self.code and frappe.db.exists("Loan", {"code": self.code, "name": ["!=", self.name or ""]}):
+            frappe.throw(_("Код {0} вже використовується").format(self.code))
+
+    def check_numbers_and_dates(self):
+        if flt(self.principal) <= 0:
+            frappe.throw(_("Сума має бути більше нуля"))
+        if not self.is_new():
+            from hivefirm.money.loans import _drawn
+
+            drawn = _drawn(self.name, END_OF_TIME)
+            if flt(self.principal) < drawn:
+                frappe.throw(_("Отримано {0}, сума за договором не може бути меншою").format(_amount(drawn)))
+        if not 0 <= flt(self.annual_rate) <= 100:
+            frappe.throw(_("Річна ставка від 0 до 100 %"))
+        if self.start_date and self.end_date and getdate(self.end_date) < getdate(self.start_date):
+            frappe.throw(_("Дата погашення раніше дати початку"))
+
+    def check_locked_fields(self):
+        if self.is_new():
+            return
+        before = self.get_doc_before_save()
+        if not before or not has_posted_documents(self.name):
+            return
+        for field in LOCKED_AFTER_POSTING:
+            if (self.get(field) or None) != (before.get(field) or None):
+                label = frappe.get_meta("Loan").get_label(field)
+                frappe.throw(_("Поле „{0}“ не можна змінити: за кредитом є проведені документи").format(_(label)))
+
+    def check_deletion_mark(self):
+        if not self.deletion_mark or self.is_new():
+            return
+        before = self.get_doc_before_save()
+        if before and before.get("deletion_mark"):
+            return
+        from hivefirm.money.loans import interest_balance, principal_balance
+
+        today = nowdate()
+        rest = principal_balance(self.name, today) or interest_balance(self.name, today)
+        if flt(rest):
+            frappe.throw(_("Кредит не погашено: залишок {0}").format(_amount(rest)))
 
     def default_title(self):
         """«{вид} {кредитор} {номер договору}»."""
