@@ -70,3 +70,4 @@ DESK["ledger"].append({"doctype": "General Ledger", "subsection": "Оборот�
 DESK["ledger"].append({"doctype": "Tax Differences Report", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
 import hivefirm.ledger.postings.dividends  # noqa: F401  # BUH-234
 import hivefirm.ledger.postings.other_settlements  # noqa: F401  # BUH-221
+import hivefirm.ledger.postings.provisions  # noqa: F401  # BUH-228
