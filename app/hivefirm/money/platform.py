@@ -196,3 +196,7 @@ STATUS_MACHINES["Bank Receipt"] = {
 
 # GRO-330: the Loan catalog (docs/гроші/кредити-і-позики.md) next to the bank documents that receive and repay loans.
 DESK["money"].append({"doctype": "Loan", "subsection": "Банк"})
+
+# GRO-340: Loan Interest Accrual (docs/гроші/нарахування-відсотків-за-кредитами.md)
+POSTED_EDITABLE.append("Loan Interest Accrual")
+DESK["money"].append({"doctype": "Loan Interest Accrual", "subsection": "Банк"})

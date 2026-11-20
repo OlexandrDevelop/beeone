@@ -551,3 +551,30 @@ def make_loan(**values):
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_loan_interest_accrual(**values):
+    """Create and save a draft Loan Interest Accrual (GRO-340) with one row for a new loan.
+
+    The organization is taken from the loan; the header and the rows may be overridden.
+    """
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+
+    rows = values.pop("loans", None)
+    if rows is None:
+        loan = make_loan()
+        values.setdefault("organization", loan.organization)
+        rows = [{"loan": loan.name, "amount_currency": 1000}]
+    data = {
+        "doctype": "Loan Interest Accrual",
+        "posting_date": "2026-03-31",
+        "posting_time": "23:59:00",
+        "reflect_in_ledger": 1,
+        "income_expense_item": make_income_expense_item().name,
+        "business_line": make_business_line().name,
+        "loans": rows,
+    }
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc

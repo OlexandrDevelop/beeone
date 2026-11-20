@@ -464,3 +464,12 @@ Open Only,Лише непогашені
 Period From,Період з,Loans Report
 Period To,Період по,Loans Report
 Строк кредиту понад 12 місяців: рекомендується «Довгостроковий»,"Строк кредиту понад 12 місяців: рекомендується «Довгостроковий»"
+Loan Interest Accrual,Нарахування відсотків за кредитами
+Loan Interest Accrual Row,Кредит у нарахуванні відсотків
+Total Interest,Разом відсотків,Loan Interest Accrual
+Loans,Кредити,Loan Interest Accrual
+Loan,Кредит (позика),Loan Interest Accrual Row
+Average Principal Balance,Середній залишок тіла,Loan Interest Accrual Row
+Annual Rate,"Ставка, %",Loan Interest Accrual Row
+Interest in Loan Currency,Відсотки (валюта кредиту),Loan Interest Accrual Row
+Interest in UAH,"Відсотки, грн",Loan Interest Accrual Row
