@@ -114,3 +114,24 @@ def make_lease_interest_accrual(**values):
     if not data.get("business_line"):
         data["business_line"] = make_business_line().name
     return frappe.get_doc(data).insert(ignore_permissions=True)
+
+
+def make_special_wear_issue(**values):
+    """Create a draft Special Wear Issue (MAI-037).
+
+    Missing `organization`, `income_expense_item` and `business_line` get new documents; `warehouse`, `department`
+    (and `employee` for the default recipient type) and `items` come from the caller. Recipient is an employee,
+    write-off method «100 % при передачі».
+    """
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+
+    doc_values = {"doctype": "Special Wear Issue", "recipient_type": "employee", "writeoff_method": "at_once"}
+    doc_values.update(values)
+    if not doc_values.get("organization"):
+        doc_values["organization"] = make_organization().name
+    if not doc_values.get("income_expense_item"):
+        doc_values["income_expense_item"] = make_income_expense_item().name
+    if not doc_values.get("business_line"):
+        doc_values["business_line"] = make_business_line().name
+    return frappe.get_doc(doc_values).insert(ignore_permissions=True)

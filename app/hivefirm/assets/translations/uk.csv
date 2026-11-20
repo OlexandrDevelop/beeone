@@ -196,3 +196,16 @@ Lease Interest Accrual,Нарахування за фінансовою орен
 Lease Agreement,Договір оренди,Lease Interest Accrual
 Schedule Date,Дата платежу за графіком,Lease Interest Accrual
 Interest,Відсотки,Lease Interest Accrual
+Special Wear Issue,Передача спецодягу в експлуатацію
+Special Wear Issue Item,Рядок передачі спецодягу
+Special Wear and Equipment,Спецодяг і спецоснащення
+Issued To,Кому передано,Special Wear Issue
+employee,Працівник,Special Wear Issue
+department,Підрозділ,Special Wear Issue
+Expensed On Issue,Списано при передачі
+Posting Date,Дата,Special Wear Issue
+Posting Time,Час,Special Wear Issue
+Reflect In Ledger,Відображати в бухобліку,Special Wear Issue
+Employee,Працівник,Special Wear Issue
+Warehouse,Склад,Special Wear Issue
+UOM,Одиниця,Special Wear Issue Item

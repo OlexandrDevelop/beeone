@@ -1,0 +1,52 @@
+{
+ "doctype": "DocType",
+ "name": "Special Wear Issue",
+ "module": "Assets",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "reflect_in_ledger",
+  "warehouse",
+  "recipient_type",
+  "employee",
+  "department",
+  "writeoff_method",
+  "useful_life_months",
+  "income_expense_item",
+  "business_line",
+  "comment",
+  "deletion_mark",
+  "items"
+ ],
+ "fields": [
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "default": "Today", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_standard_filter": 1, "depends_on": "eval:doc.__onload && doc.__onload.use_multiple_organizations"},
+  {"fieldname": "reflect_in_ledger", "fieldtype": "Check", "label": "Reflect In Ledger", "default": "1", "reqd": 1, "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"},
+  {"fieldname": "warehouse", "fieldtype": "Link", "label": "Warehouse", "options": "Business Unit", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1, "ignore_user_permissions": 1},
+  {"fieldname": "recipient_type", "fieldtype": "Select", "label": "Issued To", "options": "employee\ndepartment", "default": "employee", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "employee", "fieldtype": "Link", "label": "Employee", "options": "Employee", "depends_on": "eval:doc.recipient_type=='employee'", "mandatory_depends_on": "eval:doc.recipient_type=='employee'", "in_standard_filter": 1, "ignore_user_permissions": 1},
+  {"fieldname": "department", "fieldtype": "Link", "label": "Department", "options": "Business Unit", "reqd": 1, "in_standard_filter": 1, "ignore_user_permissions": 1},
+  {"fieldname": "writeoff_method", "fieldtype": "Select", "label": "Write-off Method", "options": "at_once\nhalf\neven", "default": "at_once", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "useful_life_months", "fieldtype": "Int", "label": "Useful Life, months", "length": 4, "default": "0", "depends_on": "eval:doc.writeoff_method=='even'", "mandatory_depends_on": "eval:doc.writeoff_method=='even'"},
+  {"fieldname": "income_expense_item", "fieldtype": "Link", "label": "Income and Expense Item", "options": "Income Expense Item", "reqd": 1},
+  {"fieldname": "business_line", "fieldtype": "Link", "label": "Business Line", "options": "Business Line", "reqd": 1},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0"},
+  {"fieldname": "items", "fieldtype": "Table", "label": "Special Wear and Equipment", "options": "Special Wear Issue Item"}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1},
+  {"role": "Комірник", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1},
+  {"role": "Керівник", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1},
+  {"role": "System Manager", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1}
+ ]
+}
