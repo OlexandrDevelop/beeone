@@ -29,7 +29,7 @@ def _account(code, title):
     return doc.name
 
 
-def execute():
+def ensure_predefined_items():
     """Create missing predefined items; existing ones (even renamed) are left as they are."""
     if not frappe.db.table_exists("Income Expense Item") or not frappe.db.table_exists(
         "Management Account"
@@ -65,3 +65,7 @@ def execute():
         doc.insert()
 
     frappe.db.commit()
+
+
+def execute():
+    ensure_predefined_items()

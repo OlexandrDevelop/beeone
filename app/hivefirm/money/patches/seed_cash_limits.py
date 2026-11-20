@@ -11,7 +11,7 @@ LIMITS = (
 )
 
 
-def execute():
+def ensure_cash_limits():
     for period_start, counterparty_type, limit_amount in LIMITS:
         if frappe.db.exists("Cash Limit", f"{counterparty_type}-{period_start}"):
             continue
@@ -23,3 +23,7 @@ def execute():
                 "limit_amount": limit_amount,
             }
         ).insert(ignore_permissions=True)
+
+
+def execute():
+    ensure_cash_limits()

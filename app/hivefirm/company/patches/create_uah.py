@@ -15,7 +15,7 @@ UAH = {
 }
 
 
-def execute():
+def ensure_uah():
     if not frappe.db.table_exists("Currency"):
         return
     if frappe.db.exists("Currency", "UAH"):
@@ -32,3 +32,7 @@ def execute():
     frappe.get_doc(
         {"doctype": "Currency", "currency_name": "UAH", "enabled": 1, **UAH}
     ).insert(ignore_permissions=True)
+
+
+def execute():
+    ensure_uah()

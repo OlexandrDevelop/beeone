@@ -50,3 +50,36 @@ def after_install():
     from hivefirm.sales.setup.customer_order_states import ensure_predefined_states
     ensure_customer_order_state_catalog()
     ensure_predefined_states()
+    ensure_seed_data()
+
+
+def ensure_seed_data():
+    """Initial data that on an existing site is created by post_model_sync patches (a clean install skips them).
+
+    Every function is idempotent and is also called by its patch. Order: currency first, then the chart
+    of management accounts and the items that refer to it.
+    """
+    from hivefirm.company.data import ensure_predefined_business_units
+    from hivefirm.company.patches.create_uah import ensure_uah
+    from hivefirm.company.setup.attribute_sets import ensure_common_sets
+    from hivefirm.finance.data.management_accounts import ensure_management_accounts
+    from hivefirm.finance.patches.create_predefined_business_lines import ensure_predefined_business_lines
+    from hivefirm.finance.patches.create_predefined_items import ensure_predefined_items
+    from hivefirm.ledger.closing.runner import ensure_sequence
+    from hivefirm.money.data.bank_exchange_formats import create_bank_exchange_formats
+    from hivefirm.money.install import create_cash_flow_items
+    from hivefirm.money.patches.register_archive_job import ensure_archive_job
+    from hivefirm.money.patches.seed_cash_limits import ensure_cash_limits
+
+    ensure_uah()
+    ensure_predefined_business_lines()
+    ensure_management_accounts()
+    ensure_predefined_items()
+    create_cash_flow_items()
+    create_bank_exchange_formats()
+    ensure_common_sets()
+    ensure_predefined_business_units()
+    ensure_cash_limits()
+    ensure_archive_job()
+    ensure_sequence()
+    frappe.db.commit()

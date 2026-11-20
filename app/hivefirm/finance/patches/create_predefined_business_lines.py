@@ -7,7 +7,7 @@ import frappe
 from hivefirm.finance.data.business_lines import PREDEFINED
 
 
-def execute():
+def ensure_predefined_business_lines():
     """Create missing predefined business lines and link existing ones by title idempotently."""
     if not frappe.db.table_exists("Business Line"):
         return
@@ -44,3 +44,7 @@ def execute():
             doc.insert()
 
     frappe.db.commit()
+
+
+def execute():
+    ensure_predefined_business_lines()

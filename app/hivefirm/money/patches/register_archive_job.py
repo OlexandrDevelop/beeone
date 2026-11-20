@@ -8,7 +8,7 @@ import frappe
 METHOD = "hivefirm.money.tasks.archive_statement_lines.archive_statement_lines"
 
 
-def execute():
+def ensure_archive_job():
     if frappe.db.exists("Scheduled Job Type", {"method": METHOD}):
         return
     frappe.get_doc(
@@ -19,3 +19,7 @@ def execute():
             "stopped": 0,
         }
     ).insert(ignore_permissions=True)
+
+
+def execute():
+    ensure_archive_job()
