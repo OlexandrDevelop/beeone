@@ -10,6 +10,7 @@ The payment of salary is posted by the money documents (ВКО-5, СР-4); the p
   стаття рядка): the installed default maps the item «Оплата праці» to 23.
 - ЗП-2 / ЗП-3 withholding of PIT (641) and military levy (642): the deduction whose kind has the tax «pit» / «military_levy».
 - ЗП-4 other withholdings: Дт 661 Кт 685 (К = payee of the withholding).
+- ЗП-1 / ЗП-5 post the part of the vacation pay and its ESC that РЕЗ-6 does not write off against 471 (vacation_reserve.py).
 - ЗП-5 employer's contribution: Дт expense «Відрахування на соціальні заходи» Кт 651 (ПЗ = the tax of the kind).
 """
 
@@ -18,6 +19,7 @@ import frappe
 from hivefirm.ledger.postings import PostingContext, rule
 from hivefirm.ledger.postings import common as c
 from hivefirm.ledger.postings.subconto import build
+from hivefirm.ledger.postings.vacation_reserve import reserve_cover
 from hivefirm.ledger.resolver import account_for
 
 ACCRUAL = "Payroll Accrual"
@@ -37,7 +39,12 @@ def _tax_code(row) -> tuple[str | None, str | None]:
     return tax, (frappe.db.get_value("Tax Kind", tax, "code") if tax else None)
 
 
-@rule("ЗП-1", ACCRUAL, source="table:accruals", when=lambda ctx: bool(ctx.row) and c.d(c.field(ctx.row, "amount")) > 0)
+def _uncovered(ctx: PostingContext):
+    """The amount of the row that is not written off against the vacation reserve 471 (РЕЗ-6)."""
+    return c.d(c.field(ctx.row, "amount")) - reserve_cover(ctx)
+
+
+@rule("ЗП-1", ACCRUAL, source="table:accruals", when=lambda ctx: bool(ctx.row) and _uncovered(ctx) > 0)
 def rule_zp_1(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
     account, subconto = _expense(doc, row, "payroll")
@@ -47,7 +54,7 @@ def rule_zp_1(ctx: PostingContext) -> list[dict]:
             "dr_subconto": subconto,
             "cr": "661",
             "cr_subconto": c.lenient("661", employee=c.field(row, "employee")),
-            "amount": c.d(c.field(row, "amount")),
+            "amount": _uncovered(ctx),
             "content": "Нараховано зарплату",
         }
     ]
@@ -105,7 +112,7 @@ def rule_zp_4(ctx: PostingContext) -> list[dict]:
     ]
 
 
-@rule("ЗП-5", ACCRUAL, source="table:contributions", when=lambda ctx: bool(ctx.row) and c.d(c.field(ctx.row, "amount")) > 0)
+@rule("ЗП-5", ACCRUAL, source="table:contributions", when=lambda ctx: bool(ctx.row) and _uncovered(ctx) > 0)
 def rule_zp_5(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
     account, subconto = _expense(doc, row, "social_contributions")
@@ -116,7 +123,7 @@ def rule_zp_5(ctx: PostingContext) -> list[dict]:
             "dr_subconto": subconto,
             "cr": "651",
             "cr_subconto": c.lenient("651", tax_kind=tax),
-            "amount": c.d(c.field(row, "amount")),
+            "amount": _uncovered(ctx),
             "content": "Нараховано ЄСВ",
         }
     ]
