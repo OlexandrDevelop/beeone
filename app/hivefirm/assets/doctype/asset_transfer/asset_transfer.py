@@ -26,6 +26,9 @@ class AssetTransfer(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
+    def validate(self):
+        movements.check_transfer_changes(self)
+
     def before_submit(self):
         ensure_movement_registers()
 

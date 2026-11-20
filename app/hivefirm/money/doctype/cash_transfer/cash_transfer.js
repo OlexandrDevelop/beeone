@@ -33,7 +33,7 @@ frappe.ui.form.on("Cash Transfer", {
 		frm.set_df_property("source_currency", "read_only", 1);
 		frm.set_df_property("target_currency", "read_only", 1);
 		// the date is read-only when the period is closed
-		const closed = await frappe.xcall("hivefirm.core.periods.is_closed", { date: frm.doc.posting_date }).catch(() => false);
+		const closed = await frappe.xcall("hivefirm.core.periods.is_closed", { date: frm.doc.posting_date, organization: frm.doc.organization }).catch(() => false);
 		frm.set_df_property("posting_date", "read_only", closed ? 1 : 0);
 	},
 });

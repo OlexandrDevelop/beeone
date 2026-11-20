@@ -248,7 +248,7 @@ def fill_loans(doc, confirmed=None):
     return doc
 
 
-frappe.whitelist()(fill_loans)
+fill_loans = frappe.whitelist()(fill_loans)
 
 
 # ---------------------------------------------------------------- choices (GRO-342)

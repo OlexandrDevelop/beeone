@@ -75,7 +75,7 @@ def fill_assets(doc, confirmed=None):
     return doc
 
 
-frappe.whitelist()(fill_assets)
+fill_assets = frappe.whitelist()(fill_assets)
 
 
 # ---------------------------------------------------------------- on change

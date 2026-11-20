@@ -212,4 +212,4 @@ def fill_leases(doc, confirmed=None):
     return doc
 
 
-frappe.whitelist()(fill_leases)
+fill_leases = frappe.whitelist()(fill_leases)

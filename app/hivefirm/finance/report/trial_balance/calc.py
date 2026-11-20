@@ -17,6 +17,7 @@ from frappe.utils import add_days, flt, getdate
 REGISTER = "Management Entry"
 SHOW_TURNOVER = "Обороти"
 SHOW_BALANCE = "Тільки сальдо"
+SHOW_BOTH = "Обороти і сальдо"
 
 AMOUNTS = (
     "opening_debit",

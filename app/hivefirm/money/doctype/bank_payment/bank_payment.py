@@ -830,10 +830,15 @@ def _new_payment(kind, organization, currency, date=None):
 def _finish(doc, amount):
     """Fill the amount and the purpose of the new document; a zero remainder is shown, the save then refuses it."""
     from hivefirm.money.doctype.bank_payment.bank_payment_form import _fill_counterparty_account, _fill_purpose, calculate_totals
+    from hivefirm.money.doctype.cash_payment import cash_payment_form as cash
 
     if amount <= 0:
         frappe.msgprint(MESSAGE_NOTHING_TO_PAY, alert=True)
     doc.document_amount = float(amount)
+    # А2, А5: the settlement amount, rate, multiplicity and the VAT of the rows (GRO-11-2)
+    for row in doc.get("payment_details") or []:
+        cash._fill_vat_rate(doc, row)
+    cash._recalculate_rows(doc)
     calculate_totals(doc)
     if doc.get("counterparty"):
         contract = doc.payment_details[0].contract if doc.get("payment_details") else None

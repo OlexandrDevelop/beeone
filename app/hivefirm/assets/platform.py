@@ -388,3 +388,94 @@ BASIS += [
         "submitted": True,
     },
 ]
+
+
+# MAY-03-4: create on the basis of a posted Asset Count (docs/майно/інвентаризація-майна.md, «Введення на підставі»):
+# a shortage → Asset Disposal «Нестача при інвентаризації», a surplus → Asset Acquisition «Оприбуткування лишку»,
+# a mismatch of the department / person → Asset Transfer (only the rows with a mismatch).
+def _count_rows(source_name, sign):
+    count = frappe.get_doc("Asset Count", source_name)
+    rows = [row for row in count.get("assets") or [] if (frappe.utils.flt(row.deviation_qty) < 0) == (sign < 0) and frappe.utils.flt(row.deviation_qty)]
+    return count, rows
+
+
+def _new_from_count(doctype, count):
+    frappe.has_permission(doctype, "create", throw=True)
+    doc = frappe.new_doc(doctype)
+    doc.organization = count.organization
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    return doc
+
+
+@frappe.whitelist()
+def make_disposal_from_count(source_name):
+    """Asset Count → draft Asset Disposal (shortage): the rows with a shortage, cost and depreciation from the register."""
+    from hivefirm.assets import asset_movements as movements
+
+    count, rows = _count_rows(source_name, -1)
+    doc = _new_from_count("Asset Disposal", count)
+    doc.operation_kind = "shortage"
+    doc.asset_count = count.name
+    doc.income_expense_item = frappe.db.get_value("Income Expense Item", {"predefined_id": "shortage"}, "name")
+    doc.business_line = frappe.db.get_single_value("HiveFirm Settings", "default_business_line")
+    for row in rows:
+        cost, depreciation, _qty = movements._balance(doc, count.organization, row.asset, row.department, row.responsible)
+        doc.append("assets", {
+            "asset": row.asset,
+            "department": row.department,
+            "cost": float(cost),
+            "depreciation_before": float(depreciation),
+            "final_depreciation": 0,
+            "residual_value": float(cost - depreciation),
+        })
+    return doc
+
+
+@frappe.whitelist()
+def make_acquisition_from_count(source_name):
+    """Asset Count → draft Asset Acquisition (surplus): the rows with a surplus; the cost is entered at the acquisition."""
+    count, rows = _count_rows(source_name, 1)
+    doc = _new_from_count("Asset Acquisition", count)
+    doc.operation_kind = "surplus"
+    doc.department = count.department
+    doc.responsible = count.responsible
+    for row in rows:
+        doc.append("assets", {"asset": row.asset, "cost": 0, "commissioning_date": doc.posting_date})
+    return doc
+
+
+@frappe.whitelist()
+def make_transfer_from_count(source_name):
+    """Asset Count → draft Asset Transfer: the assets whose department / person differs from the register."""
+    count = frappe.get_doc("Asset Count", source_name)
+    doc = _new_from_count("Asset Transfer", count)
+    for row in count.get("assets") or []:
+        if not frappe.utils.flt(row.actual_qty):
+            continue
+        if (row.department or None) != (count.department or None) or (row.responsible or None) != (count.responsible or None):
+            doc.append("assets", {
+                "asset": row.asset,
+                "department_from": row.department,
+                "responsible_from": row.responsible,
+                "department_to": count.department,
+                "responsible_to": count.responsible,
+            })
+    return doc
+
+
+BASIS += [
+    {
+        "source": "Asset Count",
+        "target": target,
+        "label": label,
+        "method": f"hivefirm.assets.platform.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    }
+    for target, label, method in (
+        ("Asset Disposal", "Списання майна", "make_disposal_from_count"),
+        ("Asset Acquisition", "Прийняття до обліку майна", "make_acquisition_from_count"),
+        ("Asset Transfer", "Переміщення майна", "make_transfer_from_count"),
+    )
+]

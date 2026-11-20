@@ -392,6 +392,26 @@ def _is_table_kind(doc):
     return doc.get("operation_kind") in TABLES["payment_details"]
 
 
+def _receipt_debt(doc, name):
+    """The debt by a receipt: by its own document in the register; a contract settled «by contract» keeps no document in the
+    register, then the debt of the contract bounded by the amount of the receipt (GRO-09-1)."""
+    debt = cash.settlement_document_debt(doc, name)
+    if debt > 0:
+        return debt
+    receipt = frappe.db.get_value("Purchase Receipt", name, ["contract", "document_amount"], as_dict=True)
+    if not receipt or not receipt.contract:
+        return debt
+    by_contract = float(
+        frappe.db.sql(
+            """select coalesce(sum(amount_currency), 0) from `tabSupplier Settlements`
+            where contract = %s and settlement_type = 'debt' and coalesce(settlement_document, '') = ''""",
+            (receipt.contract,),
+        )[0][0]
+        or 0
+    )
+    return round(max(min(by_contract, float(receipt.document_amount or 0)), 0), 2)
+
+
 def basis_balance(doc, doctype, name):
     """А3: what is left to pay by the basis document: invoice — by the register of invoices, order — by the plan,
     receipt — by the debt of the settlements, request — amount minus paid."""
@@ -402,7 +422,7 @@ def basis_balance(doc, doctype, name):
     if doctype == "Supplier Order":
         return cash.order_balance(name)
     if doctype == "Purchase Receipt":
-        return cash.settlement_document_debt(doc, name)
+        return _receipt_debt(doc, name)
     if doctype == "Payment Request":
         return payment_request_balance(name)
     return 0.0

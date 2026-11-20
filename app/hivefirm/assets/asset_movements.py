@@ -165,6 +165,56 @@ def acquisition_movements(doc) -> dict:
     }
 
 
+def check_acquisition_rows(doc):
+    """On saving: Σ cost into `total_cost`; the cost is above zero, the opening depreciation is not above the cost."""
+    total = ZERO
+    for no, row in enumerate(rows_of(doc), 1):
+        cost = money(row.get("cost"))
+        if cost <= ZERO:
+            frappe.throw(_("Первісна вартість у рядку {0} має бути більшою за нуль").format(no), frappe.ValidationError)
+        if money(row.get("opening_depreciation")) > cost:
+            frappe.throw(_("Накопичений знос у рядку {0} не може перевищувати первісну вартість").format(no), frappe.ValidationError)
+        total += cost
+    doc.total_cost = float(total)
+    doc.total_opening_depreciation = float(sum((money(r.get("opening_depreciation")) for r in rows_of(doc)), ZERO))
+
+
+def check_not_accepted(doc):
+    """«Актив „{а}“ вже прийнято до обліку»: the state is not «Не прийнято до обліку», or the asset repeats in the rows."""
+    seen = set()
+    for row in rows_of(doc):
+        title = frappe.db.get_value("Fixed Asset", row.asset, "title") or row.asset
+        state = frappe.db.get_value("Fixed Asset", row.asset, "asset_state")
+        if row.asset in seen or (state and state != "not_accepted"):
+            frappe.throw(_("Актив „{0}“ вже прийнято до обліку").format(title), frappe.ValidationError)
+        seen.add(row.asset)
+
+
+def check_acquisition_stock(doc, movements):
+    """«Недостатньо запасу „{н}“ на складі»: the stock written off by the acquisition may not go below zero (the rule of
+    the register «Запаси»: only the holder of «Negative Stock Poster» posts into the minus)."""
+    from hivefirm.core.balances import check_negative
+    from hivefirm.inventory import balances
+
+    if doc.docstatus == 2:
+        return
+    expenses = {}
+    for row in (movements or {}).get(STOCK) or []:
+        key = tuple((row.get(d) or None) for d in balances.KEY_DIMENSIONS)
+        expenses[key] = expenses.get(key, 0.0) - flt(row.get("qty"))
+    for values, expense in expenses.items():
+        if expense <= 0:
+            continue
+        key = dict(zip(balances.KEY_DIMENSIONS, values, strict=True))
+        item = frappe.db.get_value("Item", key["item"], "item_name") or key["item"]
+        warehouse = frappe.db.get_value("Business Unit", key["warehouse"], "title") or key["warehouse"]
+        message = _("Недостатньо запасу „{0}“ на складі „{1}“: потрібно {2}, є {3}").format(
+            item, warehouse, balances._number(expense), balances._number(balances._balance_before(key, expense))
+        )
+        check_negative(STOCK, balances.KEY_DIMENSIONS, "qty", message, allow=balances._allow_negative,
+            keys=[{d: v for d, v in key.items() if v}])
+
+
 def _acquisition_management(doc, rows) -> list[dict]:
     """УП-ПОМ-1…4: Дт 40 Кт 20.1 (from stock) / 60 (investments, surplus); Дт 00 Кт 41 for the opening depreciation."""
     from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
@@ -274,9 +324,23 @@ def transfer_movements(doc) -> dict:
             _not_in_department(row.asset, department_from)
         department_to = row.get("department_to") or doc.get("department_to")
         responsible_to = row.get("responsible_to") or doc.get("responsible_to")
+        if (department_from or None) == (department_to or None) and (responsible_from or None) == (responsible_to or None):
+            frappe.throw(_("Нічого не змінюється в рядку {0}").format(no), frappe.ValidationError)
         result.append(_asset_row(doc, no, row.asset, department_from, responsible_from, cost, depreciation, qty, "expense"))
         result.append(_asset_row(doc, no, row.asset, department_to, responsible_to, cost, depreciation, qty, "receipt"))
     return {ASSET_BALANCE: result}
+
+
+def check_transfer_changes(doc):
+    """«Нічого не змінюється в рядку {n}»: a row whose sender (department, person) is known and equals the receiver."""
+    for no, row in enumerate(rows_of(doc), 1):
+        department_from, responsible_from = row.get("department_from"), row.get("responsible_from")
+        if not department_from and not responsible_from:
+            continue  # the sender is the place in the register, found at the posting
+        department_to = row.get("department_to") or doc.get("department_to")
+        responsible_to = row.get("responsible_to") or doc.get("responsible_to")
+        if (department_from or None) == (department_to or None) and (responsible_from or None) == (responsible_to or None):
+            frappe.throw(_("Нічого не змінюється в рядку {0}").format(no), frappe.ValidationError)
 
 
 def check_no_later_documents(doc):

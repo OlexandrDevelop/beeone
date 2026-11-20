@@ -36,12 +36,12 @@ def _account_label(row, key):
     return f"{_('Рахунок') if kind == 'bank' else _('Каса')} {name}"
 
 
-def check_cash_balance(doc, movements):
+def check_cash_balance(doc, movements, unposting_message=None):
     """Check the keys (organization, cash_account, currency) changed by `doc`; `movements` are its rows for the register.
 
     Only `amount_currency` is controlled; `amount` is not. Only keys whose net `amount_currency` is an expense are
     checked (a receipt is always fine). The register is already written when the check runs, so the balance before
-    the document is the balance after it plus the expense of the document. On cancelling a posting the sign flips.
+    the document is the balance after it plus the expense of the document. On cancelling a posting the sign flips; `unposting_message` (with {0} = the account) then replaces the text of the refusal.
     """
     unposting = doc.docstatus == 2
     changes = {}
@@ -61,7 +61,8 @@ def check_cash_balance(doc, movements):
         after = sum(flt(r.get(RESOURCE)) for r in rows)
         if after >= 0:
             continue
-        message = _("Недостатньо коштів у {0}: залишок {1} {3}, потрібно {2} {3}").format(
+        template = unposting_message if unposting and unposting_message else _("Недостатньо коштів у {0}: залишок {1} {3}, потрібно {2} {3}")
+        message = template.format(
             _account_label(sample[key], key),
             f"{flt(after + expense, 2):.2f}",
             f"{expense:.2f}",

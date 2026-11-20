@@ -7,6 +7,7 @@ Field behaviour, checks, movements and states are added by GRO-245…GRO-253; th
 """
 
 import frappe
+from frappe import _
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -27,3 +28,14 @@ class CashTransfer(HiveFirmDocument):
         from hivefirm.purchases.purchase_documents_movements import cash_transfer_movements
 
         return cash_transfer_movements(self)
+
+    def check_balances(self):
+        # GRO-006: the source must not go negative on posting (role «Керівник» excepted); cancelling must not make the
+        # balance of the target negative (the money is already spent)
+        from hivefirm.money.balances import check_cash_balance
+
+        check_cash_balance(
+            self,
+            self._collect_movements().get("Cash Balance"),
+            unposting_message=_("Скасування призведе до від'ємного залишку {0}"),
+        )

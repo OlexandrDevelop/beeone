@@ -452,7 +452,7 @@ def fill_advances(doc, confirmed=None):
     return doc
 
 
-frappe.whitelist()(fill_advances)
+fill_advances = frappe.whitelist()(fill_advances)
 
 
 @on_change(DOCTYPE, "advance_payments.issue_document")
