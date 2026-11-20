@@ -377,8 +377,9 @@ test("ROB-01 Роботи: замовлення-наряд, облік часу,
 });
 
 test("BUD-01 Бюджетування: бюджет, план-факт грошей і доходів", async ({ page, desk, api, admin, tag }) => {
-	// BUG BUD-01-1: звіти «План-факт доходів і витрат» і «План-факт грошових коштів» не будують рядків — docs/тестування/дефекти/BUD-01-1.md
+	// BUG BUD-01-1: звіт «План-факт грошових коштів» не будує рядків (каркас) — docs/тестування/дефекти/BUD-01-1.md
 	test.fail(true, "BUG BUD-01-1");
+	test.fail(true, "BUG BUD-01-4");
 	test.fail(true, "BUG BUD-01-2");
 	test.fail(true, "BUG BUD-01-3");
 	await O.with_options(admin, { use_budgeting: 1 }, async () => {
@@ -441,14 +442,15 @@ test("BUD-01 Бюджетування: бюджет, план-факт грош�
 
 		await test.step("звіт «План-факт доходів і витрат»: план 10 000 / 6 000, факт 0, відхилення", async () => {
 			await desk.open();
-			const rows = await desk.report("Budget Vs Actual PnL", { period_from: "2026-11-01", period_to: "2026-11-30", organization: r.organization, scenario: scenario.name });
+			// BUG BUD-01-4: звіт «План-факт доходів і витрат» не відкривається: ModuleNotFoundError «budget_vs_actual_p&l» — docs/тестування/дефекти/BUD-01-4.md
+			const rows = await desk.report("Budget vs Actual P&L", { period_from: "2026-11-01", period_to: "2026-11-30", organization: r.organization, scenario: scenario.name });
 			const row = (item) => rows.find((x) => x.income_expense_item === item || x.item === item) || {};
-			expect.soft(row(income.name), "BUG BUD-01-1: дохід: план 10 000, факт 0, відхилення −10 000 (actual − plan)").toMatchObject({ plan: 10000, actual: 0, deviation: -10000 });
-			expect.soft(row(expense.name), "BUG BUD-01-1: витрата: план 6 000, факт 0, відхилення 6 000 (plan − actual)").toMatchObject({ plan: 6000, actual: 0, deviation: 6000 });
+			expect.soft(row(income.name), "BUG BUD-01-4: дохід: план 10 000, факт 0, відхилення −10 000 (actual − plan)").toMatchObject({ plan: 10000, actual: 0, deviation: -10000 });
+			expect.soft(row(expense.name), "BUG BUD-01-4: витрата: план 6 000, факт 0, відхилення 6 000 (plan − actual)").toMatchObject({ plan: 6000, actual: 0, deviation: 6000 });
 		});
 
 		await test.step("звіт «План-факт грошових коштів»: план надходжень 8 000 і платежів 5 000", async () => {
-			const rows = await desk.report("Budget Vs Actual Cash", { period_from: "2026-11-01", period_to: "2026-11-30", organization: r.organization, scenario: scenario.name });
+			const rows = await desk.report("Budget vs Actual Cash", { period_from: "2026-11-01", period_to: "2026-11-30", organization: r.organization, scenario: scenario.name });
 			const row = (item) => rows.find((x) => x.cash_flow_item === item || x.item === item) || {};
 			expect.soft(row(receipt.name), "BUG BUD-01-1: надходження: план 8 000").toMatchObject({ plan: 8000 });
 			expect.soft(row(payment.name), "BUG BUD-01-1: платежі: план 5 000").toMatchObject({ plan: 5000 });
