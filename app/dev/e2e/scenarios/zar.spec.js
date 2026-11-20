@@ -282,7 +282,7 @@ test("ZAR-04 Нарахування зарплати: оклад, ПДФО, ві
 	});
 
 	await test.step("проведення: нарахування й утримання в регістрі, борг до виплати 15 400 без ЄСВ, витрати", async () => {
-		await desk.post().catch(async (e) => { console.log("DBG", JSON.stringify(await require("../lib/sales").messages(page)), JSON.stringify((await desk.doc()).deductions)); throw e; });
+		await desk.post();
 		const register = await Z.rows_of(api, "Payroll Register", name);
 		const sum = (kind) => Z.r2(register.filter((x) => x.record_kind === kind).reduce((s, x) => s + Number(x.amount), 0));
 		expect([sum("accrued"), sum("withheld"), sum("employer_contribution")], "регістр «Нарахування і утримання»").toEqual([20000, 4600, 4400]);
