@@ -1,7 +1,7 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Rent Accrual: defaults, field reactions, the A1 monthly amount and the «Заповнити» command (MAI-028).
+"""Rent Accrual: defaults, field reactions, the A1 monthly amount and the «Заповнити» command (MAI-028, MAI-029).
 
 Source of truth: docs/майно/нарахування-оренди.md (Поведінка полів; Підсумки документа; А1).
 """
@@ -11,6 +11,7 @@ from frappe.utils import add_months, flt, get_last_day, getdate, nowdate
 
 from hivefirm.assets import lease_state
 from hivefirm.core import forms
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 
 DOCTYPE = "Rent Accrual"
@@ -168,6 +169,18 @@ def on_change_amount(doc, row=None):
         return
     split_vat(doc, row)
     calc_total(doc)
+
+
+# ---------------------------------------------------------------- choices
+
+
+@choice(DOCTYPE, "leases.lease", message="Договір «{значення}» не підходить до документа")
+def choose_lease(doc, row=None):
+    """Operating-lease contracts of the organization (the server check in the controller gives the row message)."""
+    filters = {"lease_kind": lease_state.OPERATING, "deletion_mark": 0}
+    if _get(doc, "organization"):
+        filters["organization"] = _get(doc, "organization")
+    return filters
 
 
 # ---------------------------------------------------------------- command «Заповнити»
