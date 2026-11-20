@@ -482,3 +482,6 @@ permission_query_conditions = {**globals().get("permission_query_conditions", {}
 # MAI-036: register «Спецодяг в експлуатації» — nobody changes it by hand, rows are limited by organizations
 has_permission = {**globals().get("has_permission", {}), "Special Wear In Use": "hivefirm.assets.doctype.special_wear_in_use.special_wear_in_use.has_permission"}
 permission_query_conditions = {**globals().get("permission_query_conditions", {}), "Special Wear In Use": "hivefirm.assets.doctype.special_wear_in_use.special_wear_in_use.permission_query_conditions"}
+
+# ZVT-035: matrix rows Ю1–Ю4 of the statistical kinds on a new site (an existing site: patches/t2284_report_kinds)
+after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.ensure_statistics_rows"]
