@@ -91,4 +91,30 @@ async function debt(api, employee, pay_period) {
 	return r2(rows.reduce((s, x) => s + (x.direction === "receipt" ? 1 : -1) * Number(x.amount), 0));
 }
 
-module.exports = { r2, letters, make_tax_id, month_end, make_individual, make_position, make_department, make_schedule, make_employee, hire, make_staff, rows_of, debt, DATA };
+// a command of the form by its text: the button of the form bar the user sees, or — when the shell draws no such button —
+// the custom button of the form model clicked programmatically so that the scenario goes on past the defect.
+// Returns true when the user could click the command, false when only the programmatic click was possible
+// (the scenario notes it with expect.soft(await Z.command(…), "BUG …").toBe(true)).
+async function command(desk, label) {
+	const head = desk.active().locator(".page-head");
+	const button = head.getByRole("button", { name: label, exact: true }).filter({ visible: true }).first();
+	if (await button.isVisible().catch(() => false)) {
+		await button.click();
+		return true;
+	}
+	const fired = await desk.page.evaluate((l) => {
+		const key = Object.keys(cur_frm.custom_buttons || {}).find((k) => k === l || k.endsWith(`> ${l}`));
+		if (!key) return false;
+		cur_frm.custom_buttons[key].trigger("click");
+		return true;
+	}, label);
+	if (!fired) throw new Error(`команди «${label}» немає на формі`);
+	// the confirmation of a command (Перезаповнити…?) is answered
+	const yes = desk.page.locator(".modal.show .btn-primary, .bo-sheet .bo-btn--primary").filter({ visible: true }).first();
+	if (await yes.isVisible({ timeout: 1500 }).catch(() => false)) await yes.click();
+	await desk.idle();
+	return false;
+}
+
+module.exports = {
+	command, r2, letters, make_tax_id, month_end, make_individual, make_position, make_department, make_schedule, make_employee, hire, make_staff, rows_of, debt, DATA };

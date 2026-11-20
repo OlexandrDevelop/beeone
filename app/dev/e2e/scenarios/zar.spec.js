@@ -102,3 +102,104 @@ test("ZAR-01 Фізособа і співробітник, прийом на р�
 		await expect(Z.make_individual(api, `${tag}3`, { birth_date: "2020-01-01", tax_id: Z.make_tax_id("2020-01-01") })).rejects.toThrow(/Вік особи менший за 14 років/);
 	});
 });
+
+test("ZAR-02 Кадрове переміщення, звільнення", async ({ page, desk, api, tag }) => {
+	const r = await refs(api);
+	const staff = await Z.make_staff(api, tag, { salary: 0 });
+	const e = staff.employee;
+	const last = `Тест${Z.letters(tag)}`;
+	const dep2 = await Z.make_department(api, `${tag}B`);
+	const pos2 = await Z.make_position(api, `${tag}B`);
+	const schedule = await Z.make_schedule(api, `${tag}B`);
+
+	await desk.open();
+	await test.step("переведення в інший підрозділ і на іншу посаду: нові кадрові дані з дати набрання чинності", async () => {
+		await desk.new_doc("Hire Transfer Dismissal");
+		await desk.select("operation_kind", "Переведення");
+		if (!(await desk.value("organization"))) await desk.fill_link("organization", DATA.organization);
+		await desk.add_row("employees");
+		await desk.fill_cell("employees", 1, "employee", last, { link: true });
+		await desk.fill_cell("employees", 1, "department", dep2.title, { link: true });
+		await desk.fill_cell("employees", 1, "position", pos2.title, { link: true });
+		await desk.model_set({ effective_date: "2026-03-01", work_schedule: schedule.name, employment_type: "main" }, "employees", 1);
+		await desk.write();
+		await desk.post();
+		const now = await api.get_doc("Employee", e.name);
+		expect(now.state, "після переведення працює").toBe("working");
+		expect(now.department, "поточний підрозділ — новий").toBe(dep2.name);
+		expect(now.position, "поточна посада — нова").toBe(pos2.name);
+		const history = await api.list("Employee History", { filters: { employee: e.name }, fields: ["period", "is_working", "department", "position", "work_schedule"], order_by: "period asc" });
+		expect(history, "прийом і переведення: два записи кадрових даних").toHaveLength(2);
+		expect(history[1]).toMatchObject({ period: "2026-03-01", is_working: 1, department: dep2.name, position: pos2.name, work_schedule: schedule.name });
+		expect(history[0]).toMatchObject({ period: "2026-01-01", department: staff.department.name });
+	});
+
+	await test.step("звільнення: підстава обов'язкова, запис «не працює», стан «Звільнено»", async () => {
+		await expect(api.submit({ doctype: "Hire Transfer Dismissal", operation_kind: "dismissal", organization: r.organization, posting_date: "2026-04-30", employees: [{ employee: e.name, effective_date: "2026-04-30" }] })).rejects.toThrow(/Вкажіть підставу звільнення \(рядок 1\)/);
+		await desk.new_doc("Hire Transfer Dismissal");
+		await desk.select("operation_kind", "Звільнення");
+		if (!(await desk.value("organization"))) await desk.fill_link("organization", DATA.organization);
+		await desk.add_row("employees");
+		await desk.fill_cell("employees", 1, "employee", last, { link: true });
+		await desk.model_set({ effective_date: "2026-04-30", dismissal_reason: "ст. 38 КЗпП (за власним бажанням)" }, "employees", 1);
+		await desk.write();
+		await desk.post();
+		const now = await api.get_doc("Employee", e.name);
+		expect(now.state).toBe("dismissed");
+		expect(now.dismissal_date).toBe("2026-04-30");
+		const history = await api.list("Employee History", { filters: { employee: e.name }, fields: ["period", "is_working", "department", "position"], order_by: "period asc" });
+		expect(history, "три записи кадрових даних").toHaveLength(3);
+		expect(history[2], "звільнення: «не працює» з поточними підрозділом і посадою").toMatchObject({ period: "2026-04-30", is_working: 0, department: dep2.name, position: pos2.name });
+	});
+
+	await test.step("звільненого не можна ні перевести, ні звільнити вдруге", async () => {
+		const doc = (kind, extra) => ({ doctype: "Hire Transfer Dismissal", operation_kind: kind, organization: r.organization, posting_date: "2026-05-05", employees: [{ employee: e.name, effective_date: "2026-05-05", ...extra }] });
+		await expect(api.submit(doc("transfer", { department: dep2.name, position: pos2.name, work_schedule: schedule.name, employment_type: "main" }))).rejects.toThrow(/не працює/);
+		await expect(api.submit(doc("dismissal", { dismissal_reason: "ст. 38 КЗпП" }))).rejects.toThrow(/не працює/);
+	});
+});
+
+test("ZAR-03 Табель", async ({ page, desk, api, tag }) => {
+	test.fail(true, "BUG ZAR-03-1");
+	const staff = await Z.make_staff(api, tag, { salary: 0 });
+	const e = staff.employee;
+	const month = "2026-03-01";
+
+	await desk.open();
+	await test.step("табель підрозділу за березень 2026: «Заповнити за графіком»", async () => {
+		await desk.new_doc("Timesheet");
+		if (!(await desk.value("organization"))) await desk.fill_link("organization", DATA.organization);
+		await desk.fill_link("department", staff.department.title);
+		await desk.model_set({ period_month: month });
+		await desk.write();
+		// BUG ZAR-03-1: команди форми табеля не показані на панелі форми — docs/тестування/дефекти/ZAR-03-1.md
+		expect.soft(await Z.command(desk, "Заповнити за графіком"), "BUG ZAR-03-1: команда «Заповнити за графіком» є на панелі форми").toBe(true);
+		await expect.poll(() => desk.doc().then((d) => (d.days || []).length), { message: "рядки «Дні»" }).toBe(31);
+	});
+
+	await test.step("А1: години графіка, «Працював» у робочі дні, «Вихідний» у суботу й неділю; підсумок годин", async () => {
+		const days = (await desk.doc()).days;
+		let worked = 0;
+		for (const d of days) {
+			const weekday = new Date(`${d.work_date}T00:00:00Z`).getUTCDay();
+			const off = weekday === 0 || weekday === 6;
+			expect(d.employee).toBe(e.name);
+			expect(d.hours, `години ${d.work_date}`).toBe(off ? 0 : 8);
+			expect(d.mark, `позначка ${d.work_date}`).toBe(off ? "day_off" : "worked");
+			if (!off) worked += 8;
+		}
+		expect(worked, "березень 2026: 22 робочі дні × 8 годин").toBe(176);
+		await desk.write();
+		await desk.post();
+		const saved = await api.get_doc("Timesheet", (await desk.doc()).name);
+		expect(saved.total_hours, "всього годин = Σ годин із позначкою «Працював»").toBe(176);
+		expect(saved.docstatus).toBe(1);
+	});
+
+	await test.step("другий табель підрозділу за той самий місяць не проводиться", async () => {
+		const r = await refs(api);
+		await expect(
+			api.submit({ doctype: "Timesheet", organization: r.organization, department: staff.department.name, period_month: month, posting_date: "2026-03-31", days: [{ employee: e.name, work_date: "2026-03-02", mark: "worked", hours: 8 }] })
+		).rejects.toThrow(/уже проведено/);
+	});
+});
