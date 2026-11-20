@@ -1,0 +1,43 @@
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- set org = frappe.db.get_value("Organization", doc.organization, "title") or doc.organization -%}
+{%- set asset = frappe.db.get_value("Fixed Asset", doc.asset, ["title", "inventory_number"], as_dict=True) or {} -%}
+{%- set old_residual = (doc.old_cost or 0) - (doc.old_depreciation or 0) -%}
+{%- set new_residual = (doc.new_cost or 0) - (doc.new_depreciation or 0) -%}
+{%- set result = (doc.new_cost or 0) - (doc.old_cost or 0) - ((doc.new_depreciation or 0) - (doc.old_depreciation or 0)) -%}
+<div class="asset-revaluation-act" style="position:relative">
+  {%- if doc.docstatus != 1 %}
+  <div class="watermark" style="position:absolute;top:30%;left:0;right:0;text-align:center;font-size:72px;color:#ddd;transform:rotate(-30deg);z-index:0">Не проведено</div>
+  {%- endif %}
+  <h2 style="text-align:center">Акт переоцінки необоротного активу № {{ doc.name }} від {{ frappe.utils.formatdate(doc.posting_date, "dd.mm.yyyy") }}</h2>
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:30%"><b>Організація</b></td><td>{{ org }}</td></tr>
+    <tr><td><b>Об'єкт</b></td><td>{{ asset.title or doc.asset }}{% if asset.inventory_number %} (інв. № {{ asset.inventory_number }}){% endif %}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>Показник</th>
+        <th style="text-align:right">До переоцінки</th>
+        <th style="text-align:right">Після переоцінки</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Первісна вартість</td><td style="text-align:right">{{ money(doc.old_cost) }}</td><td style="text-align:right">{{ money(doc.new_cost) }}</td></tr>
+      <tr><td>Знос</td><td style="text-align:right">{{ money(doc.old_depreciation) }}</td><td style="text-align:right">{{ money(doc.new_depreciation) }}</td></tr>
+      <tr><td>Залишкова вартість</td><td style="text-align:right">{{ money(old_residual) }}</td><td style="text-align:right">{{ money(new_residual) }}</td></tr>
+    </tbody>
+  </table>
+  <table style="width:100%;margin-top:10px">
+    <tr><td style="width:30%"><b>Індекс переоцінки</b></td><td>{{ "%.6f"|format(doc.index or 0)|replace(".", ",") }}</td></tr>
+    <tr><td><b>Справедлива вартість</b></td><td>{{ money(doc.fair_value) }}</td></tr>
+    <tr><td><b>Результат переоцінки ({{ "дооцінка" if result > 0 else ("уцінка" if result < 0 else "відсутній") }})</b></td><td>{{ money(result) }}</td></tr>
+  </table>
+  {%- if doc.comment %}
+  <p>{{ doc.comment }}</p>
+  {%- endif %}
+  <table style="width:100%;margin-top:40px">
+    <tr><td colspan="2"><b>Комісія:</b></td></tr>
+    <tr><td style="width:50%">Голова комісії: ____________</td><td>Член комісії: ____________</td></tr>
+    <tr><td>Член комісії: ____________</td><td>Головний бухгалтер: ____________</td></tr>
+  </table>
+</div>
