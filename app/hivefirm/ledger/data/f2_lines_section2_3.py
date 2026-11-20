@@ -17,7 +17,7 @@ _OCI_NAME = "Дооцінка (уцінка) необоротних активі
 # (code, name, formula, section, brackets, expense_element)
 # expense_element is the EXPENSE_ELEMENT value whose turnovers form the line (section III only).
 F2_SECTION2_LINES = [
-	("2400", _OCI_NAME, "0", SECTION_II, False, None),
+	("2400", "Дооцінка (уцінка) необоротних активів", "ЧК(411) + ЧК(412)", SECTION_II, False, None),
 	("2405", _OCI_NAME, "0", SECTION_II, False, None),
 	("2410", _OCI_NAME, "0", SECTION_II, False, None),
 	("2415", _OCI_NAME, "0", SECTION_II, False, None),
