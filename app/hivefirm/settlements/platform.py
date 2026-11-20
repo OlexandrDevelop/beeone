@@ -5,5 +5,8 @@ CHANGE_LOG = ["Debt Offset"]
 DESK = {
     "settlements": [
         {"doctype": "Debt Offset", "subsection": "Взаємозалік і коригування боргу"},
+        {"doctype": "Packaging Return", "subsection": "Зворотна тара"},
     ],
 }
+
+POSTED_EDITABLE = [*POSTED_EDITABLE, "Packaging Return"]

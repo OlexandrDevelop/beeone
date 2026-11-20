@@ -159,3 +159,36 @@ def make_debt_offset(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_packaging_return(**values):
+    """Create a valid Packaging Return («from_customer» by default): a new organization, a counterparty with a
+    «with customer» (or «with supplier» for `to_supplier`) contract, a warehouse and one packaging row of 1.
+    Any header field can be overridden; an explicit `packaging` replaces the default row."""
+    from hivefirm.tests.factories.company import make_business_unit, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty
+    from hivefirm.tests.factories.products import make_item
+
+    kind = values.get("operation_kind", "from_customer")
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty(is_customer=1, is_supplier=1).name
+    contract = values.get("contract") or _debt_offset_contract(
+        counterparty, organization, "with_supplier" if kind == "to_supplier" else "with_customer", make_currency("UAH").name
+    )
+    defaults = {
+        "doctype": "Packaging Return",
+        "operation_kind": kind,
+        "posting_date": "2026-06-15",
+        "posting_time": "12:00:00",
+        "organization": organization,
+        "reflect_in_ledger": 1,
+        "counterparty": counterparty,
+        "contract": contract,
+        "warehouse": values.get("warehouse") or make_business_unit().name,
+    }
+    if "packaging" not in values:
+        defaults["packaging"] = [{"item": make_item(is_returnable_packaging=1).name, "quantity": 1}]
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

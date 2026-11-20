@@ -160,3 +160,12 @@ Packaging Direction,Напрям
 Packaging,Тара
 Deposit Amount,Сума застави
 Hopeless Debt (Tax Code art. 14.1.11),Безнадійна заборгованість (ПКУ ст. 14.1.11)
+Packaging Return,Повернення тари
+Packaging Return Item,Тара (повернення)
+Deposit Price,Ціна застави
+Total Amount,Сума,Packaging Return
+Reflect In Ledger,Відображати в бухобліку,Packaging Return
+Warehouse,Склад,Packaging Return
+Quantity,Кількість,Packaging Return Item
+Packaging,Тара,Packaging Return
+Недостатньо прав для виду операції „{0}“,Недостатньо прав для виду операції „{0}“
