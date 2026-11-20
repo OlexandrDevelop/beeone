@@ -4,7 +4,9 @@
 """Controller for the Loan Interest Accrual document, «Нарахування відсотків за кредитами» (GRO-340): structure, numbering, rights.
 
 Field reactions and the A1 calculation are in loan_interest_accrual_form.py (GRO-341); checks on save and posting are in this controller (GRO-342).
-Source: docs/гроші/нарахування-відсотків-за-кредитами.md (Нумерація і дата; Поля шапки; Табличні частини; Права).
+GRO-343 adds the movements («Доходи і витрати», «Управлінський» УП-КР-1) and the check on cancelling; КР-3 is BUH-220.
+Source: docs/гроші/нарахування-відсотків-за-кредитами.md (Нумерація і дата; Поля шапки; Табличні частини; Права; Рухи по регістрах;
+Скасування проведення і повторне проведення).
 """
 
 import frappe
@@ -16,11 +18,40 @@ from hivefirm.money.doctype.loan_interest_accrual import loan_interest_accrual_f
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
+DOCTYPE = "Loan Interest Accrual"
 DEFAULT_PREFIX = "НВ"
+INCOME_EXPENSE = "Income Expense"
+MANAGEMENT_ENTRY = "Management Entry"
+MOVEMENT_REGISTERS = [INCOME_EXPENSE, MANAGEMENT_ENTRY]
 MONTHS = (
     "січень", "лютий", "березень", "квітень", "травень", "червень",
     "липень", "серпень", "вересень", "жовтень", "листопад", "грудень",
 )
+
+
+def _money(value):
+    return f"{float(value):,.2f}".replace(",", " ").replace(".", ",")
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; keeps the registers already declared)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    if not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 class LoanInterestAccrual(HiveFirmDocument):
@@ -95,6 +126,7 @@ class LoanInterestAccrual(HiveFirmDocument):
 
     def before_submit(self):
         """Rows with zero interest are dropped; the table must not stay empty."""
+        ensure_movement_registers()
         rows = [row for row in self.get("loans") or [] if flt(row.amount_currency)]
         self.set("loans", rows)
         for number, row in enumerate(rows, 1):
@@ -102,3 +134,64 @@ class LoanInterestAccrual(HiveFirmDocument):
         form.calc_total(self)
         if not rows:
             frappe.throw(_("Заповніть кредити і позики"), frappe.ValidationError)
+
+    def before_cancel(self):
+        """Paid interest (A3) of a loan must not exceed the accrued one once this document is gone."""
+        for row in self.get("loans") or []:
+            if not row.loan:
+                continue
+            accrued = flt(
+                frappe.db.sql(
+                    """select coalesce(sum(r.amount_currency), 0) from `tabLoan Interest Accrual Row` r
+                    join `tabLoan Interest Accrual` a on a.name = r.parent
+                    where a.docstatus = 1 and r.loan = %s and a.name != %s""",
+                    (row.loan, self.name),
+                )[0][0],
+                2,
+            )
+            paid = flt(
+                frappe.db.sql(
+                    """select coalesce(sum(interest_amount), 0) from `tabBank Payment`
+                    where docstatus = 1 and operation_kind = 'loan_repayment' and loan = %s""",
+                    (row.loan,),
+                )[0][0],
+                2,
+            )
+            if paid > accrued:
+                frappe.throw(
+                    _("Сплачено відсотків {0} більше, ніж буде нараховано {1}; спершу скасуйте погашення").format(
+                        _money(paid), _money(accrued)
+                    ),
+                    frappe.ValidationError,
+                )
+
+    def make_movements(self) -> dict:
+        """Expense turnover and УП-КР-1 Дт 70 (item; business line) Кт 36 (lender; contract) per row on `amount`."""
+        from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
+
+        movements = {INCOME_EXPENSE: [], MANAGEMENT_ENTRY: []}
+        chart = None
+        for row in self.get("loans") or []:
+            amount = float(flt(row.amount, 2))
+            if amount <= 0:
+                continue
+            if chart is None:
+                chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+            lender = frappe.db.get_value("Loan", row.loan, ["lender", "contract"], as_dict=True)
+            movements[INCOME_EXPENSE].append(
+                {
+                    "organization": self.organization,
+                    "business_line": self.business_line,
+                    "income_expense_item": self.income_expense_item,
+                    "expense": amount,
+                    "direction": "expense",
+                }
+            )
+            movements[MANAGEMENT_ENTRY].append(
+                _entry(
+                    self, chart, "70", "36", amount, "УП-КР-1 Відсотки за кредитом",
+                    debit_values=(self.income_expense_item, self.business_line),
+                    credit_values=(lender.lender, lender.contract),
+                )
+            )
+        return movements
