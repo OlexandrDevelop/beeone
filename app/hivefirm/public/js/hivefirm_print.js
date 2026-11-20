@@ -25,18 +25,31 @@ frappe.provide('hivefirm.print');
     };
 
     hivefirm.print.open = function(frm, print_format) {
-        frappe.call({
-            method: 'hivefirm.company.api.render_print',
-            args: {doctype: frm.doctype, name: frm.doc.name, print_format: print_format},
-            callback: function(r) {
-                const win = window.open('', '_blank');
-                if (!win) {
-                    frappe.msgprint(__('Дозвольте спливаючі вікна для перегляду друку'));
-                    return;
-                }
-                win.document.write(r.message);
-                win.document.close();
-            },
+        // Open during the click, before the asynchronous request, to avoid popup blocking.
+        const win = window.open('', '_blank');
+        if (!win) {
+            frappe.msgprint(__('Дозвольте спливаючі вікна для перегляду друку'));
+            return;
+        }
+        frappe.xcall('hivefirm.company.api.render_print', {
+            doctype: frm.doctype, name: frm.doc.name, print_format: print_format,
+        }).then(function(html) {
+            if (win.closed) return;
+            win.document.write('<!doctype html><html><head><meta charset="utf-8"></head><body>' + html + '</body></html>');
+            win.document.close();
+            win.document.title = print_format + ' — ' + frm.doc.name;
+            const style = win.document.createElement('style');
+            style.textContent = '.hf-print-actions { padding: 12px; text-align: right; } @media print { .hf-print-actions { display: none; } }';
+            win.document.head.appendChild(style);
+            const toolbar = win.document.createElement('div');
+            toolbar.className = 'hf-print-actions';
+            const button = win.document.createElement('button');
+            button.textContent = __('Друк');
+            button.addEventListener('click', function() { win.print(); });
+            toolbar.appendChild(button);
+            win.document.body.prepend(toolbar);
+        }).catch(function() {
+            win.close();
         });
     };
 
@@ -48,6 +61,11 @@ frappe.provide('hivefirm.print');
 
     $(document).on('form-refresh', function(event, frm) {
         if (!frm || frm.is_new() || !frm.doc || !frm.doc.name) return;
+        frm.get_print_menu_formats = async function() {
+            const result = await hivefirm.print.formats(frm.doctype);
+            return result?.formats || [];
+        };
+        frm.open_print_format = function(name) { hivefirm.print.open(frm, name); };
         hivefirm.print.formats(frm.doctype).then(function(result) {
             if (!result || !result.formats || !result.formats.length) return;
             // перша форма — за замовчуванням для вбудованого перегляду друку
