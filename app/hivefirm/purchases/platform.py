@@ -9,12 +9,13 @@ DESK = {
         {"doctype": "Consignor Report", "subsection": "Надходження і додаткові витрати"},
         {"doctype": "Landed Cost", "subsection": "Надходження і додаткові витрати"},
         {"doctype": "Supplier Return", "subsection": "Повернення постачальникам"},
+        {"doctype": "Customs Import Declaration", "subsection": "Надходження і додаткові витрати"},
         {"doctype": "Purchases Register", "column": "reps"},
     ],
 }
 
 # A posted Supplier Order is edited in place (П17).
-POSTED_EDITABLE = ["Supplier Order", "Purchase Receipt", "Supplier Invoice for Payment", "Consignor Report", "Supplier Return", "Landed Cost"]
+POSTED_EDITABLE = ["Supplier Order", "Purchase Receipt", "Supplier Invoice for Payment", "Consignor Report", "Supplier Return", "Landed Cost", "Customs Import Declaration"]
 
 _BUYERS = ["Закупівельник", "Керівник"]
 

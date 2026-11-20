@@ -1,0 +1,100 @@
+{
+ "doctype": "DocType",
+ "name": "Customs Import Declaration Item",
+ "module": "Purchases",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "purchase_receipt",
+  "item",
+  "warehouse",
+  "quantity",
+  "customs_code",
+  "customs_value",
+  "duty_rate",
+  "duty_amount",
+  "vat_rate",
+  "vat_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "purchase_receipt",
+   "fieldtype": "Link",
+   "label": "Purchase Receipt",
+   "options": "Purchase Receipt",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "Business Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "precision": "3",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customs_code",
+   "fieldtype": "Data",
+   "label": "Customs Code",
+   "length": 10,
+   "reqd": 1
+  },
+  {
+   "fieldname": "customs_value",
+   "fieldtype": "Currency",
+   "label": "Customs Value",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "duty_rate",
+   "fieldtype": "Float",
+   "label": "Duty Rate",
+   "precision": "2",
+   "reqd": 1
+  },
+  {
+   "fieldname": "duty_amount",
+   "fieldtype": "Currency",
+   "label": "Duty Amount",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "Vat Rate",
+   "options": "VAT Rate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "vat_amount",
+   "fieldtype": "Currency",
+   "label": "Vat Amount",
+   "reqd": 1
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": [],
+ "sort_field": "creation",
+ "sort_order": "ASC"
+}

@@ -340,3 +340,61 @@ def make_purchases_register_entry(**values):
     with register_write():
         RecordSet("Purchases Register", REGISTER_FIXTURE, registrar.name, moment=moment).append([row])
     return registrar
+
+
+def make_customs_import_declaration(**values):
+    """Create a valid Customs Import Declaration: organization, a foreign supplier, a customs office with a contract
+    and one `goods` row (customs value 1000, duty 5 %, import VAT 20 %) on a fresh Purchase Receipt row."""
+    from hivefirm.tests.factories.company import make_business_unit, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.products import make_item
+
+    organization = values.get("organization") or make_organization().name
+    supplier = values.get("supplier") or make_counterparty().name
+    customs = values.get("customs") or make_counterparty().name
+    currency = make_currency("UAH").name
+    if "customs_contract" in values:
+        customs_contract = values["customs_contract"]
+    else:
+        customs_contract = make_counterparty_contract(
+            counterparty=customs,
+            organization=organization,
+            contract_kind="other",
+            settlement_currency=currency,
+        ).name
+    rows = values.get("goods")
+    if rows is None:
+        item = make_item()
+        receipt = make_purchase_receipt(organization=organization, counterparty=supplier)
+        vat_rate = frappe.db.get_value("VAT Rate", {}, "name")
+        rows = [
+            {
+                "purchase_receipt": receipt.name,
+                "item": item.name,
+                "warehouse": make_business_unit(unit_type="warehouse").name,
+                "quantity": 1,
+                "customs_code": "0123456789",
+                "customs_value": 1000,
+                "duty_rate": 5,
+                "duty_amount": 50,
+                "vat_rate": vat_rate,
+                "vat_amount": 210,
+            }
+        ]
+    defaults = {
+        "doctype": "Customs Import Declaration",
+        "posting_date": "2026-06-15",
+        "organization": organization,
+        "reflect_in_ledger": 1,
+        "declaration_number": f"UA100/2026/{make_tag(6, alphabet=string.digits)}",
+        "supplier": supplier,
+        "customs": customs,
+        "customs_contract": customs_contract,
+        "goods": rows,
+    }
+    defaults.update(values)
+    defaults["duty_total"] = values.get("duty_total", round(sum(r["duty_amount"] for r in rows), 2))
+    defaults["vat_total"] = values.get("vat_total", round(sum(r["vat_amount"] for r in rows), 2))
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc
