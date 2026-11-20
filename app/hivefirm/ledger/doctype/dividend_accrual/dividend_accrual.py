@@ -1,15 +1,17 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Controller for the Dividend Accrual document, «Нарахування дивідендів» (BUH-231, BUH-232): structure, numbering, rights, rates and sums.
+"""Controller for the Dividend Accrual document, «Нарахування дивідендів» (BUH-231, BUH-232, BUH-233): structure, numbering, rights, rates, sums, checks, profit control (A2), cancellation.
 
-Checks and posting are not implemented here.
-Source: docs/бухоблік/нарахування-дивідендів.md (Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Алгоритми › А1; Права).
+Posting is not implemented here.
+Source: docs/бухоблік/нарахування-дивідендів.md (Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Алгоритми › А1, А2; Перевірки при записі і проведенні; Скасування).
 """
 
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
+from frappe import _
+from frappe.utils import flt
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -18,6 +20,11 @@ DEFAULT_PREFIX = "ДВ"
 TABLE = "founders"
 LEGAL_ENTITY = "legal_entity"
 PROFIT_TAX_SYSTEM = "general"
+INDIVIDUAL = "individual"
+RETAINED_EARNINGS = "441"
+DIVIDENDS_ACCOUNT = "443"
+FOUNDERS_ACCOUNT = "671"
+FAR_DAY = "2999-12-31"
 
 
 def money(value):
@@ -103,13 +110,99 @@ def totals_of(doc):
     }
 
 
+def fmt(value):
+    """40 -> '40,00'; thousands separated by a non-breaking space."""
+    return f"{flt(value):,.2f}".replace(",", "\u00a0").replace(".", ",")
+
+
+def _balance(organization, account, day, levels=()):
+    from hivefirm.ledger import queries
+
+    return queries.balance(organization, [account], day, levels=levels)
+
+
+def retained_profit(organization, day):
+    """A2: (credit balance of 441, debit balance of 443) on the date."""
+    credit = -sum(flt(row.get("amount")) for row in _balance(organization, RETAINED_EARNINGS, day))
+    debit = sum(flt(row.get("amount")) for row in _balance(organization, DIVIDENDS_ACCOUNT, day))
+    return credit, debit
+
+
+def check_header(doc):
+    if doc.organization and frappe.db.get_value("Organization", doc.organization, "legal_entity_kind") != LEGAL_ENTITY:
+        frappe.throw(_("Дивіденди нараховує лише юридична особа"))
+    if not (doc.decision or "").strip():
+        frappe.throw(_("Вкажіть рішення про виплату дивідендів"))
+
+
+def check_rows(doc):
+    seen = set()
+    shares = Decimal(0)
+    for row in doc.get(TABLE) or []:
+        idx = _get(row, "idx")
+        founder = _get(row, "founder")
+        if founder in seen:
+            frappe.throw(_("Рядок {0}: учасник уже є в таблиці").format(idx))
+        seen.add(founder)
+        if founder_kind(founder) == INDIVIDUAL and not frappe.db.get_value("Counterparty", founder, "itn"):
+            frappe.throw(_("У учасника {0} не заповнено РНОКПП").format(founder))
+        shares += Decimal(str(_get(row, "share", 0)))
+        if money(_get(row, "amount")) <= 0:
+            frappe.throw(_("Рядок {0}: сума має бути більше нуля").format(idx))
+        for rate in ("pit_rate", "military_levy_rate"):
+            if not 0 <= flt(_get(row, rate, 0)) <= 100:
+                frappe.throw(_("Рядок {0}: ставка податку від 0 до 100 %").format(idx))
+    if shares > 100:
+        frappe.throw(_("Сума часток перевищує 100 %"))
+
+
+def check_profit(doc):
+    """A2: the dividends do not exceed the retained profit; no profit is a warning only."""
+    credit, debit = retained_profit(doc.organization, doc.posting_date)
+    if credit <= 0:
+        frappe.msgprint(_("Нерозподіленого прибутку немає"), indicator="orange", alert=True)
+        return
+    available = credit - debit
+    if money(doc.total_amount) > money(available):
+        frappe.throw(
+            _("Дивіденди {0} перевищують нерозподілений прибуток {1}").format(fmt(doc.total_amount), fmt(available))
+        )
+
+
+def check_payments(doc):
+    """Cancellation: a founder is not paid more than would stay accrued."""
+    net = {}
+    for row in doc.get(TABLE) or []:
+        founder = _get(row, "founder")
+        net[founder] = net.get(founder, Decimal(0)) + money(_get(row, "net"))
+    credit = {}
+    for row in _balance(doc.organization, FOUNDERS_ACCOUNT, FAR_DAY, levels=(1,)):
+        credit[row["levels"][0]] = credit.get(row["levels"][0], 0) - flt(row.get("amount"))
+    for founder, accrued in net.items():
+        remaining = money(credit.get(founder, 0))
+        if remaining < accrued:
+            frappe.throw(
+                _("Учаснику {0} виплачено {1}, спершу скасуйте виплату").format(founder, fmt(accrued - remaining))
+            )
+
+
 class DividendAccrual(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def validate(self):
+        check_header(self)
         for row in self.get(TABLE) or []:
             if founder_kind(row.founder) == LEGAL_ENTITY:
                 row.pit_rate = 0
                 row.military_levy_rate = 0
         recalc_totals(self)
+        check_rows(self)
+
+    def before_submit(self):
+        if not self.get(TABLE):
+            frappe.throw(_("Заповніть учасників"))
+        check_profit(self)
+
+    def before_cancel(self):
+        check_payments(self)
