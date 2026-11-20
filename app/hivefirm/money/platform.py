@@ -203,3 +203,6 @@ DESK["money"].append({"doctype": "Loan Interest Accrual", "subsection": "Бан�
 
 # GRO-355: Payment Assistant page (docs/гроші/помічник-оплати.md)
 DESK["money"].append({"doctype": "Payment Assistant", "type": "page", "target": "payment_assistant", "subsection": "Платіжний календар"})
+
+# GRO-350: Cash Book (docs/гроші/звіт-касова-книга.md)
+DESK["money"].append({"doctype": "Cash Book", "subsection": "Каса", "column": "reps"})
