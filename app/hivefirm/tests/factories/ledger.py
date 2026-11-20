@@ -222,3 +222,26 @@ def make_ledger_period_closing(steps=None, **values):
         doc.append("steps", row)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_provision_settings(**values):
+    """Create Provision Settings (BUH-215) for a fresh Organization with the typical debt classes."""
+    if frappe is None:
+        raise RuntimeError("Frappe is required to create Provision Settings")
+    from hivefirm.ledger.doctype.provision_settings.provision_settings import default_classes
+
+    defaults = {"doctype": "Provision Settings", "doubtful_method": "classification"}
+    if "organization" not in values:
+        from hivefirm.tests.factories.company import make_organization
+
+        defaults["organization"] = make_organization().name
+    if "reserve_release_item" not in values:
+        from hivefirm.tests.factories.finance import make_income_expense_item
+
+        defaults["reserve_release_item"] = make_income_expense_item(
+            item_kind="income", expense_class=None, expense_element=None
+        ).name
+    if "classes" not in values:
+        defaults["classes"] = default_classes()
+    defaults.update(values)
+    return frappe.get_doc(defaults).insert(ignore_permissions=True)

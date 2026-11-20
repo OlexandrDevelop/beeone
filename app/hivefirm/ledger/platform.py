@@ -51,3 +51,6 @@ import hivefirm.ledger.postings.debts  # noqa: F401
 import hivefirm.ledger.postings.payroll  # noqa: F401
 import hivefirm.ledger.postings.assets  # noqa: F401
 import hivefirm.ledger.postings.vat  # noqa: F401
+
+# BUH-215: Налаштування резервів і забезпечень (docs/бухоблік/налаштування-резервів.md)
+DESK["ledger"].append("Provision Settings")

@@ -3,7 +3,7 @@
 
 """Перерахування підсистеми бухоблік (BUH-006).
 
-Визначає 8 констант-переліків, їх опції для полів Select, функції label() та options(),
+Визначає 10 констант-переліків, їх опції для полів Select, функції label() та options(),
 а також значення за замовчуванням.
 """
 
@@ -78,6 +78,23 @@ ACCOUNT_PURPOSE = (
     ("payroll_expense", "Витрати на оплату праці"),
 )
 
+# 9. Вид резерву (provision_kind), BUH-215
+PROVISION_KIND = (
+    ("doubtful_debts", "Резерв сумнівних боргів"),
+    ("vacation", "Резерв відпусток"),
+    ("warranty", "Забезпечення гарантійних зобов'язань"),
+)
+ProvisionKind = PROVISION_KIND
+
+# 10. Метод резерву сумнівних боргів (doubtful_debt_method), BUH-215
+DOUBTFUL_DEBT_METHOD = (
+    ("classification", "Класифікація за строками непогашення"),
+    ("coefficient", "Коефіцієнт сумнівності"),
+    ("absolute", "Абсолютна сума сумнівної заборгованості"),
+)
+DOUBTFUL_DEBT_METHOD_DEFAULT = "classification"
+DoubtfulDebtMethod = DOUBTFUL_DEBT_METHOD
+
 
 def options(enum_obj: Any) -> str:
     """Повертає рядок опцій для поля Select (значення через новий рядок)."""
@@ -97,6 +114,8 @@ CLOSING_STEP_OPTIONS = options(CLOSING_STEP)
 CLOSING_STEP_STATE_OPTIONS = options(CLOSING_STEP_STATE)
 EXPENSE_ELEMENT_OPTIONS = options(EXPENSE_ELEMENT)
 ACCOUNT_PURPOSE_OPTIONS = options(ACCOUNT_PURPOSE)
+PROVISION_KIND_OPTIONS = options(PROVISION_KIND)
+DOUBTFUL_DEBT_METHOD_OPTIONS = options(DOUBTFUL_DEBT_METHOD)
 
 
 def label(enum_obj: Any, value: str) -> str:
@@ -119,6 +138,9 @@ _DEFAULTS = {
     "EXPENSE_ELEMENT": EXPENSE_ELEMENT_DEFAULT,
     "expense_element": EXPENSE_ELEMENT_DEFAULT,
     EXPENSE_ELEMENT: EXPENSE_ELEMENT_DEFAULT,
+    "DOUBTFUL_DEBT_METHOD": DOUBTFUL_DEBT_METHOD_DEFAULT,
+    "doubtful_debt_method": DOUBTFUL_DEBT_METHOD_DEFAULT,
+    DOUBTFUL_DEBT_METHOD: DOUBTFUL_DEBT_METHOD_DEFAULT,
 }
 
 

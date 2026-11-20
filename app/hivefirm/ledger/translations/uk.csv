@@ -518,3 +518,37 @@ year,Щороку,Ledger Policy
 warning,Виконано з попередженнями,Ledger Period Closing Step
 warning,Виконано з попередженнями,Ledger Period Closing
 Reflect In Ledger,Відображати в бухобліку
+Provision Settings,Налаштування резервів і забезпечень
+Provision Settings Class,Клас боргів за строком непогашення
+Provision Settings Debt,Сумнівна заборгованість
+Provision Settings Warranty,Гарантійна норма
+Organization,Організація,Provision Settings
+Title,Подання,Provision Settings
+Doubtful Debt Method,Метод резерву сумнівних боргів,Provision Settings
+"Doubtful Coefficient, %","Коефіцієнт сумнівності, %",Provision Settings
+Debt Classes by Overdue Term,Класи боргів за строком непогашення,Provision Settings
+Doubtful Debts,Сумнівна заборгованість,Provision Settings
+Item: Reserve Release,Стаття: зменшення резерву,Provision Settings
+Create Vacation Reserve,Створювати резерв відпусток,Provision Settings
+Planned Vacation Pay per Year,Планова сума відпусткових на рік,Provision Settings
+Planned Wage Fund per Year,Плановий фонд оплати праці на рік,Provision Settings
+"SSC Rate, %","Ставка ЄСВ, %",Provision Settings
+Item: Vacation Reserve,Стаття: резерв відпусток,Provision Settings
+Create Warranty Provision,Створювати забезпечення гарантій,Provision Settings
+Item: Warranty Obligations,Стаття: гарантійні зобов'язання,Provision Settings
+Warranty Norms,Гарантійні норми,Provision Settings
+Deletion Mark,Позначка видалення,Provision Settings
+classification,Класифікація за строками непогашення,Provision Settings
+coefficient,Коефіцієнт сумнівності,Provision Settings
+absolute,Абсолютна сума сумнівної заборгованості,Provision Settings
+Overdue Days From,Днів прострочення від,Provision Settings Class
+Overdue Days To,Днів прострочення до,Provision Settings Class
+Reserve Percent,Відсоток резерву,Provision Settings Class
+Counterparty,Контрагент,Provision Settings Debt
+Contract,Договір,Provision Settings Debt
+Settlement Document Type,Тип документа розрахунків,Provision Settings Debt
+Settlement Document,Документ розрахунків,Provision Settings Debt
+Doubtful Amount,Сума сумнівної заборгованості,Provision Settings Debt
+Item Category,Номенклатурна група,Provision Settings Warranty
+Percent of Revenue without VAT,Відсоток від виручки без ПДВ,Provision Settings Warranty
+"Warranty Term, Months","Гарантійний строк, міс.",Provision Settings Warranty
