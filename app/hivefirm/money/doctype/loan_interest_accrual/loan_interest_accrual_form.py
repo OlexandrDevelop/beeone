@@ -12,6 +12,7 @@ import frappe
 from frappe.utils import add_months, flt, get_first_day, get_last_day, getdate, nowdate
 
 from hivefirm.core import forms
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.money.loans import daily_principal
 
@@ -248,3 +249,18 @@ def fill_loans(doc, confirmed=None):
 
 
 frappe.whitelist()(fill_loans)
+
+
+# ---------------------------------------------------------------- choices (GRO-342)
+
+
+@choice(DOCTYPE, "loans.loan", message="Кредит «{значення}» не належить організації документа")
+def choose_loan(doc, row=None):
+    """Loans of the organization of the document (not marked for deletion: added by the platform)."""
+    organization = _get(doc, "organization")
+    return {"organization": organization} if organization else {}
+
+
+@choice(DOCTYPE, "income_expense_item", message="Стаття «{значення}» не є статтею витрат")
+def choose_income_expense_item(doc, row=None):
+    return {"item_kind": "expense"}
