@@ -21,11 +21,22 @@ function period() {
 	return { from: `${ym}-01`, to: `${ym}-${last(py, pm)}`, day: `${ym}-10`, quarter_end: `${py}-${String(q_month).padStart(2, "0")}-${last(py, q_month)}`, today: t };
 }
 
+// the month before the period of the scenarios (the assets are accepted there, the depreciation is made for the period): first day, 10th day
+function earlier() {
+	const p = period();
+	const y = Number(p.from.slice(0, 4));
+	const m = Number(p.from.slice(5, 7));
+	const ey = m === 1 ? y - 1 : y;
+	const em = m === 1 ? 12 : m - 1;
+	const ym = `${ey}-${String(em).padStart(2, "0")}`;
+	return { from: `${ym}-01`, day: `${ym}-10` };
+}
+
 // an organization of the test (own policy, so its month closing locks nothing of the other scenarios) that keeps the regulated
 // ledger from the first day of the period (no earlier month to close first)
-async function make_ledger_org(admin, tag, { ledger = true, cost_method = "average_month" } = {}) {
+async function make_ledger_org(admin, tag, { ledger = true, cost_method = "average_month", since } = {}) {
 	const org = await make_organization(admin, tag, cost_method);
-	if (ledger) await admin.insert({ doctype: "Ledger Policy", organization: org.name, period: period().from, ledger_enabled: 1, statement_form: "small", result_closing_period: "month" });
+	if (ledger) await admin.insert({ doctype: "Ledger Policy", organization: org.name, period: since || period().from, ledger_enabled: 1, statement_form: "small", result_closing_period: "month" });
 	return org;
 }
 
@@ -133,6 +144,6 @@ async function refused(promise) {
 }
 
 module.exports = {
-	DATA, period, make_ledger_org, ledger_entries, management_entries, management_turnover, management_balance, register_total, make_trade, post_other_expenses, other_expenses_doc, close_month,
+	DATA, period, earlier, make_ledger_org, ledger_entries, management_entries, management_turnover, management_balance, register_total, make_trade, post_other_expenses, other_expenses_doc, close_month,
 	run_report, refused,
 };
