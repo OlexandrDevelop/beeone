@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import frappe
 
+from hivefirm.tax_reporting import submission
+
 ALLOWED_ROLES = {"Administrator", "Адміністратор", "Бухгалтер"}
 
 # Structure of docs/звітність/подання-звітності.md.
@@ -29,6 +31,7 @@ DOCUMENT_COLUMNS = [
     {"fieldname": "selected", "label": "Вибрати", "reqd": 1},
     {"fieldname": "document", "label": "Документ", "reqd": 1, "read_only": 1},
     {"fieldname": "kind", "label": "Вид", "reqd": 1, "read_only": 1},
+    {"fieldname": "recipient", "label": "Орган подання", "read_only": 1},
     {"fieldname": "period_label", "label": "Період / дата", "reqd": 1, "read_only": 1},
     {"fieldname": "state", "label": "Стан", "reqd": 1, "read_only": 1},
     {"fieldname": "deadline", "label": "Граничний строк", "read_only": 1},
@@ -58,5 +61,14 @@ def get_layout() -> dict:
         "unselectable_states": list(UNSELECTABLE_STATES),
         "parameters": [dict(p) for p in PARAMETERS],
         "document_columns": [dict(c) for c in DOCUMENT_COLUMNS],
+        "recipients": [submission.RECIPIENT_DPS, submission.RECIPIENT_STAT],
         "commands": [dict(c) for c in COMMANDS],
     }
+
+
+@frappe.whitelist()
+def get_recipient(report_kind: str) -> str:
+    """Addressee of a report kind for the queue and the journal rows: «ДПС» or «Держстат»."""
+    if frappe.session.user != "Administrator" and not ALLOWED_ROLES.intersection(frappe.get_roles()):
+        frappe.throw("Недостатньо прав для відкриття сторінки", frappe.PermissionError)
+    return submission.recipient_of(report_kind)
