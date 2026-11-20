@@ -1,0 +1,22 @@
+{%- set lease = frappe.get_doc("Lease Agreement", doc.lease) -%}
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) -%}
+{%- set lessor = frappe.db.get_value("Counterparty", lease.counterparty, ["full_name", "counterparty_name"], as_dict=True) -%}
+<div class="lease-receipt-act">
+  <h2 style="text-align:center">{{ _("Act of acceptance and transfer of leased property") }} {{ _("No.") }} {{ doc.name }}</h2>
+  <p style="text-align:center">{{ _("dated") }} {{ frappe.utils.formatdate(doc.posting_date, "dd.MM.yyyy") }}</p>
+  <table style="width:100%;margin-bottom:10px">
+    <tr><td style="width:30%"><b>{{ _("Lessee") }}</b></td><td>{{ (org and (org.full_name or org.title)) or doc.organization }}</td></tr>
+    <tr><td><b>{{ _("Lessor") }}</b></td><td>{{ (lessor and (lessor.full_name or lessor.counterparty_name)) or lease.counterparty }}</td></tr>
+    <tr><td><b>{{ _("Lease Agreement") }}</b></td><td>{{ lease.title or lease.name }}</td></tr>
+    <tr><td><b>{{ _("Leased Object") }}</b></td><td>{{ lease.object_name }}</td></tr>
+    <tr><td><b>{{ _("Value") }}</b></td><td>{{ frappe.utils.fmt_money(doc.amount, 2) }}</td></tr>
+    <tr><td><b>{{ _("Date") }}</b></td><td>{{ frappe.utils.formatdate(doc.posting_date, "dd.MM.yyyy") }}</td></tr>
+  </table>
+  <p>{{ _("The lessor has transferred and the lessee has accepted the leased object in proper condition.") }}</p>
+  <table style="width:100%;margin-top:40px">
+    <tr>
+      <td style="width:50%">{{ _("Lessor") }}: ____________</td>
+      <td>{{ _("Lessee") }}: ____________</td>
+    </tr>
+  </table>
+</div>
