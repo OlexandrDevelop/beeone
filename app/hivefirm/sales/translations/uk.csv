@@ -353,3 +353,7 @@ Carrier,Перевізник,Vehicle
 Parking Place,Місце стоянки,Vehicle
 Approved By Manager,Погоджено керівником,Customer Order
 Title,ПІБ водія,Driver
+Packaging,Тара
+Packaging Deposit Total,Σ застави тари
+Deposit Price,Ціна застави
+Sales Shipment Packaging,Тара видаткової накладної
