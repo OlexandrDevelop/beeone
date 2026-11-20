@@ -209,3 +209,33 @@ DESK["money"].append({"doctype": "Cash Book", "subsection": "Каса", "column"
 
 # GRO-353: Bank Journal report (docs/гроші/звіт-банківський-журнал.md)
 DESK["money"].append({"doctype": "Bank Journal", "subsection": "Банк", "column": "reps"})
+
+
+# GRO-345: Loan → Loan Interest Accrual (command «Нарахувати відсотки»): the organization of the loan, one row with the
+# loan, the date is the end of the current month (docs/гроші/нарахування-відсотків-за-кредитами.md, «Введення на підставі»).
+import frappe  # noqa: E402
+
+
+@frappe.whitelist()
+def make_interest_accrual_from_loan(source_name):
+    """A draft Loan Interest Accrual with the loan of the card: defaults of the creation, the organization of the loan."""
+    from hivefirm.money.doctype.loan_interest_accrual import loan_interest_accrual_form as form
+
+    loan = frappe.get_doc("Loan", source_name)
+    doc = frappe.new_doc(form.DOCTYPE)
+    form.on_create_accrual(doc)
+    doc.organization = loan.organization
+    doc.append(form.ROWS, {"loan": loan.name, "idx": 1})
+    form.recalc_rows(doc)
+    return doc
+
+
+BASIS = BASIS + [
+    {
+        "source": "Loan",
+        "target": "Loan Interest Accrual",
+        "label": "Нарахувати відсотки",
+        "method": "hivefirm.money.platform.make_interest_accrual_from_loan",
+        "args": {"source_name": "{name}"},
+    }
+]
