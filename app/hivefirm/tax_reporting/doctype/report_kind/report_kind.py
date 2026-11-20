@@ -6,6 +6,7 @@
 Single source of truth:
 - docs/звітність/види-звітів.md
 - docs/звітність/перерахування.md
+- docs/звітність/статистична-звітність.md (орган подання «Держстат», ZVT-031)
 """
 
 try:
@@ -16,6 +17,8 @@ except (ImportError, ModuleNotFoundError):
     _ = lambda msg, *args, **kwargs: msg
 
 from hivefirm.core.catalog import HiveFirmCatalog
+from hivefirm.tax_reporting.data.report_kinds import predefined_recipient
+from hivefirm.tax_reporting.enums import DEFAULT_REPORT_RECIPIENT, RECIPIENT_FORM_PREFIXES, REPORT_RECIPIENTS
 
 
 def _ensure_roles():
@@ -66,6 +69,7 @@ class ReportKind(HiveFirmCatalog):
         self.validate_mandatory()
         self.validate_code()
         self.validate_submission_requirements()
+        self.validate_recipient()
         self.validate_days_range()
         self.validate_conditions()
         self.validate_appendices()
@@ -132,12 +136,50 @@ class ReportKind(HiveFirmCatalog):
                 missing.append("xsd_name")
             if self.deadline_days is None or str(self.deadline_days).strip() == "":
                 missing.append("deadline_days")
+            if not self.recipient or not str(self.recipient).strip():
+                missing.append("recipient")
             if missing:
                 frappe.throw(
                     _("Для звітів, що подаються до ДПС, обов'язкові реквізити: {0}").format(", ".join(missing)),
                     frappe.ValidationError,
                     title=_("Report Kind"),
                 )
+
+    def validate_recipient(self):
+        """Орган подання: значення переліку, незмінний для предвизначених, відповідає префіксу коду форми."""
+        if not self.recipient and not int(self.is_submitted or 0):
+            self.recipient = DEFAULT_REPORT_RECIPIENT
+        if not self.recipient:
+            return
+        if self.recipient not in REPORT_RECIPIENTS:
+            frappe.throw(
+                _("Невідомий орган подання {0}").format(self.recipient),
+                frappe.ValidationError,
+                title=_("Report Kind"),
+            )
+
+        supplied = predefined_recipient(self.code)
+        if supplied and self.recipient != supplied:
+            frappe.throw(
+                _("Орган подання предвизначеного виду „{0}“ не змінюється").format(self.code),
+                frappe.ValidationError,
+                title=_("Report Kind"),
+            )
+
+        form_code = (self.form_code or "").strip()
+        if form_code and form_code[:1].upper() not in RECIPIENT_FORM_PREFIXES[self.recipient]:
+            frappe.throw(
+                _("Код форми {0} не відповідає органу {1}").format(self.full_form_code(), _(self.recipient)),
+                frappe.ValidationError,
+                title=_("Report Kind"),
+            )
+
+    def full_form_code(self):
+        """C_DOC + C_DOC_SUB + C_DOC_VER (S0300103), as the form is named in the register of forms."""
+        form_code = (self.form_code or "").strip()
+        if len(form_code) == 3:
+            return form_code + (self.form_sub or "").strip() + (self.form_version or "").strip()
+        return form_code
 
     def validate_days_range(self):
         if self.deadline_days is not None and str(self.deadline_days).strip() != "":

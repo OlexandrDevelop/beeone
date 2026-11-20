@@ -469,3 +469,6 @@ jinja = {
         "hivefirm.money.print_format.cash_receipt_slip.cash_receipt_slip.cash_receipt_slip_context",
     ],
 }
+
+# predefined Report Kinds on a new site (ZVT-031); an existing site gets them from patches/t2284_report_kinds
+after_install = [*after_install, "hivefirm.tax_reporting.data.report_kinds.ensure_predefined"]

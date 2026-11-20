@@ -13,6 +13,7 @@
     "form_version",
     "xsd_name",
     "is_submitted",
+    "recipient",
     "periodicity",
     "deadline_days",
     "payment_days",
@@ -73,6 +74,16 @@
       "fieldtype": "Check",
       "in_list_view": 1,
       "label": "Подається до ДПС"
+    },
+    {
+      "default": "ДПС",
+      "depends_on": "eval:doc.is_submitted",
+      "fieldname": "recipient",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "label": "Орган подання",
+      "mandatory_depends_on": "eval:doc.is_submitted",
+      "options": "ДПС\nДержстат"
     },
     {
       "fieldname": "periodicity",
@@ -141,7 +152,7 @@
   "index_web_pages_for_search": 0,
   "is_submittable": 0,
   "links": [],
-  "modified": "2026-11-15 00:00:00.000000",
+  "modified": "2026-11-20 00:00:00.000000",
   "module": "Tax Reporting",
   "name": "Report Kind",
   "naming_rule": "By fieldname",

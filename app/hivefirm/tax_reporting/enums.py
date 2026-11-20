@@ -352,3 +352,13 @@ def default(name: str) -> str:
     if resolved in _DEFAULTS:
         return _DEFAULTS[resolved]
     return ENUMS[resolved][0][0]
+
+
+# Орган подання виду звіту (docs/звітність/види-звітів.md › «Орган подання», T-2284): перелік, значення зберігаються
+# як є; префікси коду форми, допустимі для органу (`J`/`F` — ДПС, `S` — Держстат)
+REPORT_RECIPIENTS: tuple[str, ...] = ("ДПС", "Держстат")
+DEFAULT_REPORT_RECIPIENT = "ДПС"
+RECIPIENT_FORM_PREFIXES: dict[str, tuple[str, ...]] = {
+    "ДПС": ("J", "F"),
+    "Держстат": ("S",),
+}

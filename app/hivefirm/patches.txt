@@ -29,3 +29,4 @@ hivefirm.money.patches.register_archive_job
 execute:from hivefirm.ledger.closing.runner import ensure_sequence; ensure_sequence()
 hivefirm.patches.t2264_expense_sign
 hivefirm.purchases.patches.move_service_rows_to_expenses
+hivefirm.patches.t2284_report_kinds
