@@ -103,7 +103,13 @@ async function step(label, fn) {
 
 	await step("склад", async () => (await admin.ensure({ title: DATA.warehouse }, { doctype: "Business Unit", title: DATA.warehouse, unit_type: "warehouse" })).name);
 
-	await step("підрозділ", async () => (await admin.ensure({ title: DATA.department }, { doctype: "Business Unit", title: DATA.department, unit_type: "department" })).name);
+	await step("підрозділ", async () => {
+		const name = (await admin.ensure({ title: DATA.department }, { doctype: "Business Unit", title: DATA.department, unit_type: "department" })).name;
+		// the constant «Основний підрозділ» fills «Підрозділ» of a new document (docs/продажі/замовлення-покупця.md:333)
+		const s = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
+		if (!s.default_department || !(await admin.exists("Business Unit", { name: s.default_department }))) await admin.update("HiveFirm Settings", "HiveFirm Settings", { default_department: name });
+		return name;
+	});
 
 	await step("каса", async () => (await admin.ensure({ title: DATA.cash_box }, { doctype: "Cash Box", title: DATA.cash_box, organization: org, currency: "UAH" })).name);
 

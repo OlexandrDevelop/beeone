@@ -118,6 +118,11 @@ class FormHandlerRegistry:
         self.ensure_initialized()
         return self._totals.get(doctype, [])
 
+    def get_on_change_fields(self, doctype: str) -> list:
+        """Keys of the «При зміні» handlers of a DocType ('qty' or 'items.qty')."""
+        self.ensure_initialized()
+        return sorted(self._on_change.get(doctype, {}))
+
     def get_doctypes_with_handlers(self) -> set:
         self.ensure_initialized()
         dts = set(self._on_create.keys()) | set(self._on_copy.keys()) | set(self._on_change.keys()) | set(self._totals.keys())
@@ -201,6 +206,7 @@ def boot_session(bootinfo):
         if hasattr(bootinfo, "__setitem__"):
             bootinfo["hivefirm_forms"] = dts
             bootinfo["hivefirm_form_doctypes"] = dts
+            bootinfo["hivefirm_form_fields"] = {dt: registry.get_on_change_fields(dt) for dt in dts}
             from hivefirm.core.choice import get_choice_fields
             bootinfo["hivefirm_choices"] = get_choice_fields()
             from hivefirm.core.choice import get_multichoice_fields
@@ -208,6 +214,7 @@ def boot_session(bootinfo):
         elif hasattr(bootinfo, "hivefirm_forms"):
             bootinfo.hivefirm_forms = dts
             bootinfo.hivefirm_form_doctypes = dts
+            bootinfo.hivefirm_form_fields = {dt: registry.get_on_change_fields(dt) for dt in dts}
             from hivefirm.core.choice import get_choice_fields
             bootinfo.hivefirm_choices = get_choice_fields()
             from hivefirm.core.choice import get_multichoice_fields

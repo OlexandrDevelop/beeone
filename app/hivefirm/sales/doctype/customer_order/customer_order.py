@@ -42,6 +42,14 @@ from hivefirm.sales.doctype.customer_order.customer_order_orders_movements impor
 from hivefirm.sales.doctype.customer_order.customer_order_status import check_state  # noqa: E402
 
 
+@frappe.whitelist()
+def reservation_enabled() -> int:
+    """The column «Резерв» of the table «Запаси» is shown while «Резервування запасів» is on (docs/продажі/замовлення-покупця.md:539)."""
+    from hivefirm.company.settings import is_enabled
+
+    return 1 if is_enabled("use_reservation") else 0
+
+
 class CustomerOrder(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)

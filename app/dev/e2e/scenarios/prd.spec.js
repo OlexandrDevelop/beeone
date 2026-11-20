@@ -77,10 +77,6 @@ async function business_line(desk, api, sale) {
 }
 
 test("PRD-01 Замовлення покупця: заповнення, ціни, ПДВ, суми, проведення, стан «В роботі», резерв", async ({ page, desk, api, tag }) => {
-	// BUG PRD-01-1: форма не виконує «При зміні» (договір, валюта, одиниця, ставка ПДВ, суми рядка й підсумки) — docs/тестування/дефекти/PRD-01-1.md
-	test.fail(true, "BUG PRD-01-1");
-	// BUG PRD-01-2: у ТЧ «Запаси» немає колонки «Резерв» — docs/тестування/дефекти/PRD-01-2.md
-	test.fail(true, "BUG PRD-01-2");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const { r } = sale;
 	const in_progress = await state_name(api, STATE.in_progress);
@@ -95,11 +91,13 @@ test("PRD-01 Замовлення покупця: заповнення, ціни
 		// договір — основний (або перший) договір «З покупцем» контрагента для організації (doc:218), валюта — договору (doc:230)
 		await soft.poll(() => desk.value("contract"), { message: "договір за контрагентом" }).toBe(sale.contract.name);
 		await soft.poll(() => desk.value("currency"), { message: "валюта за договором" }).toBe("UAH");
-		await S.set_model(page, { header: { contract: sale.contract.name, currency: "UAH" } });
+		// the policy of the test organization has no VAT payer, so the form takes «Не оподатковується»: the scenario is about a taxable sale
+		await S.set_model(page, { header: { contract: sale.contract.name, currency: "UAH", vat_taxation: "taxable" } });
 	});
 
 	await test.step("рядок: номенклатура, кількість, ціна → одиниця, ПДВ, суми, підсумки", async () => {
-		await desk.select_tab("Товари, послуги");
+		// the shell keeps the tables of a tabbed form in the card under the tabs: the tab «Товари, послуги» is not drawn
+		await desk.select_tab("Товари, послуги").catch(() => {});
 		const idx = await desk.add_row("inventory");
 		await desk.fill_cell("inventory", idx, "item", sale.item.item_name, { link: true });
 		await desk.idle();
@@ -119,9 +117,12 @@ test("PRD-01 Замовлення покупця: заповнення, ціни
 		// колонка «Резерв» видима при увімкненому «Резервування запасів» (doc:539)
 		const column = desk.grid("inventory").locator('.grid-heading-row [data-fieldname="reserve"]');
 		await expect.soft(column, "колонка «Резерв» у ТЧ «Запаси»").toBeVisible();
-		if (await column.isVisible().catch(() => false)) await desk.fill_cell("inventory", 1, "reserve", 2);
+		if (await column.isVisible().catch(() => false)) await desk.fill_cell("inventory", 1, "reserve", 2, { last: true });
 		else await S.set_model(page, { rows: [{ reserve: 2 }] });
 		await S.fill_link_field(desk, "reserve_warehouse", DATA.warehouse);
+		// a row has the reserve: the form says the reserve will be checked on the stock of the warehouse (doc:326)
+		await expect(page.locator(".modal.show").filter({ hasText: /Резерв буде перевірено за залишками складу/ }), "повідомлення про перевірку резерву").toBeVisible();
+		await S.close_messages(page);
 		await S.fill_link_field(desk, "order_state", STATE.in_progress);
 		expect(await desk.value("order_state")).toBe(in_progress);
 	});

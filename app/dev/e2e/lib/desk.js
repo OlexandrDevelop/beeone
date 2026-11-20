@@ -351,7 +351,7 @@ class Desk {
 	}
 
 	// a cell: click it, type the value; for a Link column pick the option with this text
-	async fill_cell(table, idx, fieldname, value, { link = false } = {}, scope = this.active()) {
+	async fill_cell(table, idx, fieldname, value, { link = false, last = false } = {}, scope = this.active()) {
 		const cell = this.cell(table, idx, fieldname, scope);
 		await cell.click();
 		const input = cell.locator("input, textarea, select").filter({ visible: true }).first();
@@ -364,7 +364,9 @@ class Desk {
 			await option.click();
 		} else {
 			await input.fill(String(value));
-			await input.press("Tab");
+			// Tab from the last column of the last row adds a row: the cell of the last column is left by blur
+			if (last) await input.blur();
+			else await input.press("Tab");
 		}
 	}
 

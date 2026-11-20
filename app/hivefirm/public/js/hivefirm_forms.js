@@ -109,6 +109,56 @@ frappe.provide('hivefirm.forms');
         });
     }
 
+    // «При зміні» of the fields (hivefirm_form_fields: 'qty' or 'items.qty'): each field of the header and each column of
+    // a table calls hivefirm.forms.triggerFieldChange. Wired once per DocType; a column's handler is put on the row DocType.
+    const wired = {};
+
+    function wireFieldChanges(frm) {
+        const keys = ((frappe.boot.hivefirm_form_fields || {})[frm.doctype]) || [];
+        keys.forEach(function(key) {
+            let target = frm.doctype;
+            let field = key;
+            let table = null;
+            if (key.indexOf('.') !== -1) {
+                const parts = key.split('.', 2);
+                table = parts[0];
+                field = parts[1];
+                const df = (frm.meta.fields || []).find(function(f) { return f.fieldname === table; });
+                if (!df || !df.options) return;
+                target = df.options;
+            }
+            const id = frm.doctype + '|' + key;
+            if (wired[id]) return;
+            wired[id] = true;
+            frappe.ui.form.on(target, field, function(frm_, cdt, cdn) {
+                const f = frm_ && frm_.doctype ? frm_ : cur_frm;
+                if (!f || f.doctype !== frm.doctype) return;
+                if (table) {
+                    hivefirm.forms.triggerFieldChange(f, key, locals[cdt] && locals[cdt][cdn]);
+                } else {
+                    hivefirm.forms.triggerFieldChange(f, key, null);
+                }
+            });
+        });
+    }
+
+    // The answer of the server is merged into the form model: the rows stay the objects of locals (matched by name).
+    function applyAnswer(frm, answer) {
+        const skip = ['name', 'doctype', '__islocal', '__unsaved', 'docstatus', 'owner', 'creation', 'modified'];
+        Object.keys(answer).forEach(function(k) {
+            const v = answer[k];
+            if (!Array.isArray(v)) {
+                if (skip.indexOf(k) === -1 && frm.doc[k] !== v) frm.doc[k] = v;
+                return;
+            }
+            frm.doc[k] = v.map(function(x) {
+                const own = (frm.doc[k] || []).find(function(y) { return y.name === x.name; })
+                    || (locals[x.doctype] || {})[x.name];
+                return own ? Object.assign(own, x) : x;
+            });
+        });
+    }
+
     function setupFormHandlers(doctype, choiceFields) {
         const multiFields = (frappe.boot.hivefirm_multichoices || {})[doctype] || [];
         frappe.ui.form.on(doctype, {
@@ -117,6 +167,7 @@ frappe.provide('hivefirm.forms');
                 setupMultiChoices(frm, multiFields);
             },
             onload: function(frm) {
+                wireFieldChanges(frm);
                 if (frm.is_new() && !frm.doc.__defaults_applied) {
                     // Creation context captured by captureCreateContext before Frappe cleared route_options.
                     const createContext = frm.doc.__create_context || {};
@@ -181,8 +232,10 @@ frappe.provide('hivefirm.forms');
                 }
 
                 if (res.doc) {
-                    Object.assign(frm.doc, res.doc);
+                    applyAnswer(frm, res.doc);
                     frm.refresh_fields();
+                    // "dirty" redraws the shell: totals under the table, the rows
+                    if (frm.dirty) frm.dirty();
                 }
             }
         });
