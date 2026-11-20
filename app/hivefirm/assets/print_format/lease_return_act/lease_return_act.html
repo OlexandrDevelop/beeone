@@ -1,0 +1,28 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set lease = frappe.db.get_value("Lease Agreement", doc.lease, ["code", "title", "counterparty", "object_name", "asset", "start_date"], as_dict=True) or {} -%}
+{%- set lessor = frappe.db.get_value("Counterparty", lease.counterparty, ["counterparty_name", "full_name"], as_dict=True) if lease.counterparty else {} -%}
+{%- set lessor = lessor or {} -%}
+{%- set asset_name = frappe.db.get_value("Fixed Asset", lease.asset, "title") if lease.asset else "" -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+<div class="lease-return-act">
+  <h2 style="text-align:center">Акт повернення орендованого майна № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Орендар</b></td><td class="lessee">{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Орендодавець</b></td><td class="lessor">{{ lessor.full_name or lessor.counterparty_name or lease.counterparty or "" }}</td></tr>
+    <tr><td><b>Договір оренди</b></td><td class="lease">{{ lease.code or doc.lease }}{% if lease.title %} — {{ lease.title }}{% endif %}{% if lease.start_date %} від {{ fmt_date(lease.start_date) }}{% endif %}</td></tr>
+    <tr><td><b>Об'єкт оренди</b></td><td class="object">{{ lease.object_name or asset_name or "" }}</td></tr>
+    <tr><td><b>Дата повернення</b></td><td class="return-date">{{ fmt_date(doc.posting_date) }}</td></tr>
+    <tr><td><b>Вартість</b></td><td class="amount">{{ money(doc.amount) }}</td></tr>
+  </table>
+  <p>Орендар повернув, а Орендодавець прийняв орендоване майно, зазначене вище, за договором оренди. Претензій щодо стану майна сторони не мають.</p>
+  {%- if doc.comment %}
+  <p class="comment">Коментар: {{ doc.comment }}</p>
+  {%- endif %}
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Орендар (повернув)<br>{{ org.full_name or org.title or doc.organization }}<br><br>________________</td>
+      <td style="vertical-align:top">Орендодавець (прийняв)<br>{{ lessor.full_name or lessor.counterparty_name or lease.counterparty or "" }}<br><br>________________</td>
+    </tr>
+  </table>
+</div>
