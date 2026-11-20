@@ -1,0 +1,25 @@
+{
+ "doctype": "DocType",
+ "name": "Rent Accrual Row",
+ "module": "Assets",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "lease",
+  "counterparty",
+  "days",
+  "amount",
+  "amount_net",
+  "vat_amount"
+ ],
+ "fields": [
+  {"fieldname": "lease", "fieldtype": "Link", "label": "Lease Agreement", "options": "Lease Agreement", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "counterparty", "fieldtype": "Link", "label": "Lessor", "options": "Counterparty", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "days", "fieldtype": "Int", "label": "Rent Days", "length": 2, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount Incl. VAT", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "amount_net", "fieldtype": "Currency", "label": "Amount Excl. VAT", "precision": "2", "read_only": 1},
+  {"fieldname": "vat_amount", "fieldtype": "Currency", "label": "VAT Amount", "precision": "2", "read_only": 1}
+ ],
+ "permissions": []
+}

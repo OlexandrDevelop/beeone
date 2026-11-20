@@ -1,0 +1,41 @@
+{
+ "doctype": "DocType",
+ "name": "Rent Accrual",
+ "module": "Assets",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "reflect_in_ledger",
+  "business_line",
+  "total_net",
+  "total_vat",
+  "comment",
+  "deletion_mark",
+  "leases"
+ ],
+ "fields": [
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "default": "Today", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "23:59:00", "reqd": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "reflect_in_ledger", "fieldtype": "Check", "label": "Reflect In Ledger", "default": "1", "reqd": 1, "description": "Формувати бухгалтерські проводки документа"},
+  {"fieldname": "business_line", "fieldtype": "Link", "label": "Business Line", "options": "Business Line", "reqd": 1},
+  {"fieldname": "total_net", "fieldtype": "Currency", "label": "Total Excl. VAT", "precision": "2", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "total_vat", "fieldtype": "Currency", "label": "Total VAT Amount", "precision": "2", "read_only": 1},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0"},
+  {"fieldname": "leases", "fieldtype": "Table", "label": "Leases", "options": "Rent Accrual Row"}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1},
+  {"role": "Керівник", "email": 1, "print": 1, "report": 1, "read": 1},
+  {"role": "System Manager", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1}
+ ]
+}

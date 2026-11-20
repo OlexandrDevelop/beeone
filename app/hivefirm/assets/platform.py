@@ -36,3 +36,7 @@ def ensure_fixed_asset_catalog():
     ).insert(ignore_permissions=True)
 
 POSTED_EDITABLE: list[str] = ["Depreciation"]
+
+# MAI-027: Rent Accrual (docs/майно/нарахування-оренди.md)
+POSTED_EDITABLE.append("Rent Accrual")
+DESK["assets"].append({"doctype": "Rent Accrual", "subsection": "Оренда", "functional_option": "use_fixed_assets"})

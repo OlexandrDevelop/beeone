@@ -165,3 +165,14 @@ other_intangible,6. Інші нематеріальні активи
 Leased Asset Return,Повернення орендованого майна
 Lease Agreement,Договір оренди,Leased Asset Return
 Amount,Вартість,Leased Asset Return
+Rent Accrual,Нарахування оренди,Rent Accrual
+Rent Accrual Row,Договори,Rent Accrual Row
+Leases,Договори,Rent Accrual
+Total Excl. VAT,Разом без ПДВ,Rent Accrual
+Total VAT Amount,Разом ПДВ,Rent Accrual
+Lease Agreement,Договір оренди,Rent Accrual Row
+Lessor,Орендодавець,Rent Accrual Row
+Rent Days,Днів оренди,Rent Accrual Row
+Amount Incl. VAT,Сума з ПДВ,Rent Accrual Row
+Amount Excl. VAT,Сума без ПДВ,Rent Accrual Row
+VAT Amount,ПДВ,Rent Accrual Row
