@@ -85,10 +85,10 @@ async function make_staff(api, tag, { salary = 20000, from = "2026-01-01", emplo
 // rows of a register by the registrar
 const rows_of = (api, register, registrar) => api.list(register, { filters: { registrar }, fields: ["*"], order_by: "creation asc" });
 
-// debt to the employee in «Розрахунки з персоналом»: Прихід — борг, Видаток — виплата (the register keeps the amount by `direction`)
+// debt to the employee in «Розрахунки з персоналом»: the plain sum of the amounts (Прихід — борг, Видаток — виплата, written negative: docs/05-платформа.md)
 async function debt(api, employee, pay_period) {
-	const rows = await api.list("Payroll Settlements", { filters: { employee, ...(pay_period ? { pay_period } : {}) }, fields: ["direction", "amount"] });
-	return r2(rows.reduce((s, x) => s + (x.direction === "receipt" ? 1 : -1) * Number(x.amount), 0));
+	const rows = await api.list("Payroll Settlements", { filters: { employee, ...(pay_period ? { pay_period } : {}) }, fields: ["amount"] });
+	return r2(rows.reduce((s, x) => s + Number(x.amount), 0));
 }
 
 // a command of the form by its text: the button of the form bar the user sees, or — when the shell draws no such button —

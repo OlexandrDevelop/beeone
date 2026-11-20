@@ -214,7 +214,6 @@ async function post_accrual(api, staff, amount = 20000) {
 	const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	const kind = (name) => api.get_doc("Earning Deduction Kind", name);
 	const salary = await kind("salary");
-	const ssc = await kind("ssc");
 	const e = staff.employee.name;
 	const analytics = { department: staff.department.name, business_line: settings.default_business_line };
 	const pit = Z.r2((amount * 18) / 100);
@@ -226,7 +225,7 @@ async function post_accrual(api, staff, amount = 20000) {
 			{ employee: e, earning_kind: "pit", base_amount: amount, rate_percent: 18, amount: pit },
 			{ employee: e, earning_kind: "military_levy", base_amount: amount, rate_percent: 5, amount: levy },
 		],
-		contributions: [{ employee: e, earning_kind: "ssc", base_amount: amount, rate_percent: 22, amount: Z.r2((amount * 22) / 100), income_expense_item: ssc.income_expense_item, ...analytics }],
+		contributions: [{ employee: e, earning_kind: "ssc", base_amount: amount, rate_percent: 22, amount: Z.r2((amount * 22) / 100), income_expense_item: salary.income_expense_item, ...analytics }],
 	});
 }
 
@@ -268,7 +267,7 @@ test("ZAR-04 Нарахування зарплати: оклад, ПДФО, ві
 		expect(d.contributions, "один внесок ЄСВ").toHaveLength(1);
 		expect(d.contributions[0], "ЄСВ = 20 000 × 22 % (база між мінімальною 8 647 і максимальною 129 705)").toMatchObject({ employee: e, earning_kind: "ssc", base_amount: 20000, rate_percent: 22, amount: 4400, department: staff.department.name });
 		expect(d.contributions[0].business_line, "напрям діяльності внеску — з рядка нарахування").toBe(d.accruals[0].business_line);
-		expect(d.contributions[0].income_expense_item, "стаття витрат внеску — з виду ЄСВ").toBeTruthy();
+		expect(d.contributions[0].income_expense_item, "А8: стаття витрат внеску — з рядка нарахування").toBe(d.accruals[0].income_expense_item);
 	});
 
 	let name;
@@ -293,5 +292,112 @@ test("ZAR-04 Нарахування зарплати: оклад, ПДФО, ві
 		expect(await Z.debt(api, e, MONTH), "борг перед співробітником").toBe(15400);
 		const expense = await Z.rows_of(api, "Income Expense", name);
 		expect(Z.r2(expense.reduce((s, x) => s + Number(x.expense), 0)), "витрати: оклад + ЄСВ").toBe(24400);
+	});
+});
+
+// «Видаток з каси» на підставі затвердженої відомості (платіжна-відомість.md, «Введення на підставі»): the command of the statement
+// form «Створити на підставі»; the values of the new payout are what the server command of the basis gives (make_payout).
+// Returns the draft the server made; the form of the payout is the active window.
+async function open_payout(desk, api, statement) {
+	await desk.open_form("Payroll Statement", statement);
+	const basis = desk.active().locator(".page-head").getByRole("button", { name: "Створити на підставі", exact: true }).filter({ visible: true }).first();
+	const offered = await basis.isVisible().catch(() => false);
+	expect.soft(offered, "BUG ZAR-05-2: у формі затвердженої відомості є команда «Створити на підставі» (Видаток з каси)").toBe(true);
+	const draft = await api.call("hivefirm.payroll.doctype.payroll_statement.payroll_statement.make_payout", { name: statement });
+	if (offered) await desk.create_on_basis("Видаток з каси", "Cash Payment");
+	else {
+		await desk.new_doc("Cash Payment");
+		const { operation_kind, payroll_sheet, organization, cash_box, cash_flow_item, document_amount } = draft;
+		await desk.model_set({ operation_kind, payroll_sheet, organization, cash_box, cash_flow_item, document_amount });
+	}
+	return draft;
+}
+
+// the payout form written and posted; amount — a part of the remainder
+async function post_payout_form(desk, amount) {
+	await desk.window_button(desk.active(), "max");
+	if (amount !== undefined) await desk.model_set({ document_amount: amount });
+	// the header values a payout must have (валюта, курс, кому видано) when the form has not set them
+	const doc = await desk.doc();
+	const fix = {};
+	if (!doc.currency) fix.currency = "UAH";
+	if (!doc.exchange_rate) fix.exchange_rate = 1;
+	if (!doc.exchange_multiplicity) fix.exchange_multiplicity = 1;
+	if (!doc.issued_to) fix.issued_to = "за відомістю";
+	if (Object.keys(fix).length) await desk.model_set(fix);
+	await desk.write();
+	await desk.post();
+	return (await desk.doc()).name;
+}
+
+test("ZAR-05 Платіжна відомість і виплата (каса): борг перед персоналом закривається", async ({ page, desk, api, tag }) => {
+	// BUG ZAR-05-1: команди форми відомості («Заповнити за нарахуванням», «Затвердити») не показані на панелі — docs/тестування/дефекти/ZAR-05-1.md
+	test.fail(true, "BUG ZAR-05-1");
+	test.fail(true, "BUG ZAR-05-2");
+	const r = await refs(api);
+	const staff = await Z.make_staff(api, tag, { salary: 20000 });
+	const e = staff.employee.name;
+	const accrual = await post_accrual(api, staff);
+	expect(await Z.debt(api, e, MONTH), "до відомості: борг = до виплати нарахування (оклад − ПДФО − ВЗ)").toBe(15400);
+
+	await desk.open();
+	let name;
+	await test.step("нова відомість за березень: каса, на підставі нарахування; рядки за нарахуванням (А2)", async () => {
+		await desk.new_doc("Payroll Statement");
+		await desk.window_button(desk.active(), "max");
+		if (!(await desk.value("organization"))) await desk.fill_link("organization", DATA.organization);
+		await desk.model_set({ pay_period: MONTH, payout_method: "cash", cash_account_type: "Cash Box", cash_account: r.cash_box, payroll_accrual: accrual.name });
+		await desk.write();
+		expect.soft(await Z.command(desk, "Заповнити за нарахуванням"), "BUG ZAR-05-1: команда «Заповнити за нарахуванням» є на панелі форми").toBe(true);
+		await expect.poll(() => desk.doc().then((d) => (d.employees || []).length), { message: "рядки «Працівники»" }).toBe(1);
+		const row = (await desk.doc()).employees[0];
+		expect(row.employee).toBe(e);
+		expect(row.amount, "до виплати = борг співробітника").toBe(15400);
+		await desk.write();
+		const d = await desk.doc();
+		name = d.name;
+		expect(d.employees[0].balance, "борг на дату — з регістру розрахунків").toBe(15400);
+		expect(d.total_amount).toBe(15400);
+		expect(d.state, "до затвердження — чернетка").toBe("draft");
+	});
+
+	await test.step("«Затвердити»: стан «Затверджена», виплати ще немає", async () => {
+		expect.soft(await Z.command(desk, "Затвердити"), "BUG ZAR-05-1: команда «Затвердити» є на панелі форми").toBe(true);
+		await expect.poll(async () => (await api.get_doc("Payroll Statement", name)).state, { message: "стан відомості" }).toBe("approved");
+		expect((await api.get_doc("Payroll Statement", name)).paid_amount).toBe(0);
+	});
+
+	await test.step("перша виплата 5 000 «Створити виплату» → видаток з каси: відомість «Виплачена частково»", async () => {
+		const draft = await open_payout(desk, api, name);
+		expect(draft, "виплата за відомістю: вид «Виплата зарплати», відомість, каса, сума — залишок").toMatchObject({ operation_kind: "payroll", payroll_sheet: name, cash_box: r.cash_box, document_amount: 15400 });
+		await post_payout_form(desk, 5000);
+		const s = await api.get_doc("Payroll Statement", name);
+		expect(s.state).toBe("partially_paid");
+		expect(s.paid_amount).toBe(5000);
+		expect(s.employees[0].paid, "виплачено по рядку співробітника").toBe(5000);
+		expect(await Z.debt(api, e, MONTH), "борг зменшився на виплату").toBe(10400);
+	});
+
+	await test.step("виплата більша за залишок відомості не проводиться", async () => {
+		await expect(
+			api.submit({ doctype: "Cash Payment", operation_kind: "payroll", payroll_sheet: name, organization: r.organization, cash_box: r.cash_box, currency: "UAH", exchange_rate: 1, exchange_multiplicity: 1, document_amount: 10400.01, issued_to: "за відомістю", cash_flow_item: (await api.list("Cash Flow Item", { fields: ["name"], limit: 1 }))[0].name })
+		).rejects.toThrow(/перевищує залишок|залишку/);
+	});
+
+	await test.step("друга виплата на залишок 10 400: відомість «Виплачена», борг закрито", async () => {
+		const draft = await open_payout(desk, api, name);
+		expect(draft.document_amount, "сума — залишок після першої виплати").toBe(10400);
+		await post_payout_form(desk);
+		const s = await api.get_doc("Payroll Statement", name);
+		expect(s.state).toBe("paid");
+		expect(s.paid_amount).toBe(15400);
+		expect(s.employees[0].paid).toBe(15400);
+		expect(await Z.debt(api, e, MONTH), "борг перед співробітником закрито").toBe(0);
+		const paid = await api.list("Payroll Settlements", { filters: { employee: e, direction: "expense" }, fields: ["amount"] });
+		expect(Z.r2(paid.reduce((t, x) => t + Math.abs(Number(x.amount)), 0)), "виплати в регістрі розрахунків: Видаток").toBe(15400);
+	});
+
+	await test.step("відомість «Виплачена» не повертається в чернетку", async () => {
+		await expect(api.call("run_doc_method", { docs: JSON.stringify(await api.get_doc("Payroll Statement", name)), method: "back_to_draft" })).rejects.toThrow();
 	});
 });
