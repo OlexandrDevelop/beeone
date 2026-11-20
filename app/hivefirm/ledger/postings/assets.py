@@ -9,11 +9,15 @@ wear by the same group.
 
 - Asset Acquisition: ПОМ-1 from stock (Дт asset Кт stock, cost of the register «Запаси»), ПОМ-2 from capital investments
   (Кт 152 / 153 / 154), ПОМ-3 surplus (Кт 719, fair value).
-- Asset Disposal: СМ-1 wear, СМ-2 the residual value written off (976), СМ-3 the residual value of a sold asset (972).
+- Asset Disposal: СМ-1 wear, СМ-2 the residual value written off (976), СМ-3 the residual value of a sold asset (972),
+  СМ-4 the surplus of the revaluation of the asset moved to retained earnings (BUH-225).
 """
+
+from decimal import Decimal
 
 import frappe
 
+from hivefirm.assets import revaluation
 from hivefirm.ledger.postings import PostingContext, rule
 from hivefirm.ledger.postings import common as c
 from hivefirm.ledger.postings.opening_balances import ASSET_ACCOUNTS, DEFAULT_ASSET_GROUP
@@ -140,3 +144,40 @@ def rule_sm_2(ctx: PostingContext) -> list[dict]:
 @rule("СМ-3", DISPOSAL, source="table:assets", when=lambda ctx: c.kind(ctx.doc) == "sale" and bool(ctx.row) and bool(c.field(ctx.row, "asset")))
 def rule_sm_3(ctx: PostingContext) -> list[dict]:
     return _residual_entry(ctx, "972", "Собівартість реалізованих необоротних активів")
+
+
+def surplus_balance(doc, asset) -> Decimal:
+    """Credit balance of 411 / 412 by the asset up to the end of the document day, without the entries of the document."""
+    from frappe.utils import getdate
+
+    group = frappe.db.get_value("Fixed Asset", asset, "asset_group")
+    account = revaluation.surplus_account(group)
+    total = Decimal(0)
+    for side, sign in (("cr", 1), ("dr", -1)):
+        value = frappe.db.sql(
+            f"""select coalesce(sum(amount), 0) from "tabLedger Entry"
+            where organization = %s and account_{side} = %s and subconto_{side}_1 = %s and posting_date <= %s
+                and not (registrar_type = %s and registrar = %s)""",
+            (doc.organization, account, asset, getdate(doc.posting_date), doc.doctype, doc.name or ""),
+        )[0][0]
+        total += sign * revaluation.money(value)
+    return max(total, Decimal(0))
+
+
+@rule("СМ-4", DISPOSAL, source="table:assets", when=lambda ctx: bool(ctx.row) and bool(c.field(ctx.row, "asset")))
+def rule_sm_4(ctx: PostingContext) -> list[dict]:
+    asset = c.field(ctx.row, "asset")
+    balance = surplus_balance(ctx.doc, asset)
+    if balance <= 0:
+        return []
+    account = revaluation.surplus_account(frappe.db.get_value("Fixed Asset", asset, "asset_group"))
+    return [
+        {
+            "dr": account,
+            "dr_subconto": c.lenient(account, fixed_asset=asset),
+            "cr": "441",
+            "cr_subconto": {},
+            "amount": balance,
+            "content": "Перенесення дооцінки вибулого активу в нерозподілений прибуток",
+        }
+    ]
