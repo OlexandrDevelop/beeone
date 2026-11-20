@@ -14,6 +14,7 @@ from decimal import Decimal
 import frappe
 from frappe.utils import getdate, nowdate
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_create
 from hivefirm.ledger.doctype.provision_settings.provision_settings import bad_debt_reserve_created, default_classes
 
@@ -283,3 +284,53 @@ def fill_overdue_debts(doc):
         for row in overdue_debts(doc.organization):
             doc.append(DEBTS, row)
     return doc.as_dict()
+
+
+# ---------------------------------------------------------------- «Обмеження вибору» (BUH-217)
+
+
+@choice(DOCTYPE, "organization")
+def choice_organization(doc, row=None):
+    """Organizations with the ledger enabled; RLS narrows the list by the rights of the user.
+
+    The check on save («Організація {о} не веде бухоблік») is in ProvisionSettings.validate."""
+    from hivefirm.ledger.policy import organizations_with_ledger
+
+    return {"name": ["in", organizations_with_ledger() or [""]]}
+
+
+@choice(DOCTYPE, "reserve_release_item")
+def choice_release_item(doc, row=None):
+    return {"item_kind": "income", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, "warranty_expense_item")
+def choice_warranty_item(doc, row=None):
+    return {"item_kind": "expense", "deletion_mark": 0}
+
+
+@choice(DOCTYPE, f"{DEBTS}.contract")
+def choice_debt_contract(doc, row=None):
+    counterparty = _get(row, "counterparty") if row is not None else None
+    return {"counterparty": counterparty} if counterparty else {}
+
+
+@frappe.whitelist()
+def settlement_documents(doctype=None, txt=None, searchfield=None, start=0, page_len=20, filters=None):
+    """Settlement documents with a customer debt of the counterparty (query of the field `settlement_document`)."""
+    filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
+    rows = frappe.db.sql(
+        """select settlement_document, settlement_document_type from `tabCustomer Settlements`
+        where organization=%(organization)s and counterparty=%(counterparty)s and settlement_type='debt'
+        and settlement_document_type=%(doctype)s and ifnull(settlement_document, '') != ''
+        group by settlement_document, settlement_document_type having sum(amount) > 0
+        order by settlement_document limit %(start)s, %(page_len)s""",
+        {
+            "organization": filters.get("organization"),
+            "counterparty": filters.get("counterparty"),
+            "doctype": filters.get("settlement_document_type"),
+            "start": int(start),
+            "page_len": int(page_len),
+        },
+    )
+    return rows
