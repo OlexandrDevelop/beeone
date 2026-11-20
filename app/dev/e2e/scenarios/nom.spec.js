@@ -173,7 +173,7 @@ test("NOM-02 Послуга: тип «Послуга» не веде залиш�
 		expect(await error_of(() => api.insert({ ...base, use_batches: 1 })), "партії для послуги").toBeTruthy();
 		expect(await error_of(() => api.insert({ ...base, use_serial_numbers: 1 })), "серійні номери для послуги").toBeTruthy();
 		// doc:209 «Код ДКПП має формат NN.NN.NN»
-		expect(await error_of(() => api.insert({ ...base, service_code: "ABC" })), "код ДКПП").toContain("Код ДКПП має формат NN.NN.NN");
+		expect(await error_of(() => api.insert({ ...base, service_code: "ABC" })), "код ДКПП").toMatch(/має формат NN\.NN\.NN/);
 	});
 
 	await test.step("продаж послуги: акт без руху складу; у видаткову накладну послугу не можна", async () => {
@@ -226,7 +226,7 @@ test("NOM-03 Одиниці виміру товару: пакування з к�
 		await input.fill("");
 		await page.waitForTimeout(800);
 		const options = await page.locator("[role=listbox] [role=option], .awesomplete li").filter({ visible: true }).allInnerTexts();
-		// doc одиниці-виміру.md:8: базова одиниця товару й пакування цього товару; чужі пакування й довільні одиниці не показуються
+		// doc одиниці-виміру.md:16: базова одиниця товару й пакування цього товару; чужі пакування й довільні одиниці не показуються
 		soft(options.join(" | "), "варіанти одиниці").toMatch(/кілограм/);
 		soft(options.join(" | "), "варіанти одиниці").toMatch(/упаковка/);
 		soft(options.join(" | "), "лише одиниці цього товару (немає «тонна»)").not.toMatch(/тонна/);
@@ -242,11 +242,11 @@ test("NOM-03 Одиниці виміру товару: пакування з к�
 	await test.step("одиниця чужого товару в документі відхиляється", async () => {
 		const foreign_pack = await api.insert({ doctype: "Item UOM", item: other.name, uom: "упаковка", conversion_factor: 6 });
 		const refused = await error_of(() => api.insert(shipment_doc(sale, [{ item: sale.item, qty: 1, price: 100, values: { uom_doctype: "Item UOM", uom: foreign_pack.name, conversion_factor: 6 } }])));
-		// doc одиниці-виміру.md:8: колонка `uom` — базова одиниця номенклатури рядка або її елемент довідника
+		// doc одиниці-виміру.md:16: колонка `uom` — базова одиниця номенклатури рядка або її елемент довідника
 		soft(refused, "упаковка іншого товару в рядку").toBeTruthy();
 	});
 	await test.step("використана одиниця не змінюється", async () => {
-		// doc одиниці-виміру.md:111 «Коефіцієнт не можна змінити: одиниця використовується в {n} документах»
+		// doc одиниці-виміру.md:92 «Коефіцієнт не можна змінити: одиниця використовується в {n} документах»
 		soft(await error_of(() => api.update("Item UOM", pack.name, { conversion_factor: 10 })), "коефіцієнт використаної одиниці").toContain("не можна змінити");
 	});
 });
@@ -315,7 +315,7 @@ test("NOM-05 Штрихкоди: пошук товару в документі �
 	await test.step("штрихкоди товару: основний і упаковки, тип визначається автоматично", async () => {
 		const one = await api.insert({ doctype: "Item Barcode", barcode: code, item: sale.item.name, uom: "кілограм" });
 		const pack_barcode = await api.insert({ doctype: "Item Barcode", barcode: pack_code, item: sale.item.name, uom: "упаковка" });
-		// docs/номенклатура/штрихкоди.md:36 тип штрихкоду визначається автоматично: 13 цифр з контрольною — EAN-13
+		// docs/номенклатура/штрихкоди.md:31 тип штрихкоду визначається автоматично: 13 цифр з контрольною — EAN-13
 		soft(one.barcode_type, "тип штрихкоду EAN-13").toBe("ean13");
 		soft(pack_barcode.barcode_type, "тип штрихкоду упаковки").toBe("ean13");
 		// штрихкод унікальний у всьому регістрі
@@ -385,7 +385,7 @@ test("NOM-06 Набори: набір у продажу списує склад�
 			const posted = await api.submit(shipment_doc(sale, [{ item: sale.item, qty: 2, price: 200 }]));
 			const moves = await S.movements(api, "Stock", { registrar: posted.name });
 			const by_item = (id) => moves.filter((m) => m.item === id).reduce((s, m) => s + m.qty, 0);
-			// doc набори.md:14: qty рядка × conversion_factor рядка × (qty компонента × conversion_factor компонента)
+			// doc набори.md:17: qty рядка × conversion_factor рядка × (qty компонента × conversion_factor компонента)
 			const moved = moves.map((m) => [m.item === sale.item.name ? "набір" : m.item === a.name ? "А" : m.item === b.name ? "Б" : m.item, m.qty]);
 			soft(by_item(a.name), `А: 2 × 3 (рухи складу: ${JSON.stringify(moved)})`).toBe(-6);
 			soft(by_item(b.name), "Б: 2 × (1 × 5)").toBe(-10);
