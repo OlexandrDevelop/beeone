@@ -56,3 +56,82 @@ class LeaseAgreement(HiveFirmCatalog):
         lessor = frappe.db.get_value("Counterparty", self.counterparty, "counterparty_name") if self.counterparty else ""
         parts = [enums.label("lease_kind", self.lease_kind), lessor or self.counterparty, number]
         self.title = " ".join(p for p in parts if p)[:150]
+
+
+# --- Forms (MAI-018): state of the lease, commands «Отримати майно» / «Повернути майно» ---
+
+NOT_RECEIVED = "not_received"
+LEASED = "leased"
+RETURNED = "returned"
+STATE_LABELS = {NOT_RECEIVED: "Не отримано", LEASED: "В оренді", RETURNED: "Повернено"}
+
+
+def lease_agreement_state(lease) -> str:
+    """«Не отримано» without posted receipts, «В оренді» while the last posted receipt has no return, else «Повернено»."""
+    from hivefirm.assets import lease_state
+
+    if lease_state.open_receipt(lease):
+        return LEASED
+    return RETURNED if lease_state.events(lease) else NOT_RECEIVED
+
+
+@frappe.whitelist()
+def get_states(names):
+    """States of the leases shown in the list: {name: {"state": id, "label": text}}."""
+    frappe.has_permission(DOCTYPE, "read", throw=True)
+    if isinstance(names, str):
+        names = frappe.parse_json(names)
+    result = {}
+    for name in names or []:
+        state = lease_agreement_state(name)
+        result[name] = {"state": state, "label": _(STATE_LABELS[state])}
+    return result
+
+
+@frappe.whitelist()
+def get_command_state(name):
+    """What the form commands may do: {"state", "lease_kind", "can_receive", "can_return"}."""
+    frappe.has_permission(DOCTYPE, "read", throw=True)
+    state = lease_agreement_state(name)
+    kind = frappe.db.get_value(DOCTYPE, name, "lease_kind")
+    return {
+        "state": state,
+        "lease_kind": kind,
+        "can_receive": state != LEASED,
+        "can_return": kind == "operating" and state == LEASED,
+    }
+
+
+def _new_document(doctype, lease):
+    organization = frappe.db.get_value(DOCTYPE, lease, "organization")
+    doc = frappe.new_doc(doctype)
+    doc.lease = lease
+    doc.organization = organization
+    return doc
+
+
+@frappe.whitelist()
+def make_receipt(name):
+    """Command «Отримати майно»: a new unsaved Leased Asset Receipt for the lease."""
+    frappe.has_permission("Leased Asset Receipt", "create", throw=True)
+    doc = _new_document("Leased Asset Receipt", name)
+    doc.operation_kind = frappe.db.get_value(DOCTYPE, name, "lease_kind")
+    return doc.as_dict()
+
+
+@frappe.whitelist()
+def make_return(name):
+    """Command «Повернути майно»: a new unsaved Leased Asset Return, operating lease in the state «В оренді» only."""
+    frappe.has_permission("Leased Asset Return", "create", throw=True)
+    if frappe.db.get_value(DOCTYPE, name, "lease_kind") != "operating":
+        frappe.throw(_("Повернення з оренди доступне лише для операційної оренди"))
+    if lease_agreement_state(name) != LEASED:
+        frappe.throw(_("Майно за договором не отримано або вже повернено"))
+    return _new_document("Leased Asset Return", name).as_dict()
+
+
+@frappe.whitelist()
+def active_filter(on_date=None):
+    """«Діючі»: filters of the leases whose period contains the date (today by default)."""
+    day = frappe.utils.getdate(on_date) if on_date else frappe.utils.getdate()
+    return [[DOCTYPE, "start_date", "<=", str(day)], [DOCTYPE, "end_date", ">=", str(day)]]
