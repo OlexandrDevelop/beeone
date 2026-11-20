@@ -53,9 +53,8 @@ def resolve_container_and_site():
     """Pick the frappe container.
 
     HF_STACK is an explicit override. Otherwise the pool stack leased by this
-    worktree is used; then the persistent stack hf_dev.
-    STACK_NAME selects an old per-task stack, but only if it is running;
-    otherwise the persistent stack is used.
+    worktree is used; without a lease a free pool stack is leased (waiting up to
+    HF_POOL_WAIT). Never hf_dev: the merge stage uses it.
     """
     site_name = os.environ.get("SITE_NAME", "hf-test.localhost")
 
@@ -64,26 +63,28 @@ def resolve_container_and_site():
         return f"hf_{hf_stack}-frappe-1", site_name
 
     leased = leased_stack()
-    if leased:
-        return f"hf_{leased}-frappe-1", site_name
+    if not leased:
+        leased = lease_stack()
+    return f"hf_{leased}-frappe-1", site_name
 
-    env_stack_name = os.environ.get("STACK_NAME")
-    if env_stack_name and container_running(f"hf_{env_stack_name}-frappe-1"):
-        return f"hf_{env_stack_name}-frappe-1", site_name
 
-    if container_running("hf_dev-frappe-1"):
-        return "hf_dev-frappe-1", site_name
+def worktree_root():
+    return os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-    if env_stack_name:
-        return f"hf_{env_stack_name}-frappe-1", site_name
 
-    # Auto-detect any running hf_*-frappe-1 container
-    cmd = ["docker", "ps", "--filter", "name=hf_.*-frappe-1", "--format", "{{.Names}}"]
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    containers = [c.strip() for c in res.stdout.strip().splitlines() if c.strip()]
-    if containers:
-        return containers[0], site_name
-    return "hf_dev-frappe-1", site_name
+def stack_sh(*args):
+    return subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "stack.sh"), *args],
+                          stdout=subprocess.PIPE, text=True)
+
+
+def lease_stack():
+    """Take a free pool stack for this worktree (waits up to HF_POOL_WAIT)."""
+    res = stack_sh("lease", worktree_root())
+    name = res.stdout.strip().splitlines()[-1] if res.stdout.strip() else ""
+    if res.returncode != 0 or not name:
+        print("Error: could not lease a pool stack; not falling back to hf_dev", file=sys.stderr)
+        sys.exit(res.returncode or 1)
+    return name
 
 
 def parse_module(target: str) -> str:
@@ -204,6 +205,12 @@ def main():
     raw_arg = sys.argv[1]
     module = parse_module(raw_arg)
     container, site = resolve_container_and_site()
+    if not os.environ.get("HF_STACK"):
+        # bring the leased stack up and switch it to this code (no-op when current)
+        rc = subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "stack.sh"),
+                             "use", worktree_root()]).returncode
+        if rc != 0:
+            sys.exit(rc)
 
     print(f">> Running tests for {module} on container {container} (site: {site})...")
     rc = run_test(module, container, site)

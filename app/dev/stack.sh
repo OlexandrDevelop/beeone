@@ -17,9 +17,11 @@
 #                                     print the stack name; failed migrate -> reset)
 #   dev/stack.sh release [<worktree>] (drop the lease, the stack keeps running)
 #   dev/stack.sh pool                 (show the leases)
-# "start" with STACK_NAME=t<id> and without HF_STACK is a lease; "down t<id>" of a
-# leased task is a release. start/use/reset/status on a leased worktree act on its
-# pool stack. HF_STACK=<name> is always the explicit legacy mode.
+# "start" with STACK_NAME=t<id> and without HF_STACK only checks a lease that the
+# worktree already holds (it never takes one); the lease is taken on first use by
+# dev/test.sh, reset and e2e. "down t<id>" of a leased task is a release.
+# start/use/reset/status on a leased worktree act on its pool stack; reset
+# without a lease takes one first. HF_STACK=<name> is always the explicit legacy mode.
 
 set -euo pipefail
 
@@ -72,13 +74,14 @@ POOL_STALE_MIN="${HF_POOL_STALE_MIN:-10}"
 case "$CMD" in
   start|use|reset|status)
     if [ -z "${HF_STACK:-}" ]; then
+      WT_LEASED=""
       _wt=""
       for _a in "${ARGS[@]}"; do case "$_a" in --*) ;; *) _wt="$_a" ;; esac; done
       _wt="$(cd "${_wt:-$REPO_ROOT}" 2>/dev/null && pwd -P || true)"
       if [ -n "$_wt" ]; then
         for _f in "$POOL_DIR"/*.lease; do
           [ -f "$_f" ] || continue
-          if [ "$(sed -n 1p "$_f")" = "$_wt" ]; then NAME="$(basename "$_f" .lease)"; break; fi
+          if [ "$(sed -n 1p "$_f")" = "$_wt" ]; then NAME="$(basename "$_f" .lease)"; WT_LEASED=1; break; fi
         done
       fi
     fi
@@ -282,9 +285,15 @@ link_worktree() {
 
 cmd_start() {
   local wt="${ARGS[0]:-$REPO_ROOT}"
-  # BeeBox calls "start" with STACK_NAME=t<id>: take a pool stack instead of
-  # creating hf_t<id>. An explicit HF_STACK keeps the single-stack behaviour.
+  # BeeBox calls "start" with STACK_NAME=t<id> for every queued task, also for
+  # those whose agent has not started: never take a pool stack here. The stack
+  # is leased on first use (dev/test.sh, reset, e2e); a held lease is checked.
+  # An explicit HF_STACK keeps the single-stack behaviour.
   if [ -z "${HF_STACK:-}" ] && [[ "${STACK_NAME:-}" =~ ^t[0-9]+$ ]]; then
+    if [ -z "${WT_LEASED:-}" ]; then
+      log "no pool stack leased yet for $(cd "$wt" 2>/dev/null && pwd -P || echo "$wt"); it is leased on first use (dev/test.sh, reset, e2e)"
+      return 0
+    fi
     cmd_lease "$wt" "${STACK_NAME}" >/dev/null
     return 0
   fi
@@ -350,6 +359,12 @@ cmd_use() {
 cmd_reset() {
   local wt=""
   if [ -n "${ARGS[0]:-}" ]; then wt="$(resolve_worktree "${ARGS[0]}")"; fi
+  if [ -z "${HF_STACK:-}" ] && [ -z "${WT_LEASED:-}" ]; then
+    # no lease: take a free pool stack (never hf_dev) and reset that one
+    local s
+    s="$(cmd_lease "${wt:-$REPO_ROOT}")" || exit 1
+    HF_STACK="$s" exec "$SCRIPT_DIR/stack.sh" reset "${wt:-$REPO_ROOT}"
+  fi
   require_stack "$wt"
   acquire_lock
   local t0=$SECONDS
