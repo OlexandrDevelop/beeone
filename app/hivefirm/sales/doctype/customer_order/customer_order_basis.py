@@ -14,6 +14,7 @@ from decimal import Decimal
 
 import frappe
 
+from hivefirm.company.settings import get_setting
 from hivefirm.sales.doctype.customer_order import customer_order_orders_movements as movements
 from hivefirm.sales.doctype.customer_order import pricing
 
@@ -69,6 +70,9 @@ def _new(target, order, extra=()):
     doc.posting_time = frappe.utils.nowtime()
     doc.responsible = _employee()
     doc.owner = frappe.session.user
+    # the order has no business line: the constant «Основний напрям діяльності» (docs/продажі/видаткова-накладна.md:272)
+    if frappe.get_meta(target).has_field("business_line") and not doc.get("business_line"):
+        doc.business_line = get_setting("default_business_line")
     return doc
 
 
@@ -131,12 +135,13 @@ def make_sales_shipment(source_name):
     found = _remainder_rows(order, rows, ("stock",))
     if not found:
         frappe.throw(f"За замовленням „{order.name}“ немає невідвантажених рядків")
+    from hivefirm.sales.doctype.sales_shipment.sales_shipment_basis import fill_from_order
+
     doc = _new(SHIPMENT, order, ("bank_account", "discount_card"))
     doc.operation_kind = "sale"
-    doc.warehouse = order.get("reserve_warehouse")
-    for row, qty in found:
-        doc.append("inventory", _copy_row(row, qty))
-    return _finish(doc, "inventory", order, row_order=True)
+    # the rows are the remainder of the order as in «Заповнити за замовленням» (owner of the stock, bin, recounted sums)
+    fill_from_order(doc, order)
+    return doc
 
 
 @frappe.whitelist()

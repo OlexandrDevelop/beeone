@@ -33,34 +33,9 @@ const BASIS = {
 	return: "hivefirm.sales.doctype.sales_shipment.sales_shipment_basis_out.make_customer_return",
 };
 
-// BUG PRD-02-1: a form made on a basis loses its rows and sums (the values of a new document are put over it).
-// The rows are checked first (expect.soft); when they are lost, the document the server command made on the basis
-// is put into the form again, so that the scenario goes on to posting and the movements.
-async function rows_on_basis(page, expected, method, source, table = "inventory") {
-	const fields = Object.keys(expected[0]);
-	await soft.poll(() => form_rows(page, fields, table), { message: "рядки, заповнені на підставі (BUG PRD-02-1)", timeout: 5000 }).toEqual(expected);
-	if (JSON.stringify(await form_rows(page, fields, table)) === JSON.stringify(expected)) return;
-	await page.evaluate(
-		async ([method, source]) => {
-			const made = (await frappe.call({ method, args: { source_name: source } })).message;
-			const skip = ["name", "owner", "creation", "modified", "modified_by", "docstatus", "idx", "doctype", "__islocal", "__unsaved", "posting_date", "posting_time"];
-			const tables = frappe.get_meta(cur_frm.doctype).fields.filter((df) => frappe.model.table_fields.includes(df.fieldtype)).map((df) => df.fieldname);
-			for (const [key, value] of Object.entries(made)) {
-				if (skip.includes(key)) continue;
-				if (tables.includes(key)) {
-					cur_frm.clear_table(key);
-					for (const row of value || []) {
-						const child = cur_frm.add_child(key);
-						for (const [k, v] of Object.entries(row)) if (!["name", "idx", "parent", "parentfield", "parenttype", "doctype", "__islocal", "docstatus"].includes(k)) child[k] = v;
-					}
-				} else cur_frm.doc[key] = value;
-			}
-			cur_frm.dirty();
-			cur_frm.refresh_fields();
-		},
-		[method, source]
-	);
-	await expect.poll(() => form_rows(page, fields, table), { message: "рядки документа-підстави в формі" }).toEqual(expected);
+// rows of a form made on a basis: the form holds the rows of the basis after it opens
+async function rows_on_basis(page, expected, _method, _source, table = "inventory") {
+	await expect_rows(page, expected, table, "рядки, заповнені на підставі");
 }
 
 // «Провести» in the form, the posting must succeed
@@ -144,8 +119,6 @@ test("PRD-01 Замовлення покупця: заповнення, ціни
 });
 
 test("PRD-02 Рахунок на оплату на підставі замовлення: суми й рядки перенесено", async ({ page, desk, api, tag }) => {
-	// BUG PRD-02-1: форма документа на підставі втрачає рядки й суми підстави — docs/тестування/дефекти/PRD-02-1.md
-	test.fail(true, "BUG PRD-02-1");
 	const sale = await S.make_sale(api, tag);
 	const order = await S.make_order(api, sale, [{ qty: 2, price: 100 }, { qty: 1, price: 55.5 }]);
 	await desk.open();
@@ -176,14 +149,8 @@ test("PRD-02 Рахунок на оплату на підставі замовл
 });
 
 test("PRD-03 Видаткова накладна на підставі замовлення: невідвантажений залишок, списання зі складу, борг покупця", async ({ page, desk, api, tag }) => {
-	// BUG PRD-03-1: накладна на підставі замовлення без напряму діяльності — docs/тестування/дефекти/PRD-03-1.md
-	test.fail(true, "BUG PRD-03-1");
 	// BUG PRD-03-2: звіт «Розрахунки з покупцями» не показує борг — docs/тестування/дефекти/PRD-03-2.md
 	test.fail(true, "BUG PRD-03-2");
-	// BUG PRD-03-3: рядок замовлення списується лише з резерву, вільний залишок не береться (А7) — docs/тестування/дефекти/PRD-03-3.md
-	test.fail(true, "BUG PRD-03-3");
-	// BUG PRD-02-1: форма на підставі без рядків підстави — docs/тестування/дефекти/PRD-02-1.md
-	test.fail(true, "BUG PRD-02-1");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const order = await S.make_order(api, sale, [{ qty: 5, price: 100, reserve: 3 }], { state: await state_name(api, STATE.in_progress) });
 	// частину вже відвантажено: 2 з 5 (з резерву)
@@ -293,8 +260,6 @@ test("PRD-04 Видаткова накладна без замовлення: с
 });
 
 test("PRD-05 Частковий відвантаження і закриття замовлення: залишок зменшується, після повного — «Виконано»", async ({ page, desk, api, tag }) => {
-	// BUG PRD-02-1: форма на підставі без рядків підстави — docs/тестування/дефекти/PRD-02-1.md
-	test.fail(true, "BUG PRD-02-1");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const order = await S.make_order(api, sale, [{ qty: 5, price: 100, reserve: 5 }], { state: await state_name(api, STATE.in_progress) });
 	const remaining = () => S.balance(api, "Customer Orders Register", { customer_order: order.name });
@@ -416,8 +381,6 @@ test.describe("PRD-07 кредитний ліміт", () => {
 });
 
 test("PRD-08 Акт виконаних робіт: послуги, без руху складу, борг", async ({ page, desk, api, tag }) => {
-	// BUG PRD-02-1: форма на підставі без рядків підстави — docs/тестування/дефекти/PRD-02-1.md
-	test.fail(true, "BUG PRD-02-1");
 	const sale = await S.make_sale(api, tag, { item_type: "service" });
 	const order = await S.make_order(api, sale, [{ qty: 2, price: 500 }]);
 	await desk.open();
@@ -439,8 +402,6 @@ test("PRD-08 Акт виконаних робіт: послуги, без рух
 });
 
 test("PRD-09 Повернення від покупця: на підставі накладної, повернення на склад, зменшення боргу", async ({ page, desk, api, tag }) => {
-	// BUG PRD-02-1: форма на підставі без рядків підстави — docs/тестування/дефекти/PRD-02-1.md
-	test.fail(true, "BUG PRD-02-1");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const shipment = await S.make_shipment(api, sale, [{ qty: 3, price: 100 }], { post: true });
 	expect((await S.stock(api, sale)).total).toBe(7);

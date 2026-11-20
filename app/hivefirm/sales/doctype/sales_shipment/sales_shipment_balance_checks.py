@@ -76,7 +76,7 @@ def _is_own(row):
 
 
 def _check_stock(doc, rows, errors):
-    """Register «Запаси»: the free balance and the reserve of every order are separate keys."""
+    """Register «Запаси» (А7): a row takes the reserve under its `row_order` first, the rest — the free balance."""
     if _allow_negative():
         return
     needs = {}
@@ -84,24 +84,30 @@ def _check_stock(doc, rows, errors):
         if not _is_own(row):
             continue
         # an empty batch is picked by layers at posting (PRD-067): all batches of the item are counted
-        key = (row.item, row.get("item_variant") or None, row.get("batch") or None, row.get("row_order") or None)
-        need, _name = needs.get(key, (0.0, item.item_name))
-        needs[key] = (need + _base_qty(row), item.item_name)
-    for (item, variant, batch, order), (need, name) in needs.items():
-        filters = {
+        key = (row.item, row.get("item_variant") or None, row.get("batch") or None)
+        parts = needs.setdefault(key, {"name": item.item_name, "orders": {}})["orders"]
+        order = row.get("row_order") or None
+        parts[order] = parts.get(order, 0.0) + _base_qty(row)
+    for (item, variant, batch), found in needs.items():
+        base = {
             "organization": doc.get("organization"),
             "warehouse": doc.get("warehouse"),
             "item": item,
             "item_variant": variant,
-            "customer_order": order,
         }
         if batch:
-            filters["batch"] = batch
-        have = _balance(doc, "Stock", filters)
-        if have - need < 0:
+            base["batch"] = batch
+        need = sum(found["orders"].values())
+        from_reserve = 0.0
+        for order, qty in found["orders"].items():
+            if order:
+                reserve = max(_balance(doc, "Stock", {**base, "customer_order": order}), 0.0)
+                from_reserve += min(qty, reserve)
+        free = _balance(doc, "Stock", {**base, "customer_order": None})
+        if free - (need - from_reserve) < 0:
             errors.append(
-                f"Недостатньо залишку „{name}“ на складі „{_title('Business Unit', doc.get('warehouse'))}“: "
-                f"потрібно {_number(need)}, є {_number(have)}"
+                f"Недостатньо залишку „{found['name']}“ на складі „{_title('Business Unit', doc.get('warehouse'))}“: "
+                f"потрібно {_number(need)}, є {_number(free + from_reserve)}"
             )
 
 

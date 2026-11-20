@@ -188,6 +188,23 @@ frappe.provide('hivefirm.forms');
         });
     }
 
+    // A form opened «на підставі» already holds the rows and the header of the basis: the defaults of a new document fill
+    // only the fields it leaves empty and never replace a table or a value (PRD-02-1).
+    function applyDefaults(frm, defaults) {
+        const hasRows = (frm.meta.fields || []).some(function(df) {
+            return frappe.model.table_fields.indexOf(df.fieldtype) !== -1 && (frm.doc[df.fieldname] || []).length;
+        });
+        if (!hasRows) {
+            Object.assign(frm.doc, defaults);
+            return;
+        }
+        Object.keys(defaults).forEach(function(k) {
+            const own = frm.doc[k];
+            if (Array.isArray(defaults[k]) || (own !== undefined && own !== null && own !== '')) return;
+            frm.doc[k] = defaults[k];
+        });
+    }
+
     function setupFormHandlers(doctype, choiceFields) {
         const multiFields = (frappe.boot.hivefirm_multichoices || {})[doctype] || [];
         frappe.ui.form.on(doctype, {
