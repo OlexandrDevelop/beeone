@@ -75,11 +75,13 @@ def _fill_from_contract(doc):
     if not contract:
         return
     values = frappe.db.get_value(
-        "Counterparty Contract", contract, ["organization", "settlement_currency"], as_dict=True
+        "Counterparty Contract", contract, ["organization", "settlement_currency", "contract_date"], as_dict=True
     )
     if values:
         doc.organization = values.organization
         doc.currency = values.settlement_currency
+        # The start is the date of the contract; the end stays empty.
+        doc.start_date = values.contract_date
     _recalculate_account(doc)
 
 
