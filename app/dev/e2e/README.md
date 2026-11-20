@@ -82,6 +82,17 @@ dev/e2e/
 | таблична частина | `rows`, `row`, `cell`, `fill_cell` (у комірці), `add_row`, `row_command`, `table_command`, `row_value` |
 | звіт | `open_report(name, filters)`, `report_rows()` |
 | тексти | `english_words(selector)` — неперекладені слова (правила `crawl.cjs`) |
+| документи (розділи 5, 6) | `write` (кнопка «Записати»), `show_field` (поле на будь-якій вкладці), `create_on_basis(label, doctype)` («Створити на підставі»), `report(name, filters)` (звіт з відборами, оновлений) |
+| обхід дефекту форми | `change(field, idx, check)` — чекає «При зміні» форми; якщо форма його не виконала — виконує обробник сервера (`field_changed`) і пише поле в `desk.missed` для `expect.soft(desk.missed, "BUG …")`; `basis_rows()` — рядки й шапка підстави в модель форми; `model_row`, `model_set`, `drop_empty_rows` |
+
+Обхід дефекту потрібен, щоб сценарій після перевірки дефекту (`expect.soft … BUG`) дійшов до решти перевірок (проведення, рухи,
+звіти). Без дефекту `change` нічого не виконує замість форми, `desk.missed` порожній, і тест з позначкою BUG повідомляє
+«expected to fail, but passed».
+
+Дані розділів 5, 6 (`lib/data.js`): `make_supplier` (постачальник із договором «З постачальником»), `make_warehouse`,
+`make_organization(admin, tag, cost_method)`, `goods_row`, `post_purchase_receipt`, `post_sales_shipment`, `moves(api, register, registrar)`
+(рухи документа), `balance(api, register, filters)` (залишок — сума ресурсу: видаток пишеться від'ємним, docs/05-платформа.md).
+Сценарій, що вмикає опцію обліку (ордерна схема, комірки), наприкінці скасовує проведення своїх документів і вимикає опцію.
 
 ## Новий сценарій
 

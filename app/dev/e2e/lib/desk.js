@@ -434,3 +434,160 @@ function route_key(route) {
 }
 
 module.exports = { Desk, WIN, ACTIVE };
+
+// ---------------------------------------------------------------- helpers added for sections 5, 6 (ZAK, SKL)
+
+// «При зміні» of a field (a row column: "inventory.item" with the row number): the server handler
+// hivefirm.core.api.field_changed, as hivefirm.forms.triggerFieldChange calls it, applied to the form model. Only for a
+// scenario that goes on past a defect of the form that does not call it (see the BUG note in the test).
+Desk.prototype.field_changed = async function (fieldname, idx = null) {
+	// the call goes from the test (REST, the same user): a document without handlers must not put a server error into
+	// the console of the page (UI-014 counts only the errors of the form itself)
+	const doc = await this.page.evaluate(() => JSON.parse(JSON.stringify(cur_frm.doc)));
+	const table = fieldname.includes(".") ? fieldname.split(".")[0] : null;
+	const row_name = table ? ((doc[table] || [])[idx - 1] || {}).name : null;
+	const call = (confirmed) => this.api.call("hivefirm.core.api.field_changed", { doc, fieldname, row_name, confirmed }).catch(() => null);
+	let res = (await call([])) || {};
+	// a question of the handler («Перезаповнити ціни?»): the answer «Так»
+	if (res.need_confirmation || res.confirmation) res = (await call([(res.confirmation || res).key || "confirm"])) || {};
+	if (!res.doc) return;
+	// the answer goes into the objects of the form model (the rows are the objects of locals)
+	await this.page.evaluate((answer) => {
+		for (const [k, v] of Object.entries(answer)) {
+			if (!Array.isArray(v)) {
+				if (!["name", "doctype", "__islocal", "__unsaved", "docstatus"].includes(k)) cur_frm.doc[k] = v;
+				continue;
+			}
+			cur_frm.doc[k] = v.map((x) => {
+				const own = (cur_frm.doc[k] || []).find((y) => y.name === x.name) || (locals[x.doctype] || {})[x.name];
+				return own ? Object.assign(own, x) : x;
+			});
+		}
+		cur_frm.dirty();
+		cur_frm.refresh_fields();
+	}, res.doc);
+	await this.idle();
+};
+
+// a command of the group «Створити на підставі» of the form: the new document opens in its own window
+Desk.prototype.create_on_basis = async function (label, doctype) {
+	// the command of the registry (frappe.boot.beeone_basis), kept for basis_rows; the source is the form of the active
+	// window (its key Form/<doctype>/<name>), not cur_frm
+	const [, source_doctype, ...rest] = (await this.active().getAttribute("data-key")).split("/");
+	const source_name = rest.join("/");
+	const entry = await this.page.evaluate(
+		([d, l, t]) => ((list) => list.find((e) => __(e.label) === l && e.target === t) || list.find((e) => e.target === t))((frappe.boot.beeone_basis || {})[d] || []),
+		[source_doctype, label, doctype]
+	);
+	this.basis = { source_doctype, source_name, entry };
+	const head = this.active().locator(".page-head");
+	await head.getByRole("button", { name: "Створити на підставі", exact: true }).filter({ visible: true }).first().click();
+	await this.page.getByRole("menu").filter({ visible: true }).getByRole("button", { name: label, exact: true }).first().click();
+	await expect(this.page.locator(`${ACTIVE}[data-key^="Form/${doctype}/new-"]`)).toBeVisible();
+	await this.form_ready();
+	return this.active();
+};
+
+// rows of the report a command opens (the shell opens a query report in a window): the report with these filters
+Desk.prototype.report = async function (name, filters = {}) {
+	await this.open_report(name, filters);
+	await this.page.evaluate(() => frappe.query_report.refresh());
+	await this.page.waitForTimeout(300);
+	return this.report_rows();
+};
+
+// after the change of a field the form must run its «При зміні» (docs: «Поведінка полів»): waits up to `timeout` for
+// check() to be true; if the form did not run the handler, runs it (field_changed) and returns false, so that the
+// scenario notes the defect (expect.soft … BUG) and goes on with the values the server handler gives
+Desk.prototype.after_change = async function (fieldname, idx, check, timeout = 3000) {
+	const done = () => expect.poll(check, { timeout, intervals: [200, 500] }).toBeTruthy().then(() => true, () => false);
+	if (await done()) return true;
+	await this.field_changed(fieldname, idx);
+	return false;
+};
+
+// the button «Записати» of the form head (as a user clicks it): waits until the document is saved
+Desk.prototype.write = async function () {
+	await this.active().locator(".page-head").getByRole("button", { name: "Записати", exact: true }).filter({ visible: true }).first().click();
+	await expect.poll(() => this.page.evaluate(() => !cur_frm.is_new() && !cur_frm.is_dirty()), { message: "документ записано" }).toBeTruthy();
+	await this.idle();
+	return this.value("name");
+};
+
+// after_change that remembers a missed «При зміні» in desk.missed ("inventory.item[1]"): the scenario ends with
+// expect.soft(desk.missed, "BUG …").toEqual([])
+Desk.prototype.change = async function (fieldname, idx, check) {
+	if (!this.missed) this.missed = [];
+	if (!(await this.after_change(fieldname, idx, check))) this.missed.push(idx ? `${fieldname}[${idx}]` : fieldname);
+};
+
+// makes a field of the form visible: goes through the tabs of the active window until the field shows
+Desk.prototype.show_field = async function (name) {
+	if (await this.field(name).isVisible().catch(() => false)) return this.field(name);
+	const tabs = this.active().getByRole("tab").filter({ visible: true });
+	for (let i = 0, n = await tabs.count(); i < n; i++) {
+		await tabs.nth(i).click();
+		if (await this.field(name).isVisible().catch(() => false)) return this.field(name);
+	}
+	throw new Error(`поле ${name} не знайдено на вкладках форми`);
+};
+
+// a row with these values put into the form model (frappe.model.add_child): only for a scenario that goes on past a
+// defect of the form that does not fill the row itself (see the BUG note in the test); returns the row number
+Desk.prototype.model_row = async function (table, values) {
+	const idx = await this.page.evaluate(
+		([t, v]) => {
+			const df = cur_frm.fields_dict[t].df;
+			// the empty row a new document starts with is filled first
+			const empty = (cur_frm.doc[t] || []).find((x) => !x.item && !x.expense_item && !x.receipt && !x.asset);
+			const row = empty || frappe.model.add_child(cur_frm.doc, df.options, t);
+			Object.assign(row, v);
+			cur_frm.dirty();
+			cur_frm.refresh_field(t);
+			return row.idx;
+		},
+		[table, values]
+	);
+	await this.idle();
+	return idx;
+};
+
+// values put into the form model (header or a row): the same use as model_row
+Desk.prototype.model_set = async function (values, table = null, idx = null) {
+	await this.page.evaluate(
+		([v, t, i]) => {
+			const target = t ? cur_frm.doc[t][i - 1] : cur_frm.doc;
+			Object.assign(target, v);
+			cur_frm.dirty();
+			cur_frm.refresh_fields();
+		},
+		[values, table, idx]
+	);
+	await this.idle();
+};
+
+// the rows of the last «Створити на підставі» as the server command gives them (frappe.beeone.basis.make_on_basis) —
+// into the form model, when the new form has lost them (a defect of the form, see the BUG note in the test)
+Desk.prototype.basis_rows = async function () {
+	const { source_doctype, source_name, entry } = this.basis;
+	const data = await this.api.call("frappe.beeone.basis.make_on_basis", { source_doctype, source_name, method: entry.method, target: entry.target });
+	const tables = await this.page.evaluate(() => cur_frm.meta.fields.filter((df) => df.fieldtype === "Table").map((df) => df.fieldname));
+	for (const t of tables) for (const row of data[t] || []) {
+		const { name, parent, parentfield, parenttype, idx, doctype, __islocal, __unsaved, docstatus, ...values } = row;
+		await this.model_row(t, values);
+	}
+	// the header of the basis too (the defaults of a new document may have replaced it)
+	const skip = ["name", "doctype", "owner", "creation", "modified", "modified_by", "docstatus", "idx", "__islocal", "__unsaved", "posting_date", "posting_time"];
+	await this.model_set(Object.fromEntries(Object.entries(data).filter(([k, v]) => !Array.isArray(v) && !skip.includes(k) && v !== null && v !== undefined)));
+	return data;
+};
+
+// the empty rows of a table (Tab out of the last cell of the last row adds one) are removed, as the user deletes them
+Desk.prototype.drop_empty_rows = async function (table) {
+	await this.page.evaluate((t) => {
+		const grid = cur_frm.fields_dict[t].grid;
+		grid.grid_rows.filter((r) => !r.doc.item && !r.doc.expense_item && !r.doc.receipt).forEach((r) => r.remove());
+		cur_frm.refresh_field(t);
+	}, table);
+	await this.idle();
+};
