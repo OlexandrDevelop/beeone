@@ -1,0 +1,27 @@
+{
+  "doctype": "Report",
+  "name": "Ledger Subconto Trial Balance",
+  "report_name": "Ledger Subconto Trial Balance",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Головний бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "date_from", "label": "Period Start", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period End", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organizations", "label": "Organizations", "fieldtype": "MultiSelectList", "options": "Organization", "reqd": 1},
+    {"fieldname": "levels", "label": "Subconto Kinds", "fieldtype": "MultiSelectList", "options": "Subconto Kind", "reqd": 1},
+    {"fieldname": "accounts", "label": "Accounts", "fieldtype": "MultiSelectList", "options": "Ledger Account"},
+    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Code", "options": "JSON"},
+    {"fieldname": "with_accounts", "label": "With Accounts", "fieldtype": "Check", "default": 0},
+    {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
+    {"fieldname": "with_quantity", "label": "With Quantity", "fieldtype": "Check", "default": 0}
+  ],
+  "columns": []
+}
