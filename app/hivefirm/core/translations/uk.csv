@@ -110,3 +110,5 @@ segment,Сегмент
 zero_other,Нульова ставка: інші операції
 {0} cannot be a grouping of register {1},{0} не може бути групуванням регістра {1}
 {0}: {1},{0}: {1}
+Date and time,Дата і час
+Prices and currency,Ціни і валюта

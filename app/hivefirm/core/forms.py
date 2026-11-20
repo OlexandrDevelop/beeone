@@ -147,6 +147,11 @@ class FormHandlerRegistry:
                     continue
         except Exception:
             pass
+        # the shared head chain (organization / counterparty / contract -> price requisites) of the documents without own rules
+        try:
+            importlib.import_module("hivefirm.core.head_defaults")
+        except Exception:
+            pass
 
 
 registry = FormHandlerRegistry()
