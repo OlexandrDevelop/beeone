@@ -206,3 +206,6 @@ DESK["money"].append({"doctype": "Payment Assistant", "type": "page", "target": 
 
 # GRO-350: Cash Book (docs/гроші/звіт-касова-книга.md)
 DESK["money"].append({"doctype": "Cash Book", "subsection": "Каса", "column": "reps"})
+
+# GRO-353: Bank Journal report (docs/гроші/звіт-банківський-журнал.md)
+DESK["money"].append({"doctype": "Bank Journal", "subsection": "Банк", "column": "reps"})
