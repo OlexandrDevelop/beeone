@@ -552,3 +552,17 @@ Doubtful Amount,Сума сумнівної заборгованості,Provisi
 Item Category,Номенклатурна група,Provision Settings Warranty
 Percent of Revenue without VAT,Відсоток від виручки без ПДВ,Provision Settings Warranty
 "Warranty Term, Months","Гарантійний строк, міс.",Provision Settings Warranty
+Dividend Accrual,Нарахування дивідендів
+Dividend Accrual Founder,Учасник нарахування дивідендів
+Decision (Minutes),Рішення (протокол),Dividend Accrual
+Profit Period,Період прибутку,Dividend Accrual
+Total Dividends,Разом дивідендів,Dividend Accrual
+Founders,Учасники,Dividend Accrual
+Founder,Учасник,Dividend Accrual Founder
+"Share, %","Частка, %",Dividend Accrual Founder
+Dividend Amount,Сума дивідендів,Dividend Accrual Founder
+"PIT Rate, %","Ставка ПДФО, %",Dividend Accrual Founder
+"Military Levy Rate, %","Ставка військового збору, %",Dividend Accrual Founder
+PIT,ПДФО,Dividend Accrual Founder
+Military Levy,Військовий збір,Dividend Accrual Founder
+Net Payable,До виплати,Dividend Accrual Founder

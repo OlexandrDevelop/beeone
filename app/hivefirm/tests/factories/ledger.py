@@ -245,3 +245,25 @@ def make_provision_settings(**values):
         defaults["classes"] = default_classes()
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+def make_dividend_accrual(**values):
+    """Create a Dividend Accrual (BUH-231) with one founder row; header and rows may be overridden."""
+    if frappe is None:
+        raise RuntimeError("Frappe is required to create a Dividend Accrual")
+    from hivefirm.tests.factories.company import make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty
+
+    tag = make_tag(6)
+    defaults = {
+        "doctype": "Dividend Accrual",
+        "posting_date": "2026-01-15",
+        "organization": values.pop("organization", None) or make_organization().name,
+        "decision": f"Protocol {tag}",
+        "founders": values.pop("founders", None) or [
+            {"founder": make_counterparty().name, "share": 100, "amount": 1000, "pit_rate": 5, "military_levy_rate": 5}
+        ],
+    }
+    defaults.update(values)
+    doc = frappe.get_doc(defaults)
+    doc.insert(ignore_permissions=True)
+    return doc

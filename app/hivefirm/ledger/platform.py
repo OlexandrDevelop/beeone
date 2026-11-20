@@ -54,3 +54,6 @@ import hivefirm.ledger.postings.vat  # noqa: F401
 
 # BUH-215: Налаштування резервів і забезпечень (docs/бухоблік/налаштування-резервів.md)
 DESK["ledger"].append("Provision Settings")
+# BUH-231: Dividend Accrual
+POSTED_EDITABLE.append("Dividend Accrual")
+DESK["ledger"].append({"doctype": "Dividend Accrual", "subsection": "Операції"})
