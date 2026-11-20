@@ -3,13 +3,15 @@
 
 """Controller for the Lease Interest Accrual document, «Нарахування за фінансовою орендою» (MAI-032): structure, numbering, rights.
 
-Checks on save (MAI-033); posting is not implemented here.
-Source: docs/майно/нарахування-за-фінансовою-орендою.md (Нумерація і дата; Поля шапки; Поведінка полів; Перевірки).
+Checks on save (MAI-033); MAI-034 adds the movements («Доходи і витрати», «Управлінський» УП-ФЛ-1) and the check on
+cancelling. The accounting entry ФЛ-3 is BUH-223.
+Source: docs/майно/нарахування-за-фінансовою-орендою.md (Нумерація і дата; Поля шапки; Поведінка полів; Перевірки;
+Рухи по регістрах; Скасування проведення).
 """
 
 import frappe
 from frappe import _
-from frappe.utils import getdate
+from frappe.utils import flt, getdate
 
 from hivefirm.assets.doctype.lease_interest_accrual import lease_interest_accrual_form as form
 from hivefirm.core.document import HiveFirmDocument
@@ -17,12 +19,81 @@ from hivefirm.core.numbering import name_for
 
 DOCTYPE = "Lease Interest Accrual"
 DEFAULT_PREFIX = "НЛ"
+INCOME_EXPENSE = "Income Expense"
+MANAGEMENT_ENTRY = "Management Entry"
+MOVEMENT_REGISTERS = [INCOME_EXPENSE, MANAGEMENT_ENTRY]
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; keeps the registers already declared)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    if not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 class LeaseInterestAccrual(HiveFirmDocument):
     def autoname(self):
         # default rule: НЛ-2026-00001, the counter restarts every year per organization
         self.name = name_for(self, DEFAULT_PREFIX)
+
+    def before_submit(self):
+        ensure_movement_registers()
+
+    def before_cancel(self):
+        if self.later_accrual():
+            frappe.throw(
+                _("Є проведені нарахування за пізніші періоди: спочатку скасуйте їх"), frappe.ValidationError
+            )
+
+    def later_accrual(self):
+        """A posted accrual of the same lease for a later date of the schedule, or None."""
+        return frappe.db.get_value(
+            "Lease Interest Accrual",
+            {"lease": self.lease, "docstatus": 1, "schedule_date": [">", self.schedule_date], "name": ["!=", self.name]},
+            "name",
+        )
+
+    def make_movements(self) -> dict:
+        """Expense turnover and УП-ФЛ-1 Дт 70 (item; business line) Кт 36 (lessor; contract) on `amount`."""
+        from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
+
+        amount = float(flt(self.amount, 2))
+        if amount <= 0:
+            return {INCOME_EXPENSE: [], MANAGEMENT_ENTRY: []}
+        chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+        lessor = frappe.db.get_value("Lease Agreement", self.lease, ["counterparty", "contract"], as_dict=True)
+        return {
+            INCOME_EXPENSE: [
+                {
+                    "organization": self.organization,
+                    "business_line": self.business_line,
+                    "income_expense_item": self.income_expense_item,
+                    "expense": amount,
+                    "direction": "expense",
+                }
+            ],
+            MANAGEMENT_ENTRY: [
+                _entry(
+                    self, chart, "70", "36", amount, "УП-ФЛ-1 Відсотки за фінансовою орендою",
+                    debit_values=(self.income_expense_item, self.business_line),
+                    credit_values=(lessor.counterparty, lessor.contract),
+                )
+            ],
+        }
 
     def validate(self):
         self.check_date_and_lease()
