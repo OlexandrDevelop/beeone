@@ -4,12 +4,12 @@
 """Lease Agreement: «При створенні», «При копіюванні», «При зміні», choices of the header (MAI-015).
 
 Source of truth: docs/майно/договори-оренди.md (section «Поведінка полів › Шапка»).
-Server checks (posted documents, uniqueness, dates) come in MAI-017; the schedule calculation in MAI-016.
+Server checks (posted documents, uniqueness, dates) come in MAI-017; the schedule calculation (A1) is MAI-016.
 """
 
 import frappe
 
-from hivefirm.assets import enums
+from hivefirm.assets import enums, lease_math
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
 
@@ -217,3 +217,74 @@ def create_asset(doc):
     asset.insert()
     _set(doc, "asset", asset.name)
     return asset.name
+
+
+def _rows(doc):
+    return list(_get(doc, SCHEDULE, []) or [])
+
+
+def _valid_row(row):
+    return bool(_get(row, "payment_date")) and (_get(row, "amount") or 0) > 0
+
+
+def recalculate(doc):
+    """Algorithm A1: sorts the schedule by date and fills present/recognised value, effective rate, interest, principal, balance."""
+    if _get(doc, "lease_kind") != "finance":
+        return
+    rows = _rows(doc)
+    rows.sort(key=lambda r: str(_get(r, "payment_date") or "9999-12-31"))
+    if isinstance(doc, dict):
+        doc[SCHEDULE] = rows
+    else:
+        doc.set(SCHEDULE, rows)
+        rows = doc.get(SCHEDULE)
+    start = _get(doc, "start_date")
+    counted = [r for r in rows if _valid_row(r)]
+    if not start or not counted:
+        _set(doc, "present_value", 0)
+        _set(doc, "recognised_value", 0)
+        _set(doc, "effective_rate", 0)
+        for row in rows:
+            for field in ("interest", "principal", "balance"):
+                _set(row, field, 0)
+        return
+    payments = [(_get(r, "payment_date"), _get(r, "amount")) for r in counted]
+    result = lease_math.calculate(start, payments, _get(doc, "discount_rate", 0), _get(doc, "fair_value", 0))
+    _set(doc, "present_value", result["present_value"])
+    _set(doc, "recognised_value", result["recognised_value"])
+    _set(doc, "effective_rate", result["effective_rate"])
+    for row in rows:
+        if row not in counted:
+            for field in ("interest", "principal", "balance"):
+                _set(row, field, 0)
+    for row, values in zip(counted, result["rows"]):
+        for field, value in values.items():
+            _set(row, field, value)
+
+
+for _field in ("start_date", "fair_value", "discount_rate", "schedule", "schedule.payment_date", "schedule.amount"):
+    on_change(DOCTYPE, _field)(lambda doc, row=None: recalculate(doc))
+
+
+@frappe.whitelist()
+def fill_equal_payments(doc, months, amount, first_date):
+    """Command «Заповнити рівними платежами»: monthly rows from the first date, replaces the schedule."""
+    if isinstance(doc, str):
+        doc = frappe.parse_json(doc)
+    months = int(months or 0)
+    amount = float(amount or 0)
+    if months <= 0:
+        frappe.throw(frappe._("Кількість місяців має бути більше нуля"))
+    if amount <= 0:
+        frappe.throw(frappe._("Сума платежу має бути більше нуля"))
+    if not first_date:
+        frappe.throw(frappe._("Не вказано дату першого платежу"))
+    first = frappe.utils.getdate(first_date)
+    rows = [
+        {"payment_date": frappe.utils.add_months(first, index), "amount": amount}
+        for index in range(months)
+    ]
+    # the anchor day is kept: 31.01 -> 28.02 -> 31.03 (add_months from the first date, not from the previous row)
+    _set(doc, SCHEDULE, rows)
+    recalculate(doc)
+    return doc

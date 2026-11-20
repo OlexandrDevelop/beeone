@@ -5,7 +5,7 @@
 
 Lease agreements where the organization is the lessee (docs/майно/договори-оренди.md).
 Structure only: conditional mandatory fields are declared in the DocType
-(mandatory_depends_on); checks, the schedule calculation and forms come in later tasks.
+(mandatory_depends_on); checks, the schedule calculation (A1, MAI-016) is in lease_math.py.
 """
 
 import frappe
@@ -40,6 +40,13 @@ class LeaseAgreement(HiveFirmCatalog):
         if self.lease_kind not in enums.ids("lease_kind"):
             frappe.throw(_("Невідомий вид оренди"))
         self.fill_title()
+        self.recalculate_schedule()
+
+    def recalculate_schedule(self):
+        """Algorithm A1 (hivefirm.assets.lease_math) for a finance lease."""
+        from hivefirm.assets.doctype.lease_agreement.lease_agreement_form import recalculate
+
+        recalculate(self)
 
     def fill_title(self):
         self.title = (self.title or "").strip()
