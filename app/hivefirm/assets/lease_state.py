@@ -7,7 +7,7 @@ Source of truth: docs/майно/повернення-з-оренди.md (sectio
 """
 
 import frappe
-from frappe.utils import add_months, get_last_day, getdate
+from frappe.utils import add_months, get_first_day, get_last_day, getdate
 
 RECEIPT = "Leased Asset Receipt"
 RETURN = "Leased Asset Return"
@@ -90,3 +90,56 @@ def receipt_after(lease, moment_date, moment_time, exclude=None):
         if kind == "receipt" and _key(row)[:2] > after:
             return row
     return None
+
+
+def rented_days(lease, day, end_date=None, exclude=None) -> int:
+    """A1 step 1: days of the month of `day` the property was on lease (receipt..return inclusive), up to `end_date`."""
+    first, last = get_first_day(getdate(day)), get_last_day(getdate(day))
+    if end_date and getdate(end_date) < last:
+        last = getdate(end_date)
+    covered = set()
+    start = None
+    for kind, row in events(lease, exclude):
+        when = getdate(row.posting_date)
+        if kind == "receipt":
+            if start is None:
+                start = when
+        elif start is not None:
+            covered.update(_span(start, when, first, last))
+            start = None
+    if start is not None:
+        covered.update(_span(start, last, first, last))
+    return len(covered)
+
+
+def _span(begin, finish, first, last):
+    begin, finish = max(begin, first), min(finish, last)
+    return [begin.toordinal() + i for i in range((finish - begin).days + 1)] if begin <= finish else []
+
+
+def accrued_in_month(lease, day, organization=None, exclude=None):
+    """Name of the posted rent accrual that already has the lease for the month of `day`, or None."""
+    first, last = get_first_day(getdate(day)), get_last_day(getdate(day))
+    rows = frappe.db.sql(
+        """select a.name from "tabRent Accrual" a
+        join "tabRent Accrual Row" r on r.parent = a.name and r.parenttype = 'Rent Accrual'
+        where r.lease = %s and a.docstatus = 1 and a.posting_date between %s and %s and a.name != %s
+        order by a.posting_date, a.name limit 1""",
+        (lease, first, last, exclude or ""),
+        as_dict=True,
+    )
+    return rows[0].name if rows else None
+
+
+def leases_to_accrue(organization, day, exclude=None) -> list:
+    """Operating leases of the organization with property on lease at least a day of the month and no accrual for it."""
+    filters = {"lease_kind": OPERATING, "deletion_mark": 0}
+    if organization:
+        filters["organization"] = organization
+    result = []
+    for row in frappe.get_all(
+        "Lease Agreement", filters=filters, fields=["name", "end_date"], order_by="name", ignore_permissions=True
+    ):
+        if rented_days(row.name, day, row.end_date) and not accrued_in_month(row.name, day, exclude=exclude):
+            result.append(row.name)
+    return result
