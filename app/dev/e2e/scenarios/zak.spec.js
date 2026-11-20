@@ -57,7 +57,6 @@ async function fill_if_empty(desk, field, text) {
 
 test("ZAK-01 Замовлення постачальнику: ціни постачальника, стан, проведення", async ({ page, desk, api, tag }) => {
 	// BUG ZAK-01-1: форма не виконує «При зміні» полів (договір, ціна, суми не заповнюються) — docs/тестування/дефекти/ZAK-01-1.md
-	test.fail(true, "BUG ZAK-01-1");
 	const r = await refs(api);
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
@@ -113,7 +112,6 @@ test("ZAK-01 Замовлення постачальнику: ціни пост�
 
 test("ZAK-02 Прибуткова накладна на підставі замовлення: оприбуткування на склад, борг постачальнику, собівартість", async ({ page, desk, api, tag }) => {
 	// BUG ZAK-02-1: накладна на підставі замовлення відкривається без рядків — docs/тестування/дефекти/ZAK-02-1.md
-	test.fail(true, "BUG ZAK-02-1");
 	const r = await refs(api);
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
@@ -158,7 +156,6 @@ test("ZAK-02 Прибуткова накладна на підставі зам�
 
 test("ZAK-03 Прибуткова накладна без замовлення, з послугами", async ({ page, desk, api, tag }) => {
 	// BUG ZAK-03-1: форма не виконує «При зміні» полів (договір, ставка ПДВ, суми, стаття витрат) — docs/тестування/дефекти/ZAK-03-1.md
-	test.fail(true, "BUG ZAK-03-1");
 	const r = await refs(api);
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
@@ -222,9 +219,7 @@ test("ZAK-03 Прибуткова накладна без замовлення, 
 
 test("ZAK-04 Додаткові витрати: розподіл на собівартість за сумою/кількістю", async ({ page, desk, api, tag }) => {
 	// BUG ZAK-04-1: форма не виконує «При зміні» (договір, суми витрат) — docs/тестування/дефекти/ZAK-04-1.md
-	test.fail(true, "BUG ZAK-04-1");
 	// BUG ZAK-04-2: немає команд «Підібрати накладні» / «Розподілити», розподіл А13 не рахується — docs/тестування/дефекти/ZAK-04-2.md
-	test.fail(true, "BUG ZAK-04-2");
 	const r = await refs(api);
 	const supplier = await make_supplier(api, tag);
 	const carrier = await make_supplier(api, `${tag}-П`);
@@ -301,7 +296,6 @@ test("ZAK-04 Додаткові витрати: розподіл на собів
 
 test("ZAK-05 Повернення постачальнику", async ({ page, desk, api, tag }) => {
 	// BUG ZAK-05-1: у прибутковій накладній немає «Створити на підставі» → «Повернення постачальнику» — docs/тестування/дефекти/ZAK-05-1.md
-	test.fail(true, "BUG ZAK-05-1");
 	const r = await refs(api);
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
@@ -364,7 +358,6 @@ test("ZAK-05 Повернення постачальнику", async ({ page, de
 
 test("ZAK-06 Рахунок постачальника", async ({ page, desk, api, tag }) => {
 	// BUG ZAK-06-1: у замовленні постачальнику немає «Створити на підставі» → «Рахунок постачальника» — docs/тестування/дефекти/ZAK-06-1.md
-	test.fail(true, "BUG ZAK-06-1");
 	const r = await refs(api);
 	const s = await settings(api);
 	const supplier = await make_supplier(api, tag);
@@ -417,7 +410,6 @@ test("ZAK-06 Рахунок постачальника", async ({ page, desk, ap
 
 test("ZAK-07 Формування замовлень за потребою", async ({ page, desk, api, tag }) => {
 	// BUG ZAK-07-1: сторінка «Розрахунок потреб та замовлень» не розраховує й не створює замовлень — docs/тестування/дефекти/ZAK-07-1.md
-	test.fail(true, "BUG ZAK-07-1");
 	const supplier = await make_supplier(api, tag);
 	// мінімальний запас 10, залишку немає → до замовлення 10 (кратність 0 — без округлення)
 	const item = await make_item(api, tag, { min_stock: 10, replenishment_method: "purchase" });
