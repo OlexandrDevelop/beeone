@@ -155,6 +155,46 @@ class AgingBasis:
 aging_basis = AgingBasis
 
 
+# 7. Напрям зворотної тари (packaging_direction, VZR-031)
+class PackagingDirection:
+    OURS_AT_COUNTERPARTY = "ours_at_counterparty"
+    COUNTERPARTY_AT_US = "counterparty_at_us"
+
+    OPTIONS = (OURS_AT_COUNTERPARTY, COUNTERPARTY_AT_US)
+
+    LABELS = {
+        OURS_AT_COUNTERPARTY: "Наша тара в контрагента",
+        COUNTERPARTY_AT_US: "Тара контрагента в нас",
+    }
+
+    @classmethod
+    def label(cls, val: str) -> str:
+        return cls.LABELS.get(val, val)
+
+
+packaging_direction = PackagingDirection
+
+
+# 8. Вид повернення тари (packaging_return_kind, VZR-031)
+class PackagingReturnKind:
+    TO_SUPPLIER = "to_supplier"
+    FROM_CUSTOMER = "from_customer"
+
+    OPTIONS = (TO_SUPPLIER, FROM_CUSTOMER)
+
+    LABELS = {
+        TO_SUPPLIER: "Постачальнику",
+        FROM_CUSTOMER: "Від покупця",
+    }
+
+    @classmethod
+    def label(cls, val: str) -> str:
+        return cls.LABELS.get(val, val)
+
+
+packaging_return_kind = PackagingReturnKind
+
+
 # Додаткова константа підсистеми
 LEDGER_KINDS: tuple[str, str] = ("customer", "supplier")
 
@@ -176,6 +216,8 @@ def label(enum_obj: Any, ident: str | None = None) -> str:
             AdjustmentDirection,
             ReconciliationState,
             AgingBasis,
+            PackagingDirection,
+            PackagingReturnKind,
         ):
             if ident in cls.LABELS:
                 return cls.LABELS[ident]

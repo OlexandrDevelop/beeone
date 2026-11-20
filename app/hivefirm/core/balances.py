@@ -91,3 +91,21 @@ def check_negative(
             val = row.get(resource)
             if val is not None and val < 0:
                 frappe.throw(message, frappe.ValidationError)
+
+
+def exact_balance(
+    register: str,
+    dimensions: list[str] | tuple[str, ...],
+    key: dict,
+    resources: list[str] | tuple[str, ...],
+    lock: bool = True,
+) -> dict:
+    """Current balance of `resources` for exactly one key of `dimensions` (an empty value is its own key).
+
+    `current_balance` filters only by the filled values, so rows of other keys (another contract instead of an
+    empty one) are dropped here. Reads with the FOR UPDATE row lock when `lock` is True.
+    """
+    filters = {d: key.get(d) for d in dimensions if key.get(d)}
+    rows = current_balance(register, filters=filters, lock=lock, resources=list(resources))
+    exact = [r for r in rows if all((r.get(d) or None) == (key.get(d) or None) for d in dimensions)]
+    return {f: sum(float(r.get(f) or 0) for r in exact) for f in resources}

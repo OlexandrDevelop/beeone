@@ -472,3 +472,7 @@ jinja = {
 
 # predefined Report Kinds on a new site (ZVT-031); an existing site gets them from patches/t2284_report_kinds
 after_install = [*after_install, "hivefirm.tax_reporting.data.report_kinds.ensure_predefined"]
+
+# VZR-031: register «Зворотна тара» — nobody changes it by hand, rows are limited by organizations
+has_permission = {**globals().get("has_permission", {}), "Returnable Packaging": "hivefirm.settlements.doctype.returnable_packaging.returnable_packaging.has_permission"}
+permission_query_conditions = {**globals().get("permission_query_conditions", {}), "Returnable Packaging": "hivefirm.settlements.doctype.returnable_packaging.returnable_packaging.permission_query_conditions"}

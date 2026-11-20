@@ -149,3 +149,13 @@ As of Date is required,Вкажіть дату аналізу
 As of Date cannot be in the future,Дата аналізу не може бути в майбутньому
 From Document Type,З типу документа
 {0} is required,Не заповнено: {0}
+packaging_direction,Напрям зворотної тари
+packaging_return_kind,Вид повернення тари
+ours_at_counterparty,Наша тара в контрагента
+counterparty_at_us,Тара контрагента в нас
+to_supplier,Постачальнику,Packaging Return
+from_customer,Від покупця,Packaging Return
+Returnable Packaging,Зворотна тара
+Packaging Direction,Напрям
+Packaging,Тара
+Deposit Amount,Сума застави
