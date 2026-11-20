@@ -3,14 +3,19 @@
 
 """BUH-236: «Ledger Account Analysis» (Аналіз рахунку): parameters, defaults and access (docs/бухоблік/звіт-аналіз-рахунку.md).
 
-The calculation is BUH-237; here ``execute`` only checks access and the parameters.
+BUH-237: the calculation: opening balance, turnover by the corresponding accounts (by periods when asked), closing balance.
 """
+
+import json
 
 import frappe
 from frappe import _
-from frappe.utils import get_first_day, get_last_day, getdate, today
+from frappe.beeone import accounting_query as aq
+from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, get_last_day, getdate, today
 
+from hivefirm.ledger.queries import REGISTER
 from hivefirm.ledger.report.ledger_account_trial_balance.ledger_account_trial_balance import (
+    _groups,
     _keeps,
     _main_organization,
     organization_choices,
@@ -95,14 +100,327 @@ def validate_filters(filters):
         frappe.throw(_(NO_CURRENCY).format(filters.account))
 
 
+VARIANT_BASE = "Аналіз рахунку"
+VARIANT_MONTHS = "Аналіз рахунку по місяцях"
+VARIANTS = {
+    VARIANT_BASE: {"corr_level": CORR_SUBACCOUNT, "period_step": STEP_NONE},
+    VARIANT_MONTHS: {"period_step": STEP_MONTH},
+}
+NO_VARIANT = "Невідомий варіант звіту: {0}"
+HEADER = "Аналіз рахунку {0} за {1} – {2}"
+OPENING = "Сальдо на початок"
+TURNOVER = "Обороти за період"
+CLOSING = "Сальдо на кінець"
+SIDE_DR = "Д"
+SIDE_CR = "К"
+
+
 def execute(filters=None):
     check_access()
     filters = frappe._dict(filters or {})
     apply_defaults(filters)
+    apply_variant(filters)
     validate_filters(filters)
-    return get_columns(filters), [], None
+    return get_columns(filters), get_data(filters), get_header(filters)
+
+
+def available_variants():
+    return list(VARIANTS)
+
+
+def apply_variant(filters):
+    """The variant sets the grouping it names; the other parameters stay as the user set them."""
+    variant = filters.get("variant")
+    if not variant:
+        return filters
+    if variant not in VARIANTS:
+        frappe.throw(_(NO_VARIANT).format(variant))
+    filters.update(VARIANTS[variant])
+    return filters
+
+
+def get_header(filters):
+    """Lines above the report: the title with the account and the period, the organizations, the subconto filters."""
+    filters = frappe._dict(filters or {})
+    apply_defaults(filters)
+    lines = [
+        _(HEADER).format(
+            filters.get("account"), formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy")
+        ),
+        "{0}: {1}".format(_("Organizations"), ", ".join(_as_list(filters.organizations))),
+    ]
+    selected = _subconto_filters(filters.get("subconto_filters"))
+    if selected:
+        lines.append(
+            "{0}: {1}".format(_("Subconto Filters"), "; ".join(f"{kind} = {', '.join(values)}" for kind, values in selected.items()))
+        )
+    return lines
+
+
+def _with_currency(filters):
+    return bool(filters.get("currency"))
 
 
 def get_columns(filters=None):
-    """The columns are given by BUH-237."""
-    return []
+    filters = filters or {}
+    columns = [
+        {"fieldname": "corr_account", "label": _("Correspondent Account"), "fieldtype": "Data", "width": 320},
+        {"fieldname": "opening", "label": _("Opening Balance"), "fieldtype": "Currency", "precision": 2, "width": 140},
+        {"fieldname": "turnover_dr", "label": _("Turnover Dr"), "fieldtype": "Currency", "precision": 2, "width": 140},
+        {"fieldname": "turnover_cr", "label": _("Turnover Cr"), "fieldtype": "Currency", "precision": 2, "width": 140},
+        {"fieldname": "closing", "label": _("Closing Balance"), "fieldtype": "Currency", "precision": 2, "width": 140},
+        {"fieldname": "balance_side", "label": _("Balance Side"), "fieldtype": "Data", "width": 60},
+    ]
+    if _with_currency(filters):
+        columns += [
+            {"fieldname": "cur_dr", "label": _("Currency Amount Dr"), "fieldtype": "Currency", "precision": 2, "width": 130},
+            {"fieldname": "cur_cr", "label": _("Currency Amount Cr"), "fieldtype": "Currency", "precision": 2, "width": 130},
+        ]
+    return columns
+
+
+def _as_list(value):
+    if isinstance(value, str):
+        value = value.strip()
+        if value.startswith("["):
+            return json.loads(value)
+        return [part.strip() for part in value.split(",") if part.strip()]
+    return [item.get("value") if isinstance(item, dict) else item for item in (value or [])]
+
+
+def _subconto_filters(raw):
+    """{kind: [values]} from a mapping, a JSON text or a table of {kind, value} rows."""
+    if isinstance(raw, str):
+        raw = json.loads(raw) if raw.strip() else {}
+    if isinstance(raw, (list, tuple)):
+        rows, raw = raw, {}
+        for row in rows:
+            kind = row.get("kind") or row.get("subconto_kind")
+            if kind and row.get("value"):
+                raw.setdefault(kind, []).append(row["value"])
+    result = {}
+    for kind, values in (raw or {}).items():
+        values = [values] if isinstance(values, str) else list(values or [])
+        if values:
+            result[kind] = values
+    return result
+
+
+def _periods(date_from, date_to, step):
+    """[(label, from, to)] inclusive days: calendar months/quarters cut by the period of the report."""
+    begin, end = getdate(date_from), getdate(date_to)
+    if step == STEP_NONE:
+        return [(None, begin, end)]
+    months = 1 if step == STEP_MONTH else 3
+    result, day = [], begin
+    while day <= end:
+        first = get_first_day(day)
+        if months == 3:
+            first = first.replace(month=3 * ((first.month - 1) // 3) + 1)
+        last = get_last_day(add_months(first, months - 1))
+        stop = min(last, end)
+        if months == 1:
+            label = formatdate(first, "MM.yyyy")
+        else:
+            label = "{0} {1} {2}".format((first.month - 1) // 3 + 1, _("quarter"), first.year)
+        result.append((label, day, stop))
+        day = add_days(stop, 1)
+    return result
+
+
+def _top_account(code, cache):
+    """The account of the first level above the (sub)account."""
+    if code not in cache:
+        parent = frappe.db.get_value("Ledger Account", code, "parent_account")
+        cache[code] = _top_account(parent, cache) if parent else code
+    return cache[code]
+
+
+def _corr_turnover(groups, organizations, currency, begin, end):
+    """{corr account: [dr, cr, cur dr, cur cr]} of the groups for the days begin..end (inclusive): the platform reader
+    of the correspondence plus the currency amounts, read from the same entries."""
+    src = aq.Source(REGISTER)
+    result = {}
+    for group in groups:
+        for side, other, index in (("debit", "credit", 0), ("credit", "debit", 1)):
+            where = aq.Where()
+            where.add(f"{src.date_field} >= %s", begin)
+            where.add(f"{src.date_field} < %s", add_days(end, 1))
+            cols = src.entry_cols(side)
+            aq._common_where(group, where, cols, organizations, currency)
+            corr = src.m["account"][other]
+            sql = (
+                f"SELECT {corr} AS corr, SUM({src.m['amount']}) AS total, SUM({src.m['currency_amount'][side]}) AS cur "
+                f"FROM `{src.entries}` WHERE {where.sql()} GROUP BY {corr}"
+            )
+            for row in frappe.db.sql(sql, where.params, as_dict=True):
+                vec = result.setdefault(row["corr"] or "", [0.0, 0.0, 0.0, 0.0])
+                vec[index] += flt(row["total"])
+                vec[2 + index] += flt(row["cur"])
+    return result
+
+
+def _net(groups, organizations, currency, on_date):
+    """Balance of the accounts on the end of the day: debit positive."""
+    total = 0.0
+    for group in groups:
+        if group.slow:
+            vec = aq.acc_turnover(REGISTER, None, add_days(getdate(on_date), 1), [group], organizations=organizations, currency=currency)
+            total += sum(v[0] - v[1] for v in vec.values())
+        else:
+            res = aq.acc_balance(REGISTER, getdate(on_date), [group], organizations=organizations, currency=currency)
+            total += sum(v["amount"] for v in res.values())
+    return flt(total, 2)
+
+
+def _balance_cells(net):
+    return {"balance": flt(abs(net), 2), "balance_side": SIDE_DR if net > 0 else SIDE_CR if net < 0 else ""}
+
+
+def get_data(filters):
+    account = filters.account
+    organizations = _as_list(filters.organizations)
+    currency = filters.get("currency") or None
+    with_currency = bool(currency)
+    kind_filters = _subconto_filters(filters.get("subconto_filters"))
+    groups = [group for group, _slow in _groups(account, [], kind_filters)]
+    begin, end = getdate(filters.date_from), getdate(filters.date_to)
+    to_account = filters.corr_level == CORR_ACCOUNT
+    top_cache = {}
+    titles = {}
+
+    def title(code):
+        if code not in titles:
+            titles[code] = (frappe.db.get_value("Ledger Account", code, "account_name") if code else "") or ""
+        return titles[code]
+
+    def corr_rows(date_from, date_to, indent):
+        """Corresponding accounts (folded to the account when asked) with the turnover of the period, ordered by code."""
+        folded = {}
+        for corr, vec in _corr_turnover(groups, organizations, currency, date_from, date_to).items():
+            code = _top_account(corr, top_cache) if to_account and corr else corr
+            total = folded.setdefault(code, [0.0] * 4)
+            for i in range(4):
+                total[i] += vec[i]
+        rows = []
+        for code in sorted(folded):
+            dr, cr, cur_dr, cur_cr = (flt(v, 2) for v in folded[code])
+            if not (dr or cr or cur_dr or cur_cr):
+                continue
+            row = {
+                "corr_account": f"{code} {title(code)}".strip(),
+                "corr_code": code,
+                "turnover_dr": dr,
+                "turnover_cr": cr,
+                "indent": indent,
+                "drill_date_from": str(date_from),
+                "drill_date_to": str(date_to),
+            }
+            if with_currency:
+                row.update(cur_dr=cur_dr, cur_cr=cur_cr)
+            rows.append(row)
+        return rows
+
+    def totals(rows):
+        keys = ("turnover_dr", "turnover_cr") + (("cur_dr", "cur_cr") if with_currency else ())
+        return {key: flt(sum(flt(r.get(key)) for r in rows), 2) for key in keys}
+
+    opening = _net(groups, organizations, currency, add_days(begin, -1))
+    closing = _net(groups, organizations, currency, end)
+
+    data = [
+        {
+            "corr_account": _(OPENING), "bold": 1, "indent": 0, "opening": _balance_cells(opening)["balance"],
+            "balance_side": _balance_cells(opening)["balance_side"], "drill_card": 1, "drill_date_to": str(add_days(begin, -1)),
+        }
+    ]
+    all_rows = []
+    periods = _periods(begin, end, filters.period_step)
+    for label, p_from, p_to in periods:
+        rows = corr_rows(p_from, p_to, 0 if label is None else 1)
+        all_rows += rows
+        if label is not None:
+            data.append({"corr_account": label, "bold": 1, "indent": 0, **totals(rows)})
+        data.extend(rows)
+    data.append({"corr_account": _(TURNOVER), "bold": 1, "indent": 0, **totals(all_rows)})
+    data.append(
+        {
+            "corr_account": _(CLOSING), "bold": 1, "indent": 0, "closing": _balance_cells(closing)["balance"],
+            "balance_side": _balance_cells(closing)["balance_side"], "drill_card": 1, "drill_date_to": str(end),
+        }
+    )
+    return data
+
+
+def _filters_of(filters):
+    filters = frappe._dict(json.loads(filters) if isinstance(filters, str) else filters)
+    apply_defaults(filters)
+    return filters
+
+
+@frappe.whitelist()
+def drill_turnover(filters, corr_account, side="dr", date_from=None, date_to=None):
+    """Filters of «Ledger Journal» for a turnover cell: the pair Dr/Cr (``side`` is the side of the analysed account),
+    the period of the row and the subconto filters; the journal total equals the number clicked."""
+    check_access()
+    filters = _filters_of(filters)
+    own, other = (filters.account, corr_account) if side == "dr" else (corr_account, filters.account)
+    selected = _subconto_filters(filters.get("subconto_filters"))
+    result = {
+        "date_from": str(getdate(date_from or filters.date_from)),
+        "date_to": str(getdate(date_to or filters.date_to)),
+        "organizations": _as_list(filters.organizations),
+        "account_dr": own,
+        "account_cr": other,
+    }
+    if selected:
+        result["subconto_filters"] = json.dumps(selected, ensure_ascii=False)
+    return result
+
+
+@frappe.whitelist()
+def drill_card(filters, date_from=None, date_to=None):
+    """Filters of «Ledger Account Card» for a balance row: the account, the period and the subconto filters."""
+    check_access()
+    filters = _filters_of(filters)
+    return {
+        "date_from": str(getdate(date_from or filters.date_from)),
+        "date_to": str(getdate(date_to or filters.date_to)),
+        "organization": (_as_list(filters.organizations) or [None])[0],
+        "account": filters.account,
+        "subconto_filters": json.dumps(_subconto_filters(filters.get("subconto_filters")), ensure_ascii=False),
+        "currency": filters.get("currency") or None,
+    }
+
+
+@frappe.whitelist()
+def check_correctness(filters):
+    """closing = opening + Σ turnover_dr − Σ turnover_cr; Σ turnover_dr against the trial balance (no subconto filters)."""
+    from hivefirm.ledger.report.ledger_trial_balance import ledger_trial_balance as osv
+
+    check_access()
+    filters = _filters_of(filters)
+    apply_variant(filters)
+    validate_filters(filters)
+    data = get_data(filters)
+    sign = lambda row, key: flt(row.get(key)) * (-1 if row.get("balance_side") == SIDE_CR else 1)  # noqa: E731
+    opening, closing = sign(data[0], "opening"), sign(data[-1], "closing")
+    turnover = data[-2]
+    result = {
+        "opening": opening,
+        "closing": closing,
+        "turnover_dr": flt(turnover.get("turnover_dr"), 2),
+        "turnover_cr": flt(turnover.get("turnover_cr"), 2),
+        "closing_ok": abs(closing - (opening + flt(turnover.get("turnover_dr")) - flt(turnover.get("turnover_cr")))) <= 0.005,
+    }
+    osv_rows = osv.data(
+        frappe._dict(
+            date_from=filters.date_from, date_to=filters.date_to, organizations=_as_list(filters.organizations),
+            detail_level="Рахунки", expanded_balance=0, off_balance=0, by_currency=0, with_quantity=0,
+            accounts=[filters.account], hide_empty=0, department=None,
+        )
+    )
+    osv_row = next((row for row in osv_rows if not row.get("indent") and not row.get("bold")), {})
+    result["osv_turnover_dr"] = flt(osv_row.get("turnover_dr"), 2)
+    result["osv_turnover_cr"] = flt(osv_row.get("turnover_cr"), 2)
+    return result
