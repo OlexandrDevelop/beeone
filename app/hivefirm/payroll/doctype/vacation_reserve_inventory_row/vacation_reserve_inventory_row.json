@@ -1,0 +1,16 @@
+{
+ "doctype": "DocType",
+ "name": "Vacation Reserve Inventory Row",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["employee", "unused_days", "average_daily_pay", "required_amount"],
+ "fields": [
+  {"fieldname": "employee", "fieldtype": "Link", "label": "Employee", "options": "Employee", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "unused_days", "fieldtype": "Float", "label": "Unused Days", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "average_daily_pay", "fieldtype": "Currency", "label": "Average Daily Pay", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "required_amount", "fieldtype": "Currency", "label": "Required Amount", "precision": "2", "read_only": 1, "in_list_view": 1}
+ ],
+ "permissions": []
+}

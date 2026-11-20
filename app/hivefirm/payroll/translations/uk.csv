@@ -468,3 +468,14 @@ Income Expense Item,Стаття витрат,Payroll Accrual Contribution
 Income Expense Item,Стаття витрат,Earning Deduction Kind
 IBAN,IBAN для виплати,Payroll Statement Employee
 IBAN,IBAN для виплати,Employee
+Vacation Reserve Inventory,Інвентаризація резерву відпусток
+Vacation Reserve Inventory Row,Рядок невикористаної відпустки
+Unused Vacations,Невикористані відпустки,Vacation Reserve Inventory
+"SSC Rate, %","Ставка ЄСВ, %",Vacation Reserve Inventory
+Required Amount,Потрібний резерв,Vacation Reserve Inventory
+Current Balance,Залишок резерву,Vacation Reserve Inventory
+Delta,Коригування,Vacation Reserve Inventory
+Unused Days,Невикористані дні,Vacation Reserve Inventory Row
+Average Daily Pay,Середньоденна оплата,Vacation Reserve Inventory Row
+Required Amount,Потрібний резерв,Vacation Reserve Inventory Row
+Reflect In Ledger,Відображати в бухобліку,Vacation Reserve Inventory

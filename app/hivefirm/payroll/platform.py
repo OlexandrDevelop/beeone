@@ -113,3 +113,7 @@ BASIS.append(
         "submitted": True,
     }
 )
+
+# ZAR-096: Vacation Reserve Inventory is posted and editable after posting; listed on the payroll desk.
+POSTED_EDITABLE.append("Vacation Reserve Inventory")
+DESK["payroll"].append({"doctype": "Vacation Reserve Inventory", "subsection": "Нарахування і виплата"})

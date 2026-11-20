@@ -297,3 +297,20 @@ def make_payroll_register_row(**values):
     data.setdefault("qty", 0)
     moment = Moment(day, timedelta(0), get_datetime(day), "")
     return put_record("Payroll Register", "receipt", moment=moment, **data)
+
+
+def make_vacation_reserve_inventory(**values):
+    """A draft Vacation Reserve Inventory (ZAR-096). Defaults: a new organization, 31 December 2026, ssc_rate 22, no rows."""
+    import frappe
+
+    from hivefirm.tests.factories.company import make_organization
+
+    data = dict(values)
+    if "organization" not in data:
+        data["organization"] = make_organization().name
+    data.setdefault("posting_date", "2026-12-31")
+    data.setdefault("ssc_rate", 22)
+    data.setdefault("reflect_in_ledger", 1)
+    doc = frappe.get_doc({"doctype": "Vacation Reserve Inventory", **data})
+    doc.insert(ignore_permissions=True)
+    return doc
