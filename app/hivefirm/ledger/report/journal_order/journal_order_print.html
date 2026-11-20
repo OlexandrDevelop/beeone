@@ -1,0 +1,43 @@
+{# BUH-244: print of the Journal Order and Statement: header, the sections (credit / debit turnovers), balances, signatures. #}
+<style>
+	@page { size: A4 landscape; }
+	.jo-table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-bottom: 8px; }
+	.jo-table th, .jo-table td { border: 1px solid #000; padding: 2px 4px; }
+	.jo-table td.num { text-align: right; white-space: nowrap; }
+	.jo-section td { font-weight: bold; background: #eee; }
+	.jo-total td { font-weight: bold; }
+	.jo-signatures { margin-top: 32px; width: 100%; font-size: 10pt; }
+	.jo-signatures td { padding-top: 24px; width: 50%; }
+	.jo-line { display: inline-block; border-bottom: 1px solid #000; width: 160px; margin-left: 8px; }
+</style>
+<h2 style="text-align: center;">{{ _("Journal Order for {0} - {1}").format(frappe.format(filters.date_from, {"fieldtype": "Date"}), frappe.format(filters.date_to, {"fieldtype": "Date"})) }}</h2>
+{% if filters.organizations %}<p>{{ _("Organizations") }}: {{ filters.organizations | join(", ") if filters.organizations is not string else filters.organizations }}</p>{% endif %}
+{%- set label_key = "group_value" if columns and columns[0].fieldname == "group_value" else "corr_account" -%}
+<table class="jo-table">
+	<thead>
+		<tr>{% for col in columns %}<th>{{ col.label }}</th>{% endfor %}</tr>
+	</thead>
+	<tbody>
+		{% for row in data %}
+		{% if row.is_section %}
+		<tr class="jo-section"><td colspan="{{ columns | length }}">{{ row.get(label_key) }}</td></tr>
+		{% else %}
+		<tr class="{{ 'jo-total' if row.is_total or row.bold else '' }}">
+			{% for col in columns %}
+			{% if col.fieldtype == "Currency" %}
+			<td class="num">{{ frappe.utils.fmt_money(row.get(col.fieldname), 2) if row.get(col.fieldname) is not none and row.get(col.fieldname) != "" else "" }}</td>
+			{% else %}
+			<td>{{ row.get(col.fieldname) or "" }}</td>
+			{% endif %}
+			{% endfor %}
+		</tr>
+		{% endif %}
+		{% endfor %}
+	</tbody>
+</table>
+<table class="jo-signatures">
+	<tr>
+		<td>{{ _("Chief Accountant") }}: <span class="jo-line"></span></td>
+		<td>{{ _("Executor") }}: <span class="jo-line"></span></td>
+	</tr>
+</table>

@@ -685,3 +685,9 @@ Cr {0},Кт {0}
 Total (by Debit),Усього (за дебетом)
 Off-Balance Turnover Dr,Забалансові: оборот Дт
 Off-Balance Turnover Cr,Забалансові: оборот Кт
+Journal Order: Credit Turnovers of Account {0},Журнал-ордер: обороти по кредиту рахунку {0}
+Statement: Debit Turnovers of Account {0},Відомість: обороти по дебету рахунку {0}
+Without subconto,Без субконто
+Without correspondent account,Без кор. рахунку
+Journal Order for {0} - {1},Журнал-ордер і відомість по рахунку за {0} - {1}
+Chief Accountant,Головний бухгалтер
