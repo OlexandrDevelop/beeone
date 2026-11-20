@@ -1,0 +1,50 @@
+{#- GRO-352: Cash Book print form КО-4. Context: sheets (build_days + part/negative), parts, org, cash_box, currency, year_total -#}
+{%- macro money(value) -%}{{ ("{:,.2f}".format(value or 0)).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+<div class="cash-book">
+{%- for part in parts %}
+{%- for sheet in sheets %}
+<div class="cash-book-sheet" style="page-break-after:always">
+  <p style="text-align:right">{{ part }}</p>
+  <h3 style="text-align:center">Касова книга</h3>
+  <p>{{ org }}</p>
+  <p><b>Каса за {{ sheet.date_text }}</b> &nbsp; <b>Аркуш {{ sheet.sheet }}</b> &nbsp; {{ cash_box }}, {{ currency }}</p>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr>
+      <th>Номер документа</th><th>Від кого отримано або кому видано</th><th>Номер кореспондуючого рахунку</th>
+      <th>Надходження</th><th>Видаток</th>
+    </tr>
+    <tr><td colspan="3">Залишок на початок дня</td><td colspan="2" style="text-align:right">{{ money(sheet.opening) }}</td></tr>
+    {%- if sheet.carry_over %}
+    <tr><td colspan="3">Перенос</td><td style="text-align:right">{{ money(sheet.carry_receipt) }}</td><td style="text-align:right">{{ money(sheet.carry_payment) }}</td></tr>
+    {%- else %}
+    <tr><td colspan="3">Перенос</td><td></td><td></td></tr>
+    {%- endif %}
+    {%- for doc in sheet.documents %}
+    <tr>
+      <td>{{ doc.document }}</td><td>{{ doc.party or "" }}</td><td>{{ doc.corr_account or "" }}</td>
+      <td style="text-align:right">{{ money(doc.receipt) if doc.receipt else "" }}</td>
+      <td style="text-align:right">{{ money(doc.payment) if doc.payment else "" }}</td>
+    </tr>
+    {%- endfor %}
+    <tr><td colspan="3"><b>Разом за день</b></td><td style="text-align:right"><b>{{ money(sheet.receipt) }}</b></td><td style="text-align:right"><b>{{ money(sheet.payment) }}</b></td></tr>
+    <tr>
+      <td colspan="3"><b>Залишок на кінець дня</b></td>
+      <td colspan="2" style="text-align:right">
+        {%- if sheet.closing < 0 %}<span class="text-danger negative-balance" style="color:red">{{ money(sheet.closing) }}</span>{% else %}<b>{{ money(sheet.closing) }}</b>{% endif -%}
+      </td>
+    </tr>
+    <tr><td colspan="3">у тому числі на заробітну плату</td><td colspan="2" style="text-align:right">{{ money(sheet.payroll) }}</td></tr>
+  </table>
+  <table style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Касир<br>________________</td>
+      <td style="vertical-align:top">Бухгалтер<br>________________</td>
+    </tr>
+  </table>
+  {%- if year_total and loop.last %}
+  <p style="margin-top:20px"><b>Кількість аркушів за рік: {{ year_total }}</b></p>
+  {%- endif %}
+</div>
+{%- endfor %}
+{%- endfor %}
+</div>

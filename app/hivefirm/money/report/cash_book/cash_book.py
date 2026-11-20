@@ -344,6 +344,71 @@ def execute(filters=None):
     return columns(filters), data, None
 
 
+def _payroll_by_day(filters):
+    """{date: amount} of the cash payments of the kind «payroll» (the «у тому числі на заробітну плату» row)."""
+    rows = frappe.get_all(
+        "Cash Payment",
+        filters={"name": ["in", [d["document"] for d in _movements(filters) if d["doctype"] == PAYMENT] or [""]],
+                 "operation_kind": "payroll"},
+        pluck="name",
+    )
+    payroll = set(rows)
+    result = {}
+    for item in _movements(filters):
+        if item["doctype"] == PAYMENT and item["document"] in payroll:
+            result[item["date"]] = flt(result.get(item["date"], 0) + item["payment"], 2)
+    return result
+
+
+def print_context(filters):
+    """Context of the КО-4 print form: the sheets by days, the parts to print and the year-end sheet count."""
+    filters = _apply_variant(_normalize(filters))
+    validate_filters(filters)
+    payroll = _payroll_by_day(filters)
+    days = build_days(filters)
+    for day in days:
+        day["date_text"] = formatdate(day["date"], "dd.mm.yyyy")
+        day["payroll"] = payroll.get(day["date"], 0.0)
+        day["carry_over"] = False
+    date_to = getdate(filters.date_to)
+    year_end = getdate(filters.date_from) <= getdate(f"{date_to.year}-12-31") <= date_to
+    parts = [PART_CASHIER, PART_INSERT] if filters.part == PART_BOTH else [filters.part]
+    return {
+        "sheets": days,
+        "parts": parts,
+        "org": frappe.db.get_value("Organization", filters.organization, "full_name") or filters.organization,
+        "cash_box": filters.cash_box,
+        "currency": filters.currency,
+        "year_total": days[-1]["sheet"] if year_end and days else 0,
+    }
+
+
+def print_html(filters):
+    import os
+
+    path = os.path.join(os.path.dirname(__file__), "cash_book_print.html")
+    with open(path, encoding="utf-8") as handle:
+        template = handle.read()
+    return frappe.render_template(template, print_context(filters))
+
+
+@frappe.whitelist()
+def get_print_html(filters=None):
+    check_access()
+    return print_html(filters)
+
+
+@frappe.whitelist()
+def get_pdf(filters=None):
+    """PDF of the printed sheets."""
+    check_access()
+    from frappe.utils.pdf import get_pdf as render_pdf
+
+    frappe.local.response.filename = "cash_book.pdf"
+    frappe.local.response.filecontent = render_pdf(print_html(filters))
+    frappe.local.response.type = "pdf"
+
+
 def columns(filters=None):
     money = {"fieldtype": "Currency", "precision": 2, "width": 130}
     return [
