@@ -423,5 +423,9 @@ class CashReceipt(HiveFirmDocument):
         from hivefirm.money.doctype.cash_receipt import movements
 
         result = movements.make_movements(self)
-        result["Management Entry"] = settlement_account.management_entries(self, result, receipt=True)
+        from hivefirm.money import cash_management
+
+        result["Management Entry"] = cash_management.management_entries(self, result, receipt=True) + settlement_account.management_entries(
+            self, result, receipt=True
+        )
         return result

@@ -938,5 +938,9 @@ class CashPayment(HiveFirmDocument):
             "Tax Book Entry": self.tax_book_movements(),
             "VAT First Event": self.first_event_movements(),
         }
-        result["Management Entry"] = settlement_account.management_entries(self, result, receipt=False)
+        from hivefirm.money import cash_management
+
+        result["Management Entry"] = cash_management.management_entries(self, result, receipt=False) + settlement_account.management_entries(
+            self, result, receipt=False
+        )
         return result
