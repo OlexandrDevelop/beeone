@@ -272,3 +272,21 @@ Quantity,Кількість,Special Wear Writeoff Item
 "За договором є проведені документи: вид оренди змінити не можна","За договором є проведені документи: вид оренди змінити не можна"
 "Майно за договором не повернено","Майно за договором не повернено"
 "Підрозділ «{значення}» не є підрозділом","Підрозділ «{значення}» не є підрозділом"
+Lease Obligations Report,Зобов'язання з оренди
+Object,Об'єкт
+Liability,Зобов'язання
+Remaining Payments,Залишок платежів
+Current Part,Поточна частина
+Long-term Part,Довгострокова частина
+Next Payment,Наступний платіж
+Next Payment Amount,Сума наступного платежу
+Value on 01,Вартість на 01
+Monthly Rent,Місячна плата
+As of Date,На дату
+Report Variant,Варіант звіту
+finance_lease,Фінансова оренда
+operating_lease,Операційна оренда
+Разом,Разом
+Organization is not specified,Організацію не вказано
+Invalid variant: {0},Недопустимий варіант: {0}
+Invalid lease kind: {0},Недопустимий вид оренди: {0}
