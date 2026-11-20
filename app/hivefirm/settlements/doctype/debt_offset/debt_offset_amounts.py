@@ -76,7 +76,7 @@ def balance_of(register, key, at_moment, exclude_doc=None):
     moment = get_datetime(at_moment) if at_moment else None
     if moment:
         conditions.append("(`posting_date` < %(day)s or (`posting_date` = %(day)s and `posting_time` <= %(time)s))")
-        values.update(day=moment.date(), time=moment.time().strftime("%H:%M:%S"))
+        values.update(day=moment.date(), time=moment.time().strftime("%H:%M:%S.%f"))
     if exclude_doc:
         own = exclude_doc if isinstance(exclude_doc, str) else _get(exclude_doc, "name")
         if own:
@@ -113,10 +113,16 @@ def recalc_row(doc, row):
 
 
 def recalc_document_amount(doc):
-    """`document_amount` = Σ customer_debts.amount for the kinds counter_claims and inter_organization."""
-    if _get(doc, "operation_kind") not in SUMMED_KINDS:
+    """`document_amount`: Σ customer_debts.amount (counter_claims, inter_organization); Σ debt_transfers / advance_rows.settlement_amount."""
+    kind = _get(doc, "operation_kind")
+    if kind in SUMMED_KINDS:
+        total = sum(Decimal(str(flt(_get(row, "amount", 0)))) for row in _get(doc, "customer_debts", []) or [])
+    elif kind == "debt_transfer":
+        total = sum(Decimal(str(flt(_get(row, "settlement_amount", 0)))) for row in _get(doc, "debt_transfers", []) or [])
+    elif kind == "advance_offset":
+        total = sum(Decimal(str(flt(_get(row, "settlement_amount", 0)))) for row in _get(doc, "advance_rows", []) or [])
+    else:
         return
-    total = sum(Decimal(str(flt(_get(row, "amount", 0)))) for row in _get(doc, "customer_debts", []) or [])
     _set(doc, "document_amount", float(total))
 
 

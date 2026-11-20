@@ -18,6 +18,7 @@ from frappe.utils import formatdate
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.forms import recalculate_totals
 from hivefirm.core.numbering import name_for
+from hivefirm.settlements.doctype.debt_offset.debt_offset_amounts import recalc_amounts
 from hivefirm.settlements.doctype.debt_offset.debt_offset_registry import (
     collect_movements,
     run_post_checks,
@@ -52,6 +53,7 @@ class DebtOffset(HiveFirmDocument):
             for fieldname in ("second_organization", "second_counterparty"):
                 if not self.get(fieldname):
                     frappe.throw(_("{0} is required").format(self.meta.get_label(fieldname)), frappe.MandatoryError)
+        recalc_amounts(self)
         recalculate_totals(self)
         run_save_checks(self)
 

@@ -43,6 +43,25 @@ def recalculate(doc):
     doc.document_amount = total
 
 
+def check_row_balances(doc):
+    """A write-off / decrease does not exceed the balance of the debt by the key of the row (docs «Перевірки»)."""
+    from hivefirm.settlements.doctype.debt_offset.debt_offset_amounts import ORDER_FIELDS
+    from hivefirm.settlements.doctype.debt_offset.debt_offset_posting_checks import check_row_balance
+
+    for no, row in enumerate(doc.get("debts") or [], start=1):
+        if not _decrease(doc, row) or not row.get("settlement_amount"):
+            continue
+        register = SUPPLIER if row.get("ledger_kind") == "supplier" else CUSTOMER
+        counterparty = frappe.db.get_value("Counterparty Contract", row.contract, "counterparty") or doc.counterparty
+        key = {"organization": doc.organization, "counterparty": counterparty, "contract": row.contract, "settlement_type": row.get("settlement_type") or "debt"}
+        if row.get("settlement_document"):
+            key["settlement_document_type"] = row.get("settlement_document_type")
+            key["settlement_document"] = row.get("settlement_document")
+        if row.get("order") and row.get("order_type") in ("Customer Order", "Supplier Order"):
+            key[ORDER_FIELDS[register]] = row.get("order")
+        check_row_balance(doc, register, key, abs(float(row.settlement_amount)), row.get("idx") or no)
+
+
 def _settlement_rows(doc, register):
     ledger = "customer" if register == CUSTOMER else "supplier"
     order_field = "customer_order" if register == CUSTOMER else "supplier_order"

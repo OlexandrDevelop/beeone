@@ -1,0 +1,63 @@
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "edrpou"], as_dict=True) or {} -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["full_name", "counterparty_name", "edrpou"], as_dict=True) or {} -%}
+{%- set cp_name = cp.full_name or cp.counterparty_name or doc.counterparty -%}
+{%- set org_name = org.full_name or doc.organization -%}
+{%- set fmt = frappe.utils.formatdate -%}
+<div class="reconciliation-act">
+  <h2 style="text-align:center">Акт звірки взаєморозрахунків № {{ doc.name }}</h2>
+  <p style="text-align:center">за період з {{ fmt(doc.period_from, "dd.mm.yyyy") }} по {{ fmt(doc.period_to, "dd.mm.yyyy") }}, валюта звірки: {{ doc.currency }}</p>
+  <p>Ми, {{ org_name }}{% if org.edrpou %} (код ЄДРПОУ {{ org.edrpou }}){% endif %}, і {{ cp_name }}{% if cp.edrpou %} (код ЄДРПОУ {{ cp.edrpou }}){% endif %}{% if doc.contract %}, за договором {{ doc.contract }}{% endif %}, склали цей акт про те, що стан взаєморозрахунків такий.</p>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:10px" border="1" cellpadding="4">
+    <thead>
+      <tr><th colspan="6">За даними {{ org_name }}</th></tr>
+      <tr>
+        <th>№</th><th>Дата</th><th>Документ</th>
+        <th style="text-align:right">Дебет</th>
+        <th style="text-align:right">Кредит</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="3"><b>Сальдо на {{ fmt(doc.period_from, "dd.mm.yyyy") }}</b></td><td colspan="2" style="text-align:right"><b>{{ money(doc.our_opening) }}</b></td></tr>
+      {%- for r in doc.our_records %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ fmt(r.operation_date, "dd.mm.yyyy") }}</td>
+        <td>{{ r.description }} ({{ r.document }})</td>
+        <td style="text-align:right">{{ money(r.our_debit) }}</td>
+        <td style="text-align:right">{{ money(r.our_credit) }}</td>
+      </tr>
+      {%- endfor %}
+      <tr><td colspan="3"><b>Сальдо на {{ fmt(doc.period_to, "dd.mm.yyyy") }}</b></td><td colspan="2" style="text-align:right"><b>{{ money(doc.our_closing) }}</b></td></tr>
+    </tbody>
+  </table>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:10px" border="1" cellpadding="4">
+    <thead>
+      <tr><th colspan="5">За даними {{ cp_name }}</th></tr>
+      <tr>
+        <th>№</th><th>Дата</th><th>Зміст</th>
+        <th style="text-align:right">Дебет</th>
+        <th style="text-align:right">Кредит</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.their_records %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ fmt(r.operation_date, "dd.mm.yyyy") }}</td>
+        <td>{{ r.description }}</td>
+        <td style="text-align:right">{{ money(r.their_debit) }}</td>
+        <td style="text-align:right">{{ money(r.their_credit) }}</td>
+      </tr>
+      {%- endfor %}
+      <tr><td colspan="3"><b>Сальдо на {{ fmt(doc.period_to, "dd.mm.yyyy") }}</b></td><td colspan="2" style="text-align:right"><b>{{ money(doc.their_closing) }}</b></td></tr>
+    </tbody>
+  </table>
+  <p>Розбіжність: <b>{{ money(doc.difference) }}</b></p>
+  <table style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Від {{ org_name }}<br><br>________________ {{ doc.signed_by or "" }}<br>М. П.</td>
+      <td style="vertical-align:top">Від {{ cp_name }}<br><br>________________<br>М. П.</td>
+    </tr>
+  </table>
+</div>

@@ -22,6 +22,16 @@ class SupplierReturn(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    def validate(self):
+        # docs: document_amount = Σ total, vat_amount = Σ vat_amount of the rows; the server recounts before saving
+        if self.get("inventory"):
+            from hivefirm.purchases import pricing
+
+            for row in self.get("inventory"):
+                if not row.get("total"):
+                    pricing.count_vat(self, row)
+            pricing.recalc_totals(self)
+
     def make_movements(self):
         from hivefirm.purchases.doctype.supplier_return.supplier_return_movements import make_movements
 

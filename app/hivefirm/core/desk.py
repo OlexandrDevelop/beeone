@@ -203,7 +203,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
     ]),
     ("supply_chain", "Закупівлі та Склад", "supply_chain", [
         ("Закупівлі", [
-            ("Розрахунок потреб та замовлень", "supplier_order_planning"),
+            ("Розрахунок потреб та замовлень", "supplier-order-planning"),
             ("Замовлення постачальникам", "Supplier Order"),
             ("Прибуткові накладні", "Purchase Receipt"),
             ("Додаткові витрати на доставку", "Landed Cost"),

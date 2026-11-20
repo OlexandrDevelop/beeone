@@ -22,6 +22,11 @@ class LandedCost(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    def validate(self):
+        from hivefirm.purchases.doctype.landed_cost import landed_cost_form
+
+        landed_cost_form.prepare(self)
+
     def make_movements(self):
         from hivefirm.purchases.purchase_documents_movements import landed_cost_movements
 

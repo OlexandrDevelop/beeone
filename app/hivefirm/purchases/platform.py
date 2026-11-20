@@ -123,3 +123,25 @@ def make_bank_payment_from_customs_declaration(source_name):
     doc.payment_purpose = f"Оплата за митну декларацію {declaration.declaration_number}"[:250]
     bank.calculate_totals(doc)
     return doc.as_dict()
+
+
+# Create on the basis (ZAK-039, ZAK-009): a Supplier Return from a posted Purchase Receipt (А9з of docs/закупівлі/повернення-постачальнику.md),
+# a Supplier Invoice for Payment from a posted Supplier Order (docs/закупівлі/рахунок-постачальника.md «Введення на підставі»).
+BASIS += [
+    {
+        "source": "Purchase Receipt",
+        "target": "Supplier Return",
+        "label": "Повернення постачальнику",
+        "method": "hivefirm.purchases.doctype.supplier_return.supplier_return_basis.make_from_receipt",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+    {
+        "source": "Supplier Order",
+        "target": "Supplier Invoice for Payment",
+        "label": "Рахунок постачальника",
+        "method": "hivefirm.purchases.doctype.supplier_invoice_for_payment.supplier_invoice_for_payment_basis.make_from_supplier_order",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+]

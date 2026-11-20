@@ -55,3 +55,198 @@ def get_layout() -> dict:
         "columns": [dict(c) for c in RESULT_COLUMNS],
         "buttons": [dict(b) for b in BUTTONS],
     }
+
+
+# ---------------------------------------------------------------- calculation and creation of the orders
+
+PURCHASE_METHOD = "purchase"
+
+
+def _check_access():
+    if frappe.session.user != "Administrator" and not ALLOWED_ROLES.intersection(frappe.get_roles()):
+        frappe.throw("Недостатньо прав для відкриття сторінки", frappe.PermissionError)
+
+
+def _params(params) -> dict:
+    params = frappe.parse_json(params) if isinstance(params, str) else dict(params or {})
+    if not params.get("organization"):
+        frappe.throw("Не заповнено поле „Організація“", frappe.MandatoryError)
+    today = frappe.utils.getdate(frappe.utils.today())
+    if not params.get("date_to"):
+        params["date_to"] = frappe.utils.add_days(today, 7)
+    if frappe.utils.getdate(params["date_to"]) < today:
+        frappe.throw("Горизонт планування раніше за сьогодні")
+    sources = params.get("demand_sources")
+    if sources is None:
+        sources = [s["value"] for s in DEMAND_SOURCES if s["default"]]
+    if isinstance(sources, str):
+        sources = [x for x in sources.split(",") if x]
+    if not sources:
+        frappe.throw("Оберіть джерело потреби")
+    params["demand_sources"] = list(sources)
+    items = params.get("item") or []
+    params["item"] = [items] if isinstance(items, str) and items else list(items or [])
+    return params
+
+
+def _sum(sql, values) -> float:
+    return float(frappe.db.sql(sql, values)[0][0] or 0)
+
+
+def _item_rows(params):
+    filters = {"item_type": "stock", "replenishment_method": PURCHASE_METHOD, "deletion_mark": 0}
+    if params["item"]:
+        filters["name"] = ["in", params["item"]]
+    return frappe.get_all("Item", filters=filters, fields=["name", "item_name", "stock_uom", "min_stock", "order_multiple", "vat_rate"], order_by="name asc")
+
+
+def _demand(item, params) -> float:
+    demand = 0.0
+    if "customer_orders" in params["demand_sources"]:
+        demand += _sum(
+            'SELECT coalesce(sum("qty"), 0) FROM "tabCustomer Orders Register" WHERE "organization" = %s AND "item" = %s '
+            'AND ("shipment_date" IS NULL OR "shipment_date" <= %s)',
+            (params["organization"], item.name, params["date_to"]),
+        )
+    if "min_stock" in params["demand_sources"]:
+        demand += float(item.min_stock or 0)
+    return demand
+
+
+def _free(item, params) -> float:
+    """Stock minus the reserve for customer orders (the rows of the register with an order are the reserve)."""
+    sql = 'SELECT coalesce(sum("qty"), 0) FROM "tabStock" WHERE "organization" = %s AND "item" = %s AND "customer_order" IS NULL'
+    values = [params["organization"], item.name]
+    if params.get("warehouse"):
+        sql += ' AND "warehouse" = %s'
+        values.append(params["warehouse"])
+    return _sum(sql, values)
+
+
+def _expected(item, params) -> float:
+    return _sum(
+        'SELECT coalesce(sum("qty"), 0) FROM "tabSupplier Orders Register" WHERE "organization" = %s AND "item" = %s '
+        'AND ("expected_date" IS NULL OR "expected_date" <= %s)',
+        (params["organization"], item.name, params["date_to"]),
+    )
+
+
+def _round_up(qty: float, multiple) -> float:
+    import math
+
+    multiple = float(multiple or 0)
+    return float(math.ceil(qty / multiple) * multiple) if multiple > 0 and qty > 0 else qty
+
+
+def _price(item, params, supplier, uom):
+    if not supplier:
+        return 0.0
+    from hivefirm.purchases import form_common as common
+    from hivefirm.purchases import pricing
+
+    contract = common.main_contract(params["organization"], supplier)
+    doc = {"organization": params["organization"], "counterparty": supplier, "contract": contract, "posting_date": frappe.utils.today()}
+    probe = frappe._dict(doc)
+    if contract:
+        common.fill_from_contract(probe)
+    try:
+        price, _warning = pricing.price_for_row(probe, {"item": item.name, "conversion_factor": 1, "vat_rate": item.vat_rate})
+    except Exception:
+        return 0.0
+    return float(price or 0)
+
+
+@frappe.whitelist()
+def calculate(params) -> list[dict]:
+    """The table of the calculation (docs/закупівлі/формування-замовлень.md, «Алгоритм»): the rows with a quantity to order."""
+    _check_access()
+    params = _params(params)
+    consider_expected = params.get("consider_expected", 1) not in (0, "0", False)
+    rows = []
+    for item in _item_rows(params):
+        demand = _demand(item, params)
+        free = _free(item, params)
+        expected = _expected(item, params) if consider_expected else 0.0
+        order_qty = _round_up(max(0.0, demand - free - expected), item.order_multiple)
+        if order_qty <= 0:
+            continue
+        supplier = params.get("default_supplier") or None
+        rows.append(
+            {
+                "selected": 1,
+                "item": item.name,
+                "item_name": item.item_name,
+                "item_variant": None,
+                "demand_qty": demand,
+                "free_qty": free,
+                "expected_qty": expected,
+                "order_qty": order_qty,
+                "uom": item.stock_uom,
+                "counterparty": supplier,
+                "price": _price(item, params, supplier, item.stock_uom),
+                "receipt_date": frappe.utils.today(),
+            }
+        )
+    return rows
+
+
+@frappe.whitelist()
+def create_orders(params, rows) -> dict:
+    """The command «Створити замовлення»: one draft Supplier Order per supplier with the selected rows."""
+    _check_access()
+    from hivefirm.purchases import form_common as common
+    from hivefirm.purchases import pricing
+
+    params = _params(params)
+    rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
+    by_supplier: dict[str, list[dict]] = {}
+    messages = []
+    for row in rows or []:
+        if not row.get("selected") or float(row.get("order_qty") or 0) <= 0:
+            continue
+        if not row.get("counterparty"):
+            messages.append(f"Для „{row.get('item_name') or row.get('item')}“ не вказано постачальника")
+            continue
+        by_supplier.setdefault(row["counterparty"], []).append(row)
+    created = []
+    for supplier, supplier_rows in by_supplier.items():
+        contract = common.main_contract(params["organization"], supplier)
+        if not contract:
+            messages.append(f"Для постачальника „{supplier}“ немає договору „З постачальником“")
+            continue
+        try:
+            doc = frappe.new_doc("Supplier Order")
+            doc.organization = params["organization"]
+            doc.counterparty = supplier
+            doc.contract = contract
+            doc.posting_date = frappe.utils.today()
+            doc.posting_time = frappe.utils.nowtime()
+            doc.receipt_date = max(str(r.get("receipt_date") or doc.posting_date)[:10] for r in supplier_rows)
+            doc.receipt_warehouse = params.get("warehouse") or None
+            doc.order_state = common.setting("new_supplier_order_state")
+            doc.responsible = frappe.db.get_value("Employee", {"user": frappe.session.user, "deletion_mark": 0}, "name")
+            common.fill_from_contract(doc)
+            for row in supplier_rows:
+                item = frappe.db.get_value("Item", row["item"], ["vat_rate"], as_dict=True)
+                new = doc.append(
+                    "inventory",
+                    {
+                        "item": row["item"],
+                        "item_variant": row.get("item_variant") or None,
+                        "uom_doctype": "UOM",
+                        "uom": row.get("uom") or frappe.db.get_value("Item", row["item"], "stock_uom"),
+                        "conversion_factor": 1,
+                        "qty": float(row["order_qty"]),
+                        "price": float(row.get("price") or 0),
+                        "vat_rate": item.vat_rate,
+                        "row_receipt_date": row.get("receipt_date") or doc.receipt_date,
+                    },
+                )
+                pricing.recalc_row(doc, new)
+            pricing.recalc_totals(doc)
+            doc.insert()
+            created.append(doc.name)
+        except Exception as error:
+            frappe.db.rollback()
+            messages.append(f"Замовлення постачальнику „{supplier}“ не створено: {error}")
+    return {"created": created, "messages": messages}

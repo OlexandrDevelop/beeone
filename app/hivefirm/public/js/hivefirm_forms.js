@@ -125,7 +125,12 @@ frappe.provide('hivefirm.forms');
                         args: { doctype: frm.doc.doctype, context: createContext },
                         callback: function(r) {
                             if (r && r.message) {
-                                Object.assign(frm.doc, r.message);
+                                // a document created on a basis already has its rows: the defaults do not erase them
+                                const defaults = Object.assign({}, r.message);
+                                Object.keys(defaults).forEach(function(key) {
+                                    if (Array.isArray(defaults[key]) && (frm.doc[key] || []).length) delete defaults[key];
+                                });
+                                Object.assign(frm.doc, defaults);
                                 frm.doc.__defaults_applied = true;
                                 frm.refresh_fields();
                             }

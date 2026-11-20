@@ -30,3 +30,8 @@ class DebtAdjustment(HiveFirmDocument):
         from hivefirm.settlements.doctype.debt_adjustment.debt_adjustment_movements import make_movements
 
         return make_movements(self)
+
+    def before_submit(self):
+        from hivefirm.settlements.doctype.debt_adjustment.debt_adjustment_movements import check_row_balances
+
+        check_row_balances(self)
