@@ -22,6 +22,12 @@ class Budget(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    def validate(self):
+        from hivefirm.budgeting.doctype.budget import budget_checks
+
+        budget_checks.check_periods(self)
+        budget_checks.calculate_totals(self)
+
     def before_submit(self):
         from hivefirm.budgeting.doctype.budget import budget_movements as movements
 

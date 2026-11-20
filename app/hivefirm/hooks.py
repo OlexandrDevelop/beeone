@@ -485,3 +485,6 @@ permission_query_conditions = {**globals().get("permission_query_conditions", {}
 
 # ZVT-035: matrix rows Ю1–Ю4 of the statistical kinds on a new site (an existing site: patches/t2284_report_kinds)
 after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.ensure_statistics_rows"]
+
+# CRM-01-1: predefined lead stages on a new site (an existing site: patches/t2511_lead_stages)
+after_install = [*after_install, "hivefirm.crm.setup.lead_stages.ensure_predefined_stages"]

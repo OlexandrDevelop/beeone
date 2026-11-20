@@ -91,7 +91,6 @@ class POSShift(HiveFirmDocument):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def validate(self):
-        super().validate()
         shift_states.check_manual_change(self)
         if not self.is_new():
             self.check_editable()

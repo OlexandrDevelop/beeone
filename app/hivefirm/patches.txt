@@ -33,3 +33,4 @@ hivefirm.patches.t2284_report_kinds
 hivefirm.patches.t2284_accounts
 hivefirm.patches.t2284_income_expense_items
 hivefirm.patches.t2284_cash_flow_items
+hivefirm.patches.t2511_lead_stages

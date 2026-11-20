@@ -135,11 +135,9 @@ def x_report(shift):
 
 
 def create_retail_report(shift):
-    """Create the Retail Sales Report of the closed shift (ROZ-155, other module; the report is not built yet)."""
-    try:
-        from hivefirm.retail.retail_report_service import create_retail_report as create
-    except ImportError:
-        return None
+    """Create and post the Retail Sales Report of the closed shift (ROZ-155)."""
+    from hivefirm.retail.retail_report_service import create_retail_report as create
+
     return create(shift)
 
 

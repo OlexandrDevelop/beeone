@@ -9,7 +9,6 @@ docs/роздріб/звіт-про-роздрібні-продажі.md («Ру
 docs/продажі/акт-виконаних-робіт.md.
 """
 
-from unittest.mock import patch
 
 import frappe
 from frappe.beeone.registers import meta as reg_meta
@@ -30,11 +29,6 @@ class RetailCase(HiveFirmTestCase):
         if not frappe.db.get_single_value("HiveFirm Settings", "accounting_currency"):
             frappe.db.set_single_value("HiveFirm Settings", "accounting_currency", make_currency("UAH").name)
         clear_settings_cache()
-        # POS Shift.validate calls `super().validate()`, which no base class has (reported separately): the shift is
-        # only a link here, so its own validation is skipped
-        patcher = patch("hivefirm.retail.doctype.pos_shift.pos_shift.POSShift.validate", lambda self: None)
-        patcher.start()
-        self.addCleanup(patcher.stop)
 
     def receipt(self):
         """A fiscalized receipt in a shift of a register with a retail price type."""

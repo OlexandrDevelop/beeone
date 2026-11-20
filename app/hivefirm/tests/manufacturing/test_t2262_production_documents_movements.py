@@ -328,12 +328,14 @@ class TestT2262ProductionDocumentsMovements(HiveFirmTestCase):
                 self.income = self._item("income")
                 self.expense = self._item("expense")
                 lines = [
-                    {"period": "2026-05-17", "income_expense_item": self.income, "amount": 500},
+                    {"period": "2026-05-01", "income_expense_item": self.income, "amount": 500},
                     {"period": "2026-06-01", "income_expense_item": self.expense, "amount": 300},
                 ]
             else:
                 self.flow = make_cash_flow_item(direction="payment").name
-                lines = [{"period": "2026-05-17", "cash_flow_item": self.flow, "amount": 40}]
+                # А1 of docs/бюджетування/бюджет.md: the period of a line is a step of the scenario
+                step = "2026-04-01" if periodicity == "quarter" else "2026-05-01"
+                lines = [{"period": step, "cash_flow_item": self.flow, "amount": 40}]
         return frappe.get_doc(
             {
                 "doctype": "Budget",

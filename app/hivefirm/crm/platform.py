@@ -13,3 +13,9 @@ DESK = {
         {"doctype": "Mailing Opt Out", "subsection": "Розсилки"},
     ],
 }
+
+# A3 (docs/crm/ліди.md): a done event / task of a lead moves it «Новий» → «В роботі»
+DOC_EVENTS = {
+    "CRM Event": {"on_update": "hivefirm.crm.activity.on_event_update"},
+    "Task Entry": {"on_update": "hivefirm.crm.activity.on_event_update"},
+}

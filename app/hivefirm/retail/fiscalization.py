@@ -155,9 +155,10 @@ def fiscalize(receipt):
     A provider error or a missing connection is stored on the document (status `fiscal_error`) and returned,
     not raised, so that the state is kept; other documents are not touched.
     """
+    # a row lock serializes concurrent fiscalizations; a file lock (`doc.lock()`) would reject the saves below
+    frappe.db.get_value(DOCTYPE, receipt, "name", for_update=True)
     doc = frappe.get_doc(DOCTYPE, receipt)
     doc.check_permission("write")
-    doc.lock()
     if doc.docstatus != 0 or doc.receipt_status not in FISCALIZABLE:
         frappe.throw(_(NOT_FISCALIZABLE))
     setting = _device_setting(doc)

@@ -16,3 +16,7 @@ DESK = {
 
 # A posted Production Order / Production is edited in place.
 POSTED_EDITABLE = ["Production Order", "Material Allocation", "Production", "Toller Report", "Processor Report"]
+
+# А3 of docs/виробництво/замовлення-на-виробництво.md: posting / cancelling a Production refreshes its order
+_ORDER_STATE = "hivefirm.manufacturing.doctype.production_order.production_order_state.refresh"
+DOC_EVENTS = {"Production": {"on_submit": _ORDER_STATE, "on_cancel": _ORDER_STATE}}

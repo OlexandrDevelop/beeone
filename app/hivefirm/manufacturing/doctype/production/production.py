@@ -22,6 +22,11 @@ class Production(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    def validate(self):
+        from hivefirm.manufacturing.doctype.production.production_costs import calculate
+
+        calculate(self)
+
     def make_movements(self):
         from hivefirm.manufacturing.doctype.production.production_movements import make_movements
 

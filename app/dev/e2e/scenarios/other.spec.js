@@ -10,11 +10,7 @@ const sum = (rows, f = "amount") => Math.round(rows.reduce((t, x) => t + Number(
 
 test("ROZ-01 Роздріб: зміна, чек, повернення по чеку, внесення/видача, звіт про роздрібні продажі", async ({ page, desk, api, admin, tag }) => {
 	// BUG ROZ-01-1: відкриття зміни падає: «'super' object has no attribute 'validate'» (POS Shift.validate) — docs/тестування/дефекти/ROZ-01-1.md
-	test.fail(true, "BUG ROZ-01-1");
-	test.fail(true, "BUG ROZ-01-2");
-	test.fail(true, "BUG ROZ-01-3");
 	test.fail(true, "BUG ROZ-01-4");
-	test.fail(true, "BUG ROZ-01-5");
 	await O.with_options(admin, { use_retail: 1 }, async () => {
 		const me = DATA && "e2e@hivefirm.test";
 		const x = await O.make_retail(admin, tag, me);
@@ -104,8 +100,6 @@ test("CRM-01 Лід → подія → замовлення, воронка пр
 	// BUG CRM-01-1: предвизначені етапи воронки («Новий», «Виграно», «Втрачено») не створені — docs/тестування/дефекти/CRM-01-1.md
 	// BUG CRM-01-2: виконана подія не переводить ліда «Новий» → «В роботі» (А3) — docs/тестування/дефекти/CRM-01-2.md
 	// BUG CRM-01-3: звіт «Воронка продажів» не будує рядків — docs/тестування/дефекти/CRM-01-3.md
-	test.fail(true, "BUG CRM-01-1");
-	test.fail(true, "BUG CRM-01-2");
 	test.fail(true, "BUG CRM-01-3");
 	const Z = require("../lib/zar");
 	await O.with_options(admin, { use_crm: 1 }, async () => {
@@ -162,8 +156,6 @@ test("CRM-01 Лід → подія → замовлення, воронка пр
 
 test("CRM-02 Розсилка, відмова від розсилок", async ({ page, desk, api, admin, tag }) => {
 	// BUG CRM-02-1: команди розсилки («Сформувати», «Запланувати», «Надіслати») не реалізовані — адресати не формуються, відписані не пропускаються — docs/тестування/дефекти/CRM-02-1.md
-	test.fail(true, "BUG CRM-02-1");
-	test.fail(true, "BUG CRM-02-2");
 	const Z = require("../lib/zar");
 	await O.with_options(admin, { use_crm: 1, use_mailings: 1 }, async () => {
 		const r = await refs(api);
@@ -226,8 +218,6 @@ test("VYR-01 Виробництво: специфікація, замовлен�
 	// BUG VYR-01-1: «Виробництво» не рахує собівартість: суми документа й продукції 0, продукція надходить на склад за 0 (А5) — docs/тестування/дефекти/VYR-01-1.md
 	// BUG VYR-01-2: після виробництва замовлення не отримує «Випущено» і стан «Виконано» (А3) — docs/тестування/дефекти/VYR-01-2.md
 	// BUG VYR-01-3: звіт «Собівартість виробництва» не будує рядків — docs/тестування/дефекти/VYR-01-3.md
-	test.fail(true, "BUG VYR-01-1");
-	test.fail(true, "BUG VYR-01-2");
 	test.fail(true, "BUG VYR-01-3");
 	await O.with_options(admin, { use_production: 1 }, async () => {
 		const r = await refs(api);
@@ -282,7 +272,10 @@ test("VYR-01 Виробництво: специфікація, замовлен�
 			expect.soft([doc.materials_cost, doc.labour_cost, doc.total_cost], "BUG VYR-01-1: materials_cost, labour_cost, total_cost").toEqual([450, 0, 450]);
 			expect.soft(doc.products[0].amount, "BUG VYR-01-1: сума рядка продукції = total_cost × 100 %").toBe(450);
 			expect(await S.movements(api, "Production Orders Register", { registrar: production.name }), "випуск закриває замовлення на 5").toMatchObject([{ production_order: order.name, qty: -5, direction: "expense" }]);
-			expect(sum(await S.movements(api, "Work In Progress", { registrar: production.name })), "незавершене виробництво: матеріали 450").toBe(450);
+			// виробництво.md «Незавершене виробництво»: Прихід матеріалів 450, далі Видаток на повну products.amount 450 (випуск на склад)
+			const wip = await S.movements(api, "Work In Progress", { registrar: production.name });
+			expect(sum(wip.filter((x) => x.direction === "receipt")), "незавершене виробництво: Прихід матеріалів 450").toBe(450);
+			expect(sum(wip.filter((x) => x.direction === "expense")), "незавершене виробництво: Видаток на повну собівартість випуску −450").toBe(-450);
 		});
 
 		await test.step("замовлення на виробництво після випуску: «Випущено» 5, стан «Виконано» (А3)", async () => {
@@ -380,8 +373,6 @@ test("BUD-01 Бюджетування: бюджет, план-факт грош�
 	// BUG BUD-01-1: звіт «План-факт грошових коштів» не будує рядків (каркас) — docs/тестування/дефекти/BUD-01-1.md
 	test.fail(true, "BUG BUD-01-1");
 	test.fail(true, "BUG BUD-01-4");
-	test.fail(true, "BUG BUD-01-2");
-	test.fail(true, "BUG BUD-01-3");
 	await O.with_options(admin, { use_budgeting: 1 }, async () => {
 		const r = await refs(api);
 		const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");

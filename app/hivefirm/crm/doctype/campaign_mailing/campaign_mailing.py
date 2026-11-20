@@ -37,7 +37,12 @@ class CampaignMailing(Document):
         self.validate_channel_setting()
         self.validate_audience()
         self.validate_message()
-        self.validate_send_at()
+        if not self.flags.sending:
+            self.validate_send_at()
+        if self.state == "draft":
+            from hivefirm.crm.mailing_service import skip_opted_out
+
+            skip_opted_out(self)
         self.recount()
 
     def validate_not_sent(self):

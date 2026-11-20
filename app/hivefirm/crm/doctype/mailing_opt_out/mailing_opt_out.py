@@ -30,6 +30,25 @@ ALLOWED_CHANNELS = ("email", "sms", "viber")
 ALLOWED_SOURCES = ("unsubscribe_link", "stop_reply", "manual")
 
 
+def normalize_phone(value):
+    """`+380…` for a Ukrainian number typed as 0501234567, 380501234567 or +38 (050) 123-45-67; others keep `+` and digits."""
+    text = str(value or "").strip()
+    digits = re.sub(r"\D", "", text)
+    if not digits:
+        return text
+    if len(digits) == 10 and digits.startswith("0"):
+        digits = "38" + digits
+    elif len(digits) == 9:
+        digits = "380" + digits
+    return "+" + digits
+
+
+def normalize(channel, address):
+    """Normalized address of the register: e-mail in lower case, phone as `+380…`."""
+    addr = str(address or "").strip()
+    return addr.lower() if channel == "email" else normalize_phone(addr)
+
+
 class MailingOptOut(Document):
     """DocType Mailing Opt Out — регістр відмови від розсилок."""
 
@@ -87,9 +106,7 @@ class MailingOptOut(Document):
         if self.channel == "email":
             self.address = addr.lower()
         elif self.channel in ("sms", "viber"):
-            # Normalize phone numbers: remove spaces, dashes, brackets
-            cleaned = re.sub(r"[\s\-\(\)]", "", addr)
-            self.address = cleaned
+            self.address = normalize_phone(addr)
 
     def validate_channel(self):
         if self.channel not in ALLOWED_CHANNELS:
