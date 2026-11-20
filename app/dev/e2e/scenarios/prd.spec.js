@@ -204,6 +204,21 @@ test("PRD-03 Видаткова накладна на підставі замо�
 		await business_line(desk, api, sale);
 	});
 
+	// звіт «Розрахунки з покупцями»: кінцевий борг за договором (docs/взаєморозрахунки/звіт-розрахунки-з-покупцями.md:44)
+	const debt_in_report = async () => {
+		const { from, to } = S.month_period();
+		const rows = await S.report(desk, "Customer Settlements Report", { period_from: from, period_to: to, counterparty: sale.counterparty.name });
+		return rows.find((x) => x.counterparty === sale.counterparty.name && x.contract === sale.contract.name)?.debt_closing ?? null;
+	};
+	const shipment_form = await desk.active().getAttribute("data-key");
+
+	await test.step("звіт «Розрахунки з покупцями» показує борг першої накладної", async () => {
+		expect(await S.debt(api, sale), "борг у регістрі").toBe(240);
+		expect.soft(await debt_in_report(), "кінцевий борг у звіті").toBe(240);
+		await desk.task_button(shipment_form).click();
+		await expect(desk.window(shipment_form)).toHaveClass(/is-active/);
+	});
+
 	await test.step("проведення: списання зі складу, замовлення виконано, борг покупця", async () => {
 		await post(desk);
 		const name = await desk.value("name");
@@ -217,11 +232,7 @@ test("PRD-03 Видаткова накладна на підставі замо�
 	});
 
 	await test.step("звіт «Розрахунки з покупцями» показує борг", async () => {
-		const { from, to } = S.month_period();
-		const rows = await S.report(desk, "Customer Settlements Report", { period_from: from, period_to: to, counterparty: sale.counterparty.name });
-		const row = rows.find((x) => x.counterparty === sale.counterparty.name && x.contract === sale.contract.name);
-		// docs/взаєморозрахунки/звіт-розрахунки-з-покупцями.md: кінцевий борг за договором
-		expect.soft(row?.debt_closing, "кінцевий борг у звіті").toBe(600);
+		expect.soft(await debt_in_report(), "кінцевий борг у звіті").toBe(600);
 	});
 });
 
