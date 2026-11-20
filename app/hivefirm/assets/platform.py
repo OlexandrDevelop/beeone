@@ -155,3 +155,82 @@ BASIS += [
         "submitted": False,
     }
 ]
+
+
+# MAI-081: Lease Agreement → Lease Interest Accrual; posted Lease Interest Accrual → Bank Payment «Інші розрахунки з контрагентами»
+# (lessor, contract, account 531, `amount` of the schedule row). Source: docs/майно/нарахування-за-фінансовою-орендою.md.
+@frappe.whitelist()
+def make_lease_interest_accrual(source_name):
+    """Finance Lease Agreement → draft Lease Interest Accrual: organization, contract, next unaccrued schedule date."""
+    from hivefirm.assets.doctype.lease_interest_accrual import lease_interest_accrual_form as form
+
+    frappe.has_permission("Lease Interest Accrual", "create", throw=True)
+    lease = frappe.db.get_value("Lease Agreement", source_name, ["organization", "lease_kind"], as_dict=True)
+    if not lease:
+        frappe.throw(frappe._("Договір оренди {0} не знайдено").format(source_name))
+    if lease.lease_kind != form.FINANCE:
+        frappe.throw(frappe._("Договір {0}: потрібен вид оренди „Фінансова оренда“").format(source_name))
+    doc = frappe.new_doc("Lease Interest Accrual")
+    doc.organization = lease.organization
+    doc.lease = source_name
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    form.fill_from_schedule(doc)
+    doc.income_expense_item = form._interest_item()
+    doc.business_line = form._main_business_line()
+    return doc
+
+
+@frappe.whitelist()
+def make_lease_payment(source_name):
+    """A posted Lease Interest Accrual → draft Bank Payment «Інші розрахунки з контрагентами»: lessor, contract, 531, schedule `amount`."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import get_rate, main_bank_account
+    from hivefirm.money.settlement_account import cash_flow_item_by_account
+
+    accrual = frappe.get_doc("Lease Interest Accrual", source_name)
+    if accrual.docstatus != 1:
+        frappe.throw(frappe._("Документ-підстава не проведений"))
+    frappe.has_permission("Bank Payment", "create", throw=True)
+    lease = frappe.db.get_value("Lease Agreement", accrual.lease, ["counterparty", "contract"], as_dict=True)
+    amount = frappe.db.get_value(
+        "Lease Schedule Row", {"parent": accrual.lease, "parenttype": "Lease Agreement", "payment_date": accrual.schedule_date}, "amount"
+    )
+    account = frappe.db.get_value("Ledger Account", {"code": "531"}, "name")
+    doc = frappe.new_doc("Bank Payment")
+    doc.operation_kind = "other_settlements"
+    doc.organization = accrual.organization
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.counterparty = lease.counterparty
+    doc.ledger_account = account
+    doc.other_contract = lease.contract
+    doc.document_amount = frappe.utils.flt(amount, 2)
+    doc.cash_flow_item = cash_flow_item_by_account(account)
+    doc.bank_account = main_bank_account(accrual.organization)
+    doc.currency = frappe.db.get_value("Bank Account", doc.bank_account, "currency") if doc.bank_account else None
+    found = get_rate(doc.currency, doc.posting_date)
+    if found:
+        doc.exchange_rate, doc.exchange_multiplicity = found
+    doc.payment_purpose = f"Лізинговий платіж за договором {accrual.lease}"[:250]
+    return doc.as_dict()
+
+
+BASIS += [
+    {
+        "source": "Lease Agreement",
+        "target": "Lease Interest Accrual",
+        "label": "Нарахування за фінансовою орендою",
+        "method": "hivefirm.assets.platform.make_lease_interest_accrual",
+        "args": {"source_name": "{name}"},
+        "submitted": False,
+        "when": {"lease_kind": ["finance"]},
+    },
+    {
+        "source": "Lease Interest Accrual",
+        "target": "Bank Payment",
+        "label": "Списання з рахунку (лізинговий платіж)",
+        "method": "hivefirm.assets.platform.make_lease_payment",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+]
