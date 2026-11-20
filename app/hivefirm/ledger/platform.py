@@ -223,3 +223,4 @@ def make_tax_payment_from_dividend_accrual(source_name):
     return doc.as_dict()
 # BUH-240: Ledger Chess Sheet (Шахова відомість)
 DESK["ledger"].append({"doctype": "Ledger Chess Sheet", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
+import hivefirm.ledger.postings.tolling  # noqa: F401  # BUH-263
