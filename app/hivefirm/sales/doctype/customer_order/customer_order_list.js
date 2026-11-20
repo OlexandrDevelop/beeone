@@ -15,7 +15,8 @@ frappe.listview_settings["Customer Order"] = {
 
 	get_indicator(doc) {
 		const color = (hivefirm.sales.customer_order_colors || {})[doc.order_state] || "gray";
-		return [__(doc.order_state), hivefirm.sales.indicator_color(color), "order_state,=," + doc.order_state];
+		const title = (hivefirm.sales.customer_order_titles || {})[doc.order_state] || doc.order_state;
+		return [__(title), hivefirm.sales.indicator_color(color), "order_state,=," + doc.order_state];
 	},
 
 	onload(listview) {
@@ -24,6 +25,7 @@ frappe.listview_settings["Customer Order"] = {
 			callback(r) {
 				const settings = r.message || {};
 				hivefirm.sales.customer_order_colors = settings.state_colors || {};
+				hivefirm.sales.customer_order_titles = settings.state_titles || {};
 				listview.refresh();
 			},
 		});

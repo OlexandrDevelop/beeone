@@ -79,6 +79,11 @@ def state_colors() -> dict:
     return {row.name: row.color for row in frappe.get_all(STATE, fields=["name", "color"])}
 
 
+def state_titles() -> dict:
+    """State name (the 1C code for imported records) -> human title shown in the list."""
+    return {row.name: row.title for row in frappe.get_all(STATE, fields=["name", "title"])}
+
+
 def can_see_all(user=None) -> bool:
     """The sales manager sees only own orders, unless they have the right «Бачити чужі продажі»."""
     user = user or frappe.session.user
@@ -142,4 +147,5 @@ def get_list_settings():
         "sort": ORDER_BY,
         "only_own": not can_see_all(),
         "state_colors": state_colors(),
+        "state_titles": state_titles(),
     }

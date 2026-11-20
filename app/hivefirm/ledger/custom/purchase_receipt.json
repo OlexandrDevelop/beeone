@@ -10,7 +10,7 @@
    "fieldtype": "Check",
    "default": "1",
    "insert_after": "organization",
-   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+   "description": "Формувати бухгалтерські проводки документа"
   }
  ],
  "property_setters": [],
