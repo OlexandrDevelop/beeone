@@ -491,7 +491,7 @@ Desk.prototype.create_on_basis = async function (label, doctype) {
 // rows of the report a command opens (the shell opens a query report in a window): the report with these filters
 Desk.prototype.report = async function (name, filters = {}) {
 	await this.open_report(name, filters);
-	await this.page.evaluate(() => frappe.query_report.refresh());
+	await this.page.evaluate(() => { frappe.query_report.refresh(); }); // not awaited: the promise never settles when the server fails
 	await this.page.waitForTimeout(300);
 	return this.report_rows();
 };
