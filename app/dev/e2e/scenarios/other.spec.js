@@ -99,3 +99,63 @@ test("ROZ-01 Роздріб: зміна, чек, повернення по че�
 		expect.soft(total.returns_amount, "BUG ROZ-01-4: звіт показує повернення на 120").toBe(120);
 	});
 });
+
+test("CRM-01 Лід → подія → замовлення, воронка продажів", async ({ page, desk, api, admin, tag }) => {
+	// BUG CRM-01-1: предвизначені етапи воронки («Новий», «Виграно», «Втрачено») не створені — docs/тестування/дефекти/CRM-01-1.md
+	// BUG CRM-01-2: виконана подія не переводить ліда «Новий» → «В роботі» (А3) — docs/тестування/дефекти/CRM-01-2.md
+	// BUG CRM-01-3: звіт «Воронка продажів» не будує рядків — docs/тестування/дефекти/CRM-01-3.md
+	test.fail(true, "BUG CRM-01-1");
+	test.fail(true, "BUG CRM-01-2");
+	test.fail(true, "BUG CRM-01-3");
+	const Z = require("../lib/zar");
+	await O.with_options(admin, { use_crm: 1 }, async () => {
+		// етапи воронки: «Новий», «Виграно», «Втрачено» — предвизначені (етапи-воронки.md, «Структура»)
+		const predefined = await api.list("Lead Stage", { fields: ["title", "stage_kind"] });
+		const has = (title, kind) => predefined.some((x) => x.title === title && x.stage_kind === kind);
+		expect.soft([has("Новий", "open"), has("Виграно", "won"), has("Втрачено", "lost")], "BUG CRM-01-1: предвизначені етапи «Новий», «Виграно», «Втрачено» існують").toEqual([true, true, true]);
+		await O.ensure_stages(admin);
+
+		const owner = (await Z.make_staff(api, tag, { salary: 0 })).employee;
+		const source = await api.insert({ doctype: "Lead Source", title: `Джерело ${tag}`, code: `S${tag.slice(-6)}`, monthly_cost: 1000 });
+		const lead = await api.insert({ doctype: "Lead", lead_name: `Лід ${tag}`, is_company: 1, contact_name: "Іван Петренко", main_phone: "+380501234567", main_email: `${tag.toLowerCase()}@example.com`, source: source.name, stage: "Новий", responsible: owner.name, expected_amount: 50000 });
+
+		await test.step("новий лід: етап «Новий», стан «Новий», перший запис у регістрі воронки", async () => {
+			expect(lead).toMatchObject({ stage: "Новий", status: "new", responsible: owner.name, expected_amount: 50000, source: source.name });
+			const history = await api.list("Lead Stage Register", { filters: { lead: lead.name }, fields: ["stage", "previous_stage", "status", "expected_amount", "source", "responsible"], order_by: "period asc" });
+			expect(history, "регістр воронки: один запис «Новий»").toEqual([{ stage: "Новий", previous_stage: null, status: "new", expected_amount: 50000, source: source.name, responsible: owner.name }]);
+		});
+
+		await test.step("подія «дзвінок» виконана: лід «В роботі» (А3), остання активність оновлена", async () => {
+			const event = await api.insert({ doctype: "CRM Event", subject: "Дзвінок", event_kind: "call", direction: "outgoing", state: "planned", start_at: "2099-12-01 10:00:00", end_at: "2099-12-01 10:15:00", lead: lead.name, responsible: owner.name });
+			await api.update("CRM Event", event.name, { state: "done", result: "Зацікавлений, чекає пропозицію" });
+			const now = await api.get_doc("Lead", lead.name);
+			expect.soft(now.status, "BUG CRM-01-2: після виконаної події стан ліда «В роботі»").toBe("in_progress");
+		});
+
+		await test.step("«Кваліфікувати», потім «Перетворити на контрагента»: контрагент-покупець, етап «Виграно»", async () => {
+			expect(await api.call("hivefirm.crm.doctype.lead.lead.set_state", { lead: lead.name, command: "qualify" })).toBe("qualified");
+			const counterparty = await api.call("hivefirm.crm.doctype.lead.lead.convert_to_counterparty", { lead: lead.name });
+			const converted = await api.get_doc("Lead", lead.name);
+			expect(converted).toMatchObject({ status: "converted", stage: "Виграно", counterparty });
+			expect(converted.converted_on, "дата перетворення").toBeTruthy();
+			const cp = await api.get_doc("Counterparty", counterparty);
+			expect(cp, "контрагент на підставі ліда (А2): найменування, юрособа, покупець, відповідальний, джерело").toMatchObject({ counterparty_name: lead.lead_name, counterparty_kind: "legal_entity", is_customer: 1, responsible: owner.name, lead_source: source.name });
+			const history = await api.list("Lead Stage Register", { filters: { lead: lead.name }, fields: ["stage", "previous_stage", "status"], order_by: "period asc" });
+			expect(history.at(-1), "останній запис регістру: перехід на «Виграно»").toEqual({ stage: "Виграно", previous_stage: "Новий", status: "converted" });
+
+			// замовлення покупця перетвореного контрагента
+			const { order } = await O.make_order_for(api, tag, counterparty);
+			expect(order.docstatus).toBe(1);
+			expect(order.counterparty).toBe(counterparty);
+		});
+
+		await test.step("звіт «Воронка продажів»: ліди за етапами, конверсія", async () => {
+			await desk.open();
+			const rows = await desk.report("Sales Funnel", { date_from: "2026-01-01", date_to: "2099-12-31", responsible: owner.name });
+			const stage = (name) => rows.find((x) => x.stage === name);
+			// BUG CRM-01-3: звіт порожній — docs/crm/звіт-воронка-продажів.md
+			expect.soft(stage("Новий"), "BUG CRM-01-3: «Новий»: увійшло 1, перейшло далі 1").toMatchObject({ entered: 1, passed: 1 });
+			expect.soft(stage("Виграно"), "BUG CRM-01-3: «Виграно»: увійшло 1, конверсія від початку 100 %").toMatchObject({ entered: 1, conv_start: 100 });
+		});
+	});
+});

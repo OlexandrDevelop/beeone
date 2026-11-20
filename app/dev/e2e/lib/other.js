@@ -39,4 +39,27 @@ async function make_retail(admin, tag, cashier) {
 	return { r, device, price_type, store, customer, contract, register, vat0: await vat_zero(admin) };
 }
 
-module.exports = { with_options, vat_zero, make_retail, make_item };
+// a posted Customer Order of an existing counterparty (one row, VAT 20 % on top): { order, contract, item }
+async function make_order_for(api, tag, counterparty, { qty = 2, price = 100 } = {}) {
+	const r = await refs(api);
+	const contract = await make_contract(api, counterparty, r.organization);
+	const item = await make_item(api, tag);
+	const rate = (await api.get_doc("VAT Rate", r.vat_rate)).rate;
+	const amount = qty * price;
+	const vat = Math.round(amount * rate) / 100;
+	const order = await api.submit({
+		doctype: "Customer Order", counterparty, contract: contract.name, organization: r.organization, department: r.department, order_state: r.customer_order_state, currency: "UAH",
+		exchange_rate: 1, exchange_multiplicity: 1, vat_taxation: "taxable",
+		inventory: [{ item: item.name, qty, uom_doctype: "UOM", uom: r.uom, price, amount, vat_rate: r.vat_rate, vat_amount: vat, total: amount + vat }],
+	});
+	return { order, contract, item };
+}
+
+// the stages of the sales funnel docs/crm/етапи-воронки.md names as predefined (found by title, made when the site has none)
+async function ensure_stages(admin) {
+	const defs = [["Новий", "open", 1, 10], ["Кваліфікація", "open", 2, 30], ["Пропозиція", "open", 3, 60], ["Виграно", "won", 90, 100], ["Втрачено", "lost", 99, 0]];
+	for (const [title, stage_kind, sort_order, probability] of defs) await admin.ensure({ title }, { doctype: "Lead Stage", title, stage_kind, sort_order, probability });
+	return Object.fromEntries(defs.map(([title]) => [title, title]));
+}
+
+module.exports = { make_order_for, ensure_stages, with_options, vat_zero, make_retail, make_item };
