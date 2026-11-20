@@ -9,7 +9,8 @@ async function with_options(admin, options, body) {
 	try {
 		return await body();
 	} finally {
-		await set_settings(admin, old);
+		// a scenario that stopped with an open retail shift cannot switch the option off: the failure of the test is the report, not this
+		await set_settings(admin, old).catch((e) => console.warn(`опції не повернуто: ${e.message.slice(0, 200)}`));
 	}
 }
 
