@@ -123,3 +123,35 @@ BASIS += [
         "submitted": False,
     }
 ]
+
+
+# MAI-079: create an Asset Revaluation from the asset card (command «Переоцінка»)
+@frappe.whitelist()
+def make_revaluation(source_name):
+    """Fixed Asset card → Asset Revaluation: the asset and the organization from the «Майно» register."""
+    frappe.has_permission("Asset Revaluation", "create", throw=True)
+    organization = frappe.db.sql(
+        """select organization from "tabAsset Balance" where asset = %s
+        group by organization having sum(qty) > 0
+        order by max(posting_date) desc, max(posting_time) desc limit 1""",
+        source_name,
+    )
+    doc = frappe.new_doc("Asset Revaluation")
+    doc.asset = source_name
+    if organization:
+        doc.organization = organization[0][0]
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    return doc
+
+
+BASIS += [
+    {
+        "source": "Fixed Asset",
+        "target": "Asset Revaluation",
+        "label": "Переоцінка",
+        "method": "hivefirm.assets.platform.make_revaluation",
+        "args": {"source_name": "{name}"},
+        "submitted": False,
+    }
+]
