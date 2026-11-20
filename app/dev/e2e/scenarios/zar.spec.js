@@ -203,3 +203,95 @@ test("ZAR-03 Табель", async ({ page, desk, api, tag }) => {
 		).rejects.toThrow(/уже проведено/);
 	});
 });
+
+const MONTH = "2026-03-01";
+const MONTH_END = "2026-03-31";
+
+// the posted accrual of one salary row with the amounts of docs/зарплата/нарахування-зарплати.md А5–А9 (ПДФО 18 %, ВЗ 5 %, ЄСВ 22 %),
+// written explicitly: the preconditions of ZAR-05, ZAR-06 do not depend on the calculation the ZAR-04 scenario checks
+async function post_accrual(api, staff, amount = 20000) {
+	const r = await refs(api);
+	const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+	const kind = (name) => api.get_doc("Earning Deduction Kind", name);
+	const salary = await kind("salary");
+	const ssc = await kind("ssc");
+	const e = staff.employee.name;
+	const analytics = { department: staff.department.name, business_line: settings.default_business_line };
+	const pit = Z.r2((amount * 18) / 100);
+	const levy = Z.r2((amount * 5) / 100);
+	return api.submit({
+		doctype: "Payroll Accrual", organization: r.organization, pay_period: MONTH, posting_date: MONTH_END, department: staff.department.name,
+		accruals: [{ employee: e, earning_kind: "salary", rate: amount, amount, income_expense_item: salary.income_expense_item, ...analytics }],
+		deductions: [
+			{ employee: e, earning_kind: "pit", base_amount: amount, rate_percent: 18, amount: pit },
+			{ employee: e, earning_kind: "military_levy", base_amount: amount, rate_percent: 5, amount: levy },
+		],
+		contributions: [{ employee: e, earning_kind: "ssc", base_amount: amount, rate_percent: 22, amount: Z.r2((amount * 22) / 100), income_expense_item: ssc.income_expense_item, ...analytics }],
+	});
+}
+
+test("ZAR-04 Нарахування зарплати: оклад, ПДФО, військовий збір, ЄСВ", async ({ page, desk, api, tag }) => {
+	// BUG ZAR-04-1: команди «Заповнити», «Розрахувати утримання» не показані на панелі форми — docs/тестування/дефекти/ZAR-04-1.md
+	test.fail(true, "BUG ZAR-04-1");
+	test.fail(true, "BUG ZAR-04-2");
+	const staff = await Z.make_staff(api, tag, { salary: 20000 });
+	const e = staff.employee.name;
+
+	await desk.open();
+	await test.step("нове нарахування за березень 2026 по підрозділу; «Заповнити» — оклад за плановими нарахуваннями (А1, А2)", async () => {
+		await desk.new_doc("Payroll Accrual");
+		await desk.window_button(desk.active(), "max");
+		if (!(await desk.value("organization"))) await desk.fill_link("organization", DATA.organization);
+		await desk.model_set({ pay_period: MONTH, posting_date: MONTH_END });
+		await desk.fill_link("department", staff.department.title);
+		await desk.write();
+		expect.soft(await Z.command(desk, "Заповнити"), "BUG ZAR-04-1: команда «Заповнити» є на панелі форми").toBe(true);
+		await expect.poll(() => desk.doc().then((d) => (d.accruals || []).length), { message: "рядки нарахувань" }).toBe(1);
+		const row = (await desk.doc()).accruals[0];
+		expect(row.employee).toBe(e);
+		expect(row.earning_kind).toBe("salary");
+		expect(row.rate, "ставка = оклад").toBe(20000);
+		// А1: «qty і amount — за способом (А2–А4)»; BUG ZAR-04-2: «Заповнити» лишає суму окладу 0 — docs/тестування/дефекти/ZAR-04-2.md
+		expect.soft(row.amount, "BUG ZAR-04-2: після «Заповнити» сума окладу = оклад (повний місяць без табеля)").toBe(20000);
+		// далі сценарій іде з окладом, внесеним у рядок вручну
+		if (row.amount !== 20000) await desk.model_set({ amount: 20000 }, "accruals", 1);
+		expect(await desk.row_value("accruals", 1, "amount"), "повний місяць без табеля: сума = оклад").toBe(20000);
+	});
+
+	await test.step("«Розрахувати утримання»: ПДФО 18 %, військовий збір 5 %, ЄСВ 22 % (А5–А7)", async () => {
+		expect.soft(await Z.command(desk, "Розрахувати утримання"), "BUG ZAR-04-1: команда «Розрахувати утримання» є на панелі форми").toBe(true);
+		await expect.poll(() => desk.doc().then((d) => (d.deductions || []).length), { message: "рядки утримань" }).toBe(2);
+		const d = await desk.doc();
+		const by = (rows, kind) => rows.find((x) => x.earning_kind === kind);
+		expect(by(d.deductions, "pit"), "ПДФО = 20 000 × 18 %").toMatchObject({ employee: e, base_amount: 20000, rate_percent: 18, amount: 3600 });
+		expect(by(d.deductions, "military_levy"), "ВЗ = 20 000 × 5 %").toMatchObject({ employee: e, base_amount: 20000, rate_percent: 5, amount: 1000 });
+		expect(d.contributions, "один внесок ЄСВ").toHaveLength(1);
+		expect(d.contributions[0], "ЄСВ = 20 000 × 22 % (база між мінімальною 8 647 і максимальною 129 705)").toMatchObject({ employee: e, earning_kind: "ssc", base_amount: 20000, rate_percent: 22, amount: 4400, department: staff.department.name });
+		expect(d.contributions[0].business_line, "напрям діяльності внеску — з рядка нарахування").toBe(d.accruals[0].business_line);
+		expect(d.contributions[0].income_expense_item, "стаття витрат внеску — з виду ЄСВ").toBeTruthy();
+	});
+
+	let name;
+	await test.step("підсумки: нараховано 20 000, утримано 4 600, до виплати 15 400, ЄСВ 4 400 (ЄСВ не зменшує виплату)", async () => {
+		await desk.write();
+		const d = await desk.doc();
+		name = d.name;
+		expect(d).toMatchObject({ total_accrued: 20000, total_withheld: 4600, total_net: 15400, total_ssc: 4400 });
+		expect(d.employee_totals).toHaveLength(1);
+		expect(d.employee_totals[0]).toMatchObject({ employee: e, accrued: 20000, withheld: 4600, net_pay: 15400, ssc: 4400 });
+	});
+
+	await test.step("проведення: нарахування й утримання в регістрі, борг до виплати 15 400 без ЄСВ, витрати", async () => {
+		await desk.post().catch(async (e) => { console.log("DBG", JSON.stringify(await require("../lib/sales").messages(page)), JSON.stringify((await desk.doc()).deductions)); throw e; });
+		const register = await Z.rows_of(api, "Payroll Register", name);
+		const sum = (kind) => Z.r2(register.filter((x) => x.record_kind === kind).reduce((s, x) => s + Number(x.amount), 0));
+		expect([sum("accrued"), sum("withheld"), sum("employer_contribution")], "регістр «Нарахування і утримання»").toEqual([20000, 4600, 4400]);
+		expect(register.every((x) => x.employee === e && String(x.pay_period).slice(0, 10) === MONTH)).toBe(true);
+		const settlements = await Z.rows_of(api, "Payroll Settlements", name);
+		expect(settlements, "розрахунки з персоналом: один рух").toHaveLength(1);
+		expect(settlements[0]).toMatchObject({ employee: e, direction: "receipt", amount: 15400 });
+		expect(await Z.debt(api, e, MONTH), "борг перед співробітником").toBe(15400);
+		const expense = await Z.rows_of(api, "Income Expense", name);
+		expect(Z.r2(expense.reduce((s, x) => s + Number(x.expense), 0)), "витрати: оклад + ЄСВ").toBe(24400);
+	});
+});
