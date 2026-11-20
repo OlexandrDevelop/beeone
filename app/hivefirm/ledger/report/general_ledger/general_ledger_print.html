@@ -1,0 +1,45 @@
+{# BUH-242: print of the General Ledger: header, every account from a new page, landscape. #}
+{%- set money = ["opening_dr", "opening_cr", "turnover_dr", "turnover_cr", "closing_dr", "closing_cr"] -%}
+<style>
+	@page { size: A4 landscape; }
+	.gl-account { page-break-after: always; }
+	.gl-account:last-child { page-break-after: auto; }
+	.gl-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+	.gl-table th, .gl-table td { border: 1px solid #000; padding: 2px 4px; }
+	.gl-table td.num { text-align: right; white-space: nowrap; }
+	.gl-total td { font-weight: bold; }
+</style>
+<h2 style="text-align: center;">{{ _("General Ledger for {0} - {1}").format(frappe.format(filters.date_from, {"fieldtype": "Date"}), frappe.format(filters.date_to, {"fieldtype": "Date"})) }}</h2>
+{% if filters.organizations %}<p>{{ _("Organizations") }}: {{ filters.organizations | join(", ") }}</p>{% endif %}
+{%- set cols = columns | rejectattr("fieldname", "in", ["account"]) | list -%}
+{%- set ns = namespace(accounts=[], current=None) -%}
+{%- for row in data -%}
+	{%- if row.drill_account != ns.current -%}
+		{%- set ns.current = row.drill_account -%}
+		{%- set _ = ns.accounts.append({"title": row.account, "rows": []}) -%}
+	{%- endif -%}
+	{%- set _ = ns.accounts[-1].rows.append(row) -%}
+{%- endfor -%}
+{% for account in ns.accounts %}
+<div class="gl-account">
+	<h4>{{ account.title }}</h4>
+	<table class="gl-table">
+		<thead>
+			<tr>{% for col in cols %}<th>{{ col.label }}</th>{% endfor %}</tr>
+		</thead>
+		<tbody>
+			{% for row in account.rows %}
+			<tr class="{{ 'gl-total' if row.is_total else '' }}">
+				{% for col in cols %}
+				{% if col.fieldname == "month" %}
+				<td>{{ row.month or _("Total") }}</td>
+				{% else %}
+				<td class="num">{{ frappe.utils.fmt_money(row.get(col.fieldname) or 0, 2) if row.get(col.fieldname) else "" }}</td>
+				{% endif %}
+				{% endfor %}
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>
+{% endfor %}

@@ -660,3 +660,11 @@ Adjustment,Коригування
 Previous Year Income,Дохід за попередній рік
 Income Threshold,Поріг доходу
 Tax differences are not applied: the report shows only the income and the threshold,Різниці не застосовуються: звіт показує лише дохід і поріг
+Opening Balance Dr,Сальдо на початок Дт
+Opening Balance Cr,Сальдо на початок Кт
+Turnover Dr,Оборот Дт
+Turnover Cr,Оборот Кт
+Closing Balance Dr,Сальдо на кінець Дт
+Closing Balance Cr,Сальдо на кінець Кт
+Dr from Cr of {0},Дт з кредиту {0}
+"General Ledger for {0} - {1}",Головна книга за {0} - {1}

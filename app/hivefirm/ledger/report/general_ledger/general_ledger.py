@@ -1,17 +1,19 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""BUH-241: report structure of the «General Ledger» (Головна книга): parameters, defaults, checks and access.
+"""BUH-241/242: report structure of the «General Ledger» (Головна книга): parameters, defaults, checks and access.
 
-Source of truth: docs/бухоблік/звіт-головна-книга.md. The calculation is BUH-242.
+Source of truth: docs/бухоблік/звіт-головна-книга.md. Calculation (BUH-242): account -> month rows with the balances and turnovers.
 """
 
 import json
 
 import frappe
 from frappe import _
-from frappe.utils import get_first_day, get_last_day, getdate, today
+from frappe.beeone import accounting_query as aq
+from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, get_last_day, getdate, today
 
+from hivefirm.ledger import queries
 from hivefirm.ledger.policy import organizations_with_ledger
 
 ROLES = ("Головний бухгалтер", "Бухгалтер", "Адміністратор")
@@ -128,12 +130,151 @@ def execute(filters=None):
     check_access()
     filters = _normalize(filters)
     validate_filters(filters)
-    return columns(filters), [], None
+    data, corr_accounts = _data(filters)
+    return columns(filters, corr_accounts), data, None
 
 
-def columns(filters=None):
-    # The calculation and the columns of the balances and turnovers are BUH-242.
-    return [
+def header_text(filters):
+    """«Головна книга за {період}» for the print header."""
+    return _("General Ledger for {0} - {1}").format(formatdate(filters.date_from), formatdate(filters.date_to))
+
+
+def _accounts():
+    rows = frappe.get_all(
+        "Ledger Account",
+        filters={"off_balance": 0},
+        fields=["name", "parent_account", "account_name", "display_title"],
+    )
+    return {
+        row.name: {"parent": row.parent_account, "title": row.display_title or row.account_name} for row in rows
+    }
+
+
+def _row_accounts(accounts, filters):
+    """{account: row account}: at level «Рахунок» a subaccount is rolled up into the topmost selected ancestor."""
+    selected = set(filters.accounts or accounts)
+    chains = {}
+    for code in accounts:
+        chain = [code]
+        while accounts[chain[-1]]["parent"] in accounts:
+            chain.append(accounts[chain[-1]]["parent"])
+        chains[code] = chain
+    included = {code for code in accounts if selected & set(chains[code])}
+    if filters.account_level == LEVEL_SUBACCOUNT:
+        return {code: code for code in included}
+    return {code: next(c for c in reversed(chains[code]) if c in selected) for code in included}
+
+
+def _months(date_from, date_to):
+    """[(month start, first day, last day)] of the months of the period; the edges are clipped to the period."""
+    first, last = getdate(date_from), getdate(date_to)
+    out = []
+    month = get_first_day(first)
+    while month <= last:
+        out.append((month, max(month, first), min(get_last_day(month), last)))
+        month = add_months(month, 1)
+    return out
+
+
+def _sides(value):
+    return (value, 0.0) if value > 0 else (0.0, -value)
+
+
+def _data(filters):
+    precision = 2
+    accounts = _accounts()
+    owner = _row_accounts(accounts, filters)
+    codes = list(owner)
+    organizations = list(filters.organizations)
+    by_corr = int(filters.by_corr or 0)
+    if not codes:
+        return [], []
+
+    group = [aq.Group(codes)]
+    opening = {}
+    for (code, _levels, _cur), values in aq.acc_balance(
+        queries.REGISTER, add_days(getdate(filters.date_from), -1), group, organizations=organizations
+    ).items():
+        opening[owner[code]] = opening.get(owner[code], 0.0) + values["amount"]
+
+    periods = []
+    for _start, first, last in _months(filters.date_from, filters.date_to):
+        turnovers = {}
+        for (code, _levels, _cur), vec in aq.acc_turnover(
+            queries.REGISTER, first, add_days(last, 1), group, organizations=organizations
+        ).items():
+            total = turnovers.setdefault(owner[code], [0.0, 0.0])
+            total[0] += vec[0]
+            total[1] += vec[1]
+        corr = {}
+        if by_corr:
+            for (code, corr_code), vec in aq.acc_corr_turnover(
+                queries.REGISTER, first, add_days(last, 1), group, organizations=organizations
+            ).items():
+                if vec[0]:
+                    by = corr.setdefault(owner[code], {})
+                    by[corr_code] = by.get(corr_code, 0.0) + vec[0]
+        periods.append((first, turnovers, corr))
+
+    corr_accounts = sorted({c for _first, _t, corr in periods for by in corr.values() for c in by})
+    data = []
+    for account in sorted(set(owner.values())):
+        balance = opening.get(account, 0.0)
+        title = accounts[account]["title"]
+        label = f"{account} {title}" if title else account
+        rows = []
+        for first, turnovers, corr in periods:
+            dr, cr = turnovers.get(account, (0.0, 0.0))
+            if not flt(balance, precision) and not flt(dr, precision) and not flt(cr, precision):
+                continue
+            closing = balance + dr - cr
+            rows.append(_row(label, account, first.strftime("%m.%Y"), balance, dr, cr, closing, corr.get(account, {}), precision))
+            rows[-1]["drill_month_from"] = str(first)
+            rows[-1]["drill_month_to"] = str(min(get_last_day(first), getdate(filters.date_to)))
+            balance = closing
+        if not rows:
+            continue
+        data.extend(rows)
+        total_corr = {}
+        for row in rows:
+            for key, value in row.items():
+                if key.startswith("corr:"):
+                    total_corr[key[5:]] = total_corr.get(key[5:], 0.0) + value
+        total = _row(
+            label, account, "", opening.get(account, 0.0),
+            sum(r["turnover_dr"] for r in rows), sum(r["turnover_cr"] for r in rows), balance, total_corr, precision,
+        )
+        total.update({"is_total": 1, "bold": 1})
+        data.append(total)
+    return data, corr_accounts
+
+
+def _row(label, account, month, opening, dr, cr, closing, corr, precision):
+    row = {"account": label, "drill_account": account, "month": month}
+    for prefix, value in (("opening", opening), ("closing", closing)):
+        side_dr, side_cr = _sides(flt(value, precision))
+        row[f"{prefix}_dr"], row[f"{prefix}_cr"] = side_dr, side_cr
+    row["turnover_dr"], row["turnover_cr"] = flt(dr, precision), flt(cr, precision)
+    for code, value in corr.items():
+        row[f"corr:{code}"] = flt(value, precision)
+    return row
+
+
+def columns(filters=None, corr_accounts=()):
+    cols = [
         {"fieldname": "account", "label": _("Account"), "fieldtype": "Data", "width": 320},
         {"fieldname": "month", "label": _("Month"), "fieldtype": "Data", "width": 90},
     ]
+
+    def money(fieldname, label):
+        return {"fieldname": fieldname, "label": label, "fieldtype": "Currency", "precision": 2, "width": 120}
+
+    cols += [money("opening_dr", _("Opening Balance Dr")), money("opening_cr", _("Opening Balance Cr"))]
+    cols += [money(f"corr:{code}", _("Dr from Cr of {0}").format(code)) for code in corr_accounts]
+    cols += [
+        money("turnover_dr", _("Turnover Dr")),
+        money("turnover_cr", _("Turnover Cr")),
+        money("closing_dr", _("Closing Balance Dr")),
+        money("closing_cr", _("Closing Balance Cr")),
+    ]
+    return cols
