@@ -8,6 +8,7 @@ DESK = {
         {"doctype": "Acquiring Terminal", "subsection": "Платіжні картки"},
         {"doctype": "Cash Balance", "subsection": "Каса", "column": "reps"},
         {"doctype": "Cash Balance Report", "subsection": "Каса", "column": "reps"},
+        {"doctype": "Loans Report", "subsection": "Кредити і позики", "column": "reps"},
         {"doctype": "Expense Report", "subsection": "Підзвітні особи", "functional_option": "use_advance_holders"},
         {"doctype": "Advance Holder Settlements", "subsection": "Підзвітні особи", "column": "reps", "functional_option": "use_advance_holders"},
         {"doctype": "Acquiring Settlements", "subsection": "Платіжні картки", "column": "reps", "functional_option": "use_acquiring"},

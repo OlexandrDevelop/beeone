@@ -1,0 +1,65 @@
+{
+  "doctype": "Report",
+  "name": "Loans Report",
+  "report_name": "Loans Report",
+  "module": "Money",
+  "report_type": "Script Report",
+  "ref_doctype": "Loan",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Бухгалтер-обліковець"
+    },
+    {
+      "role": "Керівник"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "reqd": 1
+    },
+    {
+      "fieldname": "date_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "date_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "lender",
+      "label": "Lender",
+      "fieldtype": "Link",
+      "options": "Counterparty"
+    },
+    {
+      "fieldname": "loan",
+      "label": "Loan",
+      "fieldtype": "Link",
+      "options": "Loan"
+    },
+    {
+      "fieldname": "loan_kind",
+      "label": "Loan Kind",
+      "fieldtype": "Select",
+      "options": "\nbank_credit\nloan\nrepayable_aid"
+    },
+    {
+      "fieldname": "open_only",
+      "label": "Open Only",
+      "fieldtype": "Check",
+      "default": "1"
+    }
+  ],
+  "columns": []
+}
