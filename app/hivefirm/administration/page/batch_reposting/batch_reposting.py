@@ -21,6 +21,7 @@ EXCLUDED_DOCTYPES = {"Month Closing"}
 SCOPES = ("posted", "all")
 ON_ERRORS = ("stop", "continue")
 LOCK_KEY = "group-repost"
+PROGRESS_KEY = "group-repost-progress"
 BACKGROUND_THRESHOLD = 200
 
 
@@ -42,11 +43,11 @@ def _parse(value: Any, default: Any) -> Any:
 
 
 def _threshold() -> int:
-    try:
-        value = frappe.db.get_single_value("System Settings", "background_threshold")
-        return int(value) if value else BACKGROUND_THRESHOLD
-    except Exception:
+    # the setting is optional: without the field the default applies (no message for the user)
+    if not frappe.get_meta("System Settings").has_field("background_threshold"):
         return BACKGROUND_THRESHOLD
+    value = frappe.db.get_single_value("System Settings", "background_threshold")
+    return int(value) if value else BACKGROUND_THRESHOLD
 
 
 @frappe.whitelist()
@@ -107,10 +108,15 @@ def _select_documents(types, period_from, period_to, organization, scope) -> lis
             filters["organization"] = organization
         date_field = "posting_date" if meta.has_field("posting_date") else "creation"
         time_field = "posting_time" if meta.has_field("posting_time") else None
+        # the period is a condition of the query, not a filter over every document of the kind
+        if date_field == "posting_date":
+            filters["posting_date"] = ["between", [getdate(period_from), getdate(period_to)]]
+        else:
+            filters["creation"] = ["between", [start, end]]
         fields = ["name", "docstatus", date_field]
         if time_field:
             fields.append(time_field)
-        for rec in frappe.get_list(dt, filters=filters, fields=fields):
+        for rec in frappe.get_list(dt, filters=filters, fields=fields, limit_page_length=0):
             moment = f"{rec.get(date_field)} {rec.get(time_field) or '00:00:00'}"
             if date_field == "posting_date" and not (start <= f"{rec.get(date_field)} 00:00:00" <= end):
                 continue
@@ -131,12 +137,31 @@ def count_documents(
     return {"count": total, "background": total > _threshold()}
 
 
+def _progress(user, **values) -> None:
+    """The state of the running reposting for the page's progress bar (read by get_progress)."""
+    state = frappe.cache.get_value(PROGRESS_KEY) or {}
+    state.update(values, user=user)
+    frappe.cache.set_value(PROGRESS_KEY, state, expires_in_sec=6 * 3600)
+
+
+@frappe.whitelist()
+def get_progress() -> dict[str, Any]:
+    """Progress of the running (or the last) reposting: total, processed, posted, failed, current, done, result."""
+    _check_permission()
+    return frappe.cache.get_value(PROGRESS_KEY) or {}
+
+
 def _run(rows, restore_sequences, on_error, user) -> dict[str, Any]:
     processed = posted = 0
     errors: list[dict[str, str]] = []
     started = now_datetime()
+    _progress(user, total=len(rows), processed=0, posted=0, failed=0, current=None, done=False,
+              result=None, started=str(started))
     for row in rows:
         processed += 1
+        if processed == 1 or processed % 5 == 0 or processed == len(rows):
+            _progress(user, processed=processed - 1, posted=posted, failed=len(errors),
+                      current={"doctype": row["doctype"], "name": row["name"]})
         savepoint = f"repost_{processed}"
         frappe.db.savepoint(savepoint)
         try:
@@ -159,6 +184,7 @@ def _run(rows, restore_sequences, on_error, user) -> dict[str, Any]:
         "seconds": (now_datetime() - started).total_seconds(),
         "restore_sequences": bool(restore_sequences),
     }
+    _progress(user, processed=processed, posted=posted, failed=len(errors), current=None, done=True, result=result)
     return result
 
 
