@@ -1,0 +1,65 @@
+{
+  "doctype": "Report",
+  "name": "Advance Holders Report",
+  "report_name": "Advance Holders Report",
+  "module": "Money",
+  "report_type": "Script Report",
+  "ref_doctype": "Advance Holder Settlements",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "Бухгалтер-обліковець"
+    },
+    {
+      "role": "Касир"
+    }
+  ],
+  "filters": [
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "reqd": 1
+    },
+    {
+      "fieldname": "date_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "reqd": 1
+    },
+    {
+      "fieldname": "date_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "default": "Today"
+    },
+    {
+      "fieldname": "employee",
+      "label": "Advance Holder",
+      "fieldtype": "Link",
+      "options": "Employee"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency"
+    },
+    {
+      "fieldname": "by_document",
+      "label": "By Documents",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
+      "fieldname": "variant",
+      "label": "Variant",
+      "fieldtype": "Select",
+      "options": "\nРозрахунки з підзвітними\nПрострочені звіти"
+    }
+  ],
+  "columns": []
+}
