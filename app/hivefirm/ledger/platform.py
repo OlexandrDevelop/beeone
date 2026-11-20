@@ -66,3 +66,5 @@ POSTED_EDITABLE.append("Provision Accrual")
 DESK["ledger"].append({"doctype": "Provision Accrual", "subsection": "Операції"})
 # BUH-241: General Ledger (Головна книга)
 DESK["ledger"].append({"doctype": "General Ledger", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
+# BUH-252: Tax Differences Report
+DESK["ledger"].append({"doctype": "Tax Differences Report", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
