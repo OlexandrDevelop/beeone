@@ -57,3 +57,6 @@ DESK["ledger"].append("Provision Settings")
 # BUH-231: Dividend Accrual
 POSTED_EDITABLE.append("Dividend Accrual")
 DESK["ledger"].append({"doctype": "Dividend Accrual", "subsection": "Операції"})
+# BUH-218: Provision Accrual
+POSTED_EDITABLE.append("Provision Accrual")
+DESK["ledger"].append({"doctype": "Provision Accrual", "subsection": "Операції"})

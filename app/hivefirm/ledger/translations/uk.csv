@@ -566,3 +566,22 @@ Dividend Amount,Сума дивідендів,Dividend Accrual Founder
 PIT,ПДФО,Dividend Accrual Founder
 Military Levy,Військовий збір,Dividend Accrual Founder
 Net Payable,До виплати,Dividend Accrual Founder
+Provision Accrual,Нарахування резервів
+Provision Accrual Row,Рядки розрахунку
+Provision Kind,Вид резерву,Provision Accrual
+Required Amount,Потрібна сума,Provision Accrual
+Current Balance,Поточний залишок,Provision Accrual
+Accrue (Decrease),Нарахувати (зменшити),Provision Accrual
+Calculation Rows,Рядки розрахунку,Provision Accrual
+Counterparty,Контрагент,Provision Accrual Row
+Contract,Договір,Provision Accrual Row
+Settlement Document Type,Тип документа розрахунків,Provision Accrual Row
+Settlement Document,Документ розрахунків,Provision Accrual Row
+Item Category,Номенклатурна група,Provision Accrual Row
+Expense Account,Рахунок витрат,Provision Accrual Row
+Income and Expense Item,Стаття доходів і витрат,Provision Accrual Row
+Department,Підрозділ,Provision Accrual Row
+Base Amount,База,Provision Accrual Row
+Overdue Days,Днів прострочення,Provision Accrual Row
+Percent,Відсоток,Provision Accrual Row
+Amount,Сума,Provision Accrual Row

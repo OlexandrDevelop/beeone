@@ -1,0 +1,23 @@
+{
+ "doctype": "DocType",
+ "name": "Provision Accrual Row",
+ "module": "Ledger",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": ["counterparty", "contract", "settlement_document_type", "settlement_document", "item_category", "expense_account", "income_expense_item", "department", "base_amount", "overdue_days", "percent", "amount"],
+ "fields": [
+  {"fieldname": "counterparty", "fieldtype": "Link", "label": "Counterparty", "options": "Counterparty", "in_list_view": 1},
+  {"fieldname": "contract", "fieldtype": "Link", "label": "Contract", "options": "Counterparty Contract"},
+  {"fieldname": "settlement_document_type", "fieldtype": "Link", "label": "Settlement Document Type", "options": "DocType", "hidden": 1},
+  {"fieldname": "settlement_document", "fieldtype": "Dynamic Link", "label": "Settlement Document", "options": "settlement_document_type"},
+  {"fieldname": "item_category", "fieldtype": "Link", "label": "Item Category", "options": "Item Category", "in_list_view": 1},
+  {"fieldname": "expense_account", "fieldtype": "Link", "label": "Expense Account", "options": "Ledger Account"},
+  {"fieldname": "income_expense_item", "fieldtype": "Link", "label": "Income and Expense Item", "options": "Income Expense Item"},
+  {"fieldname": "department", "fieldtype": "Link", "label": "Department", "options": "Business Unit"},
+  {"fieldname": "base_amount", "fieldtype": "Currency", "label": "Base Amount", "precision": "2", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "overdue_days", "fieldtype": "Int", "label": "Overdue Days", "length": 5},
+  {"fieldname": "percent", "fieldtype": "Float", "label": "Percent", "precision": "4", "length": 9, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "precision": "2", "reqd": 1, "in_list_view": 1}
+ ]
+}
