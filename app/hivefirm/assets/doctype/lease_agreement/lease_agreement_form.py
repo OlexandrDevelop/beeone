@@ -205,6 +205,11 @@ def choose_income_expense_item(doc, row=None):
     return {"item_kind": "expense"}
 
 
+@choice(DOCTYPE, "department", message="Підрозділ «{значення}» не є підрозділом")
+def choose_department(doc, row=None):
+    return {"unit_type": "department", "is_group": 0}
+
+
 @frappe.whitelist()
 def create_asset(doc):
     """Command «Створити»: a new Fixed Asset named by `object_name`, returned to be put into `asset`."""

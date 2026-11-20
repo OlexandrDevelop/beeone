@@ -10,6 +10,7 @@ Structure only: conditional mandatory fields are declared in the DocType
 
 import frappe
 from frappe import _
+from frappe.utils import flt, getdate
 
 from hivefirm.assets import enums
 from hivefirm.core.catalog import HiveFirmCatalog
@@ -40,7 +41,123 @@ class LeaseAgreement(HiveFirmCatalog):
         if self.lease_kind not in enums.ids("lease_kind"):
             frappe.throw(_("Невідомий вид оренди"))
         self.fill_title()
+        self.check_contract()
+        self.check_asset()
+        self.check_terms()
+        self.check_schedule()
+        self.check_kind_locked()
+        self.check_deletion_mark()
         self.recalculate_schedule()
+
+    def check_contract(self):
+        """The contract belongs to the lessor, one contract — one lease; the organization is the contract's one."""
+        if not self.contract:
+            return
+        values = frappe.db.get_value(
+            "Counterparty Contract", self.contract, ["counterparty", "organization"], as_dict=True
+        )
+        if not values:
+            return
+        if values.counterparty != self.counterparty:
+            frappe.throw(_("Договір {0} не належить орендодавцю {1}").format(self.contract, self.counterparty))
+        other = frappe.db.get_value(DOCTYPE, {"contract": self.contract, "name": ["!=", self.name or ""]}, "name")
+        if other:
+            frappe.throw(_("Для договору {0} вже є договір оренди {1}").format(self.contract, other))
+        self.organization = values.organization
+
+    def check_asset(self):
+        """The asset is not accepted yet (when chosen now) and is used by one lease only."""
+        if not self.asset:
+            return
+        before = self.get_doc_before_save()
+        if not before or before.asset != self.asset:
+            if frappe.db.get_value("Fixed Asset", self.asset, "asset_state") != "not_accepted":
+                frappe.throw(_("Майно {0} уже прийнято до обліку").format(self.asset))
+        other = frappe.db.get_value(DOCTYPE, {"asset": self.asset, "name": ["!=", self.name or ""]}, "name")
+        if other:
+            frappe.throw(_("Майно {0} уже використано в договорі оренди {1}").format(self.asset, other))
+
+    def check_terms(self):
+        if self.start_date and self.end_date and getdate(self.end_date) < getdate(self.start_date):
+            frappe.throw(_("Кінець оренди раніше початку"))
+        if self.lease_kind == "operating":
+            if flt(self.off_balance_value) <= 0:
+                frappe.throw(_("Не вказано вартість об'єкта для позабалансового обліку"))
+            if flt(self.monthly_rent) <= 0:
+                frappe.throw(_("Не вказано орендну плату"))
+            if not self.income_expense_item:
+                frappe.throw(_("Не вказано статтю доходів і витрат"))
+        else:
+            if flt(self.fair_value) < 0:
+                frappe.throw(_("Справедлива вартість не може бути від'ємною"))
+            if not 0 <= flt(self.discount_rate) <= 100:
+                frappe.throw(_("Ставка дисконтування від 0 до 100 %"))
+
+    def check_schedule(self):
+        """Rows: date within (start_date; end_date], no repeated dates, amount > 0, rows of posted periods unchanged."""
+        if self.lease_kind != "finance":
+            return
+        seen = set()
+        start = getdate(self.start_date) if self.start_date else None
+        end = getdate(self.end_date) if self.end_date else None
+        for row in self.schedule or []:
+            if row.payment_date:
+                day = getdate(row.payment_date)
+                if (start and day <= start) or (end and day > end):
+                    frappe.throw(_("Рядок {0}: дата поза строком оренди").format(row.idx))
+                if day in seen:
+                    frappe.throw(_("Рядок {0}: дата повторюється").format(row.idx))
+                seen.add(day)
+            if flt(row.amount) <= 0:
+                frappe.throw(_("Рядок {0}: сума має бути більше нуля").format(row.idx))
+        self.check_locked_rows()
+
+    def check_locked_rows(self):
+        before = self.get_doc_before_save()
+        if not before or not before.schedule:
+            return
+        from hivefirm.assets import lease_state
+
+        received = any(kind == "receipt" for kind, _row in lease_state.events(self.name))
+        current = {(str(getdate(r.payment_date)), flt(r.amount)) for r in self.schedule if r.payment_date}
+        for row in before.schedule:
+            locked = received or lease_state.accrued_in_month(self.name, row.payment_date)
+            if locked and (str(getdate(row.payment_date)), flt(row.amount)) not in current:
+                frappe.throw(
+                    _("Рядок {0}: за датою проведено нарахування або отримання, рядок змінити не можна").format(row.idx)
+                )
+
+    def check_kind_locked(self):
+        before = self.get_doc_before_save()
+        if not before or before.lease_kind == self.lease_kind:
+            return
+        if self.has_posted_documents():
+            frappe.throw(_("За договором є проведені документи: вид оренди змінити не можна"))
+
+    def has_posted_documents(self):
+        from hivefirm.assets import lease_state
+
+        if lease_state.events(self.name):
+            return True
+        return bool(
+            frappe.db.sql(
+                """select 1 from "tabRent Accrual" a
+                join "tabRent Accrual Row" r on r.parent = a.name and r.parenttype = 'Rent Accrual'
+                where r.lease = %s and a.docstatus = 1 limit 1""",
+                (self.name,),
+            )
+        )
+
+    def check_deletion_mark(self):
+        if not self.deletion_mark:
+            return
+        before = self.get_doc_before_save()
+        if before and before.deletion_mark:
+            return
+        from hivefirm.assets import lease_state
+
+        if lease_state.open_receipt(self.name):
+            frappe.throw(_("Майно за договором не повернено"))
 
     def recalculate_schedule(self):
         """Algorithm A1 (hivefirm.assets.lease_math) for a finance lease."""
