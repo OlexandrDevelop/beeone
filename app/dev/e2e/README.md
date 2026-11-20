@@ -62,7 +62,9 @@ dev/e2e/
   lib/snapshot-reporter.js  OUT/snapshot.json: SHA HiveFirm і beeone, BUG-id прогону
   lib/api.js             REST-клієнт /api/resource, /api/method; make_tag()
   lib/data.js            DATA, refs(), make_counterparty/…/make_customer_order — тестові дані через API
-  scenarios/<розділ>.spec.js   сценарії розділу (ui.spec.js — розділ 0 «Оболонка й загальне»)
+  lib/sales.js           розділ 4 «Продажі»: документи продажу через API, рухи й залишки регістрів, команди форми
+                         («Створити на підставі», «Провести» з відмовою сервера, друк), звіт з відборами
+  scenarios/<розділ>.spec.js   сценарії розділу (ui.spec.js — розділ 0 «Оболонка й загальне», prd.spec.js — розділ 4 «Продажі»)
 ```
 
 Фікстури кожного сценарію: сторінка вже увійшла під тестовим користувачем; розкладка вікон користувача скинута
