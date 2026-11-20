@@ -47,16 +47,8 @@ test("UI-002 Робочий стіл: відкривається, віджети
 });
 
 test("UI-003 Меню розділів: кожен розділ відкривається, пункти ведуть на свої списки/звіти", async ({ page, desk, js_errors }) => {
-	// BUG: 19 пунктів меню відкриваються з помилками в консолі (doc:15 «без помилок у консолі»), прогін 2026-11-20:
-	// звіти з порожніми параметрами падають на сервері — «Валовий прибуток», «Аналіз замовлень» (Вкажіть початок і кінець
-	// періоду), «Рух коштів (Cash Flow)», «Залишки грошових коштів» (Вкажіть період звіту), «Звіт про фінрезультати (Форма №2)»
-	// (Не заповнено параметр звіту: Організація), «Історія серійного номера»; «Запаси на складах» — InFailedSqlTransaction;
-	// «Журнал змін» — ChangeLogView has no attribute get_list; «Журнал дій користувачів» — activity_log_report has no
-	// attribute execute; пункти вимкнених опцій — «Робоче місце касира (РМК)», «Клієнт-Банк», «Рух коштів» в «Аналітиці»;
-	// JS: «Досьє контрагента» — frappe.get_route_options is not a function; «Роздрібні продажі», «Розрахункові листки»,
-	// «Баланс (Форма №1)» — Filter missing; «Картка рахунку» — reading 'forEach'; «ОСВ по рахунку» — reading 'attr'.
-	// Повний перелік — у коментарі задачі T-2272.
-	test.fail();
+	// BUG UI-003-1: пункти меню відкриваються з помилками в консолі — docs/тестування/дефекти/UI-003-1.md
+	test.fail(true, "BUG UI-003-1");
 	test.setTimeout(30 * 60 * 1000);
 	await desk.open();
 	const sections = await desk.sections();
@@ -107,10 +99,8 @@ function expected_key(c) {
 }
 
 test("UI-004 Вікна: кожна форма у своєму вікні, перемикання через панель задач", async ({ page, desk, api }) => {
-	// BUG: після перемикання вікна кнопкою панелі задач маршрут і активне вікно змінюються, а поточна форма (cur_frm)
-	// лишається формою попереднього вікна; Ctrl+S у вибраному вікні не записує його зміни (вікно лишається зміненим,
-	// на сервері старе значення). doc:16 (UI-004 «перемикання через панель задач»).
-	test.fail();
+	// BUG UI-004-1: після перемикання вікна через панель задач cur_frm лишається формою попереднього вікна — docs/тестування/дефекти/UI-004-1.md
+	test.fail(true, "BUG UI-004-1");
 	const r = await refs(api);
 	const forms = [["Organization", r.organization], ["Business Unit", r.warehouse], ["Cash Box", r.cash_box]];
 	await desk.open();
@@ -266,12 +256,8 @@ test("UI-007 Діалог «Зберегти зміни?» при закритт
 });
 
 test("UI-008 Відсутність англійських слів: обхід усіх списків і форм", async ({ desk }) => {
-	// BUG: 171 неперекладений рядок у списках і нових формах (doc:20), прогін 2026-11-20: шлях
-	// «docs/бухоблік/проводки-документів.md» у підказці поля 32 документів, англійські назви регістрів у «Рухах документа»
-	// (Stock, Sales Register, VAT Credit…), підписи відборів і полів звітів (Price Types, Organization, Include Actual,
-	// Dossier Sections…), службові DocType у списках (DocField, DocPerm…), «Cash Flow» у назві звіту. Повний перелік —
-	// у коментарі задачі T-2272. На тому самому прогоні — JS-помилки пунктів меню, як в UI-003.
-	test.fail();
+	// BUG UI-008-1: неперекладені рядки інтерфейсу в списках і нових формах — docs/тестування/дефекти/UI-008-1.md
+	test.fail(true, "BUG UI-008-1");
 	test.setTimeout(60 * 60 * 1000);
 	await desk.open();
 	const found = [];
@@ -320,7 +306,7 @@ test("UI-009 Порожні списки: текст «Немає записів
 });
 
 test("UI-010 Пошук і фільтри в списку: за назвою/кодом, за періодом і полями, збереження фільтра", async ({ page, desk, api, tag }) => {
-	test.fail(); // BUG нижче: крок «відбір за полем-посиланням над списком»
+	test.fail(true, "BUG UI-010-1"); // крок «відбір за полем-посиланням над списком»
 	const alpha = await make_counterparty(api, `${tag} Альфа`);
 	const beta = await make_counterparty(api, `${tag} Бета`);
 	await desk.open();
@@ -368,15 +354,14 @@ test("UI-010 Пошук і фільтри в списку: за назвою/к�
 	await test.step("відбір за полем-посиланням над списком", async () => {
 		await desk.close_all();
 		await desk.open_list("Customer Order");
-		// BUG: вибраний у відборі «Контрагент» над списком елемент показано в полі, але список не відбирається
-		// (cur_list.filter_area порожній, видно всі замовлення). doc:22 (UI-010 «фільтр за … полями»).
+		// BUG UI-010-1: відбір-посилання над списком не відбирає список — docs/тестування/дефекти/UI-010-1.md
 		await desk.list_filter_link("counterparty", alpha.counterparty_name);
 		await expect(desk.list_rows(), "відбір за контрагентом").toHaveCount(2);
 	});
 });
 
 test("UI-011 Табличні частини: редагування в комірках, додавання/видалення/копіювання рядка, усі рядки без сторінок", async ({ page, desk, api, tag }) => {
-	test.fail(); // BUG нижче: крок «копіювання рядка»
+	test.fail(true, "BUG UI-011-1"); // крок «копіювання рядка»
 	const ROWS = 60; // більше за сторінку таблиці Frappe (50 рядків)
 	const { order, item } = await make_customer_order(api, tag, { rows: ROWS });
 	await desk.open();
@@ -407,8 +392,7 @@ test("UI-011 Табличні частини: редагування в комі
 		await page.keyboard.press("F9");
 		await expect(desk.rows("inventory")).toHaveCount(before + 1);
 		// копія — новий рядок з тими самими номенклатурою, кількістю, одиницею і ціною
-		// BUG: копія рядка (кнопка «Скопіювати» або F9) має лише номенклатуру — кількість, одиниця і ціна порожні
-		// (рядок 2: 5 / упаковка / 100 → новий рядок: номенклатура і порожньо). doc:23 (UI-011 «копіювання рядка»).
+		// BUG UI-011-1: копія рядка має лише номенклатуру — docs/тестування/дефекти/UI-011-1.md
 		await expect
 			.configure({ soft: true })
 			.poll(() => page.evaluate((old) => (({ item, qty, uom, price }) => [item, qty, uom, price])(cur_frm.doc.inventory.find((r) => !old.includes(r.name)) || {}), names), { message: "копія рядка 2 — ті самі номенклатура, кількість, одиниця, ціна" })
@@ -426,7 +410,8 @@ test("UI-011 Табличні частини: редагування в комі
 });
 
 test("UI-012 Вибір з довідника в полі: з ієрархії, швидкий пошук, створення нового елемента з поля", async ({ page, desk, api, tag }) => {
-	test.fail(); // BUG нижче: кроки «вибір з ієрархії» і «створення нового елемента з поля»
+	test.fail(true, "BUG UI-012-1"); // крок «вибір з ієрархії»
+	test.fail(true, "BUG UI-012-2"); // крок «створення нового елемента з поля»
 	const group = await make_counterparty_group(api, tag);
 	const child = await make_counterparty(api, `${tag} У групі`, { parent_counterparty: group.name });
 	const quick = await make_counterparty(api, `${tag} Швидкий`);
@@ -447,8 +432,7 @@ test("UI-012 Вибір з довідника в полі: з ієрархії, 
 		await desk.idle();
 		await picker.locator(".group-tree-label", { hasText: group.counterparty_name }).click();
 		await desk.idle();
-		// BUG: група, вибрана в дереві вікна вибору, не обмежує список її елементами (показано всі 56 з 56 елементів
-		// довідника, заголовок «Збіги в групі … та її підгрупах»). doc:24 (UI-012 «вибір з ієрархії»).
+		// BUG UI-012-1: група в дереві вікна вибору не обмежує список — docs/тестування/дефекти/UI-012-1.md
 		await expect.soft(desk.list_rows(picker), "у групі — лише її елемент").toHaveCount(1);
 		const row = desk.list_rows(picker).filter({ hasText: child.counterparty_name });
 		if (!(await row.count())) await desk.list_filter("counterparty_name", child.counterparty_name, picker);
@@ -467,8 +451,7 @@ test("UI-012 Вибір з довідника в полі: з ієрархії, 
 		// нова форма контрагента у своєму вікні
 		await expect(page.locator('.bo-win.is-active[data-key^="Form/Counterparty/new-"]')).toBeVisible();
 		await desk.form_ready();
-		// BUG: введений у полі текст потрапляє в «Код» (лише для читання, до 11 символів), а обов'язкове «Найменування»
-		// лишається порожнім; запис падає з CharacterLengthExceededError — створити елемент з поля не можна. doc:24 (UI-012).
+		// BUG UI-012-2: створення елемента з поля — текст у «Код», «Найменування» порожнє — docs/тестування/дефекти/UI-012-2.md
 		expect.soft(await desk.value("counterparty_name"), "введена назва — у полі «Найменування»").toBe(name);
 		if (!(await desk.value("counterparty_name"))) await desk.fill("counterparty_name", name);
 		await desk.save_and_close();

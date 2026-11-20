@@ -3,8 +3,10 @@
 #   dev/e2e/run.sh test [ID…] [-- аргументи playwright]  сценарії dev/e2e/scenarios (фільтр за ID: UI-001 PRD-01)
 #   dev/e2e/run.sh prepare                               підготовка сайту: тестовий користувач і довідники
 #   dev/e2e/run.sh [crawl]                               обхід меню (crawl.cjs)
+#   dev/e2e/run.sh defects [--check]                     зведена таблиця реєстру дефектів docs/тестування/дефекти
 # Сайт: пул-стек, лізнутий цим worktree (dev/stack.sh lease "$PWD"), або E2E_URL E2E_USER E2E_PASSWORD
-# (і E2E_ADMIN_PASSWORD для prepare; E2E_NETWORK — мережа контейнера браузера, типово host) вручну.
+# (і E2E_ADMIN_PASSWORD для prepare; E2E_NETWORK — мережа контейнера браузера, типово host;
+# E2E_HIVEFIRM_SHA, E2E_BEEONE_SHA — знімок, коли сайт не пул-стек) вручну.
 # Живий сайт користувача для тестів не використовувати.
 # Необов'язково: OUT=/tmp/hf-e2e (звіти, скриншоти, trace); для crawl — ONLY=sales,money, SETTLE_MS=2500.
 set -euo pipefail
@@ -15,6 +17,12 @@ CACHE=${E2E_CACHE:-$HOME/.cache/hivefirm-e2e}
 OUT=${OUT:-/tmp/hf-e2e}
 CMD=${1:-crawl}
 [ $# -gt 0 ] && shift
+
+# реєстр дефектів не потребує сайту: node хоста або образу Playwright
+if [ "$CMD" = defects ]; then
+	if command -v node >/dev/null; then exec node "$HERE/defects.cjs" "$REPO" "$@"; fi
+	exec docker run --rm -v "$REPO:/repo:ro" "$IMAGE" node /repo/dev/e2e/defects.cjs /repo "$@"
+fi
 
 # адреса й адміністратор лізнутого пул-стеку; тестовий користувач — той, кого створює prepare.js
 from_lease() {
@@ -31,7 +39,19 @@ from_lease() {
 	export E2E_URL="http://localhost:$PORT"
 	export E2E_ADMIN_PASSWORD=${E2E_ADMIN_PASSWORD:-$(grep '^ADMIN_PASSWORD=' "$env" | cut -d= -f2)}
 	export E2E_USER=${E2E_USER:-e2e@hivefirm.test} E2E_PASSWORD=${E2E_PASSWORD:-E2e-Test-Pass-1}
-	echo ">> пул-стек hf_$stack: $E2E_URL" >&2
+	# знімок прогону: HiveFirm — код worktree, лізнутого стеком; beeone — apps/frappe у контейнері стеку
+	E2E_HIVEFIRM_SHA=${E2E_HIVEFIRM_SHA:-$(sha_of git -C "$REPO")}
+	E2E_BEEONE_SHA=${E2E_BEEONE_SHA:-$(sha_of docker exec -w /tmp "hf_$stack-frappe-1" git -C /home/frappe/data/frappe-bench/apps/frappe)}
+	export E2E_HIVEFIRM_SHA E2E_BEEONE_SHA
+	echo ">> пул-стек hf_$stack: $E2E_URL, HiveFirm $E2E_HIVEFIRM_SHA, beeone $E2E_BEEONE_SHA" >&2
+}
+
+# SHA коміту репозиторію (команда git з аргументами до репозиторію); «+змінено», якщо є незакомічені зміни
+sha_of() {
+	local sha
+	sha=$("$@" rev-parse HEAD 2>/dev/null) || { echo "невідомо"; return; }
+	[ -n "$("$@" status --porcelain --untracked-files=no 2>/dev/null)" ] && sha="$sha+змінено"
+	echo "$sha"
 }
 LEASED="" PORT=""
 E2E_NETWORK=${E2E_NETWORK:-host}
@@ -53,7 +73,7 @@ node_run() {
 	local proxy=""
 	[ -n "$PORT" ] && proxy="node /e2e/lib/port-proxy.js $PORT 8000 & sleep 0.3;"
 	docker run --rm --network "$E2E_NETWORK" --ipc host -u "$(id -u):$(id -g)" -e HOME=/tmp \
-		-e E2E_URL -e E2E_USER -e E2E_PASSWORD -e E2E_ADMIN_PASSWORD -e OUT=/out -e CI=1 -e NODE_PATH=/pw/test/node_modules \
+		-e E2E_URL -e E2E_USER -e E2E_PASSWORD -e E2E_ADMIN_PASSWORD -e E2E_HIVEFIRM_SHA -e E2E_BEEONE_SHA -e OUT=/out -e CI=1 -e NODE_PATH=/pw/test/node_modules \
 		-v "$HERE:/e2e:ro" -v "$CACHE:/pw:ro" -v "$OUT:/out" -w /e2e "$IMAGE" bash -c "$proxy exec \"\$@\"" node_run "$@"
 }
 
@@ -88,14 +108,14 @@ case "$CMD" in
 		grep_args=()
 		# ID — ціле слово: UI-01 не вибирає UI-010
 		[ ${#ids[@]} -gt 0 ] && grep_args=(--grep "\\b($(IFS='|'; echo "${ids[*]}"))\\b")
-		rm -rf "$OUT/results" "$OUT/report" "$OUT/junit.xml" "$OUT/results.json"
+		rm -rf "$OUT/results" "$OUT/report" "$OUT/junit.xml" "$OUT/results.json" "$OUT/snapshot.json"
 		rc=0
 		node_run node /pw/test/node_modules/@playwright/test/cli.js test -c /e2e/playwright.config.js "${grep_args[@]}" "${extra[@]}" || rc=$?
-		echo ">> звіт: $OUT/report/index.html, JUnit: $OUT/junit.xml, скриншоти й trace упалих: $OUT/results" >&2
+		echo ">> звіт: $OUT/report/index.html, знімок (SHA, BUG-id): $OUT/snapshot.json, JUnit: $OUT/junit.xml, скриншоти й trace: $OUT/results" >&2
 		exit $rc
 		;;
 	*)
-		echo "Використання: $0 test [ID…] [-- аргументи] | prepare | crawl" >&2
+		echo "Використання: $0 test [ID…] [-- аргументи] | prepare | crawl | defects [--check]" >&2
 		exit 2
 		;;
 esac

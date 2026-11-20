@@ -45,7 +45,7 @@ const test = base.test.extend({
 		{ auto: true },
 	],
 
-	page: async ({ page, logged_in, api }, use) => {
+	page: async ({ page, logged_in, api }, use, info) => {
 		// every scenario starts from an empty desk: the window layout of the user is stored on the server
 		await api.call("frappe.beeone.shell.reset_layout");
 		if (logged_in) {
@@ -53,6 +53,12 @@ const test = base.test.extend({
 			base.expect(res.ok(), `login of ${ENV.user}`).toBeTruthy();
 		}
 		await use(page);
+		// a test marked test.fail(true, "BUG <id>") fails as expected, and Playwright keeps no screenshot of it:
+		// the evidence for the defect file is saved here (OUT/results/<test>/bug-screenshot.png)
+		if (info.annotations.some((a) => a.type === "fail" && /^BUG /.test(a.description || "")) && !page.isClosed()) {
+			const shot = info.outputPath("bug-screenshot.png");
+			if (await page.screenshot({ path: shot }).then(() => true, () => false)) await info.attach("bug-screenshot", { path: shot, contentType: "image/png" });
+		}
 	},
 
 	desk: async ({ page, api }, use) => use(new Desk(page, api)),
