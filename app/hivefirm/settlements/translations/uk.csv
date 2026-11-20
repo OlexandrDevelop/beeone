@@ -169,3 +169,17 @@ Warehouse,Склад,Packaging Return
 Quantity,Кількість,Packaging Return Item
 Packaging,Тара,Packaging Return
 Недостатньо прав для виду операції „{0}“,Недостатньо прав для виду операції „{0}“
+Returnable Packaging Report,Зворотна тара
+Report Variant,Варіант звіту
+Our Packaging At Customers,Наша тара в покупців
+Suppliers Packaging,Тара постачальників
+By Contract,За договорами
+Quantity Opening,Кількість на початок
+Transferred / Received,Передано / отримано
+Returned,Повернено
+Quantity Closing,Кількість на кінець
+Deposit Amount Closing,Сума застави на кінець
+Period From must not be later than Period To,Період з не може бути пізніше за період по
+Item {0} is not a returnable packaging,Номенклатура {0} не є зворотною тарою
+Organization is required,Організацію не вказано
+Group,Група
