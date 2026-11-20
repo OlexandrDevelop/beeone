@@ -14,6 +14,7 @@ dev/e2e/run.sh test UI-001 UI-005  # лише ці ID (ID — ціле слов�
 dev/e2e/run.sh test -- --list      # після «--» — аргументи playwright test
 dev/e2e/run.sh prepare             # лише підготовка сайту
 dev/e2e/run.sh                     # обхід меню crawl.cjs (як раніше; з E2E_URL… або на пул-стеку)
+dev/e2e/run.sh defects             # реєстр дефектів (див. «Дефекти»)
 dev/stack.sh release "$PWD"        # перед передачею задачі
 ```
 
@@ -32,6 +33,8 @@ dev/stack.sh release "$PWD"        # перед передачею задачі
 |---|---|
 | HTML-звіт (кроки, вкладення, trace) | `OUT/report/index.html` |
 | JUnit / JSON | `OUT/junit.xml`, `OUT/results.json` |
+| знімок: SHA HiveFirm і beeone, BUG-id і їхній результат | `OUT/snapshot.json` (SHA — і в заголовку HTML-звіту) |
+| скриншот тесту з позначкою BUG | `OUT/results/<тест>/bug-screenshot.png` |
 | скриншот, trace і `error-context.md` упалого тесту | `OUT/results/<тест>/` |
 
 Trace: `docker run --rm -v OUT:/out -p 9323:9323 mcr.microsoft.com/playwright:v1.57.0-noble npx playwright show-trace /out/results/<тест>/trace.zip`
@@ -50,11 +53,13 @@ Trace: `docker run --rm -v OUT:/out -p 9323:9323 mcr.microsoft.com/playwright:v1
 ```
 dev/e2e/
   run.sh                 запуск: test | prepare | crawl
-  playwright.config.js   один воркер, таймаут 3 хв, звіти html/junit/json, скриншот і trace упалих
+  playwright.config.js   один воркер, таймаут 3 хв, звіти html/junit/json + знімок SHA, скриншот і trace упалих
+  defects.cjs            зведена таблиця реєстру дефектів (run.sh defects)
   prepare.js             підготовка сайту
   crawl.cjs              обхід меню (UI-003/UI-008/UI-014 для всіх сторінок; окремий інструмент)
   lib/fixtures.js        test, expect: фікстури api, admin, desk, page (увійшов), js_errors (UI-014), tag
   lib/desk.js            дії в оболонці: меню, вікна, форма, таблична частина, проведення, звіт, англійські слова
+  lib/snapshot-reporter.js  OUT/snapshot.json: SHA HiveFirm і beeone, BUG-id прогону
   lib/api.js             REST-клієнт /api/resource, /api/method; make_tag()
   lib/data.js            DATA, refs(), make_counterparty/…/make_customer_order — тестові дані через API
   scenarios/<розділ>.spec.js   сценарії розділу (ui.spec.js — розділ 0 «Оболонка й загальне»)
@@ -105,11 +110,44 @@ test("PRD-01 Замовлення покупця: ціни, ПДВ, суми, п
 - Очікування беруться з `docs/тестування/сценарії-e2e.md` і `docs/<підсистема>`, не з поведінки програми.
 - Дані сценарію створюються через API з унікальним `tag` (`E2E-…`) — сценарії незалежні й повторювані на тому самому сайті;
   записи з `DATA` (prepare) лише читаються.
-- Дефект продукту (а не тесту) код продукту не виправляє: тест позначається `test.fail()` з коментарем
-  `// BUG: <що не так>. doc:<рядок> (<ID>)`; перевірка дефекту — звичайна, а якщо після неї сценарій має йти далі —
-  `expect.soft(…)`. Такі дефекти перелічуються в коментарі до задачі. Коли дефект виправлять, тест «неочікувано пройде» —
-  тоді `test.fail()` знімають.
+- Дефект продукту (а не тесту) код продукту не виправляє: заводиться файл дефекту, а тест позначається
+  `test.fail(true, "BUG <id>")` — див. «Дефекти» нижче.
 - Unit-тести `hivefirm/tests` не змінюються.
+
+## Дефекти
+
+Реєстр — у репозиторії, з прив'язкою до знімка коміту: один дефект = один файл
+`docs/тестування/дефекти/<ID-сценарію>-<n>.md` (наприклад `PRD-03-1.md`; `n` — наступний вільний номер для сценарію,
+спільного лічильника немає, тож паралельні задачі не конфліктують). Шаблон — `docs/тестування/дефекти/_шаблон.md`.
+
+Frontmatter: `id`, `scenario`, `title`, `status` (`open` | `fixed` | `wontfix`), `found` (дата ISO), `found_in` (SHA HiveFirm),
+`beeone` (SHA beeone на стеку), `fixed_in` (порожньо, поки `open`), `doc` (`docs/…:рядок` — що каже специфікація),
+`task` (T-id, коли дефект узято в роботу). Тіло: кроки відтворення, очікувано за docs, фактично, докази зі звіту прогону.
+
+Знімок прогону: `run.sh test` бере SHA HiveFirm (HEAD worktree, лізнутого стеком) і beeone (HEAD `apps/frappe` у
+контейнері стеку; `+змінено` — є незакомічені зміни), показує їх у заголовку HTML-звіту і пише в `OUT/snapshot.json`
+разом зі списком BUG-id прогону та результатом кожного («відтворено» / «не відтворено — тест пройшов»). Тест із позначкою
+BUG зберігає `OUT/results/<тест>/bug-screenshot.png`.
+
+Життєвий цикл:
+
+1. **Знайдено.** Сценарій падає через продукт (а не через тест). Код продукту не виправляється. Завести файл з шаблону:
+   `status: open`, `found_in` і `beeone` — із `OUT/snapshot.json` прогону, у якому дефект відтворено (прогін — на
+   закомічених змінах, без `+змінено`), `doc` — рядок специфікації. У тесті — `test.fail(true, "BUG <id>")` і коментар
+   `// BUG <id>: <коротко> — docs/тестування/дефекти/<id>.md` біля перевірки. Якщо після перевірки дефекту сценарій має
+   йти далі — `expect.soft(…)`; кілька дефектів одного тесту — кілька викликів `test.fail(true, "BUG …")`.
+2. **У роботі.** Задача, що виправляє дефект, пише свій T-id у `task`.
+3. **Виправлено.** Playwright повідомляє «expected to fail, but passed», у знімку — «не відтворено — тест пройшов».
+   Тоді: `status: fixed`, `fixed_in: <SHA HiveFirm цього прогону>`, позначку `test.fail(true, "BUG <id>")` прибрати
+   (файл лишається як історія). Рішення не виправляти — `status: wontfix` і причина в тілі; позначку теж прибрати.
+
+Зведена таблиця (індекс генерується з файлів, не комітиться):
+
+```bash
+dev/e2e/run.sh defects           # відкриті / виправлені / wontfix за розділами + перелік
+dev/e2e/run.sh defects --check   # те саме; код 1, якщо файл без потрібних полів, BUG-id без файлу
+                                 # або закритий дефект ще позначений test.fail
+```
 
 ## Особливості оболонки, які враховують помічники
 
