@@ -190,3 +190,75 @@ class LeasedAssetReceipt(HiveFirmDocument):
                     debit_values=("vat",), credit_values=creditor)
             )
         return result
+
+
+# ------------------------------------------------------------ create on the basis (MAI-022)
+
+
+@frappe.whitelist()
+def make_receipt_from_lease(source_name):
+    """Lease Agreement → Leased Asset Receipt: organization, lease, kind and value of the lease."""
+    from hivefirm.assets.doctype.leased_asset_receipt.leased_asset_receipt_form import lease_values
+
+    frappe.has_permission(DOCTYPE, "create", throw=True)
+    lease = frappe.get_doc("Lease Agreement", source_name)
+    doc = frappe.new_doc(DOCTYPE)
+    doc.organization = lease.organization
+    doc.lease = lease.name
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    for field, value in lease_values(lease.name).items():
+        doc.set(field, value)
+    return doc
+
+
+def _posted_receipt(source_name, kind):
+    receipt = frappe.get_doc(DOCTYPE, source_name)
+    if receipt.docstatus != 1:
+        frappe.throw(_("Отримання майна в оренду не проведено"))
+    if (receipt.operation_kind == FINANCE) != (kind == FINANCE):
+        frappe.throw(
+            _("Прийняття до обліку створюється з фінансового отримання")
+            if kind == FINANCE
+            else _("Повернення створюється з операційного отримання")
+        )
+    return receipt
+
+
+@frappe.whitelist()
+def make_asset_acquisition(source_name):
+    """Finance receipt → Asset Acquisition «Із капітальних інвестицій»: the asset of the lease at `amount`
+    (`amount + vat_amount` when the organization is not a VAT payer)."""
+    from hivefirm.company.policy import is_vat_payer
+
+    frappe.has_permission("Asset Acquisition", "create", throw=True)
+    receipt = _posted_receipt(source_name, FINANCE)
+    cost = flt(receipt.amount, 2)
+    if not is_vat_payer(receipt.organization, receipt.posting_date):
+        cost = flt(cost + flt(receipt.vat_amount), 2)
+    doc = frappe.new_doc("Asset Acquisition")
+    doc.organization = receipt.organization
+    doc.operation_kind = "from_investments"
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    row = {"cost": cost, "qty": 1}
+    asset = frappe.db.get_value("Lease Agreement", receipt.lease, "asset")
+    if asset:
+        row["asset"] = asset
+    doc.append("assets", row)
+    doc.total_cost = cost
+    return doc
+
+
+@frappe.whitelist()
+def make_return(source_name):
+    """Operating receipt → Leased Asset Return: organization, lease, value."""
+    frappe.has_permission("Leased Asset Return", "create", throw=True)
+    receipt = _posted_receipt(source_name, "operating")
+    doc = frappe.new_doc("Leased Asset Return")
+    doc.organization = receipt.organization
+    doc.lease = receipt.lease
+    doc.amount = receipt.amount
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    return doc

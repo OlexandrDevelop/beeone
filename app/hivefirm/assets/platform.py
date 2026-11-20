@@ -54,3 +54,37 @@ DESK["assets"].append({"doctype": "Special Wear Return", "subsection": "Спец
 # MAI-045: Special Wear Writeoff (docs/майно/списання-спецодягу.md)
 POSTED_EDITABLE.append("Special Wear Writeoff")
 DESK["assets"].append({"doctype": "Special Wear Writeoff", "subsection": "Спецодяг", "functional_option": "use_fixed_assets"})
+
+# MAI-022: create on the basis of a Lease Agreement and of a posted Leased Asset Receipt
+_RECEIPT_BASIS = "hivefirm.assets.doctype.leased_asset_receipt.leased_asset_receipt"
+BASIS = globals().get("BASIS", [])
+BASIS += [
+    {
+        "source": source,
+        "target": target,
+        "label": label,
+        "method": f"{_RECEIPT_BASIS}.{method}",
+        "args": {"source_name": "{name}"},
+        "submitted": submitted,
+        **extra,
+    }
+    for source, target, label, method, submitted, extra in (
+        ("Lease Agreement", "Leased Asset Receipt", "Отримання майна в оренду", "make_receipt_from_lease", False, {}),
+        (
+            "Leased Asset Receipt",
+            "Asset Acquisition",
+            "Прийняти до обліку",
+            "make_asset_acquisition",
+            True,
+            {"when": {"operation_kind": ["finance"]}},
+        ),
+        (
+            "Leased Asset Receipt",
+            "Leased Asset Return",
+            "Повернення орендованого майна",
+            "make_return",
+            True,
+            {"when": {"operation_kind": ["operating"]}},
+        ),
+    )
+]
