@@ -22,38 +22,24 @@ def _day(doc):
     return doc.get("posting_date") or frappe.utils.today()
 
 
-def _auto_rates(row):
-    return getattr(row, "_auto_rates", None) if not isinstance(row, dict) else row.get("_auto_rates")
-
-
-def _remember_auto_rates(row, rates):
-    if isinstance(row, dict):
-        row["_auto_rates"] = rates
-    else:
-        row._auto_rates = rates
-
-
-def _saved_rates(doc, row):
-    """A1 on the saved date and organization: what the row held while nobody changed it by hand."""
-    name = doc.get("name")
-    if not name or not frappe.db.exists(DOCTYPE, name):
-        return None
-    saved = frappe.db.get_value(DOCTYPE, name, ["organization", "posting_date"], as_dict=True)
-    return logic.rates_for(saved.organization, saved.posting_date, row.get(FOUNDER_FIELD))
-
-
 def _changed_by_hand(doc, row):
+    """The rates are not a result of A1 on the saved or the current date and organization.
+
+    Judged by the values only: the form rebuilds the document from JSON on every request.
+    """
     current = (float(row.get("pit_rate") or 0), float(row.get("military_levy_rate") or 0))
-    known = _auto_rates(row) or _saved_rates(doc, row)
-    if known is None:
-        known = logic.rates_for(doc.get("organization"), _day(doc), row.get(FOUNDER_FIELD))
-    return current != (float(known[0]), float(known[1]))
+    founder = row.get(FOUNDER_FIELD)
+    known = logic.candidate_rates(doc.get("organization"), _day(doc), founder)
+    name = doc.get("name")
+    if name and frappe.db.exists(DOCTYPE, name):
+        saved = frappe.db.get_value(DOCTYPE, name, ["organization", "posting_date"], as_dict=True)
+        known |= logic.candidate_rates(saved.organization, saved.posting_date, founder)
+    return current not in known
 
 
 def _apply_rates(doc, row):
     rates = logic.rates_for(doc.get("organization"), _day(doc), row.get(FOUNDER_FIELD))
     row.pit_rate, row.military_levy_rate = rates
-    _remember_auto_rates(row, rates)
     logic.recalc_row(row)
 
 

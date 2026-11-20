@@ -65,6 +65,19 @@ def rates_for(organization, day, founder):
     return float(pit or 0), float(levy or 0)
 
 
+def candidate_rates(organization, day, founder):
+    """Every pair A1 can give the founder on the date: with either dividend PIT rate."""
+    from hivefirm.company.tax_parameters import tax_parameter
+
+    if not founder or founder_kind(founder) == LEGAL_ENTITY:
+        return {(0.0, 0.0)}
+    levy = float(tax_parameter("military_levy_rate", organization, day) or 0)
+    return {
+        (float(tax_parameter(parameter, organization, day) or 0), levy)
+        for parameter in ("pit_dividend_rate", "pit_dividend_rate_other")
+    }
+
+
 def recalc_row(row):
     amount = money(_get(row, "amount"))
     pit = money(amount * Decimal(str(_get(row, "pit_rate", 0))) / 100)

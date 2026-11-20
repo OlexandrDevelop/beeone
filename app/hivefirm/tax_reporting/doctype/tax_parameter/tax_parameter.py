@@ -78,6 +78,7 @@ def ensure_register():
     except Exception:
         pass
     _clear_register_cache()
+    seed_dividend_parameters()
 
 
 def seed_dividend_parameters():
