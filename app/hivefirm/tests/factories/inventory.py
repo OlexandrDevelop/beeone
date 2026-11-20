@@ -254,3 +254,17 @@ def make_warehouse_issue_order(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_stock_transfer(**values):
+    """Create and save a Stock Transfer between warehouses; `inventory` rows are dicts (item, qty, uom_doctype, uom)."""
+    data = {
+        "doctype": "Stock Transfer",
+        "posting_date": "2026-11-10",
+        "posting_time": "12:00:00",
+        "operation_kind": "between_warehouses",
+    }
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc

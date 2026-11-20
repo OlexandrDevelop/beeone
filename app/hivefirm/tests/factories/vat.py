@@ -125,3 +125,28 @@ def _tax_invoice_row(vat_rate, event_document):
         "event_document_type": "Sales Shipment",
         "event_document": event_document,
     }
+
+
+def make_incoming_tax_invoice(**values):
+    """Create and save an Incoming Tax Invoice (an invoice of a supplier registered in ЄРПН, full credit).
+
+    Takes `items` as dicts; the totals are not given by the factory, pass them with the rows.
+    """
+    from hivefirm.tests.factories import make_tag
+
+    data = {
+        "doctype": "Incoming Tax Invoice",
+        "posting_date": "2026-11-03",
+        "posting_time": "12:00:00",
+        "operation_kind": "invoice",
+        "supplier_invoice_number": "ПН-" + make_tag(),
+        "supplier_invoice_date": "2026-11-03",
+        "erpn_reg_number": "91" + make_tag(6, alphabet="0123456789"),
+        "erpn_reg_date": "2026-11-03",
+        "credit_kind": "full",
+        "exchange_rate": 1,
+    }
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
