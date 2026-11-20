@@ -26,7 +26,7 @@ ALLOWED_METHODS = {
     "low_value": ("once_100", "once_50_50", "straight_line"),
 }
 ELEMENT_FIELDS = (
-    "asset_group", "full_name", "inventory_number", "serial_number", "manufacture_year", "manufacturer",
+    "asset_group", "intangible_tax_group", "full_name", "inventory_number", "serial_number", "manufacture_year", "manufacturer",
     "depreciation_method", "useful_life_months", "passport",
 )
 
@@ -141,6 +141,8 @@ class FixedAsset(HiveFirmCatalog):
         if previous and previous.asset_group != self.asset_group and previous.asset_state != "not_accepted":
             frappe.throw(_("Групу змінити не можна: актив прийнято до обліку"))
 
+        self.validate_intangible_tax_group(previous)
+
         year = cint(self.manufacture_year)
         if year and not 1900 <= year <= getdate(nowdate()).year:
             frappe.throw(_("Рік виготовлення некоректний"))
@@ -162,6 +164,24 @@ class FixedAsset(HiveFirmCatalog):
             frappe.throw(_("Не заповнено поле „Строк корисного використання, міс.“"), frappe.MandatoryError)
         elif not 1 <= cint(self.useful_life_months) <= 1200:
             frappe.throw(_("Строк корисного використання має бути від 1 до 1200 міс."))
+
+    def validate_intangible_tax_group(self, previous):
+        if self.asset_group != "intangible":
+            self.intangible_tax_group = None
+            return
+        if not self.intangible_tax_group:
+            # legacy intangibles without the group stay saveable until the group is touched
+            if previous is None or previous.get("intangible_tax_group") or previous.asset_group != "intangible":
+                frappe.throw(_("Вкажіть групу НМА за ПКУ"))
+            return
+        if self.intangible_tax_group not in enums.ids("intangible_tax_group"):
+            frappe.throw(_("Невідома група НМА за ПКУ"))
+        if (
+            previous
+            and previous.get("intangible_tax_group") != self.intangible_tax_group
+            and previous.asset_state != "not_accepted"
+        ):
+            frappe.throw(_("Групу НМА за ПКУ змінити не можна: актив прийнято до обліку"))
 
     def validate_deletion_mark(self):
         if self.deletion_mark and self.asset_state == "in_use":

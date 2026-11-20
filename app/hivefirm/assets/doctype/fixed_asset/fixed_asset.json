@@ -12,6 +12,7 @@
   "parent_asset",
   "full_name",
   "asset_group",
+  "intangible_tax_group",
   "inventory_number",
   "serial_number",
   "manufacture_year",
@@ -69,6 +70,14 @@
    "options": "land\nbuildings\nmachinery\nvehicles\ntools_furniture\nother_fixed\nlow_value\nintangible",
    "default": "machinery",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "intangible_tax_group",
+   "fieldtype": "Select",
+   "label": "Intangible Tax Group",
+   "options": "\nnatural_resources\nproperty_use\ntrademarks\nindustrial_property\ncopyright\nother_intangible",
+   "depends_on": "eval:doc.asset_group=='intangible'",
+   "mandatory_depends_on": "eval:doc.asset_group=='intangible'"
   },
   {
    "fieldname": "inventory_number",

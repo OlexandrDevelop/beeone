@@ -64,6 +64,15 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
         ("half", "50 % + 50 %"),
         ("even", "Рівномірно за строк корисного використання"),
     ],
+    # 8. Група НМА за ПКУ (ст. 138.3.4)
+    "intangible_tax_group": [
+        ("natural_resources", "1. Права користування природними ресурсами"),
+        ("property_use", "2. Права користування майном"),
+        ("trademarks", "3. Права на комерційні позначення"),
+        ("industrial_property", "4. Права на об'єкти промислової власності"),
+        ("copyright", "5. Авторське право та суміжні з ним права"),
+        ("other_intangible", "6. Інші нематеріальні активи"),
+    ],
 }
 
 # Значення за замовчуванням
@@ -75,6 +84,17 @@ _DEFAULTS: dict[str, str] = {
     "acquisition_kind": "from_inventory",
     "lease_kind": "operating",
     "special_wear_writeoff_method": "at_once",
+    "intangible_tax_group": "natural_resources",
+}
+
+# Мінімальний строк групи НМА за ПКУ ст. 138.3.4, міс.; None — за правовстановлювальним документом
+INTANGIBLE_TAX_GROUP_MIN_MONTHS: dict[str, int | None] = {
+    "natural_resources": None,
+    "property_use": None,
+    "trademarks": None,
+    "industrial_property": 60,
+    "copyright": 24,
+    "other_intangible": 24,
 }
 
 # Аліаси для підтримки альтернативних назв
