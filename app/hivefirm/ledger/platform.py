@@ -229,3 +229,4 @@ import hivefirm.ledger.postings.tolling  # noqa: F401  # BUH-263
 # BUH-255: Founder Settlements Report
 DESK["ledger"].append({"doctype": "Founder Settlements Report", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
 import hivefirm.ledger.postings.customs_import  # noqa: F401  # BUH-261
+import hivefirm.ledger.postings.packaging  # noqa: F401  # BUH-260
