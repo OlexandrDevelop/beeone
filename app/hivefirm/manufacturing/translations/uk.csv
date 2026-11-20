@@ -157,3 +157,28 @@ UOM,Одиниця,Toller Report Material
 UOM Type,Вид одиниці виміру,Toller Report Product
 UOM Type,Вид одиниці виміру,Toller Report Material
 Book Value,Облікова вартість,Toller Report Material
+Processor Report,Звіт переробника
+Processor Report Product,Звіт переробника: продукція
+Processor Report Material,Звіт переробника: витрачена сировина
+Counterparty,Переробник,Processor Report
+Contract,Договір,Processor Report
+Processor Warehouse,Склад переробника
+Receiving Warehouse,Склад отримання
+Processing Fee,Вартість переробки без ПДВ
+VAT Rate,Ставка ПДВ,Processor Report
+VAT Amount,ПДВ,Processor Report
+Reflect In Ledger,Відображати в бухобліку,Processor Report
+Deletion Mark,Позначка на видалення,Processor Report
+Comment,Коментар,Processor Report
+Products,Продукція,Processor Report
+Materials Used,Витрачена сировина
+Item,Номенклатура,Processor Report Product
+Item,Номенклатура,Processor Report Material
+Quantity,Кількість
+UOM,Одиниця,Processor Report Product
+UOM,Одиниця,Processor Report Material
+UOM Type,Вид одиниці виміру,Processor Report Product
+UOM Type,Вид одиниці виміру,Processor Report Material
+Distribution Base,Частка розподілу
+Cost,Собівартість,Processor Report Product
+Cost,Вартість,Processor Report Material
