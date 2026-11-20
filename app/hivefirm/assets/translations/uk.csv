@@ -112,8 +112,8 @@ Responsible To,Відповідальний-одержувач
 Fixed Asset,Майно,Fixed Asset
 Accountable Person,МВО,Asset Balance
 Accumulated Depreciation,Накопичений знос,Asset Balance
-operating,Операційна оренда
-finance,Фінансова оренда
+operating,Операційна оренда,Lease Agreement
+finance,Фінансова оренда,Lease Agreement
 Lease Agreement,Договір оренди,Lease Agreement
 Lease Schedule Row,Графік платежів,Lease Schedule Row
 Lease Kind,Вид оренди,Lease Agreement

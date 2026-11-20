@@ -46,5 +46,6 @@ class LeaseAgreement(HiveFirmCatalog):
         if self.title:
             return
         number = frappe.db.get_value("Counterparty Contract", self.contract, "contract_number") if self.contract else ""
-        parts = [enums.label("lease_kind", self.lease_kind), self.counterparty, number]
+        lessor = frappe.db.get_value("Counterparty", self.counterparty, "counterparty_name") if self.counterparty else ""
+        parts = [enums.label("lease_kind", self.lease_kind), lessor or self.counterparty, number]
         self.title = " ".join(p for p in parts if p)[:150]
