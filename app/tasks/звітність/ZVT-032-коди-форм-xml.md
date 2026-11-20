@@ -20,14 +20,14 @@ tests: hivefirm/tests/tax_reporting/test_zvt_032_xml_form_codes.py
 3. Статистичні форми — той самий формат `DECLAR` і правила імен файлів.
 
 ## Тести
-- [ ] `test_vat_codes` — `vat_return` → J02 / 001 / 26, `J0200126.xsd`; додатки 005 і 157.
-- [ ] `test_pit_calc_j_f` — `tax_calc_pit` для ТОВ → J0500110; для ФОП → F0500110.
-- [ ] `test_appendix_4df_d1` — додаток 4ДФ — підтип 104; Д1 — 101.
-- [ ] `test_fin_statement_small` — форма «мала» → J0901107 і J0901207, без Ф3.
-- [ ] `test_stat_codes` — `stat_labour` → S03 / 001 / 03.
-- [ ] `test_tax_invoice_codes` — ПН → J1201016.xsd, розрахунок коригування → J1201216.xsd.
-- [ ] `test_generator_has_no_literals` — зміна коду у виді звіту змінює `C_DOC` у згенерованому XML без зміни коду.
-- [ ] `test_stat_declar_format` — XML статистичного звіту має корінь `DECLAR` і ім'я файла за правилами.
+- [x] `test_vat_codes` — `vat_return` → J02 / 001 / 26, `J0200126.xsd`; додатки 005 і 157.
+- [x] `test_pit_calc_j_f` — `tax_calc_pit` для ТОВ → J0500110; для ФОП → F0500110.
+- [x] `test_appendix_4df_d1` — додаток 4ДФ — підтип 104; Д1 — 101.
+- [x] `test_fin_statement_small` — форма «мала» → J0901107 і J0901207, без Ф3.
+- [x] `test_stat_codes` — `stat_labour` → S03 / 001 / 03.
+- [x] `test_tax_invoice_codes` — ПН → J1201016.xsd, розрахунок коригування → J1201216.xsd.
+- [x] `test_generator_has_no_literals` — зміна коду у виді звіту змінює `C_DOC` у згенерованому XML без зміни коду.
+- [x] `test_stat_declar_format` — XML статистичного звіту має корінь `DECLAR` і ім'я файла за правилами.
 
 ## Критерії готовності
 - Усі тести файлу `tests` зелені; кожен тест ≤ 20 с.
