@@ -88,3 +88,38 @@ BASIS += [
         ),
     )
 ]
+
+
+# MAI-077: create an Asset Modernization from the asset card (command «Модернізація»)
+import frappe  # noqa: E402
+
+
+@frappe.whitelist()
+def make_modernization(source_name):
+    """Fixed Asset card → Asset Modernization: the asset and the organization from the «Майно» register."""
+    frappe.has_permission("Asset Modernization", "create", throw=True)
+    organization = frappe.db.sql(
+        """select organization from "tabAsset Balance" where asset = %s
+        group by organization having sum(qty) > 0
+        order by max(posting_date) desc, max(posting_time) desc limit 1""",
+        source_name,
+    )
+    doc = frappe.new_doc("Asset Modernization")
+    doc.asset = source_name
+    if organization:
+        doc.organization = organization[0][0]
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    return doc
+
+
+BASIS += [
+    {
+        "source": "Fixed Asset",
+        "target": "Asset Modernization",
+        "label": "Модернізація",
+        "method": "hivefirm.assets.platform.make_modernization",
+        "args": {"source_name": "{name}"},
+        "submitted": False,
+    }
+]
