@@ -58,6 +58,12 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
         ("operating", "Операційна оренда"),
         ("finance", "Фінансова оренда"),
     ],
+    # 7. Метод списання спецодягу
+    "special_wear_writeoff_method": [
+        ("at_once", "100 % при передачі"),
+        ("half", "50 % + 50 %"),
+        ("even", "Рівномірно за строк корисного використання"),
+    ],
 }
 
 # Значення за замовчуванням
@@ -68,6 +74,7 @@ _DEFAULTS: dict[str, str] = {
     "disposal_kind": "write_off",
     "acquisition_kind": "from_inventory",
     "lease_kind": "operating",
+    "special_wear_writeoff_method": "at_once",
 }
 
 # Аліаси для підтримки альтернативних назв

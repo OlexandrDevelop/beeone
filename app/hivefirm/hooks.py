@@ -478,3 +478,7 @@ after_install = [*after_install, "hivefirm.tax_reporting.data.report_kinds.ensur
 # VZR-031: register «Зворотна тара» — nobody changes it by hand, rows are limited by organizations
 has_permission = {**globals().get("has_permission", {}), "Returnable Packaging": "hivefirm.settlements.doctype.returnable_packaging.returnable_packaging.has_permission"}
 permission_query_conditions = {**globals().get("permission_query_conditions", {}), "Returnable Packaging": "hivefirm.settlements.doctype.returnable_packaging.returnable_packaging.permission_query_conditions"}
+
+# MAI-036: register «Спецодяг в експлуатації» — nobody changes it by hand, rows are limited by organizations
+has_permission = {**globals().get("has_permission", {}), "Special Wear In Use": "hivefirm.assets.doctype.special_wear_in_use.special_wear_in_use.has_permission"}
+permission_query_conditions = {**globals().get("permission_query_conditions", {}), "Special Wear In Use": "hivefirm.assets.doctype.special_wear_in_use.special_wear_in_use.permission_query_conditions"}
