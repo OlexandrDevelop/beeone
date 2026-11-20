@@ -240,6 +240,9 @@ test("GRO-05 Списання з рахунку: оплата постачаль
 	// BUG GRO-05-1: на свіжій установці немає управлінського плану рахунків — «Сплата податків» і «Інше» не проводяться
 	test.fail(true, "BUG GRO-05-1");
 	const m = await M.money_refs(api);
+	// BUG GRO-05-1: управлінський план рахунків — предвизначені рахунки створює лише патч, на свіжій установці їх немає
+	const missing = await M.ensure_management_chart(admin);
+	expect.soft(missing, "BUG GRO-05-1: предвизначені рахунки управлінського плану є на свіжій установці").toEqual([]);
 	const account = await M.make_bank_account(admin, tag);
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
@@ -256,9 +259,6 @@ test("GRO-05 Списання з рахунку: оплата постачаль
 		await desk.open_form("Bank Payment", doc.name);
 		expect(await desk.doc()).toMatchObject({ operation_kind: "supplier_payment", document_amount: 240, bank_account: account.name, docstatus: 1 });
 	});
-	// BUG GRO-05-1: управлінський план рахунків — предвизначені рахунки створює лише патч, на свіжій установці їх немає
-	const missing = await M.ensure_management_chart(admin);
-	expect.soft(missing, "BUG GRO-05-1: предвизначені рахунки управлінського плану є на свіжій установці").toEqual([]);
 
 	await test.step("сплата податків 100: рядок «Податки», гроші з рахунку", async () => {
 		const doc = await api.submit({
@@ -651,6 +651,8 @@ async function state_command(page, desk, label) {
 test("GRO-11 Заявка на витрачання коштів: погодження, оплата за заявкою, стан «Оплачено»", async ({ page, desk, api, admin, tag }) => {
 	for (const id of ["GRO-11-1", "GRO-11-2"]) test.fail(true, `BUG ${id}`);
 	const m = await M.money_refs(api);
+	// управлінський план рахунків на свіжій установці неповний (BUG GRO-05-1): рахунки створюються, щоб проведення оплати дійшло до перевірок сценарію
+	await M.ensure_management_chart(admin);
 	const old = await S.set_settings(admin, { use_payment_requests: 1 });
 	try {
 		const account = await M.make_bank_account(admin, tag);
@@ -795,6 +797,8 @@ test("GRO-12 Оплата карткою, еквайринг: операція �
 test("GRO-13 Звіти: залишки грошових коштів, рух грошових коштів, платіжний календар", async ({ page, desk, api, admin, tag }) => {
 	for (const id of ["GRO-13-1", "GRO-13-2"]) test.fail(true, `BUG ${id}`);
 	const m = await M.money_refs(api);
+	// управлінський план рахунків на свіжій установці неповний (BUG GRO-05-1): рахунки створюються, щоб списання з рахунку проводилось
+	await M.ensure_management_chart(admin);
 	const old = await S.set_settings(admin, { use_payment_requests: 1 });
 	try {
 		const cash_box = await M.make_cash_box(admin, tag);
