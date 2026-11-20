@@ -19,6 +19,8 @@ PERCENT_PARAMETERS = (
     "ssc_rate",
     "pit_rate",
     "military_levy_rate",
+    "pit_dividend_rate",
+    "pit_dividend_rate_other",
     "military_levy_ep12_share",
     "military_levy_ep3_rate",
     "psp_share",
@@ -28,6 +30,9 @@ PERCENT_PARAMETERS = (
     "ep3_rate_no_vat",
     "ep3_rate_vat",
 )
+SEED_DATE = "2026-01-01"
+# PKU art. 167.5.2 and 167.5.4; docs/звітність/регістр-параметри-податків.md (Початкові значення на 2026 рік)
+DIVIDEND_SEED_VALUES = {"pit_dividend_rate": 5, "pit_dividend_rate_other": 9}
 DAY_PARAMETERS = ("pn_register_days", "credit_period_days", "deadline_days")
 
 
@@ -73,6 +78,21 @@ def ensure_register():
     except Exception:
         pass
     _clear_register_cache()
+
+
+def seed_dividend_parameters():
+    """Create the dividend PIT rates of 2026; idempotent, never overwrites a record of the date."""
+    if not hasattr(frappe, "db") or not frappe.db or not frappe.db.exists("DocType", "Tax Parameter"):
+        return
+    for parameter, value in DIVIDEND_SEED_VALUES.items():
+        if frappe.db.exists(
+            "Tax Parameter",
+            {"parameter": parameter, "valid_from": SEED_DATE, "organization": ["is", "not set"]},
+        ):
+            continue
+        frappe.get_doc(
+            {"doctype": "Tax Parameter", "parameter": parameter, "valid_from": SEED_DATE, "value": value}
+        ).insert(ignore_permissions=True)
 
 
 def _clear_register_cache():

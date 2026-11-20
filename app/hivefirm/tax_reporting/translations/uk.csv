@@ -211,3 +211,5 @@ Reporting Matrix,Матриця звітності
 Signed Document Receipt,Квитанція підписаного документа
 Unknown periodicity {0},Невідома періодичність {0}
 VAT rate {0} % has no line in the VAT return,Для ставки ПДВ {0} % немає рядка в декларації
+pit_dividend_rate,Ставка ПДФО з дивідендів від платника податку на прибуток
+pit_dividend_rate_other,Ставка ПДФО з дивідендів від неплатника податку на прибуток
