@@ -305,3 +305,22 @@ Invalid lease kind: {0},Недопустимий вид оренди: {0}
 "Value","Вартість"
 "Date","Дата"
 "The lessor has transferred and the lessee has accepted the leased object in proper condition.","Орендодавець передав, а орендар прийняв об'єкт оренди в належному стані."
+Special Wear In Use Report,Спецодяг в експлуатації
+Report Date,На дату
+Variant,Варіант
+By Employees,За працівниками
+By Items,За номенклатурою
+Term Expired,Строк минув
+Holder / Item / Lot,Утримувач / Номенклатура / Партія
+Issue Date,Дата передачі
+Issue Document,Документ передачі
+Method / Term,Метод / строк
+Cost,Вартість
+Written Off,Списано
+Remaining Cost,Залишок вартості
+Term End,Кінець строку
+At Once,Одразу
+Half,Половина
+Evenly,Рівномірно
+months,міс.
+Organization is required,Вкажіть організацію

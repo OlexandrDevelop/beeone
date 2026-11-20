@@ -1,0 +1,34 @@
+{
+  "doctype": "Report",
+  "name": "Special Wear In Use Report",
+  "report_name": "Special Wear In Use Report",
+  "module": "Assets",
+  "report_type": "Script Report",
+  "ref_doctype": "Special Wear In Use",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "System Manager"},
+    {"role": "Бухгалтер"},
+    {"role": "Комірник"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "report_date", "label": "Report Date", "fieldtype": "Date", "reqd": 1, "default": "Today"},
+    {"fieldname": "employee", "label": "Employee", "fieldtype": "Link", "options": "Employee"},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit"},
+    {"fieldname": "item", "label": "Item", "fieldtype": "Link", "options": "Item"},
+    {"fieldname": "variant", "label": "Variant", "fieldtype": "Select", "options": "By Employees\nBy Items\nTerm Expired", "default": "By Employees", "reqd": 1}
+  ],
+  "columns": [
+    {"fieldname": "group", "label": "Holder / Item / Lot", "fieldtype": "Data", "width": 260},
+    {"fieldname": "issue_date", "label": "Issue Date", "fieldtype": "Date", "width": 100},
+    {"fieldname": "issue", "label": "Issue Document", "fieldtype": "Link", "width": 140, "options": "Special Wear Issue"},
+    {"fieldname": "method_term", "label": "Method / Term", "fieldtype": "Data", "width": 160},
+    {"fieldname": "quantity", "label": "Quantity", "fieldtype": "Float", "width": 100, "precision": 3},
+    {"fieldname": "cost", "label": "Cost", "fieldtype": "Currency", "width": 130, "precision": 2},
+    {"fieldname": "written_off", "label": "Written Off", "fieldtype": "Currency", "width": 130, "precision": 2},
+    {"fieldname": "remaining", "label": "Remaining Cost", "fieldtype": "Currency", "width": 130, "precision": 2},
+    {"fieldname": "term_end", "label": "Term End", "fieldtype": "Date", "width": 100}
+  ]
+}
