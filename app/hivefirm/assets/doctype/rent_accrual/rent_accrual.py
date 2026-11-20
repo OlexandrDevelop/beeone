@@ -17,13 +17,103 @@ from hivefirm.assets.doctype.rent_accrual import rent_accrual_form as form  # no
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
+DOCTYPE = "Rent Accrual"
 DEFAULT_PREFIX = "НО"
+SUPPLIER_SETTLEMENTS = "Supplier Settlements"
+INCOME_EXPENSE = "Income Expense"
+MANAGEMENT_ENTRY = "Management Entry"
+MOVEMENT_REGISTERS = [SUPPLIER_SETTLEMENTS, INCOME_EXPENSE, MANAGEMENT_ENTRY]
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; keeps the registers already declared)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    if not all(frappe.db.exists("Register", name) for name in MOVEMENT_REGISTERS):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    wanted = MOVEMENT_REGISTERS + [name for name in current if name not in MOVEMENT_REGISTERS]
+    if current == wanted:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 class RentAccrual(HiveFirmDocument):
     def autoname(self):
         # default rule: НО-2026-00001, the counter restarts every year per organization
         self.name = name_for(self, DEFAULT_PREFIX)
+
+    def before_submit(self):
+        ensure_movement_registers()
+
+    def make_movements(self) -> dict:
+        """Debt to the lessor, expense turnover, УП-НО-1 Дт 70 Кт 31.1 on `amount_net`, УП-НО-2 Дт 34 Кт 31.1 on VAT."""
+        from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
+
+        chart = _chart()
+        payer = form.is_vat_payer(self)
+        result = {SUPPLIER_SETTLEMENTS: [], INCOME_EXPENSE: [], MANAGEMENT_ENTRY: []}
+        for row in self.get("leases") or []:
+            amount = float(flt(row.amount, 2))
+            if not row.lease or amount <= 0:
+                continue
+            lease = frappe.db.get_value(
+                "Lease Agreement",
+                row.lease,
+                ["counterparty", "contract", "income_expense_item", "department"],
+                as_dict=True,
+            )
+            net = float(flt(row.amount_net, 2)) if payer else amount
+            vat = float(flt(row.vat_amount, 2)) if payer else 0.0
+            result[SUPPLIER_SETTLEMENTS].append(
+                {
+                    "organization": self.organization,
+                    "counterparty": lease.counterparty,
+                    "contract": lease.contract,
+                    "settlement_document_type": self.doctype,
+                    "settlement_document": self.name,
+                    "supplier_order": None,
+                    "settlement_type": "debt",
+                    "amount_currency": amount,
+                    "amount": amount,
+                    "direction": "receipt",
+                }
+            )
+            result[INCOME_EXPENSE].append(
+                {
+                    "organization": self.organization,
+                    "department": lease.department,
+                    "business_line": self.business_line,
+                    "income_expense_item": lease.income_expense_item,
+                    "expense": net,
+                    "direction": "expense",
+                }
+            )
+            credit = (lease.counterparty, lease.contract)
+            if net > 0:
+                result[MANAGEMENT_ENTRY].append(
+                    _entry(
+                        self, chart, "70", "31.1", net, "УП-НО-1 Нарахування оренди",
+                        debit_values=(lease.income_expense_item, self.business_line),
+                        credit_values=credit,
+                    )
+                )
+            if vat > 0:
+                result[MANAGEMENT_ENTRY].append(
+                    _entry(
+                        self, chart, "34", "31.1", vat, "УП-НО-2 ПДВ з оренди",
+                        credit_values=credit,
+                    )
+                )
+        return result
 
     def validate(self):
         super().validate()
