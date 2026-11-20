@@ -23,6 +23,7 @@ DESK = {
         {"doctype": "Ledger Account Turnover", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
         {"doctype": "Ledger Subconto Trial Balance", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
         {"doctype": "Ledger Subconto Analysis", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
+        {"doctype": "Ledger Subconto Card", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
         {"doctype": "Ledger Journal", "subsection": "Операції", "column": "reps"},
         {"doctype": "Journal Order", "subsection": "Оборотно-сальдова відомість", "column": "reps"},
         {"doctype": "Balance Sheet F1", "subsection": "Фінансова звітність", "column": "reps"},
