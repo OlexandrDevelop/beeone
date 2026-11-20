@@ -375,3 +375,83 @@ test("ROB-01 Роботи: замовлення-наряд, облік часу,
 		});
 	});
 });
+
+test("BUD-01 Бюджетування: бюджет, план-факт грошей і доходів", async ({ page, desk, api, admin, tag }) => {
+	// BUG BUD-01-1: звіти «План-факт доходів і витрат» і «План-факт грошових коштів» не будують рядків — docs/тестування/дефекти/BUD-01-1.md
+	test.fail(true, "BUG BUD-01-1");
+	test.fail(true, "BUG BUD-01-2");
+	test.fail(true, "BUG BUD-01-3");
+	await O.with_options(admin, { use_budgeting: 1 }, async () => {
+		const r = await refs(api);
+		const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+		// предвизначений сценарій «Базовий» створюється при першому вмиканні бюджетування (сценарії-планування.md); власний сценарій — місячний
+		const scenario = await api.insert({ doctype: "Planning Scenario", code: `S${tag.slice(-6)}`, title: `Сценарій ${tag}`, periodicity: "month", is_active: 1 });
+		const income = await admin.insert({ doctype: "Income Expense Item", code: `I${tag.slice(-7)}`, title: `Дохід ${tag}`, is_group: 0, item_kind: "income", management_account: "60" });
+		const expense = await admin.insert({ doctype: "Income Expense Item", code: `E${tag.slice(-7)}`, title: `Витрата ${tag}`, is_group: 0, item_kind: "expense", expense_class: "direct", expense_element: "Інші операційні витрати", management_account: "70" });
+		const receipt = await admin.insert({ doctype: "Cash Flow Item", code: `R${tag.slice(-7)}`, title: `Надходження ${tag}`, is_group: 0, direction: "receipt", cash_flow_activity: "operating" });
+		const payment = await admin.insert({ doctype: "Cash Flow Item", code: `P${tag.slice(-7)}`, title: `Платіж ${tag}`, is_group: 0, direction: "payment", cash_flow_activity: "operating" });
+		const head = { posting_date: "2026-11-20", posting_time: "12:00:00", organization: r.organization, scenario: scenario.name, period_from: "2026-11-01", period_to: "2026-11-30" };
+		const common = { department: r.department, business_line: settings.default_business_line };
+
+		let pnl;
+		await test.step("бюджет доходів і витрат на листопад 2026: дохід 10 000, витрата 6 000; проведення пише регістр бюджетів", async () => {
+			pnl = await api.insert({
+				doctype: "Budget", ...head, budget_kind: "income_expense", state: "draft",
+				lines: [{ period: "2026-11-01", ...common, income_expense_item: income.name, amount: 10000 }, { period: "2026-11-01", ...common, income_expense_item: expense.name, amount: 6000 }],
+			});
+			expect(await S.movements(api, "Budget Register", { registrar: pnl.name }), "до проведення регістр порожній").toEqual([]);
+			await api.call("frappe.client.submit", { doc: pnl });
+			const posted = await api.get_doc("Budget", pnl.name);
+			expect(posted.docstatus).toBe(1);
+			expect(posted.state, "проведений бюджет — «Затверджений»").toBe("approved");
+			const rows = await S.movements(api, "Budget Register", { registrar: pnl.name });
+			const by = (item) => rows.find((x) => x.item === item);
+			expect(rows, "один Прихід на рядок").toHaveLength(2);
+			expect(by(income.name), "дохід: напрям «Дохід», період, виміри рядка").toMatchObject({ direction: "income", amount: 10000, plan_period: "2026-11-01", budget_kind: "income_expense", scenario: scenario.name, department: r.department, business_line: settings.default_business_line, item_type: "Income Expense Item" });
+			expect(by(expense.name), "витрата: напрям «Витрата»").toMatchObject({ direction: "expense", amount: 6000 });
+		});
+
+		await test.step("другий проведений бюджет на ті ж виміри (період, сценарій, стаття) не проводиться", async () => {
+			const duplicate = await api.insert({ doctype: "Budget", ...head, budget_kind: "income_expense", state: "draft", lines: [{ period: "2026-11-01", ...common, income_expense_item: income.name, amount: 1 }] });
+			await expect(api.call("frappe.client.submit", { doc: duplicate })).rejects.toThrow(/вже є в бюджеті/);
+		});
+
+		await test.step("рядок із періодом не за кроком сценарію (15.11 при місячному кроці) не записується", async () => {
+			// BUG BUD-01-2: бюджет з періодом рядка не за кроком сценарію записується без помилки (А1) — docs/тестування/дефекти/BUD-01-2.md
+			const outcome = await api.insert({ doctype: "Budget", ...head, budget_kind: "income_expense", state: "draft", lines: [{ period: "2026-11-15", ...common, income_expense_item: income.name, amount: 1 }] }).then(
+				(doc) => ({ saved: doc.name }),
+				(e) => ({ error: e.message })
+			);
+			expect.soft(outcome.error, "BUG BUD-01-2: період 15.11 при місячному кроці відхилено повідомленням «Період … не відповідає …»").toMatch(/не відповідає/);
+			if (outcome.saved) await admin.delete("Budget", outcome.saved);
+		});
+
+		await test.step("бюджет руху грошових коштів: надходження 8 000, платіж 5 000", async () => {
+			const cash = await api.insert({
+				doctype: "Budget", ...head, budget_kind: "cash_flow", state: "draft",
+				lines: [{ period: "2026-11-01", ...common, cash_flow_item: receipt.name, amount: 8000 }, { period: "2026-11-01", ...common, cash_flow_item: payment.name, amount: 5000 }],
+			});
+			await api.call("frappe.client.submit", { doc: cash });
+			const rows = await S.movements(api, "Budget Register", { registrar: cash.name });
+			expect(rows.map((x) => [x.item, x.direction, x.amount]).sort()).toEqual([[payment.name, "payment", 5000], [receipt.name, "receipt", 8000]].sort());
+			const total = await api.get_doc("Budget", cash.name);
+			// BUG BUD-01-3: підсумки бюджету (total_in, total_out, total_net) ніде не рахуються — docs/тестування/дефекти/BUD-01-3.md
+			expect.soft([total.total_in, total.total_out, total.total_net], "BUG BUD-01-3: підсумки: надходження, платежі, чисте").toEqual([8000, 5000, 3000]);
+		});
+
+		await test.step("звіт «План-факт доходів і витрат»: план 10 000 / 6 000, факт 0, відхилення", async () => {
+			await desk.open();
+			const rows = await desk.report("Budget Vs Actual PnL", { period_from: "2026-11-01", period_to: "2026-11-30", organization: r.organization, scenario: scenario.name });
+			const row = (item) => rows.find((x) => x.income_expense_item === item || x.item === item) || {};
+			expect.soft(row(income.name), "BUG BUD-01-1: дохід: план 10 000, факт 0, відхилення −10 000 (actual − plan)").toMatchObject({ plan: 10000, actual: 0, deviation: -10000 });
+			expect.soft(row(expense.name), "BUG BUD-01-1: витрата: план 6 000, факт 0, відхилення 6 000 (plan − actual)").toMatchObject({ plan: 6000, actual: 0, deviation: 6000 });
+		});
+
+		await test.step("звіт «План-факт грошових коштів»: план надходжень 8 000 і платежів 5 000", async () => {
+			const rows = await desk.report("Budget Vs Actual Cash", { period_from: "2026-11-01", period_to: "2026-11-30", organization: r.organization, scenario: scenario.name });
+			const row = (item) => rows.find((x) => x.cash_flow_item === item || x.item === item) || {};
+			expect.soft(row(receipt.name), "BUG BUD-01-1: надходження: план 8 000").toMatchObject({ plan: 8000 });
+			expect.soft(row(payment.name), "BUG BUD-01-1: платежі: план 5 000").toMatchObject({ plan: 5000 });
+		});
+	});
+});
