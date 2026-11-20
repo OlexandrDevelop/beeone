@@ -3,7 +3,7 @@
 
 """Payment Assistant page: parameters and the «До сплати» table (docs/гроші/помічник-оплати.md, GRO-355).
 
-The list itself (A1) is GRO-356, the creation of payment orders (A2) is GRO-357.
+The list (A1, GRO-356) is built in hivefirm/money/payment_assistant.py; the creation of payment orders (A2) is GRO-357.
 """
 
 from __future__ import annotations
@@ -216,7 +216,9 @@ def get_totals(organization=None, bank_account=None, rows=None) -> dict:
 
 @frappe.whitelist()
 def get_rows(params=None) -> dict:
-    """Validate the parameters on the server; the list is filled by GRO-356."""
+    """Validate the parameters on the server and build the list «До сплати» (A1)."""
     check_access()
     params = validate_params(frappe.parse_json(params) if isinstance(params, str) else params)
-    return {"rows": [], "sources": params.sources}
+    from hivefirm.money.payment_assistant import build_list
+
+    return {"rows": build_list(params.organization, params.due_date, params.sources), "sources": params.sources}
