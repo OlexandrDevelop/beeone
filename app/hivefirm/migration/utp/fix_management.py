@@ -36,8 +36,7 @@ def run(path="/home/frappe/utp-dump", dry=True, commit_every=50):
 		if dry:
 			from frappe.beeone.registers import meta as reg_meta
 
-			n = sum(frappe.db.count(reg, {"registrar_type": doctype, "registrar": name})
-				for reg in reg_meta.movement_registers(doctype) if not management.keep(reg))
+			n = sum(management.count(reg, doc) for reg in reg_meta.movement_registers(doctype) if not management.keep(reg))
 		else:
 			n = management.strip(doc)
 		if n:
