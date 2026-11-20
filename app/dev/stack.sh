@@ -62,6 +62,9 @@ CONFIG_DIR="$HOME/.config/hivefirm"
 POOL_SIZE="${HF_POOL_SIZE:-4}"
 POOL_PREFIX="${HF_POOL_PREFIX:-pool}"
 POOL_DIR="${HF_POOL_DIR:-$CONFIG_DIR/pool}"
+POOL_WAIT="${HF_POOL_WAIT:-1800}"
+POOL_POLL="${HF_POOL_POLL:-15}"
+POOL_STALE_MIN="${HF_POOL_STALE_MIN:-10}"
 
 # start|use|reset|status without HF_STACK act on the pool stack leased by the
 # worktree (as dev/test.sh does), so a task agent never touches hf_dev, which
@@ -391,24 +394,88 @@ pool_worktree() {
   (cd "$wt" 2>/dev/null && pwd -P) || die "worktree $wt does not exist"
 }
 
+# Is the lease of pool stack $1 stale? Prints the reason and returns 0 if so.
+# Stale = the worktree is gone, or nothing works in it (no process with the
+# worktree as cwd or in its command line - agent, dev/test.sh, reset of the merge
+# stage, e2e - and no other container mounting it) and the lease file has not been
+# touched for HF_POOL_STALE_MIN minutes.
+lease_stale() {
+  local f="$POOL_DIR/$1.lease" wt age cwds holders
+  [ -f "$f" ] || return 1
+  wt="$(sed -n 1p "$f")"
+  if [ -z "$wt" ] || [ ! -d "$wt" ]; then echo "worktree is gone"; return 0; fi
+  age=$(( ( $(date +%s) - $(stat -c %Y "$f") ) / 60 ))
+  [ "$age" -ge "$POOL_STALE_MIN" ] || return 1
+  # one fork per check: a loop over /proc would take seconds on a busy host
+  # (collected first: grep -q on a pipe would fail the pipeline under pipefail)
+  cwds="$(readlink /proc/[0-9]*/cwd 2>/dev/null || true)"
+  case "
+$cwds
+" in *"
+$wt
+"*|*"
+$wt/"*) return 1 ;; esac
+  # the bracket keeps the grep itself (and its subshell) from matching its own command line
+  holders="$(grep -al -- "[${wt:0:1}]${wt:1}/" /proc/[0-9]*/cmdline 2>/dev/null | grep -v "^/proc/$$/" || true)"
+  [ -z "$holders" ] || return 1
+  if command -v docker >/dev/null 2>&1; then
+    local id
+    for id in $(docker ps -q 2>/dev/null); do
+      docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}} {{range .Mounts}}{{.Source}} {{end}}' "$id" 2>/dev/null \
+        | awk -v s="hf_$1" -v w="$wt" '$1==s{next} {for(i=2;i<=NF;i++) if(index($i,w)==1) f=1} END{exit !f}' && return 1
+    done
+  fi
+  echo "no process in the worktree, idle ${age} min"
+  return 0
+}
+
+# Remove stale leases (call under pool_lock).
+pool_release_stale() {
+  local k n why owner
+  for k in $(seq 1 "$POOL_SIZE"); do
+    n="$POOL_PREFIX$k"
+    [ -f "$POOL_DIR/$n.lease" ] || continue
+    if why="$(lease_stale "$n")"; then
+      owner="$(sed -n 2p "$POOL_DIR/$n.lease")"
+      rm -f "$POOL_DIR/$n.lease"
+      log "released stale lease hf_$n (${owner:-no owner}, $why)" >&2
+    fi
+  done
+}
+
+# Pick a pool stack for $1 (call under pool_lock); prints its name or nothing.
+pool_pick() {
+  local wt="$1" k s="" warm=""
+  for k in $(seq 1 "$POOL_SIZE"); do
+    if [ "$(lease_path "$POOL_PREFIX$k")" = "$wt" ]; then echo "$POOL_PREFIX$k"; return; fi
+  done
+  # a free stack that already exists is warm: prefer it over creating a new one
+  for k in $(seq 1 "$POOL_SIZE"); do
+    lease_free "$POOL_PREFIX$k" || continue
+    if [ -f "$CONFIG_DIR/$POOL_PREFIX$k.env" ]; then echo "$POOL_PREFIX$k"; return; fi
+    [ -n "$warm" ] || warm="$POOL_PREFIX$k"
+  done
+  echo "$warm"
+}
+
 cmd_lease() {
-  local wt owner="${2:-}" k s="" warm=""
+  local wt owner="${2:-}" s="" deadline
   wt="$(pool_worktree "${1:-${ARGS[0]:-}}")"
   [ -f "$wt/hivefirm/hooks.py" ] || die "$wt is not a HiveFirm worktree"
-  pool_lock
-  for k in $(seq 1 "$POOL_SIZE"); do
-    if [ "$(lease_path "$POOL_PREFIX$k")" = "$wt" ]; then s="$POOL_PREFIX$k"; break; fi
+  deadline=$(( SECONDS + POOL_WAIT ))
+  while :; do
+    pool_lock
+    s="$(pool_pick "$wt")"
+    if [ -z "$s" ]; then
+      pool_release_stale
+      s="$(pool_pick "$wt")"
+    fi
+    if [ -n "$s" ]; then break; fi
+    pool_unlock   # wait outside the lock so that release is not blocked
+    [ "$SECONDS" -lt "$deadline" ] || die "all $POOL_SIZE pool stacks are leased (see '$0 pool'; waited ${POOL_WAIT}s); release one or raise HF_POOL_SIZE"
+    log "all $POOL_SIZE pool stacks are leased, waiting for a free one (up to $(( deadline - SECONDS ))s)" >&2
+    sleep "$POOL_POLL"
   done
-  if [ -z "$s" ]; then
-    # a free stack that already exists is warm: prefer it over creating a new one
-    for k in $(seq 1 "$POOL_SIZE"); do
-      lease_free "$POOL_PREFIX$k" || continue
-      if [ -f "$CONFIG_DIR/$POOL_PREFIX$k.env" ]; then s="$POOL_PREFIX$k"; break; fi
-      [ -n "$warm" ] || warm="$POOL_PREFIX$k"
-    done
-    [ -n "$s" ] || s="$warm"
-  fi
-  [ -n "$s" ] || { pool_unlock; die "all $POOL_SIZE pool stacks are leased (see '$0 pool'); release one or raise HF_POOL_SIZE"; }
   printf '%s\n%s\n' "$wt" "${owner:-${STACK_NAME:-}}" > "$POOL_DIR/$s.lease"
   pool_unlock
   log "leased pool stack hf_$s to $wt" >&2
@@ -444,10 +511,13 @@ cmd_release() {
 }
 
 cmd_pool() {
-  local k p st
+  local k p st why
   for k in $(seq 1 "$POOL_SIZE"); do
     p="$(lease_path "$POOL_PREFIX$k")"
-    if lease_free "$POOL_PREFIX$k"; then st="free"; else st="leased by $p"; fi
+    if lease_free "$POOL_PREFIX$k"; then st="free"; else
+      st="leased by $p ($(sed -n 2p "$POOL_DIR/$POOL_PREFIX$k.lease"))"
+      if why="$(lease_stale "$POOL_PREFIX$k")"; then st="$st STALE: $why"; else st="$st active"; fi
+    fi
     [ -f "$CONFIG_DIR/$POOL_PREFIX$k.env" ] && st="$st (exists)" || st="$st (not created)"
     echo "hf_$POOL_PREFIX$k: $st"
   done
@@ -548,6 +618,12 @@ cmd_down() {
   if [ ! -f "$ENV_FILE" ] && pool_owner_leased "$NAME"; then
     ARGS=(--owner "$NAME")
     cmd_release
+    return 0
+  fi
+  if [ ! -f "$ENV_FILE" ] \
+     && [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" 2>/dev/null)" ] \
+     && ! docker volume ls --quiet 2>/dev/null | grep -q "^${PROJECT}_"; then
+    log "nothing to stop for $PROJECT"
     return 0
   fi
   log "stopping stack $PROJECT"
