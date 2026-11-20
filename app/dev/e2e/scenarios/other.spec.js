@@ -1,0 +1,101 @@
+// Розділ 14 «Інші підсистеми» docs/тестування/сценарії-e2e.md (ROZ-01, CRM-01, CRM-02, VYR-01, ROB-01, BUD-01).
+// Очікування — з docs/роздріб, docs/crm, docs/виробництво, docs/роботи-і-послуги, docs/бюджетування. Дані — через API з унікальним tag;
+// функціональна опція підсистеми вмикається Адміністратором на час сценарію. Роздріб — з емулятором ПРРО, без справжньої фіскалізації.
+const { test, expect } = require("../lib/fixtures");
+const { DATA, refs, make_item } = require("../lib/data");
+const O = require("../lib/other");
+const S = require("../lib/sales");
+
+const sum = (rows, f = "amount") => Math.round(rows.reduce((t, x) => t + Number(x[f] || 0), 0) * 100) / 100;
+
+test("ROZ-01 Роздріб: зміна, чек, повернення по чеку, внесення/видача, звіт про роздрібні продажі", async ({ page, desk, api, admin, tag }) => {
+	// BUG ROZ-01-1: відкриття зміни падає: «'super' object has no attribute 'validate'» (POS Shift.validate) — docs/тестування/дефекти/ROZ-01-1.md
+	test.fail(true, "BUG ROZ-01-1");
+	test.fail(true, "BUG ROZ-01-2");
+	test.fail(true, "BUG ROZ-01-3");
+	test.fail(true, "BUG ROZ-01-4");
+	test.fail(true, "BUG ROZ-01-5");
+	await O.with_options(admin, { use_retail: 1 }, async () => {
+		const me = DATA && "e2e@hivefirm.test";
+		const x = await O.make_retail(admin, tag, me);
+		const { r, register, store, customer, contract, vat0 } = x;
+		const item = await make_item(api, tag, { vat_rate: vat0 });
+
+		// відкриття зміни (зміна.md, А1): документ з'являється лише після відповіді провайдера (емулятор)
+		const opened = await api.call("hivefirm.retail.shift_service.open_shift", { pos_register: register.name }).then((v) => v, (e) => ({ error: e.message }));
+		expect.soft(opened.error, "BUG ROZ-01-1: зміну відкрито").toBeUndefined();
+		if (opened.error) return;
+		const shift = await api.get_doc("POS Shift", opened.name);
+		expect(shift).toMatchObject({ shift_state: "open", pos_register: register.name, cashier: me, opening_cash: 0 });
+		expect(shift.shift_id, "номер зміни у провайдера").toBeTruthy();
+		await desk.open();
+		// BUG ROZ-01-5: форма зміни не відкривається: TypeError «reading 'fieldtype'» у консолі — docs/тестування/дефекти/ROZ-01-5.md
+		const shown = await desk.open_form("POS Shift", shift.name).then(() => true, () => false);
+		expect.soft(shown, "BUG ROZ-01-5: форма зміни відкривається").toBe(true);
+		if (shown) expect(await desk.value("shift_state"), "форма зміни: стан «Відкрита»").toBe("open");
+
+		const stamp = { posting_date: shift.posting_date, posting_time: shift.posting_time };
+		const base = { organization: r.organization, pos_register: register.name, shift: shift.name, cashier: me };
+
+		// службове внесення 500: Прихід у «Гроші в касах РРО», Видаток з каси організації (службове-внесення-видача.md)
+		const service_in = await api.submit({ doctype: "POS Cash Movement", ...stamp, ...base, operation_kind: "service_in", cash_box: r.cash_box, counterparty_kind: "cash_box", amount: 500, currency: "UAH", receipt_status: "fiscalized" });
+		expect(await S.movements(api, "POS Cash Register", { registrar: service_in.name }), "внесення: Прихід у касу РРО").toMatchObject([{ amount: 500, direction: "receipt", movement_kind: "service_in" }]);
+		expect(sum(await S.movements(api, "Cash Balance", { registrar: service_in.name }), "amount_currency"), "внесення: Видаток з каси організації").toBe(-500);
+
+		// чек 2 × 120 (ціни з ПДВ; організація не платник ПДВ) готівкою, решта 60; фіскалізація емулятором (чек.md, А4)
+		const receipt = await api.insert({
+			doctype: "POS Receipt", ...stamp, receipt_uid: `uid-${tag}`, ...base, store: store.name, warehouse: store.name, receipt_status: "draft", counterparty: customer, contract: contract.name,
+			price_type: x.price_type.name, currency: "UAH", vat_taxation: "not_taxable", amount_includes_vat: 1, business_line: x.register.business_line, fiscal_mode: "online", cash_received: 300, change: 60, document_amount: 240, vat_amount: 0,
+			inventory: [{ item: item.name, qty: 2, uom: r.uom, conversion_factor: 1, price: 120, amount: 240, vat_rate: vat0, vat_amount: 0, total: 240 }], payments: [{ payment_kind: "cash", amount: 240 }],
+		});
+		// BUG ROZ-01-2: фіскалізація чека падає: документ блокується командою і не зберігається — docs/тестування/дефекти/ROZ-01-2.md
+		const fiscal = await api.call("hivefirm.retail.fiscalization.fiscalize", { receipt: receipt.name }).then((v) => v, (e) => ({ error: e.message }));
+		expect.soft(fiscal.error, "BUG ROZ-01-2: чек фіскалізовано").toBeUndefined();
+		if (fiscal.error) return;
+		const fiscalized = await api.get_doc("POS Receipt", receipt.name);
+		expect(fiscalized).toMatchObject({ receipt_status: "fiscalized", docstatus: 1, fiscal_mode: "online" });
+		expect(fiscalized.fiscal_code, "фіскальний код від провайдера").toBeTruthy();
+		expect(await S.movements(api, "POS Cash Register", { registrar: receipt.name }), "чек: Прихід готівки мінус решта").toMatchObject([{ amount: 240, direction: "receipt", movement_kind: "sale" }]);
+		expect(await S.movements(api, "Sales Register", { registrar: receipt.name }), "чек: Продажі +2 на 240").toMatchObject([{ qty: 2, amount: 240, vat_amount: 0 }]);
+		expect(await S.balance(api, "Stock", { registrar: receipt.name, item: item.name }), "чек: Видаток запасів −2").toBe(-2);
+
+		// повернення 1 одиниці по чеку готівкою: сторно продажів, Видаток готівки, Прихід запасів (повернення-по-чеку.md)
+		const ret = await api.submit({
+			doctype: "POS Return", ...stamp, receipt_uid: `ret-${tag}`, receipt: receipt.name, ...base, warehouse: store.name, reason: "Брак", receipt_status: "fiscalized", fiscal_code: `RET-${tag}`, fiscal_mode: "online",
+			counterparty: customer, contract: contract.name, currency: "UAH", document_amount: 120, vat_amount: 0,
+			inventory: [{ receipt_row: 1, item: item.name, qty: 1, uom: r.uom, conversion_factor: 1, price: 120, amount: 120, vat_rate: vat0, vat_amount: 0, total: 120, restock: 1 }], payments: [{ payment_kind: "cash", amount: 120 }],
+		});
+		expect(await S.movements(api, "POS Cash Register", { registrar: ret.name }), "повернення: Видаток готівки").toMatchObject([{ amount: -120, direction: "expense", movement_kind: "return" }]);
+		expect(await S.movements(api, "Sales Register", { registrar: ret.name }), "повернення: сторно продажів").toMatchObject([{ qty: -1, amount: -120 }]);
+		expect(await S.balance(api, "Stock", { registrar: ret.name, item: item.name }), "повернення: Прихід запасів +1").toBe(1);
+
+		// службова видача (інкасація) 100
+		const service_out = await api.submit({ doctype: "POS Cash Movement", ...stamp, ...base, operation_kind: "service_out", cash_box: r.cash_box, counterparty_kind: "cash_box", amount: 100, currency: "UAH", receipt_status: "fiscalized" });
+		expect(await S.movements(api, "POS Cash Register", { registrar: service_out.name }), "видача: Видаток із каси РРО").toMatchObject([{ amount: -100, direction: "expense", movement_kind: "service_out" }]);
+
+		// залишок готівки каси РРО: 500 + 240 − 120 − 100 = 520
+		expect(await S.balance(api, "POS Cash Register", { pos_register: register.name }, "amount"), "гроші в касі РРО").toBe(520);
+
+		// закриття зміни: Z-звіт провайдера, стан «Закрита», розрахунок готівки за формулою зміна.md
+		const closed = await api.call("hivefirm.retail.shift_service.close_shift", { shift: shift.name, counted_cash: 520 });
+		const after = await api.get_doc("POS Shift", shift.name);
+		expect(after.shift_state).toBe("closed");
+		expect(after.z_report_no, "номер Z-звіту").toBeTruthy();
+		expect(after.sell_cash, "Z-звіт: продажі готівкою").toBe(240);
+		expect(after.expected_cash, "expected_cash = opening_cash + sell_cash − return_cash + service_in − service_out").toBe(after.opening_cash + after.sell_cash - after.return_cash + after.service_in - after.service_out);
+		expect(after.cash_difference, "cash_difference = counted_cash − expected_cash").toBe(after.counted_cash - after.expected_cash);
+		expect(closed.z_report_no).toBe(after.z_report_no);
+
+		// звіт про роздрібні продажі створюється при закритті зміни (звіт-про-роздрібні-продажі.md, А1)
+		// BUG ROZ-01-3: при закритті зміни звіт не створюється (модуль звіту ще не побудований) — docs/тестування/дефекти/ROZ-01-3.md
+		const reports = await api.list("Retail Sales Report Doc", { filters: { shift: shift.name }, fields: ["name", "sales_cash", "returns_total", "docstatus"] });
+		expect.soft(reports, "BUG ROZ-01-3: звіт про роздрібні продажі зміни створено і проведено").toHaveLength(1);
+
+		// звіт «Роздрібні продажі» за зміну: чеків 1, продано на 240, повернень на 120 (звіт-роздрібні-продажі.md)
+		// BUG ROZ-01-4: звіт лише каркас — колонки й дані порожні — docs/тестування/дефекти/ROZ-01-4.md
+		const rows = await desk.report("Retail Sales Report", { organization: r.organization, date_from: stamp.posting_date, date_to: stamp.posting_date, pos_register: register.name });
+		const total = rows.find((x) => x.receipts_count !== undefined) || {};
+		expect.soft(total, "BUG ROZ-01-4: звіт «Роздрібні продажі» показує чек і суму продажу").toMatchObject({ receipts_count: 1, amount: 240 });
+		expect.soft(total.returns_amount, "BUG ROZ-01-4: звіт показує повернення на 120").toBe(120);
+	});
+});
