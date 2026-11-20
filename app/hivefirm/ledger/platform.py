@@ -232,3 +232,4 @@ import hivefirm.ledger.postings.customs_import  # noqa: F401  # BUH-261
 import hivefirm.ledger.postings.packaging  # noqa: F401  # BUH-260
 import hivefirm.ledger.postings.leases  # noqa: F401  # BUH-223
 import hivefirm.ledger.postings.special_wear  # noqa: F401  # BUH-224
+import hivefirm.ledger.postings.loans  # noqa: F401  # BUH-220
