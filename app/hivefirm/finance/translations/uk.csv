@@ -219,3 +219,5 @@ Subconto Type 2,Вид субконто 2
 Subconto Type 3,Вид субконто 3
 "not checked with a filter on account, subconto or currency","не перевіряється з відбором за рахунком, субконто чи валютою"
 Item Group,Група статей,Financial Result
+Trial Balance,Оборотно-сальдова відомість (управлінська)
+Management Balance Sheet,Управлінський баланс

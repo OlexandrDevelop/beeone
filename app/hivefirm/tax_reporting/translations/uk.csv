@@ -225,3 +225,11 @@ Not permitted,Немає прав доступу
 Total for the organization,Разом за організацією
 Period From must not be after Period To,"Період з не може бути пізніше за період по"
 Period Number must be a quarter from 1 to 4,Номер періоду має бути кварталом від 1 до 4
+Income Expense Book,Книга обліку доходів і витрат
+Profit Tax Return,Декларація з податку на прибуток
+Unified Tax Calculation,Розрахунок єдиного податку
+VAT Return,Декларація з ПДВ
+EP FOP Return,Декларація платника єдиного податку — ФОП
+Reporting Calendar,Календар звітності
+Property Income Return,Декларація про майновий стан і доходи
+EP LLC Return,Декларація платника єдиного податку — юридичної особи
