@@ -200,3 +200,6 @@ DESK["money"].append({"doctype": "Loan", "subsection": "Банк"})
 # GRO-340: Loan Interest Accrual (docs/гроші/нарахування-відсотків-за-кредитами.md)
 POSTED_EDITABLE.append("Loan Interest Accrual")
 DESK["money"].append({"doctype": "Loan Interest Accrual", "subsection": "Банк"})
+
+# GRO-355: Payment Assistant page (docs/гроші/помічник-оплати.md)
+DESK["money"].append({"doctype": "Payment Assistant", "type": "page", "target": "payment_assistant", "subsection": "Платіжний календар"})

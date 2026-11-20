@@ -1,0 +1,12 @@
+{
+ "doctype": "Page",
+ "module": "Money",
+ "name": "payment_assistant",
+ "page_name": "payment_assistant",
+ "roles": [
+  {"role": "Бухгалтер"},
+  {"role": "Касир"}
+ ],
+ "standard": "Yes",
+ "title": "Payment Assistant"
+}
