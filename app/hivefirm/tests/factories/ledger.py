@@ -246,6 +246,7 @@ def make_provision_settings(**values):
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
 
+
 def make_dividend_accrual(**values):
     """Create a Dividend Accrual (BUH-231) with one founder row; header and rows may be overridden."""
     if frappe is None:
