@@ -22,6 +22,16 @@ def sale_price_type(ctx, v):
 	return name if name and frappe.db.get_value("Price Type", name, "for_sale") else None
 
 
+def own_order(ctx, v, vals):
+	"""Замовлення покупця з 1С, якщо воно того самого контрагента й організації, що й документ (`_check_order`
+	видаткової); в УТП реалізація могла посилатися на замовлення іншого контрагента."""
+	name = ctx.ref(v, "Customer Order")
+	if not name:
+		return None
+	order = frappe.db.get_value("Customer Order", name, ["counterparty", "organization"], as_dict=True)
+	return name if order and (order.counterparty, order.organization) == (vals["counterparty"], vals["organization"]) else None
+
+
 @mapper("Документ.ЗаказПокупателя")
 def customer_order(ctx, r):
 	vals = header(ctx, r, warehouse_field=None)
@@ -46,13 +56,13 @@ def sales_shipment(ctx, r):
 	vals = header(ctx, r)
 	party(ctx, r, vals, "with_customer")
 	vals.update(vat_fields(ctx, r))
-	order = ctx.ref(r.get("Сделка"), "Customer Order")
+	order = own_order(ctx, r.get("Сделка"), vals)
 	rows = []
 	for row in (r.get("Товары") or []) + (r.get("Услуги") or []):
 		x = item_row(ctx, row, includes_vat=bool(r.get("СуммаВключаетНДС")), with_discount=True)
 		x["stock_owner"] = "own"
 		x["content"] = text(row.get("Содержание"))
-		x["row_order"] = ctx.ref(row.get("ЗаказПокупателя"), "Customer Order")
+		x["row_order"] = own_order(ctx, row.get("ЗаказПокупателя"), vals)
 		rows.append(x)
 	if not rows:
 		return []

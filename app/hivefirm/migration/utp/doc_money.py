@@ -48,7 +48,29 @@ def money_header(ctx, r):
 	return vals
 
 
-def details(ctx, r, vals, contract_kind, order_types):
+def order_fits(doctype, name, counterparty, contract, receipt):
+	"""Замовлення 1С, яке HiveFirm прийме в розшифровці: проведене, того самого контрагента й договору, а в надходженні
+	ще й не завершене (`_check_row_order` надходжень). В УТП оплата могла посилатися на непроведене замовлення, на
+	замовлення іншого контрагента або виконане; тоді рядок лишається без замовлення (сальдо контрагента те саме)."""
+	v = frappe.db.get_value(doctype, name, ["docstatus", "order_state", "counterparty", "contract"], as_dict=True)
+	if not v or v.docstatus != 1 or v.counterparty != counterparty or (v.contract and v.contract != contract):
+		return False
+	if not receipt:
+		return frappe.db.get_value(f"{doctype} State", v.order_state, "state_group") != "canceled" if v.order_state else True
+	return bool(v.order_state) and frappe.db.get_value(f"{doctype} State", v.order_state, "state_group") in ("open", "in_progress")
+
+
+def counterparty_account(ctx, v, counterparty):
+	"""Рахунок контрагента з 1С, якщо він належить контрагенту документа й не закритий; в УТП у платежі міг стояти
+	рахунок іншого контрагента."""
+	name = ctx.ref(v, "Bank Account")
+	if not name:
+		return None
+	a = frappe.db.get_value("Bank Account", name, ["owner", "owner_type", "is_closed"], as_dict=True)
+	return name if a and a.owner_type == "counterparty" and a.owner == counterparty and not a.is_closed else None
+
+
+def details(ctx, r, vals, contract_kind, order_types, receipt=False):
 	"""Розшифровка платежу: договір, замовлення, документ розрахунків, суми, ПДВ."""
 	from hivefirm.migration.utp.catalogs import vat_rate
 
@@ -70,7 +92,7 @@ def details(ctx, r, vals, contract_kind, order_types):
 		deal = row.get("Сделка") or {}
 		if deal.get("type") in order_types:
 			name = ctx.ref(deal, order_types[deal["type"]])
-			if name:
+			if name and order_fits(order_types[deal["type"]], name, cp, contract, receipt):
 				x["order_type"], x["order"] = order_types[deal["type"]], name
 		sdoc = row.get("ДокументРасчетовСКонтрагентом") or {}
 		if sdoc.get("type") in SETTLEMENT_DOCS:
@@ -104,12 +126,12 @@ def other(ctx, vals, kind, r):
 	return vals
 
 
-def with_party(ctx, r, vals, contract_kind, order_types):
+def with_party(ctx, r, vals, contract_kind, order_types, receipt=False):
 	cp = ctx.ref(r.get("Контрагент"), "Counterparty")
 	if not cp:
 		return False
 	vals["counterparty"] = cp
-	vals["payment_details"] = details(ctx, r, vals, contract_kind, order_types)
+	vals["payment_details"] = details(ctx, r, vals, contract_kind, order_types, receipt)
 	return True
 
 
@@ -126,9 +148,9 @@ def cash_receipt(ctx, r):
 	vals.update({"cash_box": ctx.ref(r.get("Касса"), "Cash Box"),
 		"accepted_from": text(r.get("ПринятоОт"), 140) or text(ctx.get(r.get("Контрагент")) and ctx.get(r.get("Контрагент"))["Наименование"], 140) or "—",
 		"basis": text(r.get("Основание"), 140)})
-	if op == "ОплатаПокупателя" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES):
+	if op == "ОплатаПокупателя" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES, receipt=True):
 		vals.update({"operation_kind": "customer_payment", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "customer_receipts", r)})
-	elif op == "ВозвратДенежныхСредствПоставщиком" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES):
+	elif op == "ВозвратДенежныхСредствПоставщиком" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES, receipt=True):
 		vals.update({"operation_kind": "supplier_refund", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r)})
 	else:
 		other(ctx, vals, "income", r)
@@ -163,12 +185,12 @@ def bank_receipt(ctx, r):
 	vals.update({"bank_account": ctx.ref(r.get("СчетОрганизации"), "Bank Account") or org_account(vals["organization"]),
 		"bank_document_number": text(r.get("НомерВходящегоДокумента"), 20), "bank_document_date": date(r.get("ДатаВходящегоДокумента")),
 		"payment_purpose": text(r.get("НазначениеПлатежа"), 140)})
-	if op == "ОплатаПокупателя" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES):
+	if op == "ОплатаПокупателя" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES, receipt=True):
 		vals.update({"operation_kind": "customer_payment", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "customer_receipts", r),
-			"counterparty_bank_account": ctx.ref(r.get("СчетКонтрагента"), "Bank Account")})
-	elif op == "ВозвратДенежныхСредствПоставщиком" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES):
+			"counterparty_bank_account": counterparty_account(ctx, r.get("СчетКонтрагента"), vals["counterparty"])})
+	elif op == "ВозвратДенежныхСредствПоставщиком" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES, receipt=True):
 		vals.update({"operation_kind": "supplier_refund", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r),
-			"counterparty_bank_account": ctx.ref(r.get("СчетКонтрагента"), "Bank Account")})
+			"counterparty_bank_account": counterparty_account(ctx, r.get("СчетКонтрагента"), vals["counterparty"])})
 	else:
 		other(ctx, vals, "income", r)
 		vals["cash_flow_item"] = cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_receipts", r)
@@ -194,10 +216,10 @@ def bank_payment(ctx, r):
 		"payment_purpose": text(r.get("НазначениеПлатежа"), 140) or text(r.get("Комментарий"), 140) or "—"})
 	if op == "ОплатаПоставщику" and with_party(ctx, r, vals, "with_supplier", SUPPLIER_TYPES):
 		vals.update({"operation_kind": "supplier_payment", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "supplier_payments", r),
-			"counterparty_bank_account": ctx.ref(r.get("СчетКонтрагента"), "Bank Account")})
+			"counterparty_bank_account": counterparty_account(ctx, r.get("СчетКонтрагента"), vals["counterparty"])})
 	elif op == "ВозвратДенежныхСредствПокупателю" and with_party(ctx, r, vals, "with_customer", CUSTOMER_TYPES):
 		vals.update({"operation_kind": "customer_refund", "cash_flow_item": cash_flow(ctx, r.get("СтатьяДвиженияДенежныхСредств"), "other_payments", r),
-			"counterparty_bank_account": ctx.ref(r.get("СчетКонтрагента"), "Bank Account")})
+			"counterparty_bank_account": counterparty_account(ctx, r.get("СчетКонтрагента"), vals["counterparty"])})
 	else:
 		pid = {"ПеречислениеНалога": "taxes", "ПеречислениеЗП": "payroll"}.get(op, "other_payments")
 		other(ctx, vals, "expense", r)

@@ -254,6 +254,10 @@ def save(ctx, r, doctype, values, submit):
 	doc.insert(set_name=name)
 	if submit:
 		doc.submit()
+		from hivefirm.migration.utp.management import off, strip
+
+		if off(r):
+			strip(doc)  # в УТП документ без управлінського обліку: лише ПДВ і проводки
 	if after:
 		frappe.db.set_value(doctype, doc.name, after, update_modified=False)
 	ctx.map.set(src, doctype, doc.name)
