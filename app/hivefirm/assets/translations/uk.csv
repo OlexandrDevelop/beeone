@@ -192,3 +192,7 @@ Amount,Сума,Special Wear Monthly Line
 "Сума більша за накопичені капітальні інвестиції {0} за активом {1}","Сума більша за накопичені капітальні інвестиції {0} за активом {1}"
 "Новий строк корисного використання не може бути від'ємним","Новий строк корисного використання не може бути від'ємним"
 Non-Production Asset,Невиробничий актив
+Lease Interest Accrual,Нарахування за фінансовою орендою
+Lease Agreement,Договір оренди,Lease Interest Accrual
+Schedule Date,Дата платежу за графіком,Lease Interest Accrual
+Interest,Відсотки,Lease Interest Accrual

@@ -41,3 +41,7 @@ POSTED_EDITABLE: list[str] = ["Depreciation"]
 # MAI-027: Rent Accrual (docs/майно/нарахування-оренди.md)
 POSTED_EDITABLE.append("Rent Accrual")
 DESK["assets"].append({"doctype": "Rent Accrual", "subsection": "Оренда", "functional_option": "use_fixed_assets"})
+
+# MAI-032: Lease Interest Accrual (docs/майно/нарахування-за-фінансовою-орендою.md)
+POSTED_EDITABLE.append("Lease Interest Accrual")
+DESK["assets"].append({"doctype": "Lease Interest Accrual", "subsection": "Оренда", "functional_option": "use_fixed_assets"})

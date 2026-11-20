@@ -92,3 +92,25 @@ def make_special_wear_monthly_writeoff(**values):
     if not doc_values.get("organization"):
         doc_values["organization"] = make_organization().name
     return frappe.get_doc(doc_values).insert(ignore_permissions=True)
+
+
+def make_lease_interest_accrual(**values):
+    """Create and save a draft Lease Interest Accrual (MAI-032); `lease` is required; a missing item and business line get new documents."""
+    from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
+
+    data = {
+        "doctype": "Lease Interest Accrual",
+        "posting_date": "2026-03-31",
+        "posting_time": "23:59:00",
+        "reflect_in_ledger": 1,
+        "schedule_date": "2026-03-31",
+        "amount": 100,
+    }
+    data.update(values)
+    if not data.get("lease"):
+        raise ValueError("make_lease_interest_accrual: pass `lease` (no Lease Agreement factory exists yet)")
+    if not data.get("income_expense_item"):
+        data["income_expense_item"] = make_income_expense_item().name
+    if not data.get("business_line"):
+        data["business_line"] = make_business_line().name
+    return frappe.get_doc(data).insert(ignore_permissions=True)
