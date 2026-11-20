@@ -318,3 +318,73 @@ BASIS += [
         "submitted": True,
     },
 ]
+
+
+# MAI-044: Special Wear Issue → Special Wear Return / Special Wear Writeoff (warehouse, holder, rows still in use).
+# Source: docs/майно/повернення-спецодягу.md, docs/майно/списання-спецодягу.md (Введення на підставі).
+def _special_wear_remainder(issue):
+    """The items of the posted issue still in use at its holder: [(item, quantity)], from the lots of the issue."""
+    rows = frappe.db.sql(
+        """select item, sum(quantity) from "tabSpecial Wear In Use"
+        where issue_line like %s and organization = %s
+          and coalesce(employee, '') = %s and coalesce(department, '') = %s
+        group by item having sum(quantity) > 0.0005
+        order by min(line_no), item""",
+        (
+            issue.name.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_") + ":%",
+            issue.organization,
+            issue.employee or "",
+            issue.department or "",
+        ),
+    )
+    return rows
+
+
+def _special_wear_target(source_name, target, with_warehouse):
+    issue = frappe.get_doc("Special Wear Issue", source_name)
+    if issue.docstatus != 1:
+        frappe.throw(frappe._("Документ-підстава не проведений"))
+    frappe.has_permission(target, "create", throw=True)
+    doc = frappe.new_doc(target)
+    doc.organization = issue.organization
+    if with_warehouse:
+        doc.warehouse = issue.warehouse
+    doc.employee = issue.employee
+    doc.department = issue.department
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    for item, quantity in _special_wear_remainder(issue):
+        doc.append("items", {"item": item, "quantity": quantity})
+    return doc
+
+
+@frappe.whitelist()
+def make_special_wear_return(source_name):
+    """A posted Special Wear Issue → draft Special Wear Return: warehouse, holder, rows with the quantity still in use."""
+    return _special_wear_target(source_name, "Special Wear Return", True)
+
+
+@frappe.whitelist()
+def make_special_wear_writeoff(source_name):
+    """A posted Special Wear Issue → draft Special Wear Writeoff: holder, rows with the quantity still in use."""
+    return _special_wear_target(source_name, "Special Wear Writeoff", False)
+
+
+BASIS += [
+    {
+        "source": "Special Wear Issue",
+        "target": "Special Wear Return",
+        "label": "Повернення спецодягу",
+        "method": "hivefirm.assets.platform.make_special_wear_return",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+    {
+        "source": "Special Wear Issue",
+        "target": "Special Wear Writeoff",
+        "label": "Списання спецодягу",
+        "method": "hivefirm.assets.platform.make_special_wear_writeoff",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+]
