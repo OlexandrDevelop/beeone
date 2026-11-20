@@ -302,7 +302,7 @@ test("MAY-03 Переміщення, списання, інвентаризац�
 			];
 			count = await api.submit({ doctype: "Asset Count", organization: d.org.name, assets: rows });
 			// BUG MAY-03-2: «Нестача, всього» (обчислюється за рядками) після запису 0 — docs/тестування/дефекти/MAY-03-2.md
-			expect.soft(count.shortage_total, "BUG MAY-03-2: сума нестач = Σ deviation_amount (docs/майно/інвентаризація-майна.md:56)").toBe(550);
+			expect.soft(count.shortage_total, "BUG MAY-03-2: сума нестач = Σ deviation_amount (docs/майно/інвентаризація-майна.md:57)").toBe(550);
 			expect(count.surplus_total, "сума лишків").toBe(0);
 			expect(await api.list("Asset Balance", { filters: { registrar: count.name } })).toEqual([]);
 			expect(await F.ledger_entries(api, count.name)).toEqual([]);
