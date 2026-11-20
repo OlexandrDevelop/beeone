@@ -112,3 +112,28 @@ Responsible To,Відповідальний-одержувач
 Fixed Asset,Майно,Fixed Asset
 Accountable Person,МВО,Asset Balance
 Accumulated Depreciation,Накопичений знос,Asset Balance
+operating,Операційна оренда
+finance,Фінансова оренда
+Lease Agreement,Договір оренди,Lease Agreement
+Lease Schedule Row,Графік платежів,Lease Schedule Row
+Lease Kind,Вид оренди,Lease Agreement
+Lessor,Орендодавець,Lease Agreement
+Leased Object,Орендований об'єкт,Lease Agreement
+Lease Start,Початок оренди,Lease Agreement
+Lease End,Кінець оренди,Lease Agreement
+Off-Balance Value,Вартість для позабалансового обліку,Lease Agreement
+Monthly Rent (incl. VAT),Орендна плата за місяць (з ПДВ),Lease Agreement
+Income and Expense Item,Стаття доходів і витрат,Lease Agreement
+Fair Value,Справедлива вартість,Lease Agreement
+"Discount Rate, % p.a.","Ставка дисконтування, % річних",Lease Agreement
+Present Value of Payments,Теперішня вартість платежів,Lease Agreement
+Recognised Value,Вартість визнання,Lease Agreement
+"Effective Rate, % p.a.","Ефективна ставка, % річних",Lease Agreement
+Payment Schedule,Графік платежів,Lease Agreement
+Payment Date,Дата платежу,Lease Schedule Row
+Payment Amount (excl. VAT),Сума платежу (без ПДВ),Lease Schedule Row
+Interest,Відсотки,Lease Schedule Row
+Principal,Основна сума,Lease Schedule Row
+Liability Balance,Залишок зобов'язання,Lease Schedule Row
+Оренда,Оренда
+Невідомий вид оренди,Невідомий вид оренди

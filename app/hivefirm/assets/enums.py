@@ -53,6 +53,11 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
         ("from_investments", "Із капітальних інвестицій"),
         ("surplus", "Оприбуткування лишку"),
     ],
+    # 6. Вид оренди
+    "lease_kind": [
+        ("operating", "Операційна оренда"),
+        ("finance", "Фінансова оренда"),
+    ],
 }
 
 # Значення за замовчуванням
@@ -62,6 +67,7 @@ _DEFAULTS: dict[str, str] = {
     "asset_state": "not_accepted",
     "disposal_kind": "write_off",
     "acquisition_kind": "from_inventory",
+    "lease_kind": "operating",
 }
 
 # Аліаси для підтримки альтернативних назв

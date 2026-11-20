@@ -1,0 +1,243 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:code",
+ "creation": "2026-11-20 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "title",
+  "organization",
+  "lease_kind",
+  "counterparty",
+  "contract",
+  "object_name",
+  "asset",
+  "start_date",
+  "end_date",
+  "off_balance_value",
+  "monthly_rent",
+  "vat_rate",
+  "income_expense_item",
+  "department",
+  "fair_value",
+  "discount_rate",
+  "present_value",
+  "recognised_value",
+  "effective_rate",
+  "schedule",
+  "comment",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "length": 9,
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "length": 150,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "lease_kind",
+   "fieldtype": "Select",
+   "label": "Lease Kind",
+   "options": "operating\nfinance",
+   "default": "operating",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "counterparty",
+   "fieldtype": "Link",
+   "label": "Lessor",
+   "options": "Counterparty",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "contract",
+   "fieldtype": "Link",
+   "label": "Contract",
+   "options": "Counterparty Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "object_name",
+   "fieldtype": "Data",
+   "label": "Leased Object",
+   "length": 150,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Asset",
+   "options": "Fixed Asset",
+   "mandatory_depends_on": "eval:doc.lease_kind=='finance'",
+   "depends_on": "eval:doc.lease_kind=='finance'"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Lease Start",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Lease End",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "off_balance_value",
+   "fieldtype": "Currency",
+   "label": "Off-Balance Value",
+   "precision": "2",
+   "default": "0",
+   "mandatory_depends_on": "eval:doc.lease_kind=='operating'",
+   "depends_on": "eval:doc.lease_kind=='operating'"
+  },
+  {
+   "fieldname": "monthly_rent",
+   "fieldtype": "Currency",
+   "label": "Monthly Rent (incl. VAT)",
+   "precision": "2",
+   "default": "0",
+   "mandatory_depends_on": "eval:doc.lease_kind=='operating'",
+   "depends_on": "eval:doc.lease_kind=='operating'"
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Link",
+   "label": "VAT Rate",
+   "options": "VAT Rate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "income_expense_item",
+   "fieldtype": "Link",
+   "label": "Income and Expense Item",
+   "options": "Income Expense Item",
+   "mandatory_depends_on": "eval:doc.lease_kind=='operating'",
+   "depends_on": "eval:doc.lease_kind=='operating'"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit"
+  },
+  {
+   "fieldname": "fair_value",
+   "fieldtype": "Currency",
+   "label": "Fair Value",
+   "precision": "2",
+   "default": "0",
+   "mandatory_depends_on": "eval:doc.lease_kind=='finance'",
+   "depends_on": "eval:doc.lease_kind=='finance'"
+  },
+  {
+   "fieldname": "discount_rate",
+   "fieldtype": "Float",
+   "label": "Discount Rate, % p.a.",
+   "precision": "4",
+   "length": 7,
+   "default": "0",
+   "mandatory_depends_on": "eval:doc.lease_kind=='finance'",
+   "depends_on": "eval:doc.lease_kind=='finance'"
+  },
+  {
+   "fieldname": "present_value",
+   "fieldtype": "Currency",
+   "label": "Present Value of Payments",
+   "precision": "2",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.lease_kind=='finance'"
+  },
+  {
+   "fieldname": "recognised_value",
+   "fieldtype": "Currency",
+   "label": "Recognised Value",
+   "precision": "2",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.lease_kind=='finance'"
+  },
+  {
+   "fieldname": "effective_rate",
+   "fieldtype": "Float",
+   "label": "Effective Rate, % p.a.",
+   "precision": "6",
+   "length": 9,
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.lease_kind=='finance'"
+  },
+  {
+   "fieldname": "schedule",
+   "fieldtype": "Table",
+   "label": "Payment Schedule",
+   "options": "Lease Schedule Row",
+   "depends_on": "eval:doc.lease_kind=='finance'"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "deletion_mark",
+   "fieldtype": "Check",
+   "label": "Deletion Mark",
+   "default": "0"
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "module": "Assets",
+ "name": "Lease Agreement",
+ "permissions": [
+  {
+   "role": "Бухгалтер",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "search_fields": "title,counterparty,contract",
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "title"
+}
