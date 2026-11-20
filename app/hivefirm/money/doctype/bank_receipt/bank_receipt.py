@@ -439,7 +439,7 @@ class BankReceipt(HiveFirmDocument):
 
     def settlement_parts(self, register, row, by_documents) -> list[tuple]:
         """А3: [(settlement_type, amount)] of the row. Customer: the debt is cleared up to its balance, the rest is the
-        advance. Supplier: the advance is returned up to its balance, the rest clears the debt (negative). «За
+        advance. Supplier: the advance is returned up to its balance, the rest is our debt (a receipt). «За
         документами»: the type of the row, no split."""
         from hivefirm.money.amounts import split_debt_advance
 
@@ -476,11 +476,12 @@ class BankReceipt(HiveFirmDocument):
             for index, (settlement_type, part) in enumerate(parts):
                 amount = left_base if index == len(parts) - 1 else round(total_base * part / settlement, 2)
                 left_base = round(left_base - amount, 2)
-                receipt = customer and settlement_type == "advance"
+                # customer: the advance is a receipt; supplier: the advance is an expense, the debt a receipt (1С)
+                receipt = settlement_type == ("advance" if customer else "debt")
                 sign = 1 if receipt else -1
                 if by_documents and (settlement_type == "debt" or not customer):
                     document_type, document = row.get("settlement_document_type"), row.get("settlement_document")
-                elif receipt:
+                elif receipt and customer:
                     document_type, document = "Bank Receipt", self.get("name")
                 else:
                     document_type, document = None, None

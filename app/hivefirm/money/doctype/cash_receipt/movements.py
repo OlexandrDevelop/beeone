@@ -159,7 +159,7 @@ def settlement_parts(doc, register, row, by_documents) -> list[tuple]:
     """А3: [(settlement_type, settlement amount)] of the row.
 
     Customer: the debt is cleared up to its balance, the rest is the advance. Supplier: the advance is returned up to
-    its balance, the rest clears the debt (negative). «За документами»: the type of the row, no split."""
+    its balance, the rest is our debt (a receipt). «За документами»: the type of the row, no split."""
     from hivefirm.money.amounts import split_debt_advance
 
     settlement = round(float(row.get("settlement_amount") or 0), 2)
@@ -197,7 +197,8 @@ def settlement_rows(doc) -> list[dict]:
             else:
                 amount = round(total_base * part / settlement, 2)
             left_base = round(left_base - amount, 2)
-            receipt = customer and settlement_type == "advance"
+            # customer: the advance is a receipt; supplier: the advance is an expense, the debt a receipt (1С)
+            receipt = settlement_type == ("advance" if customer else "debt")
             sign = 1 if receipt else -1
             if by_documents and settlement_type == "debt":
                 document_type, document = row.get("settlement_document_type"), row.get("settlement_document")
