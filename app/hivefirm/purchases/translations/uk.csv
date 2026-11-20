@@ -98,3 +98,8 @@ Purchase Receipt Expense,Прибуткова накладна: витрати
 Purchase Receipt Asset,Прибуткова накладна: майно
 Purchase Receipt Serial Number,Прибуткова накладна: серійні номери
 Supplier Order Payment Row,Замовлення постачальнику: платіжний календар
+Purchase Receipt Packaging,Прибуткова накладна: тара
+Packaging,Тара
+Packaging Deposit Total,Σ застави тари
+Deposit Price,Ціна застави
+Amount,Сума

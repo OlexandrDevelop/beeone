@@ -12,7 +12,7 @@ import frappe
 from frappe.utils import getdate
 
 from hivefirm.core.choice import choice
-from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.purchases import form_common as common
 from hivefirm.purchases import pricing
 from hivefirm.purchases.doctype.purchase_receipt import purchase_receipt_checks as checks
@@ -415,3 +415,50 @@ def expense_item_kind_choice(doc, row=None):
 @choice(DOCTYPE, "assets.asset")
 def asset_choice(doc, row=None):
     return {"is_group": 0, "deletion_mark": 0, "asset_state": "not_accepted"}
+
+
+# ---------------------------------------------------------------- «Тара» (ZAK-041)
+
+
+def _packaging_amount(row):
+    return round(float(_get(row, "quantity") or 0) * float(_get(row, "price") or 0), 2)
+
+
+def _packaging_totals(doc):
+    """The deposit of the packaging is shown apart: it is not in document_amount and vat_amount (the debt is without VAT)."""
+    rows = _rows(doc, "packaging")
+    for row in rows:
+        _set(row, "amount", _packaging_amount(row))
+    _set(doc, "packaging_amount", round(sum(float(_get(row, "amount") or 0) for row in rows), 2))
+
+
+@totals(DOCTYPE)
+def calc_packaging_totals(doc):
+    if _rows(doc, "packaging") and _get(doc, "operation_kind") != checks.FROM_SUPPLIER:
+        kind = _get(doc, "operation_kind")
+        frappe.throw(f"Для виду „{checks.KIND_TITLES.get(kind, kind)}“ ТЧ „Тара“ недоступна")
+    _packaging_totals(doc)
+
+
+@on_change(DOCTYPE, "packaging.item")
+def on_change_packaging_item(doc, row=None):
+    if row is None:
+        return
+    item = _get(row, "item")
+    _set(row, "price", frappe.db.get_value("Item", item, "deposit_price") or 0 if item else 0)
+    _packaging_totals(doc)
+
+
+@on_change(DOCTYPE, "packaging.quantity")
+def on_change_packaging_quantity(doc, row=None):
+    _packaging_totals(doc)
+
+
+@on_change(DOCTYPE, "packaging.price")
+def on_change_packaging_price(doc, row=None):
+    _packaging_totals(doc)
+
+
+@choice(DOCTYPE, "packaging.item", message="Номенклатура „{значення}“ не є зворотною тарою")
+def packaging_item_choice(doc, row=None):
+    return {"item_type": "stock", "is_returnable_packaging": 1, "is_group": 0, "deletion_mark": 0}

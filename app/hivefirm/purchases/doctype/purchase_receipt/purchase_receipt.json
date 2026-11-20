@@ -34,7 +34,9 @@
   "inventory",
   "expenses",
   "assets",
-  "serial_numbers"
+  "serial_numbers",
+  "packaging",
+  "packaging_amount"
  ],
  "fields": [
   {
@@ -222,6 +224,21 @@
    "fieldtype": "Table",
    "label": "Serial Numbers",
    "options": "Purchase Receipt Serial Number"
+  },
+  {
+   "fieldname": "packaging",
+   "fieldtype": "Table",
+   "label": "Packaging",
+   "options": "Purchase Receipt Packaging",
+   "depends_on": "eval:doc.operation_kind=='from_supplier'"
+  },
+  {
+   "fieldname": "packaging_amount",
+   "fieldtype": "Currency",
+   "label": "Packaging Deposit Total",
+   "precision": "2",
+   "read_only": 1,
+   "depends_on": "eval:doc.operation_kind=='from_supplier'"
   }
  ],
  "permissions": [
