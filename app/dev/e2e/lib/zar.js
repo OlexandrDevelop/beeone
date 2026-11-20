@@ -32,7 +32,8 @@ function month_end(month) {
 }
 
 async function make_individual(api, tag, values = {}) {
-	const birth_date = values.birth_date || "1990-05-15";
+	// a random birth date of an adult (1970…1999): the РНОКПП is made of the date and 3 random digits, so a fixed date would collide
+	const birth_date = values.birth_date || new Date(Date.UTC(1970, 0, 1) + Math.floor(Math.random() * 10950) * 86400000).toISOString().slice(0, 10);
 	return api.insert({
 		doctype: "Individual", last_name: `Тест${letters(tag)}`, first_name: "Петро", middle_name: "Олексійович", birth_date, gender: "male",
 		tax_id: make_tax_id(birth_date), documents: [{ kind: "passport_book", series: "КА", number: String(100000 + Math.floor(Math.random() * 899999)) }], ...values,

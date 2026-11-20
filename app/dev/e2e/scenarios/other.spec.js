@@ -159,3 +159,65 @@ test("CRM-01 Лід → подія → замовлення, воронка пр
 		});
 	});
 });
+
+test("CRM-02 Розсилка, відмова від розсилок", async ({ page, desk, api, admin, tag }) => {
+	// BUG CRM-02-1: команди розсилки («Сформувати», «Запланувати», «Надіслати») не реалізовані — адресати не формуються, відписані не пропускаються — docs/тестування/дефекти/CRM-02-1.md
+	test.fail(true, "BUG CRM-02-1");
+	test.fail(true, "BUG CRM-02-2");
+	const Z = require("../lib/zar");
+	await O.with_options(admin, { use_crm: 1, use_mailings: 1 }, async () => {
+		const r = await refs(api);
+		const owner = (await Z.make_staff(api, tag, { salary: 0 })).employee;
+		// канал SMS у тестовому режимі: нічого не надсилається (канал e-mail потребує досяжного SMTP-сервера)
+		const channel = await admin.insert({ doctype: "Mailing Channel Setting", title: `СМС ${tag}`, organization: r.organization, channel: "sms", test_mode: 1, gateway_provider: "e2e", api_key: "e2e-test-key", api_url: "https://sms.e2e.invalid/api", default_sender: "HiveFirm", batch_size: 50, batch_pause: 1 });
+		const digits = String(Math.floor(Math.random() * 9e7) + 1e7);
+		const phone = `+38050${digits.slice(0, 7)}`;
+		const typed = `050-${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5, 7)}`;
+
+		await desk.open();
+		await test.step("відмова від розсилок вручну: номер нормалізується до +380…, джерело «Вручну»", async () => {
+			await desk.new_doc("Mailing Opt Out");
+			await desk.fill("address", typed);
+			await desk.model_set({ channel: "sms", source: "manual", opted_out_at: new Date().toISOString().slice(0, 19).replace("T", " ") });
+			await desk.save_and_close();
+			const local = typed.replace(/\D/g, "");
+			const mine = await api.list("Mailing Opt Out", { filters: { channel: "sms", address: ["in", [phone, local]] }, fields: ["name", "address", "source", "channel"] });
+			expect(mine, "один запис відмови").toHaveLength(1);
+			expect(mine[0]).toMatchObject({ source: "manual", channel: "sms" });
+			// BUG CRM-02-2: номер зберігається як 050…, а не нормалізований +380… — docs/тестування/дефекти/CRM-02-2.md
+			expect.soft(mine[0].address, "BUG CRM-02-2: номер нормалізований до +380…").toBe(phone);
+		});
+
+		await test.step("повторна відмова того самого номера не створює дубль: ключ — канал і адреса", async () => {
+			await expect(api.insert({ doctype: "Mailing Opt Out", channel: "sms", address: typed, source: "manual", opted_out_at: "2026-11-20 10:00:00" })).rejects.toThrow();
+			expect(await api.list("Mailing Opt Out", { filters: { channel: "sms", address: ["in", [phone, typed.replace(/\D/g, "")]] } })).toHaveLength(1);
+		});
+
+		let mailing;
+		await test.step("розсилка-чернетка: канал SMS, ручна аудиторія з двох лідів (один відписаний), текст", async () => {
+			await O.ensure_stages(admin);
+			const recipients = [];
+			for (const [i, address] of [[1, `+38067${digits.slice(0, 7)}`], [2, phone]]) {
+				const source = await api.insert({ doctype: "Lead Source", title: `Дж ${i} ${tag}`, code: `R${i}${tag.slice(-5)}` });
+				const lead = await api.insert({ doctype: "Lead", lead_name: `Адресат ${i} ${tag}`, is_company: 0, source: source.name, stage: "Новий", responsible: owner.name, main_phone: address });
+				recipients.push({ recipient_doctype: "Lead", recipient: lead.name, address, recipient_state: "queued" });
+			}
+			mailing = await api.insert({
+				doctype: "Campaign Mailing", title: `Акція ${tag}`, posting_date: "2026-11-20", posting_time: "10:00:00", channel: "sms", channel_setting: channel.name, organization: r.organization, responsible: owner.name, state: "draft",
+				audience_kind: "manual", body_text: "Знижка 10 % до кінця тижня", sender_name: "HiveFirm", recipients,
+			});
+			expect(mailing).toMatchObject({ state: "draft", audience_kind: "manual", channel: "sms" });
+			expect(mailing.recipients, "два адресати в ТЧ").toHaveLength(2);
+			expect(mailing.total_count, "всього адресатів").toBe(2);
+		});
+
+		await test.step("формування адресатів (А1): відписаний номер — «Пропущено», лічильники", async () => {
+			await desk.open_form("Campaign Mailing", mailing.name);
+			const commands = await page.evaluate(() => Object.keys(cur_frm.custom_buttons || {}));
+			expect.soft(commands.some((c) => /Сформувати/.test(c)) && commands.some((c) => /Надіслати/.test(c)), "BUG CRM-02-1: на формі розсилки є команди «Сформувати» і «Надіслати»").toBe(true);
+			const saved = await api.get_doc("Campaign Mailing", mailing.name);
+			expect.soft(saved.recipients.filter((x) => x.recipient_state === "skipped").map((x) => x.address), "BUG CRM-02-1: відписаний номер має стан «Пропущено»").toEqual([phone]);
+			expect.soft(saved.skipped_count, "BUG CRM-02-1: лічильник пропущених").toBe(1);
+		});
+	});
+});
