@@ -22,6 +22,9 @@
   "exchange_rate",
   "exchange_multiplicity",
   "counterparty",
+  "ledger_account",
+  "contract_subconto",
+  "other_contract",
   "advance_holder",
   "bank_account",
   "cash_flow_item",
@@ -55,7 +58,7 @@
    "fieldname": "operation_kind",
    "fieldtype": "Select",
    "label": "Operation Kind",
-   "options": "customer_payment\nsupplier_refund\nadvance_holder_return\nfrom_bank\nother",
+   "options": "customer_payment\nsupplier_refund\nadvance_holder_return\nfrom_bank\nother_settlements\nother",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
@@ -108,10 +111,34 @@
    "fieldtype": "Link",
    "label": "Counterparty",
    "options": "Counterparty",
-   "depends_on": "eval:doc.operation_kind==='customer_payment' || doc.operation_kind==='supplier_refund'",
-   "mandatory_depends_on": "eval:doc.operation_kind==='customer_payment' || doc.operation_kind==='supplier_refund'",
+   "depends_on": "eval:doc.operation_kind==='other_settlements' || doc.operation_kind==='customer_payment' || doc.operation_kind==='supplier_refund'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other_settlements' || doc.operation_kind==='customer_payment' || doc.operation_kind==='supplier_refund'",
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "ledger_account",
+   "fieldtype": "Link",
+   "label": "Settlement Account",
+   "options": "Ledger Account",
+   "depends_on": "eval:doc.operation_kind==='other_settlements'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other_settlements'"
+  },
+  {
+   "fieldname": "contract_subconto",
+   "fieldtype": "Check",
+   "label": "Settlement Account Has Contract Subconto",
+   "default": "0",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "other_contract",
+   "fieldtype": "Link",
+   "label": "Contract (other settlements)",
+   "options": "Counterparty Contract",
+   "depends_on": "eval:doc.operation_kind==='other_settlements' && doc.ledger_account && doc.contract_subconto",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other_settlements' && doc.ledger_account && doc.contract_subconto"
   },
   {
    "fieldname": "advance_holder",

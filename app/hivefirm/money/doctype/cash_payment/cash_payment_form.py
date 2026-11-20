@@ -1004,3 +1004,9 @@ def check_requests_balance(doc):
 from hivefirm.money.doctype.cash_payment.cash_payment import register_submit_check  # noqa: E402
 
 register_submit_check(check_requests_balance)
+
+
+# GRO-337: kind «Інші розрахунки з контрагентами» (ledger_account, other_contract)
+from hivefirm.money import settlement_account  # noqa: E402
+
+settlement_account.register(DOCTYPE)

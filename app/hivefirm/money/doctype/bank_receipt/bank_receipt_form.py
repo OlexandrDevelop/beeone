@@ -1059,3 +1059,9 @@ def fill_by_card_operations(doc):
         )
     calculate_totals_bank_receipt(doc)
     return doc.as_dict()
+
+
+# GRO-337: kind «Інші розрахунки з контрагентами» (ledger_account, other_contract)
+from hivefirm.money import settlement_account  # noqa: E402
+
+settlement_account.register(DOCTYPE)

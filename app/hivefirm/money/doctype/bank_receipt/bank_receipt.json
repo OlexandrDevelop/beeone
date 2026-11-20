@@ -22,6 +22,9 @@
   "exchange_rate",
   "exchange_multiplicity",
   "counterparty",
+  "ledger_account",
+  "contract_subconto",
+  "other_contract",
   "counterparty_bank_account",
   "acquiring_terminal",
   "cash_box",
@@ -62,7 +65,7 @@
    "fieldname": "operation_kind",
    "fieldtype": "Select",
    "label": "Operation Kind",
-   "options": "customer_payment\nsupplier_refund\nfrom_acquirer\ncollection\nloan_received\ncurrency_sale\nother",
+   "options": "customer_payment\nsupplier_refund\nfrom_acquirer\ncollection\nloan_received\ncurrency_sale\nother_settlements\nother",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
@@ -116,6 +119,30 @@
    "options": "Counterparty",
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "ledger_account",
+   "fieldtype": "Link",
+   "label": "Settlement Account",
+   "options": "Ledger Account",
+   "depends_on": "eval:doc.operation_kind==='other_settlements'",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other_settlements'"
+  },
+  {
+   "fieldname": "contract_subconto",
+   "fieldtype": "Check",
+   "label": "Settlement Account Has Contract Subconto",
+   "default": "0",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "other_contract",
+   "fieldtype": "Link",
+   "label": "Contract (other settlements)",
+   "options": "Counterparty Contract",
+   "depends_on": "eval:doc.operation_kind==='other_settlements' && doc.ledger_account && doc.contract_subconto",
+   "mandatory_depends_on": "eval:doc.operation_kind==='other_settlements' && doc.ledger_account && doc.contract_subconto"
   },
   {
    "fieldname": "counterparty_bank_account",

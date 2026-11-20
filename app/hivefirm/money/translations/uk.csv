@@ -499,3 +499,7 @@ Payment Assistant,Помічник оплати
 Залишок на рахунку,Залишок на рахунку
 Після платежів,Після платежів
 Створити платіжні доручення,Створити платіжні доручення
+other_settlements,Інші розрахунки з контрагентами
+Settlement Account,Рахунок розрахунків
+Contract (other settlements),Договір (інші розрахунки)
+Settlement Account Has Contract Subconto,Рахунок має субконто «Договори»

@@ -1183,3 +1183,9 @@ def pick_settlement_documents(doc, selected=None):
         if entry["settlement_document"] in names and entry["settlement_document"] not in taken:
             _add_debt_row(doc, entry, entry["debt"])
     return _finish_command(doc)
+
+
+# GRO-337: kind «Інші розрахунки з контрагентами» (ledger_account, other_contract)
+from hivefirm.money import settlement_account  # noqa: E402
+
+settlement_account.register(DOCTYPE)

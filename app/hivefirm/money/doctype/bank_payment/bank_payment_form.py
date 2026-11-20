@@ -1050,3 +1050,9 @@ def check_tax_rows(doc):
             frappe.throw(f"Період у рядку {number} не може бути пізніше дати документа")
         if float(row.get("amount") or 0) <= 0:
             frappe.throw(f"Сума в рядку {number} має бути більшою за нуль")
+
+
+# GRO-337: kind «Інші розрахунки з контрагентами» (ledger_account, other_contract)
+from hivefirm.money import settlement_account  # noqa: E402
+
+settlement_account.register(DOCTYPE)
