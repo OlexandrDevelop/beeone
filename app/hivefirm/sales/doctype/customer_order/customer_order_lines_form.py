@@ -13,6 +13,13 @@ DOCTYPE = "Customer Order"
 NO_PRICE_RIGHT = "Немає права змінювати ціни в документах продажу"
 
 
+def _apply_auto_discounts(doc):
+    """Automatic discounts (PRD-025, CIN-05) go to the rows after every change of a calculating column."""
+    from hivefirm.pricing.discount_engine import apply_automatic_discounts
+
+    apply_automatic_discounts(doc)
+
+
 def _cap_reserve(row):
     qty = pricing._dec(pricing._get(row, "qty"))
     if pricing._dec(pricing._get(row, "reserve")) > qty:
@@ -25,6 +32,7 @@ def on_change_qty(doc, row=None):
         return
     pricing.recalc_row(doc, row)
     _cap_reserve(row)
+    _apply_auto_discounts(doc)
 
 
 @on_change(DOCTYPE, "inventory.uom")
@@ -34,7 +42,7 @@ def on_change_uom(doc, row=None):
     old_factor = pricing._dec(pricing._get(row, "conversion_factor", 1)) or pricing.Decimal(1)
     factor = pricing.Decimal(1)
     if pricing._get(row, "uom_doctype") == "Item UOM" and pricing._get(row, "uom"):
-        factor = pricing._dec(frappe.db.get_value("Item UOM", row.uom, "conversion_factor")) or factor
+        factor = pricing._dec(frappe.db.get_value("Item UOM", pricing._get(row, "uom"), "conversion_factor")) or factor
     pricing._set(row, "conversion_factor", float(factor))
     if pricing._get(doc, "price_type"):
         price, warning = pricing.price_for_row(doc, row)
@@ -46,6 +54,7 @@ def on_change_uom(doc, row=None):
     pricing._set(row, "reserve", float(pricing._dec(pricing._get(row, "reserve")) * old_factor / factor))
     pricing.recalc_row(doc, row)
     _cap_reserve(row)
+    _apply_auto_discounts(doc)
 
 
 @on_change(DOCTYPE, "inventory.price")
@@ -138,8 +147,15 @@ def on_change_item(doc, row=None):
     if warning:
         frappe.msgprint(warning, indicator="orange")
     pricing._set(row, "price", price)
+    # the discount of the header (the type of the contract, the card) goes to the new row (docs/ціноутворення/види-знижок.md)
+    from hivefirm.sales.doctype.customer_order.customer_order_prices_form import current_discount_percent
+
+    percent = float(current_discount_percent(doc))
+    if percent:
+        pricing._set(row, "discount_percent", percent)
     pricing.recalc_row(doc, row)
     _cap_reserve(row)
+    _apply_auto_discounts(doc)
 
 
 @on_change(DOCTYPE, "inventory.item_variant")

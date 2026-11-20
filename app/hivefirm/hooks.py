@@ -502,3 +502,5 @@ jinja = {
 
 # PRD-15-1: the main print form of a document type opens first in the print menu
 print_main_formats = [*globals().get("print_main_formats", []), "hivefirm.sales.platform.print_main_formats"]
+# NOM-05: quick search of an item also by its barcode
+standard_queries = {**globals().get("standard_queries", {}), "Item": "hivefirm.products.item_search.search_link"}

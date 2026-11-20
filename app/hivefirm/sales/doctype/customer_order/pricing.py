@@ -79,18 +79,23 @@ def _slice_last(price_type, item, item_variant, date):
     return _dec(found[0].price), (_dec(found[0].conversion_factor) or Decimal(1))
 
 
-def _register_price(price_type, item, item_variant, date, depth=0):
+def _register_price(price_type, item, item_variant, date, depth=0, vat_rate=None):
     """Price per base unit of the price type (None when not set); dynamic types are counted from the base one."""
     settings = frappe.db.get_value(
         "Price Type",
         price_type,
-        ["is_dynamic", "base_price_type", "markup_percent", "rounding_method", "round_up"],
+        ["is_dynamic", "base_price_type", "markup_percent", "rounding_method", "round_up", "amount_includes_vat"],
         as_dict=True,
     )
     if settings and settings.is_dynamic and settings.base_price_type and depth < 10:
-        base = _register_price(settings.base_price_type, item, item_variant, date, depth + 1)
+        base = _register_price(settings.base_price_type, item, item_variant, date, depth + 1, vat_rate)
         if base is None:
             return None
+        # B2.3: the base price goes to the VAT flag of the dynamic price type
+        base_includes_vat = bool(frappe.db.get_value("Price Type", settings.base_price_type, "amount_includes_vat"))
+        if vat_rate and base_includes_vat != bool(settings.amount_includes_vat):
+            factor = 1 + _dec(vat_rate) / 100
+            base = base / factor if base_includes_vat else base * factor
         price = base * (1 + _dec(settings.markup_percent) / 100)
         step = ROUNDING_STEPS.get(settings.rounding_method or "step_0_01", CENT)
         rounding = ROUND_CEILING if settings.round_up else ROUND_HALF_UP
@@ -127,7 +132,7 @@ def price_for_row(doc, row):
         return 0.0, None
     item = _get(row, "item")
     date = str(_get(doc, "posting_date") or frappe.utils.today())[:10]
-    price = _register_price(price_type, item, _get(row, "item_variant"), date)
+    price = _register_price(price_type, item, _get(row, "item_variant"), date, vat_rate=_vat_rate(row))
     if price is None:
         title = frappe.db.get_value("Price Type", price_type, "title") or price_type
         name = frappe.db.get_value("Item", item, "item_name") or item
@@ -248,3 +253,32 @@ def recalc_totals(doc, tables=(TABLE,)):
     recalc_calendar = getattr(calendar, "recalc_calendar", None)
     if recalc_calendar:
         recalc_calendar(doc)
+
+
+def uom_filters(row):
+    """Filter of the choice of the unit of a row: the base unit of the item and the units of its packagings.
+
+    The column `uom` is a dynamic link: a «UOM» row takes the base unit and the units the item has a packaging in
+    (such a unit is turned into the packaging by `resolve_packaging`); an «Item UOM» row takes the packagings of the item.
+    """
+    item = _get(row, "item") if row is not None else None
+    if not item:
+        return {"name": ["in", [""]]}
+    if _get(row, "uom_doctype") == "Item UOM":
+        return {"item": item, "disabled": 0}
+    names = {frappe.db.get_value("Item", item, "stock_uom")}
+    names.update(frappe.get_all("Item UOM", filters={"item": item, "disabled": 0}, pluck="uom"))
+    return {"name": ["in", sorted(n for n in names if n) or [""]]}
+
+
+def resolve_packaging(row):
+    """A unit chosen from the list of the base units that the item has as packaging becomes that packaging."""
+    item, uom = _get(row, "item"), _get(row, "uom")
+    if not item or not uom or _get(row, "uom_doctype") == "Item UOM":
+        return
+    if uom == frappe.db.get_value("Item", item, "stock_uom"):
+        return
+    packaging = frappe.db.get_value("Item UOM", {"item": item, "uom": uom, "disabled": 0}, "name")
+    if packaging:
+        _set(row, "uom_doctype", "Item UOM")
+        _set(row, "uom", packaging)

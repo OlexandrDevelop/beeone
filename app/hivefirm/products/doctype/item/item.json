@@ -160,14 +160,14 @@
    "label": "Replenishment Method",
    "options": "purchase\nproduction\nprocessing",
    "default": "purchase",
-   "depends_on": "eval:!doc.is_group"
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
   },
   {
    "fieldname": "write_off_method",
    "fieldtype": "Select",
    "label": "Write-off Method",
    "options": "average\nfifo",
-   "depends_on": "eval:!doc.is_group"
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
   },
   {
    "fieldname": "use_variants",
@@ -181,14 +181,14 @@
    "fieldtype": "Check",
    "label": "Use Batches",
    "default": "0",
-   "depends_on": "eval:!doc.is_group"
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
   },
   {
    "fieldname": "use_serial_numbers",
    "fieldtype": "Check",
    "label": "Use Serial Numbers",
    "default": "0",
-   "depends_on": "eval:!doc.is_group"
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
   },
   {
    "fieldname": "is_returnable_packaging",

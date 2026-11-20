@@ -10,6 +10,7 @@ The balances at posting are checked by PRD-066.
 
 import frappe
 from frappe import _
+from frappe.utils import getdate, nowdate
 
 from hivefirm.sales.doctype.customer_order import pricing
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_items_form import (
@@ -55,6 +56,15 @@ def _check_batch(doc, row, no):
         frappe.throw(_("Партія „{0}“ не належить номенклатурі „{1}“ (рядок {2})").format(batch_no, _item_name(row.item), no))
     if disabled:
         frappe.throw(_("Партію „{0}“ (рядок {1}) позначено на видалення").format(batch_no, no))
+    # docs/номенклатура/партії.md (Термін придатності): the constant «Забороняти продаж прострочених партій» forbids a sale
+    expiry = frappe.db.get_value("Item Batch", row.batch, "expiry_date")
+    if (
+        expiry
+        and (doc.get("operation_kind") or SALE) == SALE
+        and _setting("block_expired_batch_sale")
+        and getdate(expiry) < getdate(doc.get("posting_date") or nowdate())
+    ):
+        frappe.throw(_("Термін придатності партії вичерпано: „{0}“ (рядок {1})").format(batch_no, no))
 
 
 def _check_owner(doc, row, no):

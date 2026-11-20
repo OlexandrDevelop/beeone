@@ -206,10 +206,7 @@ def item_variant_choice(doc, row=None):
 
 @choice(DOCTYPE, "services.uom")
 def uom_choice(doc, row=None):
-    item = pricing._get(row, "item") if row is not None else None
-    if not item:
-        return {}
-    return {"item": item}
+    return pricing.uom_filters(row)
 
 
 def orders_with_item(item, counterparty, organization):

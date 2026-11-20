@@ -25,10 +25,10 @@ ORDER_CANCELED_GROUP = "canceled"
 
 
 def _apply_auto_discounts(doc):
-    """Re-apply the automatic discounts (PRD-025) when the server has the function and the setting is on."""
-    apply = getattr(pricing, "recalc_auto_discounts", None)
-    if apply and pricing._get(doc, "use_automatic_discounts"):
-        apply(doc)
+    """Re-apply the automatic discounts (PRD-025); the engine does nothing while the options are off."""
+    from hivefirm.pricing.discount_engine import apply_automatic_discounts
+
+    apply_automatic_discounts(doc)
 
 
 def _check_percent(row):
@@ -51,6 +51,7 @@ def on_change_qty(doc, row=None):
 def on_change_uom(doc, row=None):
     if row is None:
         return
+    pricing.resolve_packaging(row)
     old_factor = pricing._dec(pricing._get(row, "conversion_factor", 1)) or pricing.Decimal(1)
     factor = pricing.Decimal(1)
     if pricing._get(row, "uom_doctype") == "Item UOM" and pricing._get(row, "uom"):
@@ -69,10 +70,7 @@ def on_change_uom(doc, row=None):
 
 @choice(DOCTYPE, "inventory.uom")
 def uom_choice(doc, row=None):
-    item = pricing._get(row, "item") if row is not None else None
-    if not item:
-        return {}
-    return {"item": item}
+    return pricing.uom_filters(row)
 
 
 # ---------------------------------------------------------------- price, discount, amount

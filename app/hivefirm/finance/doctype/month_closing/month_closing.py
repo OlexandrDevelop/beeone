@@ -31,7 +31,8 @@ class MonthClosing(HiveFirmDocument):
             self.posting_date = get_last_day(self.period_month)
             self.posting_time = END_OF_DAY
             self.lock_date_target = self.posting_date
-            if not self.cost_method and self.organization:
+            # the read-only field follows the accounting policy of the organization while the document is a draft (the Select default is its first option)
+            if self.organization and (self.docstatus == 0 or not self.cost_method):
                 from hivefirm.company.policy import cost_method_on_date
 
                 self.cost_method = cost_method_on_date(self.organization, self.period_month)

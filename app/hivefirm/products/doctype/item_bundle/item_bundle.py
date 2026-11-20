@@ -17,6 +17,15 @@ class ItemBundle(HiveFirmCatalog):
     def validate(self):
         super().validate()
         self.validate_single_composition()
+        self.validate_cost_shares()
+
+    def validate_cost_shares(self):
+        """docs/номенклатура/набори.md (Частка вартості): filled in one row — filled in all rows, the sum is 100."""
+        shares = [row.cost_share for row in self.get("components") or []]
+        if not any(share not in (None, "") for share in shares):
+            return
+        if any(share in (None, "") for share in shares) or abs(sum(float(share) for share in shares) - 100) > 0.005:
+            frappe.throw(_("Сума часток вартості має дорівнювати 100 %"))
 
     def validate_single_composition(self):
         if not self.bundle_item:

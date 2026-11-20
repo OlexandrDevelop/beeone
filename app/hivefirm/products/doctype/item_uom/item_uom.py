@@ -35,6 +35,7 @@ class ItemUOM(HiveFirmCatalog):
         self.validate_owner(item)
         self.validate_unit(item)
         self.validate_numbers()
+        self.validate_factor_unchanged()
         self.fill_name(item)
         self.validate_unique(item)
 
@@ -62,6 +63,28 @@ class ItemUOM(HiveFirmCatalog):
             frappe.throw(_("Вага не може бути від'ємною"))
         if float(self.volume or 0) < 0:
             frappe.throw(_("Об'єм не може бути від'ємним"))
+
+    def validate_factor_unchanged(self):
+        """After the first use the factor is fixed: the rows of the documents keep the factor they were made with."""
+        if self.is_new():
+            return
+        previous = frappe.db.get_value("Item UOM", self.name, "conversion_factor")
+        if previous is None or abs(float(previous) - float(self.conversion_factor or 0)) < 0.0005:
+            return
+        used = self.count_documents()
+        if used:
+            frappe.throw(_("Коефіцієнт не можна змінити: одиниця використовується в {0} документах").format(used))
+
+    def count_documents(self):
+        """Documents that hold the unit in a row (the rows keep `uom_doctype` = «Item UOM» and `uom` = the unit)."""
+        total = 0
+        for table in frappe.get_all("DocField", filters={"fieldname": "uom_doctype"}, pluck="parent"):
+            if not frappe.db.exists("DocField", {"parent": table, "fieldname": "uom"}):
+                continue
+            if not frappe.get_meta(table).istable:
+                continue
+            total += len(set(frappe.get_all(table, filters={"uom_doctype": "Item UOM", "uom": self.name}, pluck="parent", ignore_permissions=True)))
+        return total
 
     def fill_name(self, item):
         self.uom_name = (self.uom_name or "").strip()

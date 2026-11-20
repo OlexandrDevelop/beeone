@@ -102,13 +102,29 @@ class Item(HiveFirmCatalog):
                 frappe.throw(_("Код послуги допустимий лише для типів „Послуга“ та „Робота“"))
             if not SERVICE_CODE_RE.match(self.service_code):
                 frappe.throw(_("Код послуги має формат NN.NN.NN"))
+        self.validate_type_option()
         if self.item_type != "stock":
+            # docs/номенклатура/номенклатура.md: for the types other than «Запас» the replenishment and write-off methods are empty
+            self.replenishment_method = None
+            self.write_off_method = None
             if self.use_batches:
                 frappe.throw(_("Облік за партіями допустимий лише для типу „Запас“"))
             if self.use_serial_numbers:
                 frappe.throw(_("Облік за серійними номерами допустимий лише для типу „Запас“"))
         if self.item_type == "bundle" and self.use_variants:
             frappe.throw(_("Облік за характеристиками не допустимий для типу „Набір“"))
+
+    def validate_type_option(self):
+        """«Набір» is offered only with the option «Набори» (checked when the type is set, not on every later save)."""
+        if self.item_type != "bundle":
+            return
+        previous = self.get_doc_before_save()
+        if previous and previous.item_type == "bundle":
+            return
+        from hivefirm.company.settings import is_enabled
+
+        if not is_enabled("use_bundles"):
+            frappe.throw(_("Тип „{0}“ недоступний: вимкнено відповідну опцію").format(_("Набір")))
 
     def on_trash(self):
         if frappe.db.exists("Item", {"parent_item": self.name}):

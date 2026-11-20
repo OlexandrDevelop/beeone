@@ -15,6 +15,7 @@ from decimal import Decimal
 import frappe
 
 from hivefirm.sales.doctype.customer_order import pricing
+from hivefirm.sales.doctype.sales_shipment import sales_shipment_bundles as bundles
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_items_form import SALE, TABLE
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_registry import movements
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_stock_movements import DOCTYPE, _base_qty, _is_own, _money
@@ -68,36 +69,57 @@ def sales_movements(doc):
         return []
     factor = accounting_factor(doc)
     rows = []
-    for no, row in _rows(doc):
-        if not _is_own(row):
+    for no, source in _rows(doc):
+        if not _is_own(source):
             continue
-        rows.append(
-            {
-                "organization": doc.get("organization"),
-                "sales_document_type": DOCTYPE,
-                "sales_document": doc.name,
-                "counterparty": doc.get("counterparty"),
-                "contract": doc.get("contract"),
-                "customer_order": row.get("row_order") or None,
-                "item": row.item,
-                "item_variant": row.get("item_variant") or None,
-                "batch": row.get("batch") or None,
-                "warehouse": doc.get("warehouse"),
-                "department": doc.get("department"),
-                "responsible": doc.get("responsible"),
-                "business_line": doc.get("business_line"),
-                "discount_card": doc.get("discount_card"),
-                "currency": doc.get("currency"),
-                "qty": float(_base_qty(row)),
-                "amount": _money(amount_without_vat(doc, row) * factor),
-                "vat_amount": _money(pricing._dec(row.get("vat_amount")) * factor),
-                "amount_currency": _money(pricing._dec(row.get("total"))),
-                "discount_amount": _money(pricing._dec(row.get("discount_amount")) * factor),
-                "cost": 0,
-                "direction": "receipt",
-                "line_no": no,
+        # a set is written by its components: the amounts of the row are split between them (NOM-06)
+        parts = bundles.components(source)
+        if len(parts) == 1 and parts[0] is source:
+            shares = None
+        else:
+            shares = {
+                field: bundles.split(doc, source, value, parts)
+                for field, value in (
+                    ("amount", amount_without_vat(doc, source)),
+                    ("vat_amount", source.get("vat_amount")),
+                    ("total", source.get("total")),
+                    ("discount_amount", source.get("discount_amount")),
+                )
             }
-        )
+        for position, row in enumerate(parts):
+            if shares is None:
+                amount, vat_amount = amount_without_vat(doc, row), pricing._dec(row.get("vat_amount"))
+                total, discount = pricing._dec(row.get("total")), pricing._dec(row.get("discount_amount"))
+            else:
+                amount, vat_amount = shares["amount"][position], shares["vat_amount"][position]
+                total, discount = shares["total"][position], shares["discount_amount"][position]
+            rows.append(
+                {
+                    "organization": doc.get("organization"),
+                    "sales_document_type": DOCTYPE,
+                    "sales_document": doc.name,
+                    "counterparty": doc.get("counterparty"),
+                    "contract": doc.get("contract"),
+                    "customer_order": row.get("row_order") or None,
+                    "item": row.item,
+                    "item_variant": row.get("item_variant") or None,
+                    "batch": row.get("batch") or None,
+                    "warehouse": doc.get("warehouse"),
+                    "department": doc.get("department"),
+                    "responsible": doc.get("responsible"),
+                    "business_line": doc.get("business_line"),
+                    "discount_card": doc.get("discount_card"),
+                    "currency": doc.get("currency"),
+                    "qty": float(_base_qty(row)),
+                    "amount": _money(amount * factor),
+                    "vat_amount": _money(vat_amount * factor),
+                    "amount_currency": _money(total),
+                    "discount_amount": _money(discount * factor),
+                    "cost": 0,
+                    "direction": "receipt",
+                    "line_no": no,
+                }
+            )
     return rows
 
 

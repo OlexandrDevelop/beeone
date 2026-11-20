@@ -124,10 +124,7 @@ def on_change_uom(doc, row=None):
 @choice(DOCTYPE, "inventory.uom")
 def uom_choice(doc, row=None):
     """The base unit of the item or the units owned by it; nothing before the item is chosen."""
-    item = pricing._get(row, "item") if row is not None else None
-    if not item:
-        return {"name": ["in", [""]]}
-    return {"item": item}
+    return pricing.uom_filters(row)
 
 
 # ---------------------------------------------------------------- price, discount, amount, VAT

@@ -132,10 +132,7 @@ def on_change_uom(doc, row=None):
 
 @choice(DOCTYPE, "inventory.uom")
 def uom_choice(doc, row=None):
-    item = pricing._get(row, "item") if row is not None else None
-    if not item:
-        return {}
-    return {"item": item}
+    return pricing.uom_filters(row)
 
 
 # ---------------------------------------------------------------- price, amount

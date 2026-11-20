@@ -19,6 +19,7 @@ from frappe.utils import flt
 
 from hivefirm.inventory.balances import _allow_negative, _number
 from hivefirm.sales.doctype.customer_order import pricing
+from hivefirm.sales.doctype.sales_shipment import sales_shipment_bundles as bundles
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_items_form import CONSIGNED, SALE, TABLE
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_registry import post_check, save_check
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_serials_form import SERIALS
@@ -63,11 +64,12 @@ def _stock_rows(doc):
     for no, row in enumerate(doc.get(TABLE) or [], start=1):
         if not row.get("item"):
             continue
-        item = frappe.db.get_value(
-            "Item", row.item, ["item_name", "item_type", "use_serial_numbers"], as_dict=True
-        )
-        if item and item.item_type == "stock":
-            result.append((no, row, item))
+        for part in bundles.components(row):  # a set is checked by its components (NOM-06)
+            item = frappe.db.get_value(
+                "Item", part.item, ["item_name", "item_type", "use_serial_numbers"], as_dict=True
+            )
+            if item and item.item_type == "stock":
+                result.append((no, part, item))
     return result
 
 

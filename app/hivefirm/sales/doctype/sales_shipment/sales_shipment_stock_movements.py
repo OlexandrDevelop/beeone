@@ -22,6 +22,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import frappe
 
 from hivefirm.sales.doctype.customer_order import pricing
+from hivefirm.sales.doctype.sales_shipment import sales_shipment_bundles as bundles
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_items_form import CONSIGNED, TABLE, _uses_fifo
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_registry import movements
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_serials_form import SERIALS
@@ -126,10 +127,61 @@ def _layers(doc, item, variant):
     return [(batch, qty) for _stamp, batch, qty in found]
 
 
-def _unit_cost(doc, fifo, item, variant, batch):
-    """Cost of a base unit before the document: of the batch layer (FIFO) or the average of the item."""
-    qty, amount = _stock_sums(doc, item, variant, batch if fifo else None)
-    return amount / qty if qty > 0 else Decimal(0)
+def _fifo_queue(doc, item, variant):
+    """[[qty, amount]] of the receipt layers of the item without a batch that are not yet written off, the oldest first.
+
+    The register «Запаси» is read in the order of the movements (without this document): a receipt makes a layer, an
+    expense takes the quantity from the oldest layers.
+    """
+    conditions = [
+        "`organization` = %(organization)s",
+        "`warehouse` = %(warehouse)s",
+        "`item` = %(item)s",
+        "(`batch` IS NULL OR `batch` = '')",
+    ]
+    values = {"organization": doc.get("organization"), "warehouse": doc.get("warehouse"), "item": item}
+    if variant:
+        conditions.append("`item_variant` = %(variant)s")
+        values["variant"] = variant
+    else:
+        conditions.append("(`item_variant` IS NULL OR `item_variant` = '')")
+    _own_filter(doc, conditions, values)
+    rows = frappe.db.sql(
+        f"select `qty`, `amount` from `tabStock` where {' and '.join(conditions)} "
+        "order by `posting_date`, `posting_time`, `creation`, `name`",
+        values,
+    )
+    queue = []
+    for qty, amount in rows:
+        qty, amount = Decimal(str(qty or 0)), Decimal(str(amount or 0))
+        if qty > 0:
+            queue.append([qty, amount])
+            continue
+        left = -qty
+        while left > 0 and queue:
+            take = min(left, queue[0][0])
+            queue[0][1] -= queue[0][1] * take / queue[0][0]
+            queue[0][0] -= take
+            left -= take
+            if queue[0][0] <= 0:
+                queue.pop(0)
+    return queue
+
+
+def _unit_cost(doc, fifo, item, variant, batch, qty=None):
+    """Cost of a base unit before the document: of the batch layer or of the oldest receipts (FIFO) or the average of the item."""
+    if fifo and not batch and qty:
+        need, total = Decimal(qty), Decimal(0)
+        for layer_qty, layer_amount in _fifo_queue(doc, item, variant):
+            take = min(need, layer_qty)
+            total += layer_amount * take / layer_qty
+            need -= take
+            if need <= 0:
+                return total / Decimal(qty)
+        if total > 0:  # the layers do not cover the quantity: the rest goes at the average of what is read
+            return total / (Decimal(qty) - need)
+    on_hand, amount = _stock_sums(doc, item, variant, batch if fifo else None)
+    return amount / on_hand if on_hand > 0 else Decimal(0)
 
 
 # ---------------------------------------------------------------- the rows of the document
@@ -143,10 +195,14 @@ def _stock_rows(doc):
     """[(row number, row)] of the rows with a stock item and a non-zero quantity."""
     result = []
     for no, row in enumerate(doc.get(TABLE) or [], start=1):
-        if not row.get("item") or _base_qty(row) == 0:
+        if not row.get("item"):
             continue
-        if frappe.db.get_value("Item", row.item, "item_type") == "stock":
-            result.append((no, row))
+        # a set is posted by its components (NOM-06)
+        for part in bundles.components(row):
+            if _base_qty(part) == 0:
+                continue
+            if frappe.db.get_value("Item", part.item, "item_type") == "stock":
+                result.append((no, part))
     return result
 
 
@@ -203,7 +259,7 @@ def stock_movements(doc):
         if not _is_own(row):
             continue
         variant = row.get("item_variant") or None
-        unit = _unit_cost(doc, fifo, row.item, variant, batch)
+        unit = _unit_cost(doc, fifo, row.item, variant, batch, qty)
         order = row.get("row_order") or None
         reserve = Decimal(0)
         if order:

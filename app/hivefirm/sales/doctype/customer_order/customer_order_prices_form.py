@@ -94,8 +94,13 @@ def _card_percent(doc):
 
 
 def current_discount_percent(doc):
-    """The greater of the percent of the discount type and the discount of the card (they are not summed)."""
-    return max(_type_percent(doc), _card_percent(doc))
+    """The greater of the percent of the discount type and the discount of the card (they are not summed).
+
+    A markup (the type of the nature «Націнка», a negative percent) is not a discount to compare with the card: it applies as is."""
+    percent = _type_percent(doc)
+    if percent < 0:
+        return percent
+    return max(percent, _card_percent(doc))
 
 
 def _apply_discount(doc):
