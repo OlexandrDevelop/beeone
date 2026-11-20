@@ -1,0 +1,38 @@
+{# Form OZ-6: portrait, one card per sheet. Context: cards = [{row, movements}] #}
+{% for card in cards %}
+<div class="oz6-card" style="page-break-after: always;">
+	<h3 style="text-align: center;">{{ _("Fixed Asset Inventory Card") }} ({{ _("Form OZ-6") }})</h3>
+	<table class="table table-bordered">
+		<tr><td>{{ _("Asset") }}</td><td>{{ card.row.asset }}</td></tr>
+		<tr><td>{{ _("Inventory Number") }}</td><td>{{ card.row.inventory_number }}</td></tr>
+		<tr><td>{{ _("Serial Number, Year, Manufacturer") }}</td><td>{{ card.row.passport_data or "" }}</td></tr>
+		<tr><td>{{ _("Ledger Account") }}</td><td>{{ card.row.ledger_account or "" }}</td></tr>
+		<tr><td>{{ _("Commissioning Date") }}</td><td>{{ frappe.format(card.row.commissioning_date, {"fieldtype": "Date"}) }}</td></tr>
+		<tr><td>{{ _("Initial Cost") }}</td><td>{{ frappe.format(card.row.initial_cost, {"fieldtype": "Currency"}) }}</td></tr>
+		<tr><td>{{ _("Accumulated Depreciation") }}</td><td>{{ frappe.format(card.row.accumulated_depreciation, {"fieldtype": "Currency"}) }}</td></tr>
+		<tr><td>{{ _("Residual Value") }}</td><td>{{ frappe.format(card.row.residual_value, {"fieldtype": "Currency"}) }}</td></tr>
+		<tr><td>{{ _("Depreciation Method") }}</td><td>{{ card.row.depreciation_method or "" }}</td></tr>
+		<tr><td>{{ _("Useful Life, Months") }}</td><td>{{ card.row.useful_life_months or "" }}</td></tr>
+		<tr><td>{{ _("Department") }}</td><td>{{ card.row.department or "" }}</td></tr>
+		<tr><td>{{ _("Accountable Person") }}</td><td>{{ card.row.responsible or "" }}</td></tr>
+	</table>
+	<h4>{{ _("Asset Movement") }}</h4>
+	<table class="table table-bordered">
+		<thead><tr>
+			<th>{{ _("Date") }}</th><th>{{ _("Document") }}</th><th>{{ _("Operation") }}</th>
+			<th>{{ _("Department") }} / {{ _("Accountable Person") }}</th>
+			<th>{{ _("Cost Change") }}</th><th>{{ _("Depreciation Change") }}</th>
+		</tr></thead>
+		<tbody>
+		{% for m in card.movements %}
+		<tr>
+			<td>{{ frappe.format(m.date, {"fieldtype": "Date"}) }}</td><td>{{ m.document }}</td><td>{{ m.operation }}</td>
+			<td>{{ m.department or "" }} / {{ m.responsible or "" }}</td>
+			<td>{{ frappe.format(m.cost_change, {"fieldtype": "Currency"}) }}</td>
+			<td>{{ frappe.format(m.depreciation_change, {"fieldtype": "Currency"}) }}</td>
+		</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+</div>
+{% endfor %}
