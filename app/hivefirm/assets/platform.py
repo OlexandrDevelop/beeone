@@ -234,3 +234,87 @@ BASIS += [
         "submitted": True,
     },
 ]
+
+
+# MAI-031: posted Rent Accrual → Incoming Tax Invoice (lessor, settlement document = the accrual, net and VAT of the row)
+# and → Bank Payment «Оплата постачальнику» (lessor, contract, amount of the row). The first row of the accrual is carried.
+# Source: docs/майно/нарахування-оренди.md «Введення на підставі».
+def _first_rent_row(source_name):
+    accrual = frappe.get_doc("Rent Accrual", source_name)
+    if accrual.docstatus != 1:
+        frappe.throw(frappe._("Документ-підстава не проведений"))
+    if not accrual.leases:
+        frappe.throw(frappe._("У документі {0} немає рядків").format(source_name))
+    return accrual, accrual.leases[0]
+
+
+@frappe.whitelist()
+def make_rent_incoming_tax_invoice(source_name):
+    """A posted Rent Accrual → draft Incoming Tax Invoice: lessor, contract, the accrual as the settlement document, net and VAT."""
+    accrual, row = _first_rent_row(source_name)
+    frappe.has_permission("Incoming Tax Invoice", "create", throw=True)
+    lease = frappe.db.get_value("Lease Agreement", row.lease, ["contract", "vat_rate"], as_dict=True)
+    doc = frappe.new_doc("Incoming Tax Invoice")
+    doc.operation_kind = "invoice"
+    doc.organization = accrual.organization
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.counterparty = row.counterparty
+    doc.contract = lease.contract
+    doc.purchase_document_type = "Rent Accrual"
+    doc.purchase_document = accrual.name
+    doc.currency = frappe.db.get_value("Currency", {"name": "UAH"}, "name") or "UAH"
+    doc.append(
+        "items",
+        {
+            "item_description": frappe._("Оренда за договором {0}").format(row.lease)[:140],
+            "qty": 1,
+            "price": frappe.utils.flt(row.amount_net, 2),
+            "vat_rate": lease.vat_rate,
+            "base": frappe.utils.flt(row.amount_net, 2),
+            "vat_amount": frappe.utils.flt(row.vat_amount, 2),
+        },
+    )
+    return doc
+
+
+@frappe.whitelist()
+def make_rent_payment(source_name):
+    """A posted Rent Accrual → draft Bank Payment «Оплата постачальнику»: lessor, contract, amount of the row."""
+    from hivefirm.money.doctype.bank_payment import bank_payment_form as bank
+
+    accrual, row = _first_rent_row(source_name)
+    frappe.has_permission("Bank Payment", "create", throw=True)
+    doc = frappe.new_doc("Bank Payment")
+    doc.operation_kind = "supplier_payment"
+    doc.organization = accrual.organization
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.counterparty = row.counterparty
+    doc.bank_account = bank.main_bank_account(doc.organization)
+    contract = frappe.db.get_value("Lease Agreement", row.lease, "contract")
+    doc.append("payment_details", {"contract": contract, "payment_amount": frappe.utils.flt(row.amount, 2)})
+    bank._apply_account(doc)
+    doc.payment_purpose = f"Оплата оренди за договором {row.lease}"[:250]
+    bank.calculate_totals(doc)
+    return doc.as_dict()
+
+
+BASIS += [
+    {
+        "source": "Rent Accrual",
+        "target": "Incoming Tax Invoice",
+        "label": "Вхідна податкова накладна",
+        "method": "hivefirm.assets.platform.make_rent_incoming_tax_invoice",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+    {
+        "source": "Rent Accrual",
+        "target": "Bank Payment",
+        "label": "Списання з рахунку (оплата постачальнику)",
+        "method": "hivefirm.assets.platform.make_rent_payment",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+]
