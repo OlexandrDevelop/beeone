@@ -3,7 +3,7 @@
 // групове-перепроведення.md, видалення-позначених.md, заміна-дублів-контрагентів.md, завантаження-з-файлу.md,
 // перевірка-регістрів.md). Дані — через API з унікальним tag; профілі, групи й користувачі — окремі для кожного запуску.
 const { test, expect } = require("../lib/fixtures");
-const { refs, make_counterparty, make_supplier, make_contract, make_item, make_organization, post_purchase_receipt, goods_row, moves, today } = require("../lib/data");
+const { edrpou, refs, make_counterparty, make_supplier, make_contract, make_item, make_organization, post_purchase_receipt, goods_row, moves, today } = require("../lib/data");
 const A = require("../lib/adm");
 const S = require("../lib/sales");
 
@@ -369,5 +369,253 @@ test("ADM-04 Видалення позначених: позначені без 
 
 	// те, що лишилося позначеним, не заважає наступним запускам обробки на цьому сайті
 	for (const [dt, name] of [["Counterparty Contract", used_contract.name], ["Counterparty", used.name], ["Counterparty Contract", pair_contract.name], ["Counterparty", pair.name]]) await admin.delete(dt, name).catch(() => {});
+});
+});
+
+// ---------------------------------------------------------------- ADM-05
+
+const DUP = "hivefirm.administration.page.duplicate_resolver.duplicate_resolver.";
+
+test.describe("ADM-05", () => {
+test.use({ ignore_console: [/not permitted|Недостатньо|Немає прав|403/i] });
+
+test("ADM-05 Заміна дублів контрагентів: пошук за ЄДРПОУ й за найменуванням, основний, перенесення посилань, доповнення, позначка", async ({ page, desk, api, admin, tag }) => {
+	const S2 = require("../lib/sales");
+	const { make_item } = require("../lib/data");
+	const r = await refs(api);
+	const code = edrpou(1000000 + Math.floor(Math.random() * 1999999));
+	// основний: три договори (посилань більше), порожній коментар; дубль: один договір, коментар і замовлення покупця
+	const main = await make_counterparty(api, `${tag}-M`, { edrpou: code, full_name: "Повна назва основного" });
+	const dup = await make_counterparty(api, `${tag}-D`, { edrpou: code, full_name: "Повна назва дубля", comment: "Коментар дубля" });
+	for (let i = 0; i < 3; i++) await make_contract(api, main.name, r.organization);
+	const dup_contract = await make_contract(api, dup.name, r.organization);
+	const item = await make_item(api, tag);
+	const rate = (await api.get_doc("VAT Rate", r.vat_rate)).rate;
+	const order = await api.insert({
+		doctype: "Customer Order", counterparty: dup.name, contract: dup_contract.name, organization: r.organization, department: r.department, order_state: r.customer_order_state, currency: "UAH",
+		exchange_rate: 1, exchange_multiplicity: 1, vat_taxation: "taxable",
+		inventory: [{ item: item.name, qty: 1, uom_doctype: "UOM", uom: r.uom, price: 100, amount: 100, vat_rate: r.vat_rate, vat_amount: rate, total: 100 + rate }],
+	});
+	// пара за найменуванням: однакове без регістру, лапок і правової форми
+	const n1 = await make_counterparty(api, `${tag}-N1`, { counterparty_name: `ТОВ «Ромашка ${tag}»` });
+	const n2 = await make_counterparty(api, `${tag}-N2`, { counterparty_name: `ромашка  ${tag}` });
+	const mine = (rows, names) => rows.filter((x) => names.includes(x.counterparty));
+
+	await test.step("обробка «Заміна дублів контрагентів» є в розділі «Адміністрування» (заміна-дублів-контрагентів.md:11)", async () => {
+		// BUG ADM-05-1: обробки немає в меню, сторінка без інтерфейсу, немає звіту «Журнал заміни дублів» — docs/тестування/дефекти/ADM-05-1.md
+		test.fail(true, "BUG ADM-05-1");
+		await desk.open();
+		const labels = (await desk.sections()).flatMap((s) => s.commands.map((c) => c.label));
+		expect.soft(labels.filter((l) => /Заміна дублів|Пошук і заміна дублів/.test(l)), "команда меню обробки").not.toEqual([]);
+		expect.soft(labels.filter((l) => /Журнал заміни дублів/.test(l)), "звіт «Журнал заміни дублів»").not.toEqual([]);
+	});
+
+	await test.step("пошук за ЄДРПОУ: одна група з двох; основний — з більшою кількістю посилань; запис нічого не змінює", async () => {
+		const found = await admin.call(DUP + "find_duplicates", { criteria: "edrpou" });
+		const rows = mine(found.duplicate_groups, [main.name, dup.name]);
+		expect(rows.length).toBe(2);
+		expect(new Set(rows.map((x) => x.group_no)).size, "один набір дублів").toBe(1);
+		expect(rows.find((x) => x.counterparty === main.name)).toMatchObject({ is_main: 1 });
+		expect(rows.find((x) => x.counterparty === dup.name)).toMatchObject({ is_main: 0 });
+		expect(rows.find((x) => x.counterparty === main.name).ref_count, "у основного посилань більше").toBeGreaterThan(rows.find((x) => x.counterparty === dup.name).ref_count);
+		expect(rows[0].match_reason).toContain("ЄДРПОУ");
+		expect((await api.get_doc("Counterparty", dup.name)).deletion_mark, "пошук нічого не записує").toBe(0);
+	});
+
+	await test.step("пошук за найменуванням: «ТОВ «Ромашка»» і «ромашка» — одна група", async () => {
+		const found = await admin.call(DUP + "find_duplicates", { criteria: "name" });
+		const rows = mine(found.duplicate_groups, [n1.name, n2.name]);
+		expect(rows.length).toBe(2);
+		expect(new Set(rows.map((x) => x.group_no)).size).toBe(1);
+		expect(rows[0].match_reason).toContain("Найменування");
+	});
+
+	await test.step("права: менеджер з продажу не шукає й не замінює дублі", async () => {
+		const mgr = await S2.user_with_roles(admin, `adm05-${tag}@hivefirm.test`.toLowerCase(), ["Менеджер з продажу"]);
+		const res = await A.attempt(() => mgr.call(DUP + "find_duplicates", { criteria: "edrpou" }));
+		expect(res.ok).toBeFalsy();
+		expect(res.status).toBe(403);
+	});
+
+	const found = await admin.call(DUP + "find_duplicates", { criteria: "edrpou" });
+	const group_no = found.duplicate_groups.find((x) => x.counterparty === main.name).group_no;
+	const result = await admin.call(DUP + "merge_duplicates", {
+		duplicate_groups: JSON.stringify(found.duplicate_groups.filter((x) => x.group_no === group_no)), criteria: "edrpou", fill_empty: 1, merge_children: 1,
+	});
+
+	await test.step("заміна: договір і замовлення дубля тепер в основного; порожній коментар основного доповнено, заповнену повну назву — ні; дубль позначено з коментарем", async () => {
+		expect(result).toMatchObject({ groups: 1, merged: 1, failed_count: 0 });
+		expect(result.replaced["Counterparty Contract"], "замінено посилань (за видами об'єктів)").toBe(1);
+		expect(result.replaced["Customer Order"]).toBe(1);
+		expect((await api.get_doc("Counterparty Contract", dup_contract.name)).counterparty).toBe(main.name);
+		expect((await api.get_doc("Customer Order", order.name)).counterparty).toBe(main.name);
+		const m = await api.get_doc("Counterparty", main.name);
+		expect(m.comment, "порожнє поле основного доповнено з дубля").toBe("Коментар дубля");
+		expect(m.full_name, "заповнене поле основного не змінюється").toBe("Повна назва основного");
+		const d = await api.get_doc("Counterparty", dup.name);
+		expect(d.deletion_mark).toBe(1);
+		expect(d.comment).toContain(`Обʼєднано з ${main.name}`);
+	});
+
+	await test.step("після заміни дублів за ЄДРПОУ більше немає (дубль позначений — у пошук не потрапляє)", async () => {
+		const again = await admin.call(DUP + "find_duplicates", { criteria: "edrpou" });
+		expect(mine(again.duplicate_groups, [main.name, dup.name])).toEqual([]);
+	});
+
+	await test.step("кожне обʼєднання — запис у журналі змін, початок і підсумок — у журналі реєстрації (заміна-дублів-контрагентів.md, п. 5)", async () => {
+		// BUG ADM-05-2: заміна не лишає записів ні в журналі змін (у дубля й основного), ні в журналі реєстрації — docs/тестування/дефекти/ADM-05-2.md
+		test.fail(true, "BUG ADM-05-2");
+		const history = await admin.call("frappe.beeone.change_log.get_history", { doctype: "Counterparty", name: dup.name });
+		expect.soft(history.map((h) => h.action), "журнал змін дубля: позначка на видалення").toContain("Update");
+		const fields = history.flatMap((h) => h.rows.map((x) => x.field));
+		expect.soft(fields).toContain("deletion_mark");
+		const log = await admin.list("Activity Log", { fields: ["subject", "content"], order_by: "creation desc", limit: 30 });
+		expect.soft(log.filter((l) => /дубл|merge/i.test(`${l.subject} ${l.content}`)).length, "записи журналу реєстрації").toBeGreaterThanOrEqual(1);
+	});
+});
+});
+
+// ---------------------------------------------------------------- ADM-06
+
+const IMP = "hivefirm.administration.page.data_import_tool.data_import_tool.";
+
+test.describe("ADM-06", () => {
+test.use({ ignore_console: [/not permitted|Недостатньо|Немає прав|403/i] });
+
+test("ADM-06 Завантаження з файлу (Excel/CSV): об'єкти, параметри за замовчуванням, права, завантаження номенклатури з перевіркою рядків", async ({ page, desk, api, admin, tag }) => {
+	const S2 = require("../lib/sales");
+	const r = await refs(api);
+
+	await test.step("обробка «Завантаження даних з файлу» є в розділі «Адміністрування» (завантаження-з-файлу.md:11)", async () => {
+		// BUG ADM-06-1: обробки немає в меню, сторінка без інтерфейсу (немає вибору файлу, зіставлення колонок, перегляду) — docs/тестування/дефекти/ADM-06-1.md
+		test.fail(true, "BUG ADM-06-1");
+		await desk.open();
+		const labels = (await desk.sections()).flatMap((s) => s.commands.map((c) => c.label));
+		expect.soft(labels.filter((l) => /Завантаження .*з файлу|Завантаження з файлу/.test(l)), "команда меню обробки").not.toEqual([]);
+	});
+
+	await test.step("об'єкти завантаження: адміністратору — номенклатура, контрагенти, ціни; менеджер з продажу не бачить цін, комірник — контрагентів (права)", async () => {
+		const targets = (await admin.call(IMP + "get_targets")).map((t) => t.target);
+		expect(targets.sort()).toEqual(["counterparty", "item", "item_price"]);
+		const mgr = await S2.user_with_roles(admin, `adm06m-${tag}@hivefirm.test`.toLowerCase(), ["Менеджер з продажу"]);
+		const mgr_targets = (await mgr.call(IMP + "get_targets")).map((t) => t.target);
+		expect(mgr_targets).toContain("counterparty");
+		expect(mgr_targets, "ціни — лише з правом «Встановлення цін»").not.toContain("item_price");
+		const keeper = await S2.user_with_roles(admin, `adm06k-${tag}@hivefirm.test`.toLowerCase(), ["Комірник"]);
+		expect((await keeper.call(IMP + "get_targets")).map((t) => t.target), "комірник контрагентів не створює").not.toContain("counterparty");
+	});
+
+	await test.step("значення за замовчуванням: «Створити або оновити», артикул, рядок заголовків 1, перший рядок даних 2, «Лише перевірити», ліміти 10 МБ і 20 000 рядків", async () => {
+		const d = await admin.call(IMP + "get_defaults", { target: "item" });
+		expect(d).toMatchObject({ import_mode: "upsert", match_by: "article", header_row: 1, first_data_row: 2, check_only: 1, error_policy: "skip", max_file_size_mb: 10, max_rows: 20000, preview_rows: 50 });
+		expect(d.extensions).toEqual([".xlsx", ".csv"]);
+		const c = await admin.call(IMP + "get_defaults", { target: "counterparty" });
+		expect(c.match_by_options, "ключі пошуку контрагентів: ЄДРПОУ/ІПН, код, найменування").toEqual(["tax_id", "code", "name"]);
+	});
+
+	await test.step("поля для зіставлення: найменування є, поля лише для читання (код) — немає", async () => {
+		const fields = (await admin.call(IMP + "get_importable_fields", { target: "item" })).map((f) => f.fieldname);
+		expect(fields).toContain("item_name");
+		expect(fields, "код присвоює система").not.toContain("item_code");
+	});
+
+	await test.step("завантаження файлу номенклатури: 2 коректні рядки й 1 без найменування — два створено, помилковий у звіті (завантаження-з-файлу.md: алгоритм, п. 3-6)", async () => {
+		// BUG ADM-06-2: завантаження неможливе — немає методів перевірки/запису обробки, а платформне «Data Import» для Item вимкнене («Завантаження даних не дозволене для Item») — docs/тестування/дефекти/ADM-06-2.md
+		test.fail(true, "BUG ADM-06-2");
+		const csv = `item_name,item_type,stock_uom,vat_rate\\nТовар ${tag} 1,stock,${r.uom},${r.vat_rate}\\nТовар ${tag} 2,stock,${r.uom},${r.vat_rate}\\n,stock,${r.uom},${r.vat_rate}\\n`;
+		const file = await A.upload_csv(admin, `items-${tag}.csv`, csv);
+		const di = await A.attempt(() => admin.insert({ doctype: "Data Import", reference_doctype: "Item", import_type: "Insert New Records", import_file: file }));
+		expect.soft(di.ok, `Data Import для номенклатури: ${di.text || ""}`).toBeTruthy();
+		const created = await admin.list("Item", { filters: { item_name: ["like", `Товар ${tag}%`] }, fields: ["item_name"] });
+		expect.soft(created.length, "створено номенклатуру з файлу").toBe(2);
+	});
+});
+});
+
+// ---------------------------------------------------------------- ADM-07
+
+const REG = "hivefirm.administration.page.register_integrity_check.register_integrity_check.";
+
+test.describe("ADM-07", () => {
+test.use({ ignore_console: [/not permitted|Недостатньо|Немає прав|403|Місяць|Регістр/i] });
+
+// Рухи, що розходяться з підсумками, через API не створити (рухи пишуться лише проведенням документа, підсумки — не DocType),
+// тому сценарій перевіряє те, що доступно користувачеві: чиста перевірка після документів і скасування, параметри, права.
+test("ADM-07 Перевірка регістрів: чотири перевірки без розбіжностей після проведення й скасування, параметри, права, журнал реєстрації", async ({ page, desk, api, admin, tag }) => {
+	const S2 = require("../lib/sales");
+	const { make_supplier, make_item, post_purchase_receipt, post_sales_shipment } = require("../lib/data");
+	const sup = await make_supplier(api, tag);
+	const item = await make_item(api, tag);
+	const pr = await post_purchase_receipt(api, tag, sup, [{ item: item.name, qty: 10, price: 10 }]);
+	await post_sales_shipment(api, tag, [{ item: item.name, qty: 4, price: 30 }]);
+	const month = pr.posting_date ? pr.posting_date.slice(0, 7) : undefined;
+
+	await test.step("сторінка перевірки регістрів: параметри «Регістр», «З місяця», «Виправити підсумки» і кнопка запуску (перевірка-регістрів.md: параметри)", async () => {
+		// BUG ADM-07-1: сторінка «Перевірка цілісності обліку» порожня — немає параметрів, кнопки запуску й таблиці розбіжностей — docs/тестування/дефекти/ADM-07-1.md
+		test.fail(true, "BUG ADM-07-1");
+		await desk.open();
+		await desk.menu("settings", "Перевірка цілісності обліку");
+		const win = desk.active();
+		expect.soft(await win.locator("input, select, button.btn").filter({ visible: true }).count(), "елементи керування сторінки").toBeGreaterThan(0);
+	});
+
+	await test.step("реєстри конфігурації перелічені; Запаси, Продажі, Розрахунки — серед них", async () => {
+		const regs = await admin.call(REG + "get_registers");
+		expect(regs).toEqual(expect.arrayContaining(["Stock", "Sales Register", "Customer Settlements", "Purchases Register"]));
+	});
+
+	await test.step("після проведення прибуткової і відвантаження: підсумки, поточні залишки, рухи документів і момент — без розбіжностей (перевірки 1-4)", async () => {
+		for (const register of ["Stock", "Sales Register", "Purchases Register", "Customer Settlements", "Supplier Settlements"]) {
+			const res = await admin.call(REG + "run_check", { register });
+			expect(res.checked, `перевірено ${register}`).toEqual([register]);
+			expect(res.issues, `розбіжності ${register}`).toEqual([]);
+			expect(res.has_issues).toBe(0);
+		}
+		const from_month = await admin.call(REG + "run_check", { register: "Stock", from_month: month });
+		expect(from_month.issues).toEqual([]);
+	});
+
+	await test.step("скасування проведення: рухів скасованого документа в регістрі немає — перевірка 3 чиста", async () => {
+		const stock_pr = await post_purchase_receipt(api, `${tag}-2`, sup, [{ item: item.name, qty: 1, price: 5 }]);
+		await api.call("frappe.client.cancel", { doctype: "Purchase Receipt", name: stock_pr.name });
+		const res = await admin.call(REG + "run_check", { register: "Stock" });
+		expect(res.issues).toEqual([]);
+	});
+
+	await test.step("«Виправити підсумки» без розбіжностей: нічого не виправлено, рухи не змінились; перевірка ідемпотентна", async () => {
+		const before = await admin.list("Stock", { filters: { item: item.name }, fields: ["name", "qty", "amount"], order_by: "name asc" });
+		const res = await admin.call(REG + "run_check", { register: "Stock", fix_totals: 1 });
+		expect(res).toMatchObject({ checked: ["Stock"], fixed: 0, issue_count: 0 });
+		expect(await admin.list("Stock", { filters: { item: item.name }, fields: ["name", "qty", "amount"], order_by: "name asc" })).toEqual(before);
+	});
+
+	await test.step("параметри: хибний місяць, місяць у майбутньому, невідомий регістр — відхилено з повідомленнями docs", async () => {
+		const bad_month = await A.attempt(() => admin.call(REG + "run_check", { from_month: "2026-13" }));
+		expect(bad_month.text).toContain("Місяць має вигляд РРРР-ММ: 2026-13");
+		const future = await A.attempt(() => admin.call(REG + "run_check", { from_month: "2099-01" }));
+		expect(future.ok, "місяць не пізніший за поточний").toBeFalsy();
+		const unknown = await A.attempt(() => admin.call(REG + "run_check", { register: "Nope" }));
+		expect(unknown.text).toContain("Регістр „Nope“ не існує");
+	});
+
+	await test.step("права: бухгалтер-обліковець бачить результат без виправлення; виправляє лише адміністратор; менеджер з продажу не запускає", async () => {
+		const acc = await S2.user_with_roles(admin, `adm07a-${tag}@hivefirm.test`.toLowerCase(), ["Бухгалтер-обліковець"]);
+		const ok = await A.attempt(() => acc.call(REG + "run_check", { register: "Stock" }));
+		expect(ok.ok, "перевірка без виправлення").toBeTruthy();
+		const fix = await A.attempt(() => acc.call(REG + "run_check", { register: "Stock", fix_totals: 1 }));
+		expect(fix.ok, "виправлення підсумків бухгалтеру заборонене").toBeFalsy();
+		expect(fix.status).toBe(403);
+		const mgr = await S2.user_with_roles(admin, `adm07m-${tag}@hivefirm.test`.toLowerCase(), ["Менеджер з продажу"]);
+		const none = await A.attempt(() => mgr.call(REG + "run_check", { register: "Stock" }));
+		expect(none.ok).toBeFalsy();
+		expect(none.status).toBe(403);
+	});
+
+	await test.step("запуск перевірки — у журналі реєстрації: користувач, параметри, результат (перевірка-регістрів.md, алгоритм, п. 4)", async () => {
+		// BUG ADM-07-2: перевірка регістрів не пише в журнал реєстрації — docs/тестування/дефекти/ADM-07-2.md
+		test.fail(true, "BUG ADM-07-2");
+		const log = await admin.list("Activity Log", { fields: ["subject", "content"], order_by: "creation desc", limit: 30 });
+		expect.soft(log.filter((l) => /регістр|register/i.test(`${l.subject} ${l.content}`) && !/logged|вийшов/i.test(l.subject)).length, "записи про перевірку").toBeGreaterThanOrEqual(1);
+	});
 });
 });

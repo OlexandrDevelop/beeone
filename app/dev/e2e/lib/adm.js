@@ -38,3 +38,15 @@ async function attempt(fn) {
 }
 
 module.exports = { PASSWORD, make_user, login_as, roles_of, attempt };
+
+// uploads a CSV as a private file of the site; returns its file_url (multipart: the REST client sends JSON only)
+async function upload_csv(admin, name, text) {
+	const fd = new FormData();
+	fd.append("file", new Blob([text], { type: "text/csv" }), name);
+	fd.append("is_private", "1");
+	const res = await fetch(`${admin.base}/api/method/upload_file`, { method: "POST", headers: { Cookie: admin.cookie }, body: fd });
+	if (!res.ok) throw new Error(`upload_file: ${res.status}`);
+	return (await res.json()).message.file_url;
+}
+
+Object.assign(module.exports, { upload_csv });
