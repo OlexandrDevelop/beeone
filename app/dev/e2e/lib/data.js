@@ -159,3 +159,25 @@ function round3(v) {
 Object.assign(module.exports, {
 	make_supplier, make_warehouse, goods_row, post_purchase_receipt, post_sales_shipment, make_organization, moves, balance, today, round2,
 });
+
+// ---------------------------------------------------------------- sections 1, 2 (company, counterparties)
+
+// a valid RNOKPP (10 digits with the check digit) from a 9-digit seed
+function rnokpp(seed) {
+	const base = String(seed).padStart(9, "0").slice(0, 9);
+	const w = [-1, 5, 7, 9, 4, 6, 10, 5, 7];
+	const check = ([...base].reduce((s, d, i) => s + +d * w[i], 0) % 11 + 11) % 11 % 10;
+	return base + check;
+}
+
+Object.assign(module.exports, { edrpou, rnokpp });
+
+// an organization of a test with no documents is removed with what its creation made (cash box, policy records, responsible persons); `admin` — Administrator
+async function drop_organization(admin, name) {
+	for (const doctype of ["Cash Box", "Responsible Person", "Accounting Policy"]) {
+		for (const row of await admin.list(doctype, { filters: { organization: name }, fields: ["name"] })) await admin.delete(doctype, row.name);
+	}
+	await admin.delete("Organization", name);
+}
+
+Object.assign(module.exports, { drop_organization });

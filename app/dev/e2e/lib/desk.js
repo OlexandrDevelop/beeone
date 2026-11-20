@@ -591,3 +591,28 @@ Desk.prototype.drop_empty_rows = async function (table) {
 	}, table);
 	await this.idle();
 };
+
+// the button «Записати» that the server may refuse (a validation or a warning): { ok, text } — the answer of the server to the save:
+// its messages and exception as one text. A form that refuses to save by itself gives the messages on the screen as `text`.
+Desk.prototype.try_write = async function () {
+	const answer = this.page.waitForResponse((r) => /frappe\.desk\.form\.save\.savedocs/.test(r.url()), { timeout: 8000 });
+	answer.catch(() => {});
+	await this.active().locator(".page-head").getByRole("button", { name: "Записати", exact: true }).filter({ visible: true }).first().click();
+	const res = await answer.catch(() => null);
+	if (!res) {
+		const shown = await this.page.evaluate(() => [...document.querySelectorAll(".modal.show .modal-body, .bo-sheet, .alert-container .alert")].map((e) => e.innerText.replace(/\s+/g, " ").trim()));
+		return { ok: false, text: shown.join(" | ") };
+	}
+	const body = await res.json().catch(() => ({}));
+	const texts = [];
+	for (const key of ["_server_messages", "exception"]) {
+		if (!body[key]) continue;
+		try {
+			texts.push(...JSON.parse(body[key]).map((m) => JSON.parse(m).message));
+		} catch (e) {
+			texts.push(String(body[key]));
+		}
+	}
+	await this.idle();
+	return { ok: res.ok(), text: texts.join(" | ") };
+};
