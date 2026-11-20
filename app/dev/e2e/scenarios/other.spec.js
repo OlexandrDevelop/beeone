@@ -221,3 +221,87 @@ test("CRM-02 Розсилка, відмова від розсилок", async ({
 		});
 	});
 });
+
+test("VYR-01 Виробництво: специфікація, замовлення на виробництво, складання, собівартість", async ({ page, desk, api, admin, tag }) => {
+	// BUG VYR-01-1: «Виробництво» не рахує собівартість: суми документа й продукції 0, продукція надходить на склад за 0 (А5) — docs/тестування/дефекти/VYR-01-1.md
+	// BUG VYR-01-2: після виробництва замовлення не отримує «Випущено» і стан «Виконано» (А3) — docs/тестування/дефекти/VYR-01-2.md
+	// BUG VYR-01-3: звіт «Собівартість виробництва» не будує рядків — docs/тестування/дефекти/VYR-01-3.md
+	test.fail(true, "BUG VYR-01-1");
+	test.fail(true, "BUG VYR-01-2");
+	test.fail(true, "BUG VYR-01-3");
+	await O.with_options(admin, { use_production: 1 }, async () => {
+		const r = await refs(api);
+		const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
+		const sale = { r, business_line: settings.default_business_line };
+		const product = await make_item(api, `${tag}P`);
+		const m1 = await make_item(api, `${tag}A`);
+		const m2 = await make_item(api, `${tag}B`);
+		// матеріали на складі: 100 × 40 і 100 × 10
+		await S.make_stock(api, sale, 100, 40, m1);
+		await S.make_stock(api, sale, 100, 10, m2);
+		const uom = { uom: r.uom, conversion_factor: 1 };
+
+		let bom;
+		await test.step("специфікація виробу: 2 од. матеріалу A і 1 од. матеріалу B на 1 виріб; стан «Діє»", async () => {
+			bom = await api.insert({
+				doctype: "Bill of Materials", title: `Специфікація ${tag}`, item: product.name, qty: 1, ...uom, state: "active", valid_from: "2026-01-01",
+				materials: [{ item: m1.name, qty_kind: "per_unit", qty: 2, ...uom }, { item: m2.name, qty_kind: "per_unit", qty: 1, ...uom }],
+			});
+			expect(bom).toMatchObject({ state: "active", item: product.name, qty: 1 });
+			expect(bom.materials.map((x) => [x.item, x.qty, x.qty_kind])).toEqual([[m1.name, 2, "per_unit"], [m2.name, 1, "per_unit"]]);
+		});
+
+		const warehouse = r.warehouse;
+		let order;
+		await test.step("замовлення на виробництво 5 виробів: потреба матеріалів за специфікацією 10 + 5; проведення пише регістр замовлень", async () => {
+			order = await api.submit({
+				doctype: "Production Order", posting_date: "2026-11-20", posting_time: "10:00:00", organization: r.organization, state: "planned", department: r.department, warehouse_output: warehouse, warehouse_materials: warehouse,
+				start_date: "2026-11-20", finish_date: "2026-11-30", business_line: settings.default_business_line,
+				products: [{ item: product.name, bom: bom.name, qty: 5, uom_doctype: "UOM", ...uom }],
+				materials: [{ product_row: 1, item: m1.name, qty: 10, uom_doctype: "UOM", ...uom }, { product_row: 1, item: m2.name, qty: 5, uom_doctype: "UOM", ...uom }],
+			});
+			expect(order.docstatus).toBe(1);
+			expect(await S.movements(api, "Production Orders Register", { registrar: order.name }), "Прихід 5 виробів у регістр замовлень на виробництво").toMatchObject([{ production_order: order.name, item: product.name, qty: 5, direction: "receipt" }]);
+		});
+
+		let production;
+		await test.step("складання за замовленням: матеріали списано зі складу, випуск 5, собівартість = 10 × 40 + 5 × 10 = 450 (А5)", async () => {
+			production = await api.submit({
+				doctype: "Production", posting_date: "2026-11-20", posting_time: "11:00:00", operation_kind: "assembly", organization: r.organization, production_order: order.name, department: r.department,
+				source_warehouse: warehouse, target_warehouse: warehouse, business_line: settings.default_business_line, labour_source: "norms",
+				products: [{ item: product.name, bom: bom.name, qty: 5, uom_doctype: "UOM", ...uom, cost_share: 100 }],
+				materials: [{ product_row: 1, item: m1.name, qty: 10, uom_doctype: "UOM", ...uom }, { product_row: 1, item: m2.name, qty: 5, uom_doctype: "UOM", ...uom }],
+			});
+			const stock = await S.movements(api, "Stock", { registrar: production.name });
+			const by = (item) => stock.find((x) => x.item === item);
+			expect(by(m1.name), "списання матеріалу A: 10 × 40").toMatchObject({ qty: -10, amount: -400, direction: "expense" });
+			expect(by(m2.name), "списання матеріалу B: 5 × 10").toMatchObject({ qty: -5, amount: -50, direction: "expense" });
+			expect(by(product.name), "випуск: Прихід 5 виробів на склад").toMatchObject({ qty: 5, direction: "receipt" });
+			expect.soft(by(product.name).amount, "BUG VYR-01-1: продукція надходить за собівартістю 450").toBe(450);
+			const doc = await api.get_doc("Production", production.name);
+			expect.soft([doc.materials_cost, doc.labour_cost, doc.total_cost], "BUG VYR-01-1: materials_cost, labour_cost, total_cost").toEqual([450, 0, 450]);
+			expect.soft(doc.products[0].amount, "BUG VYR-01-1: сума рядка продукції = total_cost × 100 %").toBe(450);
+			expect(await S.movements(api, "Production Orders Register", { registrar: production.name }), "випуск закриває замовлення на 5").toMatchObject([{ production_order: order.name, qty: -5, direction: "expense" }]);
+			expect(sum(await S.movements(api, "Work In Progress", { registrar: production.name })), "незавершене виробництво: матеріали 450").toBe(450);
+		});
+
+		await test.step("замовлення на виробництво після випуску: «Випущено» 5, стан «Виконано» (А3)", async () => {
+			const after = await api.get_doc("Production Order", order.name);
+			expect.soft(after.products[0].produced_qty, "BUG VYR-01-2: випущено 5").toBe(5);
+			expect.soft(after.state, "BUG VYR-01-2: стан «Виконано»").toBe("completed");
+		});
+
+		await test.step("залишки: матеріали A 90, B 95, виріб 5", async () => {
+			expect(await S.balance(api, "Stock", { item: m1.name, warehouse })).toBe(90);
+			expect(await S.balance(api, "Stock", { item: m2.name, warehouse })).toBe(95);
+			expect(await S.balance(api, "Stock", { item: product.name, warehouse })).toBe(5);
+		});
+
+		await test.step("звіт «Собівартість виробництва»: затрати 450, випуск 5, собівартість одиниці 90", async () => {
+			await desk.open();
+			const rows = await desk.report("Production Cost Report", { date_from: "2026-11-01", date_to: "2026-11-30", organization: r.organization, production_order: order.name });
+			const mine = rows.find((x) => x.production_order === order.name && x.item === product.name) || {};
+			expect.soft(mine, "BUG VYR-01-3: рядок звіту: затрати 450, випуск 5, собівартість одиниці 90").toMatchObject({ costs: 450, produced: 5, unit_cost: 90 });
+		});
+	});
+});
