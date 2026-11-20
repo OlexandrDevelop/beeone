@@ -132,3 +132,28 @@ Products,Продукція,Material Allocation
 Products,Продукція,Production
 Production Order Material,Замовлення на виробництво: матеріали
 Reserve,Резерв,Production Order Material
+Toller Report,Звіт давальцю
+Toller Report Product,Звіт давальцю: готова продукція
+Toller Report Material,Звіт давальцю: витрачена сировина
+Customer,Замовник,Toller Report
+Contract,Договір,Toller Report
+Warehouse,Склад,Toller Report
+Service Item,Номенклатура послуги
+Processing Fee,Вартість переробки без ПДВ,Toller Report
+VAT Rate,Ставка ПДВ,Toller Report
+VAT Amount,ПДВ,Toller Report
+Reflect In Ledger,Відображати в бухобліку,Toller Report
+Business Line,Напрям діяльності,Toller Report
+Deletion Mark,Позначка на видалення,Toller Report
+Comment,Коментар,Toller Report
+Products,Готова продукція,Toller Report
+Materials Used,Витрачена сировина,Toller Report
+Item,Номенклатура,Toller Report Product
+Item,Номенклатура,Toller Report Material
+Quantity,Кількість,Toller Report Product
+Quantity,Кількість,Toller Report Material
+UOM,Одиниця,Toller Report Product
+UOM,Одиниця,Toller Report Material
+UOM Type,Вид одиниці виміру,Toller Report Product
+UOM Type,Вид одиниці виміру,Toller Report Material
+Book Value,Облікова вартість,Toller Report Material
