@@ -25,6 +25,8 @@
   "use_variants",
   "use_batches",
   "use_serial_numbers",
+  "is_returnable_packaging",
+  "deposit_price",
   "description",
   "image",
   "comment",
@@ -179,6 +181,21 @@
    "label": "Use Serial Numbers",
    "default": "0",
    "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "is_returnable_packaging",
+   "fieldtype": "Check",
+   "label": "Returnable Packaging",
+   "default": "0",
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
+  },
+  {
+   "fieldname": "deposit_price",
+   "fieldtype": "Currency",
+   "label": "Deposit Price",
+   "precision": "2",
+   "default": "0",
+   "depends_on": "eval:!doc.is_group && doc.item_type=='stock' && doc.is_returnable_packaging"
   },
   {
    "fieldname": "description",

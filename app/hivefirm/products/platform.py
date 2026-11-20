@@ -80,3 +80,7 @@ def ensure_uom_catalog():
             }
         ).insert(ignore_permissions=True)
     catalog_meta.clear_cache()
+
+import hivefirm.products.doctype.item.item_form  # noqa: E402,F401  (NOM-022)
+
+DOC_EVENTS["Item"]["before_validate"] = "hivefirm.products.doctype.item.item_form.check_returnable_packaging"
