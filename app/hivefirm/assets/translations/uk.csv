@@ -209,3 +209,14 @@ Reflect In Ledger,Відображати в бухобліку,Special Wear Issu
 Employee,Працівник,Special Wear Issue
 Warehouse,Склад,Special Wear Issue
 UOM,Одиниця,Special Wear Issue Item
+Special Wear Return,Повернення спецодягу на склад
+Special Wear Return Item,Спецодяг і спецоснащення (рядок)
+Special Wear Allocation,Розподіл за партіями (рядок)
+Warehouse,Склад,Special Wear Return
+Employee,Працівник,Special Wear Return
+Special Wear and Equipment,Спецодяг і спецоснащення
+Allocation,Розподіл
+Allocation by Lots,Розподіл за партіями
+Item,Номенклатура,Special Wear Return Item
+Quantity,Кількість,Special Wear Return Item
+Lot Department,Підрозділ партії

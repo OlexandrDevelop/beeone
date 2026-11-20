@@ -48,3 +48,6 @@ POSTED_EDITABLE.append("Lease Interest Accrual")
 DESK["assets"].append({"doctype": "Lease Interest Accrual", "subsection": "Оренда", "functional_option": "use_fixed_assets"})
 
 POSTED_EDITABLE.append("Special Wear Issue")
+# MAI-041: Special Wear Return (docs/майно/повернення-спецодягу.md)
+POSTED_EDITABLE.append("Special Wear Return")
+DESK["assets"].append({"doctype": "Special Wear Return", "subsection": "Спецодяг", "functional_option": "use_fixed_assets"})
