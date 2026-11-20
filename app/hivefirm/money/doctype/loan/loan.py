@@ -146,3 +146,77 @@ class Loan(HiveFirmCatalog):
         lender = frappe.db.get_value("Counterparty", self.lender, "counterparty_name") if self.lender else ""
         number = frappe.db.get_value("Counterparty Contract", self.contract, "contract_number") if self.contract else ""
         return " ".join(part for part in (kind, lender, number) if part)[:150]
+
+
+# GRO-334: list, choice form and commands (docs/гроші/кредити-і-позики.md, "Форми").
+LIST_COLUMNS = (
+    ("loan_title", "Найменування"),
+    ("lender", "Кредитор"),
+    ("loan_kind", "Вид"),
+    ("term_kind", "Строк"),
+    ("principal", "Сума"),
+    ("annual_rate", "Ставка"),
+    ("principal_balance", "Залишок тіла"),
+    ("end_date", "Дата погашення"),
+)
+CHOICE_COLUMNS = ("loan_title", "lender", "principal_balance")
+DRAWDOWN_KIND = "loan_received"
+REPAYMENT_KIND = "loan_repayment"
+
+
+def list_columns(choice=False):
+    """Columns of the list (or of the choice form) in the order of the description."""
+    return [
+        {"fieldname": field, "label": _(label)}
+        for field, label in LIST_COLUMNS
+        if not choice or field in CHOICE_COLUMNS
+    ]
+
+
+@frappe.whitelist()
+def get_list_data(organization=None, lender=None, open_only=0, choice=0, on_date=None):
+    """Rows of the list; «Залишок тіла» is A2 on the date (today by default). open_only hides loans with a zero balance."""
+    from hivefirm.money.loans import principal_balance
+
+    frappe.has_permission("Loan", "read", throw=True)
+    on_date = on_date or nowdate()
+    filters = {}
+    if organization:
+        filters["organization"] = organization
+    if lender:
+        filters["lender"] = lender
+    columns = list_columns(bool(int(choice or 0)))
+    fieldnames = [c["fieldname"] for c in columns if c["fieldname"] != "principal_balance"]
+    rows = frappe.get_list(
+        "Loan", filters=filters, fields=["name", *fieldnames], order_by="code desc", limit_page_length=0)
+    result = []
+    for row in rows:
+        row["principal_balance"] = flt(principal_balance(row["name"], on_date))
+        if int(open_only or 0) and not row["principal_balance"]:
+            continue
+        result.append(row)
+    return {"columns": columns, "data": result}
+
+
+@frappe.whitelist()
+def drawdown_defaults(loan):
+    """Prefill of a new «Надходження на рахунок»: kind «Отримання кредиту», the loan, the lender."""
+    doc = frappe.get_doc("Loan", loan)
+    doc.check_permission("read")
+    return {"operation_kind": DRAWDOWN_KIND, "loan": doc.name, "counterparty": doc.lender}
+
+
+@frappe.whitelist()
+def repayment_defaults(loan):
+    """Prefill of a new «Списання з рахунку»: kind «Погашення кредиту», the loan, the lender."""
+    doc = frappe.get_doc("Loan", loan)
+    doc.check_permission("read")
+    return {"operation_kind": REPAYMENT_KIND, "loan": doc.name, "counterparty": doc.lender}
+
+
+@frappe.whitelist()
+def report_route(loan):
+    """Route options of the command «Звіт за кредитом»: Loans Report filtered by the loan."""
+    doc = frappe.get_doc("Loan", loan)
+    doc.check_permission("read")
+    return {"report": "Loans Report", "filters": {"loan": doc.name, "lender": doc.lender, "organization": doc.organization}}
