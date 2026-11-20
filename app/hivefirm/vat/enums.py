@@ -175,3 +175,13 @@ def default(name: str) -> str:
     if resolved_name in _DEFAULTS:
         return _DEFAULTS[resolved_name]
     return ENUMS[resolved_name][0][0]
+
+
+# Види операції вхідної ПН (`Incoming Tax Invoice.operation_kind`, docs/пдв/вхідна-податкова-накладна.md, «Види операцій»);
+# окремо від ENUMS: це не перерахування платформи, а Select документа
+INCOMING_TAX_INVOICE_OPERATIONS: list[tuple[str, str]] = [
+    ("invoice", "Податкова накладна"),
+    ("adjustment", "Розрахунок коригування, отриманий"),
+    ("import", "Імпорт (митна декларація)"),
+]
+INCOMING_OPERATION_IMPORT = "import"

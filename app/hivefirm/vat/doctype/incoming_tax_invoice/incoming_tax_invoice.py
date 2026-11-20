@@ -13,13 +13,15 @@ from frappe.utils import add_days, flt, get_first_day, get_last_day, getdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.vat.enums import INCOMING_OPERATION_IMPORT
 
 DEFAULT_PREFIX = "ВПН"
 DOCTYPE = "Incoming Tax Invoice"
 
 # «Складений» field `purchase_document` of docs/пдв/вхідна-податкова-накладна.md; Additional Expenses is added
 # together with its DocType
-PURCHASE_DOCUMENT_TYPES = ("Purchase Receipt", "Expense Report", "Bank Payment", "Cash Payment")
+CUSTOMS_DECLARATION = "Customs Import Declaration"
+PURCHASE_DOCUMENT_TYPES = ("Purchase Receipt", "Expense Report", "Bank Payment", "Cash Payment", CUSTOMS_DECLARATION)
 
 VAT_CREDIT = "VAT Credit"
 VAT_FIRST_EVENT = "VAT First Event"
@@ -57,6 +59,7 @@ class IncomingTaxInvoice(HiveFirmDocument):
         self.owner = frappe.session.user
 
     def validate(self):
+        self.fill_from_declaration()
         self.check_organization_is_vat_payer()
         self.check_adjustment_source()
         self.check_conditional_mandatory()
@@ -73,16 +76,66 @@ class IncomingTaxInvoice(HiveFirmDocument):
 
     def before_submit(self):
         ensure_movement_registers()
-        self.check_import_profile()
         self.check_rows()
+        self.check_import()
         self.check_first_event_not_covered()
 
-    def check_import_profile(self):
-        """The credit by a customs declaration needs a separate approved tax profile, which does not exist yet."""
-        if self.operation_kind == "import":
+    # ------------------------------------------------------------ PDV-018: import by a customs declaration
+
+    def is_import(self):
+        return self.operation_kind == INCOMING_OPERATION_IMPORT
+
+    def fill_from_declaration(self):
+        """Kind «Імпорт»: the declaration is the base of the credit and the settlement document (ПКУ ст. 198.6, 201.12).
+        The number and the date of the declaration take the place of the supplier invoice; the customs is the
+        counterparty; there is no ERPN registration, so the credit period is the month of the declaration date."""
+        if not self.is_import():
+            return
+        if self.get("purchase_document_type") != CUSTOMS_DECLARATION or not self.get("purchase_document"):
+            frappe.throw(_("Для виду «Імпорт (митна декларація)» вкажіть митну декларацію"), frappe.MandatoryError)
+        declaration = frappe.db.get_value(
+            CUSTOMS_DECLARATION,
+            self.purchase_document,
+            ["organization", "declaration_number", "posting_date", "customs", "customs_contract", "docstatus"],
+            as_dict=True,
+        )
+        if not declaration:
+            frappe.throw(_("Митної декларації „{0}“ не існує").format(self.purchase_document))
+        if declaration.organization != self.organization:
+            frappe.throw(_("Митна декларація „{0}“ належить іншій організації").format(self.purchase_document))
+        self.counterparty = declaration.customs
+        self.contract = declaration.customs_contract
+        self.supplier_invoice_number = declaration.declaration_number
+        self.supplier_invoice_date = getdate(declaration.posting_date)
+        # the declaration is the base of the credit by itself: its number and date stand in for the ERPN registration
+        self.erpn_reg_number = declaration.declaration_number
+        self.erpn_reg_date = getdate(declaration.posting_date)
+
+    def check_import(self):
+        """Posting: the declaration is posted, is taken by one invoice, the rows are its base (customs value + duty)
+        and its VAT (`vat_total`)."""
+        if not self.is_import():
+            return
+        if frappe.db.get_value(CUSTOMS_DECLARATION, self.purchase_document, "docstatus") != 1:
+            frappe.throw(_("Митна декларація „{0}“ не проведена").format(self.purchase_document))
+        duplicate = frappe.db.exists(
+            DOCTYPE,
+            {
+                "operation_kind": INCOMING_OPERATION_IMPORT,
+                "purchase_document_type": CUSTOMS_DECLARATION,
+                "purchase_document": self.purchase_document,
+                "docstatus": ["<", 2],
+                "name": ["!=", self.name or ""],
+            },
+        )
+        if duplicate:
             frappe.throw(
-                _("Податковий кредит за митною декларацією потребує окремого затвердженого податкового профілю")
+                _("За митною декларацією „{0}“ вже є вхідна ПН {1}").format(self.purchase_document, duplicate)
             )
+        base, vat = declaration_amounts(self.purchase_document)
+        rows = self.get("items") or []
+        if abs(sum(flt(r.base) for r in rows) - base) > 0.005 or abs(sum(flt(r.vat_amount) for r in rows) - vat) > 0.005:
+            frappe.throw(_("Суми ПН не збігаються з митною декларацією: база {0}, ПДВ {1}").format(base, vat))
 
     # ------------------------------------------------------------ PDV-017: posting
 
@@ -243,7 +296,7 @@ class IncomingTaxInvoice(HiveFirmDocument):
             )
 
     def check_erpn_registration(self):
-        if self.operation_kind == "import":
+        if self.is_import():
             # the customs declaration is the base of the credit; there is no ERPN registration (docs, «Види операцій»)
             return
         if not (self.erpn_reg_number and self.erpn_reg_date):
@@ -254,13 +307,13 @@ class IncomingTaxInvoice(HiveFirmDocument):
             frappe.throw(_("Дата обліку не може бути раніше дати реєстрації в ЄРПН"))
 
     def check_supplier_tin(self):
-        if self.operation_kind == "import" or not self.counterparty:
+        if self.is_import() or not self.counterparty:
             return
         if not frappe.db.get_value("Counterparty", self.counterparty, "itn"):
             frappe.throw(_("У постачальника „{0}“ немає ІПН платника ПДВ").format(self.counterparty))
 
     def check_supplier_invoice_unique(self):
-        if self.operation_kind == "import":
+        if self.is_import():
             return
         duplicate = frappe.db.exists(
             DOCTYPE,
@@ -303,6 +356,9 @@ class IncomingTaxInvoice(HiveFirmDocument):
                 frappe.throw(
                     _("У рядку {0}: суми допускаються від'ємними лише для розрахунку коригування").format(row.idx)
                 )
+            if self.is_import():
+                # the VAT is the amount of the declaration (it can be corrected by hand there): checked in check_import
+                continue
             if abs(flt(row.vat_amount) - round(flt(row.base) * flt(rate) / 100, 2)) > tolerance + 1e-9:
                 frappe.throw(_("ПДВ у рядку {0} не відповідає базі та ставці").format(row.idx))
 
@@ -354,3 +410,61 @@ class IncomingTaxInvoice(HiveFirmDocument):
                 _("Не заповнено обов'язкові поля: {0}").format(", ".join(_(label) for label in missing)),
                 frappe.MandatoryError,
             )
+
+
+def declaration_amounts(declaration):
+    """The base (customs value + duty) and the VAT (`vat_total`) of a Customs Import Declaration."""
+    rows = declaration_rows(declaration)
+    return sum(base for _rate, base, _vat in rows), sum(vat for _rate, _base, vat in rows)
+
+
+def declaration_rows(declaration):
+    """(vat_rate, base, vat) per VAT rate of the declaration goods: base = Σ (customs_value + duty_amount)."""
+    totals = {}
+    for row in frappe.get_all(
+        "Customs Import Declaration Item",
+        filters={"parent": declaration, "parenttype": CUSTOMS_DECLARATION},
+        fields=["vat_rate", "customs_value", "duty_amount", "vat_amount"],
+        order_by="idx",
+    ):
+        total = totals.setdefault(row.vat_rate, [0.0, 0.0])
+        total[0] += flt(row.customs_value) + flt(row.duty_amount)
+        total[1] += flt(row.vat_amount)
+    return [(rate, flt(base, 2), flt(vat, 2)) for rate, (base, vat) in totals.items()]
+
+
+@frappe.whitelist()
+def make_from_customs_declaration(source_name):
+    """Введення на підставі «Митна декларація (імпорт)»: номер і дата МД, митниця, база = митна вартість + мито,
+    ПДВ = `vat_total`; документ розрахунків — митна декларація. Returns the unsaved document."""
+    declaration = frappe.get_doc(CUSTOMS_DECLARATION, source_name)
+    declaration.check_permission("read")
+    if declaration.docstatus != 1:
+        frappe.throw(_("Митна декларація „{0}“ не проведена").format(source_name))
+    doc = frappe.new_doc(DOCTYPE)
+    doc.update(
+        {
+            "operation_kind": INCOMING_OPERATION_IMPORT,
+            "organization": declaration.organization,
+            "counterparty": declaration.customs,
+            "contract": declaration.customs_contract,
+            "purchase_document_type": CUSTOMS_DECLARATION,
+            "purchase_document": declaration.name,
+            "posting_date": declaration.posting_date,
+            "credit_kind": "full",
+            "currency": "UAH",
+            "exchange_rate": 1,
+        }
+    )
+    doc.fill_from_declaration()
+    for rate, base, vat in declaration_rows(declaration.name):
+        doc.append(
+            "items",
+            {
+                "item_description": _("Імпорт за митною декларацією {0}").format(declaration.declaration_number),
+                "vat_rate": rate,
+                "base": base,
+                "vat_amount": vat,
+            },
+        )
+    return doc
