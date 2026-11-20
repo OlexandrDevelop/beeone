@@ -252,6 +252,7 @@ has_permission = {
     "Page": "hivefirm.money.page.bank_exchange.bank_exchange.has_permission",
     "Exchange Log": "hivefirm.money.doctype.bank_exchange_run.bank_exchange_run.has_permission_exchange_log",
     "Payment Request": "hivefirm.money.list.payment_request_has_permission",
+    "Ledger Entry": "hivefirm.ledger.doctype.ledger_entry.ledger_entry.has_permission",
 }
 permission_query_conditions = {
     "POS Register": "hivefirm.retail.doctype.pos_register.pos_register.permission_query_conditions",
@@ -306,6 +307,7 @@ permission_query_conditions = {
     "Management Entry": "hivefirm.finance.doctype.management_entry.management_entry.permission_query_conditions",
     "Management Totals": "hivefirm.finance.doctype.management_totals.management_totals.permission_query_conditions",
     "Payment Request": "hivefirm.money.list.payment_request_query_conditions",
+    "Ledger Entry": "hivefirm.ledger.doctype.ledger_entry.ledger_entry.permission_query_conditions",
 }
 
 # User selection must use application privacy and system-account filters.
