@@ -1,0 +1,81 @@
+{%- set org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title"], as_dict=True) or {} -%}
+{%- set cp = frappe.db.get_value("Counterparty", doc.counterparty, ["full_name", "counterparty_name"], as_dict=True) or {} -%}
+{%- set contract = frappe.db.get_value("Counterparty Contract", doc.contract, "contract_name") if doc.contract else "" -%}
+{%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
+{%- set service = frappe.db.get_value("Item", doc.service_item, "item_name") if doc.service_item else "" -%}
+{%- set vat_title = frappe.db.get_value("VAT Rate", doc.vat_rate, "vat_name") if doc.vat_rate else "" -%}
+{%- set lines = frappe.call("hivefirm.manufacturing.print_format.toller_report.context.build_context", doc) -%}
+{%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
+{%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
+{%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}
+{%- macro uom_name(r) -%}
+  {%- if r.uom -%}
+    {%- if r.uom_doctype == "Item UOM" -%}{{ frappe.db.get_value("Item UOM", r.uom, "uom_name") or r.uom }}
+    {%- else -%}{{ frappe.db.get_value("UOM", r.uom, "symbol") or r.uom }}{%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+<div class="toller-report">
+  <h2 style="text-align:center">Звіт про використання давальницької сировини № {{ doc.name }} від {{ fmt_date(doc.posting_date) }}{% if doc.docstatus == 0 %} ПРОЕКТ{% endif %}</h2>
+  <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Переробник</b></td><td>{{ org.full_name or org.title or doc.organization }}</td></tr>
+    <tr><td><b>Замовник (давалець)</b></td><td>{{ cp.full_name or cp.counterparty_name or doc.counterparty }}</td></tr>
+    <tr><td><b>Договір</b></td><td>{{ contract or doc.contract }}</td></tr>
+    <tr><td><b>Склад</b></td><td>{{ wh or doc.warehouse }}</td></tr>
+  </table>
+
+  <h4>Давальницька сировина</h4>
+  <table class="materials" style="width:100%;border-collapse:collapse;margin-bottom:10px" border="1" cellpadding="4">
+    <thead>
+      <tr>
+        <th>№</th><th>Номенклатура</th><th>Одиниця</th>
+        <th style="text-align:right">Прийнято</th><th style="text-align:right">Витрачено</th><th style="text-align:right">Залишок</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for l in lines %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ l.item_name }}</td>
+        <td>{{ l.uom }}</td>
+        <td class="received" style="text-align:right">{{ qty(l.received) }}</td>
+        <td class="used" style="text-align:right">{{ qty(l.used) }}</td>
+        <td class="left" style="text-align:right">{{ qty(l.left) }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+
+  <h4>Продукція, передана замовнику</h4>
+  <table class="products" style="width:100%;border-collapse:collapse;margin-bottom:10px" border="1" cellpadding="4">
+    <thead>
+      <tr><th>№</th><th>Номенклатура</th><th>Одиниця</th><th style="text-align:right">Кількість</th></tr>
+    </thead>
+    <tbody>
+      {%- for r in doc.products %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ frappe.db.get_value("Item", r.item, "item_name") or r.item }}</td>
+        <td>{{ uom_name(r) }}</td>
+        <td style="text-align:right">{{ qty(r.quantity) }}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+
+  <h4>Вартість послуг переробки</h4>
+  <table class="fee" style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td style="width:35%"><b>Послуга</b></td><td>{{ service or doc.service_item }}</td></tr>
+    <tr><td><b>Вартість переробки без ПДВ</b></td><td class="processing-fee" style="text-align:right">{{ money(doc.processing_fee) }}</td></tr>
+    <tr><td><b>ПДВ{% if vat_title %} ({{ vat_title }}){% endif %}</b></td><td class="vat-amount" style="text-align:right">{{ money(doc.vat_amount) }}</td></tr>
+    <tr><td><b>Разом до оплати</b></td><td class="total" style="text-align:right"><b>{{ money((doc.processing_fee or 0) + (doc.vat_amount or 0)) }}</b></td></tr>
+  </table>
+  <p class="amount-in-words">Сума прописом: <b>{{ amount_in_words((doc.processing_fee or 0) + (doc.vat_amount or 0), "UAH", "uk") }}</b></p>
+  {%- if doc.comment %}<p>Коментар: {{ doc.comment }}</p>{% endif %}
+
+  <table class="signatures" style="width:100%;margin-top:30px">
+    <tr>
+      <td style="width:50%;vertical-align:top">Переробник: <b>{{ org.full_name or org.title or doc.organization }}</b><br><br>________________ / ________________</td>
+      <td style="vertical-align:top">Замовник: <b>{{ cp.full_name or cp.counterparty_name or doc.counterparty }}</b><br><br>________________ / ________________</td>
+    </tr>
+  </table>
+</div>
