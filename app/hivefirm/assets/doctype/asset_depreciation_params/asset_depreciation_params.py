@@ -39,6 +39,7 @@ def ensure_register():
         field("department", "Resource"),
         field("income_expense_item", "Resource"),
         field("business_line", "Resource"),
+        field("non_production", "Resource"),
         field("comment", "Attribute"),
     ]
     values = {

@@ -16,6 +16,7 @@
   "department",
   "income_expense_item",
   "business_line",
+  "non_production",
   "comment"
  ],
  "fields": [
@@ -29,6 +30,7 @@
   {"fieldname": "department", "fieldtype": "Link", "label": "Cost Department", "options": "Business Unit"},
   {"fieldname": "income_expense_item", "fieldtype": "Link", "label": "Expense Item", "options": "Income Expense Item", "reqd": 1},
   {"fieldname": "business_line", "fieldtype": "Link", "label": "Business Line", "options": "Business Line", "reqd": 1},
+  {"fieldname": "non_production", "fieldtype": "Check", "label": "Non-Production Asset", "default": "0"},
   {"fieldname": "comment", "fieldtype": "Small Text", "label": "Comment"}
  ],
  "is_submittable": 0,
