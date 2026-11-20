@@ -10,7 +10,8 @@ Source: docs/гроші/надходження-в-касу.md, видаток-з
 
 import frappe
 
-from hivefirm.core.forms import on_change
+from hivefirm.core.choice import choice
+from hivefirm.core.forms import on_change, totals
 
 KIND = "other_settlements"
 CONTRACT_SUBCONTO_REFERENCE = "Counterparty Contract"
@@ -132,6 +133,89 @@ def on_change_party(doc, row=None):
     fill_other_contract(doc)
 
 
+# ---------------------------------------------------------------- choices and server checks (GRO-338)
+#
+# `ledger_account`: not group, on balance, first subconto «Контрагенти», except the money accounts (30х, 31х, 33х) and the
+# settlements with customers and suppliers (36х, 371, 63х, 681), which have their own kinds. `other_contract`: contracts
+# of the counterparty and the organization. The filters of the form answer «no restriction» while the document is being
+# saved (the platform check has no verbatim messages); the totals handler throws the messages of the document.
+
+EXCLUDED_ACCOUNT_PREFIXES = ("30", "31", "33", "36", "371", "63", "681")
+COUNTERPARTY_SUBCONTO_REFERENCE = "Counterparty"
+MESSAGE_ACCOUNT_REQUIRED = "Не заповнено поле „Рахунок розрахунків“"
+MESSAGE_ACCOUNT_DENIED = "Рахунок {account} не можна вибрати для інших розрахунків з контрагентами"
+MESSAGE_CONTRACT_REQUIRED = "Не заповнено поле „Договір (інші розрахунки)“"
+MESSAGE_CONTRACT_DENIED = "Договір {contract} не належить контрагенту {counterparty}"
+
+
+def _is_counterparty_kind(kind):
+    return kind == "counterparty" or frappe.db.get_value("Subconto Kind", kind, "reference_doctype") == COUNTERPARTY_SUBCONTO_REFERENCE
+
+
+def account_allowed(account):
+    """True when the Ledger Account may be chosen for the kind «Інші розрахунки з контрагентами»."""
+    values = frappe.db.get_value("Ledger Account", account, ["code", "is_group", "off_balance"], as_dict=True)
+    if not values or values.is_group or values.off_balance:
+        return False
+    code = str(values.code or "").strip()
+    if code.startswith(EXCLUDED_ACCOUNT_PREFIXES):
+        return False
+    first = frappe.get_all(
+        "Ledger Account Subconto",
+        filters={"parent": account, "parenttype": "Ledger Account"},
+        pluck="subconto_kind",
+        order_by="idx asc",
+        limit=1,
+    )
+    return bool(first) and _is_counterparty_kind(first[0])
+
+
+def allowed_accounts():
+    """Names of the Ledger Accounts the kind allows."""
+    rows = frappe.get_all("Ledger Account", filters={"is_group": 0, "off_balance": 0}, pluck="name")
+    return [name for name in rows if account_allowed(name)]
+
+
+def _saving(doc):
+    return bool(getattr(doc, "_action", None))
+
+
+def ledger_account_choice(doc, row=None):
+    if _saving(doc):
+        return {}
+    return {"name": ["in", allowed_accounts() or [""]]}
+
+
+def other_contract_choice(doc, row=None):
+    if _saving(doc):
+        return {}
+    filters = {"counterparty": doc.get("counterparty") or "", "deletion_mark": 0}
+    if doc.get("organization"):
+        filters["organization"] = doc.get("organization")
+    return filters
+
+
+def check_settlement_fields(doc):
+    """Server checks of `ledger_account` and `other_contract`; they run at save only, for the kind."""
+    if getattr(doc, "_action", None) in (None, "cancel") or doc.get("operation_kind") != KIND:
+        return
+    account = doc.get("ledger_account")
+    if not account:
+        frappe.throw(MESSAGE_ACCOUNT_REQUIRED)
+    if not account_allowed(account):
+        code = frappe.db.get_value("Ledger Account", account, "code") or account
+        frappe.throw(MESSAGE_ACCOUNT_DENIED.format(account=code))
+    contract = doc.get("other_contract")
+    if has_contract_subconto(account) and not contract:
+        frappe.throw(MESSAGE_CONTRACT_REQUIRED)
+    if contract:
+        values = frappe.db.get_value("Counterparty Contract", contract, ["counterparty", "organization"], as_dict=True)
+        if not values or values.counterparty != doc.get("counterparty") or (
+            doc.get("organization") and values.organization != doc.get("organization")
+        ):
+            frappe.throw(MESSAGE_CONTRACT_DENIED.format(contract=contract, counterparty=doc.get("counterparty") or ""))
+
+
 # account code prefix -> account of the management chart (docs: Рухи по регістрах › Управлінський, T-2284)
 MANAGEMENT_ACCOUNT_PREFIXES = (
     ("40", "50.1"),
@@ -197,3 +281,6 @@ def register(doctype):
     on_change(doctype, "operation_kind")(on_change_kind)
     on_change(doctype, "counterparty")(on_change_party)
     on_change(doctype, "organization")(on_change_party)
+    choice(doctype, "ledger_account")(ledger_account_choice)
+    choice(doctype, "other_contract")(other_contract_choice)
+    totals(doctype)(check_settlement_fields)
