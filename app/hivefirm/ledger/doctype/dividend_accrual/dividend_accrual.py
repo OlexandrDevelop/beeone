@@ -3,8 +3,8 @@
 
 """Controller for the Dividend Accrual document, «Нарахування дивідендів» (BUH-231, BUH-232, BUH-233): structure, numbering, rights, rates, sums, checks, profit control (A2), cancellation.
 
-Posting is not implemented here.
-Source: docs/бухоблік/нарахування-дивідендів.md (Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Алгоритми › А1, А2; Перевірки при записі і проведенні; Скасування).
+Movements (BUH-234): the management entry УП-ДВ-1; the accounting entries ДИВ-1…ДИВ-3 are the rules of hivefirm/ledger/postings/dividends.py.
+Source: docs/бухоблік/нарахування-дивідендів.md (Рухи по регістрах; Нумерація і дата; Поля шапки; Табличні частини; Підсумки документа; Алгоритми › А1, А2; Перевірки при записі і проведенні; Скасування).
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -25,6 +25,9 @@ RETAINED_EARNINGS = "441"
 DIVIDENDS_ACCOUNT = "443"
 FOUNDERS_ACCOUNT = "671"
 FAR_DAY = "2999-12-31"
+DOCTYPE = "Dividend Accrual"
+MANAGEMENT_ENTRY = "Management Entry"
+MANAGEMENT_PROFIT, MANAGEMENT_TAXES = "50.2", "34"
 
 
 def money(value):
@@ -186,6 +189,44 @@ def check_payments(doc):
             )
 
 
+def ensure_movement_registers():
+    """Declare «Management Entry» among the registers of the document (idempotent; keeps the other registers)."""
+    if not frappe.db.exists("DocType", "Document Movements") or not frappe.db.exists("Register", MANAGEMENT_ENTRY):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    if MANAGEMENT_ENTRY in current:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, list(current) + [MANAGEMENT_ENTRY])
+
+
+def on_doctype_update():
+    ensure_movement_registers()
+
+
+def management_entries(doc):
+    """УП-ДВ-1: Дт 50.2 Кт 34 (ПДФО, ВЗ) on Σ pit and Σ military_levy, one entry per tax kind (34 is kept by «Вид податку»)."""
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
+
+    totals = totals_of(doc)
+    chart = None
+    rows = []
+    for field, code, content in (
+        ("pit", "pit", "Утримано ПДФО з дивідендів"),
+        ("military_levy", "military_levy", "Утримано військовий збір з дивідендів"),
+    ):
+        amount = float(money(totals[field]))
+        if not amount:
+            continue
+        chart = chart or _chart()
+        kind = frappe.db.get_value("Tax Kind", {"code": code})
+        rows.append(_entry(doc, chart, MANAGEMENT_PROFIT, MANAGEMENT_TAXES, amount, content, credit_values=(kind,)))
+    return rows
+
+
 class DividendAccrual(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
@@ -200,9 +241,13 @@ class DividendAccrual(HiveFirmDocument):
         check_rows(self)
 
     def before_submit(self):
+        ensure_movement_registers()
         if not self.get(TABLE):
             frappe.throw(_("Заповніть учасників"))
         check_profit(self)
+
+    def make_movements(self):
+        return {MANAGEMENT_ENTRY: management_entries(self)}
 
     def before_cancel(self):
         check_payments(self)

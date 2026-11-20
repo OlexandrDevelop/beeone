@@ -68,3 +68,4 @@ DESK["ledger"].append({"doctype": "Provision Accrual", "subsection": "Опера
 DESK["ledger"].append({"doctype": "General Ledger", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
 # BUH-252: Tax Differences Report
 DESK["ledger"].append({"doctype": "Tax Differences Report", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
+import hivefirm.ledger.postings.dividends  # noqa: F401  # BUH-234
