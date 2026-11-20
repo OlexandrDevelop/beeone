@@ -140,7 +140,7 @@ Liability Balance,Залишок зобов'язання,Lease Schedule Row
 Special Wear In Use,Спецодяг в експлуатації
 Lot,Партія
 Unexpensed Cost,Несписана вартість
-Write-off Method,Метод списання
+Write-off Method,Метод списання,Special Wear In Use
 "Useful Life, months","Строк, міс."
 Months Written Off,Списано місяців
 Income and Expense Item,Стаття доходів і витрат
