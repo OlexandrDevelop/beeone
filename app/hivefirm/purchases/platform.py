@@ -1,5 +1,7 @@
 """Платформні змінні підсистеми «закупівлі» (purchases)."""
 
+import frappe
+
 DESK = {
     "purchases": [
         "Supplier Order State",
@@ -45,3 +47,79 @@ BASIS = [
         "submitted": True,
     },
 ]
+
+# Create on the basis (ZAK-047, docs/закупівлі/митна-декларація-імпорт.md «Введення на підставі»): a Customs Import Declaration
+# from a posted Purchase Receipt of a foreign supplier; a Bank Payment «Оплата постачальнику» to the customs from a declaration.
+_CUSTOMS_BASIS_MODULE = "hivefirm.purchases.platform"
+BASIS += [
+    {
+        "source": "Purchase Receipt",
+        "target": "Customs Import Declaration",
+        "label": "Митна декларація (імпорт)",
+        "method": f"{_CUSTOMS_BASIS_MODULE}.make_customs_declaration_from_receipt",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+    {
+        "source": "Customs Import Declaration",
+        "target": "Bank Payment",
+        "label": "Списання з рахунку",
+        "method": f"{_CUSTOMS_BASIS_MODULE}.make_bank_payment_from_customs_declaration",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+]
+
+
+@frappe.whitelist()
+def make_customs_declaration_from_receipt(source_name):
+    """A posted Purchase Receipt of a foreign supplier → a draft Customs Import Declaration: the supplier and the rows of the
+    receipt (the code, the VAT rate, the customs value and the duty with the VAT are counted as by the command «Заповнити
+    за накладними»)."""
+    from hivefirm.purchases.doctype.customs_import_declaration import customs_import_declaration_form as form
+
+    receipt = frappe.get_doc("Purchase Receipt", source_name)
+    if receipt.docstatus != 1:
+        frappe.throw(f"Накладна „{receipt.name}“ не проведена")
+    if frappe.db.get_value("Counterparty", receipt.counterparty, "edrpou"):
+        frappe.throw(f"Накладна „{receipt.name}“ видана не іноземним постачальником")
+    doc = frappe.new_doc("Customs Import Declaration")
+    doc.organization = receipt.organization
+    doc.supplier = receipt.counterparty
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.customs = form.last_customs(doc.organization)
+    doc.customs_contract = form.customs_contract(doc.organization, doc.customs) if doc.customs else None
+    rows = form.fill_from_receipts(doc.organization, doc.supplier, doc.posting_date, [receipt.name])
+    if not rows:
+        frappe.throw(f"Усі рядки накладної „{receipt.name}“ уже оформлено митними деклараціями")
+    for row in rows:
+        doc.append("goods", row)
+    form.recalc_totals(doc)
+    return doc.as_dict()
+
+
+@frappe.whitelist()
+def make_bank_payment_from_customs_declaration(source_name):
+    """A posted Customs Import Declaration → a draft Bank Payment «Оплата постачальнику»: the customs, the contract and the
+    sum `duty_total + vat_total`."""
+    from hivefirm.money.doctype.bank_payment import bank_payment_form as bank
+
+    declaration = frappe.get_doc("Customs Import Declaration", source_name)
+    if declaration.docstatus != 1:
+        frappe.throw(f"Митна декларація „{declaration.name}“ не проведена")
+    amount = round(frappe.utils.flt(declaration.duty_total) + frappe.utils.flt(declaration.vat_total), 2)
+    if amount <= 0:
+        frappe.throw("Немає залишку до оплати")
+    doc = frappe.new_doc("Bank Payment")
+    doc.operation_kind = "supplier_payment"
+    doc.organization = declaration.organization
+    doc.posting_date = frappe.utils.today()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.bank_account = bank.main_bank_account(doc.organization)
+    doc.counterparty = declaration.customs
+    doc.append("payment_details", {"contract": declaration.customs_contract, "payment_amount": amount})
+    bank._apply_account(doc)
+    doc.payment_purpose = f"Оплата за митну декларацію {declaration.declaration_number}"[:250]
+    bank.calculate_totals(doc)
+    return doc.as_dict()
