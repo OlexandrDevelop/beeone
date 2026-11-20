@@ -220,3 +220,10 @@ Allocation by Lots,Розподіл за партіями
 Item,Номенклатура,Special Wear Return Item
 Quantity,Кількість,Special Wear Return Item
 Lot Department,Підрозділ партії
+Special Wear Writeoff,Списання спецодягу з експлуатації
+Special Wear Writeoff Item,Спецодяг і спецоснащення (рядок)
+Writeoff Reason,Причина списання,Special Wear Writeoff
+Employee,Працівник,Special Wear Writeoff
+Department,Підрозділ,Special Wear Writeoff
+Item,Номенклатура,Special Wear Writeoff Item
+Quantity,Кількість,Special Wear Writeoff Item

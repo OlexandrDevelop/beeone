@@ -1,0 +1,48 @@
+{
+ "doctype": "DocType",
+ "name": "Special Wear Writeoff",
+ "module": "Assets",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "reflect_in_ledger",
+  "employee",
+  "department",
+  "reason",
+  "business_line",
+  "comment",
+  "deletion_mark",
+  "items_tab",
+  "items",
+  "allocations_tab",
+  "allocations"
+ ],
+ "fields": [
+  {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "default": "Today", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
+  {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_standard_filter": 1, "depends_on": "eval:doc.__onload && doc.__onload.use_multiple_organizations"},
+  {"fieldname": "reflect_in_ledger", "fieldtype": "Check", "label": "Reflect In Ledger", "default": "1", "reqd": 1, "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"},
+  {"fieldname": "employee", "fieldtype": "Link", "label": "Employee", "options": "Employee", "mandatory_depends_on": "eval:!doc.department", "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "department", "fieldtype": "Link", "label": "Department", "options": "Business Unit", "mandatory_depends_on": "eval:!doc.employee", "in_standard_filter": 1},
+  {"fieldname": "reason", "fieldtype": "Data", "label": "Writeoff Reason", "length": 250, "in_list_view": 1},
+  {"fieldname": "business_line", "fieldtype": "Link", "label": "Business Line", "options": "Business Line", "reqd": 1},
+  {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
+  {"fieldname": "deletion_mark", "fieldtype": "Check", "label": "Deletion Mark", "default": "0"},
+  {"fieldname": "items_tab", "fieldtype": "Tab Break", "label": "Special Wear and Equipment"},
+  {"fieldname": "items", "fieldtype": "Table", "label": "Special Wear and Equipment", "options": "Special Wear Writeoff Item"},
+  {"fieldname": "allocations_tab", "fieldtype": "Tab Break", "label": "Allocation"},
+  {"fieldname": "allocations", "fieldtype": "Table", "label": "Allocation by Lots", "options": "Special Wear Allocation", "read_only": 1}
+ ],
+ "permissions": [
+  {"role": "Бухгалтер", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1},
+  {"role": "System Manager", "email": 1, "print": 1, "report": 1, "read": 1, "create": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1, "delete": 1, "share": 1}
+ ]
+}
