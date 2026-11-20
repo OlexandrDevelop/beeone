@@ -43,6 +43,7 @@ KIND_FIELDS = {
     "cash_box": ("collection",),
     "currency_account": ("currency_sale",),
     "currency_amount": ("currency_sale",),
+    "loan": ("loan_received",),
     "loan_contract": ("loan_received",),
     "income_expense_item": ("other",),
     "business_line": ("other",),
@@ -500,6 +501,93 @@ def currency_account_choice(doc, row=None):
 @_choice("loan_contract", message=MESSAGE_LOAN_CONTRACT)
 def loan_contract_choice(doc, row=None):
     return {"counterparty": doc.get("counterparty") or "", "organization": doc.get("organization") or "", "deletion_mark": 0}
+
+
+# ---------------------------------------------------------------- GRO-335: Кредит (позика)
+#
+# Source: docs/гроші/надходження-на-рахунок.md (Поле «Кредит (позика)» (`loan`)). The field is empty in the documents created
+# before T-2284: it is obligatory for a new document only, the old ones stay valid.
+
+MESSAGE_LOAN = "Кредит не належить організації або його валюта відрізняється від валюти рахунку"
+MESSAGE_LOAN_MANDATORY = "Не заповнено поле „Кредит (позика)“"
+
+
+def _loan_filters(doc):
+    filters = {"organization": doc.get("organization") or "", "deletion_mark": 0}
+    if doc.get("currency"):
+        filters["currency"] = doc.currency
+    return filters
+
+
+def _loan_valid(doc, loan=None):
+    loan = loan or doc.get("loan")
+    values = frappe.db.get_value("Loan", loan, ["organization", "currency", "deletion_mark"], as_dict=True)
+    if not values:
+        return False
+    return (
+        not values.deletion_mark
+        and values.organization == doc.get("organization")
+        and (not doc.get("currency") or values.currency == doc.currency)
+    )
+
+
+def _apply_loan(doc):
+    """The creditor and the contract of the loan (both read-only while the loan is filled)."""
+    values = frappe.db.get_value("Loan", doc.get("loan"), ["lender", "contract"], as_dict=True) if doc.get("loan") else None
+    if not values:
+        return
+    doc.counterparty = values.lender
+    doc.loan_contract = values.contract
+    account = doc.get("counterparty_bank_account")
+    if account and frappe.db.get_value("Bank Account", account, "owner") != doc.counterparty:
+        doc.counterparty_bank_account = None
+    if not doc.get("counterparty_bank_account"):
+        _fill_counterparty_account(doc, doc.get("loan_contract"))
+
+
+def _fill_loan_from_statement(doc):
+    """«З виписки»: the loan whose contract is the contract recognized in the line."""
+    if doc.get("loan") or not doc.get("statement_line") or doc.get("operation_kind") != "loan_received":
+        return
+    from hivefirm.money.doctype.bank_statement_line.bank_statement_line import get_matching_loan
+
+    doc.loan = get_matching_loan(doc.statement_line, doc.get("organization"), doc.get("currency"))
+
+
+@on_change(DOCTYPE, "loan")
+def on_change_loan(doc, row=None):
+    _apply_loan(doc)
+
+
+@on_change(DOCTYPE, "organization")
+def on_change_organization_loan(doc, row=None):
+    if doc.get("loan") and not _loan_valid(doc):
+        doc.loan = None
+
+
+@on_change(DOCTYPE, "bank_account")
+def on_change_bank_account_loan(doc, row=None):
+    if doc.get("loan") and not _loan_valid(doc):
+        doc.loan = None
+
+
+@_choice("loan", message=MESSAGE_LOAN)
+def loan_choice(doc, row=None):
+    return _loan_filters(doc)
+
+
+@totals(DOCTYPE)
+def check_loan(doc):
+    if doc.get("operation_kind") != "loan_received":
+        doc.loan = None
+        return
+    _fill_loan_from_statement(doc)
+    if doc.get("loan"):
+        if (doc.is_new() or doc.has_value_changed("loan")) and not _loan_valid(doc):
+            frappe.throw(MESSAGE_LOAN)
+        _apply_loan(doc)
+    elif doc.is_new():
+        frappe.throw(MESSAGE_LOAN_MANDATORY, frappe.MandatoryError)
 
 
 @totals(DOCTYPE)

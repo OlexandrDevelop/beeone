@@ -29,6 +29,7 @@
   "acquiring_terminal",
   "cash_box",
   "currency_account",
+  "loan",
   "loan_contract",
   "cash_flow_item",
   "income_expense_item",
@@ -117,6 +118,7 @@
    "fieldtype": "Link",
    "label": "Counterparty",
    "options": "Counterparty",
+   "read_only_depends_on": "eval:doc.loan",
    "in_list_view": 1,
    "in_standard_filter": 1
   },
@@ -169,10 +171,19 @@
    "options": "Bank Account"
   },
   {
+   "fieldname": "loan",
+   "fieldtype": "Link",
+   "label": "Loan",
+   "options": "Loan",
+   "depends_on": "eval:doc.operation_kind==='loan_received'",
+   "mandatory_depends_on": "eval:doc.__islocal && doc.operation_kind==='loan_received'"
+  },
+  {
    "fieldname": "loan_contract",
    "fieldtype": "Link",
    "label": "Loan Contract",
-   "options": "Counterparty Contract"
+   "options": "Counterparty Contract",
+   "read_only_depends_on": "eval:doc.loan"
   },
   {
    "fieldname": "cash_flow_item",

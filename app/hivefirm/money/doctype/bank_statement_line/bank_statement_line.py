@@ -76,6 +76,21 @@ def on_doctype_update():
 after_doctype_insert = on_doctype_update
 
 
+def get_matching_loan(line, organization=None, currency=None):
+    """GRO-335: the Loan whose contract is the contract recognized in the statement line (name); None when there is no
+    single such loan of the organization (and the currency) that is not marked for deletion."""
+    contract = frappe.db.get_value(DOCTYPE, line, "contract") if line else None
+    if not contract:
+        return None
+    filters = {"contract": contract, "deletion_mark": 0}
+    if organization:
+        filters["organization"] = organization
+    if currency:
+        filters["currency"] = currency
+    found = frappe.get_all("Loan", filters=filters, pluck="name", limit=2)
+    return found[0] if len(found) == 1 else None
+
+
 class BankStatementLine(HiveFirmCatalog):
     def check_permission(self, permtype="read", *args, **kwargs):
         # lines are created only by the exchange processing, which sets the flag
