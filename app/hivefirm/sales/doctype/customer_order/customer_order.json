@@ -224,19 +224,22 @@
    "fieldtype": "Currency",
    "label": "Document Amount",
    "read_only": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "options": "currency"
   },
   {
    "fieldname": "vat_amount",
    "fieldtype": "Currency",
    "label": "Vat Amount",
-   "read_only": 1
+   "read_only": 1,
+   "options": "currency"
   },
   {
    "fieldname": "discount_amount",
    "fieldtype": "Currency",
    "label": "Discount Amount",
-   "read_only": 1
+   "read_only": 1,
+   "options": "currency"
   },
   {
    "fieldname": "deletion_mark",

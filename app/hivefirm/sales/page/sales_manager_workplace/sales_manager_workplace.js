@@ -25,16 +25,24 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 		["overdue_count", "Прострочених", "Int"],
 	];
 
-	function format(value, fieldtype) {
-		return frappe.format(value, { fieldtype: fieldtype });
+	function format(value, fieldtype, currency) {
+		const df = { fieldtype: fieldtype };
+		if (currency) df.options = currency;
+		return frappe.format(value, df, { inline: true }, currency ? { currency: currency } : undefined);
 	}
 
-	function render_totals(totals) {
+	// Totals are summed over the listed orders: show the currency only when they share one.
+	function common_currency(orders) {
+		const set = new Set((orders || []).map((o) => o.currency).filter(Boolean));
+		return set.size === 1 ? [...set][0] : null;
+	}
+
+	function render_totals(totals, currency) {
 		totals_area.empty();
 		TOTALS.forEach(([key, label, fieldtype]) => {
 			$(`<div class="smw-total" data-total="${key}" style="display:inline-block;margin-right:24px">
 				<div class="text-muted">${__(label)}</div>
-				<div class="h4">${format((totals || {})[key] || 0, fieldtype)}</div>
+				<div class="h4">${format((totals || {})[key] || 0, fieldtype, fieldtype === "Currency" ? currency : null)}</div>
 			</div>`).appendTo(totals_area);
 		});
 	}
@@ -56,7 +64,7 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 				<td>${frappe.datetime.str_to_user(o.posting_date)}</td>
 				<td>${frappe.utils.escape_html(o.counterparty || "")}</td>
 				<td>${state_badge}</td>
-				<td class="text-right">${format(o.document_amount, "Currency")}</td>
+				<td class="text-right">${format(o.document_amount, "Currency", o.currency)}</td>
 				<td class="text-right">${o.shipped_percent == null ? "" : format(o.shipped_percent, "Percent")}</td>
 				<td class="text-right">${o.paid_percent == null ? "" : format(o.paid_percent, "Percent")}</td>
 				<td>${o.shipment_date ? frappe.datetime.str_to_user(o.shipment_date) : ""}</td>
@@ -139,7 +147,7 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 	function refresh() {
 		frappe.call(method + "get_workplace", { filters: state.filters }).then((r) => {
 			const data = r.message || { orders: [], totals: {} };
-			render_totals(data.totals);
+			render_totals(data.totals, common_currency(data.orders));
 			render_list(data.orders);
 			body.attr("data-orders", data.orders.length);
 			if (state.selected && data.orders.some((o) => o.name === state.selected)) {

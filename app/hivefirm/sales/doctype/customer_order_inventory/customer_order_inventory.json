@@ -81,7 +81,8 @@
    "fieldtype": "Currency",
    "label": "Price",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "options": "parent.currency"
   },
   {
    "fieldname": "discount_percent",
@@ -92,14 +93,16 @@
   {
    "fieldname": "discount_amount",
    "fieldtype": "Currency",
-   "label": "Discount Amount"
+   "label": "Discount Amount",
+   "options": "parent.currency"
   },
   {
    "fieldname": "amount",
    "fieldtype": "Currency",
    "label": "Amount",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "options": "parent.currency"
   },
   {
    "fieldname": "vat_rate",
@@ -112,13 +115,15 @@
    "fieldname": "vat_amount",
    "fieldtype": "Currency",
    "label": "Vat Amount",
-   "reqd": 1
+   "reqd": 1,
+   "options": "parent.currency"
   },
   {
    "fieldname": "total",
    "fieldtype": "Currency",
    "label": "Total",
-   "reqd": 1
+   "reqd": 1,
+   "options": "parent.currency"
   },
   {
    "fieldname": "reserve",
