@@ -198,3 +198,21 @@ class VacationReserveInventory(HiveFirmDocument):
         settings = reserve_settings(self.organization)
         if not settings or any(settings.get(field) in (None, "") for field in SETTINGS_FIELDS):
             frappe.throw(_("Заповніть налаштування резервів організації"))
+
+    # ---------------------------------------------------------------- cancel
+
+    def before_cancel(self):
+        """Cancel is blocked once a vacation reserve accrual of a later period is posted. The document writes no payroll
+        registers (only РЕЗ-7 / РЕЗ-8 entries, written by the ledger postings and removed on cancel)."""
+        date = getdate(self.posting_date)
+        later = frappe.db.exists(
+            "Provision Accrual",
+            {
+                "docstatus": 1,
+                "organization": self.organization,
+                "operation_kind": "vacation",
+                "posting_date": [">", date],
+            },
+        )
+        if later:
+            frappe.throw(_("Є нарахування резерву відпусток після {0}").format(date.strftime("%d.%m.%Y")))
