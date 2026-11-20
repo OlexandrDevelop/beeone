@@ -159,3 +159,207 @@ def holder_balances(at=None, organization=None, item=None):
     filters = {k: v for k, v in (("organization", organization), ("item", item)) if v}
     rows = balances(at=at, filters=filters, group_by=["organization", "employee", "department", "item"])
     return [r for r in rows if any(flt(r.get(f)) for f in RESOURCES)]
+
+
+# ---------------------------------------------------------------- issue to use (MAI-039)
+
+STOCK = "Stock"
+IN_WAREHOUSES = "Stock In Warehouses"
+INCOME_EXPENSE = "Income Expense"
+MANAGEMENT_ENTRY = "Management Entry"
+ISSUE = "Special Wear Issue"
+ISSUE_REGISTERS = [STOCK, IN_WAREHOUSES, REGISTER, INCOME_EXPENSE, MANAGEMENT_ENTRY]
+HALF = "half"
+EVEN = "even"
+
+
+def lot_name(doc, row):
+    """The lot of a line: the document and the line number, `ПЕ-0001:1`."""
+    return f"{doc.name}:{row.idx}"
+
+
+def expensed_for(method, cost):
+    """The part of `cost` written off at the issue (А1): all, the half rounded to 0.01, or nothing."""
+    cost = flt(cost, 2)
+    if method == HALF:
+        return flt(round(cost / 2 + 1e-9, 2), 2)
+    if method == EVEN:
+        return 0.0
+    return cost
+
+
+def _moment(doc):
+    return f"{str(doc.get('posting_date') or frappe.utils.today())[:10]} {doc.get('posting_time') or '00:00:00'}"
+
+
+def issue_lines(doc):
+    """The rows of the document with a quantity (the quantity is in the base unit of the item)."""
+    return [row for row in doc.get("items") or [] if row.get("item") and flt(row.get("quantity")) > 0]
+
+
+def calculate_costs(doc):
+    """А1: `cost` of every row, the expense of the stock at the cost method of the accounting policy.
+
+    Rows of one position are costed cumulatively, so that the sum of the rows is the cost of their total quantity.
+    The balance must not be reduced by this document yet (call before the movements are written).
+    """
+    from hivefirm.inventory.costing import issue_cost
+
+    taken = {}
+    costs = {}
+    for row in issue_lines(doc):
+        qty = flt(row.quantity)
+        before = taken.get(row.item, 0.0)
+        taken[row.item] = before + qty
+
+        def cost(total, row=row):
+            return issue_cost(doc.organization, doc.warehouse, row.item, total, _moment(doc)) if total else 0.0
+
+        costs[row.name or row.idx] = round(cost(taken[row.item]) - cost(before), 2)
+    return costs
+
+
+def apply_costs(doc, costs):
+    """Set `cost` and `expensed` of the rows (and keep them in the database of a saved document)."""
+    for row in issue_lines(doc):
+        cost = flt(costs.get(row.name or row.idx), 2)
+        row.cost = cost
+        row.expensed = expensed_for(doc.writeoff_method, cost)
+        if row.name and not doc.is_new():
+            row.db_set({"cost": row.cost, "expensed": row.expensed}, update_modified=False)
+
+
+def issue_movements(doc):
+    """The movements of the issue: stock expense, lots in use, expense turnover and the management entries."""
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
+
+    chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+    employee = doc.get("employee") if doc.get("recipient_type") == "employee" else None
+    stock, in_warehouses, lots, management = [], [], [], []
+    total = 0.0
+    for row in issue_lines(doc):
+        qty, cost, expensed = flt(row.quantity), flt(row.cost, 2), flt(row.expensed, 2)
+        dims = {
+            "organization": doc.organization,
+            "warehouse": doc.warehouse,
+            "item": row.item,
+            "item_variant": None,
+            "batch": None,
+            "line_no": row.idx,
+        }
+        stock.append(
+            {**dims, "customer_order": None, "production_order": None, "qty": -qty, "amount": -cost, "direction": "expense"}
+        )
+        in_warehouses.append({**dims, "bin": None, "qty": -qty, "direction": "expense"})
+        lots.append(
+            {
+                "organization": doc.organization,
+                "employee": employee,
+                "department": None if employee else doc.department,
+                "item": row.item,
+                "issue_line": lot_name(doc, row),
+                "quantity": qty,
+                "cost": cost,
+                "unexpensed": flt(cost - expensed, 2),
+                "writeoff_method": doc.writeoff_method,
+                "useful_life_months": (doc.useful_life_months or 0) if doc.writeoff_method == EVEN else 0,
+                "months_done": 0,
+                "income_expense_item": doc.income_expense_item,
+                "line_no": row.idx,
+                "direction": "receipt",
+            }
+        )
+        total += cost
+        if cost:
+            management.append(
+                _entry(
+                    doc,
+                    chart,
+                    "70",
+                    "20.1",
+                    cost,
+                    "Передача спецодягу в експлуатацію",
+                    debit_values=(doc.income_expense_item, doc.business_line, doc.department),
+                    credit_values=(doc.warehouse, row.item),
+                    quantity_credit=qty,
+                )
+            )
+    total = round(total, 2)
+    income = []
+    if total:
+        income.append(
+            {
+                "organization": doc.organization,
+                "department": doc.department,
+                "business_line": doc.business_line,
+                "income_expense_item": doc.income_expense_item,
+                "expense": total,
+                "direction": "expense",
+            }
+        )
+    return {
+        STOCK: stock,
+        IN_WAREHOUSES: in_warehouses,
+        REGISTER: lots,
+        INCOME_EXPENSE: income,
+        MANAGEMENT_ENTRY: management,
+    }
+
+
+def has_followups(doc_name, lines=None):
+    """Whether a return, write-off or monthly write-off of the cost has touched a lot of the document."""
+    lots = frappe.get_all(
+        REGISTER, filters={"registrar_type": ISSUE, "registrar": doc_name}, pluck="issue_line", ignore_permissions=True
+    )
+    lots = list(set(lots) | set(lines or []))
+    if not lots:
+        return False
+    return bool(
+        frappe.db.count(REGISTER, {"issue_line": ["in", lots], "registrar": ["!=", doc_name]})
+        or frappe.db.count(REGISTER, {"issue_line": ["in", lots], "registrar_type": ["!=", ISSUE]})
+    )
+
+
+def check_can_cancel(doc):
+    """Cancelling is not allowed once a lot is returned, written off or written off by the month."""
+    if has_followups(doc.name, [lot_name(doc, row) for row in issue_lines(doc)]):
+        frappe.throw(
+            _("Документ не можна скасувати: за ним вже є повернення, списання або списання вартості за місяць"),
+            frappe.ValidationError,
+        )
+
+
+def recalculate_issue(doc_name):
+    """After the cost correction of the month closing (К1): the sums of the issue follow the stock movements.
+
+    Returns True when recalculated, False when a return or write-off exists (the closing warns with `changed_cost_warning`).
+    """
+    from frappe.beeone.registers import posting
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+
+    doc = frappe.get_doc(ISSUE, doc_name)
+    if has_followups(doc.name, [lot_name(doc, row) for row in issue_lines(doc)]):
+        return False
+    costs = {}
+    for line in frappe.get_all(
+        STOCK,
+        filters={"registrar_type": ISSUE, "registrar": doc.name},
+        fields=["line_no", "amount"],
+        ignore_permissions=True,
+    ):
+        costs[line.line_no] = costs.get(line.line_no, 0.0) - flt(line.amount)
+    costs = {idx: round(value, 2) for idx, value in costs.items()}
+    if all(flt(row.cost, 2) == costs.get(row.idx, 0.0) for row in issue_lines(doc)):
+        return True
+    apply_costs(doc, costs)
+    moment = posting.document_moment(doc)
+    rows = issue_movements(doc)
+    with register_write():
+        for name in (REGISTER, INCOME_EXPENSE, MANAGEMENT_ENTRY):
+            RecordSet(name, ISSUE, doc.name, moment).replace(rows[name])
+    return True
+
+
+def changed_cost_warning(doc_name):
+    """The warning of the closing for an issue whose cost changed but cannot be recalculated."""
+    return _("Собівартість спецодягу в передачі {0} змінилася, а за нею вже є повернення або списання").format(doc_name)

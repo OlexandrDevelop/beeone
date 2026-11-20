@@ -3,8 +3,8 @@
 
 """Controller for the Special Wear Issue document, «Передача спецодягу в експлуатацію» (MAI-037): structure, numbering, rights.
 
-The checks on save and posting are MAI-038; the field behavior is in special_wear_issue_form.py. Movements are not
-implemented here.
+The checks on save and posting are MAI-038; the field behavior is in special_wear_issue_form.py. The cost of the rows
+(А1), the movements and the cancel check are MAI-039 (the logic is in hivefirm/assets/special_wear.py).
 """
 
 import frappe
@@ -35,6 +35,48 @@ class SpecialWearIssue(HiveFirmDocument):
     def before_submit(self):
         if not self.get("items"):
             frappe.throw(_("Заповніть табличну частину „Спецодяг і спецоснащення“"), frappe.ValidationError)
+        ensure_movement_registers()
+
+    def before_cancel(self):
+        from hivefirm.assets import special_wear
+
+        special_wear.check_can_cancel(self)
+
+    def before_update_after_submit(self):
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(self):
+            frappe.throw(_("Дата документа в закритому періоді"))
+
+    def make_movements(self):
+        from hivefirm.assets import special_wear
+
+        # the cost is already in the rows: set by `_post_movements`, stored for the checks that follow
+        return special_wear.issue_movements(self)
+
+    _costs = None
+
+    def _post_movements(self):
+        from hivefirm.assets import special_wear
+
+        # А1: the cost is taken before the stock is reduced by this document, and kept for the rows and the movements
+        self._costs = special_wear.calculate_costs(self)
+        special_wear.apply_costs(self, self._costs)
+        try:
+            super()._post_movements()
+        finally:
+            self._costs = None
+
+    def check_balances(self):
+        """Stock and bin balances as for every expense of a warehouse; the lots of the register may not go below 0."""
+        from hivefirm.assets import special_wear
+        from hivefirm.inventory import balances
+
+        movements = self._collect_movements()
+        if self.docstatus != 2:
+            balances.check_stock(self, movements)
+            balances.check_bin_stock(self, movements)
+        special_wear.check_special_wear(self, movements)
 
     def check_warehouse(self):
         if not self.warehouse or not frappe.get_meta("Business Unit").has_field("organization"):
@@ -117,3 +159,27 @@ class SpecialWearIssue(HiveFirmDocument):
                 row.uom = uom
             if flt(row.quantity) <= 0:
                 frappe.throw(_("Рядок {0}: кількість має бути більше нуля").format(row.idx), frappe.ValidationError)
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; keeps the registers already declared)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    from hivefirm.assets import special_wear
+
+    wanted_registers = special_wear.ISSUE_REGISTERS
+    if not all(frappe.db.exists("Register", name) for name in wanted_registers):
+        return
+    current = meta.movement_registers(DOCTYPE)
+    wanted = wanted_registers + [name for name in current if name not in wanted_registers]
+    if current == wanted:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
