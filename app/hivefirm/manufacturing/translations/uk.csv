@@ -185,3 +185,5 @@ Cost,Вартість,Processor Report Material
 Processor,Переробник,Processor Report
 Fill with the customer's raw material balances,Заповнити залишками сировини замовника
 Fill in the organization and the customer first,Спершу заповніть організацію і замовника
+Fill with the balances at the processor,Заповнити залишками у переробника
+Fill in the organization and the processor's warehouse first,Спершу заповніть організацію і склад переробника
