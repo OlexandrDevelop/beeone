@@ -9,8 +9,9 @@ Single source of truth:
 
 The values are the supplied data of the catalog: `ensure_predefined` adds a missing kind and fills an empty
 `recipient` of an existing one, it never overwrites what the user changed (form codes, deadlines, titles...).
-The main form code of a kind is the legal-entity (`J`) variant; the appendices and the `F` variants of the form
-codes are the data of ZVT-032.
+The main form code of a kind is the legal-entity (`J`) variant; the appendices (table «Додатки» of a kind), the `F`
+variants of the form codes, the financial statement form sets and the tax invoice codes are the data of ZVT-032
+(docs/звітність/xml-формати.md › «Коди форм»). The XML generator holds no codes: it takes them from here.
 """
 
 from hivefirm.tax_reporting.enums import DEFAULT_REPORT_RECIPIENT, RECIPIENT_FORM_PREFIXES
@@ -123,6 +124,54 @@ PREDEFINED: list[dict] = [
     },
 ]
 
+
+def _app(code, title, sub, xsd, condition=""):
+    return {"appendix_code": code, "appendix_title": title, "appendix_sub": sub, "appendix_xsd": xsd,
+            "appendix_condition": condition}
+
+
+# ТЧ «Додатки» of the predefined kinds (docs › «Коди форм XML»); the `J` variant, see `form_variant`
+APPENDICES: dict[str, list[dict]] = {
+    "vat_return": [
+        _app("Д1", "Додаток Д1 (розшифровка зобов'язань і кредиту за контрагентами)", "005", "J0200526.xsd"),
+        _app("Д5", "Додаток Д5 (розшифровка за контрагентами)", "157", "J0215726.xsd"),
+    ],
+    "profit_return": [
+        _app("РІ", "Додаток РІ (різниці)", "118", "J0111829.xsd"),
+        _app("ПЗ", "Додаток ПЗ (зменшення податку)", "113", "J0111329.xsd"),
+    ],
+    "tax_calc_pit": [
+        _app("4ДФ", "Додаток 4ДФ (ПДФО, ВЗ за фізичними особами)", "104", "J0510410.xsd"),
+    ],
+    "ssc_report": [],
+}
+
+# form codes of the tax invoice and the adjustment calculation (no report kind: the tax invoice generator reads them)
+TAX_INVOICE_FORMS: dict[str, dict] = {
+    "tax_invoice": {"form_code": "J12", "form_sub": "010", "form_version": "16", "xsd_name": "J1201016.xsd"},
+    "adjustment_calculation": {"form_code": "J12", "form_sub": "012", "form_version": "16", "xsd_name": "J1201216.xsd"},
+}
+
+# financial statement form sets: the form of the accounting parameters resource -> the Ф1/Ф2 pair (Ф3 — full only)
+FIN_STATEMENT_FORMS: dict[str, list[dict]] = {
+    "full": [
+        {"statement": "Ф1", "form_sub": "001", "xsd_name": "J0900107.xsd"},
+        {"statement": "Ф2", "form_sub": "002", "xsd_name": "J0900207.xsd"},
+        {"statement": "Ф3", "form_sub": "003", "xsd_name": "J0900307.xsd"},
+    ],
+    "small": [
+        {"statement": "Ф1-м", "form_sub": "011", "xsd_name": "J0901107.xsd"},
+        {"statement": "Ф2-м", "form_sub": "012", "xsd_name": "J0901207.xsd"},
+    ],
+    "micro": [
+        {"statement": "Ф1-мс", "form_sub": "021", "xsd_name": "J0902107.xsd"},
+        {"statement": "Ф2-мс", "form_sub": "022", "xsd_name": "J0902207.xsd"},
+    ],
+}
+
+# kinds whose form code has the `F` variant for an individual entrepreneur (the `J` one for a legal entity)
+PERSON_VARIANT_KINDS = {"tax_calc_pit", "ssc_report"}
+
 BY_CODE: dict[str, dict] = {row["code"]: row for row in PREDEFINED}
 
 # titles supplied before T-2284: an unchanged one is replaced by the current title, an edited one is kept
@@ -132,6 +181,41 @@ SUPERSEDED_TITLES: dict[str, tuple[str, ...]] = {
         "(Додаток 4)",
     ),
 }
+
+
+def form_variant(value, is_individual):
+    """A form code / schema name in the variant of the person: `J…` legal entity, `F…` individual."""
+    value = value or ""
+    if value[:1] in ("J", "F"):
+        return ("F" if is_individual else "J") + value[1:]
+    return value
+
+
+def form_profile(kind_code, is_individual=False, form_kind=None):
+    """The (C_DOC, C_DOC_SUB, C_DOC_VER, xsd_name) list of the forms a kind submits — the main form, then the
+    appendices; for `fin_statement` the Ф1/Ф2 pair of `form_kind` (full, small, micro; Ф3 — full only).
+    Taken from the Report Kind of the site when it exists, from the supplied data otherwise."""
+    row = dict(BY_CODE.get(kind_code) or {})
+    appendices = [dict(a) for a in APPENDICES.get(kind_code, [])]
+    try:
+        import frappe
+
+        if frappe.db.exists("Report Kind", {"code": kind_code}):
+            doc = frappe.get_doc("Report Kind", {"code": kind_code})
+            row = {k: doc.get(k) for k in ("form_code", "form_sub", "form_version", "xsd_name")}
+            appendices = [a.as_dict() for a in doc.get("appendices") or []]
+    except Exception:  # no site (unit use): the supplied data
+        pass
+    individual = is_individual and (kind_code in PERSON_VARIANT_KINDS or row.get("form_code", "")[:1] == "F")
+    code, version = form_variant(row.get("form_code"), individual), row.get("form_version")
+    if kind_code == "fin_statement":
+        forms = FIN_STATEMENT_FORMS.get(form_kind or "full", FIN_STATEMENT_FORMS["full"])
+        return [(code, f["form_sub"], version, f["xsd_name"]) for f in forms]
+    result = [(code, row.get("form_sub"), version, form_variant(row.get("xsd_name"), individual))]
+    for a in appendices:
+        result.append((form_variant(code, individual), a.get("appendix_sub"), version,
+                       form_variant(a.get("appendix_xsd"), individual)))
+    return result
 
 
 def predefined_recipient(code):
@@ -174,7 +258,32 @@ def ensure_predefined():
     for row in PREDEFINED:
         if frappe.db.exists("Report Kind", {"code": row["code"]}):
             continue
-        doc = frappe.get_doc({"doctype": "Report Kind", "is_active": 1, "deletion_mark": 0, **row})
+        doc = frappe.get_doc({"doctype": "Report Kind", "is_active": 1, "deletion_mark": 0, **row,
+                              "appendices": [dict(a) for a in APPENDICES.get(row["code"], [])]})
         doc.insert(ignore_permissions=True)
         changes += 1
-    return changes
+    return changes + ensure_appendices()
+
+
+def ensure_appendices():
+    """Add the missing supplied appendices (by `appendix_code`) to the kinds of the site; a row the user changed or
+    added is kept. Returns the number of added rows (0 on a rerun)."""
+    import frappe
+
+    if not frappe.db.table_exists("Report Kind Appendix"):
+        return 0
+    added = 0
+    for code, rows in APPENDICES.items():
+        name = frappe.db.get_value("Report Kind", {"code": code}, "name")
+        if not name:
+            continue
+        doc = frappe.get_doc("Report Kind", name)
+        have = {(a.appendix_code or "").strip() for a in doc.get("appendices") or []}
+        for row in rows:
+            if row["appendix_code"] not in have:
+                doc.append("appendices", dict(row))
+                added += 1
+        if len(doc.appendices) and added:
+            doc.flags.ignore_permissions = True
+            doc.save()
+    return added

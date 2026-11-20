@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import frappe
 
+from hivefirm.tax_reporting.data.report_kinds import FIN_STATEMENT_FORMS, TAX_INVOICE_FORMS
+
 ALLOWED_ROLES = {"Administrator", "Адміністратор", "Бухгалтер"}
 
 # Rules of docs/звітність/xml-формати.md.
@@ -31,4 +33,7 @@ def get_layout() -> dict:
         "root": ROOT_ELEMENT,
         "source_document_types": list(SOURCE_DOCUMENT_TYPES),
         "parameters": [dict(p) for p in PARAMETERS],
+        # form codes come from the Report Kind catalog data, the page and the generator hold none of their own
+        "tax_invoice_forms": {k: dict(v) for k, v in TAX_INVOICE_FORMS.items()},
+        "fin_statement_forms": {k: [dict(f) for f in v] for k, v in FIN_STATEMENT_FORMS.items()},
     }
