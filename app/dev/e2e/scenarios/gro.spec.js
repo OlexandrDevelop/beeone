@@ -110,7 +110,9 @@ async function enter_payment(desk, m, { bug, account_field, account, party_field
 
 test("GRO-02 Видаток з каси постачальнику: розшифровка за договором, зменшення боргу, контроль залишку каси, друк ВКО", async ({ page, desk, api, admin, tag }) => {
 	// BUG GRO-02-1…3: ті самі вади форми, що в GRO-01 (каса не вибирається, контрагент не дає договір, форма не рахує суми)
-	for (const id of ["GRO-02-1", "GRO-02-2", "GRO-02-3"]) test.fail(true, `BUG ${id}`);
+	test.fail(true, "BUG GRO-02-1");
+	test.fail(true, "BUG GRO-02-2");
+	test.fail(true, "BUG GRO-02-3");
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
 	const supplier = await make_supplier(api, tag);
@@ -203,7 +205,9 @@ test("GRO-03 Інші надходження й витрати з каси: ст
 
 test("GRO-04 Надходження на рахунок від покупця: розшифровка за договором, зменшення боргу, аванс понад борг", async ({ page, desk, api, admin, tag }) => {
 	// BUG GRO-04-1…3: форма надходження на рахунок — ті самі вади, що в ПКО (GRO-01): рахунок не вибирається, контрагент не дає договір, форма не рахує суми
-	for (const id of ["GRO-04-1", "GRO-04-2", "GRO-04-3"]) test.fail(true, `BUG ${id}`);
+	test.fail(true, "BUG GRO-04-1");
+	test.fail(true, "BUG GRO-04-2");
+	test.fail(true, "BUG GRO-04-3");
 	const m = await M.money_refs(api);
 	const account = await M.make_bank_account(admin, tag);
 	const sale = await S.make_sale(api, tag, { stock: 10 });
@@ -304,7 +308,9 @@ const transfer_doc = (m, cfi, from, to, amount, values = {}) => ({
 });
 
 test("GRO-06 Переміщення коштів: каса→банк, банк→каса, банк→банк, контроль залишку", async ({ page, desk, api, admin, tag }) => {
-	for (const id of ["GRO-06-1", "GRO-06-2", "GRO-06-3"]) test.fail(true, `BUG ${id}`);
+	test.fail(true, "BUG GRO-06-1");
+	test.fail(true, "BUG GRO-06-2");
+	test.fail(true, "BUG GRO-06-3");
 	// BUG GRO-06-3: форма «Переміщення коштів» викликає неіснуючий hivefirm.core.periods.is_closed — серверна помилка в консолі (UI-014) — docs/тестування/дефекти/GRO-06-3.md
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
@@ -649,7 +655,8 @@ async function state_command(page, desk, label) {
 }
 
 test("GRO-11 Заявка на витрачання коштів: погодження, оплата за заявкою, стан «Оплачено»", async ({ page, desk, api, admin, tag }) => {
-	for (const id of ["GRO-11-1", "GRO-11-2"]) test.fail(true, `BUG ${id}`);
+	test.fail(true, "BUG GRO-11-1");
+	test.fail(true, "BUG GRO-11-2");
 	const m = await M.money_refs(api);
 	// управлінський план рахунків на свіжій установці неповний (BUG GRO-05-1): рахунки створюються, щоб проведення оплати дійшло до перевірок сценарію
 	await M.ensure_management_chart(admin);
@@ -795,7 +802,8 @@ test("GRO-12 Оплата карткою, еквайринг: операція �
 });
 
 test("GRO-13 Звіти: залишки грошових коштів, рух грошових коштів, платіжний календар", async ({ page, desk, api, admin, tag }) => {
-	for (const id of ["GRO-13-1", "GRO-13-2"]) test.fail(true, `BUG ${id}`);
+	test.fail(true, "BUG GRO-13-1");
+	test.fail(true, "BUG GRO-13-2");
 	const m = await M.money_refs(api);
 	// управлінський план рахунків на свіжій установці неповний (BUG GRO-05-1): рахунки створюються, щоб списання з рахунку проводилось
 	await M.ensure_management_chart(admin);

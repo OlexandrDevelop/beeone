@@ -93,7 +93,9 @@ test("VZR-03 Взаємозалік: залік зустрічних вимог 
 	// BUG VZR-03-1: взаємозалік проводиться з різними сумами сторін — немає перевірки «Суми заліку не збігаються» — docs/тестування/дефекти/VZR-03-1.md
 	// BUG VZR-03-2: взаємозалік проводиться на суму понад залишок боргу — немає перевірки «Сума в рядку … перевищує залишок боргу» — docs/тестування/дефекти/VZR-03-2.md
 	// BUG VZR-03-3: сума документа взаємозаліку не обчислюється (після запису 0 замість Σ рядків «Заборгованість покупців») — docs/тестування/дефекти/VZR-03-3.md
-	for (const id of ["VZR-03-1", "VZR-03-2", "VZR-03-3"]) test.fail(true, `BUG ${id}`);
+	test.fail(true, "BUG VZR-03-1");
+	test.fail(true, "BUG VZR-03-2");
+	test.fail(true, "BUG VZR-03-3");
 	const m = await M.money_refs(api);
 	// той самий контрагент — покупець і постачальник: борг покупця 600, борг постачальнику 360
 	const sale = await customer(api, tag);
@@ -141,7 +143,8 @@ test("VZR-03 Взаємозалік: залік зустрічних вимог 
 test("VZR-04 Коригування боргу і перенесення боргу між договорами", async ({ page, desk, api, admin, tag }) => {
 	// BUG VZR-04-1: списання дебіторської заборгованості проводиться на суму понад залишок боргу — немає перевірки «Сума в рядку … перевищує залишок боргу» — docs/тестування/дефекти/VZR-04-1.md
 	// BUG VZR-04-2: сума документа перенесення боргу не обчислюється (після запису 0 замість Σ рядків) — docs/тестування/дефекти/VZR-04-2.md
-	for (const id of ["VZR-04-1", "VZR-04-2"]) test.fail(true, `BUG ${id}`);
+	test.fail(true, "BUG VZR-04-1");
+	test.fail(true, "BUG VZR-04-2");
 	const m = await M.money_refs(api);
 	const sale = await customer(api, tag);
 	const second_contract = await make_contract(api, sale.counterparty.name, m.organization);
@@ -202,7 +205,9 @@ test("VZR-05 Акт звірки: сальдо на початок, оборот
 	// BUG VZR-05-1: документ «Акт звірки» не має команди «Заповнити»: рядки «Дані обліку» за регістрами не формуються — docs/тестування/дефекти/VZR-05-1.md
 	// BUG VZR-05-2: сальдо на початок і на кінець та розбіжність акта не обчислюються — docs/тестування/дефекти/VZR-05-2.md
 	// BUG VZR-05-3: немає друкованої форми «Акт звірки взаєморозрахунків» — docs/тестування/дефекти/VZR-05-3.md
-	for (const id of ["VZR-05-1", "VZR-05-2", "VZR-05-3"]) test.fail(true, `BUG ${id}`);
+	test.fail(true, "BUG VZR-05-1");
+	test.fail(true, "BUG VZR-05-2");
+	test.fail(true, "BUG VZR-05-3");
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
 	const sale = await customer(api, tag);
