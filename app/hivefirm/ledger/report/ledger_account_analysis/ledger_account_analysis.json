@@ -1,0 +1,25 @@
+{
+  "doctype": "Report",
+  "name": "Ledger Account Analysis",
+  "report_name": "Ledger Account Analysis",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Головний бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "date_from", "label": "Period Start", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period End", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organizations", "label": "Organizations", "fieldtype": "MultiSelectList", "options": "Organization", "reqd": 1},
+    {"fieldname": "account", "label": "Account", "fieldtype": "Link", "options": "Ledger Account", "reqd": 1},
+    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Code", "options": "JSON"},
+    {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
+    {"fieldname": "corr_level", "label": "Correspondent Accounts Down To", "fieldtype": "Select", "options": "Рахунок\nСубрахунок", "default": "Субрахунок", "reqd": 1},
+    {"fieldname": "period_step", "label": "Expand By Periods", "fieldtype": "Select", "options": "Немає\nМісяць\nКвартал", "default": "Немає", "reqd": 1}
+  ]
+}
