@@ -12,7 +12,9 @@ module.exports = defineConfig({
 	fullyParallel: false,
 	retries: 0,
 	timeout: 180000,
-	expect: { timeout: 15000 },
+	expect: { timeout: 15000, toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: "disabled", caret: "hide" } },
+	// еталонні скриншоти NF-01 — dev/e2e/baselines; оновлюються командою run.sh update-baselines
+	snapshotPathTemplate: "{testDir}/../baselines/{arg}{ext}",
 	reporter: [["list"], ["html", { outputFolder: `${OUT}/report`, open: "never" }], ["junit", { outputFile: `${OUT}/junit.xml` }], ["json", { outputFile: `${OUT}/results.json` }], ["./lib/snapshot-reporter.js", { outputFile: `${OUT}/snapshot.json` }]],
 	// знімок прогону: коміти HiveFirm і beeone (у заголовку HTML-звіту)
 	metadata: { HiveFirm: SNAPSHOT.hivefirm, beeone: SNAPSHOT.beeone, "Сайт": SNAPSHOT.site },

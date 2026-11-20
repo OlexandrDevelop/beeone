@@ -3,6 +3,7 @@
 #   dev/e2e/run.sh test [ID…] [-- аргументи playwright]  сценарії dev/e2e/scenarios (фільтр за ID: UI-001 PRD-01)
 #   dev/e2e/run.sh prepare                               підготовка сайту: тестовий користувач і довідники
 #   dev/e2e/run.sh [crawl]                               обхід меню (crawl.cjs)
+#   dev/e2e/run.sh update-baselines                      оновити еталонні скриншоти NF-01 (dev/e2e/baselines)
 #   dev/e2e/run.sh defects [--check]                     зведена таблиця реєстру дефектів docs/тестування/дефекти
 # Сайт: пул-стек, лізнутий цим worktree (dev/stack.sh lease "$PWD"), або E2E_URL E2E_USER E2E_PASSWORD
 # (і E2E_ADMIN_PASSWORD для prepare; E2E_NETWORK — мережа контейнера браузера, типово host;
@@ -57,7 +58,7 @@ LEASED="" PORT=""
 E2E_NETWORK=${E2E_NETWORK:-host}
 if [ -z "${E2E_URL:-}" ]; then from_lease; LEASED=1; fi
 : "${E2E_URL:?}" "${E2E_USER:?}" "${E2E_PASSWORD:?}"
-mkdir -p "$CACHE" "$OUT"
+mkdir -p "$CACHE" "$OUT" "$HERE/baselines"
 
 # playwright-core для crawl.cjs і @playwright/test для сценаріїв, раз у кеші (паралельні задачі — під замком)
 install() {
@@ -73,8 +74,8 @@ node_run() {
 	local proxy=""
 	[ -n "$PORT" ] && proxy="node /e2e/lib/port-proxy.js $PORT 8000 & sleep 0.3;"
 	docker run --rm --network "$E2E_NETWORK" --ipc host -u "$(id -u):$(id -g)" -e HOME=/tmp \
-		-e E2E_URL -e E2E_USER -e E2E_PASSWORD -e E2E_ADMIN_PASSWORD -e E2E_HIVEFIRM_SHA -e E2E_BEEONE_SHA -e OUT=/out -e CI=1 -e NODE_PATH=/pw/test/node_modules \
-		-v "$HERE:/e2e:ro" -v "$CACHE:/pw:ro" -v "$OUT:/out" -w /e2e "$IMAGE" bash -c "$proxy exec \"\$@\"" node_run "$@"
+		-e E2E_URL -e E2E_USER -e E2E_PASSWORD -e E2E_ADMIN_PASSWORD -e E2E_HIVEFIRM_SHA -e E2E_BEEONE_SHA -e E2E_NF_ORDERS -e E2E_NF_POSTED -e OUT=/out -e CI=1 -e NODE_PATH=/pw/test/node_modules \
+		-v "$HERE:/e2e:ro" -v "$HERE/baselines:/e2e/baselines" -v "$CACHE:/pw:ro" -v "$OUT:/out" -w /e2e "$IMAGE" bash -c "$proxy exec \"\$@\"" node_run "$@"
 }
 
 prepare() {
@@ -114,8 +115,12 @@ case "$CMD" in
 		echo ">> звіт: $OUT/report/index.html, знімок (SHA, BUG-id): $OUT/snapshot.json, JUnit: $OUT/junit.xml, скриншоти й trace: $OUT/results" >&2
 		exit $rc
 		;;
+	update-baselines)
+		# еталони NF-01 перезаписуються поточним виглядом; зміни PNG — у git diff
+		exec "$0" test NF-01 -- --update-snapshots
+		;;
 	*)
-		echo "Використання: $0 test [ID…] [-- аргументи] | prepare | crawl | defects [--check]" >&2
+		echo "Використання: $0 test [ID…] [-- аргументи] | prepare | crawl | update-baselines | defects [--check]" >&2
 		exit 2
 		;;
 esac
