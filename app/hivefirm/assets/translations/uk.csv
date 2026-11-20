@@ -176,3 +176,10 @@ Rent Days,Днів оренди,Rent Accrual Row
 Amount Incl. VAT,Сума з ПДВ,Rent Accrual Row
 Amount Excl. VAT,Сума без ПДВ,Rent Accrual Row
 VAT Amount,ПДВ,Rent Accrual Row
+Special Wear Monthly Writeoff,Списання вартості спецодягу за місяць
+Special Wear Monthly Line,Рядок розрахунку списання вартості спецодягу
+Calculation,Розрахунок,Special Wear Monthly Writeoff
+Total Amount,Разом,Special Wear Monthly Writeoff
+Holder,Утримувач,Special Wear Monthly Line
+Holder Type,Тип утримувача,Special Wear Monthly Line
+Amount,Сума,Special Wear Monthly Line

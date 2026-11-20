@@ -77,3 +77,18 @@ def make_asset_depreciation_params(**values):
     if not doc_values.get("business_line"):
         doc_values["business_line"] = make_business_line().name
     return frappe.get_doc(doc_values).insert(ignore_permissions=True)
+
+
+def make_special_wear_monthly_writeoff(**values):
+    """Create a Special Wear Monthly Writeoff (draft, empty calculation); a missing `organization` gets a new one."""
+    from hivefirm.tests.factories.company import make_organization
+
+    doc_values = {
+        "doctype": "Special Wear Monthly Writeoff",
+        "posting_date": "2026-01-31",
+        "reflect_in_ledger": 1,
+    }
+    doc_values.update(values)
+    if not doc_values.get("organization"):
+        doc_values["organization"] = make_organization().name
+    return frappe.get_doc(doc_values).insert(ignore_permissions=True)

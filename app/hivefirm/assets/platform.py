@@ -14,6 +14,7 @@ DESK = {
         {"doctype": "Special Wear In Use", "subsection": "Спецодяг", "column": "reps", "functional_option": "use_fixed_assets"},
         {"doctype": "Asset Depreciation Params", "subsection": "Амортизація", "functional_option": "use_fixed_assets"},
         {"doctype": "Lease Agreement", "subsection": "Оренда", "functional_option": "use_fixed_assets"},
+        {"doctype": "Special Wear Monthly Writeoff", "subsection": "Спецодяг", "functional_option": "use_fixed_assets"},
     ],
 }
 
