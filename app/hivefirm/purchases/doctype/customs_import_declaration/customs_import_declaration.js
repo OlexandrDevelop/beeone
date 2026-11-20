@@ -30,7 +30,7 @@ hivefirm.purchases.customs_fill_by_receipts = function (frm) {
 		callback(r) {
 			const rows = r.message || [];
 			if (!rows.length) {
-				frappe.msgprint(__("Немає непрозаявлених проведених накладних постачальника"));
+				frappe.msgprint(__("Немає проведених накладних постачальника без декларації"));
 				return;
 			}
 			frm.clear_table("goods");
