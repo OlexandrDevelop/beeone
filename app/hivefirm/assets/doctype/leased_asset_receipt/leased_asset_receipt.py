@@ -3,14 +3,15 @@
 
 """Controller for the Leased Asset Receipt document, «Отримання майна в оренду» (MAI-019, MAI-020).
 
-Source of truth: docs/майно/отримання-в-оренду.md. Header behavior is in leased_asset_receipt_form.py;
-movements are not implemented here (MAI-021).
+Source of truth: docs/майно/отримання-в-оренду.md. Header behavior is in leased_asset_receipt_form.py.
+MAI-021 adds the movements («Управлінський» УП-ОР-1 / УП-ОР-2 of the finance lease; the register «Майно» is not written)
+and the check on cancelling. The accounting entries ОР-1, ФЛ-1, ФЛ-2 are BUH-222, BUH-223.
 """
 
 import frappe
 from frappe import _
 from frappe.beeone.registers import posting
-from frappe.utils import flt, formatdate, getdate
+from frappe.utils import flt, formatdate, get_first_day, getdate
 
 from hivefirm.assets import lease_state
 from hivefirm.core.document import HiveFirmDocument
@@ -19,11 +20,41 @@ from hivefirm.core.numbering import name_for
 DOCTYPE = "Leased Asset Receipt"
 DEFAULT_PREFIX = "ОО"
 FINANCE = "finance"
+MANAGEMENT_ENTRY = "Management Entry"
+
+
+def ensure_movement_registers():
+    """Declare «Management Entry» among the registers of the document (idempotent; keeps the other registers)."""
+    if not frappe.db.exists("DocType", "Document Movements") or not frappe.db.exists("Register", MANAGEMENT_ENTRY):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers(DOCTYPE)
+    if MANAGEMENT_ENTRY in current:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, list(current) + [MANAGEMENT_ENTRY])
+
+
+def on_doctype_update():
+    ensure_movement_registers()
 
 
 class LeasedAssetReceipt(HiveFirmDocument):
     def autoname(self):
         self.name = name_for(self, DEFAULT_PREFIX)
+
+    def before_submit(self):
+        ensure_movement_registers()
+
+    def before_cancel(self):
+        later = self.later_document()
+        if later:
+            frappe.throw(
+                _("За договором {0} є пізніші документи: {1}. Спершу скасуйте їх").format(self.lease, later),
+                frappe.ValidationError,
+            )
 
     def validate(self):
         super().validate()
@@ -97,3 +128,65 @@ class LeasedAssetReceipt(HiveFirmDocument):
         )
         if accepted:
             frappe.throw(_("Майно {0} уже прийнято до обліку").format(asset))
+
+    # ------------------------------------------------------------ movements and cancelling
+
+    def later_document(self):
+        """The name of a posted later document of the lease that forbids cancelling, or None.
+
+        Operating: a rent accrual for the month of receipt or later, a return. Finance: an accrual on the finance
+        lease, an acceptance of the asset."""
+        if self.operation_kind == FINANCE:
+            found = frappe.db.get_value(
+                "Lease Interest Accrual", {"lease": self.lease, "docstatus": 1}, "name", order_by="posting_date, name"
+            )
+            if found:
+                return found
+            asset = frappe.db.get_value("Lease Agreement", self.lease, "asset")
+            if not asset:
+                return None
+            rows = frappe.db.sql(
+                """select a.name from "tabAsset Acquisition" a
+                join "tabAsset Acquisition Item" i on i.parent = a.name and i.parenttype = 'Asset Acquisition'
+                where i.asset = %s and a.docstatus = 1 order by a.posting_date, a.name limit 1""",
+                (asset,),
+            )
+            return rows[0][0] if rows else None
+        rows = frappe.db.sql(
+            """select a.name from "tabRent Accrual" a
+            join "tabRent Accrual Row" r on r.parent = a.name and r.parenttype = 'Rent Accrual'
+            where r.lease = %s and a.docstatus = 1 and a.posting_date >= %s order by a.posting_date, a.name limit 1""",
+            (self.lease, get_first_day(getdate(self.posting_date))),
+        )
+        if rows:
+            return rows[0][0]
+        return frappe.db.get_value(
+            "Leased Asset Return", {"lease": self.lease, "docstatus": 1}, "name", order_by="posting_date, name"
+        )
+
+    def make_movements(self) -> dict:
+        """No «Майно» record (only the acceptance writes it); «Управлінський» for the finance lease."""
+        return {MANAGEMENT_ENTRY: self._management_entries()}
+
+    def _management_entries(self) -> list[dict]:
+        """УП-ОР-1: Дт 60 (as УП-ПОМ-2 credits) Кт 36 (lessor; contract) on `amount`; УП-ОР-2: Дт 34 (ПДВ) Кт 36 on
+        `vat_amount`, if > 0. The operating lease has no management entries."""
+        from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
+
+        if self.operation_kind != FINANCE:
+            return []
+        chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+        lessor = frappe.db.get_value("Lease Agreement", self.lease, ["counterparty", "contract"], as_dict=True)
+        creditor = (lessor.counterparty, lessor.contract)
+        result = []
+        if flt(self.amount) > 0:
+            result.append(
+                _entry(self, chart, "60", "36", float(flt(self.amount, 2)), "УП-ОР-1 Отримання майна у фінансову оренду",
+                    credit_values=creditor)
+            )
+        if flt(self.vat_amount) > 0:
+            result.append(
+                _entry(self, chart, "34", "36", float(flt(self.vat_amount, 2)), "УП-ОР-2 ПДВ лізингодавця",
+                    debit_values=("vat",), credit_values=creditor)
+            )
+        return result
