@@ -4,7 +4,7 @@
 """Controller for the Special Wear Monthly Writeoff document, «Списання вартості спецодягу за місяць» (MAI-048): structure, numbering, rights.
 
 Header behavior is in special_wear_monthly_writeoff_form.py (MAI-073); checks: end of month and one posted document per
-organization and month (MAI-073). The calculation (А1) and movements are not implemented here.
+organization and month (MAI-073). The calculation (А1, MAI-049) is in hivefirm.assets.special_wear; movements are not here.
 """
 
 import frappe
@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import getdate
 
 from hivefirm.assets.doctype.special_wear_monthly_writeoff import special_wear_monthly_writeoff_form as form
+from hivefirm.assets import special_wear
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 
@@ -28,6 +29,15 @@ class SpecialWearMonthlyWriteoff(HiveFirmDocument):
 
     def before_submit(self):
         self.check_one_per_month()
+        self.fill()
+
+    @frappe.whitelist()
+    def fill(self):
+        """Fill «Розрахунок» and `total_amount` by А1 (on posting and by the command «Заповнити»)."""
+        if not self.posting_date or not self.organization:
+            return self
+        self.check_month_end()
+        return special_wear.fill_monthly(self)
 
     def check_month_end(self):
         if self.posting_date and getdate(self.posting_date) != form.month_end(self.posting_date):

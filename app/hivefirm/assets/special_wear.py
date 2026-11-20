@@ -587,3 +587,89 @@ def check_can_cancel_return(doc):
                 _("Документ не можна скасувати: за цими передачами вже є пізніші документи. Спочатку скасуйте їх"),
                 frappe.ValidationError,
             )
+
+
+# ---------------------------------------------------------------- monthly write-off of the cost (MAI-049)
+
+MONTHLY = "Special Wear Monthly Writeoff"
+
+
+def months_between(start, end):
+    """Calendar months from the month of `start` to the month of `end` (the issue month itself is 0)."""
+    start, end = getdate(start), getdate(end)
+    return (end.year - start.year) * 12 + end.month - start.month
+
+
+def _later_documents(lots, month_end, own=None):
+    """Movements of the lots after the end of the month made by other documents (returns, write-offs, next months)."""
+    filters = {"issue_line": ["in", lots], "posting_date": [">", month_end]}
+    if own:
+        filters["registrar"] = ["!=", own]
+    return frappe.get_all(REGISTER, filters=filters, pluck="issue_line", ignore_permissions=True)
+
+
+def monthly_share(lot, month_end):
+    """А1: the part of the cost of the lot written off for the month, or None when the lot is skipped.
+
+    Returns `(amount, months_done)`: `k` months are counted from the month after the issue, at most the useful life.
+    """
+    life = int(lot.get("useful_life_months") or 0)
+    if not lot.get("issue_date") or life <= 0:
+        return None
+    k = min(months_between(lot["issue_date"], month_end), life)
+    done = int(lot.get("months_done") or 0)
+    if k <= done:
+        return None
+    unexpensed = flt(lot["unexpensed"], 2)
+    if k >= life:
+        amount = unexpensed
+    else:
+        amount = flt(round(unexpensed * (k - done) / (life - done) + 1e-9, 2), 2)
+    return amount, k
+
+
+def monthly_lines(organization, month_end, own=None):
+    """А1: the rows of «Розрахунок» for the month: the lots of the method «Рівномірно» with a share to write off.
+
+    Raises when a lot has later documents (a return, a write-off or the next month) after the end of the month.
+    """
+    rows = []
+    for lot in even_lots(month_end, organization):
+        share = monthly_share(lot, month_end)
+        if share is None:
+            continue
+        amount, k = share
+        rows.append((lot, amount, k))
+    if rows:
+        later = set(_later_documents([lot["issue_line"] for lot, _a, _k in rows], month_end, own))
+        for lot, _a, _k in rows:
+            if lot["issue_line"] in later:
+                frappe.throw(
+                    _("За передачею {0} вже є пізніші документи. Проведіть документ пізнішою датою").format(
+                        str(lot["issue_line"]).rsplit(":", 1)[0]
+                    ),
+                    frappe.ValidationError,
+                )
+    return [
+        {
+            "issue_line": lot["issue_line"],
+            "item": lot["item"],
+            "holder_type": "Employee" if lot.get("employee") else "Business Unit",
+            "holder": lot.get("employee") or lot.get("department"),
+            "quantity": flt(lot["quantity"], 3),
+            "months_done": k,
+            "amount": amount,
+        }
+        for lot, amount, k in rows
+    ]
+
+
+def fill_monthly(doc):
+    """Fill `lines` and `total_amount` of a monthly write-off from the register (posting and the command «Заповнити»)."""
+    own = doc.name if doc.get("name") and not doc.is_new() else None
+    rows = monthly_lines(doc.organization, getdate(doc.posting_date), own)
+    doc.set("lines", [])
+    for values in rows:
+        doc.append("lines", values)
+    doc.total_amount = flt(sum(flt(r["amount"]) for r in rows), 2)
+    return doc
