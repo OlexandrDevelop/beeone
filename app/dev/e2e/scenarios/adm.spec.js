@@ -168,6 +168,8 @@ test("ADM-02 Журнал змін і журнал реєстрації: хто,
 // the page «Групове перепроведення»: the kinds of documents, the period, the organization, the scope, the action on error; then the run
 async function reposting_run(page, desk, { org, scope, on_error, types }) {
 	const win = desk.active();
+	await S.close_messages(page);
+	await expect(page.locator(".modal.show")).toHaveCount(0);
 	const params = { period_from: today(), period_to: today(), organization: org, scope, on_error };
 	await page.evaluate((p) => Object.entries(p).forEach(([k, v]) => hivefirm.batch_reposting.page.controls[k].set_value(v)), params);
 	await win.locator(".hf-br-links a[data-act=none]").click();
