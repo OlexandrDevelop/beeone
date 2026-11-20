@@ -25,6 +25,8 @@ REQUIRED = ["id", "title", "kind", "docs", "depends", "files", "tests"]
 LIST_KEYS = {"docs", "depends", "needs", "files", "tests"}
 ID_RE = re.compile(r"^[A-Z]{3}-\d{3}$")
 SKIP = {"README.md", "ПРАВИЛА.md", "хвилі.md"}
+# docs/ folders that are not requirements: audit reports, lists of browser test scenarios
+NOT_REQUIREMENTS = {"audits", "тестування"}
 
 PREFIX_DIR = {
 	"FND": "фундамент", "KOM": "компанія", "KNT": "контрагенти", "NOM": "номенклатура",
@@ -125,6 +127,8 @@ def main(argv):
 
 	# coverage
 	for d in sorted(p for p in DOCS.iterdir() if p.is_dir()):
+		if d.name in NOT_REQUIREMENTS:
+			continue
 		prefixes = [p for p, name in PREFIX_DIR.items() if name == d.name]
 		if only and not set(prefixes) & only:
 			continue

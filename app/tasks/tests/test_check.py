@@ -40,6 +40,12 @@ class CoverageTests(unittest.TestCase):
             errors, lines = run_check(root)
             self.assertEqual(errors, [], "\n".join(lines))
 
+    def test_testing_scenarios_dir_is_not_checked_for_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_tree(tmp, "тестування/сценарії-e2e.md")
+            errors, lines = run_check(root)
+            self.assertEqual(errors, [], "\n".join(lines))
+
     def test_uncovered_doc_in_subsystem_dir_still_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_tree(tmp, "гроші/новий.md")
