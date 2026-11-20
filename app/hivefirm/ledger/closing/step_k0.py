@@ -197,11 +197,50 @@ def _opposite_message(account, subconto, amount) -> str:
     return _("Рахунок {0}: сальдо протилежне виду рахунку ({1})").format(account, shown)
 
 
+PROVISION_ACCRUAL = "Provision Accrual"
+PROVISION_SETTINGS = "Provision Settings"
+# (accrual kind, settings flag; None — by the accounting policy, name of the kind)
+PROVISION_KINDS = (
+    ("doubtful_debts", None, "Резерв сумнівних боргів"),
+    ("vacation", "vacation_reserve", "Резерв відпусток"),
+    ("warranty", "warranty_provision", "Забезпечення гарантійних зобов'язань"),
+)
+
+
+def unaccrued_provisions(organization, first_day, last_day) -> list:
+    """(6) the names of the enabled provision kinds that have no posted accrual for the month.
+
+    No provision settings of the organization — nothing to accrue, no warning.
+    """
+    from hivefirm.company.policy import bad_debt_reserve_on_date
+
+    settings = frappe.db.get_value(PROVISION_SETTINGS, {"organization": organization}, ["*"], as_dict=True)
+    if not settings:
+        return []
+    result = []
+    for kind, flag, name in PROVISION_KINDS:
+        enabled = bad_debt_reserve_on_date(organization, last_day) if flag is None else settings.get(flag)
+        if not enabled:
+            continue
+        if frappe.db.exists(
+            PROVISION_ACCRUAL,
+            {
+                "organization": organization,
+                "operation_kind": kind,
+                "docstatus": 1,
+                "posting_date": ["between", [first_day, last_day]],
+            },
+        ):
+            continue
+        result.append(name)
+    return result
+
+
 # ---------------------------------------------------------------- the step
 
 
 def run_k0(doc) -> StepResult:
-    """К0 «Перевірка»: errors (1, 2) → «error», warnings (3–5) → «warning», else «done». Writes no entries."""
+    """К0 «Перевірка»: errors (1, 2) → «error», warnings (3–6) → «warning», else «done». Writes no entries."""
     organization = _get(doc, "organization")
     month = get_first_day(getdate(_get(doc, "period")))
     last_day = get_last_day(month)
@@ -224,6 +263,10 @@ def run_k0(doc) -> StepResult:
         warnings.append(_("{0} документів без проводок; перепроведіть їх").format(missing))
 
     warnings.extend(_opposite_message(*item) for item in opposite_balances(organization, last_day))
+
+    month_text = month_label(month)
+    for kind in unaccrued_provisions(organization, month, last_day):
+        warnings.append(_("Не нараховано {0} за {1}").format(kind, month_text))
 
     state = "error" if errors else "warning" if warnings else "done"
     return StepResult(state=state, messages=errors + warnings, errors=errors, warnings=warnings)

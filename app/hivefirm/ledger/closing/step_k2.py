@@ -4,7 +4,7 @@
 """Period closing step К2 «Курсові різниці» (BUH-114, docs/бухоблік/закриття-періоду.md, «К2»).
 
 The monetary currency balances at the end of the month are revalued at the rate of the last day of the month; the difference
-goes to 714/945 (operating) or 744/974 (loans 502, 602).
+goes to 714/945 (operating) or 744/974 (loans and borrowings 502, 506, 602).
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -21,7 +21,7 @@ from hivefirm.ledger.queries import entry_balances
 RULE_CODE = "К2"
 # the monetary accounts of the step; the advances 371 and 681 are not monetary and are not revalued
 OPERATING_ACCOUNTS = ("302", "312", "334", "362", "632", "372", "377", "685")
-LOAN_ACCOUNTS = ("502", "602")
+LOAN_ACCOUNTS = ("502", "506", "602")
 ACCOUNTS = OPERATING_ACCOUNTS + LOAN_ACCOUNTS
 GAIN, LOSS = "714", "945"
 LOAN_GAIN, LOAN_LOSS = "744", "974"
