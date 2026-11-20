@@ -143,6 +143,9 @@ def pick_invoices(doc):
             )
     return rows
 
+def _money(value):
+    return f"{float(value):,.2f}".replace(",", " ").replace(".", ",")
+
 
 class BankReceipt(HiveFirmDocument):
     @property
@@ -310,6 +313,7 @@ class BankReceipt(HiveFirmDocument):
         self.check_statement_line()
         self.check_details()
         self.check_statement_amount()
+        self.check_loan_limit()
         self.warn_supplier_refund()
 
     def before_cancel(self):
@@ -351,6 +355,22 @@ class BankReceipt(HiveFirmDocument):
         self.check_statement_line()
         self.check_details()
         self.check_statement_amount()
+        self.check_loan_limit()
+
+    def check_loan_limit(self):
+        """GRO-336: Σ of the drawdowns of the loan with this document does not exceed the principal of the contract.
+        The stored rows of this document are left out, so a repost or an edit in place counts the new amount only."""
+        loan = self.get("loan")
+        if self.get("operation_kind") != "loan_received" or not loan:
+            return
+        drawn = frappe.db.sql(
+            """select coalesce(sum(document_amount), 0) from `tabBank Receipt`
+            where docstatus = 1 and operation_kind = 'loan_received' and loan = %s and name != %s""",
+            (loan, self.name or ""))[0][0]
+        total = round(float(drawn) + float(self.get("document_amount") or 0), 2)
+        principal = round(float(frappe.db.get_value("Loan", loan, "principal") or 0), 2)
+        if total > principal:
+            frappe.throw(f"Загальна сума отримань за кредитом {_money(total)} перевищує суму за договором {_money(principal)}")
 
     def check_details(self):
         """The tables of the kind are filled and their sum is the amount of the document."""

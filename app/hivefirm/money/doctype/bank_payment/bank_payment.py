@@ -44,6 +44,9 @@ def ensure_movement_registers():
 def on_doctype_update():
     ensure_movement_registers()
 
+def _money(value):
+    return f"{float(value):,.2f}".replace(",", " ").replace(".", ",")
+
 
 class BankPayment(HiveFirmDocument):
     @property
@@ -107,6 +110,7 @@ class BankPayment(HiveFirmDocument):
                 if total != round(float(self.get("document_amount") or 0), 2):
                     frappe.throw("Сума документа не дорівнює сумі розшифровки")
         self.check_account_balance()
+        self.check_loan_balance()
 
     def before_cancel(self):
         # GRO-170: the movements and entries are removed by the unposting; statement_line stays on the document and the
@@ -159,6 +163,30 @@ class BankPayment(HiveFirmDocument):
                 if total != round(float(self.get("document_amount") or 0), 2):
                     frappe.throw("Сума документа не дорівнює сумі розшифровки")
         self.check_account_balance()
+        self.check_loan_balance()
+
+    def check_loan_balance(self):
+        """GRO-336: the body of the repayment does not exceed the principal balance of the loan on the document date.
+        The stored rows of this document are left out, so a repost or an edit in place counts the new amounts only."""
+        loan = self.get("loan")
+        if self.get("operation_kind") != "loan_repayment" or not loan:
+            return
+        from frappe.utils import getdate
+
+        date = getdate(self.get("posting_date"))
+        name = self.name or ""
+        drawn = frappe.db.sql(
+            """select coalesce(sum(document_amount), 0) from `tabBank Receipt`
+            where docstatus = 1 and operation_kind = 'loan_received' and loan = %s and posting_date <= %s""",
+            (loan, date))[0][0]
+        paid, interest = frappe.db.sql(
+            """select coalesce(sum(document_amount), 0), coalesce(sum(interest_amount), 0) from `tabBank Payment`
+            where docstatus = 1 and operation_kind = 'loan_repayment' and loan = %s and posting_date <= %s and name != %s""",
+            (loan, date, name))[0]
+        balance = round(float(drawn) - (float(paid) - float(interest)), 2)
+        body = round(float(self.get("document_amount") or 0) - float(self.get("interest_amount") or 0), 2)
+        if body > balance:
+            frappe.throw(f"Сума погашення тіла {_money(body)} перевищує залишок кредиту {_money(balance)} на дату документа")
 
     def check_period_open_for(self, doc):
         from frappe.beeone.registers import posting
