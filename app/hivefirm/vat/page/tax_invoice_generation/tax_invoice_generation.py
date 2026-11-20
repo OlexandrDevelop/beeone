@@ -3,7 +3,12 @@
 
 from __future__ import annotations
 
+import json
+
 import frappe
+from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate
+
+from hivefirm.company.tax_parameters import tax_parameter
 
 ALLOWED_ROLES = {"Administrator", "Адміністратор", "Бухгалтер", "Керівник податкового обліку"}
 
@@ -30,9 +35,165 @@ EVENT_COLUMNS = [
     {"fieldname": "base", "label": "База"},
     {"fieldname": "vat_amount", "label": "ПДВ"},
     {"fieldname": "no_invoice_reason", "label": "Тип причини"},
-    {"fieldname": "register_deadline", "label": "Граничний строк"},
+    {"fieldname": "register_deadline", "label": "Граничний строк реєстрації"},
+    {"fieldname": "overdue_days", "label": "Днів прострочення"},
+    {"fieldname": "estimated_penalty", "label": "Орієнтовний штраф"},
     {"fieldname": "note", "label": "Примітка"},
 ]
+
+# Columns of the block «Вхідні ПН: звірка з ЄРПН».
+RECONCILIATION_COLUMNS = [
+    {"fieldname": "kind", "label": "Розбіжність"},
+    {"fieldname": "counterparty", "label": "Контрагент"},
+    {"fieldname": "erpn_reg_number", "label": "Номер у ЄРПН"},
+    {"fieldname": "erpn_reg_date", "label": "Дата реєстрації в ЄРПН"},
+    {"fieldname": "document", "label": "Вхідна ПН"},
+    {"fieldname": "vat_amount", "label": "ПДВ"},
+]
+NOT_ENTERED = "Зареєстрована в ЄРПН, але не внесена"
+NOT_REGISTERED = "Внесена, але не зареєстрована в ЄРПН"
+
+# «Створити» is on when five days or fewer are left before the registration deadline, or it has passed.
+AUTO_SELECT_DAYS = 5
+
+
+def _check_access():
+    if frappe.session.user != "Administrator" and not ALLOWED_ROLES.intersection(frappe.get_roles()):
+        frappe.throw("Недостатньо прав для відкриття сторінки", frappe.PermissionError)
+
+
+def register_deadline(event_date, organization=None):
+    """Event date + `pn_register_days` valid on the event date; None when the parameter is not set."""
+    days = tax_parameter("pn_register_days", organization, event_date)
+    return None if days is None else add_days(getdate(event_date), cint(days))
+
+
+def overdue_days(deadline, as_of=None):
+    """Whole days after the deadline on the date; 0 when it has not passed."""
+    if not deadline:
+        return 0
+    return max(date_diff(getdate(as_of or nowdate()), getdate(deadline)), 0)
+
+
+def penalty_scale(organization=None, date=None):
+    """PKU art. 120-1 scale from the Tax Parameter register: [(upper day limit or None, rate %)] in order."""
+    date = date or nowdate()
+    scale = []
+    for tier in (1, 2, 3):
+        limit = tax_parameter(f"penalty_days_tier{tier}", organization, date)
+        rate = tax_parameter(f"penalty_rate_tier{tier}", organization, date)
+        if limit is None or rate is None:
+            continue
+        scale.append((cint(limit), flt(rate)))
+    scale.sort()
+    last = tax_parameter("penalty_rate_tier4", organization, date)
+    if last is not None:
+        scale.append((None, flt(last)))
+    return scale
+
+
+def estimated_penalty(vat_amount, days, organization=None, date=None):
+    """The estimated penalty: the rate of the tier of the overdue days x the VAT amount; 0 when not overdue."""
+    if days <= 0:
+        return 0.0
+    for limit, rate in penalty_scale(organization, date):
+        if limit is None or days <= limit:
+            return flt(flt(vat_amount) * rate / 100, 2)
+    return 0.0
+
+
+def event_row(organization, event, as_of=None):
+    """The calculated columns of an event row: deadline, overdue days, estimated penalty, `selected`."""
+    as_of = getdate(as_of or nowdate())
+    deadline = register_deadline(event["event_date"], organization)
+    days = overdue_days(deadline, as_of)
+    row = dict(event)
+    row["register_deadline"] = deadline
+    row["overdue_days"] = days
+    row["estimated_penalty"] = estimated_penalty(event.get("vat_amount"), days, organization, as_of)
+    row["overdue"] = days > 0
+    row["selected"] = int(deadline is not None and date_diff(deadline, as_of) <= AUTO_SELECT_DAYS)
+    return row
+
+
+@frappe.whitelist()
+def fill_events(organization, date_from, date_to, counterparty=None, as_of=None):
+    """Rests of the VAT First Event register (issued) above zero per first-event document with the deadline,
+    overdue days and the estimated penalty."""
+    _check_access()
+    conditions = ["organization = %(organization)s", "direction = 'issued'", "event_date between %(date_from)s and %(date_to)s"]
+    values = {"organization": organization, "date_from": getdate(date_from), "date_to": getdate(date_to)}
+    if counterparty:
+        conditions.append("counterparty = %(counterparty)s")
+        values["counterparty"] = counterparty
+    events = frappe.db.sql(
+        f"""select event_document_type, event_document, counterparty, contract,
+                   min(event_date) as event_date, sum(base) as base, sum(vat_amount) as vat_amount
+            from `tabVAT First Event`
+            where {" and ".join(conditions)}
+            group by event_document_type, event_document, counterparty, contract
+            having sum(base) > 0
+            order by min(event_date), event_document""",
+        values,
+        as_dict=True,
+    )
+    return [event_row(organization, e, as_of) for e in events]
+
+
+def _erpn_key(counterparty, number):
+    return (counterparty or "", (number or "").strip())
+
+
+@frappe.whitelist()
+def reconcile_incoming(organization, date_from, date_to, erpn_rows=None):
+    """Block «Вхідні ПН: звірка з ЄРПН».
+
+    `erpn_rows` is the register received from the ERPN (list of dicts `counterparty`, `erpn_reg_number`,
+    `erpn_reg_date`, `vat_amount`, JSON allowed). Returns a row for every ERPN invoice that has no
+    Incoming Tax Invoice and for every Incoming Tax Invoice of the period that is not registered in the ERPN.
+    """
+    _check_access()
+    if isinstance(erpn_rows, str):
+        erpn_rows = json.loads(erpn_rows)
+    erpn_rows = erpn_rows or []
+    incoming = frappe.get_all(
+        "Incoming Tax Invoice",
+        filters={
+            "organization": organization,
+            "docstatus": ["<", 2],
+            "deletion_mark": 0,
+            "posting_date": ["between", [getdate(date_from), getdate(date_to)]],
+        },
+        fields=["name", "counterparty", "erpn_reg_number", "erpn_reg_date", "total_vat"],
+        order_by="posting_date, name",
+    )
+    entered = {_erpn_key(i.counterparty, i.erpn_reg_number) for i in incoming if i.erpn_reg_number}
+    registered = {_erpn_key(r.get("counterparty"), r.get("erpn_reg_number")) for r in erpn_rows}
+
+    result = []
+    for r in erpn_rows:
+        if _erpn_key(r.get("counterparty"), r.get("erpn_reg_number")) in entered:
+            continue
+        result.append({
+            "kind": NOT_ENTERED,
+            "counterparty": r.get("counterparty"),
+            "erpn_reg_number": r.get("erpn_reg_number"),
+            "erpn_reg_date": r.get("erpn_reg_date"),
+            "document": None,
+            "vat_amount": flt(r.get("vat_amount"), 2),
+        })
+    for i in incoming:
+        if i.erpn_reg_number and (not erpn_rows or _erpn_key(i.counterparty, i.erpn_reg_number) in registered):
+            continue
+        result.append({
+            "kind": NOT_REGISTERED,
+            "counterparty": i.counterparty,
+            "erpn_reg_number": i.erpn_reg_number,
+            "erpn_reg_date": i.erpn_reg_date,
+            "document": i.name,
+            "vat_amount": flt(i.total_vat, 2),
+        })
+    return result
 
 
 @frappe.whitelist()
@@ -42,9 +203,9 @@ def get_layout() -> dict:
     Filling the events from the VAT First Event register and the batch creation
     of draft Tax Invoice documents are implemented by later tasks.
     """
-    if frappe.session.user != "Administrator" and not ALLOWED_ROLES.intersection(frappe.get_roles()):
-        frappe.throw("Недостатньо прав для відкриття сторінки", frappe.PermissionError)
+    _check_access()
     return {
         "parameters": [dict(p) for p in PARAMETERS],
         "columns": [dict(c) for c in EVENT_COLUMNS],
+        "reconciliation_columns": [dict(c) for c in RECONCILIATION_COLUMNS],
     }

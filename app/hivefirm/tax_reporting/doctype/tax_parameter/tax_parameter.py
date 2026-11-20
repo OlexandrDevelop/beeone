@@ -29,11 +29,43 @@ PERCENT_PARAMETERS = (
     "ep2_rate",
     "ep3_rate_no_vat",
     "ep3_rate_vat",
+    "penalty_rate_tier1",
+    "penalty_rate_tier2",
+    "penalty_rate_tier3",
+    "penalty_rate_tier4",
 )
 SEED_DATE = "2026-01-01"
 # PKU art. 167.5.2 and 167.5.4; docs/звітність/регістр-параметри-податків.md (Початкові значення на 2026 рік)
 DIVIDEND_SEED_VALUES = {"pit_dividend_rate": 5, "pit_dividend_rate_other": 9}
-DAY_PARAMETERS = ("pn_register_days", "credit_period_days", "deadline_days")
+DAY_PARAMETERS = (
+    "pn_register_days",
+    "credit_period_days",
+    "deadline_days",
+    "penalty_days_tier1",
+    "penalty_days_tier2",
+    "penalty_days_tier3",
+)
+# PKU art. 120-1 scale of the estimated penalty for a late registration of a tax invoice (docs/пдв/формування-пн.md):
+# up to 15 days - 10 %, 16-30 - 20 %, 31-60 - 30 %, over 60 - 40 % of the VAT amount. The upper day limits of the first
+# three tiers and the rate of every tier are Tax Parameter records, so the scale changes without a code change.
+PENALTY_SEED_VALUES = {
+    "penalty_days_tier1": 15,
+    "penalty_days_tier2": 30,
+    "penalty_days_tier3": 60,
+    "penalty_rate_tier1": 10,
+    "penalty_rate_tier2": 20,
+    "penalty_rate_tier3": 30,
+    "penalty_rate_tier4": 40,
+}
+PENALTY_LABELS = {
+    "penalty_days_tier1": "Штраф за прострочення ПН: межа 1-го рівня (днів)",
+    "penalty_days_tier2": "Штраф за прострочення ПН: межа 2-го рівня (днів)",
+    "penalty_days_tier3": "Штраф за прострочення ПН: межа 3-го рівня (днів)",
+    "penalty_rate_tier1": "Штраф за прострочення ПН: ставка 1-го рівня",
+    "penalty_rate_tier2": "Штраф за прострочення ПН: ставка 2-го рівня",
+    "penalty_rate_tier3": "Штраф за прострочення ПН: ставка 3-го рівня",
+    "penalty_rate_tier4": "Штраф за прострочення ПН: ставка 4-го рівня",
+}
 
 
 def ensure_register():
@@ -79,6 +111,40 @@ def ensure_register():
         pass
     _clear_register_cache()
     seed_dividend_parameters()
+    seed_penalty_parameters()
+
+
+def extend_parameter_options(meta):
+    """Add the penalty scale identifiers to the Select options of `parameter` (idempotent)."""
+    field = meta.get_field("parameter")
+    if not field:
+        return
+    options = (field.options or "").split("\n")
+    missing = [p for p in PENALTY_SEED_VALUES if p not in options]
+    if missing:
+        field.options = "\n".join(options + missing)
+
+
+def seed_penalty_parameters():
+    """Create the PKU art. 120-1 penalty scale of 2026; idempotent, never overwrites a record of the date."""
+    if not hasattr(frappe, "db") or not frappe.db or not frappe.db.exists("DocType", "Tax Parameter"):
+        return
+    extend_parameter_options(frappe.get_meta("Tax Parameter"))
+    for parameter, value in PENALTY_SEED_VALUES.items():
+        if frappe.db.exists(
+            "Tax Parameter",
+            {"parameter": parameter, "valid_from": SEED_DATE, "organization": ["is", "not set"]},
+        ):
+            continue
+        frappe.get_doc(
+            {
+                "doctype": "Tax Parameter",
+                "parameter": parameter,
+                "valid_from": SEED_DATE,
+                "value": value,
+                "comment": "ПКУ ст. 120-1 (шкала штрафу за прострочення реєстрації ПН)",
+            }
+        ).insert(ignore_permissions=True)
 
 
 def seed_dividend_parameters():
@@ -123,6 +189,7 @@ class TaxParameter(Document):
         ensure_register()
 
     def validate(self):
+        extend_parameter_options(self.meta)
         self.validate_mandatory()
         self.validate_valid_from()
         self.validate_organization()
@@ -133,7 +200,7 @@ class TaxParameter(Document):
         try:
             return enums.label("tax_parameter", self.parameter)
         except KeyError:
-            return self.parameter
+            return PENALTY_LABELS.get(self.parameter, self.parameter)
 
     def validate_mandatory(self):
         if not self.parameter:
@@ -155,7 +222,7 @@ class TaxParameter(Document):
             )
 
     def validate_value_range(self):
-        if self.parameter not in enums.ids("tax_parameter"):
+        if self.parameter not in enums.ids("tax_parameter") and self.parameter not in PENALTY_SEED_VALUES:
             return  # unknown identifiers are rejected by the Select check
         value = flt(self.value)
         if self.parameter in PERCENT_PARAMETERS:
