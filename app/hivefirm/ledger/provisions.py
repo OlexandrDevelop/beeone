@@ -1,9 +1,10 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Provision calculations: A1 «Сумнівні борги» of the document «Нарахування резервів» (BUH-219).
+"""Provision calculations: A1 «Сумнівні борги» (BUH-219), A2 «Відпустки» and A3 «Гарантії» (BUH-226) of the document
+«Нарахування резервів».
 
-Source of truth: docs/бухоблік/нарахування-резервів.md (Алгоритми › А1; Підсумки документа).
+Source of truth: docs/бухоблік/нарахування-резервів.md (Алгоритми › А1, А2, А3; Підсумки документа).
 The base is the debit balance of 361, 362 by the subconto «Документ розрахунків» on the date; advances (credit balances)
 are not reserved. The result is plain dict rows of the table «Рядки розрахунку».
 """
@@ -13,13 +14,21 @@ from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
-from frappe.utils import getdate
+from frappe.utils import add_months, get_first_day, get_last_day, getdate
 
 RECEIVABLE_ACCOUNTS = ("361", "362")
 RESERVE_ACCOUNT = "38"
 LEDGER_ENTRY = "Ledger Entry"
 SETTINGS = "Provision Settings"
 SLOTS = (1, 2, 3)
+VACATION_RESERVE_ACCOUNT = "471"
+WARRANTY_RESERVE_ACCOUNT = "473"
+WAGE_PAYABLE_ACCOUNT = "661"
+WAGE_EXPENSE_ACCOUNTS = ("23", "91", "92", "93")
+REVENUE_ACCOUNTS = ("701", "702", "703")
+DEDUCTION_ACCOUNT = "704"
+PAYROLL_ITEM = "payroll"
+ACCRUAL = "Provision Accrual"
 ZERO = Decimal("0")
 
 
@@ -227,3 +236,183 @@ def delta_by_counterparty(organization, date, rows, exclude=None):
     for counterparty, balance in reserve_balances(organization, date, exclude).items():
         result[counterparty] -= balance
     return {key: float(money(value)) for key, value in result.items() if value}
+
+
+# ---------------------------------------------------------------- the entries of the register by the kind of a subconto
+
+
+def _subconto(entry, side, kind):
+    """The value of the subconto of the `kind` on the `side` ('dr' / 'cr') of the entry; None when the account has no such subconto."""
+    for slot in SLOTS:
+        if entry.get(f"subconto_{side}_kind_{slot}") == kind:
+            return entry.get(f"subconto_{side}_{slot}") or None
+    return None
+
+
+def _entries(organization, date_from, date_to, side, accounts, other_side, other_accounts, exclude=None):
+    """Entries of the period (inclusive days) with `accounts` on the `side` and `other_accounts` on the other one."""
+    fields = ["name", "amount", "account_dr", "account_cr", "registrar_type", "registrar"]
+    for part in ("dr", "cr"):
+        for slot in SLOTS:
+            fields += [f"subconto_{part}_{slot}", f"subconto_{part}_kind_{slot}"]
+    filters = {
+        "organization": organization,
+        "posting_date": ["between", [getdate(date_from), getdate(date_to)]],
+        f"account_{side}": ["in", list(accounts)],
+    }
+    if other_accounts:
+        filters[f"account_{other_side}"] = ["in", list(other_accounts)]
+    result = frappe.get_all(LEDGER_ENTRY, filters=filters, fields=fields, limit_page_length=0)
+    if exclude and exclude[1]:
+        result = [e for e in result if (e.registrar_type, e.registrar) != tuple(exclude)]
+    return result
+
+
+def month_bounds(date):
+    return getdate(get_first_day(getdate(date))), getdate(get_last_day(getdate(date)))
+
+
+def _reserve_balance(organization, account, date, exclude=None):
+    """{subconto 1 of the account: credit balance} of the reserve `account` on the end of `date` without the document."""
+    from hivefirm.ledger.queries import entry_balances
+
+    result = defaultdict(lambda: ZERO)
+    for row in entry_balances(organization, [account], getdate(date)):
+        result[row["subs"][0] or None] += -_d(row["amount"])
+    if exclude and exclude[1]:
+        for entry in frappe.get_all(
+            LEDGER_ENTRY,
+            filters={
+                "registrar_type": exclude[0],
+                "registrar": exclude[1],
+                "organization": organization,
+                "posting_date": ["<=", getdate(date)],
+            },
+            fields=["account_dr", "subconto_dr_1", "account_cr", "subconto_cr_1", "amount"],
+            limit_page_length=0,
+        ):
+            if entry.account_cr == account:
+                result[entry.subconto_cr_1 or None] -= _d(entry.amount)
+            if entry.account_dr == account:
+                result[entry.subconto_dr_1 or None] += _d(entry.amount)
+    return dict(result)
+
+
+# ---------------------------------------------------------------- A2
+
+
+def vacation_coefficient(settings):
+    """k = planned_vacation_pay_year × (1 + ssc_rate / 100) / planned_wage_fund_year × 100, %, 4 decimals; 0 without the fund."""
+    fund = _d(settings.planned_wage_fund_year)
+    if fund <= 0:
+        return 0.0
+    k = _d(settings.planned_vacation_pay_year) * (1 + _d(settings.ssc_rate) / 100) / fund * 100
+    return float(k.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
+
+
+def vacation_rows(organization, date):
+    """Rows for the reserve of vacations: the debit turnover of 23, 91, 92, 93 in correspondence with 661 by the item
+    «Оплата праці» for the month of `date`, by the account, the item and the department.
+
+    Vacation pay at the expense of the reserve (РЕЗ-6) is debited to 471, not to the expense accounts, so it is not in the base.
+    """
+    settings = settings_of(organization)
+    if not settings or not settings.vacation_reserve:
+        return []
+    payroll_item = frappe.db.get_value("Income Expense Item", {"predefined_id": PAYROLL_ITEM}, "name")
+    if not payroll_item:
+        return []
+    first, last = month_bounds(date)
+    percent = vacation_coefficient(settings)
+    bases = defaultdict(lambda: ZERO)
+    for entry in _entries(organization, first, last, "dr", WAGE_EXPENSE_ACCOUNTS, "cr", (WAGE_PAYABLE_ACCOUNT,)):
+        if _subconto(entry, "dr", "income_expense_item") != payroll_item:
+            continue
+        key = (entry.account_dr, payroll_item, _subconto(entry, "dr", "department"))
+        bases[key] += _d(entry.amount)
+    rows = []
+    for (account, item, department), base in sorted(bases.items(), key=lambda kv: tuple(x or "" for x in kv[0])):
+        if base <= 0:
+            continue
+        rows.append(
+            {
+                "expense_account": account,
+                "income_expense_item": item,
+                "department": department,
+                "base_amount": float(money(base)),
+                "percent": percent,
+                "amount": calc_amount(base, percent),
+            }
+        )
+    return rows
+
+
+# ---------------------------------------------------------------- A3
+
+
+def warranty_norms(settings):
+    """{item_category: (percent, warranty_months)} of the norms of the settings."""
+    return {
+        norm.item_category: (float(norm.percent or 0), int(norm.warranty_months or 0))
+        for norm in settings.get("warranty_norms") or []
+        if norm.item_category
+    }
+
+
+def warranty_rows(organization, date):
+    """Rows for the warranty provision: the revenue without VAT of the month (credit turnover of 701, 702, 703 minus the
+    debit turnover of 704) by the groups that have a norm; a group without a norm is skipped."""
+    settings = settings_of(organization)
+    if not settings or not settings.warranty_provision:
+        return []
+    norms = warranty_norms(settings)
+    if not norms:
+        return []
+    first, last = month_bounds(date)
+    bases = defaultdict(lambda: ZERO)
+    for entry in _entries(organization, first, last, "cr", REVENUE_ACCOUNTS, "dr", ()):
+        bases[_subconto(entry, "cr", "item_category")] += _d(entry.amount)
+    for entry in _entries(organization, first, last, "dr", (DEDUCTION_ACCOUNT,), "cr", ()):
+        bases[_subconto(entry, "dr", "item_category")] -= _d(entry.amount)
+    rows = []
+    for category in sorted(norms):
+        base = bases.get(category, ZERO)
+        if base <= 0:
+            continue
+        percent = norms[category][0]
+        rows.append(
+            {
+                "item_category": category,
+                "base_amount": float(money(base)),
+                "percent": percent,
+                "amount": calc_amount(base, percent),
+            }
+        )
+    return rows
+
+
+def warranty_storno(organization, date, exclude=None):
+    """{item_category: storno}: the provision accrued (Кт 473, РЕЗ-4) for the sales of the month «date − warranty_months» of
+    the group, not more than the credit balance of 473 of the group on the date without the document."""
+    settings = settings_of(organization)
+    if not settings:
+        return {}
+    balances = _reserve_balance(organization, WARRANTY_RESERVE_ACCOUNT, date, exclude)
+    result = {}
+    for category, (_percent, months) in warranty_norms(settings).items():
+        if months <= 0:
+            continue
+        first, last = month_bounds(add_months(getdate(date), -months))
+        accrued = ZERO
+        for entry in _entries(organization, first, last, "cr", (WARRANTY_RESERVE_ACCOUNT,), "dr", (), exclude):
+            if entry.registrar_type == ACCRUAL and _subconto(entry, "cr", "item_category") == category:
+                accrued += _d(entry.amount)
+        storno = min(accrued, max(balances.get(category, ZERO), ZERO))
+        if storno > 0:
+            result[category] = float(money(storno))
+    return result
+
+
+def reserve_credit_balance(organization, account, date, exclude=None):
+    """Credit balance of the reserve account (471 or 473) on the date without the document."""
+    return float(money(sum(_reserve_balance(organization, account, date, exclude).values(), ZERO)))
