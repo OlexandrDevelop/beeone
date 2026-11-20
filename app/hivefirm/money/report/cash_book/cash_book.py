@@ -3,14 +3,15 @@
 
 """GRO-350: report structure of the «Cash Book» (Касова книга): parameters, defaults, checks and access.
 
-Source of truth: docs/гроші/звіт-касова-книга.md. The sheets, columns and variants are GRO-351, the print form is GRO-352.
+Source of truth: docs/гроші/звіт-касова-книга.md. The sheets, columns and variants (GRO-351) are below, the print form is GRO-352.
 """
 
 import json
+import re
 
 import frappe
 from frappe import _
-from frappe.utils import getdate, today
+from frappe.utils import flt, formatdate, getdate, today
 
 ROLES = ("Касир", "Бухгалтер", "Адміністратор")
 PART_CASHIER = "Звіт касира"
@@ -164,15 +165,197 @@ def validate_filters(filters):
         frappe.throw(_(CURRENCY_NOT_ALLOWED).format(filters.currency, filters.cash_box))
 
 
+VARIANT_BOOK = "Касова книга (КО-4)"
+VARIANT_TOTALS = "Підсумки за днями"
+VARIANTS = (VARIANT_BOOK, VARIANT_TOTALS)
+INVALID_VARIANT = "Невідомий варіант звіту: {0}"
+DAY_LABEL = "Аркуш {0} · Каса за {1}"
+RECEIPT, PAYMENT = "Cash Receipt", "Cash Payment"
+
+
+def _register_filters(filters):
+    return [
+        ["organization", "=", filters.organization],
+        ["cash_kind", "=", "cash"],
+        ["cash_account", "=", filters.cash_box],
+        ["currency", "=", filters.currency],
+    ]
+
+
+def _opening_balance(filters):
+    """`amount_currency` of the register before the first day (an expense is stored negative)."""
+    rows = frappe.get_list(
+        "Cash Balance",
+        filters=_register_filters(filters) + [["posting_date", "<", getdate(filters.date_from)]],
+        fields=[{"SUM": "amount_currency", "as": "total"}],
+        limit_page_length=0,
+    )
+    return flt(rows[0].total, 2) if rows else 0.0
+
+
+def _movements(filters):
+    """Register rows of the period summed by day and document: [{date, doctype, document, receipt, payment}]."""
+    rows = frappe.get_list(
+        "Cash Balance",
+        filters=_register_filters(filters)
+        + [["posting_date", "between", [getdate(filters.date_from), getdate(filters.date_to)]]],
+        fields=["posting_date", "registrar_type", "registrar", "direction", {"SUM": "amount_currency", "as": "total"}],
+        group_by="posting_date, registrar_type, registrar, direction",
+        limit_page_length=0,
+    )
+    result = {}
+    for row in rows:
+        item = result.setdefault(
+            (getdate(row.posting_date), row.registrar_type, row.registrar),
+            {"date": getdate(row.posting_date), "doctype": row.registrar_type, "document": row.registrar,
+             "receipt": 0.0, "payment": 0.0},
+        )
+        amount = abs(flt(row.total))
+        item["receipt" if row.direction == "receipt" else "payment"] += amount
+    return list(result.values())
+
+
+def _number_key(name):
+    """Natural order of document numbers: «ПКО-000003» before «ПКО-000005», before «ПКО-000010»."""
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", str(name or ""))]
+
+
+def _parties(items):
+    """{document: party}: counterparty, employee or the free text of the order."""
+    result = {}
+    for doctype, text_field in ((RECEIPT, "accepted_from"), (PAYMENT, "issued_to")):
+        names = [i["document"] for i in items if i["doctype"] == doctype]
+        if not names:
+            continue
+        for doc in frappe.get_all(
+            doctype, filters={"name": ["in", names]},
+            fields=["name", "counterparty", "advance_holder", text_field + " as text"],
+        ):
+            party = None
+            if doc.advance_holder:
+                party = frappe.db.get_value("Employee", doc.advance_holder, "title") or doc.advance_holder
+            elif doc.counterparty:
+                party = (
+                    frappe.db.get_value("Counterparty", doc.counterparty, "counterparty_name") or doc.counterparty
+                )
+            result[doc.name] = party or doc.text or ""
+    return result
+
+
+def _corr_accounts(filters, items):
+    """{document: corr accounts}: the opposite side of the cash account posting; empty without the ledger."""
+    from hivefirm.ledger.policy import ledger_enabled_on
+
+    result = {}
+    for item in items:
+        day = item["date"]
+        if item["doctype"] not in (RECEIPT, PAYMENT) or not ledger_enabled_on(filters.organization, day):
+            continue
+        rows = frappe.get_all(
+            "Ledger Entry",
+            filters={"registrar_type": item["doctype"], "registrar": item["document"]},
+            fields=["account_dr", "account_cr"],
+            order_by="line_no",
+        )
+        side = "account_cr" if item["doctype"] == RECEIPT else "account_dr"
+        accounts = []
+        for row in rows:
+            account = row.get(side)
+            if account and account not in accounts:
+                accounts.append(account)
+        result[item["document"]] = ", ".join(accounts)
+    return result
+
+
+def _apply_variant(filters):
+    variant = filters.get("variant") or VARIANT_BOOK
+    if variant not in VARIANTS:
+        frappe.throw(_(INVALID_VARIANT).format(variant))
+    filters.variant = variant
+    return filters
+
+
+def build_days(filters):
+    """Sheets of the book: [{sheet, date, opening, receipt, payment, closing, documents: [...]}] for the days with
+    operations only; the sheet numbers run on from `first_sheet`; each day opens with the closing of the previous."""
+    items = _movements(filters)
+    parties = _parties(items)
+    corr = _corr_accounts(filters, items)
+    by_day = {}
+    for item in items:
+        by_day.setdefault(item["date"], []).append(item)
+    balance = _opening_balance(filters)
+    sheet = int(filters.first_sheet)
+    days = []
+    for day in sorted(by_day):
+        documents = sorted(by_day[day], key=lambda i: (_number_key(i["document"]), i["doctype"] or ""))
+        receipt = flt(sum(d["receipt"] for d in documents), 2)
+        payment = flt(sum(d["payment"] for d in documents), 2)
+        days.append(
+            {
+                "sheet": sheet,
+                "date": day,
+                "opening": flt(balance, 2),
+                "receipt": receipt,
+                "payment": payment,
+                "closing": flt(balance + receipt - payment, 2),
+                "documents": [
+                    {
+                        "document_type": d["doctype"],
+                        "document": d["document"],
+                        "party": parties.get(d["document"], ""),
+                        "corr_account": corr.get(d["document"], ""),
+                        "receipt": flt(d["receipt"], 2) or None,
+                        "payment": flt(d["payment"], 2) or None,
+                    }
+                    for d in documents
+                ],
+            }
+        )
+        balance = balance + receipt - payment
+        sheet += 1
+    return days
+
+
 def execute(filters=None):
     check_access()
-    filters = _normalize(filters)
+    filters = _apply_variant(_normalize(filters))
     validate_filters(filters)
-    return columns(filters), [], None
+    data = []
+    for day in build_days(filters):
+        data.append(
+            {
+                "document": _(DAY_LABEL).format(day["sheet"], formatdate(day["date"], "dd.mm.yyyy")),
+                "sheet": day["sheet"],
+                "date": day["date"],
+                "opening": day["opening"],
+                "receipt": day["receipt"],
+                "payment": day["payment"],
+                "closing": day["closing"],
+                "indent": 0,
+                "is_group": 1,
+                "bold": 1,
+                "red": ["closing"] if day["closing"] < 0 else [],
+            }
+        )
+        if filters.variant == VARIANT_BOOK:
+            for doc in day["documents"]:
+                data.append({**doc, "sheet": day["sheet"], "date": day["date"], "indent": 1})
+    return columns(filters), data, None
 
 
 def columns(filters=None):
-    # The calculation and the columns of the sheets are GRO-351.
+    money = {"fieldtype": "Currency", "precision": 2, "width": 130}
     return [
-        {"fieldname": "document", "label": _("Document Number"), "fieldtype": "Data", "width": 160},
+        {"fieldname": "document", "label": _("Document Number"), "fieldtype": "Dynamic Link",
+         "options": "document_type", "width": 260},
+        {"fieldname": "document_type", "label": _("Document Type"), "fieldtype": "Data", "hidden": 1, "width": 0},
+        {"fieldname": "sheet", "label": _("Sheet"), "fieldtype": "Int", "width": 70},
+        {"fieldname": "date", "label": _("Date"), "fieldtype": "Date", "width": 100},
+        {"fieldname": "party", "label": _("Received From or Issued To"), "fieldtype": "Data", "width": 220},
+        {"fieldname": "corr_account", "label": _("Corresponding Account"), "fieldtype": "Data", "width": 120},
+        {"fieldname": "receipt", "label": _("Receipt"), **money},
+        {"fieldname": "payment", "label": _("Payment"), **money},
+        {"fieldname": "opening", "label": _("Opening Balance of the Day"), **money},
+        {"fieldname": "closing", "label": _("Closing Balance of the Day"), **money},
     ]

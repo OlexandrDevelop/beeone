@@ -514,3 +514,12 @@ Document Number,Номер документа
 Перший номер аркуша має бути не менше 1,Перший номер аркуша має бути не менше 1
 Loan,Кредит (позика),Bank Receipt
 Loan,Кредит (позика),Bank Payment
+Sheet,Аркуш
+Date,Дата
+Payment,Видаток,Cash Book
+Received From or Issued To,Від кого отримано або кому видано
+Corresponding Account,Номер кореспондуючого рахунку
+Opening Balance of the Day,Залишок на початок дня
+Closing Balance of the Day,Залишок на кінець дня
+Невідомий варіант звіту: {0},Невідомий варіант звіту: {0}
+Аркуш {0} · Каса за {1},Аркуш {0} · Каса за {1}
