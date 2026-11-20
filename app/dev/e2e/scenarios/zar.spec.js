@@ -5,6 +5,7 @@
 const { test, expect } = require("../lib/fixtures");
 const { DATA, refs } = require("../lib/data");
 const Z = require("../lib/zar");
+const S = require("../lib/sales");
 
 test("ZAR-01 Фізособа і співробітник, прийом на роботу", async ({ page, desk, api, tag }) => {
 	// BUG ZAR-01-1: форма не виконує «При зміні» (РНОКПП не заповнює дату народження і стать) — docs/тестування/дефекти/ZAR-01-1.md
@@ -399,5 +400,89 @@ test("ZAR-05 Платіжна відомість і виплата (каса): �
 
 	await test.step("відомість «Виплачена» не повертається в чернетку", async () => {
 		await expect(api.call("run_doc_method", { docs: JSON.stringify(await api.get_doc("Payroll Statement", name)), method: "back_to_draft" })).rejects.toThrow();
+	});
+});
+
+// an approved cash statement of the accrual and a posted payout of `paid` on it (preconditions of ZAR-06)
+async function pay_through_cash(api, staff, accrual, paid) {
+	const r = await refs(api);
+	const statement = await api.insert({
+		doctype: "Payroll Statement", organization: r.organization, pay_period: MONTH, posting_date: MONTH_END, payout_method: "cash", cash_account_type: "Cash Box", cash_account: r.cash_box,
+		payroll_accrual: accrual.name, employees: [{ employee: staff.employee.name, amount: 15400 }],
+	});
+	await api.call("run_doc_method", { docs: JSON.stringify(statement), method: "approve" });
+	const draft = await api.call("hivefirm.payroll.doctype.payroll_statement.payroll_statement.make_payout", { name: statement.name });
+	return api.submit({ ...draft, doctype: "Cash Payment", currency: "UAH", exchange_rate: 1, exchange_multiplicity: 1, issued_to: "за відомістю", document_amount: paid });
+}
+
+test("ZAR-06 Розрахунковий листок і зведення нарахувань", async ({ page, desk, api, tag }) => {
+	test.fail(true, "BUG ZAR-06-1");
+	test.fail(true, "BUG ZAR-06-2");
+	const r = await refs(api);
+	const staff = await Z.make_staff(api, tag, { salary: 20000 });
+	const e = staff.employee.name;
+	const accrual = await post_accrual(api, staff);
+	await pay_through_cash(api, staff, accrual, 5000);
+
+	await desk.open();
+	const only = (rows, employee) => rows.filter((x) => x.employee === employee);
+	// the user chooses the organization and the month first, then the employee: a change of the organization clears the employee
+	// (звіт-розрахунковий-листок.md, «Поведінка параметрів»), so the employee is set after the report is formed
+	const slip = async (values = {}) => {
+		await S.report(desk, "Payslip", { pay_period: MONTH, organization: r.organization });
+		// BUG ZAR-06-2: вибір співробітника у відборі звіту не приймається (перевірка посилання очищує значення) — docs/тестування/дефекти/ZAR-06-2.md
+		const picked = await desk.fill_link("employee", staff.employee.title).then(() => true, () => false);
+		expect.soft(picked, "BUG ZAR-06-2: співробітника можна вибрати у відборі звіту").toBe(true);
+		if (values.show_contributions) await page.evaluate(() => frappe.query_report.set_filter_value("show_contributions", 1));
+		await page.waitForTimeout(800);
+		await page.evaluate(() => { frappe.query_report.refresh(); });
+		await page.waitForTimeout(500);
+		return desk.report_rows();
+	};
+
+	await test.step("розрахунковий листок співробітника за березень 2026: відбір по співробітнику", async () => {
+		const rows = await slip();
+		// відбір «Співробітник» залишає листок лише цього співробітника (звіт-розрахунковий-листок.md, «Параметри і відбори»);
+		// без відбору звіт дає листки всіх співробітників, тому далі беруться рядки цього співробітника
+		// відбір «Співробітник» залишає листок лише цього співробітника (звіт-розрахунковий-листок.md, «Параметри і відбори»)
+		expect.soft([...new Set(rows.map((x) => x.employee))], "BUG ZAR-06-2: відбір по співробітнику залишає лише його листок").toEqual([e]);
+		const mine = only(rows, e);
+		const row = (section, kind) => mine.find((x) => x.section === section && (kind ? x.earning_kind === kind : x.indent === 0));
+		expect(row("accrued").amount, "Нараховано").toBe(20000);
+		expect(row("accrued", "salary").amount, "оклад").toBe(20000);
+		expect(row("withheld").amount, "Утримано = ПДФО + ВЗ").toBe(4600);
+		expect(row("withheld", "pit").amount, "ПДФО").toBe(3600);
+		expect(row("withheld", "military_levy").amount, "ВЗ").toBe(1000);
+		expect(mine.some((x) => x.section === "employer_contribution"), "внески роботодавця за замовчуванням не показані").toBe(false);
+		const debt = row("settlements");
+		expect(debt.balance_open, "борг на початок").toBe(0);
+		expect(debt.net_accrued, "нараховано до виплати = оклад − ПДФО − ВЗ (ЄСВ не входить)").toBe(15400);
+		// BUG ZAR-06-1: «Виплачено» не враховує проведену виплату — docs/тестування/дефекти/ZAR-06-1.md
+		expect.soft(debt.paid, "BUG ZAR-06-1: Виплачено = проведений видаток з каси").toBe(5000);
+		expect.soft(debt.balance_close, "BUG ZAR-06-1: борг на кінець = 15 400 − 5 000").toBe(10400);
+	});
+
+	await test.step("з внесками роботодавця: ЄСВ 4 400 окремим розділом", async () => {
+		const rows = await slip({ show_contributions: 1 });
+		const mine = only(rows, e);
+		expect(mine.find((x) => x.section === "employer_contribution" && x.indent === 0)?.amount).toBe(4400);
+		expect(mine.find((x) => x.section === "employer_contribution" && x.earning_kind === "ssc")?.amount).toBe(4400);
+	});
+
+	await test.step("зведення нарахувань: підрозділ → вид; нараховано, утримано, до виплати, ЄСВ, загальні витрати", async () => {
+		const rows = await S.report(desk, "Payroll Summary", { period: { from: MONTH, to: MONTH_END }, organization: r.organization, employee: e });
+		const group = rows.find((x) => x.is_group && x.department === staff.department.name);
+		expect(group, "рядок підрозділу").toBeTruthy();
+		expect(group).toMatchObject({ accrued: 20000, withheld: 4600, net: 15400, employer_contribution: 4400, total_cost: 24400 });
+		const kind = (k) => rows.find((x) => !x.is_group && x.earning_kind === k);
+		expect(kind("salary")).toMatchObject({ accrued: 20000 });
+		expect(kind("pit")).toMatchObject({ withheld: 3600 });
+		expect(kind("military_levy")).toMatchObject({ withheld: 1000 });
+		expect(kind("ssc")).toMatchObject({ employer_contribution: 4400, total_cost: 4400 });
+		expect(rows.find((x) => x.is_total), "загальний підсумок").toMatchObject({ accrued: 20000, withheld: 4600, net: 15400, employer_contribution: 4400, total_cost: 24400 });
+		expect(group.accrued_2026_03, "колонка місяця").toBe(20000);
+		// перевірка правильності: net за період = Прихід регістру розрахунків документів нарахування
+		const receipts = await api.list("Payroll Settlements", { filters: { employee: e, direction: "receipt" }, fields: ["amount"] });
+		expect(group.net, "net = Прихід регістру «Розрахунки з персоналом»").toBe(Z.r2(receipts.reduce((t, x) => t + Number(x.amount), 0)));
 	});
 });
