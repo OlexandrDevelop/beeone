@@ -268,7 +268,7 @@ class PayrollAccrual(HiveFirmDocument):
                 join `tabPayroll Accrual` doc on doc.name = item.parent
                 where item.parenttype = %s and doc.docstatus = 1 and doc.name != %s and doc.organization = %s
                 and doc.pay_period = %s and item.employee = %s and item.earning_kind = %s
-                group by item.parent order by doc.posting_date, doc.posting_time, doc.name""",
+                group by item.parent, doc.posting_date, doc.posting_time, doc.name order by doc.posting_date, doc.posting_time, doc.name""",
                 (self.doctype, self.name, self.organization, self.pay_period, row.employee, row.earning_kind),
             )
             if sum(flt(amount) for _parent, amount in others) <= 0:
