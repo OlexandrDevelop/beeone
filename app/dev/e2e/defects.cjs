@@ -14,7 +14,7 @@ const SPEC = path.join(ROOT, "docs/тестування/сценарії-e2e.md"
 const SCENARIOS = path.join(ROOT, "dev/e2e/scenarios");
 
 const FIELDS = ["id", "scenario", "title", "status", "found", "found_in", "beeone", "fixed_in", "doc", "task"];
-const STATUSES = { open: "відкритий", fixed: "виправлений", wontfix: "не виправлятиметься" };
+const STATUSES = { open: "Відкриті", fixed: "Виправлені", wontfix: "Не виправлятимуться" };
 const SHA = /^[0-9a-f]{7,40}$/;
 
 // frontmatter між рядками «---»: key: value (значення може бути в лапках)
@@ -103,7 +103,7 @@ lines.push(`| **Разом** | **${total.open}** | **${total.fixed}** | **${tota
 for (const [st, label] of Object.entries(STATUSES)) {
 	const of = defects.filter((d) => d.status === st);
 	if (!of.length) continue;
-	lines.push(`## ${label[0].toUpperCase() + label.slice(1)} (${of.length})`, "", "| ID | Сценарій | Що не так | Знайдено | Виправлено | Задача |", "|---|---|---|---|---|---|");
+	lines.push(`## ${label} (${of.length})`, "", "| ID | Сценарій | Що не так | Знайдено | Виправлено | Задача |", "|---|---|---|---|---|---|");
 	for (const d of of) lines.push(`| ${d.id} | ${d.scenario} | ${d.title} | ${d.found} · ${String(d.found_in).slice(0, 8)} / beeone ${String(d.beeone).slice(0, 8)} | ${d.fixed_in ? String(d.fixed_in).slice(0, 8) : ""} | ${d.task || ""} |`);
 	lines.push("");
 }
