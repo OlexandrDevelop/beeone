@@ -192,3 +192,6 @@ STATUS_MACHINES["Bank Receipt"] = {
         "marked_for_deletion": ["Зняти позначку на видалення"],
     },
 }
+
+# GRO-330: the Loan catalog (docs/гроші/кредити-і-позики.md) next to the bank documents that receive and repay loans.
+DESK["money"].append({"doctype": "Loan", "subsection": "Банк"})

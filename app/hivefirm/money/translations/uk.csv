@@ -440,3 +440,22 @@ Target Cash Box,Каса-одержувач
 Target Currency,Валюта зарахування
 Target Kind,Вид одержувача
 The start of the period is after its end,Початок періоду пізніше за його кінець
+Loan,Кредити і позики
+Lender,Кредитор
+Loan Kind,Вид кредиту
+Loan Term,Строк кредиту
+Principal,Сума за договором
+Annual Rate,"Річна ставка, %"
+Start Date,Дата початку,Loan
+End Date,Дата погашення,Loan
+Ledger Account,Рахунок обліку,Loan
+Deletion Mark,Позначка на видалення,Loan
+bank_credit,Кредит банку
+loan,Позика
+repayable_aid,Поворотна фінансова допомога
+short_term,Короткостроковий
+long_term,Довгостроковий
+Bank Credit,Кредит банку
+Repayable Aid,Поворотна фінансова допомога
+Short Term,Короткостроковий
+Long Term,Довгостроковий

@@ -145,6 +145,22 @@ STATEMENT_LINE_STATE: list[tuple[str, str]] = [
     ("skipped", "Пропущена"),
 ]
 
+# 17. Вид кредиту (GRO-330, docs/гроші/перерахування.md)
+LOAN_KIND: list[tuple[str, str]] = [
+    ("bank_credit", "Кредит банку"),
+    ("loan", "Позика"),
+    ("repayable_aid", "Поворотна фінансова допомога"),
+]
+
+# 18. Строк кредиту (GRO-330, docs/гроші/перерахування.md)
+LOAN_TERM: list[tuple[str, str]] = [
+    ("short_term", "Короткостроковий"),
+    ("long_term", "Довгостроковий"),
+]
+
+LoanKind = LOAN_KIND
+LoanTerm = LOAN_TERM
+
 # Словник усіх перерахувань
 ENUMS: dict[str, list[tuple[str, str]]] = {
     "cash_receipt_kind": CASH_RECEIPT_KIND,
@@ -165,6 +181,12 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
     "statement_line_state": STATEMENT_LINE_STATE,
 }
 
+# Перерахування кредитів (GRO-330) поза реєстром GRO-001, склад якого фіксований; їх теж знаходять за іменем.
+LOAN_ENUMS: dict[str, list[tuple[str, str]]] = {
+    "loan_kind": LOAN_KIND,
+    "loan_term": LOAN_TERM,
+}
+
 
 def _resolve_enum(enum: Union[str, list[tuple[str, str]], tuple[tuple[str, str], ...]]) -> list[tuple[str, str]]:
     if isinstance(enum, (list, tuple)):
@@ -172,6 +194,8 @@ def _resolve_enum(enum: Union[str, list[tuple[str, str]], tuple[tuple[str, str],
     norm = str(enum).lower().strip()
     if norm in ENUMS:
         return ENUMS[norm]
+    if norm in LOAN_ENUMS:
+        return LOAN_ENUMS[norm]
     raise KeyError(f"Unknown enumeration '{enum}'")
 
 

@@ -520,3 +520,34 @@ def make_bank_receipt(**values):
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_loan(**values):
+    """Create and save a Loan «Кредит банку» of 100 000,00 UAH: a new lender and its contract of kind «Інше».
+
+    The organization and the currency are taken from the contract.
+    """
+    from hivefirm.tests.factories.company import make_currency
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+
+    lender = values.get("lender") or make_counterparty(counterparty_kind="legal_entity").name
+    contract = values.get("contract") or make_counterparty_contract(
+        counterparty=lender, contract_kind="other", settlement_currency=make_currency("UAH").name
+    ).name
+    data = {
+        "doctype": "Loan",
+        "loan_title": "Кредит " + frappe.generate_hash(length=10),
+        "lender": lender,
+        "contract": contract,
+        "organization": frappe.db.get_value("Counterparty Contract", contract, "organization"),
+        "currency": frappe.db.get_value("Counterparty Contract", contract, "settlement_currency"),
+        "loan_kind": "bank_credit",
+        "term_kind": "short_term",
+        "principal": 100000,
+        "start_date": "2026-03-15",
+        "deletion_mark": 0,
+    }
+    data.update(values)
+    doc = frappe.get_doc(data)
+    doc.insert(ignore_permissions=True)
+    return doc
