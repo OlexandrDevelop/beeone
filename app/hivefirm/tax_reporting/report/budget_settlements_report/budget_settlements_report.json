@@ -1,0 +1,33 @@
+{
+  "doctype": "Report",
+  "name": "Budget Settlements Report",
+  "report_name": "Budget Settlements Report",
+  "module": "Tax Reporting",
+  "report_type": "Script Report",
+  "ref_doctype": "Budget Settlement",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "System Manager"},
+    {"role": "Адміністратор"},
+    {"role": "Головний бухгалтер"},
+    {"role": "Бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "date_from", "label": "Period From", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period To", "fieldtype": "Date", "reqd": 1, "default": "Today"},
+    {"fieldname": "tax", "label": "Tax", "fieldtype": "Link", "options": "Tax Kind"},
+    {"fieldname": "by_period", "label": "By Accrual Periods", "fieldtype": "Check", "default": 0}
+  ],
+  "columns": [
+    {"fieldname": "tax", "label": "Tax", "fieldtype": "Link", "options": "Tax Kind", "width": 220},
+    {"fieldname": "tax_period", "label": "Tax Period", "fieldtype": "Date", "width": 110},
+    {"fieldname": "opening", "label": "Opening Debt", "fieldtype": "Currency", "precision": "2", "width": 140},
+    {"fieldname": "accrued", "label": "Accrued", "fieldtype": "Currency", "precision": "2", "width": 140},
+    {"fieldname": "paid", "label": "Paid", "fieldtype": "Currency", "precision": "2", "width": 140},
+    {"fieldname": "other", "label": "Other Write-offs", "fieldtype": "Currency", "precision": "2", "width": 140},
+    {"fieldname": "closing", "label": "Closing Debt", "fieldtype": "Currency", "precision": "2", "width": 140}
+  ]
+}
