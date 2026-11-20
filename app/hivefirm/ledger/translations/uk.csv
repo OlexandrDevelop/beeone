@@ -678,3 +678,10 @@ Turnover Dr,Оборот Дт
 Turnover Cr,Оборот Кт
 Balance Side,Д/К
 Аналіз рахунку {0} за {1} – {2},Аналіз рахунку {0} за {1} – {2}
+Ledger Chess Sheet,Шахова відомість
+By Subaccounts,За субрахунками
+Off-Balance,Забалансові
+Cr {0},Кт {0}
+Total (by Debit),Усього (за дебетом)
+Off-Balance Turnover Dr,Забалансові: оборот Дт
+Off-Balance Turnover Cr,Забалансові: оборот Кт

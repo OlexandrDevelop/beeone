@@ -219,3 +219,5 @@ def make_tax_payment_from_dividend_accrual(source_name):
     doc.document_amount = frappe.utils.flt(sum(r.amount for r in doc.taxes), 2)
     doc.payment_purpose = "Сплата ПДФО і військового збору з дивідендів"
     return doc.as_dict()
+# BUH-240: Ledger Chess Sheet (Шахова відомість)
+DESK["ledger"].append({"doctype": "Ledger Chess Sheet", "subsection": "Оборотно-сальдова відомість", "column": "reps"})
