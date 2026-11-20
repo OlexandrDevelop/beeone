@@ -27,8 +27,10 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 
 	function format(value, fieldtype, currency) {
 		const df = { fieldtype: fieldtype };
-		if (currency) df.options = currency;
-		return frappe.format(value, df, { inline: true }, currency ? { currency: currency } : undefined);
+		if (!currency) return frappe.format(value, df);
+		// get_field_currency reads the code from doc[df.options]
+		df.options = "currency";
+		return frappe.format(value, df, {}, { currency: currency });
 	}
 
 	// Totals are summed over the listed orders: show the currency only when they share one.

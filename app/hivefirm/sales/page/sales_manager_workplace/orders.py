@@ -146,6 +146,7 @@ def build_rows(orders, today=None) -> list:
                 "state_color": m["state_color"],
                 "state_group": group,
                 "document_amount": flt(order.document_amount, analysis.MONEY_PRECISION),
+                "currency": order.currency,
                 "shipped_percent": m["shipped_percent"],
                 "paid_percent": m["paid_percent"],
                 "shipment_date": order.shipment_date,
