@@ -305,3 +305,73 @@ test("VYR-01 Виробництво: специфікація, замовлен�
 		});
 	});
 });
+
+test("ROB-01 Роботи: замовлення-наряд, облік часу, відрядний наряд, завантаження ресурсів", async ({ page, desk, api, admin, tag }) => {
+	test.fail(true, "BUG ROB-01-1");
+	const Z = require("../lib/zar");
+	await O.with_options(admin, { use_work_orders: 1, use_time_tracking: 1, use_piecework: 1 }, async () => {
+		const r = await refs(api);
+		const staff = await Z.make_staff(api, tag, { salary: 0 });
+		const e = staff.employee.name;
+		const kind = await admin.insert({ doctype: "Resource Kind", title: `Майстер ${tag}`, resource_type: "employee" });
+		const resource = await admin.insert({ doctype: "Enterprise Resource", title: `Майстер ${tag}`, resource_kind: kind.name, employee: e, department: r.department, work_schedule: staff.schedule.name, capacity: 1, cost_per_hour: 150, is_active: 1 });
+		const work_kind = await admin.insert({ doctype: "Work Kind", title: `Ремонт ${tag}`, is_billable: 1 });
+		const service = await make_item(api, `${tag}S`, { item_type: "service" });
+		const uom = { uom: r.uom, conversion_factor: 1 };
+		const rate = (await api.get_doc("VAT Rate", r.vat_rate)).rate;
+		const day = "2026-11-16"; // Monday of the past week (the work date may not be later than tomorrow)
+
+		let work_order;
+		await test.step("замовлення-наряд: роботи 1 × 600, виконавець — ресурс на 4 години; проведення пише завантаження ресурсу", async () => {
+			const { counterparty, contract } = await (async () => {
+				const D = require("../lib/data");
+				const cp = await D.make_counterparty(api, tag);
+				return { counterparty: cp, contract: await D.make_contract(api, cp.name, r.organization) };
+			})();
+			const vat = Math.round(600 * rate) / 100;
+			// стан для замовлень-нарядів (прапорець «Для замовлень-нарядів»): серед стандартних станів такого немає
+			const state = await admin.insert({ doctype: "Customer Order State", title: `Наряд ${tag}`, state_group: "open", color: "#9e9e9e", sort_order: 15, for_work_orders: 1 });
+			work_order = await api.submit({
+				doctype: "Customer Order", operation_kind: "work_order", counterparty: counterparty.name, contract: contract.name, organization: r.organization, department: r.department, order_state: state.name,
+				currency: "UAH", exchange_rate: 1, exchange_multiplicity: 1, vat_taxation: "taxable", work_start: `${day} 09:00:00`, work_end: `${day} 13:00:00`,
+				works: [{ item: service.name, qty: 1, uom_doctype: "UOM", ...uom, price: 600, amount: 600, vat_rate: r.vat_rate, vat_amount: vat, total: 600 + vat, duration_hours: 4 }],
+				performers: [{ employee: e, enterprise_resource: resource.name, line_start: `${day} 09:00:00`, line_end: `${day} 13:00:00`, hours: 4 }],
+			});
+			expect(work_order.docstatus).toBe(1);
+			const load = await S.movements(api, "Resource Load Register", { registrar: work_order.name });
+			expect(load, "завантаження ресурсів: один Прихід на виконавця").toHaveLength(1);
+			expect(load[0]).toMatchObject({ enterprise_resource: resource.name, load_kind: "work_order", hours: 4, direction: "receipt", customer_order: work_order.name });
+			expect(await S.movements(api, "Stock", { registrar: work_order.name }), "наряд без матеріалів запасів не пише").toEqual([]);
+		});
+
+		await test.step("облік робочого часу: 4 години за нарядом; регістр «Відпрацьований час» (погодинний)", async () => {
+			const entry = await api.submit({
+				doctype: "Time Sheet Entry", posting_date: day, posting_time: "18:00:00", organization: r.organization, employee: e, department: staff.department.name,
+				entries: [{ work_date: day, work_kind: work_kind.name, customer_order: work_order.name, hours: 4, is_billable: 1, description: "Виконання наряду" }],
+			});
+			expect((await api.get_doc("Time Sheet Entry", entry.name)).total_hours, "всього годин").toBe(4);
+			const worked = await S.movements(api, "Worked Time Register", { registrar: entry.name });
+			expect(worked, "один Прихід відпрацьованого часу").toHaveLength(1);
+			expect(worked[0]).toMatchObject({ employee: e, record_kind: "hourly", hours: 4, direction: "receipt", work_kind: work_kind.name, order: work_order.name, is_billable: 1 });
+		});
+
+		await test.step("відрядний наряд: 10 × 5 = 50; регістр «Відпрацьований час» (відрядний), години 0", async () => {
+			const piece = await api.submit({
+				doctype: "Piecework Order", posting_date: day, posting_time: "18:30:00", organization: r.organization, department: staff.department.name, state: "done", order: work_order.name,
+				works: [{ employee: e, item: service.name, qty: 10, uom: r.uom, conversion_factor: 1, rate: 5, amount: 50 }],
+			});
+			expect((await api.get_doc("Piecework Order", piece.name)).total_amount, "всього за нарядом").toBe(50);
+			const worked = await S.movements(api, "Worked Time Register", { registrar: piece.name });
+			expect(worked).toHaveLength(1);
+			expect(worked[0]).toMatchObject({ employee: e, record_kind: "piecework", piece_qty: 10, piece_amount: 50, hours: 0, direction: "receipt", item: service.name });
+		});
+
+		await test.step("звіт «Завантаження ресурсів» за тиждень 16–22.11: фонд 40, заплановано 4, фактично 4, вільно 36, завантаження 10 %", async () => {
+			await desk.open();
+			const rows = await desk.report("Resource Load Report", { date_from: day, date_to: "2026-11-22", organization: r.organization, enterprise_resource: resource.name });
+			// BUG ROB-01-1: звіт «Завантаження ресурсів» не будує рядків — docs/роботи-і-послуги/звіт-завантаження-ресурсів.md, docs/тестування/дефекти/ROB-01-1.md
+			const mine = rows.find((x) => x.enterprise_resource === resource.name) || {};
+			expect.soft(mine, "BUG ROB-01-1: ресурс: фонд часу 40, заплановано 4, фактично 4, вільно 36, завантаження 10 %").toMatchObject({ capacity_hours: 40, planned_hours: 4, actual_hours: 4, free_hours: 36, load_percent: 10 });
+		});
+	});
+});
