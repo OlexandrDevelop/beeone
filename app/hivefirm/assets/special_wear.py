@@ -363,3 +363,227 @@ def recalculate_issue(doc_name):
 def changed_cost_warning(doc_name):
     """The warning of the closing for an issue whose cost changed but cannot be recalculated."""
     return _("Собівартість спецодягу в передачі {0} змінилася, а за нею вже є повернення або списання").format(doc_name)
+
+
+# ---------------------------------------------------------------- return to the warehouse (MAI-043)
+
+RETURN = "Special Wear Return"
+RETURN_REGISTERS = [STOCK, IN_WAREHOUSES, REGISTER, INCOME_EXPENSE, MANAGEMENT_ENTRY]
+
+
+def _lot_issue(issue_line, cache):
+    """Department and business line of the issue that created the lot `ПЕ-0001:1` (the lot of an employee has none)."""
+    name = str(issue_line).rsplit(":", 1)[0]
+    if name not in cache:
+        cache[name] = (
+            frappe.db.get_value(ISSUE, name, ["department", "business_line"], as_dict=True) or frappe._dict()
+        )
+    return cache[name]
+
+
+def allocate(holder, item, qty, on_date, taken=None):
+    """А1: take `qty` of `item` from the lots of the holder by the issue date (the earliest first, FIFO).
+
+    `holder` is a document or a dict with `organization`, `employee` and `department`. `taken` is the dict of what
+    other rows of the same document have already taken from the lots (`{issue_line: (quantity, cost, unexpensed)}`),
+    it is updated. A lot closed completely gives all its remainder (no rounding error); a part gives its share
+    `cost × qty / lot quantity` rounded to 0.01. Returns the list of allocation rows (dicts); raises the message of
+    the register control when the holder has less than `qty`.
+    """
+    taken = {} if taken is None else taken
+    qty = flt(qty, 3)
+    lots = holder_lots(
+        holder.get("organization"),
+        item=item,
+        employee=holder.get("employee"),
+        department=holder.get("department"),
+        at=on_date,
+    )
+    cache = {}
+    rows = []
+    left = qty
+    available = 0.0
+    for lot in lots:
+        used = taken.get(lot["issue_line"], (0.0, 0.0, 0.0))
+        lot_qty = flt(lot["quantity"], 3) - used[0]
+        lot_cost = flt(lot["cost"], 2) - used[1]
+        lot_unexpensed = flt(lot["unexpensed"], 2) - used[2]
+        if lot_qty <= QUANTITY_EPSILON:
+            continue
+        available += lot_qty
+        if left <= QUANTITY_EPSILON:
+            continue
+        if left >= lot_qty - QUANTITY_EPSILON:
+            part, cost, unexpensed = lot_qty, lot_cost, lot_unexpensed
+        else:
+            part = left
+            cost = flt(round(lot_cost * part / lot_qty + 1e-9, 2), 2)
+            unexpensed = flt(round(lot_unexpensed * part / lot_qty + 1e-9, 2), 2)
+        left = flt(left - part, 3)
+        taken[lot["issue_line"]] = (used[0] + part, used[1] + cost, used[2] + unexpensed)
+        issue = _lot_issue(lot["issue_line"], cache)
+        rows.append(
+            {
+                "issue_line": lot["issue_line"],
+                "item": item,
+                "quantity": part,
+                "cost": cost,
+                "unexpensed": unexpensed,
+                "writeoff_method": lot.get("writeoff_method"),
+                "income_expense_item": lot.get("income_expense_item"),
+                "department": issue.get("department") or holder.get("department"),
+            }
+        )
+    if left > QUANTITY_EPSILON:
+        frappe.throw(
+            _("У {0} немає {1} в кількості {2}: в експлуатації {3}").format(
+                _holder_title(holder.get("employee"), holder.get("department")),
+                frappe.db.get_value("Item", item, "item_name") or item,
+                _number(qty),
+                _number(available + sum(r["quantity"] for r in rows)),
+            ),
+            frappe.ValidationError,
+        )
+    return rows
+
+
+def allocate_return(doc):
+    """Allocation of all rows of a return (or a write-off) by lots; returns the rows for `allocations`."""
+    on_date = str(doc.get("posting_date") or frappe.utils.today())[:10]
+    taken = {}
+    rows = []
+    for row in doc.get("items") or []:
+        if row.get("item") and flt(row.get("quantity")) > 0:
+            rows.extend(allocate(doc, row.item, row.quantity, on_date, taken))
+    return rows
+
+
+def store_allocations(doc, rows):
+    """Replace `allocations` of the document and keep them in the database of a saved document."""
+    if doc.get("name") and not doc.is_new():
+        frappe.db.delete(
+            "Special Wear Allocation", {"parent": doc.name, "parenttype": doc.doctype, "parentfield": "allocations"}
+        )
+    doc.set("allocations", [])
+    for values in rows:
+        row = doc.append("allocations", values)
+        if doc.get("name") and not doc.is_new():
+            row.db_insert()
+
+
+def _lot_business_line(row, cache):
+    return _lot_issue(row.issue_line, cache).get("business_line")
+
+
+def return_movements(doc):
+    """The movements of the return: lots in use (expense), stock receipt, expense reversal and the entry СО-2 (УП)."""
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _entry
+
+    chart = frappe.get_doc("Chart of Accounts", {"account_doctype": "Management Account"})
+    employee = doc.get("employee") or None
+    cache = {}
+    first_line = {}
+    for row in doc.get("items") or []:
+        first_line.setdefault(row.item, row.idx)
+    stock_by_item, lots, management = {}, [], []
+    expense_by_key = {}
+    for row in doc.get("allocations") or []:
+        qty, cost, unexpensed = flt(row.quantity), flt(row.cost, 2), flt(row.unexpensed, 2)
+        lots.append(
+            {
+                "organization": doc.organization,
+                "employee": employee,
+                "department": None if employee else doc.department,
+                "item": row.item,
+                "issue_line": row.issue_line,
+                "quantity": -qty,
+                "cost": -cost,
+                "unexpensed": -unexpensed,
+                "writeoff_method": row.writeoff_method,
+                "useful_life_months": 0,
+                "months_done": 0,
+                "income_expense_item": row.income_expense_item,
+                "line_no": first_line.get(row.item),
+                "direction": "expense",
+            }
+        )
+        total = stock_by_item.setdefault(row.item, [0.0, 0.0])
+        total[0] += qty
+        total[1] += cost
+        business_line = _lot_business_line(row, cache)
+        key = (row.department, business_line, row.income_expense_item)
+        expense_by_key[key] = expense_by_key.get(key, 0.0) + cost
+        if cost:
+            management.append(
+                _entry(
+                    doc,
+                    chart,
+                    "20.1",
+                    "70",
+                    cost,
+                    "Повернення спецодягу на склад",
+                    debit_values=(doc.warehouse, row.item),
+                    credit_values=(row.income_expense_item, row.department, business_line),
+                    quantity_debit=qty,
+                )
+            )
+    stock, in_warehouses = [], []
+    for item, (qty, cost) in stock_by_item.items():
+        dims = {
+            "organization": doc.organization,
+            "warehouse": doc.warehouse,
+            "item": item,
+            "item_variant": None,
+            "batch": None,
+            "line_no": first_line.get(item),
+        }
+        stock.append(
+            {
+                **dims,
+                "customer_order": None,
+                "production_order": None,
+                "qty": qty,
+                "amount": round(cost, 2),
+                "direction": "receipt",
+            }
+        )
+        in_warehouses.append({**dims, "bin": None, "qty": qty, "direction": "receipt"})
+    income = [
+        {
+            "organization": doc.organization,
+            "department": department,
+            "business_line": business_line,
+            "income_expense_item": expense_item,
+            "expense": -round(amount, 2),
+            "direction": "expense",
+        }
+        for (department, business_line, expense_item), amount in expense_by_key.items()
+        if round(amount, 2)
+    ]
+    return {
+        STOCK: stock,
+        IN_WAREHOUSES: in_warehouses,
+        REGISTER: lots,
+        INCOME_EXPENSE: income,
+        MANAGEMENT_ENTRY: management,
+    }
+
+
+def check_can_cancel_return(doc):
+    """Cancelling is not allowed while a later document touches the same lots (the return, write-off, monthly write-off)."""
+    lots = list({row.issue_line for row in doc.get("allocations") or []})
+    if not lots:
+        return
+    own = (str(doc.get("posting_date"))[:10], str(doc.get("posting_time") or "00:00:00"))
+    later = frappe.get_all(
+        REGISTER,
+        filters={"issue_line": ["in", lots], "registrar": ["!=", doc.name], "registrar_type": ["!=", ISSUE]},
+        fields=["posting_date", "posting_time", "creation"],
+        ignore_permissions=True,
+    )
+    for m in later:
+        if (str(m.posting_date)[:10], str(m.posting_time or "00:00:00")) >= own:
+            frappe.throw(
+                _("Документ не можна скасувати: за цими передачами вже є пізніші документи. Спочатку скасуйте їх"),
+                frappe.ValidationError,
+            )

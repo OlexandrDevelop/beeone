@@ -5,7 +5,7 @@
 
 Source of truth: docs/майно/повернення-спецодягу.md (section «Перевірки при записі і проведенні»).
 The behaviour of the fields and the command «Заповнити залишками» are in special_wear_return_form.py.
-Lot allocation and movements are not implemented here.
+Lot allocation (А1), movements and the cancel check are MAI-043 (the logic is in hivefirm/assets/special_wear.py).
 """
 
 import frappe
@@ -54,3 +54,59 @@ class SpecialWearReturn(HiveFirmDocument):
     def before_submit(self):
         if not self.get(TABLE):
             frappe.throw(_("Заповніть табличну частину „Спецодяг і спецоснащення“"), frappe.ValidationError)
+        ensure_movement_registers()
+
+    def before_cancel(self):
+        from hivefirm.assets import special_wear
+
+        special_wear.check_can_cancel_return(self)
+
+    def before_update_after_submit(self):
+        from frappe.beeone.registers import posting
+
+        if posting.period_locked(self):
+            frappe.throw(_("Дата документа в закритому періоді"))
+
+    def make_movements(self):
+        from hivefirm.assets import special_wear
+
+        # the allocation is already in the rows: set by `_post_movements`
+        return special_wear.return_movements(self)
+
+    def _post_movements(self):
+        from hivefirm.assets import special_wear
+
+        # А1: the lots are taken before the register is reduced by this document
+        special_wear.store_allocations(self, special_wear.allocate_return(self))
+        ensure_movement_registers()
+        super()._post_movements()
+
+    def check_balances(self):
+        """The lots of the register may not go below 0 (the control of the balance)."""
+        from hivefirm.assets import special_wear
+
+        special_wear.check_special_wear(self, self._collect_movements())
+
+
+def ensure_movement_registers():
+    """Declare the registers the document writes (idempotent; keeps the registers already declared)."""
+    if not frappe.db.exists("DocType", "Document Movements"):
+        return
+    from frappe.beeone.registers import meta
+
+    from hivefirm.assets import special_wear
+
+    wanted_registers = special_wear.RETURN_REGISTERS
+    if not all(frappe.db.exists("Register", name) for name in wanted_registers):
+        return
+    current = meta.movement_registers(DOCTYPE)
+    wanted = wanted_registers + [name for name in current if name not in wanted_registers]
+    if current == wanted:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements(DOCTYPE, wanted)
+
+
+def on_doctype_update():
+    ensure_movement_registers()
