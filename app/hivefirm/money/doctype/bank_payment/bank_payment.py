@@ -13,6 +13,7 @@ from frappe.utils import cint
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.money import settlement_account
 
 DEFAULT_PREFIX = "СР"
 
@@ -432,7 +433,8 @@ class BankPayment(HiveFirmDocument):
         kind = self.get("operation_kind")
         if kind == "other":
             amount = self.get("document_amount")
-        elif kind == "loan_repayment" and self._interest() > 0:
+        elif kind == "loan_repayment" and self._interest() > 0 and not self.get("loan"):
+            # T-2284: with `loan` the interest expense was recognized by the accrual, the payment only lowers the liability
             amount = self._interest()
         else:
             return []
@@ -653,7 +655,8 @@ class BankPayment(HiveFirmDocument):
                     )
         elif kind == "loan_repayment":
             interest = self._interest()
-            body = round(float(self.get("document_amount") or 0) - interest, 2)
+            # T-2284: with `loan` the interest is not an expense, Дт 36 takes the whole amount (body and interest)
+            body = round(float(self.get("document_amount") or 0) - (0 if self.get("loan") else interest), 2)
             spec("УП-СР-7", "36", (self.get("counterparty"), self.get("loan_contract")), self._base_amount(body))
             for row in movements.get("Income Expense") or []:
                 spec("УП-СР-8", "70", (row.get("income_expense_item"), row.get("business_line")), row["expense"])
@@ -663,7 +666,8 @@ class BankPayment(HiveFirmDocument):
 
         if kind == "loan_repayment":
             # the credit currency amount of every part is its own part of the payment
-            currency_amounts = [round(float(self.get("document_amount") or 0) - self._interest(), 2), self._interest()]
+            interest = 0 if self.get("loan") else self._interest()
+            currency_amounts = [round(float(self.get("document_amount") or 0) - interest, 2), interest]
             parts = {"УП-СР-7": currency_amounts[0], "УП-СР-8": currency_amounts[1]}
             shares = [parts[item[0]] for item in specs]
         else:
@@ -697,7 +701,7 @@ class BankPayment(HiveFirmDocument):
             "Tax Book Entry": self.tax_book_movements(),
             "VAT First Event": self.first_event_movements(),
         }
-        result["Management Entry"] = self.management_entries(result)
+        result["Management Entry"] = self.management_entries(result) + settlement_account.management_entries(self, result, receipt=False)
         return result
 
 

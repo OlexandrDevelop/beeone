@@ -14,6 +14,7 @@ from frappe.utils import cint
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.money import settlement_account
 
 DEFAULT_PREFIX = "НР"
 
@@ -29,6 +30,7 @@ MOVEMENT_REGISTERS = [
     "Income Expense Cash Basis",
     "VAT First Event",
     "Tax Book Entry",
+    "Management Entry",
 ]
 FAR_DATE = "9999-12-31"
 
@@ -784,7 +786,7 @@ class BankReceipt(HiveFirmDocument):
         # the rows with zero resources are dropped by the platform (FND-006)
         rows = self.settlement_movements()
         kind = self.get("operation_kind")
-        return {
+        result = {
             "Cash Balance": [self.cash_movement()],
             "Customer Settlements": rows if kind == "customer_payment" else [],
             "Supplier Settlements": rows if kind == "supplier_refund" else [],
@@ -796,3 +798,5 @@ class BankReceipt(HiveFirmDocument):
             "VAT First Event": self.first_event_movements(),
             "Tax Book Entry": self.tax_book_movements(),
         }
+        result["Management Entry"] = settlement_account.management_entries(self, result, receipt=True)
+        return result

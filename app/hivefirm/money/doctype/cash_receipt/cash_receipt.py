@@ -12,6 +12,7 @@ import frappe
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.money import settlement_account
 
 DEFAULT_PREFIX = "ПКО"
 
@@ -48,6 +49,7 @@ MOVEMENT_REGISTERS = [
     "Advance Holder Settlements",
     "Income Expense",
     "Income Expense Cash Basis",
+    "Management Entry",
 ]
 
 
@@ -420,4 +422,6 @@ class CashReceipt(HiveFirmDocument):
     def make_movements(self):
         from hivefirm.money.doctype.cash_receipt import movements
 
-        return movements.make_movements(self)
+        result = movements.make_movements(self)
+        result["Management Entry"] = settlement_account.management_entries(self, result, receipt=True)
+        return result

@@ -132,6 +132,65 @@ def on_change_party(doc, row=None):
     fill_other_contract(doc)
 
 
+# account code prefix -> account of the management chart (docs: Рухи по регістрах › Управлінський, T-2284)
+MANAGEMENT_ACCOUNT_PREFIXES = (
+    ("40", "50.1"),
+    ("46", "50.1"),
+    ("671", "50.2"),
+    ("672", "50.2"),
+    ("50", "36"),
+    ("531", "36"),
+    ("55", "36"),
+    ("60", "36"),
+    ("684", "36"),
+    ("685", "36"),
+    ("377", "36"),
+)
+
+
+def management_account(code):
+    """Account of the management chart for the code of `ledger_account`, None when the code has no correspondence."""
+    code = str(code or "").strip()
+    for prefix, account in MANAGEMENT_ACCOUNT_PREFIXES:
+        if code.startswith(prefix):
+            return account
+    return None
+
+
+def management_entries(doc, movements, receipt):
+    """УП-ІР: the management entry of kind «Інші розрахунки з контрагентами» (empty for other kinds).
+
+    The amounts are those of the «Грошові кошти» movement of the document; the money account is 10.1 (cash box) or
+    10.2 (bank account); a receipt debits it and credits the account of `ledger_account`, a payment is the reverse.
+    """
+    if doc.get("operation_kind") != KIND or not doc.get("ledger_account"):
+        return []
+    account = management_account(frappe.db.get_value("Ledger Account", doc.ledger_account, "code"))
+    cash = (movements.get("Cash Balance") or [None])[0]
+    if not account or not cash:
+        return []
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
+
+    if cash["cash_account_type"] == "Cash Box":
+        money, money_values = "10.1", (("Cash Box", cash["cash_account"]),)
+    else:
+        money, money_values = "10.2", (cash["cash_account"],)
+    other_values = ()
+    if account == "36":
+        other_values = (doc.get("counterparty"), doc.get("other_contract") if doc.get("contract_subconto") else None)
+    amount, currency_amount = abs(cash["amount"]), abs(cash["amount_currency"])
+    if not amount:
+        return []
+    side = "debit" if receipt else "credit"
+    resources = {f"currency_{side}": cash["currency"], f"currency_amount_{side}": currency_amount}
+    content = ("УП-ІР-1 Надходження за іншими розрахунками" if receipt else "УП-ІР-2 Видаток за іншими розрахунками")
+    if receipt:
+        entry = _entry(doc, _chart(), money, account, amount, content, money_values, other_values, **resources)
+    else:
+        entry = _entry(doc, _chart(), account, money, amount, content, other_values, money_values, **resources)
+    return [entry]
+
+
 def register(doctype):
     """Register the «При зміні» handlers of the fields for the money document `doctype`."""
     on_change(doctype, "ledger_account")(on_change_ledger_account)

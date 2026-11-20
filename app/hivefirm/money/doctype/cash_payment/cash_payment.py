@@ -14,6 +14,7 @@ import frappe
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
+from hivefirm.money import settlement_account
 
 DEFAULT_PREFIX = "ВКО"
 CASHIER_ROLE = "Касир"
@@ -67,6 +68,7 @@ MOVEMENT_REGISTERS = [
     "Budget Settlement",
     "Tax Book Entry",
     "VAT First Event",
+    "Management Entry",
 ]
 
 
@@ -923,7 +925,7 @@ class CashPayment(HiveFirmDocument):
         return rows
 
     def make_movements(self):
-        return {
+        result = {
             "Cash Balance": [self.cash_movement()],
             "Payment Calendar": self.calendar_movements(),
             "Supplier Settlements": self.supplier_settlement_movements(),
@@ -936,3 +938,5 @@ class CashPayment(HiveFirmDocument):
             "Tax Book Entry": self.tax_book_movements(),
             "VAT First Event": self.first_event_movements(),
         }
+        result["Management Entry"] = settlement_account.management_entries(self, result, receipt=False)
+        return result
