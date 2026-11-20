@@ -1,0 +1,25 @@
+{
+  "doctype": "Report",
+  "name": "Ledger Subconto Analysis",
+  "report_name": "Ledger Subconto Analysis",
+  "module": "Ledger",
+  "report_type": "Script Report",
+  "ref_doctype": "Ledger Entry",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Бухгалтер"},
+    {"role": "Головний бухгалтер"},
+    {"role": "Керівник"}
+  ],
+  "filters": [
+    {"fieldname": "date_from", "label": "Period Start", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Period End", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "organizations", "label": "Organizations", "fieldtype": "MultiSelectList", "options": "Organization", "reqd": 1},
+    {"fieldname": "subconto_kind", "label": "Subconto Kind", "fieldtype": "Link", "options": "Subconto Kind", "reqd": 1},
+    {"fieldname": "subconto_values", "label": "Subconto Values", "fieldtype": "Code", "options": "JSON"},
+    {"fieldname": "accounts", "label": "Accounts", "fieldtype": "MultiSelectList", "options": "Ledger Account"},
+    {"fieldname": "detail", "label": "Detail", "fieldtype": "Select", "options": "Без деталізації\nРахунки\nРахунки і кор. рахунки", "default": "Рахунки", "reqd": 1}
+  ],
+  "columns": []
+}
