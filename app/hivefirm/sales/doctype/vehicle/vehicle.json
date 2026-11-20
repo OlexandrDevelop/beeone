@@ -139,6 +139,7 @@
    "fieldname": "driver",
    "fieldtype": "Link",
    "label": "Driver",
+   "link_filters": "[[\"Driver\",\"deletion_mark\",\"=\",0]]",
    "options": "Driver",
    "in_list_view": 1
   },
