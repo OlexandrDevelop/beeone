@@ -79,9 +79,9 @@ test("FIN-01 Інші витрати: стаття, напрям, витрати
 		const mgmt = await F.management_entries(api, name);
 		expect(mgmt, "Управлінський: Дт 70 (витрати) Кт 31.1 (борг постачальнику), сума без ПДВ").toEqual([{ dr: "70", cr: "31.1", amount: 1000 }]);
 	});
-	await test.step("витрати у звіті «Прибутки і збитки»: стаття «Оренда» 1000 на напрямі «Загальногосподарські витрати»", async () => {
+	await test.step("витрати у звіті «Прибутки і збитки» (період від минулого місяця до сьогодні; документ — сьогоднішній): стаття «Оренда» 1000", async () => {
 		const p = F.period();
-		const rows = await desk.report("Profit And Loss", { organization: trade.org.name, period_from: p.from, period_to: p.to, source: "Доходи і витрати", periodicity: "none", allocate_indirect: 0, variant: "За статтями" });
+		const rows = await S.report(desk, "Profit And Loss", { organization: trade.org.name, period_from: p.from, period_to: p.today, source: "Доходи і витрати", periodicity: "none", allocate_indirect: 0, variant: "За статтями" });
 		const line = rows.find((r) => r.row_label === item_title);
 		expect(line, "рядок статті «Оренда» у звіті").toBeTruthy();
 		expect(line.amount).toBe(1000);
