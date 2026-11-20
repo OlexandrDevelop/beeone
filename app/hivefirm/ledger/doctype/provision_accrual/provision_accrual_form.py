@@ -9,6 +9,7 @@ Source of truth: docs/бухоблік/нарахування-резервів.m
 
 import frappe
 
+from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_change, on_create, totals
 from hivefirm.ledger import provisions
 from hivefirm.ledger.doctype.provision_accrual import provision_accrual as logic
@@ -57,6 +58,26 @@ def _refill(doc):
 def _clear(doc):
     doc.set(TABLE, [])
     logic.recalc_totals(doc)
+
+
+@choice(DOCTYPE, "organization", message="Організація «{значення}» недоступна для вибору")
+def organization_choice(doc, row=None):
+    """Organizations with the ledger on and with reserve settings (name of the settings = organization)."""
+    from hivefirm.ledger.policy import organizations_with_ledger
+
+    date = doc.get("posting_date") if hasattr(doc, "get") else None
+    with_settings = set(frappe.get_all(provisions.SETTINGS, filters={"deletion_mark": 0}, pluck="name"))
+    allowed = [name for name in organizations_with_ledger(date) if name in with_settings]
+    return {"deletion_mark": 0, "name": ["in", allowed or [""]]}
+
+
+@frappe.whitelist()
+def kind_choices(organization=None, posting_date=None):
+    """Kinds offered for `operation_kind`: those on in the settings (doubtful debts — by the accounting policy)."""
+    if not organization:
+        return []
+    date = logic.month_end(posting_date or frappe.utils.nowdate())
+    return [{"value": kind, "label": logic.kind_title(kind)} for kind in logic.enabled_kinds(organization, date)]
 
 
 @on_create(DOCTYPE)
