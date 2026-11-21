@@ -24,6 +24,13 @@ function tin() {
 	return String(100000000000 + ((Date.now() * 7 + tin_seq * 1013) % 899999999999)).padStart(12, "0");
 }
 
+// the element «8471300000» of the UKTZED classifier (10 digits is an element; its group «8471» is made first if there is none)
+async function insert_customs(admin) {
+	let group = (await admin.list("Customs Code", { filters: { customs_code: "8471" }, fields: ["name"] }))[0];
+	if (!group) group = await admin.insert({ doctype: "Customs Code", customs_code: "8471", customs_name: "Машини обчислювальні", is_group: 1 });
+	return admin.insert({ doctype: "Customs Code", customs_code: "8471300000", customs_name: "Машини обчислювальні портативні", parent_code: group.name });
+}
+
 // the world of a VAT scenario: a payer organization (accounting policy `vat_payer`, monthly return, TIN), a buyer with a TIN,
 // the contract «З покупцем», a stock item with `stock` pieces on the warehouse (40 грн each)
 async function make_vat_world(api, admin, tag, { stock = 10, buyer_tin = true, vat_payer = true } = {}) {
@@ -36,6 +43,9 @@ async function make_vat_world(api, admin, tag, { stock = 10, buyer_tin = true, v
 	const buyer = await make_counterparty(api, tag, { full_name: `Покупець ${tag}`, ...(buyer_tin ? { itn: tin() } : {}) });
 	const contract = await make_contract(api, buyer.name, org.name);
 	const item = await make_item(api, tag);
+	// the UKTZED code of the item card (docs/номенклатура/номенклатура.md): the tax invoice takes it into the row
+	const customs = (await admin.list("Customs Code", { filters: { customs_code: "8471300000" }, fields: ["name"] }))[0] || (await insert_customs(admin));
+	await admin.update("Item", item.name, { customs_code: customs.name });
 	const business_line = (await api.get_doc("HiveFirm Settings", "HiveFirm Settings")).default_business_line;
 	const w = { r: { ...r, organization: org.name }, org, buyer, contract, item, business_line, tag };
 	if (stock) await make_stock(api, w, stock, 40, item);

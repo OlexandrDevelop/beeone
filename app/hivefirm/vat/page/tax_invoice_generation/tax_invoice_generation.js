@@ -27,7 +27,7 @@ frappe.pages["tax-invoice-generation"].on_page_load = function (wrapper) {
 				const cells = columns
 					.map((c) => {
 						const v = row[c.fieldname];
-						if (c.fieldname === "selected") return `<td><input type="checkbox" ${v ? "checked" : ""}></td>`;
+						if (c.fieldname === "selected") return `<td><input type="checkbox" data-event="${frappe.utils.escape_html(row.event_document)}" ${v ? "checked" : ""}></td>`;
 						if (["base", "vat_amount", "estimated_penalty"].includes(c.fieldname)) return `<td>${money(v)}</td>`;
 						return `<td>${frappe.utils.escape_html(v == null ? "" : v)}</td>`;
 					})
@@ -37,7 +37,36 @@ frappe.pages["tax-invoice-generation"].on_page_load = function (wrapper) {
 			})
 			.join("");
 		table.html(`<table class="table table-bordered"><thead><tr>${th(columns)}</tr></thead><tbody>${rows}</tbody></table>`);
+		table.find("input[type=checkbox][data-event]").on("change", function () {
+			const row = state.events.find((e) => e.event_document === $(this).data("event"));
+			if (row) row.selected = this.checked ? 1 : 0;
+		});
 	}
+
+	// «Виконати»: the invoices of the selected events (docs/пдв/формування-пн.md, step 2); the result goes to the column «Примітка»
+	function execute() {
+		const f = filters();
+		const chosen = state.events.filter((e) => e.selected);
+		if (!chosen.length) return frappe.msgprint(__("Не вибрано жодної події"));
+		frappe.call({
+			method: TIG_METHOD + "execute",
+			args: {
+				organization: f.organization,
+				events: chosen.map((e) => ({ event_document_type: e.event_document_type, event_document: e.event_document })),
+				mode: state.fields.mode && state.fields.mode.get_value(),
+				after: state.fields.after && state.fields.after.get_value(),
+			},
+			freeze: true,
+			callback: (r) => {
+				const notes = Object.fromEntries((r.message || []).map((x) => [x.event_document, x.note]));
+				state.events.forEach((e) => (e.note = notes[e.event_document] || e.note));
+				render_events();
+				frappe.show_alert({ message: __("Виконано"), indicator: "green" });
+			},
+		});
+	}
+	page.set_primary_action(__("Виконати"), execute);
+	page.add_inner_button(__("Заповнити"), () => reload());
 
 	function render_reconciliation() {
 		recon.empty();

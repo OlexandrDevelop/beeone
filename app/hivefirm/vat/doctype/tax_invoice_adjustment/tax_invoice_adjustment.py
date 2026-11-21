@@ -9,6 +9,7 @@ invoice and the ERPN exchange are added by later tasks.
 
 import frappe
 from frappe import _
+from frappe.utils import cint, getdate
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -33,6 +34,7 @@ class TaxInvoiceAdjustment(HiveFirmDocument):
 
         recalculate(self)
         self.check_conditional_mandatory()
+        self.check_invoice_registered()
         document_type = self.get("base_document_type")
         if document_type and document_type not in BASE_DOCUMENT_TYPES:
             frappe.throw(
@@ -44,6 +46,7 @@ class TaxInvoiceAdjustment(HiveFirmDocument):
 
         movements.ensure_movement_registers()
         movements.recalculate(self)
+        self.assign_adjustment_number()
         movements.check_before_posting(self)
 
     def _check_before_unpost(self):
@@ -56,6 +59,36 @@ class TaxInvoiceAdjustment(HiveFirmDocument):
         from hivefirm.vat.doctype.tax_invoice_adjustment import tax_invoice_adjustment_movements as movements
 
         return movements.make_movements(self)
+
+    def check_invoice_registered(self):
+        """«Коригувати можна лише зареєстровану ПН»: checked when the invoice of the document is set or changed."""
+        invoice = self.get("tax_invoice")
+        if not invoice:
+            return
+        before = None if self.is_new() else self.get_doc_before_save()
+        if before is not None and before.get("tax_invoice") == invoice:
+            return
+        if frappe.db.get_value("Tax Invoice", invoice, "erpn_status") != "registered":
+            frappe.throw(_("Коригувати можна лише зареєстровану ПН"))
+
+    def assign_adjustment_number(self):
+        """The first posting takes the next number of the organization in the calendar year of `adjustment_date`
+        («<№>/<філія>», the counter is separate from the one of the tax invoices); a repeated posting keeps it."""
+        if self.get("adjustment_number"):
+            return
+        year = getdate(self.get("adjustment_date") or self.get("posting_date")).year
+        frappe.db.sql("select name from `tabOrganization` where name = %s for update", self.organization)
+        head = (
+            "cast(split_part(adjustment_number, '/', 1) as integer)"
+            if frappe.db.db_type == "postgres"
+            else "cast(substring_index(adjustment_number, '/', 1) as unsigned)"
+        )
+        last = frappe.db.sql(
+            f"""select coalesce(max({head}), 0) from `tabTax Invoice Adjustment`
+               where organization = %s and extract(year from adjustment_date) = %s and adjustment_number like '%%/%%'""",
+            (self.organization, year),
+        )[0][0]
+        self.adjustment_number = f"{cint(last) + 1}/1"
 
     def check_conditional_mandatory(self):
         """The platform does not enforce `mandatory_depends_on` on the server, so the conditions are checked here."""

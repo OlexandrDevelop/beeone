@@ -806,9 +806,13 @@ def _shipment_rows(organization, doc, counterparty, contract):
         if base <= 0:
             continue
         ratio = base / full if full else 0
+        filled = item_fill(row.item, row.vat_rate) if row.get("item") else {}
         result.append(
             {
                 "item": row.item,
+                "item_description": filled.get("item_description"),
+                "uktzed_code": filled.get("uktzed_code"),
+                "exemption_code": filled.get("exemption_code"),
                 "uom": row.get("uom") if row.get("uom_doctype") in (None, "UOM") else None,
                 "qty": round(flt(row.qty) * ratio, 4),
                 "price": flt(row.price),

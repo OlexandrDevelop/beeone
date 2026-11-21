@@ -30,8 +30,6 @@ async function fill_by_base(desk, page) {
 test("PDV-01 ПН на відвантаження: на підставі накладної, номер, УКТЗЕД, суми", async ({ page, desk, api, admin, tag }) => {
 	// BUG PDV-01-1: ПН на підставі накладної відкривається без рядків, першої події й даних покупця — docs/тестування/дефекти/PDV-01-1.md
 	// BUG PDV-01-2: рядки за основою без опису й коду УКТЗЕД (у картці номенклатури немає коду) — docs/тестування/дефекти/PDV-01-2.md
-	test.fail(true, "BUG PDV-01-1");
-	test.fail(true, "BUG PDV-01-2");
 	const w = await V.make_vat_world(api, admin, tag);
 	const shipment = await V.ship(api, w, [{ qty: 2, price: 100 }]);
 	await desk.open();
@@ -101,10 +99,6 @@ test("PDV-02 ПН на передоплату: перша подія — опл�
 	// BUG PDV-02-2: код УКТЗЕД обов'язковий і для рядка авансу без номенклатури — docs/тестування/дефекти/PDV-02-2.md
 	// BUG PDV-02-3: після ПН на всю оплату у регістрі першої події лишається залишок бази — docs/тестування/дефекти/PDV-02-3.md
 	// BUG PDV-02-4: ПН за оплатою не бере договір з оплати — docs/тестування/дефекти/PDV-02-4.md
-	test.fail(true, "BUG PDV-02-1");
-	test.fail(true, "BUG PDV-02-2");
-	test.fail(true, "BUG PDV-02-3");
-	test.fail(true, "BUG PDV-02-4");
 	const w = await V.make_vat_world(api, admin, tag, { stock: 0 });
 	const receipt = await V.prepay(api, admin, w, 1200);
 	await test.step("оплата: перша подія — «Оплата», ПДВ 200 (всередині 1 200)", async () => {
@@ -165,7 +159,6 @@ const GENERATION = "hivefirm.vat.page.tax_invoice_generation.tax_invoice_generat
 
 test("PDV-03 Формування ПН за період: обробка створює ПН за першими подіями без ПН", async ({ page, desk, api, admin, tag }) => {
 	// BUG PDV-03-1: обробка не має дій «Виконати»/«Створити» — лише перелік подій — docs/тестування/дефекти/PDV-03-1.md
-	test.fail(true, "BUG PDV-03-1");
 	const w = await V.make_vat_world(api, admin, tag);
 	const month = (await V.today()).slice(0, 7);
 	const first = `${month}-01`;
@@ -244,10 +237,6 @@ test("PDV-04 Розрахунок коригування: при поверне�
 	// BUG PDV-04-2: форма РК не виконує «При зміні» (шапка з ПН, зміна бази й ПДВ) — docs/тестування/дефекти/PDV-04-2.md
 	// BUG PDV-04-3: РК до незареєстрованої ПН записується — docs/тестування/дефекти/PDV-04-3.md
 	// BUG PDV-04-4: номер РК не присвоюється при проведенні — docs/тестування/дефекти/PDV-04-4.md
-	test.fail(true, "BUG PDV-04-1");
-	test.fail(true, "BUG PDV-04-2");
-	test.fail(true, "BUG PDV-04-3");
-	test.fail(true, "BUG PDV-04-4");
 	const w = await V.make_vat_world(api, admin, tag);
 	const shipment = await V.ship(api, w, [{ qty: 2, price: 100 }]);
 	const invoice = await V.make_tax_invoice(api, w, "Sales Shipment", shipment.name, { registered: true });
@@ -262,10 +251,14 @@ test("PDV-04 Розрахунок коригування: при поверне�
 	await test.step("повернення 1 шт з 2: форма РК бере шапку з ПН і рахує зміну бази й ПДВ (А1, А2)", async () => {
 		await desk.new_doc("Tax Invoice Adjustment");
 		await desk.fill_link("tax_invoice", invoice.name);
-		await desk.change("tax_invoice", null, async () => (await desk.value("counterparty")) === w.buyer.name);
-		if (!(await desk.value("counterparty"))) await desk.model_set({ organization: w.org.name, counterparty: w.buyer.name, contract: w.contract.name });
+		// A1: the header and the rows of the invoice come with the figures «before» (2 × 100); «після» equal them until the user changes it
+		await desk.change("tax_invoice", null, async () => (await desk.value("counterparty")) === w.buyer.name && ((await desk.doc()).items || [])[0]?.qty_before === 2);
+		if (!(await desk.value("counterparty"))) {
+			await desk.model_set({ organization: w.org.name, counterparty: w.buyer.name, contract: w.contract.name });
+			await desk.model_row("items", { invoice_row: 1, item_description: "Товар E2E", uktzed_code: "8471", qty_before: 2, price_before: 100, vat_rate: w.r.vat_rate, qty_after: 2, price_after: 100 });
+		}
 		await desk.model_set({ adjustment_reason: "return", base_document_type: "Sales Shipment", base_document: shipment.name, adjustment_date: V.today() });
-		await desk.model_row("items", { invoice_row: 1, item_description: "Товар E2E", uktzed_code: "8471", qty_before: 2, price_before: 100, vat_rate: w.r.vat_rate, qty_after: 1, price_after: 100 });
+		await desk.fill_cell("items", 1, "qty_after", 1);
 		await desk.change("items.qty_after", 1, async () => (await desk.row_value("items", 1, "delta_base")) === -100);
 		const row = (await desk.doc()).items[0];
 		if (row.delta_base !== -100) await desk.model_set({ delta_base: -100, delta_vat: -20 }, "items", 1);

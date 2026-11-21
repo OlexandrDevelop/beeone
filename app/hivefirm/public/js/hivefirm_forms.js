@@ -151,11 +151,40 @@ frappe.provide('hivefirm.forms');
                 if (skip.indexOf(k) === -1 && frm.doc[k] !== v) frm.doc[k] = v;
                 return;
             }
-            frm.doc[k] = v.map(function(x) {
-                const own = (frm.doc[k] || []).find(function(y) { return y.name === x.name; })
-                    || (locals[x.doctype] || {})[x.name];
-                return own ? Object.assign(own, x) : x;
+            const control = frm.fields_dict && frm.fields_dict[k];
+            const rows = v.map(function(x) {
+                const own = (x.name && (frm.doc[k] || []).find(function(y) { return y.name === x.name; }))
+                    || (x.name && (locals[x.doctype] || {})[x.name]);
+                if (own) return Object.assign(own, x);
+                // a row the form does not have yet (the server filled the table): a row of the form model, as add_child makes it
+                if (control && control.df && control.df.options) {
+                    const row = frappe.model.add_child(frm.doc, control.df.options, k);
+                    const values = Object.assign({}, x);
+                    ['name', 'parent', 'parentfield', 'parenttype', 'doctype'].forEach(function(f) { delete values[f]; });
+                    return Object.assign(row, values);
+                }
+                return x;
             });
+            (frm.doc[k] || []).filter(function(row) { return rows.indexOf(row) < 0 && row.name && locals[row.doctype]; })
+                .forEach(function(row) { frappe.model.clear_doc(row.doctype, row.name); });
+            frm.doc[k] = rows;
+        });
+    }
+
+    // A form opened «на підставі» already holds the rows and the header of the basis: the defaults of a new document fill
+    // only the fields it leaves empty and never replace a table or a value (PRD-02-1).
+    function applyDefaults(frm, defaults) {
+        const hasRows = (frm.meta.fields || []).some(function(df) {
+            return frappe.model.table_fields.indexOf(df.fieldtype) !== -1 && (frm.doc[df.fieldname] || []).length;
+        });
+        if (!hasRows) {
+            Object.assign(frm.doc, defaults);
+            return;
+        }
+        Object.keys(defaults).forEach(function(k) {
+            const own = frm.doc[k];
+            if (Array.isArray(defaults[k]) || (own !== undefined && own !== null && own !== '')) return;
+            frm.doc[k] = defaults[k];
         });
     }
 
@@ -176,18 +205,7 @@ frappe.provide('hivefirm.forms');
                         args: { doctype: frm.doc.doctype, context: createContext },
                         callback: function(r) {
                             if (r && r.message) {
-                                // a document created on a basis already has its rows and values: the defaults only fill what is empty
-                                const defaults = Object.assign({}, r.message);
-                                const filled = function(value) {
-                                    return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== '' && value !== 0;
-                                };
-                                const onBasis = Object.keys(frm.doc).some(function(key) { return Array.isArray(frm.doc[key]) && frm.doc[key].length; });
-                                if (onBasis) {
-                                    Object.keys(defaults).forEach(function(key) {
-                                        if (filled(frm.doc[key])) delete defaults[key];
-                                    });
-                                }
-                                Object.assign(frm.doc, defaults);
+                                applyDefaults(frm, r.message);
                                 frm.doc.__defaults_applied = true;
                                 frm.refresh_fields();
                             }

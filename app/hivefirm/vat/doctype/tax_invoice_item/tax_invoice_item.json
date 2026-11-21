@@ -39,7 +39,6 @@
    "fieldtype": "Data",
    "label": "Supply Goods Code",
    "length": 15,
-   "reqd": 1,
    "in_list_view": 1
   },
   {

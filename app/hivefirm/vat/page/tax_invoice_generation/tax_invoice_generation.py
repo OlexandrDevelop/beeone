@@ -140,6 +140,56 @@ def fill_events(organization, date_from, date_to, counterparty=None, as_of=None)
     return [event_row(organization, e, as_of) for e in events]
 
 
+POST_AFTER = ("Створити і провести",)
+CREATE_ONLY = "Лише створити"
+
+
+@frappe.whitelist()
+def execute(organization, events, mode="Окремі ПН", after="Створити і провести"):
+    """«Виконати»: for every selected event one Tax Invoice by the first-event document (A1 of the invoice), in its own
+    savepoint — an error of a row is written to its `note` and the other rows go on. `events`: JSON list of
+    {event_document_type, event_document}. Returns the rows with `note` (the number of the invoice or the error)."""
+    from hivefirm.vat.doctype.tax_invoice.tax_invoice_form import fill_by_base
+
+    _check_access()
+    if mode != "Окремі ПН":
+        frappe.throw(frappe._("Режим „{0}“ недоступний: сформуйте зведену ПН документом").format(mode))
+    if after not in (CREATE_ONLY, *POST_AFTER):
+        frappe.throw(frappe._("Сертифікат підписанта недійсний: підписання й надсилання недоступні"))
+    if isinstance(events, str):
+        events = json.loads(events)
+    if not frappe.db.get_value("Accounting Policy", {"organization": organization, "vat_payer": 1}, "name"):
+        frappe.throw(frappe._("Організація „{0}“ не є платником ПДВ").format(organization))
+    result = []
+    for event in events or []:
+        row = dict(event)
+        point = "tig_row"
+        frappe.db.savepoint(point)
+        try:
+            rest = frappe.db.sql(
+                """select coalesce(sum(base), 0) from `tabVAT First Event`
+                   where organization = %s and direction = 'issued' and event_document_type = %s and event_document = %s""",
+                (organization, event["event_document_type"], event["event_document"]),
+            )[0][0]
+            if flt(rest) <= 0:
+                frappe.throw(frappe._("Залишок за документом „{0}“ змінився: оновіть перелік").format(event["event_document"]))
+            doc = frappe.new_doc("Tax Invoice")
+            doc.operation_kind = "shipment"
+            doc.base_document_type = event["event_document_type"]
+            doc.base_document = event["event_document"]
+            fill_by_base(doc)
+            doc.insert()
+            if after in POST_AFTER:
+                doc.submit()
+            row["tax_invoice"] = doc.name
+            row["note"] = doc.get("invoice_number") or doc.name
+        except Exception as error:
+            frappe.db.rollback(save_point=point)
+            row["note"] = str(error)
+        result.append(row)
+    return result
+
+
 def _erpn_key(counterparty, number):
     return (counterparty or "", (number or "").strip())
 

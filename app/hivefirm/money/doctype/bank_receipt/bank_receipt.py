@@ -742,6 +742,8 @@ class BankReceipt(HiveFirmDocument):
             for index, (rate, (amount, vat)) in enumerate(rates.items()):
                 share = left if index == len(rates) - 1 else round(rest * amount / payment, 2)
                 left = round(left - share, 2)
+                # `share` is the part of the payment with VAT; the register keeps the base without VAT (as the shipment does)
+                vat_share = round(self.base_amount(vat) * share / self.base_amount(amount), 2) if amount else 0
                 rows.append(
                     {
                         "organization": self.organization,
@@ -752,8 +754,8 @@ class BankReceipt(HiveFirmDocument):
                         "event_document": self.get("name"),
                         "vat_rate": rate,
                         "event_kind": "payment",
-                        "base": share,
-                        "vat_amount": round(self.base_amount(vat) * share / self.base_amount(amount), 2) if amount else 0,
+                        "base": round(share - vat_share, 2),
+                        "vat_amount": vat_share,
                         "event_date": self.posting_date,
                         "movement": "receipt",
                     }

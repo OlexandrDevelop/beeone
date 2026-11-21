@@ -15,6 +15,7 @@
   "category",
   "stock_uom",
   "vat_rate",
+  "customs_code",
   "service_code",
   "weight",
   "standard_duration_hours",
@@ -110,6 +111,13 @@
    "options": "VAT Rate",
    "mandatory_depends_on": "eval:!doc.is_group",
    "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "customs_code",
+   "fieldtype": "Link",
+   "label": "UKTZED Code",
+   "options": "Customs Code",
+   "depends_on": "eval:in_list(['stock','bundle'],doc.item_type)"
   },
   {
    "fieldname": "service_code",

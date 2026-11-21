@@ -63,6 +63,14 @@ def _fill_by_base(doc):
         + (["contract"] if frappe.get_meta(document_type).has_field("contract") else []),
         as_dict=True,
     ) or {}
+    if not source.get("contract") and FIRST_EVENT.get(document_type) == "payment":
+        # a payment has no contract in the header: it is in the rows of the payment decoding (the first row)
+        source["contract"] = (
+            frappe.db.get_value(
+                f"{document_type} Payment Detail", {"parent": document, "parenttype": document_type}, "contract", order_by="idx"
+            )
+            or None
+        )
     _set(doc, "first_event_kind", FIRST_EVENT.get(document_type))
     _set(doc, "operation_kind", "prepayment" if FIRST_EVENT.get(document_type) == "payment" else "shipment")
     for field in ("organization", "counterparty", "currency", "contract"):
@@ -91,6 +99,9 @@ def _fill_by_base(doc):
         _get(doc, "contract"),
     )
     _replace_items(doc, rows)
+
+
+fill_by_base = _fill_by_base  # the same rules for «Створити на підставі» (the server fills the new document)
 
 
 def _replace_items(doc, rows):

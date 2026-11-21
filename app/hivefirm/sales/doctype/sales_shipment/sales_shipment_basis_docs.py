@@ -127,17 +127,8 @@ def make_tax_invoice(source_name):
     doc.currency = shipment.get("currency")
     doc.base_document_type = SHIPMENT
     doc.base_document = shipment.name
-    for row in tax_invoice_rows(shipment):
-        doc.append(
-            "items",
-            {
-                "item": row["item"],
-                "uom": row["uom"],
-                "qty": row["qty"],
-                "price": row["price"],
-                "base": row["amount"],
-                "vat_rate": row["vat_rate"],
-                "vat_amount": row["vat_amount"],
-            },
-        )
+    # A1: the header (the first event, the buyer, the dates), the rows with description and UKTZED code — as the form fills them
+    from hivefirm.vat.doctype.tax_invoice.tax_invoice_form import fill_by_base
+
+    fill_by_base(doc)
     return doc

@@ -10,3 +10,8 @@ DESK = {
 
 # A posted Tax Invoice is edited in place (ERPN status, registration data).
 POSTED_EDITABLE = ["Tax Invoice", "Incoming Tax Invoice"]
+
+# Create on the basis: payment from the customer → Tax Invoice («За оплатою»), registered Tax Invoice → Tax Invoice Adjustment.
+from hivefirm.vat.doctype.tax_invoice.tax_invoice_basis import basis_entries  # noqa: E402
+
+BASIS = basis_entries()
