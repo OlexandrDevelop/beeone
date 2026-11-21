@@ -111,7 +111,9 @@ def build() -> Dataset:
         "Organization", ds.organization, "vat_number",
         organization.edrpou + "00" if len(organization.edrpou) == 8 else "123456789012",
     )
-    make_accounting_policy(organization=ds.organization, vat_payer=1, vat_return_periodicity="month")
+    from hivefirm.tests.reports.dataset import make_report_policy
+
+    make_report_policy(organization=ds.organization, vat_payer=1, vat_return_periodicity="month")
     make_ledger_policy(organization=ds.organization, period="2026-01-01")
 
     ds.supplier = make_counterparty(is_supplier=1).name

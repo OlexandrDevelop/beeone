@@ -1,8 +1,6 @@
-"""MAI-060 report structure: Fixed Asset Card (1C: «Інвентарна картка обліку ОЗ», форма ОЗ-6).
+"""Fixed asset cards with date-bounded values, parameters and movement histories.
 
-Defines the filter, column and movement-table contract of docs/майно/звіт-інвентарна-картка.md;
-the aggregation over the Asset Balance register (balances at report_date, parameter
-slice, movement history) belongs to the behavior tasks.
+Source: docs/майно/звіт-інвентарна-картка.md.
 """
 
 from copy import deepcopy
@@ -71,5 +69,49 @@ def get_movement_columns():
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by the behavior tasks."""
-    return get_columns(), []
+    """One card per asset, with its movement history available to printing/export."""
+    import frappe
+    from frappe.utils import flt, getdate
+    from hivefirm.assets.report.asset_data import selection, parameters, by_asset, dimensions, matches, amounts
+    from hivefirm.ledger.postings.opening_balances import ASSET_ACCOUNTS
+
+    filters = frappe._dict(filters or {})
+    if not filters.get("organization"):
+        frappe.throw(frappe._("Organization is required"))
+    on = getdate(filters.get("report_date"))
+    assets, movements = selection(filters, on)
+    rows = []
+    operations = dict(zip(("Asset Acquisition", "Asset Transfer", "Asset Modernization", "Asset Revaluation", "Asset Disposal"), MOVEMENT_OPERATIONS))
+    for (organization, asset), history in by_asset(movements).items():
+        department, responsible = dimensions(history)
+        if not matches(filters, department, responsible):
+            continue
+        item = assets[asset]
+        params = parameters(organization, asset, on)
+        balance = amounts(history)
+        acquisition = next((r.posting_date for r in history if r.registrar_type == "Asset Acquisition"), None)
+        row = dict(asset=asset, organization=organization, inventory_number=item.inventory_number,
+                   passport_data=", ".join(str(v) for v in (item.serial_number, item.manufacture_year, item.manufacturer) if v),
+                   ledger_account=ASSET_ACCOUNTS.get(item.asset_group, (None,))[0], commissioning_date=acquisition,
+                   initial_cost=balance["cost"], accumulated_depreciation=balance["depreciation"],
+                   residual_value=flt(balance["cost"] - balance["depreciation"], 2),
+                   depreciation_method=params.get("depreciation_method", item.depreciation_method),
+                   useful_life_months=params.get("useful_life_months", item.useful_life_months),
+                   department=department, responsible=responsible)
+        # A transfer has two register legs but one historical event.
+        events = {}
+        for movement in history:
+            operation = operations.get(movement.registrar_type)
+            if not operation:
+                continue
+            key = (movement.registrar_type, movement.registrar)
+            event = events.setdefault(key, dict(date=movement.posting_date,
+                document_type=movement.registrar_type, document=movement.registrar, operation=operation,
+                cost_change=0, depreciation_change=0))
+            event["cost_change"] = flt(event["cost_change"] + flt(movement.cost), 2)
+            event["depreciation_change"] = flt(event["depreciation_change"] + flt(movement.depreciation), 2)
+            if movement.direction == "receipt" or "department" not in event:
+                event.update(department=movement.department, responsible=movement.responsible)
+        row["movements"] = list(events.values())
+        rows.append(row)
+    return get_columns(), sorted(rows, key=lambda r: (r["inventory_number"] or "", r["asset"]))

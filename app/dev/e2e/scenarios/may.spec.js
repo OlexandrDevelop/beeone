@@ -350,7 +350,6 @@ test("MAY-03 Переміщення, списання, інвентаризац�
 
 test("MAY-04 Відомість майна: вартість, знос, залишкова вартість за період", async ({ page, desk, api, admin, tag }) => {
 	// BUG MAY-04-1: звіт «Відомість майна» не формує рядків — execute повертає лише колонки (docs/майно/звіт-відомість-майна.md) — docs/тестування/дефекти/MAY-04-1.md
-	test.fail(true, "BUG MAY-04-1");
 	await with_assets(admin, async () => {
 		const { d, a, b, p } = await make_depreciated(api, admin, tag);
 		const filters = { period_from: d.e.from, period_to: p.to, organization: [d.org.name], asset_state: "in_use", detail: "By Assets" };

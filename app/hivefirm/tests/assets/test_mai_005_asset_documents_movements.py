@@ -129,6 +129,25 @@ class TestAssetDocumentsMovements(HiveFirmTestCase):
         self.assertEqual(sorted((r.direction, r.department, r.cost, r.depreciation, r.qty) for r in rows),
             sorted([("expense", self.dep_a, -1000, -100, -1), ("receipt", self.dep_b, 1000, 100, 1)]))
         self.assertEqual(balance("Asset Balance", organization=self.org, asset=asset, department=self.dep_b)["qty"], 1)
+        from hivefirm.assets.report.asset_register_report.asset_register_report import execute as statement
+        from hivefirm.assets.report.fixed_asset_card.fixed_asset_card import execute as card
+
+        report_filters = {"organization": self.org, "asset": asset,
+                          "period_from": "2026-03-01", "period_to": "2026-03-31"}
+        rows = statement(report_filters)[1]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual([rows[0][key] for key in (
+            "cost_opening", "cost_in", "cost_out", "cost_closing", "dep_closing", "residual_closing")],
+            [0, 1000, 0, 1000, 100, 900])
+        self.assertEqual(rows[0]["department"], self.dep_b)
+        cards = card({"organization": self.org, "asset": asset, "report_date": "2026-03-31"})[1]
+        self.assertEqual(len(cards), 1)
+        self.assertEqual((cards[0]["initial_cost"], cards[0]["accumulated_depreciation"], cards[0]["residual_value"]),
+                         (1000, 100, 900))
+        transfers = [event for event in cards[0]["movements"] if event["operation"] == "transfer"]
+        self.assertEqual(len(transfers), 1, "two transfer legs must produce one historical event")
+        self.assertEqual((transfers[0]["cost_change"], transfers[0]["depreciation_change"]), (0, 0))
+        self.assertEqual(statement(dict(report_filters, period_to="2026-03-14"))[1], [])
         doc.cancel()
         self.assertEqual(_rows("Asset Balance", doc, ["cost"]), [])
         doc.reload()
@@ -138,8 +157,10 @@ class TestAssetDocumentsMovements(HiveFirmTestCase):
 
     def test_transfer_from_wrong_department_is_refused(self):
         _acquisition, asset = self._acquire()
-        doc = _new("Asset Transfer", organization=self.org, department_to=self.dep_b,
-            assets=[{"asset": asset, "department_from": self.dep_b, "department_to": self.dep_b}])
+        # Use distinct endpoints: otherwise draft validation rejects a no-op
+        # before the posting-time wrong-source-department check can be exercised.
+        doc = _new("Asset Transfer", organization=self.org, department_to=self.dep_a,
+            assets=[{"asset": asset, "department_from": self.dep_b, "department_to": self.dep_a}])
         with self.assertRaises(frappe.ValidationError):
             doc.submit()
 

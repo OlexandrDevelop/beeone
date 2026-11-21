@@ -33,6 +33,35 @@ class Dataset:
             return None
 
 
+def make_report_policy(**values):
+    """A fixture's declared policy must also hold after its automatic current-month record.
+
+    Organization creates that record on insertion (KOM-130). Keep it and set its
+    resources through the controller; otherwise it silently supersedes January's
+    VAT policy when these date-independent report fixtures run later in the year.
+    Call only for a newly created fixture organization, before posting documents.
+    """
+    from hivefirm.company.policy import RESOURCES
+    from hivefirm.tests.factories.company import make_accounting_policy
+
+    existing = frappe.db.get_value("Accounting Policy", {
+        "organization": values["organization"], "valid_from": values.get("valid_from", "2026-01-01"),
+    }, "name")
+    if existing:
+        doc = frappe.get_doc("Accounting Policy", existing)
+        doc.update(values)
+        doc.save(ignore_permissions=True)
+    else:
+        doc = make_accounting_policy(**values)
+    for name in frappe.get_all("Accounting Policy", filters={
+        "organization": doc.organization, "valid_from": [">", doc.valid_from],
+    }, pluck="name"):
+        later = frappe.get_doc("Accounting Policy", name)
+        later.update({key: doc.get(key) for key in (*RESOURCES, "comment")})
+        later.save(ignore_permissions=True)
+    return doc
+
+
 def build():
     from hivefirm.tests.factories import company, counterparties, finance, money, products, purchases, sales
     from hivefirm.tests.factories import assets, inventory, ledger, payroll
@@ -81,9 +110,9 @@ def build():
         ds.step(f"option {flag}", lambda: company.make_hivefirm_settings(**{flag: 1}))
     for org in ds.orgs:
         ds.step(f"ledger policy {org}", lambda: ledger.make_ledger_policy(organization=org))
-        ds.step(f"accounting policy {org}", lambda: company.make_accounting_policy(
+        ds.step(f"accounting policy {org}", lambda: make_report_policy(
             organization=org, vat_payer=1, vat_return_periodicity="month"))
-    ds.step("fop accounting policy", lambda: company.make_accounting_policy(
+    ds.step("fop accounting policy", lambda: make_report_policy(
         organization=ds.fop, tax_system="simplified_3", single_tax_rate=5, vat_payer=1,
         vat_return_periodicity="quarter", cash_basis_income_expense=1, comment="ЄСВ: пільга, тест"))
     if not frappe.db.exists("Currency Rate", {"currency": usd, "rate_date": today}):

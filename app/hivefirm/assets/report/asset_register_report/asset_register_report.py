@@ -1,9 +1,6 @@
-"""MAI-010 report structure: Asset Register Report (1C: «Відомість амортизації та зносу майна»).
+"""Asset statement: signed balances and movements, dated depreciation parameters.
 
-Defines the filter and column contract of docs/майно/звіт-відомість-майна.md only;
-the aggregation over the Asset Balance register (opening/closing balances,
-turnovers, grouping, drill-down, depreciation method/term lookup) belongs to
-the behavior tasks.
+Source: docs/майно/звіт-відомість-майна.md.
 """
 
 from copy import deepcopy
@@ -61,5 +58,18 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by the behavior tasks."""
-    return get_columns(), []
+    """Signed register balances and period movements (docs: «Колонки»)."""
+    import frappe
+    from hivefirm.assets.report.asset_data import statement
+
+    filters = frappe._dict(filters or {})
+    rows = statement(filters)
+    if filters.get("detail") == "Totals":
+        grouped = {}
+        money_fields = [c["fieldname"] for c in COLUMNS if c["fieldtype"] == "Currency"]
+        for row in rows:
+            group = grouped.setdefault(row["asset_group"], {"asset_group": row["asset_group"]})
+            for key in money_fields:
+                group[key] = round(group.get(key, 0) + row[key], 2)
+        rows = list(grouped.values())
+    return get_columns(), rows

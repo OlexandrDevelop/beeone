@@ -754,19 +754,24 @@ class TestAssetReports(ReportsDataCase):
         self.assertAmount(row["cost"], self.ledger_balance("104", TO), "register «Майно» cost ≠ «ОСВ» 104")
         self.assertAmount(row["depreciation"], -self.ledger_balance("131", TO), "register «Майно» wear ≠ «ОСВ» 131")
 
-    @unittest.expectedFailure  # DEF-5
     def test_asset_register_report(self):
         """docs/майно/звіт-відомість-майна.md: the asset — cost 1 200, wear 100, residual 1 100."""
         _cols, rows, _msg = self.run_report("assets.report.asset_register_report.asset_register_report",
-                                            organization=self.ds.organization, date=TO)
+                                            organization=self.ds.organization, period_from=rd.PERIOD_FROM, period_to=TO)
         self.assertEqual(len(rows), 1, "«Відомість майна»: one asset expected")
+        self.assertAmount(rows[0]["cost_closing"], 1200, "statement cost")
+        self.assertAmount(rows[0]["dep_closing"], 100, "statement depreciation")
+        self.assertAmount(rows[0]["residual_closing"], 1100, "statement residual")
 
-    @unittest.expectedFailure  # DEF-5
     def test_fixed_asset_card(self):
         """docs/майно/звіт-інвентарна-картка.md: the card of the asset shows the cost 1 200 and the depreciation of November 100."""
         _cols, rows, _msg = self.run_report("assets.report.fixed_asset_card.fixed_asset_card",
-                                            organization=self.ds.organization, asset=self.ds.asset)
+                                            organization=self.ds.organization, asset=self.ds.asset, report_date=TO)
         self.assertTrue(rows, "«Інвентарна картка»: no rows")
+        self.assertEqual(len(rows), 1)
+        self.assertAmount(rows[0]["initial_cost"], 1200, "card cost")
+        self.assertAmount(rows[0]["accumulated_depreciation"], 100, "card depreciation")
+        self.assertAmount(rows[0]["residual_value"], 1100, "card residual")
 
 
 # ===================================================================================================================
