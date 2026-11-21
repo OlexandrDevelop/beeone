@@ -53,13 +53,17 @@ def standard_format(ref_doctype=None):
     """The first (by name) enabled standard print form of the document type, or None."""
     if not ref_doctype:
         return None
+    from hivefirm.company.printing import main_format
+
     found = frappe.get_all(
         "Print Format",
         filters={"doc_type": ref_doctype, "standard": "Yes", "disabled": 0},
         order_by="name asc",
         pluck="name",
-        limit=1,
     )
+    main = main_format(ref_doctype)
+    if main in found:
+        return main
     return found[0] if found else None
 
 

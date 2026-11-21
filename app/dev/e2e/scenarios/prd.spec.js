@@ -658,12 +658,6 @@ test("PRD-14 Звіти: продажі, валовий прибуток, ана
 });
 
 test("PRD-15 Друк накладної й рахунку: реквізити, сума прописом", async ({ page, desk, api, tag }) => {
-	// BUG PRD-15-1: друк видаткової накладної за замовчуванням — форма передачі на комісію — docs/тестування/дефекти/PRD-15-1.md
-	test.fail(true, "BUG PRD-15-1");
-	// BUG PRD-15-2: друковані форми у виборі — ідентифікатори замість назв — docs/тестування/дефекти/PRD-15-2.md
-	test.fail(true, "BUG PRD-15-2");
-	// BUG PRD-15-3: друкована форма «Рахунок на оплату» — помилка PrintFormatError — docs/тестування/дефекти/PRD-15-3.md
-	test.fail(true, "BUG PRD-15-3");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const org = await api.get_doc("Organization", sale.r.organization);
 	const shipment = await S.make_shipment(api, sale, [{ qty: 2, price: 100 }], { post: true });
@@ -718,7 +712,9 @@ test("PRD-15 Друк накладної й рахунку: реквізити, 
 		const text = await printed();
 		const account = await api.get_doc("Bank Account", posted_invoice.bank_account);
 		// реквізити організації й покупця, банківський рахунок, рядки, ПДВ, сума прописом (docs/продажі/рахунок-на-оплату.md:384)
-		for (const part of [posted_invoice.name, org.full_name || org.title, String(org.edrpou), account.iban, sale.counterparty.counterparty_name, "451.80"]) expect(text, "друк рахунку").toContain(part);
+		for (const part of [posted_invoice.name, org.full_name || org.title, String(org.edrpou), account.iban, sale.counterparty.counterparty_name]) expect(text, "друк рахунку").toContain(part);
+		// the Ukrainian form prints amounts with the decimal comma
+		expect(text, "сума рахунку").toMatch(/451[.,]80/);
 		expect(text).toMatch(/Чотириста п.ятдесят одна гривня 80 копійок/);
 	});
 });

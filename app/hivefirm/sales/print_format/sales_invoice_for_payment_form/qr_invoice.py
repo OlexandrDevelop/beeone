@@ -34,3 +34,8 @@ def build_nbu_qr(invoice) -> str:
     date = frappe.utils.formatdate(invoice.posting_date, "yyyy-mm-dd")
     purpose = f"Оплата за рахунком {invoice.name} від {date}"
     return "\n".join(["BCD", "002", "1", "UCT", "", name, iban, amount, code, "", "", purpose])
+
+
+def invoice_payment_qr(invoice) -> str:
+    """Jinja method of the print form «Invoice for Payment»: the QR text of the invoice (frappe.call takes no document)."""
+    return build_nbu_qr(invoice)

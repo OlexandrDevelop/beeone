@@ -305,3 +305,8 @@ BASIS += [
         ("Asset Disposal", "Списання майна", "make_asset_disposal", {"operation_kind": ["sale"]}),
     )
 ]
+
+
+def print_main_formats():
+    """Main print form of a sales document: the print menu opens it first (docs/продажі/видаткова-накладна.md:636, рахунок-на-оплату.md:384)."""
+    return {"Sales Shipment": "sales_shipment", "Sales Invoice for Payment": "Invoice for Payment"}

@@ -68,6 +68,15 @@ def effective_setting(doctype, user=None):
     return result
 
 
+def main_format(doctype):
+    """The main print form of the document type declared by the apps (hook `print_main_formats`), or None."""
+    for path in frappe.get_hooks("print_main_formats") or []:
+        found = frappe.get_attr(path)() if isinstance(path, str) else path
+        if isinstance(found, dict) and found.get(doctype):
+            return found[doctype]
+    return None
+
+
 def list_formats(doctype, user=None):
     """Enabled Print Formats of the document type: the default form first, then standard, then custom, by name."""
     user = user or frappe.session.user
@@ -80,6 +89,10 @@ def list_formats(doctype, user=None):
     standard = sorted(r.name for r in rows if r.standard == "Yes")
     custom = sorted(r.name for r in rows if r.standard != "Yes")
     ordered = standard + custom
+    main = main_format(doctype)
+    if main in ordered:
+        ordered.remove(main)
+        ordered.insert(0, main)
     default = effective_setting(doctype, user)["default_print_format"]
     if default in ordered:
         ordered.remove(default)

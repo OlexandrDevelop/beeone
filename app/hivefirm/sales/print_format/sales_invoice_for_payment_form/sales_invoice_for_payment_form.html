@@ -34,7 +34,7 @@
 {%- set vat = (doc.vat_amount or 0) if taxable else 0 -%}
 {%- set discount = doc.discount_amount or 0 -%}
 {%- set cols = 8 if taxable else 7 -%}
-{%- set qr_text = frappe.call("hivefirm.sales.print_format.sales_invoice_for_payment_form.qr_invoice.build_nbu_qr", doc) -%}
+{%- set qr_text = invoice_payment_qr(doc) -%}
 <div class="sales-invoice-for-payment">
   <h2 style="text-align:center">{{ "Invoice for payment" if en else "Рахунок на оплату" }} № {{ doc.name }} {{ "dated" if en else "від" }} {{ dt }}{% if draft %} {{ "DRAFT" if en else "ПРОЕКТ" }}{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">

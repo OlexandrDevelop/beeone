@@ -51,7 +51,7 @@
 {%- set vat = ns.vat if taxable else 0 -%}
 {%- set dates = doc.payment_calendar | map(attribute="payment_date") | select | list -%}
 {%- set due = (dates | min) if dates else doc.shipment_date -%}
-{%- set qr_text = frappe.call("hivefirm.sales.print_format.invoice_for_payment.qr_nbu.build_nbu_qr", doc) -%}
+{%- set qr_text = order_payment_qr(doc) -%}
 <div class="invoice-for-payment">
   <h2 style="text-align:center">{{ "Invoice for payment" if en else "Рахунок на оплату" }} № {{ doc.name }} {{ "dated" if en else "від" }} {{ dt }}{% if draft %} {{ "DRAFT" if en else "ПРОЕКТ" }}{% endif %}</h2>
   <table style="width:100%;margin-bottom:10px;border-collapse:collapse" border="1" cellpadding="4">

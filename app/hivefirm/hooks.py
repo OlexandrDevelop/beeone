@@ -488,3 +488,17 @@ after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.e
 
 # CRM-01-1: predefined lead stages on a new site (an existing site: patches/t2511_lead_stages)
 after_install = [*after_install, "hivefirm.crm.setup.lead_stages.ensure_predefined_stages"]
+
+# PRD-15-3: QR of the invoice print forms (a Jinja template cannot pass a document to frappe.call)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.sales.print_format.sales_invoice_for_payment_form.qr_invoice.invoice_payment_qr",
+        "hivefirm.sales.print_format.invoice_for_payment.qr_nbu.order_payment_qr",
+        "hivefirm.sales.print_format.qr_jinja.qr",
+    ],
+}
+
+# PRD-15-1: the main print form of a document type opens first in the print menu
+print_main_formats = [*globals().get("print_main_formats", []), "hivefirm.sales.platform.print_main_formats"]
