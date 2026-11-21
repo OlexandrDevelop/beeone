@@ -167,9 +167,7 @@ test("NF-03 Темна тема: основні форми, список, зві
 	}
 	await info.attach("contrast.json", { body: JSON.stringify(views, null, 1), contentType: "application/json" });
 	for (const [view, r] of Object.entries(views)) {
-		// BUG NF-03-1: у списку контрагентів напис кнопки «Відбори» темний на сірому (контраст 2.5:1) — docs/тестування/дефекти/NF-03-1.md
-		const check = view.startsWith("список") ? expect.soft : expect;
-		if (view.startsWith("список")) test.fail(true, "BUG NF-03-1");
+		const check = expect;
 		check(r.low.slice(0, 8), `${view}: текст із контрастом нижче 3:1 (${r.low.length})`).toEqual([]);
 		check(r.patches.slice(0, 5), `${view}: світлі плями у темній темі (${r.patches.length})`).toEqual([]);
 	}

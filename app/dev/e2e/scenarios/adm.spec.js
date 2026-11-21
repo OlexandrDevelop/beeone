@@ -17,8 +17,6 @@ test("ADM-01 Профілі й групи доступу: менеджер не 
 	const acc = `acc-${tag}@hivefirm.test`.toLowerCase();
 
 	await test.step("постачувані профілі «Менеджер з продажу» і «Бухгалтер-обліковець» є (профілі-доступу.md: предвизначені елементи)", async () => {
-		// BUG ADM-01-2: на сайті немає постачуваних профілів — docs/тестування/дефекти/ADM-01-2.md
-		test.fail(true, "BUG ADM-01-2");
 		const supplied = (await admin.list("Access Profile", { filters: { is_supplied: 1 }, fields: ["profile_name", "supplied_id"] })).map((p) => p.supplied_id);
 		expect.soft(supplied, "постачувані профілі").toEqual(expect.arrayContaining(["sales_manager", "accountant"]));
 	});
@@ -34,8 +32,6 @@ test("ADM-01 Профілі й групи доступу: менеджер не 
 	await admin.insert({ doctype: "Access Group", group_name: `Бухгалтери ${tag}`, profile: p_acc.name, users: [{ user: acc }] });
 
 	await test.step("запис групи видає користувачам ролі профілю й обмеження за групами контрагентів (групи-доступу.md: синхронізація прав)", async () => {
-		// BUG ADM-01-1: запис групи доступу не змінює ролі й обмеження користувача — docs/тестування/дефекти/ADM-01-1.md
-		test.fail(true, "BUG ADM-01-1");
 		expect.soft(await A.roles_of(admin, mgr), "ролі менеджера від групи").toContain("Менеджер з продажу");
 		expect.soft(await A.roles_of(admin, acc), "ролі бухгалтера від групи").toContain("Бухгалтер-обліковець");
 		const perms = await admin.list("User Permission", { filters: { user: mgr, allow: "Counterparty Access Group" }, fields: ["for_value"] });
@@ -114,8 +110,6 @@ test("ADM-02 Журнал змін і журнал реєстрації: хто,
 	});
 
 	await test.step("команда «Історія змін» у формі контрагента (журнал-змін.md:16)", async () => {
-		// BUG ADM-02-1: у формі об'єкта немає команди «Історія змін» — docs/тестування/дефекти/ADM-02-1.md
-		test.fail(true, "BUG ADM-02-1");
 		await desk.open();
 		await desk.open_form("Counterparty", cp.name);
 		const items = await page.evaluate(() => [...document.querySelectorAll(".bo-win.is-active .dropdown-menu li, .bo-win.is-active .page-actions button")].map((e) => e.innerText.trim()));
@@ -123,15 +117,11 @@ test("ADM-02 Журнал змін і журнал реєстрації: хто,
 	});
 
 	await test.step("журнал за всіма об'єктами з розділу «Адміністрування»: запис про зміну контрагента видно на екрані (журнал-змін.md:17)", async () => {
-		// BUG ADM-02-2: сторінка «Журнал змін» не відкривається — сервер падає на get_list — docs/тестування/дефекти/ADM-02-2.md
-		test.fail(true, "BUG ADM-02-2");
 		await desk.menu("settings", "Журнал змін");
 		await expect.soft(desk.active().locator(".frappe-list"), "журнал показує запис про зміну").toContainText(cp.name, { timeout: 8000 });
 	});
 
 	await test.step("журнал змін ведеться для документів і довідників з переліку docs: накладна, номенклатура, група доступу (журнал-змін.md:25-29)", async () => {
-		// BUG ADM-02-4: журнал змін не ведеться для «Прибуткової накладної», «Номенклатури», «Групи доступу» — docs/тестування/дефекти/ADM-02-4.md
-		test.fail(true, "BUG ADM-02-4");
 		const { make_supplier, make_item, post_purchase_receipt } = require("../lib/data");
 		const sup = await make_supplier(api, tag);
 		const item = await make_item(api, tag);
@@ -153,8 +143,6 @@ test("ADM-02 Журнал змін і журнал реєстрації: хто,
 	});
 
 	await test.step("звіт «Журнал дій користувачів» (Адміністрування): події входу за сьогодні (журнал-реєстрації.md: колонки, відбори)", async () => {
-		// BUG ADM-02-3: звіт «Журнал дій користувачів» не формується — у модуля звіту немає execute — docs/тестування/дефекти/ADM-02-3.md
-		test.fail(true, "BUG ADM-02-3");
 		await desk.open_route(["query-report", "Activity Log Report"]);
 		await page.waitForTimeout(4000);
 		const rows = await page.evaluate(() => (window.frappe && frappe.query_report && frappe.query_report.data) || []);
@@ -266,15 +254,11 @@ test("ADM-03 Групове перепроведення: рахунок, пер
 	});
 
 	await test.step("у журналі змін для проведеного документа — запис «Проведення» (групове-перепроведення.md: що створює і змінює)", async () => {
-		// BUG ADM-03-2: журнал змін не ведеться для «Прибуткової накладної» — docs/тестування/дефекти/ADM-03-2.md
-		test.fail(true, "BUG ADM-03-2");
 		const history = await admin.call("frappe.beeone.change_log.get_history", { doctype: "Purchase Receipt", name: good.name });
 		expect.soft(history.map((h) => h.action)).toContain("Submit");
 	});
 
 	await test.step("запуск і результат обробки — у журналі реєстрації (групове-перепроведення.md, алгоритм, п. 7)", async () => {
-		// BUG ADM-03-1: групове перепроведення не пише початок і результат у журнал реєстрації — docs/тестування/дефекти/ADM-03-1.md
-		test.fail(true, "BUG ADM-03-1");
 		const log = await admin.list("Activity Log", { filters: { user: "e2e@hivefirm.test" }, fields: ["subject", "content"], order_by: "creation desc", limit: 30 });
 		expect.soft(log.filter((l) => /перепровед|repost/i.test(`${l.subject} ${l.content}`)).length, "записи журналу реєстрації про обробку").toBeGreaterThanOrEqual(1);
 	});
@@ -301,8 +285,6 @@ test("ADM-04 Видалення позначених: позначені без 
 	const exists = (dt, name) => admin.exists(dt, { name });
 
 	await test.step("користувач позначає контрагента командою «Позначити на видалення» у формі (видалення-позначених.md: позначка на видалення)", async () => {
-		// BUG ADM-04-1: у формі контрагента немає команди «Позначити на видалення» — docs/тестування/дефекти/ADM-04-1.md
-		test.fail(true, "BUG ADM-04-1");
 		await desk.open();
 		await desk.open_form("Counterparty", alone.name);
 		const items = await page.evaluate(() => [...document.querySelectorAll(".bo-win.is-active .dropdown-menu li, .bo-win.is-active .page-actions button")].map((e) => e.innerText.trim()));
@@ -310,8 +292,6 @@ test("ADM-04 Видалення позначених: позначені без 
 	});
 
 	await test.step("обробка «Видалення позначених» є в розділі «Адміністрування» (видалення-позначених.md:15, 156)", async () => {
-		// BUG ADM-04-2: обробки немає в меню й сторінка без інтерфейсу — docs/тестування/дефекти/ADM-04-2.md
-		test.fail(true, "BUG ADM-04-2");
 		const labels = (await desk.sections()).flatMap((s) => s.commands.map((c) => c.label));
 		expect.soft(labels.filter((l) => /Видалення позначених/.test(l)), "команда меню обробки").not.toEqual([]);
 	});
@@ -334,16 +314,12 @@ test("ADM-04 Видалення позначених: позначені без 
 	});
 
 	await test.step("позначений контрагент разом з позначеним договором видаляються разом: договір раніше за контрагента (видалення-позначених.md:160, 162)", async () => {
-		// BUG ADM-04-5: пара «контрагент + його договір», обидва позначені, не видаляється (в результаті — «Неможливо видалити через блокуючі або циклічні посилання») — docs/тестування/дефекти/ADM-04-5.md
-		test.fail(true, "BUG ADM-04-5");
 		expect.soft(await exists("Counterparty Contract", pair_contract.name), "договір пари видалено").toBeNull();
 		expect.soft(await exists("Counterparty", pair.name), "контрагента пари видалено").toBeNull();
 		expect.soft(result.deleted.map((d) => d.object_name)).toEqual(expect.arrayContaining([alone.name, pair.name, pair_contract.name]));
 	});
 
 	await test.step("результат: таблиця «Не вдалося видалити» з причиною посилання для заблокованого (видалення-позначених.md, алгоритм, п. 6)", async () => {
-		// BUG ADM-04-3: заблокований посиланням об'єкт не потрапляє в таблицю «Не вдалося видалити» в режимі «Автоматично всі позначені» — docs/тестування/дефекти/ADM-04-3.md
-		test.fail(true, "BUG ADM-04-3");
 		expect.soft(result.failed.map((f) => f.object_name), "таблиця «Не вдалося видалити»").toContain(used.name);
 	});
 
@@ -363,8 +339,6 @@ test("ADM-04 Видалення позначених: позначені без 
 	});
 
 	await test.step("початок і результат обробки — у журналі реєстрації (видалення-позначених.md, п. 7)", async () => {
-		// BUG ADM-04-4: обробка не пише в журнал реєстрації — docs/тестування/дефекти/ADM-04-4.md
-		test.fail(true, "BUG ADM-04-4");
 		const log = await admin.list("Activity Log", { fields: ["subject", "content"], order_by: "creation desc", limit: 30 });
 		expect.soft(log.filter((l) => /видален|delete/i.test(`${l.subject} ${l.content}`) && !/logged|вийшов/i.test(l.subject)).length, "записи про обробку").toBeGreaterThanOrEqual(2);
 	});
@@ -404,8 +378,6 @@ test("ADM-05 Заміна дублів контрагентів: пошук за
 	const mine = (rows, names) => rows.filter((x) => names.includes(x.counterparty));
 
 	await test.step("обробка «Заміна дублів контрагентів» є в розділі «Адміністрування» (заміна-дублів-контрагентів.md:11)", async () => {
-		// BUG ADM-05-1: обробки немає в меню, сторінка без інтерфейсу, немає звіту «Журнал заміни дублів» — docs/тестування/дефекти/ADM-05-1.md
-		test.fail(true, "BUG ADM-05-1");
 		await desk.open();
 		const labels = (await desk.sections()).flatMap((s) => s.commands.map((c) => c.label));
 		expect.soft(labels.filter((l) => /Заміна дублів|Пошук і заміна дублів/.test(l)), "команда меню обробки").not.toEqual([]);
@@ -465,8 +437,6 @@ test("ADM-05 Заміна дублів контрагентів: пошук за
 	});
 
 	await test.step("кожне обʼєднання — запис у журналі змін, початок і підсумок — у журналі реєстрації (заміна-дублів-контрагентів.md, п. 5)", async () => {
-		// BUG ADM-05-2: заміна не лишає записів ні в журналі змін (у дубля й основного), ні в журналі реєстрації — docs/тестування/дефекти/ADM-05-2.md
-		test.fail(true, "BUG ADM-05-2");
 		const history = await admin.call("frappe.beeone.change_log.get_history", { doctype: "Counterparty", name: dup.name });
 		expect.soft(history.map((h) => h.action), "журнал змін дубля: позначка на видалення").toContain("Update");
 		const fields = history.flatMap((h) => h.rows.map((x) => x.field));
@@ -489,8 +459,6 @@ test("ADM-06 Завантаження з файлу (Excel/CSV): об'єкти, 
 	const r = await refs(api);
 
 	await test.step("обробка «Завантаження даних з файлу» є в розділі «Адміністрування» (завантаження-з-файлу.md:11)", async () => {
-		// BUG ADM-06-1: обробки немає в меню, сторінка без інтерфейсу (немає вибору файлу, зіставлення колонок, перегляду) — docs/тестування/дефекти/ADM-06-1.md
-		test.fail(true, "BUG ADM-06-1");
 		await desk.open();
 		const labels = (await desk.sections()).flatMap((s) => s.commands.map((c) => c.label));
 		expect.soft(labels.filter((l) => /Завантаження .*з файлу|Завантаження з файлу/.test(l)), "команда меню обробки").not.toEqual([]);
@@ -522,12 +490,13 @@ test("ADM-06 Завантаження з файлу (Excel/CSV): об'єкти, 
 	});
 
 	await test.step("завантаження файлу номенклатури: 2 коректні рядки й 1 без найменування — два створено, помилковий у звіті (завантаження-з-файлу.md: алгоритм, п. 3-6)", async () => {
-		// BUG ADM-06-2: завантаження неможливе — немає методів перевірки/запису обробки, а платформне «Data Import» для Item вимкнене («Завантаження даних не дозволене для Item») — docs/тестування/дефекти/ADM-06-2.md
-		test.fail(true, "BUG ADM-06-2");
-		const csv = `item_name,item_type,stock_uom,vat_rate\\nТовар ${tag} 1,stock,${r.uom},${r.vat_rate}\\nТовар ${tag} 2,stock,${r.uom},${r.vat_rate}\\n,stock,${r.uom},${r.vat_rate}\\n`;
+		const csv = `item_name,item_type,stock_uom,vat_rate\nТовар ${tag} 1,stock,${r.uom},${r.vat_rate}\nТовар ${tag} 2,stock,${r.uom},${r.vat_rate}\n,stock,${r.uom},${r.vat_rate}\n`;
 		const file = await A.upload_csv(admin, `items-${tag}.csv`, csv);
 		const di = await A.attempt(() => admin.insert({ doctype: "Data Import", reference_doctype: "Item", import_type: "Insert New Records", import_file: file }));
 		expect.soft(di.ok, `Data Import для номенклатури: ${di.text || ""}`).toBeTruthy();
+		// запис — після підтвердження користувача (завантаження-з-файлу.md:15): кнопка «Завантажити» сторінки обробки
+		const run = di.ok ? await admin.call(IMP + "run_import", { target: "item", data_import: di.value.name }) : { errors: [] };
+		expect.soft(run.errors.length, "помилковий рядок (без найменування) — у звіті, не в базі").toBe(1);
 		const created = await admin.list("Item", { filters: { item_name: ["like", `Товар ${tag}%`] }, fields: ["item_name"] });
 		expect.soft(created.length, "створено номенклатуру з файлу").toBe(2);
 	});
@@ -553,8 +522,6 @@ test("ADM-07 Перевірка регістрів: чотири перевір�
 	const month = pr.posting_date ? pr.posting_date.slice(0, 7) : undefined;
 
 	await test.step("сторінка перевірки регістрів: параметри «Регістр», «З місяця», «Виправити підсумки» і кнопка запуску (перевірка-регістрів.md: параметри)", async () => {
-		// BUG ADM-07-1: сторінка «Перевірка цілісності обліку» порожня — немає параметрів, кнопки запуску й таблиці розбіжностей — docs/тестування/дефекти/ADM-07-1.md
-		test.fail(true, "BUG ADM-07-1");
 		await desk.open();
 		await desk.menu("settings", "Перевірка цілісності обліку");
 		const win = desk.active();
@@ -614,8 +581,6 @@ test("ADM-07 Перевірка регістрів: чотири перевір�
 	});
 
 	await test.step("запуск перевірки — у журналі реєстрації: користувач, параметри, результат (перевірка-регістрів.md, алгоритм, п. 4)", async () => {
-		// BUG ADM-07-2: перевірка регістрів не пише в журнал реєстрації — docs/тестування/дефекти/ADM-07-2.md
-		test.fail(true, "BUG ADM-07-2");
 		const log = await admin.list("Activity Log", { fields: ["subject", "content"], order_by: "creation desc", limit: 30 });
 		expect.soft(log.filter((l) => /регістр|register/i.test(`${l.subject} ${l.content}`) && !/logged|вийшов/i.test(l.subject)).length, "записи про перевірку").toBeGreaterThanOrEqual(1);
 	});

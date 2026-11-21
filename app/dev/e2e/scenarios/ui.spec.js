@@ -99,8 +99,6 @@ function expected_key(c) {
 }
 
 test("UI-004 Вікна: кожна форма у своєму вікні, перемикання через панель задач", async ({ page, desk, api }) => {
-	// BUG UI-004-1: після перемикання вікна через панель задач cur_frm лишається формою попереднього вікна — docs/тестування/дефекти/UI-004-1.md
-	test.fail(true, "BUG UI-004-1");
 	const r = await refs(api);
 	const forms = [["Organization", r.organization], ["Business Unit", r.warehouse], ["Cash Box", r.cash_box]];
 	await desk.open();
@@ -306,7 +304,6 @@ test("UI-009 Порожні списки: текст «Немає записів
 });
 
 test("UI-010 Пошук і фільтри в списку: за назвою/кодом, за періодом і полями, збереження фільтра", async ({ page, desk, api, tag }) => {
-	test.fail(true, "BUG UI-010-1"); // крок «відбір за полем-посиланням над списком»
 	const alpha = await make_counterparty(api, `${tag} Альфа`);
 	const beta = await make_counterparty(api, `${tag} Бета`);
 	await desk.open();
@@ -354,7 +351,6 @@ test("UI-010 Пошук і фільтри в списку: за назвою/к�
 	await test.step("відбір за полем-посиланням над списком", async () => {
 		await desk.close_all();
 		await desk.open_list("Customer Order");
-		// BUG UI-010-1: відбір-посилання над списком не відбирає список — docs/тестування/дефекти/UI-010-1.md
 		await desk.list_filter_link("counterparty", alpha.counterparty_name);
 		await expect(desk.list_rows(), "відбір за контрагентом").toHaveCount(2);
 	});
@@ -410,8 +406,6 @@ test("UI-011 Табличні частини: редагування в комі
 });
 
 test("UI-012 Вибір з довідника в полі: з ієрархії, швидкий пошук, створення нового елемента з поля", async ({ page, desk, api, tag }) => {
-	test.fail(true, "BUG UI-012-1"); // крок «вибір з ієрархії»
-	test.fail(true, "BUG UI-012-2"); // крок «створення нового елемента з поля»
 	const group = await make_counterparty_group(api, tag);
 	const child = await make_counterparty(api, `${tag} У групі`, { parent_counterparty: group.name });
 	const quick = await make_counterparty(api, `${tag} Швидкий`);
@@ -432,7 +426,6 @@ test("UI-012 Вибір з довідника в полі: з ієрархії, 
 		await desk.idle();
 		await picker.locator(".group-tree-label", { hasText: group.counterparty_name }).click();
 		await desk.idle();
-		// BUG UI-012-1: група в дереві вікна вибору не обмежує список — docs/тестування/дефекти/UI-012-1.md
 		await expect.soft(desk.list_rows(picker), "у групі — лише її елемент").toHaveCount(1);
 		const row = desk.list_rows(picker).filter({ hasText: child.counterparty_name });
 		if (!(await row.count())) await desk.list_filter("counterparty_name", child.counterparty_name, picker);
@@ -451,7 +444,6 @@ test("UI-012 Вибір з довідника в полі: з ієрархії, 
 		// нова форма контрагента у своєму вікні
 		await expect(page.locator('.bo-win.is-active[data-key^="Form/Counterparty/new-"]')).toBeVisible();
 		await desk.form_ready();
-		// BUG UI-012-2: створення елемента з поля — текст у «Код», «Найменування» порожнє — docs/тестування/дефекти/UI-012-2.md
 		expect.soft(await desk.value("counterparty_name"), "введена назва — у полі «Найменування»").toBe(name);
 		if (!(await desk.value("counterparty_name"))) await desk.fill("counterparty_name", name);
 		await desk.save_and_close();
