@@ -29,30 +29,11 @@ frappe.provide('hivefirm.forms');
         return ctx;
     }
 
-    function redirectTypedName(doctype) {
-        const opts = frappe.route_options;
-        if (!opts || !opts.name_field || !doctype) return null;
-        const meta = frappe.get_meta(doctype);
-        if (!meta || !meta.title_field || !meta.autoname || meta.autoname.indexOf('field:') !== 0) return null;
-        const coded = frappe.meta.get_field(doctype, meta.autoname.substr(6));
-        if (!coded || !coded.read_only) return null;
-        const typed = { field: meta.title_field, value: opts.name_field };
-        delete opts.name_field;
-        return typed;
-    }
-
     if (frappe.model && frappe.model.get_new_doc && !frappe.model.get_new_doc.__hivefirm_ctx) {
         const origGetNewDoc = frappe.model.get_new_doc;
         frappe.model.get_new_doc = function() {
             const ctx = captureCreateContext();
-            // The text typed in a link field goes to the title field (UI-012-2): the platform puts it in the field of
-            // `autoname: field:<code>`, which the system fills itself (read only), so «Код» got the text and the
-            // required name stayed empty.
-            const typed = redirectTypedName(arguments[0]);
             const doc = origGetNewDoc.apply(this, arguments);
-            if (typed && doc && !doc.parent) {
-                doc[typed.field] = typed.value;
-            }
             if (doc && !doc.parent && Object.keys(ctx).length) {
                 doc.__create_context = ctx;
             }

@@ -37,8 +37,9 @@ frappe.listview_settings["Customer Order"] = {
 		});
 		listview.page.add_inner_button(__("Усі замовлення"), () => listview.filter_area.remove("owner"));
 
-		// quick filters: counterparty, state, responsible
-		["counterparty", "order_state", "responsible"].forEach((fieldname) => {
+		// quick filters: the counterparty and the state are standard filters of the platform (in_standard_filter);
+		// a second field of the same name filtered nothing (UI-010-1), so only the responsible is added here
+		["responsible"].forEach((fieldname) => {
 			listview.page.add_field({
 				fieldname,
 				label: __(frappe.meta.get_label("Customer Order", fieldname)),
