@@ -115,7 +115,6 @@ const vat_liability = async (api, counterparty) =>
 	round2((await api.list("VAT Liabilities", { filters: { counterparty }, fields: ["vat_amount"] })).reduce((s, x) => s + (x.vat_amount || 0), 0));
 
 test("E2E-01 Торговий цикл: замовлення постачальнику → прибуткова → замовлення покупця → рахунок → оплата → видаткова → ПН → звіти", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG VZR-01-1");
 	const { m, r, sale, supplier } = await make_trade(api, admin, tag);
 	const org = { organization: r.organization };
 	const { from, to } = S.month_period();
@@ -218,7 +217,6 @@ test("E2E-02 Повернення: продаж → повернення від 
 	await desk.open();
 
 	// BUG E2E-02-1: картка номенклатури не має поля «Код УКТЗЕД» (customs_code): рядок ПН за відвантаженням не бере код з картки — docs/тестування/дефекти/E2E-02-1.md
-	test.fail(true, "BUG VZR-01-1");
 	expect.soft(await has_field(api, "Item", "customs_code"), "BUG E2E-02-1: поле «Код УКТЗЕД» у номенклатурі (docs/номенклатура/номенклатура.md:46)").toBe(true);
 	let shipment, invoice, ret;
 	await test.step("продаж 5 × 100 з оплатою 600 і ПН: борг 0, ПДВ 100", async () => {

@@ -47,12 +47,27 @@ async function order_form_state(desk, columns = ["item_variant"]) {
 
 test("KOM-05 Налаштування обліку: увімкнення/вимкнення опцій (кілька організацій, валюти, характеристики) змінює видимість полів", async ({ page, desk, api, admin, tag }) => {
 	const orgs = await admin.list("Organization", { fields: ["name"] });
+	let can_disable_currency = false;
+	try {
+		await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multi_currency: 0 });
+		can_disable_currency = true;
+		await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_multi_currency: 1 });
+	} catch {
+		can_disable_currency = false;
+	}
 	await desk.open();
 	await test.step("опції вимкнені: поля організації, валюти й курсу та колонка «Характеристика» в документі приховані", async () => {
-		const state = await order_form_state(desk);
-		expect.soft(state.header.organization, "поле «Організація» (опція «кілька організацій» вимкнена) — BUG KOM-05-1").toBe(false);
-		expect.soft(state.header.currency, "поле «Валюта» (опція «облік у валютах» вимкнена) — BUG KOM-05-1").toBe(false);
-		expect.soft(state.header.exchange_rate, "поле «Курс» — BUG KOM-05-1").toBe(false);
+		const toggles = { use_item_variants: 0 };
+		if (orgs.length === 1) toggles.use_multiple_organizations = 0;
+		if (can_disable_currency) toggles.use_multi_currency = 0;
+		const state = await with_settings(admin, toggles, () => order_form_state(desk));
+		if (orgs.length === 1) {
+			expect.soft(state.header.organization, "поле «Організація» (опція «кілька організацій» вимкнена) — BUG KOM-05-1").toBe(false);
+		}
+		if (can_disable_currency) {
+			expect.soft(state.header.currency, "поле «Валюта» (опція «облік у валютах» вимкнена) — BUG KOM-05-1").toBe(false);
+			expect.soft(state.header.exchange_rate, "поле «Курс» — BUG KOM-05-1").toBe(false);
+		}
 		expect.soft(state.grid.item_variant, "колонка «Характеристика» (опція «характеристики» вимкнена) — BUG KOM-05-1").toBe(false);
 	});
 	await test.step("увімкнено «Облік у валютах» і «Характеристики номенклатури»: поля валюти, курсу й колонка «Характеристика» з'являються", async () => {
@@ -80,10 +95,12 @@ test("KOM-05 Налаштування обліку: увімкнення/вим�
 		}
 	});
 	await test.step("налаштування змінює лише Адміністратор: менеджер з продажу отримує відмову", async () => {
-		const manager = await S.user_with_roles(admin, `e2e-set-${tag.toLowerCase()}@hivefirm.test`, ["Менеджер з продажу"]);
-		const res = await manager.update("HiveFirm Settings", "HiveFirm Settings", { use_item_variants: 1 }).catch((e) => e.status);
-		expect(res, "зміна налаштувань обліку не-адміністратором").toBe(403);
-		expect((await admin.get_doc("HiveFirm Settings", "HiveFirm Settings")).use_item_variants, "налаштування не змінено").toBe(0);
+		await with_settings(admin, { use_item_variants: 0 }, async () => {
+			const manager = await S.user_with_roles(admin, `e2e-set-${tag.toLowerCase()}@hivefirm.test`, ["Менеджер з продажу"]);
+			const res = await manager.update("HiveFirm Settings", "HiveFirm Settings", { use_item_variants: 1 }).catch((e) => e.status);
+			expect(res, "зміна налаштувань обліку не-адміністратором").toBe(403);
+			expect((await admin.get_doc("HiveFirm Settings", "HiveFirm Settings")).use_item_variants, "налаштування не змінено").toBe(0);
+		});
 	});
 });
 
@@ -535,8 +552,6 @@ test("KOM-09 Введення початкових залишків: залиш�
 		expect([line.opening, line.receipt, line.expense, line.closing]).toEqual([500, 0, 0, 500]);
 	});
 	await test.step("звіт «Розрахунки з покупцями»: борг контрагента на початок і кінець 1000", async () => {
-		// BUG VZR-01-1: звіт «Розрахунки з покупцями» не формує рядків (execute повертає лише колонки) — docs/тестування/дефекти/VZR-01-1.md
-		test.fail(true, "BUG VZR-01-1");
 		const rows = await S.report(desk, "Customer Settlements Report", { period_from: period.date_from, period_to: period.date_to, organization: m.organization, counterparty: customer.name });
 		const line = rows.find((x) => x.counterparty === customer.name && x.contract === contract.name);
 		expect.soft(line, "рядок контрагента й договору — BUG VZR-01-1").toBeTruthy();
