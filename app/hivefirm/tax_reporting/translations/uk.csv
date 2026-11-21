@@ -233,3 +233,10 @@ EP FOP Return,Декларація платника єдиного податк�
 Reporting Calendar,Календар звітності
 Property Income Return,Декларація про майновий стан і доходи
 EP LLC Return,Декларація платника єдиного податку — юридичної особи
+Invalid reporting period,Некоректний звітний період
+Manual amounts must not be negative,Ручні суми не можуть бути від'ємними
+Used loss must not exceed the carried loss or line 11,Використаний збиток не може перевищувати перенесений залишок або рядок 11
+Duplicate manual row {0},Дубль ручного рядка {0}
+Manual row {0} requires a documented source,Для ручного рядка {0} потрібна документована підстава
+"Specify the used loss breakdown, including zero",Укажіть розшифровку використаного збитку включно з нульовою сумою
+Profit tax rate is not configured for the reporting period,Ставку податку на прибуток не налаштовано на звітний період

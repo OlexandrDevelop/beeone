@@ -131,6 +131,7 @@ COMMON_FILL = {
 }
 # what a report needs and cannot guess: {report: {fieldname: value of the test data}}
 REPORT_FILL = {
+    "Profit Tax Return": {"year": lambda ds: int(nowdate()[:4]), "period_number": lambda ds: 1},
     "Cash Book": {"currency": lambda ds: ds.currencies[0]},
     "VAT Return": {"year": lambda ds: int(nowdate()[:4]), "period_number": lambda ds: int(nowdate()[5:7])},
     "Income Expense Cash Report": {"organization": lambda ds: ds.fop},

@@ -55,12 +55,17 @@ test("ZVT-02 Декларація ЄП ФОП / юрособи: дохід з к
 
 test("ZVT-03 Декларація з прибутку: рядки форми, строк подання", async ({ desk, api, admin, tag }) => {
 	// BUG ZVT-03-1: звіт «Декларація з податку на прибуток» не має виконання — docs/тестування/дефекти/ZVT-03-1.md
-	test.fail(true, "BUG ZVT-03-1");
 	const w = await V.make_vat_world(api, admin, tag, { stock: 5 });
+	// The profit-return contract requires an enabled general ledger.
+	await admin.insert({ doctype: "Ledger Policy", organization: w.org.name, period: "2026-01-01", ledger_enabled: 1, statement_form: "small", result_closing_period: "month" });
+	await admin.insert({ doctype: "Tax Parameter", organization: w.org.name, parameter: "profit_tax_rate", valid_from: "2026-01-01", value: 18 });
 	await V.ship(api, w, [{ qty: 2, price: 100 }]);
 	await desk.open();
 	const rows = await V.report_or_empty(desk, "Profit Tax Return", { organization: w.org.name, year: 2026, period_number: 4, report_type: "original" });
 	expect.soft(rows.length, "BUG ZVT-03-1: рядки декларації з прибутку").toBeGreaterThan(0);
+	const amount = (line) => Number(rows.find((row) => row.line === line)?.amount);
+	// ВН-4 / A6: two units at the seeded stock cost 40 give ledger cost 80.
+	expect([amount("01"), amount("05"), amount("09"), amount("12"), amount("13"), amount("17")]).toEqual([200, 80, 120, 120, 21.6, 21.6]);
 });
 
 test("ZVT-04 Звіт ПДФО/ВЗ/ЄСВ: нарахування, утримання, база ЄСВ за особою", async ({ desk, api, admin, tag }) => {

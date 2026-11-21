@@ -4,36 +4,6 @@ Each is run as an expected failure: when a report is fixed its scenario passes, 
 success and the entry is to be removed."""
 
 EXPECTED_FAILURES = {
-    ('Activity Log Report', 'default'):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "log_level=''"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "log_level='error'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "log_level='info'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "log_level='warning'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "operation=''"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "operation='Exchange'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "operation='Impersonate'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "operation='Login'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "operation='Logout'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "operation='Processing'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "operation='Settings'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "status=''"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "status='Failed'"):
-        'AttributeError: report module has no execute()',
-    ('Activity Log Report', "status='Success'"):
-        'AttributeError: report module has no execute()',
     ('EP FOP Return', 'default'):
         'AttributeError: report module has no execute()',
     ('EP FOP Return', "group=''"):
@@ -63,30 +33,6 @@ EXPECTED_FAILURES = {
     ('EP LLC Return', "report_type='new_original'"):
         'AttributeError: report module has no execute()',
     ('EP LLC Return', "report_type='original'"):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', 'cumulative=0'):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', 'cumulative=1'):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', 'default'):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', 'manual_differences=0'):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', 'manual_differences=1'):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', 'organization=second organization'):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', "periodicity='half_year'"):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', "periodicity='nine_months'"):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', "periodicity='quarter'"):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', "periodicity='year'"):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', "variant='declaration'"):
-        'AttributeError: report module has no execute()',
-    ('Profit Tax Return', "variant='tax_differences_calculation'"):
         'AttributeError: report module has no execute()',
     ('Property Income Return', 'default'):
         'AttributeError: report module has no execute()',
