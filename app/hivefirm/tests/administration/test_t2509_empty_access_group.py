@@ -40,3 +40,11 @@ class TestEmptyAccessGroup(HiveFirmTestCase):
             group.deletion_mark = 1
             group.save(ignore_permissions=True)
             self.assertIsNone(allowed_access_groups(user))
+
+    def test_last_slice_sql_accepts_empty_allowed_set(self):
+        from frappe.beeone import db
+        profile = make_access_profile()
+        args = ("Access Profile", ["profile_name"], ["name"], "creation", frappe.utils.add_days(frappe.utils.nowdate(), 1))
+        filters = {"name": profile.name}
+        self.assertEqual(len(db.select_last(*args, filters=filters)), 1)
+        self.assertEqual(db.select_last(*args, filters=filters, restrict={"profile_name": ([], False)}), [])
