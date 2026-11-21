@@ -362,7 +362,7 @@ test("UI-011 Табличні частини: редагування в комі
 	const { order, item } = await make_customer_order(api, tag, { rows: ROWS });
 	await desk.open();
 	await desk.open_form("Customer Order", order.name);
-	await desk.select_tab("Товари, послуги");
+	await desk.show_field("inventory");
 
 	await test.step("усі рядки видно без сторінок", async () => {
 		await expect(desk.rows("inventory")).toHaveCount(ROWS);
