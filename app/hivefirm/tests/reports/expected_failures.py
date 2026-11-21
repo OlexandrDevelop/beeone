@@ -64,38 +64,6 @@ EXPECTED_FAILURES = {
         'AttributeError: report module has no execute()',
     ('EP LLC Return', "report_type='original'"):
         'AttributeError: report module has no execute()',
-    ('Income Book', 'default'):
-        'AttributeError: report module has no execute()',
-    ('Income Book', 'organization=second organization'):
-        'AttributeError: report module has no execute()',
-    ('Income Book', "quarter=''"):
-        'AttributeError: report module has no execute()',
-    ('Income Book', "quarter='1'"):
-        'AttributeError: report module has no execute()',
-    ('Income Book', "quarter='2'"):
-        'AttributeError: report module has no execute()',
-    ('Income Book', "quarter='3'"):
-        'AttributeError: report module has no execute()',
-    ('Income Book', "quarter='4'"):
-        'AttributeError: report module has no execute()',
-    ('Income Book', 'show_non_income=0'):
-        'AttributeError: report module has no execute()',
-    ('Income Book', 'show_non_income=1'):
-        'AttributeError: report module has no execute()',
-    ('Income Expense Book', 'confirmed_only=0'):
-        'AttributeError: report module has no execute()',
-    ('Income Expense Book', 'confirmed_only=1'):
-        'AttributeError: report module has no execute()',
-    ('Income Expense Book', 'default'):
-        'AttributeError: report module has no execute()',
-    ('Income Expense Book', 'organization=second organization'):
-        'AttributeError: report module has no execute()',
-    ('Income Expense Book', "section='All'"):
-        'AttributeError: report module has no execute()',
-    ('Income Expense Book', "section='Expenses'"):
-        'AttributeError: report module has no execute()',
-    ('Income Expense Book', "section='Income'"):
-        'AttributeError: report module has no execute()',
     ('Profit Tax Return', 'cumulative=0'):
         'AttributeError: report module has no execute()',
     ('Profit Tax Return', 'cumulative=1'):

@@ -552,12 +552,12 @@ class TestSettlementsReports(ReportsDataCase):
                                             **self.period())
         self.assertEqual(len(rows), 1, "«Розрахунки з покупцями»: one customer expected")
 
-    @unittest.expectedFailure  # DEF-5
     def test_supplier_settlements_report(self):
         """docs/взаєморозрахунки/звіт-розрахунки-з-постачальниками.md: the supplier, closing debt 700 (Кт 1 200, Дт 500)."""
         _cols, rows, _msg = self.run_report("settlements.report.supplier_settlements_report.supplier_settlements_report",
-                                            **self.period())
+                                            **self.period(period_from=rd.PERIOD_FROM, period_to=rd.PERIOD_TO))
         self.assertEqual(len(rows), 1, "«Розрахунки з постачальниками»: one supplier expected")
+        self.assertAmount(rows[0]["debt_closing"], 700, "«Розрахунки з постачальниками»: closing debt")
 
     @unittest.expectedFailure  # DEF-5
     def test_settlements_by_documents_report(self):
@@ -694,11 +694,11 @@ class TestVatReports(ReportsDataCase):
         self.assertAmount(total["closing"], -sum(self.ledger_balance(a, TO) for a in ("641", "642", "651")),
                           "«Розрахунки з бюджетом» Σ closing ≠ «ОСВ» 641 + 642 + 651")
 
-    @unittest.expectedFailure  # DEF-5
     def test_tax_invoice_register(self):
         """docs/пдв/звіт-реєстр-пн.md: the tax invoice D14 — base 720, VAT 144, the customer's TIN 1234567890."""
         _cols, rows, _msg = self.run_report("vat.report.tax_invoice_register.tax_invoice_register", **self.period())
-        self.assertEqual([(d(r["base"]), d(r["vat_amount"])) for r in rows], [(d(720), d(144))])
+        issued = [r for r in rows if r["direction"] == "issued"]  # the received D15 is in the register too (direction «both»)
+        self.assertEqual([(d(r["base"]), d(r["vat_amount"])) for r in issued], [(d(720), d(144))])
 
 
 # ===================================================================================================================

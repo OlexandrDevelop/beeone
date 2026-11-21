@@ -143,8 +143,9 @@ def execute(filters=None):
             {"counterparty": key[0], "contract": key[1], "supplier_order": key[2], "debt_opening": 0, "advance_opening": 0,
              "receipt": 0, "expense": 0, "debt_closing": 0, "advance_closing": 0, "overdue": 0},
         )
+        # the register writes an expense with a negative amount (docs/05-платформа.md): the direction gives the sign
         sign = 1 if entry.direction == "receipt" else -1
-        amount = flt(entry.amount) * sign
+        amount = abs(flt(entry.amount)) * sign
         kind = "debt" if entry.settlement_type == "debt" else "advance"
         if getdate(entry.posting_date) < start:
             row[f"{kind}_opening"] += amount
