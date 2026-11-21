@@ -498,8 +498,9 @@ test("PRD-11 Скасування проведення / позначка на �
 		await expect.soft(command, "команда «Позначити на видалення»").toBeVisible();
 		if (!(await command.isVisible().catch(() => false))) return;
 		await command.click();
-		const yes = page.locator(".modal.show").getByRole("button", { name: "Так", exact: true });
-		if (await yes.isVisible({ timeout: 3000 }).catch(() => false)) await yes.click();
+		const yes = page.locator(".modal.show, dialog, [role='dialog']").getByRole("button", { name: "Так", exact: true }).last();
+		await yes.waitFor({ state: "visible", timeout: 5000 });
+		await yes.click();
 		await desk.idle();
 		const doc = await api.get_doc("Sales Shipment", marked.name);
 		expect([doc.deletion_mark, doc.docstatus]).toEqual([1, 0]);
