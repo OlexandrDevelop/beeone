@@ -61,3 +61,47 @@ def ensure_statistics_rows():
         doc.save(ignore_permissions=True)
         added += len(missing)
     return added
+
+
+def ensure_tax_rows():
+    """Append the supplied tax matrix without replacing user-edited conditions.
+
+    docs/звітність/матриця-звітності.md, Ф1–Ф6 and Ю1–Ю4. Frequency
+    refinements (VAT policy and the profit threshold) are applied by the calendar.
+    """
+    import frappe
+
+    if not frappe.db.table_exists("Report Kind Condition"):
+        return 0
+    fop = ("fop_ep1", "fop_ep2", "fop_ep3", "fop_general")
+    legal = ("llc_general", "llc_ep3")
+    supplied = {
+        "ep_fop": [(r, "Байдуже", "Байдуже", "quarter" if r == "fop_ep3" else "year")
+                   for r in fop if r != "fop_general"],
+        "ep_llc": [("llc_ep3", "Байдуже", "Байдуже", "quarter")],
+        "property_income_return": [("fop_general", "Байдуже", "Байдуже", "year")],
+        "profit_return": [("llc_general", "Байдуже", "Байдуже", "quarter")],
+        "fin_statement": [(r, "Байдуже", "Байдуже", "year") for r in legal],
+        "vat_return": [(r, "Так", "Байдуже", "month")
+                       for r in ("fop_ep3", "fop_general", *legal)],
+        "tax_calc_pit": [(r, "Байдуже", "Так", "quarter") for r in (*fop[1:], *legal)],
+        "ssc_report": [(r, "Байдуже", "Так", "quarter") for r in (*fop[1:], *legal)],
+    }
+    added = 0
+    for code, conditions in supplied.items():
+        name = frappe.db.get_value("Report Kind", {"code": code}, "name")
+        if not name:
+            continue
+        doc = frappe.get_doc("Report Kind", name)
+        # A user-defined condition with this combination owns the frequency.
+        before = len(doc.conditions)
+        present = {(r.regime, r.vat_payer, r.has_employees) for r in doc.conditions}
+        for regime, vat, staff, periodicity in conditions:
+            if (regime, vat, staff) in present:
+                continue
+            doc.append("conditions", dict(regime=regime, vat_payer=vat, has_employees=staff,
+                                          periodicity=periodicity, mandatory=1))
+            added += 1
+        if len(doc.conditions) != before:
+            doc.save(ignore_permissions=True)
+    return added

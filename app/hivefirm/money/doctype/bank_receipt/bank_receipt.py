@@ -10,7 +10,7 @@ choices are GRO-140…GRO-145, the totals and the checks of the rows are in `ban
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import cint, flt
 
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
@@ -804,6 +804,59 @@ class BankReceipt(HiveFirmDocument):
             }
         ]
 
+    def management_entries(self, movements: dict) -> list[dict]:
+        from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
+
+        chart = _chart()
+        kind = self.get("operation_kind")
+        bank = (self.bank_account,)
+        specs = []
+
+        def spec(code, credit, values, amount, **resources):
+            amount = round(float(amount or 0), 2)
+            if amount:
+                specs.append((code, credit, values, amount, resources))
+
+        if kind in ("customer_payment", "supplier_refund"):
+            register = "Customer Settlements" if kind == "customer_payment" else "Supplier Settlements"
+            accounts = {"customer_payment": ("30.1", "30.2"), "supplier_refund": ("31.1", "31.2")}[kind]
+            for row in movements.get(register) or []:
+                credit = accounts[0] if row["settlement_type"] == "debt" else accounts[1]
+                pair = (row.get("settlement_document_type"), row.get("settlement_document"))
+                contract_currency = frappe.db.get_value("Counterparty Contract", row.get("contract"), "settlement_currency")
+                spec(
+                    "УП-НР-1" if kind == "customer_payment" else "УП-НР-2",
+                    credit,
+                    (row.get("counterparty"), row.get("contract"), pair if pair[1] else None),
+                    abs(row["amount"]),
+                    currency_credit=contract_currency,
+                    currency_amount_credit=abs(row.get("amount_currency") or 0),
+                )
+        elif kind == "other":
+            for row in movements.get("Income Expense") or []:
+                spec("УП-НР-5", "60", (row.get("income_expense_item"), row.get("business_line")), row.get("income") or row.get("amount"))
+
+        if not specs:
+            return []
+
+        names = {
+            "УП-НР-1": "Оплата від покупця",
+            "УП-НР-2": "Повернення від постачальника",
+            "УП-НР-5": "Інше надходження",
+        }
+        total_curr = abs(flt(self.get("document_amount")))
+        total_base = sum(item[3] for item in specs)
+        rows = []
+        for code, credit, values, amount, resources in specs:
+            share = round(total_curr * amount / total_base, 2) if total_base else amount
+            rows.append(
+                _entry(
+                    self, chart, "10.2", credit, amount, f"{code} {names.get(code, '')}", bank, values,
+                    currency_debit=self.currency, currency_amount_debit=share, **resources,
+                )
+            )
+        return rows
+
     def make_movements(self):
         # the rows with zero resources are dropped by the platform (FND-006)
         rows = self.settlement_movements()
@@ -820,5 +873,5 @@ class BankReceipt(HiveFirmDocument):
             "VAT First Event": self.first_event_movements(),
             "Tax Book Entry": self.tax_book_movements(),
         }
-        result["Management Entry"] = settlement_account.management_entries(self, result, receipt=True)
+        result["Management Entry"] = self.management_entries(result) + settlement_account.management_entries(self, result, receipt=True)
         return result

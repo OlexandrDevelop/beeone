@@ -240,3 +240,5 @@ Duplicate manual row {0},Дубль ручного рядка {0}
 Manual row {0} requires a documented source,Для ручного рядка {0} потрібна документована підстава
 "Specify the used loss breakdown, including zero",Укажіть розшифровку використаного збитку включно з нульовою сумою
 Profit tax rate is not configured for the reporting period,Ставку податку на прибуток не налаштовано на звітний період
+Tax parameters are not configured,Не налаштовано параметри податків
+Work schedule has no working days,Графік роботи не містить робочих днів

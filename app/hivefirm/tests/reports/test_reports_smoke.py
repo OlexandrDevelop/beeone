@@ -61,8 +61,16 @@ def _node():
 
 def _report_js(report):
     module_path = frappe.get_module_path(report["module"])
-    folder = os.path.join(module_path, "report", frappe.scrub(report["name"]))
-    return os.path.join(folder, frappe.scrub(report["name"]) + ".js")
+    name = frappe.scrub(report["name"])
+    folder = os.path.join(module_path, "report", name)
+    if not os.path.isdir(folder) and "&" in name:
+        for cand in (name.replace("&", "n"), name.replace("&", "_"), name.replace("&", "")):
+            alt_folder = os.path.join(module_path, "report", cand)
+            if os.path.isdir(alt_folder):
+                folder = alt_folder
+                name = cand
+                break
+    return os.path.join(folder, name + ".js")
 
 
 def list_reports():
@@ -131,6 +139,10 @@ COMMON_FILL = {
 }
 # what a report needs and cannot guess: {report: {fieldname: value of the test data}}
 REPORT_FILL = {
+    # The required year has no metadata default; 1 is not a reporting year.
+    "EP FOP Return": {"year": lambda ds: int(nowdate()[:4]), "period_number": lambda ds: 1},
+    "EP LLC Return": {"year": lambda ds: int(nowdate()[:4]), "period_number": lambda ds: 1},
+    "Property Income Return": {"year": lambda ds: int(nowdate()[:4])},
     "Profit Tax Return": {"year": lambda ds: int(nowdate()[:4]), "period_number": lambda ds: 1},
     "Cash Book": {"currency": lambda ds: ds.currencies[0]},
     "VAT Return": {"year": lambda ds: int(nowdate()[:4]), "period_number": lambda ds: int(nowdate()[5:7])},
@@ -147,6 +159,7 @@ REPORT_FILL = {
 ONE_ORGANIZATION = {"Income Expense Cash Report"}
 # a scenario whose option is valid only together with another filter: {(report, scenario): {fieldname: value}}
 SCENARIO_FILL = {
+    ("Price List", "only_in_stock=1"): {"warehouse": lambda ds: ds.warehouses[0]},
     # docs/фінанси/звіт-баланс.md: settlement-currency view requires one currency account.
     ("Management Balance Sheet", "amount_in='Валюта розрахунків'"): {
         "organization": lambda ds: ds.single_currency_org,

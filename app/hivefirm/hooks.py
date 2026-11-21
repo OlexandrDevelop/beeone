@@ -515,3 +515,8 @@ beeone_empty_user_permissions = ["hivefirm.administration.doctype.access_group.a
 
 # ADM/NF assets extend the shared hook without replacing its existing entries.
 app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_change_history.js", "/assets/hivefirm/js/hivefirm_report_defaults.js"]
+
+# T-2513: fill missing tax applicability rows without overwriting existing matrix choices.
+after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]
+after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate),
+                 "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]

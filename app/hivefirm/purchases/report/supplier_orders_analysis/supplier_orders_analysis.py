@@ -163,6 +163,10 @@ COLUMNS = [
 ]
 
 
+import frappe
+from frappe.utils import flt, getdate, nowdate
+
+
 def get_filters():
     """Return an independent copy of the report filter definitions."""
     return deepcopy(FILTERS)
@@ -174,5 +178,100 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by the behavior tasks."""
-    return get_columns(), []
+    """Analysis of supplier orders (docs/закупівлі/звіт-аналіз-замовлень-постачальникам.md)."""
+    filters = frappe._dict(filters or {})
+    columns = get_columns()
+    if not (filters.get("date_from") and filters.get("date_to")):
+        return columns, []
+    start, end = getdate(filters.date_from), getdate(filters.date_to or nowdate())
+
+    conditions = ["docstatus = 1", "posting_date >= %(start)s and posting_date <= %(end)s"]
+    values = {"start": start, "end": end}
+
+    for name in ("organization", "responsible", "receipt_warehouse"):
+        if filters.get(name):
+            conditions.append(f"{name} = %(f_{name})s")
+            values[f"f_{name}"] = filters[name]
+
+    for name in ("counterparty", "order_state"):
+        if filters.get(name):
+            val = filters[name]
+            if isinstance(val, (list, tuple)):
+                conditions.append(f"{name} in %(f_{name})s")
+            else:
+                conditions.append(f"{name} = %(f_{name})s")
+            values[f"f_{name}"] = val
+
+    orders = frappe.db.sql(
+        f"""select name, order_state, document_amount, receipt_date, counterparty
+            from `tabSupplier Order`
+            where {" and ".join(conditions)}
+            order by posting_date asc, name asc""",
+        values,
+        as_dict=True,
+    )
+
+    if not orders:
+        return columns, []
+
+    order_names = [o.name for o in orders]
+
+    ordered_qtys = {}
+    for row in frappe.db.sql(
+        """select parent, sum(qty) as qty
+           from `tabSupplier Order Item`
+           where parent in %(names)s
+           group by parent""",
+        {"names": order_names},
+        as_dict=True,
+    ):
+        ordered_qtys[row.parent] = flt(row.qty)
+
+    reg_balances = {}
+    for row in frappe.db.sql(
+        """select supplier_order, sum(qty) as qty
+           from `tabSupplier Orders Register`
+           where supplier_order in %(names)s
+           group by supplier_order""",
+        {"names": order_names},
+        as_dict=True,
+    ):
+        reg_balances[row.supplier_order] = flt(row.qty)
+
+    rows = []
+    for o in orders:
+        ordered = ordered_qtys.get(o.name, 0.0)
+        unreceived = max(0.0, reg_balances.get(o.name, ordered))
+        received = max(0.0, ordered - unreceived)
+        rec_percent = round((received / ordered * 100), 1) if ordered else 0.0
+
+        order_amt = flt(o.document_amount)
+        rec_amt = round(order_amt * (received / ordered), 2) if ordered else 0.0
+
+        exp_date = o.receipt_date
+        overdue_days = 0
+        if exp_date and unreceived > 0:
+            diff = (end - getdate(exp_date)).days
+            if diff > 0:
+                overdue_days = diff
+
+        if int(filters.get("only_overdue") or 0) and overdue_days <= 0:
+            continue
+
+        rows.append({
+            "order": o.name,
+            "order_state": o.order_state,
+            "order_amount": order_amt,
+            "ordered_qty": ordered,
+            "received_qty": received,
+            "unreceived_qty": unreceived,
+            "received_percent": rec_percent,
+            "received_amount": rec_amt,
+            "paid_amount": 0.0,
+            "paid_percent": 0.0,
+            "unpaid_amount": order_amt,
+            "expected_date": exp_date,
+            "overdue_days": overdue_days,
+        })
+
+    return columns, rows

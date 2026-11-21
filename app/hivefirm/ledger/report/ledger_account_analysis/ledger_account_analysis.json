@@ -17,7 +17,7 @@
     {"fieldname": "date_to", "label": "Period End", "fieldtype": "Date", "reqd": 1},
     {"fieldname": "organizations", "label": "Organizations", "fieldtype": "MultiSelectList", "options": "Organization", "reqd": 1},
     {"fieldname": "account", "label": "Account", "fieldtype": "Link", "options": "Ledger Account", "reqd": 1},
-    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Code", "options": "JSON"},
+    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Data", "hidden": 1},
     {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
     {"fieldname": "corr_level", "label": "Correspondent Accounts Down To", "fieldtype": "Select", "options": "Рахунок\nСубрахунок", "default": "Субрахунок", "reqd": 1},
     {"fieldname": "period_step", "label": "Expand By Periods", "fieldtype": "Select", "options": "Немає\nМісяць\nКвартал", "default": "Немає", "reqd": 1}

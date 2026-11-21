@@ -150,3 +150,48 @@ def orders_movements(doc):
             }
         )
     return rows
+
+
+@movements("Management Entry")
+def management_movements(doc):
+    """УП-ВН-1 Дт 30.1 Кт 60 (net revenue), УП-ВН-2 Дт 30.1 Кт 34 (VAT) (docs/фінанси/регістр-управлінський.md:204)."""
+    if not is_sale(doc):
+        return []
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
+
+    chart = _chart()
+    factor = float(accounting_factor(doc))
+    contract = doc.get("contract")
+    contract_mode = frappe.db.get_value("Counterparty Contract", contract, "settlement_mode") if contract else None
+    by_doc = (contract_mode == "by_documents")
+    doc_pair = ("Sales Shipment", doc.name) if by_doc else None
+    customer_values = (doc.get("counterparty"), contract, doc_pair)
+
+    entries = []
+    total_rev = Decimal(0)
+    for no, row in _rows(doc):
+        if not _is_own(row):
+            continue
+        total_rev += amount_without_vat(doc, row)
+
+    revenue = round(float(total_rev) * factor, 2)
+    if revenue:
+        income_item = frappe.db.get_value("Income Expense Item", {"predefined_id": "sales_revenue"}, "name")
+        credit_values = (income_item, doc.get("business_line"))
+        entries.append(
+            _entry(
+                doc, chart, "30.1", "60", revenue, "УП-ВН-1 Виручка від реалізації",
+                debit_values=customer_values, credit_values=credit_values,
+            )
+        )
+
+    vat_total = sum((pricing._dec(r.get("vat_amount")) for no, r in _rows(doc) if _is_own(r)), Decimal(0))
+    vat = round(float(vat_total) * factor, 2)
+    if vat:
+        entries.append(
+            _entry(
+                doc, chart, "30.1", "34", vat, "УП-ВН-2 ПДВ від реалізації",
+                debit_values=customer_values,
+            )
+        )
+    return entries

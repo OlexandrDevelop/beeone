@@ -225,9 +225,20 @@ def _group_currencies(rows, fields):
 
 def _label(field):
     def label(value):
+        if not value:
+            return ""
         if field == "cash_kind":
             return KIND_LABELS.get(value, value or "")
-        return "" if value is None else str(value)
+        if field == "organization":
+            return frappe.db.get_value("Organization", value, "title") or str(value)
+        if field == "cash_account":
+            title = frappe.db.get_value("Cash Box", value, "title")
+            if not title:
+                title = frappe.db.get_value("Bank Account", value, "account_name") or frappe.db.get_value("Bank Account", value, "title")
+            return title or str(value)
+        if field == "cash_flow_item":
+            return frappe.db.get_value("Cash Flow Item", value, "title") or str(value)
+        return str(value)
 
     return label
 

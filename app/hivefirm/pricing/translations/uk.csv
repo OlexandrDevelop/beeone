@@ -173,3 +173,5 @@ Report Currency,Валюта звіту
 Price With VAT,Ціна з ПДВ
 Item Code,Код
 SKU,Артикул
+Price type not found,Вид цін не знайдено
+Invalid price type dependency,Некоректна залежність видів цін

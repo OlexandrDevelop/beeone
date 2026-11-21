@@ -15,7 +15,7 @@ frappe.query_reports["Journal Order"] = {
                 frappe.call({ method: JO + "journal_order.get_organization_choices", args: { txt: text || "" } }).then((r) => r.message || []),
         },
         { fieldname: "account", label: __("Account"), fieldtype: "Link", options: "Ledger Account", reqd: 1 },
-        { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Code", options: "JSON" },
+        { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Data", hidden: 1 },
         { fieldname: "by_subconto", label: __("By Subconto"), fieldtype: "Check", default: 0 },
         { fieldname: "by_day", label: __("Expand By Days"), fieldtype: "Check", default: 0 },
     ],

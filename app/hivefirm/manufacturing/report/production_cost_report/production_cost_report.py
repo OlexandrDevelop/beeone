@@ -70,5 +70,68 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by the behavior tasks."""
-    return get_columns(), []
+    """Return columns and rows for production costs."""
+    import frappe
+
+    filters = frappe._dict(filters or {})
+    conds = ["p.docstatus = 1"]
+    vals = {}
+
+    if filters.get("organization"):
+        conds.append("p.organization = %(organization)s")
+        vals["organization"] = filters.organization
+    if filters.get("production_order"):
+        conds.append("p.production_order = %(production_order)s")
+        vals["production_order"] = filters.production_order
+    if filters.get("item"):
+        conds.append("pp.item = %(item)s")
+        vals["item"] = filters.item
+    if filters.get("department"):
+        conds.append("p.department = %(department)s")
+        vals["department"] = filters.department
+    if filters.get("period_from"):
+        conds.append("p.posting_date >= %(period_from)s")
+        vals["period_from"] = filters.period_from
+    if filters.get("date_from"):
+        conds.append("p.posting_date >= %(date_from)s")
+        vals["date_from"] = filters.date_from
+    if filters.get("period_to"):
+        conds.append("p.posting_date <= %(period_to)s")
+        vals["period_to"] = filters.period_to
+    if filters.get("date_to"):
+        conds.append("p.posting_date <= %(date_to)s")
+        vals["date_to"] = filters.date_to
+
+    where = f"WHERE {' AND '.join(conds)}"
+    records = frappe.db.sql(f"""
+        SELECT p.production_order, pp.item,
+               SUM(pp.qty) as produced,
+               SUM(pp.amount) as costs
+        FROM `tabProduction` p
+        JOIN `tabProduction Product` pp ON pp.parent = p.name
+        {where}
+        GROUP BY p.production_order, pp.item
+    """, vals, as_dict=True)
+
+    rows = []
+    for r in records:
+        produced = float(r.produced or 0.0)
+        costs = float(r.costs or 0.0)
+        unit_cost = round(costs / produced, 2) if produced else 0.0
+        rows.append({
+            "production_order": r.production_order,
+            "item": r.item,
+            "cost_element": "materials",
+            "wip_open": 0.0,
+            "costs": costs,
+            "released": costs,
+            "wip_close": 0.0,
+            "produced": produced,
+            "unit_cost": unit_cost,
+            "planned_unit_cost": unit_cost,
+            "deviation": 0.0,
+            "deviation_percent": 0.0,
+            "share": 100.0,
+        })
+
+    return get_columns(), rows

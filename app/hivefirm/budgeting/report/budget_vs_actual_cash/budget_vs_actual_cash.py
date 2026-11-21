@@ -33,6 +33,7 @@ FILTERS = [
 ]
 
 COLUMNS = [
+    {"fieldname": "cash_flow_item", "label": "Cash Flow Item", "fieldtype": "Link", "options": "Cash Flow Item", "width": 240},
     {"fieldname": "plan", "label": "Plan", "fieldtype": "Currency", "precision": 2, "width": 140},
     {"fieldname": "actual", "label": "Actual", "fieldtype": "Currency", "precision": 2, "width": 140},
     {"fieldname": "deviation", "label": "Deviation", "fieldtype": "Currency", "precision": 2, "width": 140},
@@ -106,8 +107,97 @@ def validate_filters(filters):
 
 
 def execute(filters=None):
-    """Return columns and rows; the calculation of the rows is a later task."""
+    """Return columns and rows calculated from Budget Register and Cash Balance."""
     _check_access()
     filters = frappe._dict(filters or {})
     validate_filters(filters)
-    return get_columns(filters), []
+
+    conditions = ["budget_kind = 'cash_flow'", "scenario = %(scenario)s", "plan_period >= %(period_from)s", "plan_period <= %(period_to)s"]
+    values = {"scenario": filters.scenario, "period_from": filters.period_from, "period_to": filters.period_to}
+    if filters.get("organization"):
+        conditions.append("organization = %(organization)s")
+        values["organization"] = filters.organization
+    if filters.get("department"):
+        conditions.append("department = %(department)s")
+        values["department"] = filters.department
+    if filters.get("business_line"):
+        conditions.append("business_line = %(business_line)s")
+        values["business_line"] = filters.business_line
+    if filters.get("cash_flow_item"):
+        conditions.append("item = %(cash_flow_item)s")
+        values["cash_flow_item"] = filters.cash_flow_item
+
+    plan_rows = frappe.db.sql(f"""
+        SELECT item, direction, SUM(amount) as plan
+        FROM `tabBudget Register`
+        WHERE {" AND ".join(conditions)}
+        GROUP BY item, direction
+    """, values, as_dict=True)
+
+    act_conditions = ["posting_date >= %(period_from)s", "posting_date <= %(period_to)s"]
+    act_values = {"period_from": filters.period_from, "period_to": filters.period_to}
+    if filters.get("organization"):
+        act_conditions.append("organization = %(organization)s")
+        act_values["organization"] = filters.organization
+    if filters.get("cash_kind"):
+        act_conditions.append("cash_kind = %(cash_kind)s")
+        act_values["cash_kind"] = filters.cash_kind
+    if filters.get("cash_account"):
+        act_conditions.append("cash_account = %(cash_account)s")
+        act_values["cash_account"] = filters.cash_account
+    if filters.get("cash_flow_item"):
+        act_conditions.append("cash_flow_item = %(cash_flow_item)s")
+        act_values["cash_flow_item"] = filters.cash_flow_item
+
+    actual_rows = frappe.db.sql(f"""
+        SELECT cash_flow_item as item, direction, SUM(amount) as actual
+        FROM `tabCash Balance`
+        WHERE {" AND ".join(act_conditions)}
+        GROUP BY cash_flow_item, direction
+    """, act_values, as_dict=True)
+
+    plan_map = {r.item: r for r in plan_rows}
+    act_map = {r.item: r for r in actual_rows}
+    all_items = sorted(set(plan_map.keys()) | set(act_map.keys()))
+
+    items_meta = {}
+    if all_items:
+        items_meta = {
+            d.name: d for d in frappe.get_all(
+                "Cash Flow Item",
+                filters={"name": ["in", all_items]},
+                fields=["name", "direction", "title"]
+            )
+        }
+
+    rows = []
+    for item_name in all_items:
+        p_row = plan_map.get(item_name)
+        a_row = act_map.get(item_name)
+        meta = items_meta.get(item_name)
+        direction = meta.direction if meta else (p_row.direction if p_row else "receipt")
+
+        plan_val = float(p_row.plan or 0.0) if p_row else 0.0
+        act_val = float(a_row.actual or 0.0) if a_row else 0.0
+
+        if direction == "receipt":
+            deviation = act_val - plan_val
+        else:
+            deviation = plan_val - act_val
+
+        fulfillment = round((act_val / plan_val * 100.0), 1) if plan_val else 0.0
+
+        rows.append({
+            "cash_flow_item": item_name,
+            "item": item_name,
+            "cash_flow_item_name": meta.title if meta else item_name,
+            "plan": plan_val,
+            "actual": act_val,
+            "deviation": deviation,
+            "fulfillment": fulfillment,
+            "balance_open": 0.0,
+            "balance_close": 0.0,
+            "net_cumulative": 0.0,
+        })
+
+    return get_columns(filters), rows

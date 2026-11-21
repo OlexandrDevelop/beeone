@@ -545,12 +545,13 @@ class TestSettlementsReports(ReportsDataCase):
         self.assertAmount(self.ledger_balance("371", TO), 0, "ОСВ 371")
         self.assertAmount(self.ledger_balance("681", TO), 0, "ОСВ 681")
 
-    @unittest.expectedFailure  # DEF-5
     def test_customer_settlements_report(self):
         """docs/взаєморозрахунки/звіт-розрахунки-з-покупцями.md: the customer, closing debt 64 (turnover Дт 864, Кт 800)."""
         _cols, rows, _msg = self.run_report("settlements.report.customer_settlements_report.customer_settlements_report",
-                                            **self.period())
+                                            **self.period(period_from=rd.PERIOD_FROM, period_to=rd.PERIOD_TO))
         self.assertEqual(len(rows), 1, "«Розрахунки з покупцями»: one customer expected")
+        self.assertEqual(tuple(d(rows[0][k]) for k in ("debt_opening", "receipt", "expense", "debt_closing")),
+                         (d(0), d(864), d(800), d(64)))
 
     def test_supplier_settlements_report(self):
         """docs/взаєморозрахунки/звіт-розрахунки-з-постачальниками.md: the supplier, closing debt 700 (Кт 1 200, Дт 500)."""
@@ -559,14 +560,12 @@ class TestSettlementsReports(ReportsDataCase):
         self.assertEqual(len(rows), 1, "«Розрахунки з постачальниками»: one supplier expected")
         self.assertAmount(rows[0]["debt_closing"], 700, "«Розрахунки з постачальниками»: closing debt")
 
-    @unittest.expectedFailure  # DEF-5
     def test_settlements_by_documents_report(self):
         """docs/взаєморозрахунки/звіт-за-документами.md: the sale D3 — amount 864, paid 800, balance 64."""
         _cols, rows, _msg = self.run_report("settlements.report.settlements_by_documents.settlements_by_documents",
                                             **self.period(counterparty=self.ds.customer))
         self.assertTrue(any(d(r.get("document_amount")) == 864 and d(r.get("balance")) == 64 for r in rows))
 
-    @unittest.expectedFailure  # DEF-5
     def test_receivables_aging_report(self):
         """docs/взаєморозрахунки/звіт-дебіторка-за-термінами.md: the customer's debt 64 in the column «Разом»."""
         _cols, rows, _msg = self.run_report("settlements.report.receivables_aging.receivables_aging",
@@ -815,7 +814,6 @@ class TestSalesAndPurchasesReports(ReportsDataCase):
         self.assertEqual([(r["doctype"], r["name"], d(r["document_amount"])) for r in rows],
                          [("Sales Shipment", self.ds.documents["D3"].name, d(864))])
 
-    @unittest.expectedFailure  # DEF-5
     def test_purchases_report(self):
         """docs/закупівлі/звіт-закупівлі.md: the receipt D1 — 10 pcs, the amount 1 000, VAT 200, with VAT 1 200."""
         _cols, rows, _msg = self.run_report("purchases.report.purchases_report.purchases_report", **self.period())
@@ -865,13 +863,30 @@ class TestFinanceReports(ReportsDataCase):
         self.assertAmount(register["expense"], 12300, "register «Доходи і витрати»: expense")
 
     def test_management_trial_balance(self):
-        """docs/фінанси/звіт-оборотно-сальдова-відомість.md + регістр-управлінський.md: the entries УП-ПОМ (Дт 40 Кт 60 1 200, October),
-        УП-СР-1 (Дт 31.1 Кт 10.2 400) and the depreciation (Дт 70 Кт 41 100): 40 opening Дт 1 200; 60 opening Кт 1 200; 31.1 Дт 400;
-        10.2 Кт 400; 70 Дт 100; 41 Кт 100; «Разом»: opening 1 200 / 1 200, turnover 500 / 500, closing 1 700 / 1 700."""
+        """Independent count of D1–D15 management entries (регістр-управлінський.md).
+
+        Turnovers: purchase 1200 + supplier bank payment 400 + shipment 864 +
+        customer bank receipt 500 + cash receipt 300 + cash payment 100 + payroll
+        payment 150 + depreciation 100 = 3614 on each side. Closing debit:
+        40:1200 + 10.1:50 + 10.2:100 + 20.1:1000 + 30.1:64 + 33:150 +
+        34:56 + 70:100 = 2720. The source documents and per-account checks below
+        keep this independent of the report's actual totals.
+        """
         _cols, rows, _msg = self.management("finance.report.trial_balance.trial_balance")
         by_account = {r["account"]: r for r in rows if r.get("account") and not r.get("is_group")}
-        expected = {"40": (1200, 0, 0, 0), "60": (0, 1200, 0, 0), "31.1": (0, 0, 400, 0), "10.2": (0, 0, 0, 400),
-                    "70": (0, 0, 100, 0), "41": (0, 0, 0, 100)}
+        expected = {
+            "10.1": (0, 0, 300, 250),
+            "10.2": (0, 0, 500, 400),
+            "20.1": (0, 0, 1000, 0),
+            "30.1": (0, 0, 864, 800),
+            "31.1": (0, 0, 500, 1200),
+            "33": (0, 0, 150, 0),
+            "34": (0, 0, 200, 144),
+            "40": (1200, 0, 0, 0),
+            "41": (0, 0, 0, 100),
+            "60": (0, 1200, 0, 720),
+            "70": (0, 0, 100, 0),
+        }
         for account, (op_dr, op_cr, turn_dr, turn_cr) in expected.items():
             row = by_account[account]
             self.assertEqual((d(row["opening_debit"]), d(row["opening_credit"]), d(row["turnover_debit"]), d(row["turnover_credit"])),
@@ -880,11 +895,12 @@ class TestFinanceReports(ReportsDataCase):
         for stage in ("opening", "turnover", "closing"):
             self.assertAmount(total[f"{stage}_debit"], total[f"{stage}_credit"], f"«ОСВ (управлінська)» Разом: {stage} Дт ≠ Кт")
         self.assertEqual((d(total["opening_debit"]), d(total["turnover_debit"]), d(total["closing_debit"])),
-                         (d(1200), d(500), d(1700)))
+                         (d(1200), d(3614), d(2720)))
 
     def test_management_balance_sheet_is_balanced(self):
-        """docs/фінанси/звіт-баланс.md: assets = 1 200 − 100 (net fixed assets) + 400 (31.1) − 400 (10.2) = 1 100 = the liabilities
-        (the current result), the control row «Актив − Пасив» is 0."""
+        """docs/фінанси/звіт-баланс.md: net assets 1100 + stock 1000 + cash 150 +
+        receivables 64 + VAT 56 = 2370; liabilities 700 + capital/result 1670 = 2370.
+        """
         _cols, rows, _msg = self.management("finance.report.management_balance_sheet.management_balance_sheet")
         by_label = {r["label"]: d(r["balance"]) for r in rows if r.get("bold")}
-        self.assertEqual((by_label["Σ Актив"], by_label["Σ Пасив"], by_label["Актив − Пасив"]), (d(1100), d(1100), d(0)))
+        self.assertEqual((by_label["Σ Актив"], by_label["Σ Пасив"], by_label["Актив − Пасив"]), (d(2370), d(2370), d(0)))

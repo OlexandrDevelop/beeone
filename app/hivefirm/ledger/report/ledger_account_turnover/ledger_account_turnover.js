@@ -33,7 +33,7 @@ frappe.query_reports["Ledger Account Turnover"] = {
             default: "Місяць",
             reqd: 1,
         },
-        { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Code", options: "JSON" },
+        { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Data", hidden: 1 },
         { fieldname: "currency", label: __("Currency"), fieldtype: "Link", options: "Currency" },
         { fieldname: "by_corr", label: __("By Correspondence"), fieldtype: "Check", default: 0 },
     ],

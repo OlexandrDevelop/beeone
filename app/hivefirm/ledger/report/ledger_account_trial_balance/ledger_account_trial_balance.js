@@ -55,7 +55,7 @@ frappe.query_reports["Ledger Account Trial Balance"] = {
                     })
                     .then((r) => r.message || []),
         },
-        { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Code", options: "JSON" },
+        { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Data", hidden: 1 },
         { fieldname: "currency", label: __("Currency"), fieldtype: "Link", options: "Currency" },
         { fieldname: "with_quantity", label: __("With Quantity"), fieldtype: "Check", default: 0 },
         { fieldname: "by_corr", label: __("By Correspondence"), fieldtype: "Check", default: 0 },

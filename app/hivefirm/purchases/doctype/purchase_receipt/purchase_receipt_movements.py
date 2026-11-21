@@ -35,8 +35,9 @@ INCOME = "Income Expense"
 FIRST_EVENT = "VAT First Event"
 SUPPLIER_PRICES = "Counterparty Item Price"
 SERIAL_STOCK = "Serial Numbers Stock"
+MANAGEMENT_ENTRY = "Management Entry"
 MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_RECEIVE, CONSIGNMENT, PURCHASES, SUPPLIER_ORDERS, SETTLEMENTS, INCOME,
-    SUPPLIER_PRICES, SERIAL_STOCK, FIRST_EVENT]
+    SUPPLIER_PRICES, SERIAL_STOCK, FIRST_EVENT, MANAGEMENT_ENTRY]
 MONEY = Decimal("0.01")
 EPSILON = Decimal("0.005")
 BY_DOCUMENTS = "by_documents"
@@ -449,6 +450,51 @@ def first_event_movements(doc):
     ]
 
 
+def management_movements(doc):
+    """Management entries for Purchase Receipt (docs/фінанси/регістр-управлінський.md:204):
+    УП-ПН-1 Дт 20.1 Кт 31.1 (inventory net amount)
+    УП-ПН-2 Дт 34 Кт 31.1 (VAT amount)
+    """
+    if _kind(doc) != FROM_SUPPLIER:
+        return []
+    from hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger import _chart, _entry
+
+    chart = _chart()
+    factor = _factor(doc)
+    contract = doc.get("contract")
+    counterparty = doc.get("counterparty")
+    contract_mode = frappe.db.get_value("Counterparty Contract", contract, "settlement_mode") if contract else None
+    by_doc = (contract_mode == BY_DOCUMENTS)
+    doc_pair = (DOCTYPE, doc.name) if by_doc else None
+    supplier_values = (counterparty, contract, doc_pair)
+
+    entries = []
+    for row in doc.get(TABLE) or []:
+        qty = _base_qty(row)
+        net_amount = _money(_net(doc, row) * factor)
+        if net_amount or qty:
+            stock_values = (doc.get("warehouse"), row.get("item"), row.get("batch"))
+            entry = _entry(
+                doc, chart, "20.1", "31.1", net_amount,
+                "УП-ПН-1 Надходження запасів",
+                stock_values, supplier_values,
+                quantity_debit=float(qty),
+            )
+            entries.append(entry)
+
+    vat_total = sum((_dec(r.get("vat_amount")) for r in (doc.get(TABLE) or [])), Decimal(0))
+    vat_amount = _money(vat_total * factor)
+    if vat_amount:
+        entry = _entry(
+            doc, chart, "34", "31.1", vat_amount,
+            "УП-ПН-2 ПДВ за надходженням",
+            credit_values=supplier_values,
+        )
+        entries.append(entry)
+
+    return entries
+
+
 _BUILDERS = {
     STOCK: stock_movements,
     IN_WAREHOUSES: in_warehouses_movements,
@@ -461,6 +507,7 @@ _BUILDERS = {
     SUPPLIER_PRICES: supplier_prices_movements,
     SERIAL_STOCK: serial_movements,
     FIRST_EVENT: first_event_movements,
+    MANAGEMENT_ENTRY: management_movements,
 }
 
 

@@ -22,6 +22,25 @@ frappe.query_reports["Cash Balance Report"] = {
     onload(report) {
         report.page.add_inner_button(__("Excel"), () => export_file(report, "xlsx"), __("Export"));
         report.page.add_inner_button(__("PDF"), () => export_file(report, "pdf"), __("Export"));
+        const account_filter = report.get_filter("cash_account");
+        if (account_filter) {
+            account_filter.df.get_options = () => {
+                const kind = report.get_filter_value("cash_kind");
+                return kind === "bank" ? "Bank Account" : (kind === "cash" ? "Cash Box" : "");
+            };
+        }
+        const kind_filter = report.get_filter("cash_kind");
+        if (kind_filter) {
+            const old_change = kind_filter.df.on_change;
+            kind_filter.df.on_change = () => {
+                if (old_change) old_change();
+                const af = report.get_filter("cash_account");
+                if (af) {
+                    if (af.get_value()) af.set_value("");
+                    af.refresh();
+                }
+            };
+        }
     },
 };
 

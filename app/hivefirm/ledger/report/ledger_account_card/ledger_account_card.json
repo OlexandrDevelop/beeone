@@ -16,7 +16,7 @@
     {"fieldname": "date_to", "label": "Period To", "fieldtype": "Date", "reqd": 1},
     {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
     {"fieldname": "account", "label": "Account", "fieldtype": "Link", "options": "Ledger Account", "reqd": 1},
-    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Table"},
+    {"fieldname": "subconto_filters", "label": "Subconto Filters", "fieldtype": "Data", "hidden": 1},
     {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency"},
     {"fieldname": "with_quantity", "label": "With Quantity", "fieldtype": "Check"},
     {"fieldname": "side", "label": "Side", "fieldtype": "Select", "options": "both\ndebit\ncredit", "default": "both", "reqd": 1},

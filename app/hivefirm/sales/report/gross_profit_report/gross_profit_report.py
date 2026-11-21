@@ -52,8 +52,10 @@ def check_access():
 
 
 def validate_filters(filters):
-    if not (filters.get("date_from") and filters.get("date_to")):
-        frappe.throw(_("Вкажіть початок і кінець періоду"))
+    if not filters.get("date_from"):
+        filters.date_from = frappe.utils.get_first_day(frappe.utils.today())
+    if not filters.get("date_to"):
+        filters.date_to = frappe.utils.today()
     if getdate(filters.date_from) > getdate(filters.date_to):
         frappe.throw(_("Кінець періоду раніше за початок"))
 

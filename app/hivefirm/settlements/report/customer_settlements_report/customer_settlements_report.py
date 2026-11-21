@@ -97,6 +97,10 @@ COLUMNS = [{'fieldname': 'counterparty',
   'precision': 2}]
 
 
+import frappe
+from frappe.utils import flt, getdate, nowdate
+
+
 def get_filters():
     """Return an independent copy of the report filter definitions."""
     return deepcopy(FILTERS)
@@ -108,5 +112,50 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Return the column contract; rows are produced by the behavior tasks."""
-    return get_columns(), []
+    """Rows counterparty → contract → [order] over the register «Розрахунки з покупцями»: opening balance (debt, advance),
+    receipt and expense of the period, closing balance (docs/взаєморозрахунки/звіт-розрахунки-з-покупцями.md).
+    """
+    filters = frappe._dict(filters or {})
+    columns = get_columns()
+    if not (filters.get("period_from") and filters.get("period_to")):
+        return columns, []
+    start, end = getdate(filters.period_from), getdate(filters.period_to or nowdate())
+    field = "amount_currency" if filters.get("amount_in") == "Settlement Currency" else "amount"
+    conditions, values = ["posting_date <= %(end)s"], {"end": end, "start": start}
+    for name in ("organization", "counterparty", "contract", "customer_order"):
+        if filters.get(name):
+            conditions.append(f"{name} = %(f_{name})s")
+            values[f"f_{name}"] = filters[name]
+    if filters.get("settlement_type"):
+        conditions.append("settlement_type = %(f_type)s")
+        values["f_type"] = filters["settlement_type"].lower()
+    entries = frappe.db.sql(
+        f"""select counterparty, contract, customer_order, settlement_type, direction, posting_date, {field} as amount
+            from `tabCustomer Settlements` where {" and ".join(conditions)}""",
+        values,
+        as_dict=True,
+    )
+    by_orders = bool(filters.get("customer_order"))
+    groups = {}
+    for entry in entries:
+        key = (entry.counterparty, entry.contract, entry.customer_order if by_orders else None)
+        row = groups.setdefault(
+            key,
+            {"counterparty": key[0], "contract": key[1], "customer_order": key[2], "debt_opening": 0, "advance_opening": 0,
+             "receipt": 0, "expense": 0, "debt_closing": 0, "advance_closing": 0, "overdue": 0},
+        )
+        sign = 1 if entry.direction == "receipt" else -1
+        amount = abs(flt(entry.amount)) * sign
+        kind = "debt" if entry.settlement_type == "debt" else "advance"
+        if getdate(entry.posting_date) < start:
+            row[f"{kind}_opening"] += amount
+        else:
+            row["receipt" if sign > 0 else "expense"] += abs(amount)
+        row[f"{kind}_closing"] += amount
+    rows = sorted(groups.values(), key=lambda r: (r["counterparty"] or "", r["contract"] or ""))
+    for row in rows:
+        for column in ("debt_opening", "advance_opening", "receipt", "expense", "debt_closing", "advance_closing"):
+            row[column] = round(row[column], 2)
+    if int(filters.get("only_debt") or 0):
+        rows = [r for r in rows if r["debt_closing"] or r["advance_closing"]]
+    return columns, rows

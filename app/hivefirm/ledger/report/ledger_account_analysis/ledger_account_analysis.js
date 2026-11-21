@@ -18,7 +18,7 @@ frappe.query_reports["Ledger Account Analysis"] = {
                     .then((r) => r.message || []),
         },
         { fieldname: "account", label: __("Account"), fieldtype: "Link", options: "Ledger Account", reqd: 1 },
-        { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Code", options: "JSON" },
+        { fieldname: "subconto_filters", label: __("Subconto Filters"), fieldtype: "Data", hidden: 1 },
         { fieldname: "currency", label: __("Currency"), fieldtype: "Link", options: "Currency" },
         {
             fieldname: "corr_level",

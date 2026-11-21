@@ -126,6 +126,20 @@ def ensure_packaging_registers():
     ensure_document_movements("Sales Shipment", current + [PACKAGING_REGISTER])
 
 
+def ensure_management_registers():
+    """Declare «Management Entry» among the registers of the document."""
+    if not frappe.db.exists("DocType", "Document Movements") or not frappe.db.exists("Register", "Management Entry"):
+        return
+    from frappe.beeone.registers import meta
+
+    current = meta.movement_registers("Sales Shipment")
+    if "Management Entry" in current:
+        return
+    from hivefirm.hooks import ensure_document_movements
+
+    ensure_document_movements("Sales Shipment", current + ["Management Entry"])
+
+
 def _packaging_errors(doc) -> list[str]:
     """Control of the stock of the warehouse for the table «Тара»: the demand of its rows together with the own rows
     «Запаси» of the same item is compared with the balance of the item without the rows of this document."""
@@ -183,6 +197,7 @@ class SalesShipment(HiveFirmDocument):
     def before_submit(self):
         run_post_checks(self)
         ensure_packaging_registers()
+        ensure_management_registers()
 
     def before_cancel(self):
         check_unpost(self)

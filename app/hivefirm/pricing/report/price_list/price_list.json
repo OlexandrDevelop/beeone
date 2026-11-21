@@ -76,7 +76,7 @@
       "fieldname": "warehouse",
       "label": "Warehouse",
       "fieldtype": "Link",
-      "options": "Warehouse"
+      "options": "Business Unit"
     },
     {
       "fieldname": "show_stock",

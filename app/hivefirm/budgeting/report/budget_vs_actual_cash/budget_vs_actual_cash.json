@@ -27,6 +27,7 @@
     {"fieldname": "periodicity", "label": "Periodicity", "fieldtype": "Select", "options": "scenario_step\nyear\nnone", "default": "scenario_step", "reqd": 1}
   ],
   "columns": [
+    {"fieldname": "cash_flow_item", "label": "Cash Flow Item", "fieldtype": "Link", "options": "Cash Flow Item", "width": 240},
     {"fieldname": "plan", "label": "Plan", "fieldtype": "Currency", "precision": 2, "width": 140},
     {"fieldname": "actual", "label": "Actual", "fieldtype": "Currency", "precision": 2, "width": 140},
     {"fieldname": "deviation", "label": "Deviation", "fieldtype": "Currency", "precision": 2, "width": 140},

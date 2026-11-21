@@ -111,8 +111,104 @@ def validate_filters(filters):
 
 
 def execute(filters=None):
-    """Return columns and rows; the calculation of the rows is a later task."""
+    """Return columns and rows calculated from Budget Register and Income Expense."""
     _check_access()
     filters = frappe._dict(filters or {})
     validate_filters(filters)
-    return get_columns(filters), []
+
+    conditions = ["budget_kind = 'income_expense'", "scenario = %(scenario)s", "plan_period >= %(period_from)s", "plan_period <= %(period_to)s"]
+    values = {"scenario": filters.scenario, "period_from": filters.period_from, "period_to": filters.period_to}
+    if filters.get("organization"):
+        conditions.append("organization = %(organization)s")
+        values["organization"] = filters.organization
+    if filters.get("department"):
+        conditions.append("department = %(department)s")
+        values["department"] = filters.department
+    if filters.get("business_line"):
+        conditions.append("business_line = %(business_line)s")
+        values["business_line"] = filters.business_line
+    if filters.get("income_expense_item"):
+        conditions.append("item = %(income_expense_item)s")
+        values["income_expense_item"] = filters.income_expense_item
+
+    plan_rows = frappe.db.sql(f"""
+        SELECT item, direction, SUM(amount) as plan
+        FROM `tabBudget Register`
+        WHERE {" AND ".join(conditions)}
+        GROUP BY item, direction
+    """, values, as_dict=True)
+
+    actual_table = "tabIncome Expense" if filters.get("fact_basis") != "cash" else "tabIncome Expense Cash Basis"
+    act_conditions = ["posting_date >= %(period_from)s", "posting_date <= %(period_to)s"]
+    act_values = {"period_from": filters.period_from, "period_to": filters.period_to}
+    if filters.get("organization"):
+        act_conditions.append("organization = %(organization)s")
+        act_values["organization"] = filters.organization
+    if filters.get("department"):
+        act_conditions.append("department = %(department)s")
+        act_values["department"] = filters.department
+    if filters.get("business_line"):
+        act_conditions.append("business_line = %(business_line)s")
+        act_values["business_line"] = filters.business_line
+    if filters.get("income_expense_item"):
+        act_conditions.append("income_expense_item = %(income_expense_item)s")
+        act_values["income_expense_item"] = filters.income_expense_item
+
+    actual_rows = frappe.db.sql(f"""
+        SELECT income_expense_item as item, SUM(income) as actual_income, SUM(expense) as actual_expense
+        FROM `{actual_table}`
+        WHERE {" AND ".join(act_conditions)}
+        GROUP BY income_expense_item
+    """, act_values, as_dict=True)
+
+    plan_map = {r.item: r for r in plan_rows}
+    act_map = {r.item: r for r in actual_rows}
+    all_items = sorted(set(plan_map.keys()) | set(act_map.keys()))
+
+    items_meta = {}
+    if all_items:
+        items_meta = {
+            d.name: d for d in frappe.get_all(
+                "Income Expense Item",
+                filters={"name": ["in", all_items]},
+                fields=["name", "item_kind", "title"]
+            )
+        }
+
+    rows = []
+    for item_name in all_items:
+        p_row = plan_map.get(item_name)
+        a_row = act_map.get(item_name)
+        meta = items_meta.get(item_name)
+        item_kind = meta.item_kind if meta else (p_row.direction if p_row else "income")
+
+        plan_val = float(p_row.plan or 0.0) if p_row else 0.0
+        if item_kind == "income":
+            act_val = float(a_row.actual_income or 0.0) if a_row else 0.0
+            deviation = act_val - plan_val
+        else:
+            act_val = float(a_row.actual_expense or 0.0) if a_row else 0.0
+            deviation = plan_val - act_val
+
+        dev_percent = round((deviation / plan_val * 100.0), 1) if plan_val else None
+        fulfillment = round((act_val / plan_val * 100.0), 1) if plan_val else 0.0
+
+        if filters.get("threshold_percent"):
+            threshold = float(filters.threshold_percent)
+            if dev_percent is None or abs(dev_percent) < threshold:
+                continue
+
+        rows.append({
+            "item": item_name,
+            "income_expense_item": item_name,
+            "item_name": meta.title if meta else item_name,
+            "plan": plan_val,
+            "actual": act_val,
+            "deviation": deviation,
+            "deviation_percent": dev_percent,
+            "fulfillment": fulfillment,
+            "plan_cumulative": plan_val,
+            "actual_cumulative": act_val,
+        })
+
+    return get_columns(filters), rows
