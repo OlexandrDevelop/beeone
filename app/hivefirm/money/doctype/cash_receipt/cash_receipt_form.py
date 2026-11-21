@@ -136,7 +136,16 @@ def _row_vat_percent(row):
     return percent if kind == "taxable" else 0
 
 
+def _fill_vat_rate(row):
+    """The VAT rate of a new row: of the contract / order, else the constant «Основна ставка ПДВ» (the rate of the row is filled on creation)."""
+    if not row.get("vat_rate") and row.get("contract"):
+        from hivefirm.money.doctype.cash_payment.cash_payment_form import default_vat_rate
+
+        row.vat_rate = default_vat_rate(row)
+
+
 def _recalculate_vat(row):
+    _fill_vat_rate(row)
     row.vat_amount = float(amounts.vat_amount(row.get("payment_amount"), _row_vat_percent(row)))
 
 

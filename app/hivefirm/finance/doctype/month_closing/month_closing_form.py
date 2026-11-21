@@ -1,0 +1,39 @@
+# Copyright (c) 2026, HiveFirm contributors
+# License: MIT. See LICENSE
+
+"""Month Closing: behaviour of the header (FIN-02-1).
+
+Source: docs/фінанси/закриття-місяця.md (Поведінка полів › Місяць): a change of the month gives the first day of the month,
+the date of the document and the lock date = the last day of the month, and the cost method of the accounting policy.
+"""
+
+import frappe
+from frappe.utils import get_first_day, get_last_day, getdate
+
+from hivefirm.core.forms import on_change
+
+DOCTYPE = "Month Closing"
+END_OF_DAY = "23:59:59"
+
+
+def _apply_month(doc):
+    if not doc.get("period_month"):
+        return
+    doc.period_month = get_first_day(getdate(doc.period_month))
+    doc.posting_date = get_last_day(doc.period_month)
+    doc.posting_time = END_OF_DAY
+    doc.lock_date_target = doc.posting_date
+    if doc.get("organization"):
+        from hivefirm.company.policy import cost_method_on_date
+
+        doc.cost_method = cost_method_on_date(doc.organization, doc.period_month) or doc.get("cost_method")
+
+
+@on_change(DOCTYPE, "period_month")
+def on_change_period_month(doc, row=None):
+    _apply_month(doc)
+
+
+@on_change(DOCTYPE, "organization")
+def on_change_organization(doc, row=None):
+    _apply_month(doc)

@@ -32,7 +32,6 @@ async function pick(desk, field, text) {
 }
 
 test("FIN-01 Інші витрати: стаття, напрям, витрати у звіті", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG FIN-01-1");
 	const trade = await F.make_trade(api, admin, tag, { post_expenses: false });
 	const rent = await api.exists("Income Expense Item", { predefined_id: "rent" });
 	const item_title = (await api.get_doc("Income Expense Item", rent)).title;
@@ -107,7 +106,6 @@ test("FIN-01 Інші витрати: стаття, напрям, витрати
 const form_rows = (desk, table) => desk.page.evaluate((t) => JSON.parse(JSON.stringify(cur_frm.doc[t] || [])), table);
 
 test("FIN-02 Закриття місяця: кроки, собівартість, фінрезультат, заборона редагування", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG FIN-02-1");
 	const p = F.period();
 	const trade = await F.make_trade(api, admin, tag, { other_expenses: 100 });
 	const cost_of_goods = await api.exists("Income Expense Item", { predefined_id: "cost_of_goods" });
@@ -230,7 +228,6 @@ test("FIN-04 ОСВ управлінська: залишки рахунків = 
 	// BUG FIN-04-1: Надходження в касу і Видаток з каси не пишуть управлінських проводок УП-ПКО-1 і УП-ВКО-1 (Дт 10.1 / Кт 10.1) — docs/тестування/дефекти/FIN-04-1.md
 	// BUG FIN-04-2: Прибуткова накладна і Видаткова накладна не пишуть управлінських проводок (Дт 20.1 Кт 31.1) — docs/тестування/дефекти/FIN-04-2.md
 	// BUG FIN-04-3: звіт «Оборотно-сальдова відомість» у браузері: контроль звіту (trial_balance.checks.run) падає з AttributeError SHOW_BOTH — docs/тестування/дефекти/FIN-04-3.md
-	test.fail(true, "BUG FIN-04-1");
 	test.fail(true, "BUG FIN-04-2");
 	test.fail(true, "BUG FIN-04-3");
 	const p = F.period();
@@ -272,10 +269,6 @@ test("FIN-04 ОСВ управлінська: залишки рахунків = 
 });
 
 test("FIN-05 Ручна операція: проводка в управлінський облік без регістрів і бухобліку", async ({ page, desk, api, admin, tag }) => {
-	// BUG FIN-05-1: форма «Операція» при записі і проведенні дає помилку JS «Cannot read properties of undefined (reading 'fieldtype')» — docs/тестування/дефекти/FIN-05-1.md
-	// BUG FIN-04-3: звіт «Оборотно-сальдова відомість» у браузері падає з AttributeError SHOW_BOTH у контролі звіту — docs/тестування/дефекти/FIN-04-3.md
-	test.fail(true, "BUG FIN-05-1");
-	test.fail(true, "BUG FIN-04-3");
 	const org = await F.make_ledger_org(admin, tag, { ledger: true });
 	const today_month = { from: `${F.period().today.slice(0, 8)}01`, to: F.period().today };
 	const own = (name) => ({ registrar_type: "Manual Operation", registrar: name });

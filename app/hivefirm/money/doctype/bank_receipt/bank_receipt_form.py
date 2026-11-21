@@ -363,8 +363,11 @@ def on_change_counterparty(doc, row=None):
         return
     contract = _single_contract(doc)
     if contract:
+        if not _rows(doc) and doc.get("operation_kind") in TABLES["payment_details"]:
+            doc.append("payment_details", {"contract": contract})  # the only contract goes to the first row
         for detail in _rows(doc):
             detail.contract = contract
+        _recalculate_rows(doc)
     account = doc.get("counterparty_bank_account")
     if account and frappe.db.get_value("Bank Account", account, "owner") != doc.counterparty:
         doc.counterparty_bank_account = None

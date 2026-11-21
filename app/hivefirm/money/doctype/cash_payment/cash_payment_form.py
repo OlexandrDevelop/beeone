@@ -143,13 +143,16 @@ def _row_vat_percent(row):
 
 
 def _fill_vat_rate(doc, row):
-    """The VAT rate of a new row: of the contract / order, only for a VAT payer and only when the row has none."""
-    if row.get("vat_rate") or not is_vat_payer(doc.get("organization"), _date(doc)):
+    """The VAT rate of a new row: of the contract / order, else the constant «Основна ставка ПДВ» (docs/гроші/надходження-в-касу.md,
+    «Ставка ПДВ»: the rate is required only of a VAT payer, but it is filled for every row); only when the row has none."""
+    if row.get("vat_rate"):
         return
     row.vat_rate = default_vat_rate(row)
 
 
 def _recalculate_vat(row):
+    if not row.get("vat_rate") and row.get("contract"):
+        row.vat_rate = default_vat_rate(row)
     row.vat_amount = float(amounts.vat_amount(row.get("payment_amount"), _row_vat_percent(row)))
 
 
@@ -406,6 +409,10 @@ def on_change_counterparty(doc, row=None):
     contract = _single_contract(doc)
     if contract:
         filled = False
+        if not _rows(doc) and doc.get("operation_kind") in TABLE_KINDS:
+            # the only contract goes to the first row of the table (docs/гроші/видаток-з-каси.md, «При зміні» контрагента)
+            doc.append(TABLE, {"contract": contract})
+            filled = True
         for detail in _rows(doc):
             if not detail.get("contract"):
                 detail.contract = contract
@@ -759,13 +766,13 @@ def is_vat_payer(organization, date):
 
 
 def default_vat_rate(row):
-    """The VAT rate of the contract of the row, else of its order, when the field exists there."""
+    """The VAT rate of the contract of the row, else of its order, when the field exists there; else the constant default_vat_rate."""
     for doctype, name in (("Counterparty Contract", row.get("contract")), (row.get("order_type"), row.get("order"))):
         if name and frappe.db.exists("DocType", doctype) and frappe.get_meta(doctype).has_field("vat_rate"):
             value = frappe.db.get_value(doctype, name, "vat_rate")
             if value:
                 return value
-    return None
+    return frappe.db.get_single_value("HiveFirm Settings", "default_vat_rate") or None
 
 
 def paid_by_customer(doc, row):

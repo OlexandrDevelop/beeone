@@ -28,9 +28,6 @@ async function print_form(page, desk, doctype, name) {
 }
 
 test("GRO-01 Надходження в касу від покупця: розшифровка за договором, зменшення боргу, друк ПКО", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG GRO-01-1");
-	test.fail(true, "BUG GRO-01-2");
-	test.fail(true, "BUG GRO-01-3");
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
 	const sale = await S.make_sale(api, tag, { stock: 10 });
@@ -110,9 +107,6 @@ async function enter_payment(desk, m, { bug, account_field, account, party_field
 
 test("GRO-02 Видаток з каси постачальнику: розшифровка за договором, зменшення боргу, контроль залишку каси, друк ВКО", async ({ page, desk, api, admin, tag }) => {
 	// BUG GRO-02-1…3: ті самі вади форми, що в GRO-01 (каса не вибирається, контрагент не дає договір, форма не рахує суми)
-	test.fail(true, "BUG GRO-02-1");
-	test.fail(true, "BUG GRO-02-2");
-	test.fail(true, "BUG GRO-02-3");
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
 	const supplier = await make_supplier(api, tag);
@@ -205,9 +199,6 @@ test("GRO-03 Інші надходження й витрати з каси: ст
 
 test("GRO-04 Надходження на рахунок від покупця: розшифровка за договором, зменшення боргу, аванс понад борг", async ({ page, desk, api, admin, tag }) => {
 	// BUG GRO-04-1…3: форма надходження на рахунок — ті самі вади, що в ПКО (GRO-01): рахунок не вибирається, контрагент не дає договір, форма не рахує суми
-	test.fail(true, "BUG GRO-04-1");
-	test.fail(true, "BUG GRO-04-2");
-	test.fail(true, "BUG GRO-04-3");
 	const m = await M.money_refs(api);
 	const account = await M.make_bank_account(admin, tag);
 	const sale = await S.make_sale(api, tag, { stock: 10 });
@@ -242,7 +233,6 @@ test("GRO-04 Надходження на рахунок від покупця: �
 
 test("GRO-05 Списання з рахунку: оплата постачальнику, податки, зарплата, інше", async ({ page, desk, api, admin, tag }) => {
 	// BUG GRO-05-1: на свіжій установці немає управлінського плану рахунків — «Сплата податків» і «Інше» не проводяться
-	test.fail(true, "BUG GRO-05-1");
 	const m = await M.money_refs(api);
 	// BUG GRO-05-1: управлінський план рахунків — предвизначені рахунки створює лише патч, на свіжій установці їх немає
 	const missing = await M.ensure_management_chart(admin);
@@ -360,7 +350,6 @@ test.describe("GRO-07", () => {
 
 test("GRO-07 Ліміт готівкових розрахунків: заборона понад добовий ліміт з контрагентом", async ({ page, desk, api, admin, tag }) => {
 	// BUG GRO-07-1: на свіжій установці немає записів регістра «Ліміти готівкових розрахунків» (початкові дані docs/гроші/надходження-в-касу.md)
-	test.fail(true, "BUG GRO-07-1");
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
 	// сценарій у переліку називає ліміт 50 000 грн; docs/гроші/надходження-в-касу.md — 50 000 для фізичної особи і 10 000 для юрособи/ФОП (постанова НБУ № 210)
@@ -417,7 +406,6 @@ const counterparty_account = (admin, counterparty, tag) =>
 
 test.describe("GRO-08", () => {
 test("GRO-08 Обмін з клієнт-банком: завантаження виписки, розпізнавання контрагентів, створення документів", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG GRO-08-1");
 	const m = await M.money_refs(api);
 	const old = await S.set_settings(admin, { use_bank_exchange: 1 });
 	try {
@@ -502,7 +490,6 @@ test("GRO-08 Обмін з клієнт-банком: завантаження �
 });
 
 test("GRO-09 Платіжне доручення → вивантаження в банк: доручення на підставі накладної, файл iBank2, стан «Передано в банк»", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG GRO-09-1");
 	const m = await M.money_refs(api);
 	const old = await S.set_settings(admin, { use_bank_exchange: 1 });
 	try {
@@ -652,8 +639,6 @@ async function state_command(page, desk, label) {
 }
 
 test("GRO-11 Заявка на витрачання коштів: погодження, оплата за заявкою, стан «Оплачено»", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG GRO-11-1");
-	test.fail(true, "BUG GRO-11-2");
 	const m = await M.money_refs(api);
 	// управлінський план рахунків на свіжій установці неповний (BUG GRO-05-1): рахунки створюються, щоб проведення оплати дійшло до перевірок сценарію
 	await M.ensure_management_chart(admin);

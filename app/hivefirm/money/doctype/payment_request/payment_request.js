@@ -21,6 +21,31 @@ const COMMANDS = {
 const PATH = "hivefirm.money.doctype.payment_request.payment_request.";
 const BASIS_PATH = "hivefirm.money.doctype.payment_request.payment_request_basis.";
 
+frappe.provide("beeone.form");
+beeone.form.COMMANDS = beeone.form.COMMANDS || {};
+beeone.form.COMMANDS["Payment Request"] = Object.keys(COMMANDS).map((label) => ({
+	name: "approval-" + COMMANDS[label],
+	label: __(label),
+	icon: "check",
+	show: (frm) => (frm.hf_commands || []).includes(label),
+	run: (frm) => hivefirm_payment_request_command(frm, label),
+}));
+
+// a command of the approval state machine (the state is changed by the commands only); called by the buttons of the command bar
+function hivefirm_payment_request_command(frm, label) {
+	const call = (args) =>
+		frappe.xcall(PATH + COMMANDS[label], { name: frm.doc.name, ...args }).then(() => frm.reload_doc());
+	if (label === "Відхилити") {
+		frappe.prompt(
+			{ fieldname: "reason", fieldtype: "Data", label: __("Причина відхилення"), reqd: 1 },
+			(values) => call({ reason: values.reason }),
+			__("Відхилити")
+		);
+	} else {
+		call({});
+	}
+}
+
 frappe.ui.form.on("Payment Request", {
 	refresh(frm) {
 		frm.trigger("toggle_header_fields");
@@ -28,12 +53,14 @@ frappe.ui.form.on("Payment Request", {
 		frm.trigger("add_create_payment");
 	},
 	async add_commands(frm) {
+		frm.hf_commands = [];
 		if (frm.is_new()) {
 			return;
 		}
-		const names = await frappe.xcall(PATH + "get_commands", { name: frm.doc.name });
-		for (const label of names) {
-			frm.add_custom_button(__(label), () => frm.trigger("run_command", label), __("Команди"));
+		// the commands of the state are buttons of the command bar of the form (beeone.form.COMMANDS below)
+		frm.hf_commands = await frappe.xcall(PATH + "get_commands", { name: frm.doc.name });
+		if (beeone.form.render_bar) {
+			beeone.form.render_bar(frm);
 		}
 	},
 	// GRO-238: «Створити платіж» — visible only in the approved state with a balance to pay;
@@ -48,21 +75,6 @@ frappe.ui.form.on("Payment Request", {
 			frappe.model.sync(doc);
 			frappe.set_route("Form", doc.doctype, doc.name);
 		});
-	},
-	run_command(frm, label) {
-		const call = (args) =>
-			frappe
-				.xcall(PATH + COMMANDS[label], { name: frm.doc.name, ...args })
-				.then(() => frm.reload_doc());
-		if (label === "Відхилити") {
-			frappe.prompt(
-				{ fieldname: "reason", fieldtype: "Data", label: __("Причина відхилення"), reqd: 1 },
-				(values) => call({ reason: values.reason }),
-				__("Відхилити")
-			);
-		} else {
-			call({});
-		}
 	},
 	currency(frm) {
 		frm.trigger("toggle_header_fields");

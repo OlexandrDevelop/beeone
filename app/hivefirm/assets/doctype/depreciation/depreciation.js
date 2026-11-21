@@ -5,14 +5,18 @@
 // organization that pass А1 for the month.
 const DEPRECIATION_API = "hivefirm.assets.doctype.depreciation.depreciation_form.";
 
-frappe.ui.form.on("Depreciation", {
-	refresh(frm) {
-		if (frm.doc.docstatus !== 0) {
-			return;
-		}
-		frm.add_custom_button(__("Заповнити"), () => hivefirm_depreciation_fill(frm));
+// a button of the command bar of the form (the draft only)
+frappe.provide("beeone.form");
+beeone.form.COMMANDS = beeone.form.COMMANDS || {};
+beeone.form.COMMANDS["Depreciation"] = [
+	{
+		name: "fill",
+		label: __("Заповнити"),
+		icon: "list",
+		show: (frm) => frm.doc.docstatus === 0,
+		run: (frm) => hivefirm_depreciation_fill(frm),
 	},
-});
+];
 
 function hivefirm_depreciation_fill(frm) {
 	const run = (confirmed) =>
@@ -23,8 +27,17 @@ function hivefirm_depreciation_fill(frm) {
 				if (!r.message) {
 					return;
 				}
-				Object.assign(frm.doc, r.message);
-				frm.refresh_fields();
+				// the rows of the server become rows of the form model (a row copied as is would have no name in the model)
+				frm.clear_table("assets");
+				for (const values of r.message.assets || []) {
+					const row = frm.add_child("assets");
+					for (const [key, value] of Object.entries(values)) {
+						if (!["name", "parent", "parentfield", "parenttype", "doctype", "idx"].includes(key)) {
+							row[key] = value;
+						}
+					}
+				}
+				frm.refresh_field("assets");
 				frm.dirty();
 			},
 		});

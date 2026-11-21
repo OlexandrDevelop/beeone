@@ -223,7 +223,6 @@ test("BUH-03 Бухгалтерська операція: ручні прово�
 });
 
 test("BUH-04 Закриття періоду, Ф1 і Ф2", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG BUH-04-1");
 	const p = F.period();
 	const trade = await F.make_trade(api, admin, tag, { other_expenses: 100 });
 	// the management closing of the month comes first (К0): it gives the final cost of the sale

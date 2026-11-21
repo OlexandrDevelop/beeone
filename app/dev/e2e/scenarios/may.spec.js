@@ -80,10 +80,6 @@ async function asset_balance(api, asset, filters = {}) {
 }
 
 test("MAY-01 Прийняття до обліку: актив із запасів, регістр «Майно», списання запасу, проводки", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG MAY-01-1");
-	test.fail(true, "BUG MAY-01-2");
-	test.fail(true, "BUG MAY-01-3");
-	test.fail(true, "BUG MAY-01-4");
 	await with_assets(admin, async () => {
 		const d = await make_assets(api, admin, tag);
 		let name;
@@ -161,7 +157,6 @@ async function make_three(api, admin, tag) {
 
 test("MAY-02 Нарахування амортизації: суми за методами, регістр «Майно», витрати, проводки", async ({ page, desk, api, admin, tag }) => {
 	// BUG MAY-02-1: у формі «Нарахування амортизації» немає команди «Заповнити», серверний метод команди недоступний — docs/тестування/дефекти/MAY-02-1.md
-	test.fail(true, "BUG MAY-02-1");
 	await with_assets(admin, async () => {
 		const p = F.period();
 		const { d, a, once, late } = await make_three(api, admin, tag);
@@ -252,10 +247,6 @@ async function make_depreciated(api, admin, tag) {
 }
 
 test("MAY-03 Переміщення, списання, інвентаризація майна", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG MAY-03-1");
-	test.fail(true, "BUG MAY-03-2");
-	test.fail(true, "BUG MAY-03-3");
-	test.fail(true, "BUG MAY-03-4");
 	await with_assets(admin, async () => {
 		const { d, a, b, p } = await make_depreciated(api, admin, tag);
 		const department_to = await make_department(api, tag);
