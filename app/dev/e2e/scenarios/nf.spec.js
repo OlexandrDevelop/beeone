@@ -33,11 +33,23 @@ test("NF-01 Візуальна регресія: меню, список, фор�
 	});
 	await test.step("нова форма контрагента", async () => {
 		await desk.new_doc("Counterparty");
+		const form = desk.active();
+		await expect(form.locator('.bf-bar button').filter({ hasText: /^Записати і закрити$/ })).toHaveCount(1);
+		await expect(form.locator('.bf-main > .bf-tabs [role="tab"]')).toHaveText(["Основне", "Договори", "Контактні особи", "Банківські рахунки", "Додатково"]);
 		await shot("form-counterparty", desk.active(), (await volatile(desk.active())).flat());
 		await desk.close_all();
 	});
 	await test.step("нова форма замовлення покупця", async () => {
 		await desk.new_doc("Customer Order");
+		const form = desk.active();
+		await expect(form.locator('.bf-main > .bf-tabs [role="tab"]')).toHaveText(["Товари, послуги", "Оплата", "Додатково"]);
+		for (const field of ["posting_date", "counterparty", "contract", "order_state"]) {
+			await expect(form.locator(`.bf-header [data-fieldname="${field}"]`)).toBeVisible();
+		}
+		await form.locator('.bf-main > .bf-tabs [data-grp="payment"]').click();
+		await expect(form.locator('[data-fieldname="payment_calendar"]')).toBeVisible();
+		await form.locator('.bf-main > .bf-tabs [data-grp="goods"]').click();
+		await expect(form.locator('[data-fieldname="inventory"]')).toBeVisible();
 		await shot("form-customer-order", desk.active(), (await volatile(desk.active())).flat());
 		await desk.close_all();
 	});

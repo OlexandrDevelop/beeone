@@ -52,6 +52,10 @@ frappe.ui.form.on("Counterparty", {
 	},
 
 	setup(frm) {
+		// docs/контрагенти/контрагенти.md, «Форми»: these fields stay above the five tabs.
+		const spec = beeone.form.auto_spec(frm.doctype);
+		spec.header_fields = ["counterparty_name", "counterparty_kind", "is_customer", "is_supplier", "is_other_party"];
+		beeone.form.LAYOUTS[frm.doctype] = spec;
 		// Для групи — не вона сама; лише групи без позначки на видалення.
 		frm.set_query("parent_counterparty", () => ({
 			filters: { is_group: 1, deletion_mark: 0, name: ["!=", frm.doc.name || ""] },
@@ -68,9 +72,6 @@ frappe.ui.form.on("Counterparty", {
 		render_related(frm, "contracts_html", "Counterparty Contract", ["name", "contract_name"], "contract_name", own);
 		render_related(frm, "contacts_html", "Contact Person", ["name", "contact_name"], "contact_name", own);
 		render_related(frm, "accounts_html", "Bank Account", ["name"], "name", { owner_type: "counterparty", owner: frm.doc.name, deletion_mark: 0 });
-		frm.add_custom_button(__("Save and Close"), () => {
-			frm.save().then(() => frappe.set_route("List", "Counterparty"));
-		});
 		if (frm.is_new() || frm.doc.is_group) {
 			return;
 		}
