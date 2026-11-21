@@ -240,6 +240,9 @@ test("ZAK-04 Додаткові витрати: розподіл на собів
 		await desk.fill("supplier_number", `ДВ-${tag}`);
 		await desk.model_set({ supplier_date: today() });
 		await fill_if_empty(desk, "department", DATA.department);
+		// the organization of the e2e site is not a VAT payer (its accounting policy has no `vat_payer`), so the form takes
+		// «Не оподатковується» by the policy (docs/закупівлі/додаткові-витрати.md, «Дата»); the scenario checks VAT 20 % → «Оподатковується»
+		await desk.model_set({ vat_taxation: "taxable" });
 		await desk.show_field("costs");
 		// обов'язкова таблиця нового документа вже має порожній рядок
 		if (!(await desk.rows("costs").count())) await desk.add_row("costs");
@@ -260,8 +263,20 @@ test("ZAK-04 Додаткові витрати: розподіл на собів
 		const pick = desk.active().getByRole("button", { name: "Підібрати накладні" }).filter({ visible: true });
 		// BUG ZAK-04-2: команд розподілу у формі немає; рядки накладної — у модель, як їх дала б команда
 		expect.soft(await pick.count(), "BUG ZAK-04-2: команда «Підібрати накладні»").toBeGreaterThan(0);
-		if (await pick.count()) await pick.first().click();
-		else for (const [i, row] of receipt.inventory.entries()) await desk.model_row("allocation", { receipt: receipt.name, receipt_row: i + 1, item: row.item, qty: row.qty, base_amount: row.amount });
+		if (await pick.count()) {
+			await pick.first().click();
+			await desk.idle();
+			// the command offers the rows of every posted receipt of the organization (the site keeps the receipts of earlier runs):
+			// the user leaves the rows of the receipt of the scenario
+			expect(((await desk.doc()).allocation || []).filter((x) => x.receipt === receipt.name).length, "рядки накладної сценарію серед підібраних").toBe(2);
+			await page.evaluate((keep) => {
+				const frm = cur_frm;
+				frm.doc.allocation = (frm.doc.allocation || []).filter((row) => row.receipt === keep);
+				frm.doc.allocation.forEach((row, i) => (row.idx = i + 1));
+				frm.dirty();
+				frm.refresh_field("allocation");
+			}, receipt.name);
+		} else for (const [i, row] of receipt.inventory.entries()) await desk.model_row("allocation", { receipt: receipt.name, receipt_row: i + 1, item: row.item, qty: row.qty, base_amount: row.amount });
 		await desk.idle();
 		await desk.field_changed("distribution_method");
 		expect.soft(allocation(await desk.doc()), "BUG ZAK-04-2: розподіл за сумою").toEqual([[a.name, 50], [b.name, 50]]);
@@ -429,7 +444,7 @@ test("ZAK-07 Формування замовлень за потребою", asy
 	await test.step("«Створити замовлення»: чернетка замовлення постачальнику з кількістю 10", async () => {
 		await win.getByRole("button", { name: "Створити замовлення" }).click();
 		await desk.idle();
-		const orders = await api.list("Supplier Order Item", { filters: { item: item.name }, fields: ["parent", "qty"] });
+		const orders = await api.call("frappe.client.get_list", { doctype: "Supplier Order Item", parent: "Supplier Order", filters: { item: item.name }, fields: ["parent", "qty"], limit_page_length: 0 });
 		expect(orders.map((x) => x.qty)).toEqual([10]);
 		const order = await api.get_doc("Supplier Order", orders[0].parent);
 		expect([order.docstatus, order.counterparty]).toEqual([0, supplier.counterparty.name]);

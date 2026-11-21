@@ -273,6 +273,9 @@ def on_change_expense_item(doc, row=None):
     if not item:
         return
     _set(row, "qty", 1)
+    if not _get(row, "income_expense_item"):
+        # the expense item of a new row is «Інші витрати» (docs/закупівлі/прибуткова-накладна.md, ТЧ «Витрати»)
+        _set(row, "income_expense_item", frappe.db.get_value("Income Expense Item", {"predefined_id": EXPENSE_ITEM}, "name"))
     vat_rate = frappe.db.get_value("Item", item, "vat_rate")
     _set(row, "vat_rate", common.exempt_vat_rate() if _get(doc, "vat_taxation", "taxable") != "taxable" else vat_rate)
     _set(row, "content", None)

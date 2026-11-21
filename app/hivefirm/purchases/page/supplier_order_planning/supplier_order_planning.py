@@ -94,7 +94,7 @@ def _sum(sql, values) -> float:
 
 
 def _item_rows(params):
-    filters = {"item_type": "stock", "replenishment_method": PURCHASE_METHOD, "deletion_mark": 0}
+    filters = {"item_type": "stock", "replenishment_method": PURCHASE_METHOD}
     if params["item"]:
         filters["name"] = ["in", params["item"]]
     return frappe.get_all("Item", filters=filters, fields=["name", "item_name", "stock_uom", "min_stock", "order_multiple", "vat_rate"], order_by="name asc")
@@ -156,6 +156,17 @@ def _price(item, params, supplier, uom):
     return float(price or 0)
 
 
+def _default_unit(user_field, setting, unit_types):
+    """The unit of the user, else the one of the settings, else the first ordinary unit of the types."""
+    from hivefirm.company.settings import _first_unit, get_setting
+
+    return (
+        frappe.db.get_value("User Default", {"user": frappe.session.user}, user_field)
+        or get_setting(setting)
+        or _first_unit(list(unit_types))
+    )
+
+
 @frappe.whitelist()
 def calculate(params) -> list[dict]:
     """The table of the calculation (docs/закупівлі/формування-замовлень.md, «Алгоритм»): the rows with a quantity to order."""
@@ -194,6 +205,7 @@ def calculate(params) -> list[dict]:
 def create_orders(params, rows) -> dict:
     """The command «Створити замовлення»: one draft Supplier Order per supplier with the selected rows."""
     _check_access()
+    from hivefirm.company.settings import WAREHOUSE_TYPES
     from hivefirm.purchases import form_common as common
     from hivefirm.purchases import pricing
 
@@ -222,7 +234,8 @@ def create_orders(params, rows) -> dict:
             doc.posting_date = frappe.utils.today()
             doc.posting_time = frappe.utils.nowtime()
             doc.receipt_date = max(str(r.get("receipt_date") or doc.posting_date)[:10] for r in supplier_rows)
-            doc.receipt_warehouse = params.get("warehouse") or None
+            doc.receipt_warehouse = params.get("warehouse") or _default_unit("warehouse", "default_warehouse", WAREHOUSE_TYPES)
+            doc.department = _default_unit("department", "default_department", ["department"])
             doc.order_state = common.setting("new_supplier_order_state")
             doc.responsible = frappe.db.get_value("Employee", {"user": frappe.session.user, "deletion_mark": 0}, "name")
             common.fill_from_contract(doc)
