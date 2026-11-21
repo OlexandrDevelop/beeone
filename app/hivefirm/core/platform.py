@@ -122,11 +122,16 @@ collect_status_machines = get_status_machines
 def get_basis_map() -> list[dict]:
     """Collect BASIS commands from all modules."""
     entries = []
+    seen = {}
     for mod in _get_platform_modules():
         items = getattr(mod, "BASIS", None)
         if isinstance(items, list):
             for entry in items:
-                if entry not in entries:
+                key = (entry.get("source"), entry.get("target"), entry.get("label"))
+                if key in seen:
+                    entries[seen[key]] = entry
+                else:
+                    seen[key] = len(entries)
                     entries.append(entry)
     return entries
 

@@ -206,9 +206,6 @@ BASIS += [
         **extra,
     }
     for target, label, method, extra in (
-        ("Cash Receipt", "Надходження в касу", "make_cash_receipt", {}),
-        ("Bank Receipt", "Надходження на рахунок", "make_bank_receipt", {}),
-        ("Card Payment", "Операція з платіжною карткою", "make_card_payment", {}),
         ("Supplier Order", "Замовлення постачальнику", "make_supplier_order", {}),
         ("Production Order", "Замовлення на виробництво", "make_production_order", {}),
         ("Tax Invoice", "Податкова накладна на аванс", "make_tax_invoice", {}),
