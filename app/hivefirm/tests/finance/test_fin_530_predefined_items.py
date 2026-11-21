@@ -11,12 +11,14 @@ from hivefirm.tests.factories.finance import make_management_account
 INCOME_IDS = {
     "sales_revenue", "other_income", "charity_aid", "payable_write_off_income",
     "surplus_income", "exchange_gain", "commission_income",
+    "asset_revaluation_income", "other_operating_income",
 }
 EXPENSE_IDS = {
     "cost_of_goods", "cost_of_assets_sold", "asset_write_off", "depreciation",
     "bank_services", "loan_interest", "bad_debt", "shortage", "acquirer_commission",
     "commission_expense", "materials", "payroll", "social_contributions",
     "other_expenses", "exchange_loss",
+    "rent", "workwear", "toll_processing", "warranty_obligations",
 }
 TITLES = {
     "sales_revenue": "Виручка від реалізації",
@@ -41,6 +43,12 @@ TITLES = {
     "social_contributions": "Відрахування на соціальні заходи",
     "other_expenses": "Інші витрати",
     "exchange_loss": "Курсові різниці (витрата)",
+    "rent": "Оренда",
+    "workwear": "Спецодяг і МШП",
+    "toll_processing": "Давальницька переробка",
+    "warranty_obligations": "Гарантійні зобов'язання",
+    "asset_revaluation_income": "Дооцінка необоротних активів",
+    "other_operating_income": "Інші операційні доходи",
 }
 ELEMENTS = [
     "Матеріальні затрати",
@@ -95,10 +103,10 @@ class TestFin530PredefinedItems(HiveFirmTestCase):
             filters={"predefined_id": ["is", "set"]},
             fields=["predefined_id", "item_kind", "is_group", "parent_item"],
         )
-        self.assertEqual(len(rows), 22)
+        self.assertEqual(len(rows), 28)
         self.assertEqual({r.predefined_id for r in rows}, INCOME_IDS | EXPENSE_IDS)
-        self.assertEqual(sum(1 for r in rows if r.item_kind == "income"), 7)
-        self.assertEqual(sum(1 for r in rows if r.item_kind == "expense"), 15)
+        self.assertEqual(sum(1 for r in rows if r.item_kind == "income"), 9)
+        self.assertEqual(sum(1 for r in rows if r.item_kind == "expense"), 19)
         # flat list: no groups, no parents
         self.assertFalse(any(r.is_group or r.parent_item for r in rows))
 
@@ -113,7 +121,7 @@ class TestFin530PredefinedItems(HiveFirmTestCase):
 
     def test_predefined_constant(self):
         module = importlib.import_module("hivefirm.finance.data.income_expense_items")
-        self.assertEqual(len(module.PREDEFINED), 22)
+        self.assertEqual(len(module.PREDEFINED), 28)
         self.assertEqual({row[0] for row in module.PREDEFINED}, INCOME_IDS | EXPENSE_IDS)
         self.assertEqual({row[0]: row[1] for row in module.PREDEFINED}, TITLES)
 
@@ -202,7 +210,7 @@ class TestFin530PredefinedItems(HiveFirmTestCase):
         self._execute_patch()
         self._execute_patch()
         count = frappe.db.count("Income Expense Item", {"predefined_id": ["is", "set"]})
-        self.assertEqual(count, 22)
+        self.assertEqual(count, 28)
 
     def test_renamed_survives_patch(self):
         self._execute_patch()
