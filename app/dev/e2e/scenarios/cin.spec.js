@@ -159,7 +159,7 @@ test("CIN-02 Ціна підставляється в документ: з до�
 	await desk.open();
 	await desk.new_doc("Customer Order");
 	await test.step("шапка: контрагент → договір і вид цін договору (крок A.2)", async () => {
-		await S.fill_link_field(desk, "organization", DATA.organization);
+		if (!(await desk.value("organization"))) await S.fill_link_field(desk, "organization", DATA.organization);
 		await S.fill_link_field(desk, "counterparty", customer.counterparty_name);
 		await desk.change("counterparty", null, async () => (await desk.value("contract")) === contract.name && (await desk.value("price_type")) === wholesale.name);
 		expect(await desk.value("contract"), "договір").toBe(contract.name);
@@ -218,7 +218,6 @@ test("CIN-02 Ціна підставляється в документ: з до�
 
 test("CIN-03 Розрахунковий вид цін: ціна = базова × (1 + націнка) з округленням", async ({ page, desk, api, tag }) => {
 	// BUG CIN-03-1: база з ПДВ не приводиться до ознаки ПДВ розрахункового виду цін (крок B2.3) — docs/тестування/дефекти/CIN-03-1.md
-	test.fail(true, "BUG CIN-03-1");
 	const kg = await make_item(api, tag, { stock_uom: "кілограм" });
 	const base = await make_price_type(api, tag, "Базова");
 	await set_prices(api, [{ price_type: base.name, item: kg.name, price: 200 }], "2026-01-10");
@@ -321,7 +320,7 @@ test("CIN-04 Ціни постачальника: реєструються з п
 	await desk.open();
 	await desk.new_doc("Supplier Order");
 	await test.step("замовлення постачальнику: постачальник → договір і вид цін контрагента (основний)", async () => {
-		await S.fill_link_field(desk, "organization", DATA.organization);
+		if (!(await desk.value("organization"))) await S.fill_link_field(desk, "organization", DATA.organization);
 		await S.fill_link_field(desk, "counterparty", supplier.counterparty.counterparty_name);
 		await desk.change("counterparty", null, async () => (await desk.value("contract")) === supplier.contract.name && (await desk.value("counterparty_price_type")) === cpt.name);
 		expect(await desk.value("contract"), "договір «З постачальником»").toBe(supplier.contract.name);
@@ -371,7 +370,7 @@ test("CIN-05 Знижки ручні й автоматичні, дисконтн
 			await api.update("Counterparty Contract", sale.contract.name, { discount_type: manual.name });
 			await desk.open();
 			await desk.new_doc("Customer Order");
-			await S.fill_link_field(desk, "organization", DATA.organization);
+			if (!(await desk.value("organization"))) await S.fill_link_field(desk, "organization", DATA.organization);
 			await S.fill_link_field(desk, "counterparty", sale.counterparty.counterparty_name);
 			await desk.change("counterparty", null, async () => (await desk.value("discount_type")) === manual.name);
 			// docs/ціноутворення/види-знижок.md:12: вид знижки — з договору; під час заповнення рядка його відсоток йде в «% знижки»

@@ -14,8 +14,10 @@ const predefined = (api, doctype, id) => api.exists(doctype, { predefined_id: id
 
 // a link field of the form wherever it is (on any tab), if it is empty
 async function fill_if_empty(desk, field, text) {
+	// The organization is hidden in single-organization mode (docs/склад/переміщення-запасів.md:117).
+	if (await desk.value(field)) return;
 	await desk.show_field(field);
-	if (!(await desk.value(field))) await desk.fill_link(field, text);
+	await desk.fill_link(field, text);
 }
 
 // a goods row of a warehouse document: the item from the list of the cell and the quantity; «При зміні» of the item
@@ -274,7 +276,6 @@ test("SKL-04 Інвентаризація → списання й оприбут
 
 test("SKL-05 Ордерна схема: прибутковий і видатковий ордери", async ({ page, desk, api, admin, tag }) => {
 	// BUG SKL-05-1: ордер на підставі накладної/списання відкривається без рядків — docs/тестування/дефекти/SKL-05-1.md
-	test.fail(true, "BUG SKL-05-1");
 	const s = await settings(api);
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
@@ -335,7 +336,6 @@ test("SKL-05 Ордерна схема: прибутковий і видатко
 
 test("SKL-06 Резервування запасів: резерв під замовлення, звіт резервів", async ({ page, desk, api, tag }) => {
 	// BUG SKL-06-1: резервування на підставі замовлення відкривається без рядків — docs/тестування/дефекти/SKL-06-1.md
-	test.fail(true, "BUG SKL-06-1");
 	const r = await refs(api);
 	const supplier = await make_supplier(api, tag);
 	const { order, item } = await make_customer_order(api, tag, { qty: 4, price: 150 });
@@ -433,7 +433,6 @@ test("SKL-07 Комірки", async ({ page, desk, api, admin, tag }) => {
 
 test("SKL-08 Звіти залишків і запасів на складах: кількість і сума за складами", async ({ page, desk, api, tag }) => {
 	// BUG SKL-08-1: звіт «Запаси на складах» падає з помилкою SQL — docs/тестування/дефекти/SKL-08-1.md
-	test.fail(true, "BUG SKL-08-1");
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
 	const w1 = await make_warehouse(api, `${tag}-1`);

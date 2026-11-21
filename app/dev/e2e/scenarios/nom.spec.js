@@ -70,7 +70,6 @@ function shipment_doc(sale, rows) {
 
 test("NOM-01 Новий товар: базова одиниця, ставка ПДВ, група, артикул", async ({ page, desk, api, admin, tag }) => {
 	// BUG NOM-01-1: форма нової номенклатури не підставляє ставку ПДВ за замовчуванням і повне найменування — docs/тестування/дефекти/NOM-01-1.md
-	test.fail(true, "BUG NOM-01-1");
 	const r = await refs(api);
 	const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	const sku = `АРТ-${tag.slice(-8)}`;
@@ -133,7 +132,6 @@ test("NOM-01 Новий товар: базова одиниця, ставка П
 
 test("NOM-02 Послуга: тип «Послуга» не веде залишків", async ({ page, desk, api, admin, tag }) => {
 	// BUG NOM-02-1: форма послуги показує поля запасу й лишає спосіб поповнення «Закупівля» — docs/тестування/дефекти/NOM-02-1.md
-	test.fail(true, "BUG NOM-02-1");
 	const r = await refs(api);
 	let name;
 	await with_settings(admin, { use_vat_accounting: 1 }, async () => {
@@ -194,9 +192,7 @@ test("NOM-02 Послуга: тип «Послуга» не веде залиш�
 
 test("NOM-03 Одиниці виміру товару: пакування з коефіцієнтом, у документах лише одиниці цього товару", async ({ page, desk, api, tag }) => {
 	// BUG NOM-03-1: вибір одиниці в рядку документа: помилка сервера «немає права доступу до поля UOM.item», список одиниць порожній — docs/тестування/дефекти/NOM-03-1.md
-	test.fail(true, "BUG NOM-03-1");
 	// BUG NOM-03-2: коефіцієнт використаної одиниці змінюється — docs/тестування/дефекти/NOM-03-2.md
-	test.fail(true, "BUG NOM-03-2");
 	const r = await refs(api);
 	const sale = await S.make_sale(api, tag, { item: { stock_uom: "кілограм" } });
 	const other = await make_item(api, `${tag}-Інший`, { stock_uom: "кілограм" });
@@ -253,7 +249,6 @@ test("NOM-03 Одиниці виміру товару: пакування з к�
 
 test("NOM-04 Характеристики, партії, серійні номери: вибір у документах, контроль заповнення", async ({ page, desk, api, admin, tag }) => {
 	// BUG NOM-04-1: прострочена партія продається при block_expired_batch_sale = так — docs/тестування/дефекти/NOM-04-1.md
-	test.fail(true, "BUG NOM-04-1");
 	await with_settings(admin, { use_item_variants: 1, use_batches: 1, use_serial_numbers: 1, block_expired_batch_sale: 1 }, async () => {
 		const sale = await S.make_sale(api, tag, { item: { use_variants: 1, use_batches: 1 }, contract: {} });
 		const plain = await make_item(api, `${tag}-Проста`);
@@ -304,9 +299,7 @@ test("NOM-04 Характеристики, партії, серійні номе
 
 test("NOM-05 Штрихкоди: пошук товару в документі за штрихкодом", async ({ page, desk, api, tag }) => {
 	// BUG NOM-05-1: тип штрихкоду не визначається автоматично — docs/тестування/дефекти/NOM-05-1.md
-	test.fail(true, "BUG NOM-05-1");
 	// BUG NOM-05-2: швидкий пошук номенклатури за штрихкодом нічого не знаходить — docs/тестування/дефекти/NOM-05-2.md
-	test.fail(true, "BUG NOM-05-2");
 	const sale = await S.make_sale(api, tag, { item: { stock_uom: "кілограм" } });
 	const other = await make_item(api, `${tag}-Інший`);
 	const pack = await api.insert({ doctype: "Item UOM", item: sale.item.name, uom: "упаковка", conversion_factor: 12 });
@@ -347,11 +340,8 @@ test("NOM-05 Штрихкоди: пошук товару в документі �
 
 test("NOM-06 Набори: набір у продажу списує складові", async ({ page, desk, api, admin, tag }) => {
 	// BUG NOM-06-1: тип «Набір» дозволений при вимкненій опції «Набори» — docs/тестування/дефекти/NOM-06-1.md
-	test.fail(true, "BUG NOM-06-1");
 	// BUG NOM-06-2: склад набору записується при сумі часток вартості не 100 % — docs/тестування/дефекти/NOM-06-2.md
-	test.fail(true, "BUG NOM-06-2");
 	// BUG NOM-06-3: проведення накладної з набором не списує складові — docs/тестування/дефекти/NOM-06-3.md
-	test.fail(true, "BUG NOM-06-3");
 	const r = await refs(api);
 	// тип «Набір» недоступний, поки вимкнено опцію «Набори» (doc номенклатура.md:160)
 	const off = await error_of(() => api.insert({ doctype: "Item", item_name: `Набір-0 ${tag}`, item_type: "bundle", stock_uom: "кілограм", vat_rate: r.vat_rate }));
