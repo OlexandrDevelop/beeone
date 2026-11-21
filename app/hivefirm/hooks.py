@@ -509,3 +509,6 @@ after_install = [*after_install, "hivefirm.administration.setup_profiles.ensure_
 
 # NF-03: contrast fixes of the dark theme
 app_include_css = [*(globals().get("app_include_css") or []), "/assets/hivefirm/css/hivefirm_theme.css"]
+
+# Explicit empty access-group unions (docs/адміністрування/групи-доступу.md:43).
+beeone_empty_user_permissions = ["hivefirm.administration.doctype.access_group.access_group.empty_user_permissions"]

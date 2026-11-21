@@ -16,12 +16,12 @@ CHANGE_GROUP_ROLES = ("Адміністратор", "Керівник")
 def allowed_access_groups(user=None):
     """Access groups of counterparties allowed to the user (User Permission); None when not restricted."""
     user = user or frappe.session.user
-    if user == "Administrator":
+    if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return None
     from frappe.permissions import get_user_permissions
 
     entries = (get_user_permissions(user) or {}).get(GROUP_DOCTYPE)
-    if not entries:
+    if entries is None:
         return None
     return [entry.get("doc") for entry in entries]
 

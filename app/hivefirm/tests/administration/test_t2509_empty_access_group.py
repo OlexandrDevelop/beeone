@@ -3,6 +3,8 @@
 An applicable access kind with no allowed values must not become unrestricted.
 """
 import frappe
+from unittest.mock import patch
+from frappe.beeone.registers import rights
 from hivefirm.tests.base import HiveFirmTestCase
 from hivefirm.tests.factories.administration import make_access_profile, make_access_group
 from hivefirm.counterparties.access import allowed_access_groups
@@ -13,8 +15,28 @@ class TestEmptyAccessGroup(HiveFirmTestCase):
         with self.as_user(["Менеджер з продажу"]):
             user = frappe.session.user
             profile = make_access_profile(access_kinds=[{"access_kind": "counterparty_group"}])
-            make_access_group(
+            group = make_access_group(
                 profile=profile.name, users=[{"user": user}],
                 all_counterparty_groups=0, counterparty_groups=[],
             )
             self.assertEqual(allowed_access_groups(user), [], "Empty allowed union must deny grouped counterparties")
+
+            self.assertEqual(frappe.permissions.get_user_permissions(user)["Counterparty Access Group"], [])
+            record = frappe.get_doc({"doctype": "Counterparty Access Group", "name": "forbidden"})
+            self.assertFalse(frappe.permissions.has_user_permission(record, user))
+            self.assertEqual(frappe.get_list("Counterparty Access Group", user=user), [])
+            with patch.object(rights, "restricting_dimensions", return_value={"scope": "Counterparty Access Group"}), patch.object(rights, "_strict", return_value=False):
+                self.assertEqual(rights.allowed_values("Stock", user), {"scope": []})
+                self.assertEqual(rights.restrictions("Stock", user), {"scope": ([], True)})
+                self.assertIn("1=0", rights.query_conditions("Stock", user))
+                self.assertFalse(rights.has_row_access({"doctype": "Stock", "scope": "forbidden"}, user))
+                self.assertTrue(rights.has_row_access({"doctype": "Stock", "scope": ""}, user))
+                with self.assertRaises(frappe.PermissionError):
+                    rights.check_write("Stock", [{"scope": "forbidden"}], user)
+            group.all_counterparty_groups = 1
+            group.save(ignore_permissions=True)
+            self.assertIsNone(allowed_access_groups(user))
+            group.all_counterparty_groups = 0
+            group.deletion_mark = 1
+            group.save(ignore_permissions=True)
+            self.assertIsNone(allowed_access_groups(user))

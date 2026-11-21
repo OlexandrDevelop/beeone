@@ -132,3 +132,19 @@ def sync_users(users):
                 sync_user_permissions(user)
         except Exception:
             frappe.log_error(frappe.get_traceback(), f"Access group sync failed for {user}")
+
+
+def empty_user_permissions(user):
+    """Docs групи-доступу.md:43: applicable empty unions deny nonempty values."""
+    if user == "Administrator" or "System Manager" in frappe.get_roles(user):
+        return []
+    groups = [frappe.get_doc("Access Group", name) for name in _active_groups(user)]
+    empty = []
+    for kind, (table, link_field, allow, all_flag) in ACCESS_KINDS.items():
+        applicable = [g for g in groups if any(
+            row.access_kind == kind for row in frappe.get_cached_doc("Access Profile", g.profile).access_kinds
+        )]
+        if applicable and not any(g.get(all_flag) for g in applicable):
+            if not any(row.get(link_field) for g in applicable for row in g.get(table) or []):
+                empty.append(allow)
+    return empty
