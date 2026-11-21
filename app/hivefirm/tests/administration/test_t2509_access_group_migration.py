@@ -8,7 +8,7 @@ class TestAccessGroupMigration(HiveFirmTestCase):
     def _permission(self):
         user = frappe.get_doc({
             "doctype": "User", "email": f"migration-{frappe.generate_hash(length=10)}@example.test",
-            "first_name": "Migration", "send_welcome_email": 0,
+            "first_name": "Migration", "last_name": "Test", "send_welcome_email": 0,
         }).insert(ignore_permissions=True)
         permission = frappe.get_doc({
             "doctype": "User Permission", "user": user.name, "allow": "User",
