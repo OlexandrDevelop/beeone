@@ -8,6 +8,9 @@ docs/звітність/книга-обліку-доходів-і-витрат.m
 
 from copy import deepcopy
 
+import frappe
+from frappe.utils import flt
+
 SECTIONS = "All\nIncome\nExpenses"
 
 FILTERS = [
@@ -43,3 +46,43 @@ def get_filters():
 def get_columns():
     """Return an independent copy of the report column definitions."""
     return deepcopy(COLUMNS)
+
+
+def execute(filters=None):
+    """Section I «Доходи» and section II «Витрати» of the year by date, with the totals of the sections and the net income
+    (docs/звітність/книга-обліку-доходів-і-витрат.md)."""
+    filters = frappe._dict(filters or {})
+    columns = get_columns()
+    if not (filters.get("organization") and filters.get("year")):
+        return columns, []
+    year = int(filters.year)
+    entries = frappe.db.sql(
+        """select line_no, entry_date, entry_kind, amount, source_document, description, proof_document, item
+           from `tabTax Book Entry`
+           where organization = %(organization)s and entry_date between %(start)s and %(end)s and entry_kind in ('income', 'expense')
+           order by entry_date, entry_time, line_no, creation""",
+        {"organization": filters.organization, "start": f"{year}-01-01", "end": f"{year}-12-31"},
+        as_dict=True,
+    )
+    quarter = int(filters.quarter) if filters.get("quarter") else None
+    section = filters.get("section") or "All"
+    rows, sums = [], {"income": 0.0, "expense": 0.0}
+    for kind, title in (("income", "Доходи"), ("expense", "Витрати")):
+        if section not in ("All", {"income": "Income", "expense": "Expenses"}[kind]):
+            continue
+        number = 0
+        for entry in (e for e in entries if e.entry_kind == kind):
+            if quarter and (entry.entry_date.month - 1) // 3 + 1 != quarter:
+                continue
+            if kind == "expense" and filters.get("confirmed_only") and not entry.proof_document:
+                continue
+            number += 1
+            sums[kind] += flt(entry.amount)
+            rows.append({
+                "section": frappe._(title), "line_no": number, "entry_date": entry.entry_date, "source_document": entry.source_document,
+                "description": entry.description, "proof_document": entry.proof_document, "item": entry.item, "amount": flt(entry.amount),
+            })
+        rows.append({"section": frappe._(title), "description": frappe._("Разом"), "amount": round(sums[kind], 2)})
+    if section == "All":
+        rows.append({"section": frappe._("Підсумок"), "description": frappe._("Чистий дохід"), "amount": round(sums["income"] - sums["expense"], 2)})
+    return columns, rows

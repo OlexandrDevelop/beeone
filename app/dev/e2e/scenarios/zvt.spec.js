@@ -112,7 +112,6 @@ test("ZVT-05 XML для ДПС, підпис КЕП, журнал поданих
 
 test("ZVT-06 Книга обліку доходів (і витрат): записи за документами, підсумки по кварталах", async ({ desk, api, admin, tag }) => {
 	// BUG ZVT-06-1: звіти «Книга обліку доходів» і «Книга обліку доходів і витрат» не мають виконання — docs/тестування/дефекти/ZVT-06-1.md
-	test.fail(true, "BUG ZVT-06-1");
 	const fop = await V.make_fop(api, admin, tag, { receipts: [{ amount: 1200, date: "2026-02-10" }, { amount: 600, date: "2026-05-10" }] });
 	const entries = await book(admin, fop.org.name);
 	expect(entries.map((e) => e.entry_kind), "оплати покупців — доходи в книзі").toEqual(["income", "income"]);
