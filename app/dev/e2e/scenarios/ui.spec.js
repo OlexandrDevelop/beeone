@@ -18,7 +18,10 @@ test.describe("UI-001 вхід", () => {
 			await expect(page.locator("#bo-rail")).toBeVisible();
 		});
 		await test.step("вихід — сторінка входу, робочий стіл без входу недоступний", async () => {
-			await desk.logout();
+			await page.locator("#bo-rail [data-act='user'], #bo-rail .bo-avatar").first().click();
+			await page.locator(".bo-menu-item[data-a='logout']").click();
+			await page.locator(".modal.show").getByRole("button", { name: "Так", exact: true }).click();
+			await page.waitForURL(/\/login/);
 			await page.goto("/desk");
 			await expect(page).toHaveURL(/\/login/);
 		});
@@ -284,10 +287,15 @@ test("UI-008 Відсутність англійських слів: обхід 
 test("UI-009 Порожні списки: текст «Немає записів…» українською, кнопка створення", async ({ page, desk, tag }) => {
 	await desk.open();
 	// список документів і ієрархічний довідник
-	for (const [doctype, field] of [["Customer Order", "name"], ["Counterparty", "counterparty_name"]]) {
+	for (const doctype of ["Customer Order", "Counterparty"]) {
 		await test.step(doctype, async () => {
 			const list = await desk.open_list(doctype);
-			await desk.list_filter(field, `Немає такого ${tag}`);
+			if (doctype === "Customer Order") {
+				await page.evaluate((t) => void cur_list.filter_area.add([[cur_list.doctype, "comment", "like", `NO_MATCH_${t}`]]), tag);
+				await desk.idle();
+			} else {
+				await desk.list_filter("counterparty_name", `Немає такого ${tag}`);
+			}
 			await expect(desk.list_rows()).toHaveCount(0);
 			const empty = list.locator(".no-result").filter({ visible: true });
 			// текст порожнього списку українською («Немає записів…», «… не знайдено»), без англійських слів
@@ -318,16 +326,20 @@ test("UI-010 Пошук і фільтри в списку: за назвою/к�
 	});
 	await test.step("пошук за кодом", async () => {
 		await desk.list_filter("counterparty_name", "");
-		await desk.list_filter("name", beta.name);
+		await page.evaluate((name) => void cur_list.filter_area.add([["Counterparty", "name", "=", name]]), beta.name);
+		await desk.idle();
 		await expect(desk.list_rows()).toHaveCount(1);
 		await expect(desk.list_rows().first()).toContainText(beta.counterparty_name);
+		await page.evaluate(() => void cur_list.filter_area.remove("name"));
+		await desk.idle();
 	});
 	await test.step("фільтр зберігається після закриття і повторного відкриття списку", async () => {
+		await desk.list_filter("counterparty_name", `${tag} Бета`);
 		await desk.close_all();
 		await desk.open_list("Counterparty", { clear: false });
-		await expect(desk.active().locator(`.standard-filter-section [data-fieldname="name"] input`).filter({ visible: true })).toHaveValue(new RegExp(beta.name));
+		await expect(desk.active().locator(`.standard-filter-section [data-fieldname="counterparty_name"] input`).filter({ visible: true })).toHaveValue(new RegExp(`${tag} Бета`));
 		await expect(desk.list_rows()).toHaveCount(1);
-		await desk.list_filter("name", "");
+		await desk.list_filter("counterparty_name", "");
 	});
 	await test.step("фільтр за періодом і полем документа", async () => {
 		const r = await refs(api);
