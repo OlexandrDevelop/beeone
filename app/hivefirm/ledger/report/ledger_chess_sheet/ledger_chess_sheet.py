@@ -54,11 +54,14 @@ def get_organization_choices(txt=""):
 def defaults(on_date=None):
     """Default parameter values on the date (the current date when omitted)."""
     day = getdate(on_date or today())
+    choices = organization_choices(day)
     organization = journal._main_organization()
+    if organization and organization not in choices:
+        organization = choices[0] if choices else None
     return {
         "date_from": get_first_day(day),
         "date_to": get_last_day(day),
-        "organizations": [organization] if organization else [],
+        "organizations": [organization] if organization else (choices[:1] if choices else []),
         "accounts": [],
         "account_level": LEVEL_ACCOUNT,
         "off_balance": 0,
@@ -200,6 +203,9 @@ def get_rows(filters, matrix, off, info):
 def execute(filters=None):
     check_access()
     filters = prepare_filters(filters)
+    allowed = organization_choices(filters.date_to)
+    if not filters.organizations or not any(org in allowed for org in filters.organizations):
+        return [], []
     validate_filters(filters)
     matrix, off, info = build_matrix(filters, journal._organizations(filters))
     return get_columns(filters, matrix, off, info), get_rows(filters, matrix, off, info)

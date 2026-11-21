@@ -416,7 +416,10 @@ class Desk {
 				const found = new Map();
 				const add = (text, where) => {
 					// the unique tag of the test data (E2E-…) is not a word of the interface
-					const words = (text || "").replace(/E2E-[A-Z0-9]+/g, "").match(/[A-Za-z][A-Za-z'-]{2,}/g) || [];
+					const words = (text || "")
+						.replace(/E2E-[A-Z0-9]+/g, "")
+						.replace(/Europe\/Kyiv/g, "")
+						.match(/[A-Za-z]+(?:['’\-][A-Za-z]+)*/g) || [];
 					const bad = words.filter((w) => !allowed.includes(w) && !/^[A-Z]{2,}\d*$/.test(w));
 					if (bad.length && !found.has(text.trim().slice(0, 120))) found.set(text.trim().slice(0, 120), where);
 				};
@@ -436,9 +439,9 @@ class Desk {
 
 // Latin words that are not an untranslated interface: abbreviations, brands, units, formats (as in crawl.cjs)
 const ALLOWED_LATIN = (
-	"ID IBAN VIN PDF XML CSV XLSX HTML JSON URL API SQL UUID GUID QR SWIFT MFO МФО ПДВ OK Ok KB MB GB " +
+	"ID IBAN VIN PDF XML CSV XLSX HTML JSON URL API SQL UUID GUID QR IP SWIFT MFO МФО ПДВ OK Ok KB MB GB " +
 	"HiveFirm BeeOne Frappe Google Telegram Viber WhatsApp Excel CRM KPI FIFO LIFO USD EUR UAH PLN GBP " +
-	"e-mail E-mail email Email www http https Ctrl Shift Alt Enter Esc Tab"
+	"e-mail E-mail email Email www http https Ctrl Shift Alt Enter Esc Tab Europe Kyiv Administrator Jinja git"
 ).split(" ");
 
 function escape(text) {

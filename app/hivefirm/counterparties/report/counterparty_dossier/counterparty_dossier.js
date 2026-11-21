@@ -100,7 +100,9 @@ frappe.query_reports["Counterparty Dossier"] = {
         report._dossier_busy = false;
         call("get_defaults", { context: ctx }).then((defaults) => {
             for (const [field, value] of Object.entries(defaults)) {
-                if (value !== null && value !== undefined) report.set_filter_value(field, value);
+                let v = value;
+                if (Array.isArray(v)) v = v.join("\n");
+                if (v !== null && v !== undefined) report.set_filter_value(field, v);
             }
             refresh_choices(report);
         });

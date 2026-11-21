@@ -90,7 +90,7 @@
   {
    "fieldname": "section_trailer",
    "fieldtype": "Section Break",
-   "label": "Trailer"
+   "label": "Причіп"
   },
   {
    "fieldname": "trailer_number",
@@ -133,7 +133,7 @@
   {
    "fieldname": "section_carrier",
    "fieldtype": "Section Break",
-   "label": "Carrier"
+   "label": "Перевізник"
   },
   {
    "fieldname": "driver",

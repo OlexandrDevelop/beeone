@@ -47,7 +47,11 @@ def get_default_organization():
 
 def defaults(on_date=None):
     day = getdate(on_date or today())
-    return {"organization": osv._main_organization(), "date_from": getdate(f"{day.year}-01-01"), "date_to": day, "founder": None}
+    choices = osv.organization_choices(day)
+    org = osv._main_organization()
+    if org and org not in choices:
+        org = choices[0] if choices else None
+    return {"organization": org or (choices[0] if choices else None), "date_from": getdate(f"{day.year}-01-01"), "date_to": day, "founder": None}
 
 
 def prepare_filters(filters):
@@ -70,6 +74,8 @@ def validate_filters(filters):
 def execute(filters=None):
     check_access()
     filters = prepare_filters(filters)
+    if not filters.organization or filters.organization not in osv.organization_choices(filters.date_to):
+        return get_columns(), [], []
     validate_filters(filters)
     return get_columns(), get_data(filters), get_header(filters)
 

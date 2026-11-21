@@ -56,7 +56,7 @@
    "label": "Reflect In Ledger",
    "default": "1",
    "reqd": 1,
-   "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"
+   "description": "Формувати бухгалтерські проводки документа"
   },
   {
    "fieldname": "counterparty",

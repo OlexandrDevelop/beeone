@@ -41,9 +41,9 @@ def execute(filters=None):
         "amount_includes_vat", "is_dynamic", "base_price_type", "markup_percent", "rounding_method", "round_up"],
         limit_page_length=0)}
     if not selected:
-        if "price_types" in filters:
-            frappe.throw("Виберіть хоч один вид цін")
         selected = list(types)[:1]
+    if not selected:
+        return get_columns(), []
     if cint(filters.only_in_stock) and not filters.warehouse:
         frappe.throw("Вкажіть склад")
     selected = list(dict.fromkeys(selected))

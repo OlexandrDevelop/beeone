@@ -37,8 +37,10 @@ def sections_html(sections):
 
 def execute(filters=None):
     filters = frappe._dict(filters or {})
-    sections = dossier.build_sections(filters)
     columns = [{"fieldname": "section", "label": "Section", "fieldtype": "Data", "width": 240}]
+    if not filters.get("counterparty"):
+        return columns, [], "", None, None, []
+    sections = dossier.build_sections(filters)
     data = [{"section": section["title"]} for section in sections]
     message = "<br>".join(frappe.utils.escape_html(line) for line in dossier.build_header(filters))
     message += sections_html(sections)

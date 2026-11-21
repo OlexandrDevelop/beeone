@@ -82,11 +82,14 @@ def get_account_choices(txt=""):
 def defaults(on_date=None):
     """Default parameter values on the date (the current date when omitted)."""
     day = getdate(on_date or today())
+    choices = organization_choices(day)
     organization = _main_organization()
+    if organization and organization not in choices:
+        organization = choices[0] if choices else None
     return {
         "date_from": day.replace(month=1, day=1),
         "date_to": get_last_day(day),
-        "organizations": [organization] if organization else [],
+        "organizations": [organization] if organization else (choices[:1] if choices else []),
         "accounts": [],  # empty = all balance accounts
         "by_corr": 1,
         "account_level": LEVEL_ACCOUNT,
@@ -129,6 +132,8 @@ def validate_filters(filters):
 def execute(filters=None):
     check_access()
     filters = _normalize(filters)
+    if not filters.organizations or not organization_choices(filters.date_to):
+        return columns(filters, []), [], None
     validate_filters(filters)
     data, corr_accounts = _data(filters)
     return columns(filters, corr_accounts), data, None

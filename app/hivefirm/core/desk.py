@@ -259,7 +259,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Взаємозалік та коригування", "Debt Offset"),
         ]),
         ("Звіти", [
-            ("Рух коштів (Cash Flow)", "Cash Flow Report"),
+            ("Рух коштів", "Cash Flow Report"),
             ("Дебіторська заборгованість", "Customer Settlements Report"),
             ("Кредиторська заборгованість", "Supplier Settlements Report"),
         ]),
@@ -306,7 +306,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
         ("Управлінська звітність", [
             ("Прибутки та збитки (P&L)", "Profit And Loss"),
             ("Управлінський баланс", "Management Balance Sheet"),
-            ("Рух коштів (Cash Flow)", "Income Expense Cash Report"),
+            ("Рух коштів", "Income Expense Cash Report"),
         ]),
         ("Бюджетування", [
             ("Бюджети компанії", "Budget"),

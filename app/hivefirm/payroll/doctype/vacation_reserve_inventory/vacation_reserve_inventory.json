@@ -30,7 +30,7 @@
   {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "in_list_view": 1},
   {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
   {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_standard_filter": 1},
-  {"fieldname": "reflect_in_ledger", "fieldtype": "Check", "label": "Reflect In Ledger", "default": "1", "reqd": 1, "description": "Формувати бухгалтерські проводки документа (docs/бухоблік/проводки-документів.md)"},
+  {"fieldname": "reflect_in_ledger", "fieldtype": "Check", "label": "Reflect In Ledger", "default": "1", "reqd": 1, "description": "Формувати бухгалтерські проводки документа"},
   {"fieldname": "ssc_rate", "fieldtype": "Float", "label": "SSC Rate, %", "precision": "2", "reqd": 1},
   {"fieldname": "required_amount", "fieldtype": "Currency", "label": "Required Amount", "precision": "2", "read_only": 1, "in_list_view": 1},
   {"fieldname": "current_balance", "fieldtype": "Currency", "label": "Current Balance", "precision": "2", "read_only": 1},

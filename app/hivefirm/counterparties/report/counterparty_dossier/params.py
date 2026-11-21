@@ -64,6 +64,9 @@ def default_filters(context=None, user=None) -> dict:
     context = frappe._dict(context or {})
     variant = frappe._dict(context.get("variant") or {})
     organizations = allowed_organizations(user)
+    sections = variant.get("sections") or available_sections(user)
+    if isinstance(sections, list):
+        sections = "\n".join(sections)
     filters = {
         "counterparty": context.get("counterparty") or variant.get("counterparty") or None,
         "date_from": f"{_today().year}-01-01",
@@ -71,7 +74,7 @@ def default_filters(context=None, user=None) -> dict:
         "organization": variant.get("organization") or (organizations[0] if len(organizations) == 1 else None),
         "contract": context.get("contract") if context.get("source") == "document" else None,
         "currency_mode": variant.get("currency_mode") or enums.default("dossier_currency_mode"),
-        "sections": variant.get("sections") or available_sections(user),
+        "sections": sections,
     }
     for field in ("date_from", "date_to"):
         if variant.get(field):

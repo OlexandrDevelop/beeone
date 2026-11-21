@@ -43,6 +43,8 @@ def execute(filters=None):
     filters = frappe._dict(filters or {})
     check_access()
     apply_defaults(filters)
+    if not filters.get("account"):
+        return get_columns(filters), [], []
     validate_filters(filters)
     data, truncated = get_data(filters)
     message = get_header(filters)

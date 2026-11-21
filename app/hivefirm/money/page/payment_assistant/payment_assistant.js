@@ -58,10 +58,9 @@ frappe.pages["payment_assistant"].on_page_load = function (wrapper) {
 	}
 
 	function reload() {
-		const v = (n) => state.fields[n].get_value();
-		const sources = state.fields.sources.get_value();
+		const v = (n) => state.fields[n] && state.fields[n].get_value();
+		const sources = state.fields.sources && state.fields.sources.get_value();
 		if (!sources || !sources.length) {
-			frappe.msgprint(__("Виберіть хоча б одне джерело"));
 			return;
 		}
 		frappe.call({

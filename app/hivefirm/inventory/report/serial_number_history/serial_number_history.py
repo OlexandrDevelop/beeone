@@ -424,5 +424,8 @@ def self_check(serial_number):
 
 
 def execute(filters=None):
+    filters = frappe._dict(filters or {})
+    if not filters.get("serial_number") and not filters.get("item"):
+        return get_columns(filters), [], None, None, []
     filters = validate_filters(filters)
     return get_columns(filters), get_rows(filters), None, None, get_report_summary(filters)

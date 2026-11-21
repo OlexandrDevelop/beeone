@@ -441,6 +441,8 @@ def export_file(filters=None, file_type="xlsx"):
 def execute(filters=None):
     frappe.only_for(ROLES)
     filters = frappe._dict(filters or {})
+    if not filters.get("organization") or not filters.get("report_date"):
+        return get_columns(), []
     report_date = validate_filters(filters)
     data = []
     message = None

@@ -450,7 +450,19 @@ def _to_uah(amount, currency, date):
 
 def execute(filters=None):
     """Validated filters -> (columns, rows)."""
-    filters = validate_filters(_loads(filters))
+    filters = _loads(filters)
+    if not filters.get("organization") or not filters.get("date_from"):
+        default_org = frappe.db.get_single_value("Global Defaults", "default_organization") or frappe.db.get_value("Organization", {}, "name")
+        if not filters.get("organization") and default_org:
+            filters.organization = default_org
+        if not filters.get("date_from"):
+            current = getdate(today())
+            filters.date_from = current.replace(day=1)
+        if not filters.get("date_to"):
+            filters.date_to = today()
+        if not filters.get("organization") or not filters.get("date_from"):
+            return get_columns(filters), []
+    filters = validate_filters(filters)
     filters = apply_variant(filters)
     data = get_data(filters)
     _format_rows(data, filters)
