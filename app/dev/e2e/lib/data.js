@@ -118,7 +118,8 @@ async function make_organization(admin, tag, cost_method = "average_month") {
 		edrpou: edrpou(1000000 + Math.floor(Math.random() * 1999999)), legal_address: "м. Київ, вул. Тестова, 2",
 	});
 	const policies = await admin.list("Accounting Policy", { filters: { organization: org.name }, fields: ["name"] });
-	for (const p of policies) await admin.update("Accounting Policy", p.name, { cost_method });
+	// the first policy of a new organization is made from the first day of the current month: it starts with the year, as the policy of the test organization
+	for (const p of policies) await admin.update("Accounting Policy", p.name, { cost_method, valid_from: "2026-01-01" });
 	if (!policies.length) await admin.insert({ doctype: "Accounting Policy", organization: org.name, valid_from: "2026-01-01", tax_system: "general", cost_method });
 	return org;
 }
