@@ -49,3 +49,37 @@ $(document).on("form-refresh", function (event, frm) {
 	);
 	if (link) link.addClass("hf-change-history");
 });
+
+// Команда форми «Позначити на видалення» (перемикач: повторний виклик знімає позначку)
+// (docs/адміністрування/видалення-позначених.md): поле deletion_mark змінюється лише серверним методом.
+$(document).on("form-refresh", function (event, frm) {
+	if (!frm || frm.is_new() || !frm.meta.fields.some((df) => df.fieldname === "deletion_mark")) return;
+	if (frm.page.menu && frm.page.menu.find("a.hf-deletion-mark").length) return;
+	const marked = !!frm.doc.deletion_mark;
+	const run = function (include_children) {
+		frappe.call({
+			method: "hivefirm.administration.deletion_mark.set_deletion_mark",
+			args: { doctype: frm.doctype, name: frm.docname, mark: marked ? 0 : 1, include_children: include_children ? 1 : 0 },
+			freeze: true,
+			callback: function () {
+				frm.reload_doc();
+			},
+		});
+	};
+	const link = frm.page.add_menu_item(
+		marked ? __("Позначити на видалення") + " \u2713" : __("Позначити на видалення"), // the command toggles the mark; \u2713 — now marked
+		function () {
+			if (!marked && frm.doc.is_group) {
+				frappe.confirm(
+					__("Позначити також підлеглі елементи?"),
+					function () { run(true); },
+					function () { run(false); }
+				);
+			} else {
+				run(false);
+			}
+		},
+		true
+	);
+	if (link) link.addClass("hf-deletion-mark");
+});

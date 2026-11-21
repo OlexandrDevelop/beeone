@@ -391,7 +391,9 @@ def delete_marked_items(
     if items is None or (mode == "all" and not items):
         all_marked = get_marked_items(object_types=object_types)
         candidates = [it for it in all_marked if it.get("delete_flag")]
+        blocked = [it for it in all_marked if not it.get("delete_flag")]
     else:
+        blocked = []
         candidates = []
         for it in items:
             if not isinstance(it, dict):
@@ -403,7 +405,7 @@ def delete_marked_items(
             if ot and on:
                 candidates.append({"object_type": ot, "object_name": on})
 
-    if not candidates:
+    if not candidates and not blocked:
         return {
             "success_count": 0,
             "failed_count": 0,
@@ -413,9 +415,59 @@ def delete_marked_items(
             "message": _("Не вибрано жодного об'єкта для видалення"),
         }
 
+    from hivefirm.administration.audit import log_event
+
+    log_event(
+        _("Видалення позначених: початок"),
+        _("Режим: {0}; об'єктів до видалення: {1}; заблоковано посиланнями: {2}").format(mode, len(candidates), len(blocked)),
+    )
+    result = _delete_candidates(candidates, blocked, stop_on_error)
+    log_event(
+        _("Видалення позначених: результат"),
+        result["message"] + f" ({_('помилок')}: {result['failed_count']})",
+        status="Failed" if result["failed_count"] else "Success",
+    )
+    return result
+
+
+def _detach_batch_references(ot: str, on: str, batch_set: set[tuple[str, str]]) -> bool:
+    """Clear the optional links to (ot, on) kept by other objects of the same batch (they are deleted together).
+
+    A counterparty and its contract point at each other (the main contract of the counterparty, the counterparty of
+    the contract): neither can be deleted first until one of the links is cleared. Returns True when a link was cleared.
+    """
+    from frappe.model.rename_doc import get_link_fields
+
+    cleared = False
+    for lf in get_link_fields(ot):
+        ref_dt, field = lf.get("parent"), lf.get("fieldname")
+        if not ref_dt or not field or lf.get("issingle") or (ref_dt, "") == (ot, ""):
+            continue
+        meta = frappe.get_meta(ref_dt)
+        if meta.istable or meta.is_virtual or not frappe.db.table_exists(ref_dt):
+            continue
+        df = meta.get_field(field)
+        if not df or df.reqd:
+            continue
+        for ref_name in frappe.get_all(ref_dt, filters={field: on}, pluck="name"):
+            if (ref_dt, ref_name) in batch_set and (ref_dt, ref_name) != (ot, on):
+                frappe.db.set_value(ref_dt, ref_name, field, None, update_modified=False)
+                cleared = True
+    return cleared
+
+
+def _delete_candidates(candidates, blocked, stop_on_error):
     batch_set = {(c["object_type"], c["object_name"]) for c in candidates}
     deleted: list[dict[str, str]] = []
-    failed: list[dict[str, str]] = []
+    failed: list[dict[str, str]] = [
+        {
+            "object_type": b["object_type"],
+            "object_name": b["object_name"],
+            "reason": _("Посилається непозначених об'єктів ({0})").format(b.get("blocking_refs") or 0),
+        }
+        for b in blocked
+    ]
+    total = len(candidates) + len(blocked)
     to_delete: list[dict[str, str]] = []
 
     for c in candidates:
@@ -460,11 +512,11 @@ def delete_marked_items(
 
         to_delete.append(c)
 
-    if stop_on_error and failed:
+    if stop_on_error and len(failed) > len(blocked):
         return {
             "success_count": len(deleted),
             "failed_count": len(failed),
-            "total_count": len(candidates),
+            "total_count": total,
             "deleted": deleted,
             "failed": failed,
             "message": _("Видалення зупинено через помилку"),
@@ -483,7 +535,8 @@ def delete_marked_items(
     to_delete.sort(key=_sort_key)
 
     remaining = list(to_delete)
-    max_passes = max(len(remaining) + 1, 3)
+    max_passes = max(len(remaining) + 1, 3) + 3
+    detached_once = False
 
     for _pass in range(max_passes):
         if not remaining:
@@ -520,6 +573,12 @@ def delete_marked_items(
                     next_remaining = []
                     break
 
+        if not progress and next_remaining and not detached_once:
+            detached_once = True
+            if any(_detach_batch_references(c["object_type"], c["object_name"], batch_set) for c in next_remaining):
+                progress = True
+        elif progress:
+            detached_once = False
         if not progress and next_remaining:
             for c in next_remaining:
                 failed.append({
@@ -534,8 +593,8 @@ def delete_marked_items(
     return {
         "success_count": len(deleted),
         "failed_count": len(failed),
-        "total_count": len(candidates),
+        "total_count": total,
         "deleted": deleted,
         "failed": failed,
-        "message": _("Видалено {0} з {1}").format(len(deleted), len(candidates)),
+        "message": _("Видалено {0} з {1}").format(len(deleted), total),
     }

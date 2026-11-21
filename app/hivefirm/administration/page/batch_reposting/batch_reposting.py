@@ -152,9 +152,15 @@ def get_progress() -> dict[str, Any]:
 
 
 def _run(rows, restore_sequences, on_error, user) -> dict[str, Any]:
+    from hivefirm.administration.audit import log_event
+
     processed = posted = 0
     errors: list[dict[str, str]] = []
     started = now_datetime()
+    log_event(
+        _("Групове перепроведення: початок"),
+        _("Документів до перепроведення: {0}; при помилці: {1}").format(len(rows), on_error),
+    )
     _progress(user, total=len(rows), processed=0, posted=0, failed=0, current=None, done=False,
               result=None, started=str(started))
     for row in rows:
@@ -185,6 +191,12 @@ def _run(rows, restore_sequences, on_error, user) -> dict[str, Any]:
         "restore_sequences": bool(restore_sequences),
     }
     _progress(user, processed=processed, posted=posted, failed=len(errors), current=None, done=True, result=result)
+    log_event(
+        _("Групове перепроведення: результат"),
+        _("Оброблено {0}, проведено {1}, помилок {2}").format(processed, posted, len(errors))
+        + "".join(f"\n{e['document_type']} {e['document']}: {e['message']}" for e in errors[:50]),
+        status="Failed" if errors else "Success",
+    )
     return result
 
 

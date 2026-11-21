@@ -329,6 +329,10 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Групове перепроведення", "batch_reposting"),
             ("Перевірка цілісності обліку", "register_integrity_check"),
             ("Журнал дій користувачів", "Activity Log Report"),
+            ("Видалення позначених об'єктів", "delete_marked_items"),
+            ("Заміна дублів контрагентів", "duplicate_resolver"),
+            ("Журнал заміни дублів", "Duplicate Merge Log"),
+            ("Завантаження даних з файлу", "data_import_tool"),
         ]),
     ]),
 ]

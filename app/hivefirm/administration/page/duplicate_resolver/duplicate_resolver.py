@@ -206,6 +206,20 @@ def _closed_period_documents(duplicate: str) -> int:
     return int(count_closed_period_references(DOCTYPE, duplicate) or 0)
 
 
+def _record_change(name: str, changes: dict[str, Any]) -> None:
+    """Write the direct set_value changes of a counterparty to the change log (the set_value itself bypasses it)."""
+    from frappe.beeone.change_log import record_change
+
+    old = frappe.db.get_value(DOCTYPE, name, list(changes), as_dict=True)
+    rows = [
+        {"field": f, "old_value": "" if old[f] is None else str(old[f]), "new_value": "" if v is None else str(v)}
+        for f, v in changes.items()
+        if old[f] != v
+    ]
+    if rows:
+        record_change(frappe.get_doc(DOCTYPE, name), rows)
+
+
 def _merge_one(main: str, dup: str, fill_empty: bool, merge_children: bool, criteria: str) -> dict[str, int]:
     from frappe.model.rename_doc import get_link_fields
 
@@ -228,11 +242,14 @@ def _merge_one(main: str, dup: str, fill_empty: bool, merge_children: bool, crit
         dup_vals = frappe.db.get_value(DOCTYPE, dup, list(FILL_FIELDS), as_dict=True)
         updates = {f: dup_vals[f] for f in FILL_FIELDS if not main_vals[f] and dup_vals[f]}
         if updates:
+            _record_change(main, updates)
             frappe.db.set_value(DOCTYPE, main, updates)
 
     if merge_children:
         comment = _("Обʼєднано з {0} {1}").format(main, frappe.utils.today())
-        frappe.db.set_value(DOCTYPE, dup, {"deletion_mark": 1, "comment": comment})
+        marks = {"deletion_mark": 1, "comment": comment}
+        _record_change(dup, marks)
+        frappe.db.set_value(DOCTYPE, dup, marks)
     return dict(replaced)
 
 
@@ -256,9 +273,16 @@ def merge_duplicates(
         frappe.throw(_("Заміна дублів контрагентів уже виконується"))
     frappe.cache().set_value(LOCK_KEY, frappe.session.user, expires_in_sec=3600)
 
+    from hivefirm.administration.audit import log_event
+
     merged = 0
     replaced: dict[str, int] = defaultdict(int)
     errors: list[dict[str, str]] = []
+    log_event(
+        _("Заміна дублів контрагентів: початок"),
+        _("Груп дублів: {0}; критерій: {1}").format(len(groups), criteria),
+        reference_doctype=DOCTYPE,
+    )
     try:
         for g in groups.values():
             for dup in g["dups"]:
@@ -278,6 +302,13 @@ def merge_duplicates(
                 except Exception as exc:
                     frappe.db.rollback(save_point=savepoint)
                     errors.append({"counterparty": dup, "reason": str(exc)})
+        log_event(
+            _("Заміна дублів контрагентів: результат"),
+            _("Обʼєднано {0} дублів у {1} групах, помилок: {2}").format(merged, len(groups), len(errors))
+            + "".join(f"\n{e['counterparty']}: {e['reason']}" for e in errors[:50]),
+            status="Failed" if errors else "Success",
+            reference_doctype=DOCTYPE,
+        )
         frappe.db.commit()
     finally:
         frappe.cache().delete_value(LOCK_KEY)

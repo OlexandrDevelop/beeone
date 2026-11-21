@@ -76,6 +76,17 @@ def run_check(register: str | None = None, from_month: str | None = None, fix_to
         {"register": i.register, "check": i.check, "subject": i.subject, "detail": i.detail}
         for i in result["issues"]
     ]
+    from hivefirm.administration.audit import log_event
+
+    log_event(
+        _("Перевірка регістрів: результат"),
+        _("Перевірено регістрів: {0}; розбіжностей: {1}; виправлено підсумків: {2}").format(
+            len(result["checked"]) if isinstance(result["checked"], (list, tuple, set)) else result["checked"],
+            len(issues),
+            len(result["fixed"]) if isinstance(result["fixed"], (list, tuple, set)) else result["fixed"],
+        ),
+        status="Failed" if issues else "Success",
+    )
     return {
         "checked": result["checked"],
         "skipped": result["skipped"],
