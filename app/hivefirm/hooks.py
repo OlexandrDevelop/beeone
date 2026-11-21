@@ -176,7 +176,7 @@ after_migrate = "hivefirm.hooks.run_after_migrate"
 
 boot_session = "hivefirm.core.platform.boot_session"
 
-app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/hivefirm_form_layout.js", "/assets/hivefirm/js/hivefirm_settings_client.js", "/assets/hivefirm/js/hivefirm_print.js", "/assets/hivefirm/js/hivefirm_attributes.js", "/assets/hivefirm/js/hivefirm_options.js", "/assets/hivefirm/js/hivefirm_change_history.js", "/assets/hivefirm/js/hivefirm_report_defaults.js"]
+app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/hivefirm_form_layout.js", "/assets/hivefirm/js/hivefirm_settings_client.js", "/assets/hivefirm/js/hivefirm_print.js", "/assets/hivefirm/js/hivefirm_attributes.js", "/assets/hivefirm/js/hivefirm_options.js"]
 
 # BeeOne hooks mapped through hivefirm.core.platform
 beeone_posted_editable = _hf_platform.get_posted_editable()
@@ -512,3 +512,6 @@ app_include_css = [*(globals().get("app_include_css") or []), "/assets/hivefirm/
 
 # Explicit empty access-group unions (docs/адміністрування/групи-доступу.md:43).
 beeone_empty_user_permissions = ["hivefirm.administration.doctype.access_group.access_group.empty_user_permissions"]
+
+# ADM/NF assets extend the shared hook without replacing its existing entries.
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_change_history.js", "/assets/hivefirm/js/hivefirm_report_defaults.js"]

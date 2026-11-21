@@ -15,4 +15,7 @@ DESK = {
 
 # DocTypes whose changes are captured by the platform Version/change_log hook.
 # The view itself is read-only and is intentionally not included here.
-CHANGE_LOG: list[str] = ["Access Profile", "Access Group", "Exchange Rule"]
+CHANGE_LOG: list[str] = ["Access Profile"]
+
+# ADM-02: extend the shared declaration with group and exchange-rule history.
+CHANGE_LOG += ["Access Group", "Exchange Rule"]
