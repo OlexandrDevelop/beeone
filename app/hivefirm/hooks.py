@@ -176,7 +176,7 @@ after_migrate = "hivefirm.hooks.run_after_migrate"
 
 boot_session = "hivefirm.core.platform.boot_session"
 
-app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/hivefirm_form_layout.js", "/assets/hivefirm/js/hivefirm_settings_client.js", "/assets/hivefirm/js/hivefirm_print.js", "/assets/hivefirm/js/hivefirm_attributes.js", "/assets/hivefirm/js/hivefirm_options.js", "/assets/hivefirm/js/hivefirm_change_history.js"]
+app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/hivefirm_form_layout.js", "/assets/hivefirm/js/hivefirm_settings_client.js", "/assets/hivefirm/js/hivefirm_print.js", "/assets/hivefirm/js/hivefirm_attributes.js", "/assets/hivefirm/js/hivefirm_options.js", "/assets/hivefirm/js/hivefirm_change_history.js", "/assets/hivefirm/js/hivefirm_report_defaults.js"]
 
 # BeeOne hooks mapped through hivefirm.core.platform
 beeone_posted_editable = _hf_platform.get_posted_editable()
@@ -506,3 +506,6 @@ print_main_formats = [*globals().get("print_main_formats", []), "hivefirm.sales.
 standard_queries = {**globals().get("standard_queries", {}), "Item": "hivefirm.products.item_search.search_link"}
 # ADM-01: supplied access profiles on a new site (an existing site: patch administration.setup_profiles.execute)
 after_install = [*after_install, "hivefirm.administration.setup_profiles.ensure_supplied_profiles"]
+
+# NF-03: contrast fixes of the dark theme
+app_include_css = [*(globals().get("app_include_css") or []), "/assets/hivefirm/css/hivefirm_theme.css"]

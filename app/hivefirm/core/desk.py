@@ -571,6 +571,14 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
 get_sections = get_desk_sections
 
 
+# Пункти хабів, що належать до вимкненої функціональної опції, в меню не показуються (UI-003: вони падають при відкритті)
+TARGET_OPTIONS: dict[str, str] = {
+    "pos-workplace": "use_retail",
+    "bank_exchange": "use_bank_exchange",
+    "Income Expense Cash Report": "use_cash_basis_reporting",
+}
+
+
 def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], listed: set, user: str | None) -> list[dict[str, Any]]:
     """Команди хаба: спершу пункти з HUBS у заданому порядку груп, далі решта об'єктів його підсистем."""
     commands: list[dict[str, Any]] = []
@@ -578,7 +586,10 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
     for group, entries in groups:
         group_order.append(group)
         for label, target in entries:
-            _process_item({"target": target, "label": label, "group": group}, None, commands, user)
+            item = {"target": target, "label": label, "group": group}
+            if target in TARGET_OPTIONS:
+                item["functional_option"] = TARGET_OPTIONS[target]
+            _process_item(item, None, commands, user)
     # «Головне» починається з робочого столу оболонки
     if hub_id == "dashboard":
         commands.insert(0, {**_home_command(), "group": group_order[0]})

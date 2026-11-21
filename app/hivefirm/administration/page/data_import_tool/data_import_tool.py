@@ -158,3 +158,57 @@ def get_importable_fields(target: str = "item") -> list[dict[str, Any]]:
             }
         )
     return fields
+
+
+def _import_doc(target: str, data_import: str):
+    """The platform «Data Import» document of the page run, checked against the chosen object and the user rights."""
+    cfg = _target(target)
+    di = frappe.get_doc("Data Import", data_import)
+    if di.reference_doctype != cfg["doctype"]:
+        frappe.throw(_("Файл завантаження не належить об'єкту „{0}“").format(_(cfg["label"])))
+    di.check_permission("write")
+    return di
+
+
+@frappe.whitelist()
+def check_import(target: str, data_import: str) -> dict[str, Any]:
+    """Preview and checks of the file (nothing is written): the first rows, the columns and the warnings."""
+    _check_target_permission(target)
+    di = _import_doc(target, data_import)
+    preview = di.get_preview_from_template(di.import_file, di.google_sheets_url)
+    data = preview.get("data") or []
+    return {
+        "columns": [c.get("header_title") or c.get("label") for c in (preview.get("columns") or [])],
+        "rows": data[:PREVIEW_ROWS],
+        "row_count": len(data),
+        "warnings": preview.get("warnings") or [],
+        "too_many_rows": len(data) > MAX_ROWS,
+    }
+
+
+@frappe.whitelist()
+def run_import(target: str, data_import: str) -> dict[str, Any]:
+    """Writes the file rows (the platform importer, in this request): created/updated rows and the rows with errors."""
+    from frappe.core.doctype.data_import.data_import import start_import
+
+    _check_target_permission(target)
+    di = _import_doc(target, data_import)
+    checked = check_import(target, data_import)
+    if checked["too_many_rows"]:
+        frappe.throw(_("У файлі понад {0} рядків: використовуйте масове завантаження").format(MAX_ROWS))
+    start_import(di.name)
+    di.reload()
+    logs = frappe.get_all(
+        "Data Import Log",
+        filters={"data_import": di.name},
+        fields=["success", "docname", "messages", "log_index"],
+        order_by="log_index asc",
+        limit_page_length=MAX_ROWS,
+    )
+    return {
+        "status": di.status,
+        "imported": sum(1 for log in logs if log.success),
+        "errors": [
+            {"row": log.log_index, "messages": log.messages} for log in logs if not log.success
+        ],
+    }
