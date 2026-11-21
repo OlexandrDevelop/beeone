@@ -11,13 +11,18 @@ const M = require("../lib/money");
 const unique_edrpou = () => edrpou(1000000 + Math.floor(Math.random() * 1999999));
 const unique_rnokpp = () => rnokpp(100000000 + Math.floor(Math.random() * 800000000));
 
+// the answer of the server to a change of a field comes after the input: the message of the «При зміні» is closed when it shows
+async function settle(desk, page) {
+	await desk.idle();
+	await page.waitForTimeout(1200);
+	await S.close_messages(page);
+}
+
 test.describe("KNT-01", () => {
 // відхилений запис з помилкою перевірки — очікувана дія сценарію, сервер друкує її в консоль
 test.use({ ignore_console: [/некоректний/] });
 
 test("KNT-01 Новий контрагент-юрособа: перевірка ЄДРПОУ, попередження про дубль", async ({ page, desk, api, tag }) => {
-	// BUG KNT-01-1: у формі контрагента немає поля «Код» (docs: видимий завжди, лише для читання) — docs/тестування/дефекти/KNT-01-1.md
-	test.fail(true, "BUG KNT-01-1");
 	const code = unique_edrpou();
 	const first = await make_counterparty(api, `${tag}-1`, { edrpou: code });
 	const name = `Контрагент ${tag}`;
@@ -32,6 +37,7 @@ test("KNT-01 Новий контрагент-юрособа: перевірка 
 	await test.step("ЄДРПОУ з неправильною контрольною цифрою: запис відхилено з повідомленням «некоректний»", async () => {
 		const bad = code.slice(0, 7) + ((+code[7] + 1) % 10);
 		await desk.fill("edrpou", bad);
+		await settle(desk, page); // the «При зміні» of the code and of the kind reports a code that does not fit (docs: контрагенти.md)
 		const res = await desk.try_write();
 		expect(res.ok, "запис відхилено").toBeFalsy();
 		expect(res.text).toContain(`Код ЄДРПОУ „${bad}“ некоректний`);
@@ -40,6 +46,7 @@ test("KNT-01 Новий контрагент-юрособа: перевірка 
 	});
 	await test.step("ЄДРПОУ з 7 цифр: теж відхилено (рівно 8 цифр)", async () => {
 		await desk.fill("edrpou", code.slice(0, 7));
+		await settle(desk, page); // the «При зміні» of the code and of the kind reports a code that does not fit (docs: контрагенти.md)
 		const res = await desk.try_write();
 		expect(res.ok, "запис відхилено").toBeFalsy();
 		expect(res.text).toMatch(/Код ЄДРПОУ .* некоректний/);
@@ -48,6 +55,7 @@ test("KNT-01 Новий контрагент-юрособа: перевірка 
 	});
 	await test.step("ЄДРПОУ вже є в іншого контрагента: попередження про дубль, запис не блокується", async () => {
 		await desk.fill("edrpou", code);
+		await settle(desk, page); // the «При зміні» of the code and of the kind reports a code that does not fit (docs: контрагенти.md)
 		const res = await desk.try_write();
 		expect(res.ok, "запис не заблоковано").toBeTruthy();
 		expect(res.text).toContain(`Контрагент з таким кодом уже існує: „${first.counterparty_name}“`);
@@ -63,7 +71,7 @@ test("KNT-01 Новий контрагент-юрособа: перевірка 
 		expect(await desk.value("code")).toBe(doc.code);
 		await desk.close_all();
 		await desk.open_form("Counterparty", doc.name);
-		expect.soft(await desk.field("code").isVisible(), "код (лише для читання) видно в записаній картці — BUG KNT-01-1").toBeTruthy();
+		expect.soft(await desk.field("code").isVisible(), "код (лише для читання) видно в записаній картці").toBeTruthy();
 	});
 	await test.step("збіг найменування з іншим елементом — попередження (без урахування регістру), запис не блокується", async () => {
 		const res = await api.request("POST", "/api/resource/Counterparty", { counterparty_name: name.toUpperCase(), counterparty_kind: "legal_entity", is_customer: 1, edrpou: unique_edrpou() });
@@ -76,24 +84,25 @@ test.describe("KNT-02", () => {
 	test.use({ ignore_console: [/некоректний/] });
 
 	test("KNT-02 ФОП і фізособа: РНОКПП, вид контрагента", async ({ page, desk, api, tag }) => {
-		// BUG KNT-02-1: підпис поля коду не змінюється за видом контрагента (docs: контрагенти.md:129) — docs/тестування/дефекти/KNT-02-1.md
-		test.fail(true, "BUG KNT-02-1");
 		const code = unique_rnokpp();
 		await desk.open();
 		await test.step("вид «Фізична особа — підприємець»: підпис поля коду змінюється на «РНОКПП» (docs: контрагенти.md, «Вид контрагента», «При зміні» 1)", async () => {
 			await desk.new_form("Counterparty");
 			await desk.fill("counterparty_name", `ФОП ${tag}`);
 			await desk.select("counterparty_kind", "Фізична особа — підприємець");
-			expect.soft((await desk.field("edrpou").locator("label").first().innerText()).trim(), "підпис поля коду для ФОП — «РНОКПП» — BUG KNT-02-1").toBe("РНОКПП");
+			await settle(desk, page); // the «При зміні» of the code and of the kind reports a code that does not fit (docs: контрагенти.md)
+			expect.soft((await desk.field("edrpou").locator("label").first().innerText()).trim(), "підпис поля коду для ФОП — «РНОКПП»").toBe("РНОКПП");
 		});
 		await test.step("РНОКПП з 8 цифр і з неправильною контрольною цифрою відхиляється", async () => {
 			await desk.fill("edrpou", "12345678");
+			await settle(desk, page); // the «При зміні» of the code and of the kind reports a code that does not fit (docs: контрагенти.md)
 			const short = await desk.try_write();
 			expect(short.ok).toBeFalsy();
 			expect(short.text).toContain("РНОКПП „12345678“ некоректний");
 			await S.close_messages(page);
 			const bad = code.slice(0, 9) + ((+code[9] + 1) % 10);
 			await desk.fill("edrpou", bad);
+			await settle(desk, page); // the «При зміні» of the code and of the kind reports a code that does not fit (docs: контрагенти.md)
 			const wrong = await desk.try_write();
 			expect(wrong.ok).toBeFalsy();
 			expect(wrong.text).toContain(`РНОКПП „${bad}“ некоректний`);
@@ -101,6 +110,7 @@ test.describe("KNT-02", () => {
 		});
 		await test.step("правильний РНОКПП: ФОП записано з видом «ФОП»", async () => {
 			await desk.fill("edrpou", code);
+			await settle(desk, page); // the «При зміні» of the code and of the kind reports a code that does not fit (docs: контрагенти.md)
 			const ok = await desk.try_write();
 			expect(ok.ok, `запис ФОП: ${ok.text}`).toBeTruthy();
 			const doc = await api.get_doc("Counterparty", await desk.value("name"));
@@ -133,8 +143,6 @@ test.describe("KNT-03", () => {
 	test.use({ ignore_console: [/відʼємним|раніше дати договору/] });
 
 	test("KNT-03 Договір з покупцем / постачальником: основний договір, вид цін, розрахунки за договором / за документами", async ({ page, desk, api, admin, tag }) => {
-		// BUG KNT-03-1: форма документа не виконує «При зміні» контрагента — договір за А1 не підставляється — docs/тестування/дефекти/KNT-03-1.md
-		test.fail(true, "BUG KNT-03-1");
 		const r = await refs(api);
 		const buyer = await make_counterparty(api, `${tag}-П`);
 		const price_type = await admin.insert({ doctype: "Price Type", title: `Ціни ${tag}`, currency: "UAH", for_sale: 1 });
@@ -176,7 +184,7 @@ test.describe("KNT-03", () => {
 			if (!(await desk.value("organization"))) await desk.fill_link("organization", DATA.organization);
 			await desk.fill_link("counterparty", buyer.counterparty_name);
 			await desk.change("counterparty", null, async () => (await desk.value("contract")) === second.name);
-			expect.soft(desk.missed || [], "форма не виконала «При зміні» контрагента — BUG KNT-03-1").toEqual([]);
+			expect.soft(desk.missed || [], "форма не виконала «При зміні» контрагента").toEqual([]);
 			expect(await desk.value("contract"), "А1: договір документа за замовчуванням — основний").toBe(second.name);
 		});
 		await test.step("перевірки запису: від'ємні ліміт і строк оплати, строк дії раніше дати договору", async () => {
@@ -216,8 +224,6 @@ test.describe("KNT-04", () => {
 	test.use({ ignore_console: [/Некоректна адреса|може бути лише один|не можна|майбутньому/] });
 
 	test("KNT-04 Контактні особи й контактна інформація: телефони, e-mail, адреси", async ({ page, desk, api, tag }) => {
-		test.fail(true, "BUG KNT-04-1");
-		test.fail(true, "BUG KNT-04-2");
 		const rows = [
 			{ kind: "work_phone", phone_country_code: "+38", phone_area_code: "044", phone_number: "1234567" },
 			{ kind: "email", presentation: `info-${tag.toLowerCase()}@example.com` },
@@ -257,8 +263,7 @@ test.describe("KNT-04", () => {
 			expect(two).toContain("Вид „Юридична адреса“ може бути лише один");
 			expect((await api.get_doc("Counterparty", cp.name)).main_phone, "відхилений запис не змінив збережене").toBe("+38 (044) 123-45-67");
 			const group = await api.insert({ doctype: "Counterparty", counterparty_name: `Група ${tag}`, is_group: 1, contact_info: [{ kind: "work_phone", presentation: "123" }] }).catch((e) => e.message);
-			// BUG KNT-04-1: запис групи з контактною інформацією мовчки відкидає її замість помилки — docs/тестування/дефекти/KNT-04-1.md
-			expect.soft(typeof group === "string" ? group : "записано без помилки", "для групи контактну інформацію вводити не можна — BUG KNT-04-1").toContain("Для групи контактну інформацію вводити не можна");
+			expect.soft(typeof group === "string" ? group : "записано без помилки", "для групи контактну інформацію вводити не можна").toContain("Для групи контактну інформацію вводити не можна");
 		});
 		await test.step("контактні особи: перша з телефоном; основною стає остання встановлена, попередня скидається; дата народження не в майбутньому", async () => {
 			const first = await api.insert({ doctype: "Contact Person", contact_name: `Іваненко ${tag}`, counterparty: cp.name, contact_role: "director", position: "Директор", is_main: 1 });
@@ -274,11 +279,10 @@ test.describe("KNT-04", () => {
 			expect(future).toContain("Дата народження не може бути в майбутньому");
 		});
 		await test.step("вкладка «Контактні особи» картки показує особи контрагента", async () => {
-			// BUG KNT-04-2: форма контрагента без вкладок «Договори», «Контактні особи», «Банківські рахунки» (docs: контрагенти.md:286) — docs/тестування/дефекти/KNT-04-2.md
 			await desk.close_all();
 			await desk.open_form("Counterparty", cp.name);
 			const tab = desk.active().getByRole("tab", { name: "Контактні особи" }).filter({ visible: true });
-			expect.soft(await tab.count(), "у формі контрагента є вкладка «Контактні особи» — BUG KNT-04-2").toBeGreaterThan(0);
+			expect.soft(await tab.count(), "у формі контрагента є вкладка «Контактні особи»").toBeGreaterThan(0);
 			if (await tab.count()) {
 				await tab.first().click();
 				await expect(desk.active()).toContainText(`Петренко ${tag}`);
@@ -289,8 +293,6 @@ test.describe("KNT-04", () => {
 });
 
 test("KNT-05 Досьє контрагента: борг, продажі, замовлення збігаються з документами", async ({ page, desk, api, admin, tag }) => {
-	// BUG KNT-05-1: вікно звіту «Досьє контрагента» без розділів (лише заголовок) і з JS-помилкою «frappe.get_route_options is not a function» (UI-014) — docs/тестування/дефекти/KNT-05-1.md
-	test.fail(true, "BUG KNT-05-1");
 	const sale = await S.make_sale(api, tag, { stock: 20 });
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
@@ -335,8 +337,9 @@ test("KNT-05 Досьє контрагента: борг, продажі, зам
 	});
 	await desk.open();
 	await test.step("звіт «Досьє контрагента» у вікні: заголовок з контрагентом і періодом; розділи за вибраними", async () => {
-		const rows = await desk.report("Counterparty Dossier", filters);
-		expect.soft(rows.map((x) => x.section), "розділи досьє показано у вікні звіту — BUG KNT-05-1").toEqual(["Загальні відомості", "Взаєморозрахунки", "Продажі", "Незавершені замовлення", "Договори"]);
+		// the filter «Розділи» of the window is a multiple choice: the values go separated by a comma
+		const rows = await desk.report("Counterparty Dossier", { ...filters, sections: filters.sections.split("\n").join(", ") });
+		expect.soft(rows.map((x) => x.section), "розділи досьє показано у вікні звіту").toEqual(["Загальні відомості", "Взаєморозрахунки", "Продажі", "Незавершені замовлення", "Договори"]);
 		await expect(desk.active()).toContainText(sale.counterparty.counterparty_name);
 	});
 	await test.step("команда «Досьє» картки контрагента відкриває звіт цього контрагента", async () => {
@@ -344,9 +347,9 @@ test("KNT-05 Досьє контрагента: борг, продажі, зам
 		await desk.open_form("Counterparty", sale.counterparty.name);
 		const head = desk.active().locator(".page-head");
 		const command = () => head.getByRole("button", { name: "Досьє", exact: true }).or(page.getByRole("menuitem", { name: "Досьє", exact: true })).filter({ visible: true });
-		if (!(await command().count())) await head.getByRole("button", { name: "Меню" }).or(head.locator("button.menu-btn-group-btn, .menu-btn")).filter({ visible: true }).first().click().catch(() => {});
+		if (!(await command().count())) await head.getByRole("button", { name: "Ще", exact: true }).or(head.getByRole("button", { name: "Меню" })).or(head.locator("button.menu-btn-group-btn, .menu-btn")).filter({ visible: true }).first().click().catch(() => {});
 		const found = await command().count();
-		expect.soft(found, "у картці контрагента є команда «Досьє» — BUG KNT-05-1").toBeGreaterThan(0);
+		expect.soft(found, "у картці контрагента є команда «Досьє»").toBeGreaterThan(0);
 		if (!found) return;
 		await command().first().click();
 		await expect(page.locator('.bo-win.is-active[data-key^="query-report/Counterparty Dossier"]')).toBeVisible();
@@ -356,8 +359,6 @@ test("KNT-05 Досьє контрагента: борг, продажі, зам
 });
 
 test("KNT-06 Групи доступу контрагентів: менеджер бачить лише своїх", async ({ page, desk, api, admin, tag }) => {
-	// BUG KNT-06-1: швидкий пошук контрагентів (search_counterparties) віддає менеджеру контрагентів чужої групи доступу — docs/тестування/дефекти/KNT-06-1.md
-	test.fail(true, "BUG KNT-06-1");
 	const mail = `e2e-acc-${tag.toLowerCase()}@hivefirm.test`;
 	const mine = await admin.insert({ doctype: "Counterparty Access Group", access_group_name: `Київ ${tag}` });
 	const other = await admin.insert({ doctype: "Counterparty Access Group", access_group_name: `Львів ${tag}` });
@@ -377,7 +378,7 @@ test("KNT-06 Групи доступу контрагентів: менедже�
 			expect(await manager.get_doc("Counterparty", foreign.name).catch((e) => e.status), "картка чужого контрагента").toBe(403);
 			expect(await manager.get_doc("Counterparty Contract", foreign_contract.name).catch((e) => e.status), "договір чужого контрагента").toBe(403);
 			const found = await manager.call("hivefirm.counterparties.api.search_counterparties", { text: foreign.counterparty_name });
-			expect.soft(found, "швидкий пошук не показує чужого контрагента — BUG KNT-06-1").not.toContain(foreign.name);
+			expect.soft(found, "швидкий пошук не показує чужого контрагента").not.toContain(foreign.name);
 			const cp_list = await manager.call("hivefirm.counterparties.api.counterparty_list", {});
 			expect(cp_list.map((x) => x.name), "список контрагентів").not.toContain(foreign.name);
 		});

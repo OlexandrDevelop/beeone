@@ -552,7 +552,9 @@ def check_future_negative(register, keys, resource, label) -> None:
 
     reg = meta.get_register(register)
     name_of = LABELS[label] if isinstance(label, str) else label
-    date_field, time_field = f"`{reg.date_field}`", f"`{reg.time_field}`" if reg.time_field else "NULL"
+    date_field = f"`{reg.date_field}`"
+    # a time column is a TIME type: the empty moment is a midnight (PostgreSQL does not match TIME with a number)
+    moment_field = f"coalesce(`{reg.time_field}`, '00:00:00')" if reg.time_field else "0"
     for key, start in keys:
         conditions, values = ["1 = 1"], {}
         for index, (field, value) in enumerate(key.items()):
@@ -562,9 +564,9 @@ def check_future_negative(register, keys, resource, label) -> None:
                 conditions.append(f"`{field}` = %(v{index})s")
                 values[f"v{index}"] = value
         rows = frappe.db.sql(
-            f"select {date_field}, coalesce({time_field}, 0), sum(`{resource}`) from `tab{register}` "
-            f"where {' and '.join(conditions)} group by {date_field}, coalesce({time_field}, 0) "
-            f"order by {date_field}, coalesce({time_field}, 0)",
+            f"select {date_field}, {moment_field}, sum(`{resource}`) from `tab{register}` "
+            f"where {' and '.join(conditions)} group by {date_field}, {moment_field} "
+            f"order by {date_field}, {moment_field}",
             values,
         )
         balance = 0.0

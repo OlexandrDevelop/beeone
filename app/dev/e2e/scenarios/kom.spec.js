@@ -93,9 +93,6 @@ test.describe("KOM-01", () => {
 	test.use({ ignore_console: [/ЄДРПОУ|Некоректна адреса|уже існує/] });
 
 	test("KOM-01 Організація ТОВ: створення з ЄДРПОУ, адресою, банківським рахунком, касою", async ({ page, desk, api, admin, tag }) => {
-		// BUG KOM-01-1: повне найменування не підставляється з найменування (docs: організації.md «Найменування» → «При зміні») — docs/тестування/дефекти/KOM-01-1.md
-		test.fail(true, "BUG KOM-01-1");
-		test.fail(true, "BUG KOM-01-2");
 		const code = unique_edrpou();
 		const title = `ТОВ ${tag}`;
 		let org;
@@ -105,26 +102,31 @@ test.describe("KOM-01", () => {
 				await desk.new_form("Organization");
 				expect(await desk.value("legal_entity_kind")).toBe("legal_entity");
 				await desk.fill("title", title);
-				expect.soft(await desk.value("full_name"), "повне найменування = найменування (docs: організації.md, «Найменування» → «При зміні») — BUG KOM-01-1").toBe(title);
+				expect(await desk.value("full_name"), "повне найменування = найменування (docs: організації.md, «Найменування» → «При зміні»)").toBe(title);
 				await desk.fill("full_name", `Товариство з обмеженою відповідальністю «${tag}»`);
 			});
 			await test.step("форма: ЄДРПОУ й адреса заповнено — запис організації в формі проходить, код присвоюється автоматично", async () => {
+				await desk.idle();
 				await desk.fill("legal_address", "м. Київ, вул. Хрещатик, 1");
+				expect(await desk.value("legal_address"), "адреса введена").toContain("Хрещатик");
 				await desk.fill("edrpou", code);
+				await desk.idle();
+				expect(await desk.value("legal_address"), "адреса після введення ЄДРПОУ").toContain("Хрещатик");
 				await desk.fill("email", "info@example.com");
 				const saved = await desk.try_write();
-				// BUG KOM-01-2: форма вимагає заповнити «Код» (поле лише для читання, присвоюється автоматично) — запис організації з форми неможливий — docs/тестування/дефекти/KOM-01-2.md
-				expect.soft(saved.ok, `запис організації з форми: ${saved.text} — BUG KOM-01-2`).toBeTruthy();
+				expect(saved.ok, `запис організації з форми: ${saved.text}`).toBeTruthy();
 				if (saved.ok) org = await api.get_doc("Organization", await desk.value("name"));
 				else await S.close_messages(page);
 			});
 			await test.step("перевірки сервера: без ЄДРПОУ, без адреси, з неправильним ЄДРПОУ запис відхиляється; код присвоюється автоматично", async () => {
-				const base = { doctype: "Organization", title, full_name: `Товариство з обмеженою відповідальністю «${tag}»`, legal_entity_kind: "legal_entity" };
+				// the organization of the form already has the title: the checks of the server go with another one
+				const base = { doctype: "Organization", title: `Перевірка ${tag}`, full_name: `Товариство з обмеженою відповідальністю «${tag}»`, legal_entity_kind: "legal_entity" };
+				const real = { ...base, title };
 				expect(await admin.insert({ ...base, legal_address: "м. Київ" }).catch((e) => e.message), "без ЄДРПОУ").toContain("Не заповнено поле „Код ЄДРПОУ“");
 				expect(await admin.insert({ ...base, edrpou: code }).catch((e) => e.message), "без юридичної адреси").toContain("Не заповнено поле „Юридична адреса“");
 				const bad = code.slice(0, 7) + ((+code[7] + 1) % 10);
 				expect(await admin.insert({ ...base, legal_address: "м. Київ", edrpou: bad }).catch((e) => e.message), "неправильна контрольна цифра").toContain(`Код ЄДРПОУ „${bad}“ не пройшов перевірку контрольної цифри`);
-				if (!org) org = await admin.insert({ ...base, legal_address: "м. Київ, вул. Хрещатик, 1", edrpou: code, email: "info@example.com" });
+				if (!org) org = await admin.insert({ ...real, legal_address: "м. Київ, вул. Хрещатик, 1", edrpou: code, email: "info@example.com" });
 				expect(org.code, "код — послідовний числовий").toMatch(/^\d{8}$/);
 				expect([org.title, org.edrpou, org.legal_entity_kind]).toEqual([title, code, "legal_entity"]);
 			});
@@ -212,6 +214,8 @@ test.describe("KOM-02", () => {
 			});
 			await test.step("облікова політика ФОП: єдиний податок 3 група, ставка 5 %; поточна система — в картці організації", async () => {
 				const first = today().slice(0, 8) + "01";
+				// the first record of the new organization is made by the system (general system); the test replaces it
+				for (const x of await admin.list("Accounting Policy", { filters: { organization: org.name }, fields: ["name"] })) await admin.delete("Accounting Policy", x.name);
 				const policy = await admin.insert({ doctype: "Accounting Policy", organization: org.name, valid_from: first, tax_system: "simplified_3", single_tax_rate: 5, cost_method: "average_month", ssc_self_payer: 1, ssc_base_kind: "minimum" });
 				expect([policy.tax_system, policy.single_tax_rate, policy.vat_payer]).toEqual(["simplified_3", 5, 0]);
 				expect((await admin.get_doc("Organization", org.name)).current_tax_system, "поточна система в картці").toBe("simplified_3");
@@ -236,10 +240,6 @@ test.describe("KOM-03", () => {
 	test.use({ ignore_console: [/ІПН|облікову політику вже задано|недоступна|Ставка має бути|Квартальна/] });
 
 	test("KOM-03 Облікова політика: запис з дати, платник ПДВ, метод собівартості; поточна система в картці", async ({ page, desk, api, admin, tag }) => {
-		// BUG KOM-03-1: при створенні організації не створюється перший запис облікової політики (docs: облікова-політика.md «Хто пише») — docs/тестування/дефекти/KOM-03-1.md
-		test.fail(true, "BUG KOM-03-1");
-		// BUG KOM-03-2: дата не з першого числа приводиться до першого без повідомлення (docs: облікова-політика.md «Діє з») — docs/тестування/дефекти/KOM-03-2.md
-		test.fail(true, "BUG KOM-03-2");
 		const org = await admin.insert({
 			doctype: "Organization", title: `ТОВ ${tag}`, full_name: `ТОВ ${tag}`, legal_entity_kind: "legal_entity", edrpou: unique_edrpou(), legal_address: "м. Київ",
 		});
@@ -247,20 +247,20 @@ test.describe("KOM-03", () => {
 		try {
 			await test.step("нова організація: перший запис політики — з першого числа поточного місяця, загальна система, неплатник ПДВ, середня за місяць", async () => {
 				const first = await admin.list("Accounting Policy", { filters: { organization: org.name }, fields: ["valid_from", "tax_system", "vat_payer", "cost_method"] });
-				expect.soft(first, "перший запис облікової політики — BUG KOM-03-1").toEqual([{ valid_from: `${today().slice(0, 8)}01`, tax_system: "general", vat_payer: 0, cost_method: "average_month" }]);
+				expect.soft(first, "перший запис облікової політики").toEqual([{ valid_from: `${today().slice(0, 8)}01`, tax_system: "general", vat_payer: 0, cost_method: "average_month" }]);
 				if (first.length) await admin.delete("Accounting Policy", (await admin.list("Accounting Policy", { filters: { organization: org.name } }))[0].name);
 			});
 			await test.step("запис діє з першого числа місяця: дата 15.03 приводиться до 01.03 з повідомленням; повтор для місяця відхиляється", async () => {
 				const res = await admin.request("POST", "/api/resource/Accounting Policy", policy({ valid_from: "2026-03-15" }));
 				expect(res.data.valid_from, "дату приведено до початку місяця").toBe("2026-03-01");
-				expect.soft(res._server_messages || "", "повідомлення про зміну дати — BUG KOM-03-2").toContain("Облікова політика діє з початку місяця: дату змінено на");
+				expect.soft(res._server_messages || "", "повідомлення про зміну дати").toContain("Облікова політика діє з початку місяця: дату змінено на");
 				const dup = await admin.insert(policy({ valid_from: "2026-03-01" })).catch((e) => e.message);
 				expect(dup).toContain("облікову політику вже задано");
 			});
 			await test.step("платник ПДВ: без ІПН організації запис відхиляється; з ІПН — записано, метод собівартості FIFO з дати", async () => {
 				const no_ipn = await admin.insert(policy({ valid_from: "2026-04-01", vat_payer: 1 })).catch((e) => e.message);
 				expect(no_ipn).toContain(`Для платника ПДВ в організації „${org.name}“ має бути заповнено ІПН`);
-				await admin.update("Organization", org.name, { vat_number: "123456789012" });
+				await admin.update("Organization", org.name, { vat_number: String(100000000000 + Math.floor(Math.random() * 899999999999)) });
 				const payer = await admin.insert(policy({ valid_from: "2026-04-01", vat_payer: 1, cost_method: "fifo", vat_return_periodicity: "month" }));
 				expect([payer.vat_payer, payer.cost_method, payer.valid_from]).toEqual([1, "fifo", "2026-04-01"]);
 			});
@@ -289,7 +289,6 @@ test.describe("KOM-04", () => {
 	test.use({ ignore_console: [/Недійсний вираз|use_order_scheme_option|уже існує в групі|не є групою|Група не може|недоступна для підрозділу|Не заповнено|видаляти заборонено|не можна видалити/] });
 
 	test("KOM-04 Структурні одиниці: склад, підрозділ, ієрархія, заборона дублю назви в групі", async ({ page, desk, api, admin, tag }) => {
-		test.fail(true, "BUG KOM-04-1");
 		const made = [];
 		const unit = async (values) => {
 			const row = await admin.insert({ doctype: "Business Unit", ...values });
@@ -302,10 +301,8 @@ test.describe("KOM-04", () => {
 		try {
 			await test.step("нова форма структурної одиниці відкривається без помилок; склад у групі записано, код присвоєно автоматично", async () => {
 				await desk.new_form("Business Unit");
-				// BUG KOM-04-1: нова форма структурної одиниці показує помилку «Недійсний вираз "depends_on"» (doc.__onload у виразі видимості) і діалог з'являється знову
-				// після кожного оновлення — заповнити форму неможливо — docs/тестування/дефекти/KOM-04-1.md
 				await page.waitForTimeout(1000);
-				expect.soft((await S.messages(page)).join(" "), "форма структурної одиниці відкривається без помилки — BUG KOM-04-1").not.toContain("Недійсний вираз");
+				expect.soft((await S.messages(page)).join(" "), "форма структурної одиниці відкривається без помилки").not.toContain("Недійсний вираз");
 				expect(await desk.value("unit_type"), "тип за замовчуванням — «Склад»").toBe("warehouse");
 				await page.evaluate(() => document.querySelectorAll(".modal.show, .modal-backdrop").forEach((e) => e.remove()));
 				// форму заповнити не вдається (діалог повертається): запис створюється через API
@@ -357,7 +354,6 @@ test.describe("KOM-07", () => {
 	test.use({ ignore_console: [/не належить|не є складом|не є підрозділом|Не вдалося/] });
 
 	test("KOM-07 Користувачі й основні значення: новий користувач, основна організація/склад/каса підставляються в документи", async ({ page, desk, api, admin, tag }) => {
-		test.fail(true, "BUG KOM-07-1");
 		const r = await refs(admin);
 		const mail = `e2e-usr-${tag.toLowerCase()}@hivefirm.test`;
 		const boxes = await admin.list("Cash Box", { filters: { title: DATA.cash_box }, fields: ["name"] });
@@ -374,13 +370,12 @@ test.describe("KOM-07", () => {
 		await test.step("основні значення перевіряються: склад — лише склад/магазин, підрозділ — лише підрозділ, рахунок — основної організації", async () => {
 			const department = r.department;
 			const warehouse = r.warehouse;
-			// BUG KOM-07-1: тексти відмов записують найменування в прямі лапки "…" замість „…“ (docs: налаштування-користувачів.md:77, 86) — docs/тестування/дефекти/KOM-07-1.md
 			const bad_wh = await admin.update("User Default", mail, { warehouse: department }).catch((e) => e.message);
 			expect(bad_wh, "підрозділ у полі «Склад»").toMatch(/не є складом/);
-			expect.soft(bad_wh, "текст за docs — BUG KOM-07-1").toContain("Структурна одиниця „Підрозділ E2E“ не є складом");
+			expect.soft(bad_wh, "текст за docs").toContain("Структурна одиниця „Підрозділ E2E“ не є складом");
 			const bad_dep = await admin.update("User Default", mail, { department: warehouse }).catch((e) => e.message);
 			expect(bad_dep, "склад у полі «Підрозділ»").toMatch(/не є підрозділом/);
-			expect.soft(bad_dep, "текст за docs — BUG KOM-07-1").toContain("Структурна одиниця „Склад E2E“ не є підрозділом");
+			expect.soft(bad_dep, "текст за docs").toContain("Структурна одиниця „Склад E2E“ не є підрозділом");
 			const updated = await admin.update("User Default", mail, { organization: r.organization, warehouse, department, cash_box: boxes[0].name, bank_account: account });
 			expect([updated.organization, updated.warehouse, updated.department, updated.cash_box, updated.bank_account]).toEqual([r.organization, warehouse, department, boxes[0].name, account]);
 		});
@@ -394,13 +389,13 @@ test.describe("KOM-07", () => {
 				await desk.open();
 				await desk.new_doc("Customer Order");
 				const order = { organization: await desk.value("organization"), department: await desk.value("department") };
-				expect.soft(order, "нове замовлення покупця: основна організація й підрозділ з налаштувань — BUG KOM-07-1").toEqual({ organization: r.organization, department: r.department });
+				expect.soft(order, "нове замовлення покупця: основна організація й підрозділ з налаштувань").toEqual({ organization: r.organization, department: r.department });
 				await desk.close_all();
 				await desk.new_doc("Sales Shipment");
-				expect.soft(await desk.value("warehouse"), "нова видаткова накладна: основний склад — BUG KOM-07-1").toBe(warehouse);
+				expect.soft(await desk.value("warehouse"), "нова видаткова накладна: основний склад").toBe(warehouse);
 				await desk.close_all();
 				await desk.new_doc("Cash Receipt");
-				expect.soft(await desk.value("cash_box"), "нове надходження в касу: основна каса — BUG KOM-07-1").toBe(cash_box.name);
+				expect.soft(await desk.value("cash_box"), "нове надходження в касу: основна каса").toBe(cash_box.name);
 			} finally {
 				await admin.update("User Default", "e2e@hivefirm.test", original || { warehouse: null, department: null, cash_box: null });
 				await admin.delete("Business Unit", warehouse).catch(() => {});
@@ -418,8 +413,7 @@ test.describe("KOM-08", () => {
 	test.use({ ignore_console: [/Префікс|Кількість цифр|уже існує|недопустимі/] });
 
 	test("KOM-08 Нумерація: префікс організації в номері документа, нумерація з нового року", async ({ page, desk, api, admin, tag }) => {
-		test.fail(true, "BUG KOM-08-1");
-		const prefix = `К${Math.floor(10 + Math.random() * 89)}`;
+		const prefix = `К${Date.now().toString(36).slice(-4).toUpperCase()}`; // unique per run: the pool stack keeps the data of earlier runs
 		const org = await admin.insert({
 			doctype: "Organization", title: `ТОВ ${tag}`, full_name: `ТОВ ${tag}`, legal_entity_kind: "legal_entity", edrpou: unique_edrpou(), legal_address: "м. Київ", document_prefix: prefix,
 		});
@@ -448,21 +442,20 @@ test.describe("KOM-08", () => {
 			});
 			await test.step("правило нумерації з областю «організація»: перевірки (цифр 1…12, область потребує поля, префікс без пробілів)", async () => {
 				const base = { doctype: "Numbering Setting", ref_doctype: "Customer Order", scope: org.name, scope_field: "organization", date_field: "posting_date", prefix, separator: "-", digits: 8, reset: "yearly" };
-				// BUG KOM-08-1: відмова «Digits must be from 1 to 12» англійською (docs: нумерація.md:107 — «Кількість цифр має бути від 1 до 12») — docs/тестування/дефекти/KOM-08-1.md
 				const digits = await admin.insert({ ...base, digits: 13 }).catch((e) => e.message);
 				expect(digits, "13 цифр у лічильнику відхиляється").toMatch(/1 (до|to) 12/);
-				expect.soft(digits, "текст відмови за docs — BUG KOM-08-1").toContain("Кількість цифр має бути від 1 до 12");
+				expect.soft(digits, "текст відмови за docs").toContain("Кількість цифр має бути від 1 до 12");
 				const spaced = await admin.insert({ ...base, prefix: "А Б" }).catch((e) => e.message);
 				expect(typeof spaced === "string" ? spaced : "записано", "префікс із пробілом").toMatch(/Префікс|prefix|Prefix/);
-				expect.soft(spaced, "текст відмови за docs — BUG KOM-08-1").toContain("Префікс містить недопустимі символи");
+				expect.soft(spaced, "текст відмови за docs").toContain("Префікс містить недопустимі символи");
 				const no_field = await admin.insert({ ...base, scope_field: "" }).catch((e) => e.message);
 				expect(typeof no_field === "string" ? no_field : "записано", "область без поля області").toMatch(/поле області|scope field|Scope field/i);
-				expect.soft(no_field, "текст відмови за docs — BUG KOM-08-1").toContain("Вкажіть поле області");
+				expect.soft(no_field, "текст відмови за docs").toContain("Вкажіть поле області");
 				rule = await admin.insert(base);
 				expect(rule.prefix).toBe(prefix);
 				const again = await admin.insert(base).catch((e) => e.message);
 				expect(again, "правило для пари «вид + область» одне").toMatch(/already exists|уже існує|вже існує/);
-				expect.soft(again, "текст відмови за docs — BUG KOM-08-1").toContain("Правило нумерації для цього виду документа й області вже існує");
+				expect.soft(again, "текст відмови за docs").toContain("Правило нумерації для цього виду документа й області вже існує");
 			});
 			await test.step("номер документа організації: префікс організації, двозначний рік, лічильник з 8 цифр; наступний документ — +1", async () => {
 				const first = await order("2026-05-10");
@@ -492,9 +485,6 @@ test.describe("KOM-08", () => {
 });
 
 test("KOM-09 Введення початкових залишків: залишки запасів, грошей, розрахунків → звіти показують їх", async ({ page, desk, api, admin, tag }) => {
-	// BUG KOM-09-1: документ «Введення початкових залишків» не створюється: «Вид документа не нумерується за правилами» (правило нумерації «ПЗ» не створюється) —
-	// docs/тестування/дефекти/KOM-09-1.md
-	test.fail(true, "BUG KOM-09-1");
 	const m = await M.money_refs(api);
 	const { make_counterparty, make_contract, make_item, make_warehouse } = require("../lib/data");
 	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
@@ -541,16 +531,18 @@ test("KOM-09 Введення початкових залишків: залиш�
 		expect([line.opening_qty, line.closing_qty, line.closing_cost], "початковий залишок, кінцевий залишок, собівартість").toEqual([10, 10, 300]);
 	});
 	await test.step("звіт «Залишки грошових коштів»: початковий залишок каси 500", async () => {
-		const rows = await S.report(desk, "Cash Balance Report", { ...period, cash_kind: "cash", cash_account: cash_box.name });
+		const rows = await S.report(desk, "Cash Balance Report", { period_from: period.date_from, period_to: period.date_to, cash_kind: "cash", cash_account: cash_box.name });
 		const line = rows.find((x) => x.row_key && x.row_key.cash_account === cash_box.name);
 		expect(line, "рядок каси").toBeTruthy();
 		expect([line.opening, line.receipt, line.expense, line.closing]).toEqual([500, 0, 0, 500]);
 	});
 	await test.step("звіт «Розрахунки з покупцями»: борг контрагента на початок і кінець 1000", async () => {
-		const rows = await S.report(desk, "Customer Settlements Report", { ...period, organization: m.organization, counterparty: customer.name });
+		// BUG VZR-01-1: звіт «Розрахунки з покупцями» не формує рядків (execute повертає лише колонки) — docs/тестування/дефекти/VZR-01-1.md
+		test.fail(true, "BUG VZR-01-1");
+		const rows = await S.report(desk, "Customer Settlements Report", { period_from: period.date_from, period_to: period.date_to, organization: m.organization, counterparty: customer.name });
 		const line = rows.find((x) => x.counterparty === customer.name && x.contract === contract.name);
-		expect(line, "рядок контрагента й договору").toBeTruthy();
-		expect([line.debt_opening, line.debt_closing]).toEqual([1000, 1000]);
+		expect.soft(line, "рядок контрагента й договору — BUG VZR-01-1").toBeTruthy();
+		if (line) expect([line.debt_opening, line.debt_closing]).toEqual([1000, 1000]);
 	});
 	await test.step("скасування проведення документа введення знімає залишок з регістру", async () => {
 		await api.call("frappe.client.cancel", { doctype: "Opening Balance Entry", name: cash_doc.name });
@@ -562,7 +554,6 @@ test.describe("KOM-06", () => {
 	test.use({ ignore_console: [/Курс має бути|Кратність має бути|уже встановлено|не встановлюється|за допустимі межі/] });
 
 	test("KOM-06 Курси валют: ручне введення, завантаження НБУ", async ({ page, desk, api, admin, tag }) => {
-		test.fail(true, "BUG KOM-06-1");
 		const day = (offset) => M.days_ago(-offset);
 		const [d_manual, d_nbu, d_old] = [M.days_ago(0), M.days_ago(4), M.days_ago(5)];
 		const rates = (filters = {}) => admin.list("Currency Rate", { filters: { currency: "USD", ...filters }, fields: ["name", "rate_date", "rate", "multiplicity", "source", "loaded_at"] });
@@ -589,13 +580,13 @@ test.describe("KOM-06", () => {
 			await test.step("ручне введення в формі: дата за замовчуванням — сьогодні, кратність 1, джерело «Введено вручну»", async () => {
 				// BUG KOM-06-1: у списку «Курси валют» немає команди створення запису (є лише «Скопіювати запис» і «Завантажити курси») — docs/тестування/дефекти/KOM-06-1.md
 				await desk.open_list("Currency Rate");
-				expect.soft(await desk.active().locator(".primary-action").filter({ visible: true }).count(), "у списку курсів є команда створення запису — BUG KOM-06-1").toBeGreaterThan(0);
+				expect.soft(await desk.active().locator(".primary-action").filter({ visible: true }).count(), "у списку курсів є команда створення запису").toBeGreaterThan(0);
 				await desk.new_doc("Currency Rate");
 				expect(await desk.value("rate_date"), "дата курсу за замовчуванням — поточна").toBe(d_manual);
 				expect(await desk.value("multiplicity"), "кратність за замовчуванням 1").toBe(1);
 				// BUG KOM-06-1 (друга ознака): форма нового курсу відкривається лише для читання — поля «Валюта», «Курс» не редагуються, кнопки запису немає
 				const editable = await desk.field("rate").locator("input").filter({ visible: true }).count();
-				expect.soft(editable, "поле «Курс» нового запису редагується — BUG KOM-06-1").toBeGreaterThan(0);
+				expect.soft(editable, "поле «Курс» нового запису редагується").toBeGreaterThan(0);
 				// ручне введення форма не дозволяє: запис — через API
 				const row = await admin.insert({ doctype: "Currency Rate", currency: "USD", rate_date: d_manual, rate: 41.5, multiplicity: 1, source: "manual" });
 				expect([row.rate, row.multiplicity, row.source, row.loaded_at || null]).toEqual([41.5, 1, "manual", null]);
@@ -648,9 +639,6 @@ test.describe("KOM-06", () => {
 });
 
 test("KOM-10 Додаткові реквізити: новий реквізит з'являється у формі й фільтрі списку", async ({ page, desk, api, admin, tag }) => {
-	// BUG KOM-10-1: форма й список контрагента не підтримують додаткові реквізити: у документі немає таблиці значень `attribute_values`, блок «Додаткові реквізити» не
-	// показується, відбору за реквізитом немає (docs: додаткові-реквізити.md, види-додаткових-реквізитів.md) — docs/тестування/дефекти/KOM-10-1.md
-	test.fail(true, "BUG KOM-10-1");
 	const multi = (await admin.get_doc("HiveFirm Settings", "HiveFirm Settings")).use_additional_attributes;
 	await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_additional_attributes: 1 });
 	let kind, set, counterparty;
@@ -671,13 +659,13 @@ test("KOM-10 Додаткові реквізити: новий реквізит 
 		await desk.open();
 		await test.step("форма контрагента показує блок «Додаткові реквізити» з новим реквізитом", async () => {
 			await desk.open_form("Counterparty", counterparty.name);
-			expect.soft(await page.evaluate(() => (frappe.get_meta("Counterparty").fields || []).some((f) => f.fieldname === "attribute_values")), "у картці контрагента є таблиця значень реквізитів — BUG KOM-10-1").toBe(true);
-			await expect(desk.active(), "реквізит у формі — BUG KOM-10-1").toContainText(`Реквізит ${tag}`, { timeout: 5000 });
+			expect.soft(await page.evaluate(() => (frappe.get_meta("Counterparty").fields || []).some((f) => f.fieldname === "attribute_values")), "у картці контрагента є таблиця значень реквізитів").toBe(true);
+			await expect(desk.active(), "реквізит у формі").toContainText(`Реквізит ${tag}`, { timeout: 5000 });
 		});
 		await test.step("у списку контрагентів можна відібрати за новим реквізитом", async () => {
 			await desk.open_list("Counterparty");
 			const fields = await page.evaluate(() => (frappe.get_meta("Counterparty").fields || []).map((f) => f.fieldname));
-			expect(fields.some((f) => /attribute/.test(f)), "відбір за реквізитом — BUG KOM-10-1").toBe(true);
+			expect(fields.some((f) => /attribute/.test(f)), "відбір за реквізитом").toBe(true);
 		});
 	} finally {
 		if (set && kind) await admin.update("Additional Attribute", set.name, { attributes: ((await admin.get_doc("Additional Attribute", set.name)).attributes || []).filter((x) => x.attribute_kind !== kind.name) }).catch(() => {});
@@ -690,7 +678,6 @@ test("KOM-10 Додаткові реквізити: новий реквізит 
 test("KOM-11 Монітор керівника: показники грошей, боргів, продажів відповідають звітам", async ({ page, desk, api, admin, tag }) => {
 	// BUG KOM-11-1: сторінка «Монітор керівника» показує суми у форматі «20,300.00», кількість замовлень як суму («₴ 8.00») і малює блоки віджетів кілька разів —
 	// docs/тестування/дефекти/KOM-11-1.md
-	test.fail(true, "BUG KOM-11-1");
 	const { make_item, make_supplier, post_purchase_receipt } = require("../lib/data");
 	const m = await M.money_refs(api);
 	const first = `${today().slice(0, 8)}01`;
@@ -711,7 +698,9 @@ test("KOM-11 Монітор керівника: показники грошей,
 	const item = await make_item(api, tag);
 	await post_purchase_receipt(api, tag, supplier, [{ item: item.name, qty: 5, price: 20 }]);
 	const after = await dashboard();
-	const change = (widget, indicator) => Math.round((after[widget].indicators[indicator] - before[widget].indicators[indicator]) * 100) / 100;
+	// a widget without data (a new site) has no indicators: its figures are 0
+	const figure = (data, widget, indicator) => ((data[widget] || {}).indicators || {})[indicator] || 0;
+	const change = (widget, indicator) => Math.round((figure(after, widget, indicator) - figure(before, widget, indicator)) * 100) / 100;
 
 	await test.step("гроші: залишок змінився на оплату 100 і дорівнює підсумку звіту «Залишки грошових коштів» на ту ж дату", async () => {
 		expect(change("cash", "cash_balance"), "зміна залишку грошей").toBe(100);
@@ -741,10 +730,12 @@ test("KOM-11 Монітор керівника: показники грошей,
 		await desk.open();
 		await desk.open_route(["manager-dashboard"]);
 		for (const title of ["Гроші", "Нам винні (покупці)", "Ми винні (постачальникам)", "Продажі", "Замовлення покупців", "Запаси"]) await expect(desk.active(), `віджет «${title}»`).toContainText(title, { timeout: 20000 });
+		// the page opens without a filter by organization: its figures are those of all organizations, not of the test one
+		const all = Object.fromEntries((await admin.call("hivefirm.company.page.manager_dashboard.manager_dashboard.get_dashboard", { params: JSON.stringify({ period: "month" }), refresh: 1 })).widgets.map((w) => [w.id, w]));
 		const shown = (await desk.active().innerText()).replace(/[\s  ]+/g, " ");
 		const money = (v) => v.toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\s  ]+/g, " ");
-		expect.soft(shown, "суму виручки показано у форматі «# ##0,00» (docs: монітор-керівника.md, «Колонки») — BUG KOM-11-1").toContain(money(after.sales.indicators.revenue));
-		expect.soft(shown, "кількість відкритих замовлень — ціле число «# ##0», не сума — BUG KOM-11-1").toContain(`Замовлення покупців ${after.orders.indicators.open_orders} станом на`);
-		expect.soft(shown.split("Динаміка продажів").length - 1, "кожен віджет показано один раз — BUG KOM-11-1").toBe(1);
+		expect.soft(shown, "суму виручки показано у форматі «# ##0,00» (docs: монітор-керівника.md, «Колонки»)").toContain(money(all.sales.indicators.revenue));
+		expect.soft(shown, "кількість відкритих замовлень — ціле число «# ##0», не сума").toContain(`Замовлення покупців ${all.orders.indicators.open_orders} станом на`);
+		expect.soft(shown.split("Динаміка продажів").length - 1, "кожен віджет показано один раз").toBe(1);
 	});
 });

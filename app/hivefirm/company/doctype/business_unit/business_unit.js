@@ -7,4 +7,15 @@ frappe.ui.form.on("Business Unit", {
 	setup(frm) {
 		frm.set_query("parent_business_unit", () => ({ filters: { is_group: 1, deletion_mark: 0 } }));
 	},
+	// a new document has no __onload from the server: the options that show the order scheme and the bins are read here
+	onload(frm) {
+		if (!frm.is_new() || frm.doc.__onload) return;
+		frm.doc.__onload = {};
+		["use_order_scheme", "use_storage_bins"].forEach((name) => {
+			frappe.db.get_single_value("HiveFirm Settings", name).then((value) => {
+				frm.doc.__onload[`${name}_option`] = value ? 1 : 0;
+				frm.refresh_fields();
+			});
+		});
+	},
 });

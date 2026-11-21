@@ -342,7 +342,31 @@ def boot_options(bootinfo=None):
             values[name] = str(value)
     if bootinfo is not None:
         bootinfo["hivefirm_settings"] = values
+        restore_manual_register_rights(bootinfo)
     return values
+
+
+# Independent information registers whose records are entered by hand (docs/компанія/курси-валют.md: «Записи ведуться у списку й
+# в окремій формі запису»). The platform takes the write rights of every register from the desk (a register is written by
+# posting documents); these ones keep the rights the role table gives.
+MANUAL_REGISTERS = ("Currency Rate",)
+
+
+def restore_manual_register_rights(bootinfo):
+    # the desk disables the form of every register in beeone_registers; these ones are edited by hand
+    registers = bootinfo.get("beeone_registers")
+    if registers:
+        for doctype in MANUAL_REGISTERS:
+            registers.pop(doctype, None)
+    user = bootinfo.get("user")
+    if not user:
+        return
+    for doctype in MANUAL_REGISTERS:
+        if not frappe.db.exists("DocType", doctype):
+            continue
+        for key, ptype in (("can_create", "create"), ("can_write", "write"), ("can_delete", "delete")):
+            if frappe.has_permission(doctype, ptype) and doctype not in (user.get(key) or []):
+                user.setdefault(key, []).append(doctype)
 
 
 # KOM-109: visibility conditions that depend on the data, not on a constant

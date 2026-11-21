@@ -260,6 +260,10 @@ class Organization(HiveFirmCatalog):
         from hivefirm.company.data import ensure_main_cash_box
 
         ensure_main_cash_box(self.name)
+        # docs/компанія/облікова-політика.md «Хто пише»: system fill of the first record
+        from hivefirm.company.policy import ensure_first_policy
+
+        ensure_first_policy(self.name)
 
     def on_update(self):
         if self.legal_entity_kind == INDIVIDUAL_ENTREPRENEUR and (self.proprietor_name or "").strip():

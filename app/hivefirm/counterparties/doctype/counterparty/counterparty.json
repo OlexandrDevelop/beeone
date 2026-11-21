@@ -7,30 +7,41 @@
  "field_order": [
   "code",
   "counterparty_name",
+  "counterparty_kind",
   "is_group",
   "parent_counterparty",
-  "full_name",
-  "counterparty_kind",
-  "edrpou",
-  "itn",
   "is_customer",
   "is_supplier",
   "is_other_party",
+  "main_tab",
+  "full_name",
+  "edrpou",
+  "itn",
   "is_consignor",
   "is_commission_agent",
   "branch_code",
-  "main_contract",
+  "main_col",
+  "main_phone",
+  "main_email",
+  "legal_address",
   "main_bank_account",
+  "contracts_tab",
+  "main_contract",
+  "contracts_html",
+  "contacts_tab",
+  "contacts_html",
+  "accounts_tab",
+  "accounts_html",
+  "extra_tab",
   "access_group",
   "responsible",
   "lead_source",
+  "own_organization",
   "comment",
   "deletion_mark",
   "predefined_id",
-  "own_organization",
-  "main_phone",
-  "main_email",
-  "legal_address"
+  "attribute_block",
+  "attribute_values"
  ],
  "fields": [
   {
@@ -52,6 +63,13 @@
    "search_index": 1
   },
   {
+   "fieldname": "counterparty_kind",
+   "fieldtype": "Select",
+   "label": "Counterparty Kind",
+   "options": "legal_entity\nindividual\nsole_proprietor",
+   "default": "legal_entity"
+  },
+  {
    "fieldname": "is_group",
    "fieldtype": "Check",
    "label": "Is Group",
@@ -62,33 +80,6 @@
    "fieldtype": "Link",
    "label": "Parent Counterparty",
    "options": "Counterparty",
-   "search_index": 1
-  },
-  {
-   "fieldname": "full_name",
-   "fieldtype": "Data",
-   "label": "Full Name",
-   "length": 250
-  },
-  {
-   "fieldname": "counterparty_kind",
-   "fieldtype": "Select",
-   "label": "Counterparty Kind",
-   "options": "legal_entity\nindividual\nsole_proprietor",
-   "default": "legal_entity"
-  },
-  {
-   "fieldname": "edrpou",
-   "fieldtype": "Data",
-   "label": "EDRPOU",
-   "length": 10,
-   "search_index": 1
-  },
-  {
-   "fieldname": "itn",
-   "fieldtype": "Data",
-   "label": "ITN",
-   "length": 12,
    "search_index": 1
   },
   {
@@ -110,6 +101,31 @@
    "default": "0"
   },
   {
+   "fieldname": "main_tab",
+   "fieldtype": "Tab Break",
+   "label": "Main"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name",
+   "length": 250
+  },
+  {
+   "fieldname": "edrpou",
+   "fieldtype": "Data",
+   "label": "EDRPOU",
+   "length": 10,
+   "search_index": 1
+  },
+  {
+   "fieldname": "itn",
+   "fieldtype": "Data",
+   "label": "ITN",
+   "length": 12,
+   "search_index": 1
+  },
+  {
    "fieldname": "is_consignor",
    "fieldtype": "Check",
    "label": "Is Consignor",
@@ -128,12 +144,30 @@
    "length": 4
   },
   {
-   "fieldname": "main_contract",
-   "fieldtype": "Link",
-   "label": "Main Contract",
-   "options": "Counterparty Contract",
-   "no_copy": 1,
-   "depends_on": "eval:!doc.is_group"
+   "fieldname": "main_col",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "main_phone",
+   "fieldtype": "Data",
+   "label": "Main Phone",
+   "length": 100,
+   "read_only": 1
+  },
+  {
+   "fieldname": "main_email",
+   "fieldtype": "Data",
+   "label": "Main Email",
+   "length": 100,
+   "read_only": 1
+  },
+  {
+   "fieldname": "legal_address",
+   "fieldtype": "Data",
+   "label": "Legal Address",
+   "length": 500,
+   "read_only": 1
   },
   {
    "fieldname": "main_bank_account",
@@ -142,6 +176,52 @@
    "options": "Bank Account",
    "no_copy": 1,
    "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "contracts_tab",
+   "fieldtype": "Tab Break",
+   "label": "Contracts",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "main_contract",
+   "fieldtype": "Link",
+   "label": "Main Contract",
+   "options": "Counterparty Contract",
+   "no_copy": 1,
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "contracts_html",
+   "fieldtype": "HTML",
+   "label": "Contracts"
+  },
+  {
+   "fieldname": "contacts_tab",
+   "fieldtype": "Tab Break",
+   "label": "Contact Persons",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "contacts_html",
+   "fieldtype": "HTML",
+   "label": "Contact Persons"
+  },
+  {
+   "fieldname": "accounts_tab",
+   "fieldtype": "Tab Break",
+   "label": "Bank Accounts",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "accounts_html",
+   "fieldtype": "HTML",
+   "label": "Bank Accounts"
+  },
+  {
+   "fieldname": "extra_tab",
+   "fieldtype": "Tab Break",
+   "label": "Additional"
   },
   {
    "fieldname": "access_group",
@@ -162,6 +242,16 @@
    "fieldtype": "Link",
    "label": "Lead Source",
    "options": "Lead Source"
+  },
+  {
+   "fieldname": "own_organization",
+   "fieldtype": "Link",
+   "label": "Organization (represents)",
+   "options": "Organization",
+   "is_virtual": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:!doc.is_group && doc.own_organization"
   },
   {
    "fieldname": "comment",
@@ -185,35 +275,15 @@
    "no_copy": 1
   },
   {
-   "fieldname": "own_organization",
-   "fieldtype": "Link",
-   "label": "Organization (represents)",
-   "options": "Organization",
-   "is_virtual": 1,
-   "read_only": 1,
-   "no_copy": 1,
-   "depends_on": "eval:!doc.is_group && doc.own_organization"
+   "fieldname": "attribute_block",
+   "fieldtype": "HTML",
+   "label": "Additional Attributes"
   },
   {
-   "fieldname": "main_phone",
-   "fieldtype": "Data",
-   "label": "Main Phone",
-   "length": 100,
-   "read_only": 1
-  },
-  {
-   "fieldname": "main_email",
-   "fieldtype": "Data",
-   "label": "Main Email",
-   "length": 100,
-   "read_only": 1
-  },
-  {
-   "fieldname": "legal_address",
-   "fieldtype": "Data",
-   "label": "Legal Address",
-   "length": 500,
-   "read_only": 1
+   "fieldname": "attribute_values",
+   "fieldtype": "Table",
+   "label": "Additional Attributes",
+   "options": "Object Attribute Value"
   }
  ],
  "is_submittable": 0,
@@ -225,46 +295,53 @@
   {
    "create": 1,
    "delete": 1,
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "write": 1,
    "role": "Адміністратор"
   },
   {
    "create": 1,
    "delete": 1,
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "write": 1,
    "role": "Керівник"
   },
   {
    "create": 1,
    "delete": 0,
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "write": 1,
    "role": "Менеджер з продажу"
   },
   {
    "create": 1,
    "delete": 0,
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "write": 1,
    "role": "Закупівельник"
   },
   {
    "create": 0,
    "delete": 0,
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "write": 0,
    "role": "Комірник"
   },
   {
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "write": 1,
    "role": "Адміністратор",
    "permlevel": 1
   },
   {
-   "read": 1, "report": 1,
+   "read": 1,
+   "report": 1,
    "write": 1,
    "role": "Керівник",
    "permlevel": 1

@@ -56,7 +56,7 @@ function add_variants_menu(report) {
 }
 
 function open_context() {
-    const route = frappe.get_route_options() || {};
+    const route = Object.assign({}, frappe.utils.get_query_params(), frappe.route_options || {});
     return {
         counterparty: route.counterparty,
         contract: route.contract,
@@ -107,7 +107,7 @@ frappe.query_reports["Counterparty Dossier"] = {
         call("get_form_state", { context: ctx }).then((state) => {
             for (const field of state.hidden) set_df(report, field, { hidden: 1 });
             for (const field of state.read_only) set_df(report, field, { read_only: 1 });
-            set_df(report, "date_to", { max_date: state.today });
+            set_df(report, "date_to", { max_date: frappe.datetime.str_to_obj(state.today) });
         });
         add_variants_menu(report);
         report.page.add_inner_button(__("Check"), () =>
@@ -135,7 +135,10 @@ frappe.query_reports["Counterparty Dossier"] = {
                             }
                             refresh_choices(report);
                         })
-                        .finally(() => (report._dossier_busy = false));
+                        .then(
+                            () => (report._dossier_busy = false),
+                            () => (report._dossier_busy = false)
+                        );
                 },
             });
         }

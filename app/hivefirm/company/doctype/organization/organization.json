@@ -87,7 +87,6 @@
    "fieldtype": "Data",
    "label": "Code",
    "length": 9,
-   "reqd": 1,
    "read_only": 1,
    "unique": 1,
    "no_copy": 1

@@ -117,7 +117,10 @@ def check_valid_from(doc):
 
     if not doc.valid_from:
         frappe.throw(_("Не заповнено поле „Діє з“"), frappe.MandatoryError)
-    doc.valid_from = first_of_month(doc.valid_from)
+    snapped = first_of_month(doc.valid_from)
+    if snapped != getdate(doc.valid_from):
+        frappe.msgprint(_("Облікова політика діє з початку місяця: дату змінено на {0}").format(date_text(snapped)))
+    doc.valid_from = snapped
     if doc.valid_from < MIN_VALID_FROM:
         frappe.throw(_("Дата облікової політики не може бути раніше 01.01.2000"))
 

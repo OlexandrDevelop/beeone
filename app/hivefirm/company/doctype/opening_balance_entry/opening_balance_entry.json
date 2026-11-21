@@ -1,6 +1,8 @@
 {
  "doctype": "DocType",
  "name": "Opening Balance Entry",
+ "autoname": "numbering",
+ "naming_rule": "Expression (old style)",
  "module": "Company",
  "is_submittable": 1,
  "track_changes": 1,

@@ -169,6 +169,8 @@ class HiveFirmSettings(Document):
 
     def on_update(self):
         clear_settings_cache()
+        # the options go to the forms with the boot info (frappe.boot.hivefirm_settings): a cached one would keep the old values
+        frappe.cache.delete_key("bootinfo")
         before = self.get_doc_before_save()
         fields = [
             field.fieldname

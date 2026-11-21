@@ -9,6 +9,7 @@ Source of truth: docs/контрагенти/контактна-інформац
 import re
 
 import frappe
+from frappe import _
 
 from hivefirm.counterparties import enums
 
@@ -245,6 +246,8 @@ def save_owner_contact_info(doc, owner_type):
     if rows is None:
         rows = getattr(doc, "flags", {}).get("contact_info") if hasattr(doc, "flags") else None
     if owner_type == "counterparty" and doc.get("is_group"):
+        if rows:
+            frappe.throw(_("Для групи контактну інформацію вводити не можна"))
         return
     if rows is not None:
         for message in set_contact_info(owner_type, doc.name, rows):

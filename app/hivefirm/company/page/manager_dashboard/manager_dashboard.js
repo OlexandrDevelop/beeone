@@ -14,8 +14,13 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 	const body = $('<div class="manager-dashboard"></div>').appendTo($(page.body));
 	const state = { params: { period: "month", compare_previous: 1 }, variant: "main", layout: null, meta: null };
 
-	function format_value(v) {
-		return v === null || v === undefined ? "" : format_currency(v, null, 2);
+	// «# ##0,00» for sums, «# ##0» for counts (docs/компанія/монітор-керівника.md, «Колонки»)
+	const COUNT_WIDGETS = ["orders"];
+
+	function format_value(v, count) {
+		if (v === null || v === undefined) return "";
+		const digits = count ? 0 : 2;
+		return Number(v).toLocaleString("uk-UA", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 	}
 
 	function tone_style(w, name) {
@@ -42,7 +47,7 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 			$("<div class='widget-value' style='font-size:2em;font-weight:600'>")
 				.attr("style", `font-size:2em;font-weight:600;${tone_style(w, "value")}`)
 				.attr("data-tone", (w.tones || {}).value || "")
-				.text(format_value(w.value))
+				.text(format_value(w.value, COUNT_WIDGETS.includes(w.id)))
 				.appendTo(card);
 			if (w.overdue) {
 				$("<div class='widget-overdue'>")
@@ -69,13 +74,19 @@ frappe.pages["manager-dashboard"].on_page_load = function (wrapper) {
 		return card;
 	}
 
+	// every start of refresh() takes a number; a slow answer of an earlier start is dropped (the parameters fire
+	// several refreshes in a row, each answer used to draw the blocks again)
+	let refresh_no = 0;
+
 	function refresh(force) {
-		body.empty();
+		const mine = ++refresh_no;
 		Promise.all([
 			frappe.call(MD + "get_page", { params: state.params, variant: state.variant, refresh: force ? 1 : 0 }),
 			frappe.call("hivefirm.company.dashboard.drilldown.get_drilldowns", { params: state.params }),
 		])
 			.then(([r, d]) => {
+				if (mine !== refresh_no) return;
+				body.empty();
 				const links = d.message || {};
 				const blocks = (r.message && r.message.blocks) || [];
 				blocks.forEach((b) => {

@@ -61,6 +61,18 @@ def _ensure_doc(doc):
     return doc
 
 
+def _as_document(doc):
+    """The form sends its model as a dict; the handlers work with a Document (attributes, flags, rows as objects)."""
+    if not isinstance(doc, dict) or not frappe or not doc.get("doctype"):
+        return doc
+    try:
+        if not frappe.db.exists("DocType", doc["doctype"]):
+            return doc
+        return frappe.get_doc(doc)
+    except Exception:
+        return doc
+
+
 def _get_doctype(doc):
     return getattr(doc, "doctype", None) if not isinstance(doc, dict) else doc.get("doctype")
 
@@ -139,7 +151,7 @@ def field_changed(doc, fieldname: str, row_name=None, confirmed=None):
     Повертає оновлений документ (dict або doc) та список змінених полів,
     або кидає / повертає NeedConfirmation.
     """
-    doc = _ensure_doc(doc)
+    doc = _as_document(_ensure_doc(doc))
     doctype = _get_doctype(doc)
     _check_doctype_permission(doctype)
 

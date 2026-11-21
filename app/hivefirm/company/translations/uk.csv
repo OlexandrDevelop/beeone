@@ -579,9 +579,9 @@ User cannot be changed,Користувача змінювати не можна
 Insufficient permissions to change settings of another user,Недостатньо прав для зміни налаштувань іншого користувача
 Organization {0} is not available to user {1},"Організація ""{0}"" недоступна користувачу ""{1}"""
 Item {0} is marked for deletion,"Елемент ""{0}"" позначено на видалення"
-Business unit {0} is not a warehouse,"Структурна одиниця ""{0}"" не є складом"
+Business unit {0} is not a warehouse,Структурна одиниця „{0}“ не є складом
 Warehouse {0} is not available to user {1},"Склад ""{0}"" недоступний користувачу ""{1}"""
-Business unit {0} is not a department,"Структурна одиниця ""{0}"" не є підрозділом"
+Business unit {0} is not a department,Структурна одиниця „{0}“ не є підрозділом
 Cash box {0} does not belong to organization {1},"Каса ""{0}"" не належить організації ""{1}"""
 Bank account {0} does not belong to organization {1},"Банківський рахунок ""{0}"" не належить організації ""{1}"""
 Price type {0} is marked for deletion,"Вид цін ""{0}"" позначений на видалення"
@@ -718,3 +718,5 @@ Added: {0},Додано: {0}
 Вид „{0}“ не належить наборам об'єкта,Вид „{0}“ не належить наборам об'єкта
 Додатковий реквізит „{0}“ доступний лише для читання,Додатковий реквізит „{0}“ доступний лише для читання
 bank,Банківський рахунок,Opening Balance Cash
+Digits must be from 1 to 12,Кількість цифр має бути від 1 до 12
+A numbering setting for this document type and scope already exists,Правило нумерації для цього виду документа й області вже існує

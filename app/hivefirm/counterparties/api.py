@@ -276,15 +276,20 @@ def search_counterparties(text):
     text = (text or "").strip()
     if not text:
         return []
+    from hivefirm.counterparties.access import visible_counterparties_condition
+
     like = f"%{text}%"
+    # RLS: the raw SQL does not go through User Permissions (groups of access, KNT-053)
+    visible = visible_counterparties_condition()
     names = set(
         frappe.db.sql_list(
-            """
+            f"""
             SELECT name FROM `tabCounterparty`
             WHERE IFNULL(deletion_mark, 0) = 0
               AND (counterparty_name LIKE %s OR full_name LIKE %s OR code LIKE %s
                    OR edrpou LIKE %s OR itn LIKE %s)
-            """,
+              {"AND " + visible if visible else ""}
+            """,  # noqa: S608
             (like, like, like, like, like),
         )
     )
@@ -292,13 +297,17 @@ def search_counterparties(text):
     names.update(owner for _owner_type, owner in found)
     if not names:
         return []
-    return frappe.get_all(
+    rows = frappe.get_all(
         "Counterparty",
         filters={"name": ["in", list(names)], "deletion_mark": 0},
-        pluck="name",
+        fields=["name", "access_group"],
         order_by="counterparty_name asc",
         limit_page_length=0,
     )
+    from hivefirm.counterparties.access import allowed_access_groups
+
+    allowed = allowed_access_groups()
+    return [r.name for r in rows if allowed is None or not r.access_group or r.access_group in allowed]
 
 
 @frappe.whitelist()
