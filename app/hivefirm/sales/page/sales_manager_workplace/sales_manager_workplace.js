@@ -59,12 +59,12 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 		orders.forEach((o) => {
 			const reasons = (o.problem_reasons || []).map((r) => __(r)).join(", ");
 			const state_badge = o.order_state
-				? `<span class="indicator-pill" style="background:${frappe.utils.escape_html(o.state_color || "#999")};color:#fff">${frappe.utils.escape_html(o.order_state)}</span>`
+				? `<span class="indicator-pill" style="background:${frappe.utils.escape_html(o.state_color || "#999")};color:#fff">${frappe.utils.escape_html(o.order_state_title || o.order_state)}</span>`
 				: "";
 			const row = $(`<tr data-name="${frappe.utils.escape_html(o.name)}" style="cursor:pointer">
 				<td><a href="/app/customer-order/${encodeURIComponent(o.name)}">${frappe.utils.escape_html(o.name)}</a></td>
 				<td>${frappe.datetime.str_to_user(o.posting_date)}</td>
-				<td>${frappe.utils.escape_html(o.counterparty || "")}</td>
+				<td>${frappe.utils.escape_html(o.counterparty_title || o.counterparty || "")}</td>
 				<td>${state_badge}</td>
 				<td class="text-right">${format(o.document_amount, "Currency", o.currency)}</td>
 				<td class="text-right">${o.shipped_percent == null ? "" : format(o.shipped_percent, "Percent")}</td>
@@ -82,7 +82,7 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 		panel_area.empty();
 		const rows = (data.rows || [])
 			.map(
-				(r) => `<tr><td>${frappe.utils.escape_html(r.item || "")}</td>
+				(r) => `<tr><td>${frappe.utils.escape_html(r.item_title || r.item || "")}</td>
 					<td class="text-right">${format(r.qty, "Float")}</td>
 					<td class="text-right">${format(r.reserve, "Float")}</td></tr>`
 			)
@@ -149,7 +149,7 @@ frappe.pages["sales-manager-workplace"].on_page_load = function (wrapper) {
 	function refresh() {
 		frappe.call(method + "get_workplace", { filters: state.filters }).then((r) => {
 			const data = r.message || { orders: [], totals: {} };
-			render_totals(data.totals, common_currency(data.orders));
+			render_totals(data.totals, common_currency(data.orders) || data.currency);
 			render_list(data.orders);
 			body.attr("data-orders", data.orders.length);
 			if (state.selected && data.orders.some((o) => o.name === state.selected)) {

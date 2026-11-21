@@ -38,13 +38,17 @@ def expand_counterparties(counterparties):
     """Counterparty groups are replaced by all their elements (nested groups included); elements stay."""
     result = []
     for name in _as_list(counterparties):
-        lft, rgt, is_group = frappe.db.get_value("Counterparty", name, ["lft", "rgt", "is_group"]) or (None, None, 0)
-        if not is_group:
+        if not frappe.db.get_value("Counterparty", name, "is_group"):
             result.append(name)
             continue
-        result += frappe.get_all(
-            "Counterparty", filters={"lft": [">", lft], "rgt": ["<", rgt], "is_group": 0}, pluck="name"
-        )
+        # the elements below the group by `parent_counterparty` (the table keeps no lft/rgt columns)
+        level = [name]
+        while level:
+            children = frappe.get_all(
+                "Counterparty", filters={"parent_counterparty": ["in", level]}, fields=["name", "is_group"]
+            )
+            result += [c.name for c in children if not c.is_group]
+            level = [c.name for c in children if c.is_group]
     return list(dict.fromkeys(result))
 
 

@@ -51,7 +51,8 @@ def _state_group(order) -> str | None:
 def _metrics(order) -> dict:
     from hivefirm.sales.report.customer_orders_analysis import metrics
 
-    return metrics.metrics(order)
+    # the indicators take the name of the order (or a row with `name`), not a document
+    return metrics.metrics(order.name)
 
 
 def _has_services(order) -> bool:

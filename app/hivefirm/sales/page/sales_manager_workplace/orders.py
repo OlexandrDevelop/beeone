@@ -116,12 +116,22 @@ def _to_ship_amount(order, unshipped_qty) -> float:
     return flt(amount, analysis.MONEY_PRECISION)
 
 
+def _titles(doctype, names, field) -> dict:
+    """{name: title} of the linked records: the list shows the names, not the codes (docs/продажі/робоче-місце-менеджера.md:66)."""
+    names = [n for n in dict.fromkeys(names) if n]
+    if not names:
+        return {}
+    return {r.name: r[field] for r in frappe.get_all(doctype, filters={"name": ["in", names]}, fields=["name", field])}
+
+
 def build_rows(orders, today=None) -> list:
     """Rows of the list with the indicators, the problem flag and its reasons; also `_to_ship_amount`/`_overdue` for totals."""
     today = getdate(today or nowdate())
     names = [o.name for o in orders]
     reserve, without_reserve = _reserves(names)
     payment_overdue = _overdue_payments(names, today)
+    counterparties = _titles("Counterparty", [o.counterparty for o in orders], "counterparty_name")
+    states = _titles("Customer Order State", [o.order_state for o in orders], "title")
     rows = []
     for order in orders:
         m = analysis.metrics(order, today)
@@ -142,7 +152,9 @@ def build_rows(orders, today=None) -> list:
                 "name": order.name,
                 "posting_date": order.posting_date,
                 "counterparty": order.counterparty,
+                "counterparty_title": counterparties.get(order.counterparty) or order.counterparty,
                 "order_state": order.order_state,
+                "order_state_title": states.get(order.order_state) or order.order_state,
                 "state_color": m["state_color"],
                 "state_group": group,
                 "document_amount": flt(order.document_amount, analysis.MONEY_PRECISION),
@@ -192,9 +204,11 @@ def get_panel(name) -> dict:
 
     doc = frappe.get_doc(ORDER, name)
     doc.check_permission("read")
+    items = _titles("Item", [r.item for r in doc.get("inventory") or []], "item_name")
     rows = [
         {
             "item": r.item,
+            "item_title": items.get(r.item) or r.item,
             "item_variant": r.item_variant,
             "qty": flt(r.qty),
             "reserve": flt(r.reserve),

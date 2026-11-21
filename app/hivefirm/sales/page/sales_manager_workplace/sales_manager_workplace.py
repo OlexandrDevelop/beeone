@@ -51,7 +51,9 @@ def get_workplace(filters=None) -> dict:
     filters = normalize(frappe.parse_json(filters) if isinstance(filters, str) else filters)
     from hivefirm.sales.page.sales_manager_workplace.orders import get_orders
 
-    return {"filters": filters, **get_orders(filters)}
+    from hivefirm.company.settings import get_setting
+
+    return {"filters": filters, "currency": get_setting("accounting_currency"), **get_orders(filters)}
 
 
 @frappe.whitelist()

@@ -566,12 +566,6 @@ test("PRD-12 Комісія: передача комісіонеру і звіт
 });
 
 test("PRD-13 Робоче місце менеджера: список замовлень, статуси, швидкі дії", async ({ page, desk, api, tag }) => {
-	// BUG PRD-13-1: відбір за контрагентом дає помилку сервера — docs/тестування/дефекти/PRD-13-1.md
-	test.fail(true, "BUG PRD-13-1");
-	// BUG PRD-13-2: у списку коди контрагента і стану замість назв — docs/тестування/дефекти/PRD-13-2.md
-	test.fail(true, "BUG PRD-13-2");
-	// BUG PRD-13-3: для вибраного замовлення немає швидких дій — docs/тестування/дефекти/PRD-13-3.md
-	test.fail(true, "BUG PRD-13-3");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const order = await S.make_order(api, sale, [{ qty: 5, price: 100, reserve: 3 }], { state: await state_name(api, STATE.in_progress) });
 	await S.ship_order(api, sale, order, 2);
