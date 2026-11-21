@@ -279,7 +279,6 @@ test("E2E-02 Повернення: продаж → повернення від 
 
 test("E2E-03 Місяць роботи: серія документів → закриття місяця → прибутки і збитки, баланс", async ({ page, desk, api, admin, tag }) => {
 	// окремий місяць і окрема організація: закриття не блокує інші сценарії (docs/фінанси/закриття-місяця.md: один документ на організацію й місяць)
-	test.fail(true, "BUG E2E-03-1");
 	const MONTH = "2026-10";
 	const day = (d) => `${MONTH}-${String(d).padStart(2, "0")}`;
 	const { m, r, sale, supplier } = await make_trade(api, admin, tag);
