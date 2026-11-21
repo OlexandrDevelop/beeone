@@ -613,12 +613,6 @@ test("PRD-13 Робоче місце менеджера: список замов
 });
 
 test("PRD-14 Звіти: продажі, валовий прибуток, аналіз замовлень — суми збігаються з проведеними документами", async ({ page, desk, api, tag }) => {
-	// BUG PRD-14-1: звіти відкриваються без періоду за замовчуванням і дають помилку — docs/тестування/дефекти/PRD-14-1.md
-	test.fail(true, "BUG PRD-14-1");
-	// BUG PRD-14-2: «Аналіз замовлень» з відбором за контрагентом — помилка сервера — docs/тестування/дефекти/PRD-14-2.md
-	test.fail(true, "BUG PRD-14-2");
-	// BUG PRD-14-3: «Аналіз замовлень» не показує замовлено / відвантажено / залишок / % — docs/тестування/дефекти/PRD-14-3.md
-	test.fail(true, "BUG PRD-14-3");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const order = await S.make_order(api, sale, [{ qty: 5, price: 100, reserve: 5 }]);
 	const shipment = await S.ship_order(api, sale, order, 2);

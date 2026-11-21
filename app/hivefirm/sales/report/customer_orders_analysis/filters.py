@@ -208,29 +208,35 @@ def group_orders(orders, grouping=None, sum_fields=("order_amount",)) -> list:
             combos = [c + [v] for c in combos for v in values]
         return combos
 
+    from hivefirm.sales.report.customer_orders_analysis import metrics as order_metrics
+
     tree = {}
+    shown = {}
     for order in orders:
         order.order_amount = order.document_amount
+        # indicators of the order (ordered, shipped, remainder, %, paid, overdue): docs/продажі/звіт-аналіз-замовлень.md:42-52
+        shown[order.name] = order_metrics.metrics(order.name)
         for path in paths(order):
             node = tree
             for value in path:
-                node = node.setdefault(value, {"__rows": [], "__sum": dict.fromkeys(sum_fields, 0.0)})
-                for field in sum_fields:
-                    node["__sum"][field] += flt(order.get(field))
+                node = node.setdefault(value, {"__rows": [], "__all": []})
+                node["__all"].append(shown[order.name])
             node["__rows"].append(order)
 
     rows = []
 
     def walk(node, level):
-        for value in sorted((k for k in node if k not in ("__rows", "__sum")), key=lambda v: (v is None, str(v))):
+        for value in sorted((k for k in node if k not in ("__rows", "__all")), key=lambda v: (v is None, str(v))):
             child = node[value]
-            rows.append({"group": value, "dimension": grouping[level], "is_group": 1, "indent": level, **child["__sum"]})
+            rows.append({"group": value, "dimension": grouping[level], "is_group": 1, "indent": level, **order_metrics.group_totals(child["__all"])})
             if level + 1 < len(grouping):
                 walk(child, level + 1)
             else:
                 for order in child["__rows"]:
-                    rows.append({"order": order.name, "indent": level + 1, "order_state": order.order_state,
-                                 "shipment_date": order.shipment_date, "order_amount": order.order_amount})
+                    m = shown[order.name]
+                    rows.append({"order": order.name, "indent": level + 1, "order_state": order.order_state, "state_color": m["state_color"],
+                                 "shipment_date": order.shipment_date, "order_amount": order.order_amount,
+                                 **{k: m[k] for k in (*order_metrics.SUM_FIELDS, "shipped_percent", "paid_percent", "overdue_days") if k != "order_amount"}})
 
     walk(tree, 0)
     return rows

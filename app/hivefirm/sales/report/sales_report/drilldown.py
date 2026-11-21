@@ -240,7 +240,9 @@ def header_parts(filters):
         names = _as_list(filters.get(field))
         if not names:
             continue
-        titles = [frappe.db.get_value(doctype, n, "title") or n for n in names]
+        # the title field of the DocType (Item has `item_name`, no `title`)
+        title_field = frappe.get_meta(doctype).title_field or "name"
+        titles = [frappe.db.get_value(doctype, n, title_field) or n for n in names]
         selections.append(f"{caption}: {', '.join(titles)}")
     return {
         "period": period_text(filters),

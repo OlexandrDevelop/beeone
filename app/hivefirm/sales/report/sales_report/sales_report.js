@@ -11,6 +11,9 @@ function sales_report_fill(step) {
 
 frappe.query_reports["Sales Report"] = {
     onload(report) {
+        // the period of a report by default: from the first day of the current month to today (PRD-14-1)
+        if (!report.get_filter_value("date_from")) report.set_filter_value("date_from", frappe.datetime.month_start());
+        if (!report.get_filter_value("date_to")) report.set_filter_value("date_to", frappe.datetime.get_today());
         report.page.add_inner_button(__("Excel"), () => sales_report_export(report, "xlsx"), __("Export"));
         report.page.add_inner_button(__("PDF"), () => sales_report_export(report, "pdf"), __("Export"));
         report.page.add_inner_button(__("Перевірка правильності"), () => sales_report_selfcheck(report), __("Перевірка"));
