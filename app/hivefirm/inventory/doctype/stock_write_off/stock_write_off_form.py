@@ -58,17 +58,30 @@ def _main_business_line():
 
 
 def _default_expense_item(kind):
-    """The default expense item of the kind (by title), None for «to_expenses» or when it is not in the base."""
-    title = DEFAULT_EXPENSE_ITEM_TITLES.get(kind)
-    if not title:
+    """The default expense item of the kind (by predefined_id or title), None for «to_expenses» or when it is not in the base."""
+    if not kind or kind == "to_expenses":
         return None
     found = frappe.get_all(
         "Income Expense Item",
-        filters={"title": title, "item_kind": "expense", "is_group": 0, "deletion_mark": 0},
+        filters={"predefined_id": kind, "item_kind": "expense", "is_group": 0, "deletion_mark": 0},
         pluck="name",
         limit_page_length=1,
     )
-    return found[0] if found else None
+    if found:
+        return found[0]
+    titles = [DEFAULT_EXPENSE_ITEM_TITLES.get(kind), "Нестачі і втрати", "Нестачі"]
+    for title in titles:
+        if not title:
+            continue
+        found = frappe.get_all(
+            "Income Expense Item",
+            filters={"title": title, "item_kind": "expense", "is_group": 0, "deletion_mark": 0},
+            pluck="name",
+            limit_page_length=1,
+        )
+        if found:
+            return found[0]
+    return None
 
 
 def _is_default_of_other_kind(item, kind):
@@ -169,6 +182,8 @@ def on_create_stock_write_off(doc):
             doc.organization = values.organization or doc.organization
             doc.warehouse = values.warehouse or doc.warehouse
             doc.department = values.department or doc.department
+        if not _rows(doc):
+            _fill_by_stock_count(doc, count)
     else:
         doc.operation_kind = "to_expenses"
     doc.expense_item = _default_expense_item(doc.operation_kind)

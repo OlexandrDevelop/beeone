@@ -68,93 +68,83 @@ def get_columns():
 
 
 def execute(filters=None):
-    """Return columns and calculated funnel rows for each lead stage."""
+    """Cohort/flow transitions; empty unrelated stages never change the cohort base."""
     import frappe
+    from frappe.utils import getdate, get_datetime, flt, cint, nowdate
 
     filters = frappe._dict(filters or {})
-    stages = frappe.get_all(
-        "Lead Stage",
-        fields=["name", "title", "sort_order", "probability", "stage_kind"],
-        order_by="sort_order asc",
-    )
-
-    conds = []
-    vals = {}
-    if filters.get("responsible"):
-        conds.append("responsible = %(responsible)s")
-        vals["responsible"] = filters.responsible
-    if filters.get("source"):
-        conds.append("source = %(source)s")
-        vals["source"] = filters.source
-    if filters.get("date_from"):
-        conds.append("period >= %(date_from)s")
-        vals["date_from"] = filters.date_from
-    if filters.get("date_to"):
-        conds.append("period <= %(date_to)s")
-        vals["date_to"] = f"{filters.date_to} 23:59:59"
-
-    where = f"WHERE {' AND '.join(conds)}" if conds else ""
-    entries = frappe.db.sql(f"""
-        SELECT lead, stage, previous_stage, expected_amount
-        FROM `tabLead Stage Register`
-        {where}
-        ORDER BY period ASC
-    """, vals, as_dict=True)
-
-    stage_entered = {s.title: set() for s in stages}
-    stage_passed = {s.title: set() for s in stages}
-    stage_lost = {s.title: set() for s in stages}
-    stage_amount = {s.title: 0.0 for s in stages}
-
-    lead_stages = {}
-    for e in entries:
-        st_title = e.stage
-        for s in stages:
-            if s.name == e.stage or s.title == e.stage:
-                st_title = s.title
-                break
-        if st_title in stage_entered:
-            stage_entered[st_title].add(e.lead)
-            stage_amount[st_title] += float(e.expected_amount or 0.0)
-        lead_stages.setdefault(e.lead, []).append(st_title)
-
-    titles_order = [s.title for s in stages]
-    for lead, visited in lead_stages.items():
-        for i, st in enumerate(titles_order[:-1]):
-            if st in visited:
-                if any(other in visited for other in titles_order[i + 1:]):
-                    stage_passed[st].add(lead)
-
-    first_entered = len(stage_entered[titles_order[0]]) if titles_order and titles_order[0] in stage_entered else 0
-    prev_entered = 0
-
-    rows = []
-    for s in stages:
-        if s.stage_kind == "lost" and not int(filters.get("include_lost", 1)):
+    end = getdate(filters.date_to or nowdate())
+    start = getdate(filters.date_from or end.replace(day=1))
+    if start > end:
+        frappe.throw(frappe._("Invalid reporting period"))
+    stages = frappe.get_list("Lead Stage", fields=["name", "title", "sort_order", "probability", "stage_kind"],
+                             order_by="sort_order, name", limit_page_length=0)
+    by_name = {stage.name: stage for stage in stages}
+    aliases = {stage.title: stage.name for stage in stages}
+    def stage_key(value):
+        return value if value in by_name else aliases.get(value)
+    cohort = filters.get("date_kind", "lead_created") == "lead_created"
+    conditions = {key: filters[key] for key in ("source", "responsible") if filters.get(key)}
+    if cohort:
+        conditions["created_on"] = ["between", [start, end]]
+    leads = frappe.get_list("Lead", filters=conditions,
+        fields=["name", "counterparty", "converted_on"], limit_page_length=0)
+    lead_by_name = {lead.name: lead for lead in leads}
+    facts = {stage.name: dict(entered=set(), passed=set(), lost=set(), durations=[], amount=0.0, won_amount=0.0)
+             for stage in stages}
+    if not leads:
+        return get_columns(), []
+    histories = frappe.get_list("Lead Stage Register", filters={
+        "lead": ["in", list(lead_by_name)], "period": ["<=", f"{end} 23:59:59.999999"],
+    }, fields=["lead", "stage", "previous_stage", "period", "status", "expected_amount"],
+        order_by="period, creation, name", limit_page_length=0)
+    previous, latest = {}, {}
+    for entry in histories:
+        key = stage_key(entry.stage)
+        if not key:
             continue
-        ent = len(stage_entered.get(s.title, set()))
-        pas = len(stage_passed.get(s.title, set()))
-        lost = len(stage_lost.get(s.title, set()))
-
-        conv_prev = round(ent / prev_entered * 100.0, 1) if prev_entered else (100.0 if ent else 0.0)
-        conv_start = round(ent / first_entered * 100.0, 1) if first_entered else 0.0
-        amt = stage_amount.get(s.title, 0.0)
-        prob = float(s.probability or 0.0)
-        forecast = round(amt * prob / 100.0, 2)
-
-        rows.append({
-            "stage": s.title,
-            "stage_name": s.title,
-            "entered": ent,
-            "passed": pas,
-            "conv_prev": conv_prev,
-            "conv_start": conv_start,
-            "lost_here": lost,
-            "avg_days": 0.0,
-            "amount": amt,
-            "forecast": forecast,
-            "won_amount": amt if s.stage_kind == "won" else 0.0,
-        })
-        prev_entered = ent
-
+        day = getdate(entry.period)
+        included = cohort or start <= day <= end
+        if included:
+            facts[key]["entered"].add(entry.lead)
+        old = previous.get(entry.lead)
+        old_key = stage_key(entry.previous_stage) or (old[0] if old else None)
+        if old_key and old_key != key and included:
+            if by_name[key].stage_kind == "lost":
+                facts[old_key]["lost"].add(entry.lead)
+            elif by_name[key].stage_kind == "won" or by_name[key].sort_order > by_name[old_key].sort_order:
+                facts[old_key]["passed"].add(entry.lead)
+            if old:
+                facts[old_key]["durations"].append(max((get_datetime(entry.period) - old[1]).total_seconds(), 0) / 86400)
+        previous[entry.lead] = (key, get_datetime(entry.period))
+        latest[entry.lead] = (key, flt(entry.expected_amount))
+    for key, amount in latest.values():
+        facts[key]["amount"] += amount
+    converted = {lead.counterparty: lead.name for lead in leads if lead.counterparty and lead.converted_on
+                 and start <= getdate(lead.converted_on) <= end}
+    if converted:
+        for sale in frappe.get_list("Sales Register", filters={"counterparty": ["in", list(converted)],
+            "posting_date": ["between", [start, end]]},
+            fields=["counterparty", "direction", "amount"], limit_page_length=0):
+            last = latest.get(converted[sale.counterparty])
+            if last and by_name[last[0]].stage_kind == "won":
+                facts[last[0]]["won_amount"] += flt(sale.amount) * (-1 if sale.direction == "expense" else 1)
+    base = len(leads) if cohort else next((len(facts[s.name]["entered"]) for s in stages if facts[s.name]["entered"]), 0)
+    previous_open = 0
+    rows = []
+    for stage in stages:
+        fact = facts[stage.name]
+        count = len(fact["entered"])
+        if stage.stage_kind == "lost" and not cint(filters.get("include_lost", 1)):
+            continue
+        durations = fact["durations"]
+        rows.append(dict(stage=stage.name, stage_name=stage.title, entered=count, passed=len(fact["passed"]),
+            lost_here=len(fact["lost"]), conv_start=flt(count / base * 100, 1) if base else 0,
+            conv_prev=flt(count / previous_open * 100, 1) if previous_open else (100 if count and stage.stage_kind == "open" else 0),
+            avg_days=flt(sum(durations) / len(durations), 1) if durations else 0,
+            amount=flt(fact["amount"], 2), probability=flt(stage.probability),
+            forecast=flt(fact["amount"] * flt(stage.probability) / 100 if cint(filters.weighted) else fact["amount"], 2),
+            won_amount=flt(fact["won_amount"], 2)))
+        if stage.stage_kind == "open":
+            previous_open = count
     return get_columns(), rows

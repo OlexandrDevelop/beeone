@@ -21,8 +21,6 @@ function deadline(year, month) {
 }
 
 test("ZVT-01 Календар звітності: звіти організації за матрицею зі строками", async ({ desk, api, admin, tag }) => {
-	// BUG ZVT-01-1: звіт «Календар звітності» не має виконання (лише структура) — docs/тестування/дефекти/ZVT-01-1.md
-	test.fail(true, "BUG ZVT-01-1");
 	const w = await V.make_vat_world(api, admin, tag, { stock: 0 });
 	const [year, month] = V.today().split("-").map(Number);
 	await desk.open();
@@ -30,14 +28,13 @@ test("ZVT-01 Календар звітності: звіти організац�
 		organizations: JSON.stringify([w.org.name]), date_from: `${year}-${String(month).padStart(2, "0")}-01`, date_to: `${year}-12-31`, kind: "Reports", pending_only: 0,
 	});
 	// ТОВ на загальній системі з ПДВ (Ю2): декларація з ПДВ щомісяця, строк — 20 днів після місяця
-	const vat = rows.find((r) => /ПДВ|vat/i.test(r.item || "") && r.deadline === deadline(year, month));
+	// Identify the form by its stable kind, not an abbreviation absent from its full title.
+	const vat = rows.find((r) => r.report_kind === "vat_return" && r.period_label === `${year}/${month}` && r.deadline === deadline(year, month));
 	expect.soft(!!vat, `BUG ZVT-01-1: рядок декларації з ПДВ за ${month}.${year} зі строком ${deadline(year, month)} (рядків у звіті: ${rows.length})`).toBe(true);
 	expect.soft(rows.every((r) => r.organization === w.org.name)).toBe(true);
 });
 
 test("ZVT-02 Декларація ЄП ФОП / юрособи: дохід з книги, ставка, сума ЄП", async ({ desk, api, admin, tag }) => {
-	// BUG ZVT-02-1: звіти «Декларація ЄП ФОП» і «Декларація ЄП юрособи» не мають виконання — docs/тестування/дефекти/ZVT-02-1.md
-	test.fail(true, "BUG ZVT-02-1");
 	const fop = await V.make_fop(api, admin, tag, { receipts: [{ amount: 1200, date: "2026-02-10" }, { amount: 600, date: "2026-05-10" }] });
 	const entries = await book(admin, fop.org.name);
 	const income = (to) => round2(entries.filter((e) => e.entry_kind === "income" && e.entry_date <= to).reduce((s, e) => s + e.amount, 0));

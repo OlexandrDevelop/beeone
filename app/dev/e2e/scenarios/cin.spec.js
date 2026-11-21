@@ -75,8 +75,6 @@ async function add_row_collapsed(desk, table) {
 }
 
 test("CIN-01 Встановлення цін: документ записує ціни виду цін з дати", async ({ page, desk, api, tag }) => {
-	// BUG CIN-01-1: «При зміні» номенклатури рядка Встановлення цін падає на сервері, поточна ціна й одиниця не підставляються — docs/тестування/дефекти/CIN-01-1.md
-	test.fail(true, "BUG CIN-01-1");
 	const kg = await make_item(api, tag, { stock_uom: "кілограм" });
 	const retail = await make_price_type(api, tag, "Роздрібна");
 	const first = await set_prices(api, [{ price_type: retail.name, item: kg.name, price: 100 }], "2026-01-10");
@@ -143,10 +141,6 @@ test("CIN-01 Встановлення цін: документ записує ц
 });
 
 test("CIN-02 Ціна підставляється в документ: з договору / виду цін на дату, перерахунок суми", async ({ page, desk, api, tag }) => {
-	// BUG CIN-02-1: форма замовлення не виконує «При зміні»: договір, вид цін, ціна й суми не підставляються — docs/тестування/дефекти/CIN-02-1.md
-	test.fail(true, "BUG CIN-02-1");
-	// BUG CIN-02-2: зміна одиниці рядка на упаковку падає на сервері — docs/тестування/дефекти/CIN-02-2.md
-	test.fail(true, "BUG CIN-02-2");
 	const r = await refs(api);
 	const kg = await make_item(api, tag, { stock_uom: "кілограм" });
 	const pack = await api.insert({ doctype: "Item UOM", item: kg.name, uom: "упаковка", conversion_factor: 10 });
@@ -281,8 +275,6 @@ test("CIN-03 Розрахунковий вид цін: ціна = базова �
 });
 
 test("CIN-04 Ціни постачальника: реєструються з прибуткової накладної, підставляються в замовлення постачальнику", async ({ page, desk, api, tag }) => {
-	// BUG CIN-04-1: форма замовлення постачальнику не виконує «При зміні»: договір, вид цін контрагента, ціна й суми не підставляються — docs/тестування/дефекти/CIN-04-1.md
-	test.fail(true, "BUG CIN-04-1");
 	const r = await refs(api);
 	const kg = await make_item(api, tag);
 	const supplier = await make_supplier(api, tag);
@@ -349,12 +341,6 @@ test("CIN-04 Ціни постачальника: реєструються з п
 });
 
 test("CIN-05 Знижки ручні й автоматичні, дисконтні картки", async ({ page, desk, api, admin, tag }) => {
-	// BUG CIN-05-1: форма замовлення не переносить знижку договору в рядок — docs/тестування/дефекти/CIN-05-1.md
-	test.fail(true, "BUG CIN-05-1");
-	// BUG CIN-05-2: націнка (вид знижки «Націнка») не застосовується — docs/тестування/дефекти/CIN-05-2.md
-	test.fail(true, "BUG CIN-05-2");
-	// BUG CIN-05-3: автоматичні знижки не застосовуються в замовленні покупця й видатковій накладній — docs/тестування/дефекти/CIN-05-3.md
-	test.fail(true, "BUG CIN-05-3");
 	await with_settings(admin, { use_discounts: 1, use_automatic_discounts: 1, use_discount_cards: 1 }, async () => {
 		const sale = await S.make_sale(api, tag, { stock: 0 });
 		const price_type = await make_price_type(api, tag, "Роздрібна");
@@ -428,9 +414,9 @@ test("CIN-05 Знижки ручні й автоматичні, дисконтн
 });
 
 test("CIN-06 Прайс-лист: формується з цінами й залишками", async ({ page, desk, api, tag }) => {
-	// BUG CIN-06-1: звіт «Прайс-лист» не формується: порожній результат і помилка в консолі — docs/тестування/дефекти/CIN-06-1.md
-	test.fail(true, "BUG CIN-06-1");
-	const sale = await S.make_sale(api, tag, { stock: 7 });
+	const sale = await S.make_sale(api, tag, { stock: 7, stock_date: "2026-01-15" });
+	// A future receipt must not enter the May balance.
+	await S.make_stock(api, sale, 3, 40, sale.item, "2026-09-15");
 	const retail = await make_price_type(api, tag, "Роздрібна");
 	const wholesale = await make_price_type(api, tag, "Оптова");
 	const without = await make_item(api, `${tag}-безЦін`);
@@ -455,6 +441,7 @@ test("CIN-06 Прайс-лист: формується з цінами й зал
 		const later = await S.report(desk, "Price List", { ...filters, on_date: "2026-10-01" });
 		const mine = later.find((x) => x.item_title === sale.item.item_name);
 		expect(mine, "рядок товару на 01.10.2026").toBeTruthy();
+		expect(mine.stock, "у жовтні враховано вересневе надходження").toBe(10);
 		expect(Object.keys(mine).filter((k) => k.startsWith("price_")).map((k) => mine[k]).sort(), "ціни на 01.10.2026: 320 і 250").toEqual([250, 320]);
 		const all = await S.report(desk, "Price List", { ...filters, only_with_price: 0 });
 		expect(all.some((x) => x.item_title === without.item_name), "«Лише з цінами» = ні: номенклатура без ціни виводиться").toBe(true);

@@ -25,4 +25,9 @@ frappe.ui.form.on("Customer Order", {
 			if (!on && grid && grid.get_docfield("reserve")) grid.update_docfield_property("reserve", "hidden", 1);
 		});
 	},
+	refresh(frm) {
+		if (window.hivefirm?.options?.apply) {
+			hivefirm.options.apply(frm);
+		}
+	},
 });

@@ -238,7 +238,8 @@ frappe.provide('hivefirm.forms');
     hivefirm.forms.triggerFieldChange = function(frm, fieldname, row, confirmedKeys) {
         if (!frm || !frm.doc) return;
 
-        const docSnapshot = JSON.stringify(frm.doc);
+        frm._hf_change_seq = (frm._hf_change_seq || 0) + 1;
+        const reqSeq = frm._hf_change_seq;
         const rowName = row ? row.name : null;
 
         const ask = function(conf) {
@@ -256,7 +257,7 @@ frappe.provide('hivefirm.forms');
         };
 
         frappe.call({
-            method: 'hivefirm.core.api.field_changed',
+            method: 'hivefirm.core.api.form_field_changed',
             args: {
                 doc: frm.doc,
                 fieldname: fieldname,
@@ -272,31 +273,26 @@ frappe.provide('hivefirm.forms');
             callback: function(r) {
                 if (!r || !r.message) return;
 
-                // Перевіряємо чи не змінився документ під час запиту
-                if (JSON.stringify(frm.doc) !== docSnapshot) {
+                if (reqSeq < (frm._hf_applied_seq || 0)) {
                     return;
                 }
+                frm._hf_applied_seq = reqSeq;
 
                 const res = r.message;
                 if (res.need_confirmation || res.confirmation) {
                     const conf = res.confirmation || res;
-                    frappe.confirm(
-                        conf.text || conf.message || __('Підтвердити дію?'),
-                        function() {
-                            // Підтверджено: повторний виклик з confirmed key
-                            const nextConfirmed = (confirmedKeys || []).concat([conf.key || 'confirm']);
-                            hivefirm.forms.triggerFieldChange(frm, fieldname, row, nextConfirmed);
-                        },
-                        function() {
-                            // Скасовано користувачем
-                        }
-                    );
+                    ask(conf);
                     return;
                 }
 
                 if (res.doc) {
                     applyAnswer(frm, res.doc);
                     frm.refresh_fields();
+                    Object.keys(frm.fields_dict || {}).forEach(function(fn) {
+                        if (frm.fields_dict[fn]?.grid?.refresh) {
+                            frm.fields_dict[fn].grid.refresh();
+                        }
+                    });
                     // "dirty" redraws the shell: totals under the table, the rows
                     if (frm.dirty) frm.dirty();
                 }
@@ -304,6 +300,9 @@ frappe.provide('hivefirm.forms');
         });
     };
 
+    if (frappe.boot) {
+        initHivefirmForms();
+    }
     $(document).on('app_ready', function() {
         initHivefirmForms();
     });

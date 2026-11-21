@@ -7,7 +7,7 @@
  "allow_rename": 0,
  "track_changes": 1,
  "title_field": "title",
- "search_fields": "iban,title,bank",
+ "search_fields": "code,iban,title,bank",
  "show_title_field_in_link": 1,
  "sort_field": "owner",
  "sort_order": "ASC",

@@ -237,7 +237,7 @@ def on_change_work_uom(doc, row=None):
     old_factor = pricing._dec(pricing._get(row, "conversion_factor", 1)) or pricing.Decimal(1)
     factor = pricing.Decimal(1)
     if pricing._get(row, "uom_doctype") == "Item UOM" and pricing._get(row, "uom"):
-        factor = pricing._dec(frappe.db.get_value("Item UOM", row.uom, "conversion_factor")) or factor
+        factor = pricing._dec(frappe.db.get_value("Item UOM", pricing._get(row, "uom"), "conversion_factor")) or factor
     pricing._set(row, "conversion_factor", float(factor))
     if pricing._get(doc, "price_type"):
         _refill_price(doc, row)

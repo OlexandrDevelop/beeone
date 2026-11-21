@@ -13,7 +13,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 
 // a counterparty-customer with a contract «З покупцем» and a new item (stock or service) of the tag;
 // `stock` > 0 puts that quantity of the item on the warehouse DATA.warehouse (Оприбуткування запасів, 40 грн за одиницю)
-async function make_sale(api, tag, { item_type = "stock", stock = 0, cost = 40, contract = {}, item = {} } = {}) {
+async function make_sale(api, tag, { item_type = "stock", stock = 0, cost = 40, stock_date = null, contract = {}, item = {} } = {}) {
 	const r = await refs(api);
 	const counterparty = await make_counterparty(api, tag);
 	const ctr = await make_contract(api, counterparty.name, r.organization, contract);
@@ -21,16 +21,17 @@ async function make_sale(api, tag, { item_type = "stock", stock = 0, cost = 40, 
 	const rate = (await api.get_doc("VAT Rate", r.vat_rate)).rate;
 	const business_line = (await api.get_doc("HiveFirm Settings", "HiveFirm Settings")).default_business_line;
 	const sale = { r, counterparty, contract: ctr, item: it, rate, business_line };
-	if (stock) await make_stock(api, sale, stock, cost);
+	if (stock) await make_stock(api, sale, stock, cost, sale.item, stock_date);
 	return sale;
 }
 
 // Оприбуткування запасів (Stock Surplus): `qty` of the item of the sale on the warehouse at `price`
-async function make_stock(api, sale, qty, price = 40, item = sale.item) {
+async function make_stock(api, sale, qty, price = 40, item = sale.item, posting_date = null) {
 	const { r } = sale;
 	const income_item = await api.exists("Income Expense Item", { title: "Лишки при інвентаризації" });
 	return api.submit({
 		doctype: "Stock Surplus", organization: r.organization, warehouse: r.warehouse, department: r.department, income_item, business_line: sale.business_line,
+		...(posting_date ? { posting_date } : {}),
 		inventory: [{ item: item.name, qty, uom_doctype: "UOM", uom: r.uom, price, amount: r2(qty * price) }],
 	});
 }
@@ -179,6 +180,22 @@ async function try_post(desk) {
 // the tab of the form that holds the field becomes current (fields of a form are spread over its tabs)
 async function goto_field(desk, fieldname, scope = desk.active()) {
 	if (await desk.field(fieldname, scope).isVisible().catch(() => false)) return;
+	// Check if field is in details dialog ("Ціни і валюта")
+	const in_details = await desk.page.evaluate((fn) => {
+		if (window.cur_frm && window.beeone?.form?.spec) {
+			const spec = beeone.form.spec(cur_frm);
+			if ((spec.details?.fields || []).includes(fn)) {
+				beeone.form.open_details(cur_frm);
+				return true;
+			}
+		}
+		return false;
+	}, fieldname);
+	if (in_details) {
+		await desk.idle();
+		if (await desk.field(fieldname).isVisible().catch(() => false)) return;
+	}
+	await desk.close_details();
 	const tabs = scope.getByRole("tab").filter({ visible: true });
 	for (let i = 0; i < (await tabs.count()); i++) {
 		await tabs.nth(i).click();
@@ -192,6 +209,9 @@ async function fill_link_field(desk, fieldname, text) {
 	await goto_field(desk, fieldname);
 	await desk.fill_link(fieldname, text);
 	await desk.idle();
+	// If details dialog is open and the field was inside it, close it so tabs/grid are accessible
+	await desk.close_details();
+	await desk.idle();
 }
 
 // the values the form had to fill by «При зміні» and did not: set in the form model (frappe.model.set_value),
@@ -199,12 +219,21 @@ async function fill_link_field(desk, fieldname, text) {
 async function set_model(page, { header = {}, table = "inventory", rows = [] } = {}) {
 	await page.evaluate(
 		async ([header, table, rows]) => {
-			for (const [k, v] of Object.entries(header)) if (cur_frm.doc[k] !== v) await frappe.model.set_value(cur_frm.doctype, cur_frm.doc.name, k, v);
+			for (const [k, v] of Object.entries(header)) {
+				if (cur_frm.doc[k] !== v) await frappe.model.set_value(cur_frm.doctype, cur_frm.doc.name, k, v);
+				cur_frm.refresh_field(k);
+			}
 			for (const [i, values] of rows.entries()) {
 				const row = cur_frm.doc[table][i];
 				for (const [k, v] of Object.entries(values)) if (row[k] !== v) await frappe.model.set_value(row.doctype, row.name, k, v);
 			}
 			cur_frm.refresh_fields();
+			const box = document.querySelector(".bf-dt-box .bf-dt-input");
+			if (box && (header.posting_date || header.posting_time)) {
+				if (window.beeone?.form?.dt_text && window.beeone?.form?.dt_layout) {
+					box.value = beeone.form.dt_text(beeone.form.dt_layout(), cur_frm.doc.posting_date, cur_frm.doc.posting_time);
+				}
+			}
 		},
 		[header, table, rows]
 	);
@@ -221,8 +250,8 @@ async function report(desk, name, filters = {}) {
 	if (Object.keys(filters).length) {
 		// an already opened report window keeps its filters: set them again (the promises of the report are not awaited:
 		// a report the server refuses never resolves them)
-		await page.evaluate((f) => {
-			frappe.query_report.set_filter_value(f);
+		await page.evaluate(async (f) => {
+			await frappe.query_report.set_filter_value(f);
 		}, filters);
 		await page.waitForTimeout(500);
 		await page.evaluate(() => {

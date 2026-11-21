@@ -100,8 +100,6 @@ test("BUH-01 Проводки документів: кожен основний 
 });
 
 test("BUH-02 ОСВ, ОСВ по рахунку, картка рахунку, журнал проводок", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG BUH-02-1");
-	test.fail(true, "BUG BUH-02-2");
 	const p = F.period();
 	const trade = await F.make_trade(api, admin, tag, { other_expenses: 100 });
 	const entries = await org_entries(api, trade.org.name);

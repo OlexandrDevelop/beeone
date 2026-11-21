@@ -179,9 +179,7 @@ const last_row = (rows, label) => [...rows].reverse().find((r) => r.row_label ==
 test("FIN-03 Прибутки і збитки, баланс (управлінські)", async ({ page, desk, api, admin, tag }) => {
 	// BUG FIN-03-1: продаж і закупівля не пишуть управлінських проводок (Дт 30.1 Кт 60, Дт 20.1 Кт 31.1): баланс і ОСВ не збігаються зі звітами
 	// підсистем (запаси 20.1 ≠ регістр «Запаси», обороти Кт 60 ≠ доходи, «Поточний результат» після закриття ≠ 0) — docs/тестування/дефекти/FIN-03-1.md
-	// BUG FIN-04-3: звіт «Оборотно-сальдова відомість» у браузері падає з AttributeError SHOW_BOTH у контролі звіту — docs/тестування/дефекти/FIN-04-3.md
 	test.fail(true, "BUG FIN-03-1");
-	test.fail(true, "BUG FIN-04-3");
 	const p = F.period();
 	const trade = await F.make_trade(api, admin, tag, { other_expenses: 100 });
 	await F.close_month(api, trade.org.name, { lock_after: 0 });
@@ -227,9 +225,7 @@ test("FIN-03 Прибутки і збитки, баланс (управлінс�
 test("FIN-04 ОСВ управлінська: залишки рахунків = звітам підсистем", async ({ page, desk, api, admin, tag }) => {
 	// BUG FIN-04-1: Надходження в касу і Видаток з каси не пишуть управлінських проводок УП-ПКО-1 і УП-ВКО-1 (Дт 10.1 / Кт 10.1) — docs/тестування/дефекти/FIN-04-1.md
 	// BUG FIN-04-2: Прибуткова накладна і Видаткова накладна не пишуть управлінських проводок (Дт 20.1 Кт 31.1) — docs/тестування/дефекти/FIN-04-2.md
-	// BUG FIN-04-3: звіт «Оборотно-сальдова відомість» у браузері: контроль звіту (trial_balance.checks.run) падає з AttributeError SHOW_BOTH — docs/тестування/дефекти/FIN-04-3.md
 	test.fail(true, "BUG FIN-04-2");
-	test.fail(true, "BUG FIN-04-3");
 	const p = F.period();
 	const trade = await F.make_trade(api, admin, tag, { other_expenses: 100 });
 	await F.close_month(api, trade.org.name, { lock_after: 0 });

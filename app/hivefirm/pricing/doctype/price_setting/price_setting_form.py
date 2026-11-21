@@ -65,7 +65,7 @@ def _supplier_sku(doc, row):
         "Counterparty Item Price",
         filters={
             "counterparty_price_type": _get(doc, "counterparty_price_type"),
-            "item": row.item,
+            "item": _get(row, "item"),
             "item_variant": _get(row, "item_variant") or ["is", "not set"],
         },
         fields=["supplier_sku"],
@@ -159,14 +159,14 @@ def _on_item_change(doc, row):
     if row is None:
         return
     item = _get(row, "item")
-    if _get(row, "item_variant") and (not item or not _variant_belongs(item, row.item_variant)):
-        row.item_variant = None
-    row.uom = frappe.db.get_value("Item", item, "stock_uom") if item else None
-    row.conversion_factor = 1
+    if _get(row, "item_variant") and (not item or not _variant_belongs(item, _get(row, "item_variant"))):
+        _set(row, "item_variant", None)
+    _set(row, "uom", frappe.db.get_value("Item", item, "stock_uom") if item else None)
+    _set(row, "conversion_factor", 1)
     refresh_old_price(doc, row)
-    row.price = row.old_price or 0
+    _set(row, "price", _get(row, "old_price") or 0)
     if _row_table(doc, row) == "counterparty_prices":
-        row.supplier_sku = _supplier_sku(doc, row) if item else None
+        _set(row, "supplier_sku", _supplier_sku(doc, row) if item else None)
 
 
 def _on_variant_change(doc, row):
@@ -175,8 +175,8 @@ def _on_variant_change(doc, row):
     before = _get(row, "old_price")
     refresh_old_price(doc, row)
     # the price typed by the user stays; one equal to the previous current price follows the new one
-    if _get(row, "price") is None or _d(row.price) == _d(before):
-        row.price = row.old_price or 0
+    if _get(row, "price") is None or _d(_get(row, "price")) == _d(before):
+        _set(row, "price", _get(row, "old_price") or 0)
 
 
 def _on_uom_change(doc, row):
@@ -184,14 +184,14 @@ def _on_uom_change(doc, row):
         return
     old_k = _d(_get(row, "conversion_factor", 1)) or Decimal(1)
     new_k = unit_factor(_get(row, "item"), _get(row, "uom"))
-    row.conversion_factor = float(new_k)
+    _set(row, "conversion_factor", float(new_k))
     refresh_old_price(doc, row)
-    row.price = float(_round2(_d(_get(row, "price")) / old_k * new_k)) if _get(row, "price") else 0
+    _set(row, "price", float(_round2(_d(_get(row, "price")) / old_k * new_k)) if _get(row, "price") else 0)
 
 
 def _on_price_change(doc, row):
     if row is not None:
-        row.price = _price(_get(row, "price"))
+        _set(row, "price", _price(_get(row, "price")))
 
 
 @on_change(DOCTYPE, "prices.price_type")
@@ -200,7 +200,7 @@ def on_change_price_type(doc, row=None):
         return
     before = _get(row, "currency")
     refresh_old_price(doc, row)
-    if before and row.currency != before and _d(_get(row, "price")):
+    if before and _get(row, "currency") != before and _d(_get(row, "price")):
         frappe.msgprint(CURRENCY_CHANGED, indicator="orange")
 
 

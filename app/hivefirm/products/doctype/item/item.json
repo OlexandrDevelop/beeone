@@ -167,7 +167,7 @@
    "fieldname": "write_off_method",
    "fieldtype": "Select",
    "label": "Write-off Method",
-   "options": "average\nfifo",
+   "options": "\naverage\nfifo",
    "depends_on": "eval:!doc.is_group && doc.item_type=='stock'"
   },
   {

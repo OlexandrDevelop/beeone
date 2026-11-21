@@ -149,8 +149,6 @@ test("PRD-02 Рахунок на оплату на підставі замовл
 });
 
 test("PRD-03 Видаткова накладна на підставі замовлення: невідвантажений залишок, списання зі складу, борг покупця", async ({ page, desk, api, tag }) => {
-	// BUG PRD-03-2: звіт «Розрахунки з покупцями» не показує борг — docs/тестування/дефекти/PRD-03-2.md
-	test.fail(true, "BUG PRD-03-2");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const order = await S.make_order(api, sale, [{ qty: 5, price: 100, reserve: 3 }], { state: await state_name(api, STATE.in_progress) });
 	// частину вже відвантажено: 2 з 5 (з резерву)
@@ -461,10 +459,6 @@ test("PRD-10 Редагування проведеного документа: �
 });
 
 test("PRD-11 Скасування проведення / позначка на видалення: рухи зникають, звіти оновлюються", async ({ page, desk, api, tag }) => {
-	// BUG PRD-11-1: «Скасувати проведення» остаточно скасовує документ, а не робить його непроведеним — docs/тестування/дефекти/PRD-11-1.md
-	test.fail(true, "BUG PRD-11-1");
-	// BUG PRD-11-2: у формі документа немає команди «Позначити на видалення» — docs/тестування/дефекти/PRD-11-2.md
-	test.fail(true, "BUG PRD-11-2");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const shipment = await S.make_shipment(api, sale, [{ qty: 2, price: 100 }], { post: true });
 	const { from, to } = S.month_period();

@@ -19,3 +19,7 @@ CHANGE_LOG: list[str] = ["Access Profile"]
 
 # ADM-02: extend the shared declaration with group and exchange-rule history.
 CHANGE_LOG += ["Access Group", "Exchange Rule"]
+
+# ADM-06: file import is a page, not an editable catalog.
+DESK["administration"].append({"doctype": "Data Import Tool", "type": "page", "target": "data_import_tool",
+                               "subsection": "Обмін даними"})

@@ -102,12 +102,16 @@ async function reg_sum(api, register, filters, resource) {
 
 // a query report with filters as the user opens it, for a report the server may fail to run (no `execute`): the rows the report shows
 // after the filters are set, or [] when it shows none; `desk.report` waits for the end of loading, which never comes after a server error
-async function report_or_empty(desk, name, filters = {}, wait = 4000) {
-	await desk.open_route(["query-report", name]);
-	await desk.page.waitForFunction((n) => window.frappe && frappe.query_report && frappe.query_report.report_name === n, name);
-	for (const [key, value] of Object.entries(filters)) await desk.page.evaluate(([k, v]) => frappe.query_report.set_filter_value(k, v), [key, value]);
-	await desk.page.waitForTimeout(wait);
-	return desk.page.evaluate(() => JSON.parse(JSON.stringify((frappe.query_report && frappe.query_report.data) || [])));
+async function report_or_empty(desk, name, filters = {}) {
+    // The report implementations now exist. Set one batch of route filters and
+    // wait for the actual refresh; a server error must fail the scenario.
+    const values = { ...filters };
+    for (const [key, value] of Object.entries(values)) {
+        if (typeof value === "string" && value.startsWith("[")) {
+            try { values[key] = JSON.parse(value); } catch (_) {}
+        }
+    }
+    return require("./sales").report(desk, name, values);
 }
 
 // a sole proprietor (ФОП) with the accounting policy of the tax system from 01.01.2026 and a bank account; `rows` of the Tax Book are written by

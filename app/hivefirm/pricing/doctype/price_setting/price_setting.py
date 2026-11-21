@@ -80,6 +80,13 @@ def _get(obj, key, default=None):
     return default if value is None else value
 
 
+def _set(obj, key, value):
+    if isinstance(obj, dict):
+        obj[key] = value
+    else:
+        setattr(obj, key, value)
+
+
 def _round2(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
@@ -134,7 +141,7 @@ def calc_old_price(doc, row):
     found = register_slice(
         kind,
         price_type,
-        row.item,
+        _get(row, "item"),
         _get(row, "item_variant"),
         moment(_get(doc, "posting_date") or frappe.utils.today(), _get(doc, "posting_time")),
         registrar=_get(doc, "name"),
@@ -147,14 +154,15 @@ def calc_old_price(doc, row):
 
 def refresh_old_price(doc, row):
     """Set old_price (and the currency of a «Ціни» row) from the register; the new price is never touched."""
-    row.old_price = calc_old_price(doc, row)
+    _set(row, "old_price", calc_old_price(doc, row))
     if _get(doc, "operation_kind") == "own_prices":
-        row.currency = frappe.db.get_value("Price Type", row.price_type, "currency") if row.price_type else None
+        pt = _get(row, "price_type")
+        _set(row, "currency", frappe.db.get_value("Price Type", pt, "currency") if pt else None)
 
 
 def source_price(doc, row, source_type, at, kind="own_prices"):
     """The price per base unit of the source key at `at`, or None."""
-    found = register_slice(kind, source_type, row.item, _get(row, "item_variant"), at)
+    found = register_slice(kind, source_type, _get(row, "item"), _get(row, "item_variant"), at)
     return None if not found else found[0] / found[1]
 
 

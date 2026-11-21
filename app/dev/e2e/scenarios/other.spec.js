@@ -10,7 +10,6 @@ const sum = (rows, f = "amount") => Math.round(rows.reduce((t, x) => t + Number(
 
 test("ROZ-01 Роздріб: зміна, чек, повернення по чеку, внесення/видача, звіт про роздрібні продажі", async ({ page, desk, api, admin, tag }) => {
 	// BUG ROZ-01-1: відкриття зміни падає: «'super' object has no attribute 'validate'» (POS Shift.validate) — docs/тестування/дефекти/ROZ-01-1.md
-	test.fail(true, "BUG ROZ-01-4");
 	await O.with_options(admin, { use_retail: 1 }, async () => {
 		const me = DATA && "e2e@hivefirm.test";
 		const x = await O.make_retail(admin, tag, me);
@@ -99,8 +98,6 @@ test("ROZ-01 Роздріб: зміна, чек, повернення по че�
 test("CRM-01 Лід → подія → замовлення, воронка продажів", async ({ page, desk, api, admin, tag }) => {
 	// BUG CRM-01-1: предвизначені етапи воронки («Новий», «Виграно», «Втрачено») не створені — docs/тестування/дефекти/CRM-01-1.md
 	// BUG CRM-01-2: виконана подія не переводить ліда «Новий» → «В роботі» (А3) — docs/тестування/дефекти/CRM-01-2.md
-	// BUG CRM-01-3: звіт «Воронка продажів» не будує рядків — docs/тестування/дефекти/CRM-01-3.md
-	test.fail(true, "BUG CRM-01-3");
 	const Z = require("../lib/zar");
 	await O.with_options(admin, { use_crm: 1 }, async () => {
 		// етапи воронки: «Новий», «Виграно», «Втрачено» — предвизначені (етапи-воронки.md, «Структура»)
@@ -217,8 +214,6 @@ test("CRM-02 Розсилка, відмова від розсилок", async ({
 test("VYR-01 Виробництво: специфікація, замовлення на виробництво, складання, собівартість", async ({ page, desk, api, admin, tag }) => {
 	// BUG VYR-01-1: «Виробництво» не рахує собівартість: суми документа й продукції 0, продукція надходить на склад за 0 (А5) — docs/тестування/дефекти/VYR-01-1.md
 	// BUG VYR-01-2: після виробництва замовлення не отримує «Випущено» і стан «Виконано» (А3) — docs/тестування/дефекти/VYR-01-2.md
-	// BUG VYR-01-3: звіт «Собівартість виробництва» не будує рядків — docs/тестування/дефекти/VYR-01-3.md
-	test.fail(true, "BUG VYR-01-3");
 	await O.with_options(admin, { use_production: 1 }, async () => {
 		const r = await refs(api);
 		const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");
@@ -300,7 +295,6 @@ test("VYR-01 Виробництво: специфікація, замовлен�
 });
 
 test("ROB-01 Роботи: замовлення-наряд, облік часу, відрядний наряд, завантаження ресурсів", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG ROB-01-1");
 	const Z = require("../lib/zar");
 	await O.with_options(admin, { use_work_orders: 1, use_time_tracking: 1, use_piecework: 1 }, async () => {
 		const r = await refs(api);
@@ -370,9 +364,6 @@ test("ROB-01 Роботи: замовлення-наряд, облік часу,
 });
 
 test("BUD-01 Бюджетування: бюджет, план-факт грошей і доходів", async ({ page, desk, api, admin, tag }) => {
-	// BUG BUD-01-1: звіт «План-факт грошових коштів» не будує рядків (каркас) — docs/тестування/дефекти/BUD-01-1.md
-	test.fail(true, "BUG BUD-01-1");
-	test.fail(true, "BUG BUD-01-4");
 	await O.with_options(admin, { use_budgeting: 1 }, async () => {
 		const r = await refs(api);
 		const settings = await api.get_doc("HiveFirm Settings", "HiveFirm Settings");

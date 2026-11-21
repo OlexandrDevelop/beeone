@@ -23,8 +23,6 @@ const settlements_report = (desk, name, sale, extra = {}) =>
 	S.report(desk, name, { period_from: M.days_ago(60), period_to: today(), organization: sale.r.organization, counterparty: sale.counterparty.name, ...extra });
 
 test("VZR-01 Борг і аванс покупця: відвантаження + оплата → звіт розрахунків з покупцями, борг і аванс", async ({ page, desk, api, admin, tag }) => {
-	// BUG VZR-01-1: звіт «Розрахунки з покупцями» не формує рядків (є лише структура колонок) — docs/тестування/дефекти/VZR-01-1.md
-	test.fail(true, "BUG VZR-01-1");
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
 	const debtor = await customer(api, `${tag}-Б`);
@@ -56,8 +54,6 @@ test("VZR-01 Борг і аванс покупця: відвантаження +
 });
 
 test("VZR-02 Розрахунки за документами: оплата закриває конкретну накладну", async ({ page, desk, api, admin, tag }) => {
-	// BUG VZR-02-1: звіт «Розрахунки за документами» не формує рядків (є лише структура колонок) — docs/тестування/дефекти/VZR-02-1.md
-	test.fail(true, "BUG VZR-02-1");
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);
 	const sale = await customer(api, tag, { settlement_mode: "by_documents" });
@@ -271,8 +267,6 @@ test("VZR-05 Акт звірки: сальдо на початок, оборот
 });
 
 test("VZR-06 Дебіторка за термінами: прострочені борги за інтервалами", async ({ page, desk, api, admin, tag }) => {
-	// BUG VZR-06-1: звіт «Заборгованість за термінами» не формує рядків (є лише структура колонок) — docs/тестування/дефекти/VZR-06-1.md
-	test.fail(true, "BUG VZR-06-1");
 	// строк оплати за договором — 10 днів: накладна 45 днів тому прострочена на 35 днів (інтервал 31–60), накладна 5 днів тому — ще не прострочена
 	const overdue = await customer(api, tag, { payment_term_days: 10 });
 	const old = await S.make_shipment(api, overdue, [{ qty: 2, price: 100 }], { post: true, values: { posting_date: M.days_ago(45) } });

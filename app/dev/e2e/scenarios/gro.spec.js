@@ -784,8 +784,6 @@ test("GRO-12 Оплата карткою, еквайринг: операція �
 });
 
 test("GRO-13 Звіти: залишки грошових коштів, рух грошових коштів, платіжний календар", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG GRO-13-1");
-	test.fail(true, "BUG GRO-13-2");
 	const m = await M.money_refs(api);
 	// управлінський план рахунків на свіжій установці неповний (BUG GRO-05-1): рахунки створюються, щоб списання з рахунку проводилось
 	await M.ensure_management_chart(admin);

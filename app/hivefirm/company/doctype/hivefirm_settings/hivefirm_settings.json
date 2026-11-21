@@ -34,6 +34,7 @@
   "pricing",
   "use_discounts",
   "use_automatic_discounts",
+  "discount_apply_method",
   "use_discount_cards",
   "default_sales_price_type",
   "default_purchase_price_type",
@@ -241,6 +242,14 @@
    "fieldtype": "Check",
    "label": "Автоматичні знижки",
    "default": "0"
+  },
+  {
+   "fieldname": "discount_apply_method",
+   "fieldtype": "Select",
+   "label": "Спосіб застосування знижок",
+   "options": "max\nsum\nsequential",
+   "default": "max",
+   "depends_on": "eval:doc.use_automatic_discounts"
   },
   {
    "fieldname": "use_discount_cards",

@@ -31,13 +31,27 @@ hivefirm.inventory.stock_count_fill = function (frm, confirmed) {
 
 frappe.ui.form.on("Stock Count", {
 	refresh(frm) {
-		if (frm.doc.docstatus !== 0) return;
-		frm.add_custom_button(
-			__("Заповнити за обліком"),
-			() => {
-				if (!(frm.doc.inventory || []).length) return hivefirm.inventory.stock_count_fill(frm);
-				frappe.confirm(__("Табличну частину буде перезаповнено. Продовжити?"), () => hivefirm.inventory.stock_count_fill(frm, ["fill_by_balances"]));
-			}
-		);
+		if (cint(frm.doc.docstatus) !== 0) return;
+		const action = () => {
+			if (!(frm.doc.inventory || []).length) return hivefirm.inventory.stock_count_fill(frm);
+			frappe.confirm(__("Табличну частину буде перезаповнено. Продовжити?"), () => hivefirm.inventory.stock_count_fill(frm, ["fill_by_balances"]));
+		};
+		frm.add_custom_button(__("Заповнити за обліком"), action);
+		if (frm.fields_dict.inventory && frm.fields_dict.inventory.grid) {
+			frm.fields_dict.inventory.grid.add_custom_button(__("Заповнити за обліком"), action);
+		}
+	},
+});
+
+frappe.ui.form.on("Stock Count Item", {
+	actual_qty(frm, cdt, cdn) {
+		const row = locals[cdt] && locals[cdt][cdn];
+		if (!row) return;
+		const acct = flt(row.accounting_qty);
+		const act = flt(row.actual_qty);
+		const cost = flt(row.unit_cost);
+		const diff = act - acct;
+		frappe.model.set_value(cdt, cdn, "deviation_qty", diff);
+		frappe.model.set_value(cdt, cdn, "deviation_amount", Math.round(diff * cost * 100) / 100);
 	},
 });

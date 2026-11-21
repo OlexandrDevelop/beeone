@@ -36,7 +36,8 @@
    "fieldname": "item_variant",
    "fieldtype": "Link",
    "label": "Item Variant",
-   "options": "Item Variant"
+   "options": "Item Variant",
+   "in_list_view": 1
   },
   {
    "fieldname": "batch",

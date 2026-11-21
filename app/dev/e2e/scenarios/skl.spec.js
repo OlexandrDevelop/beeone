@@ -91,8 +91,6 @@ test("SKL-01 Переміщення між складами: залишки об
 });
 
 test("SKL-02 Оприбуткування: надлишки з ціною, дохід", async ({ page, desk, api, tag }) => {
-	// BUG SKL-02-1: форма не виконує «При зміні» (стаття доходів, ціна А17, сума) — docs/тестування/дефекти/SKL-02-1.md
-	test.fail(true, "BUG SKL-02-1");
 	const r = await refs(api);
 	const s = await settings(api);
 	const supplier = await make_supplier(api, tag);
@@ -144,8 +142,6 @@ test("SKL-02 Оприбуткування: надлишки з ціною, до�
 });
 
 test("SKL-03 Списання: у витрати / нестача, стаття витрат", async ({ page, desk, api, tag }) => {
-	// BUG SKL-03-1: форма не виконує «При зміні» (стаття витрат за видом операції, одиниця) — docs/тестування/дефекти/SKL-03-1.md
-	test.fail(true, "BUG SKL-03-1");
 	const r = await refs(api);
 	const s = await settings(api);
 	const supplier = await make_supplier(api, tag);
@@ -188,10 +184,6 @@ test("SKL-03 Списання: у витрати / нестача, стаття 
 });
 
 test("SKL-04 Інвентаризація → списання й оприбуткування на підставі: розбіжності факт/облік", async ({ page, desk, api, tag }) => {
-	// BUG SKL-04-1: у формі інвентаризації немає «Заповнити за обліком» / не рахується відхилення — docs/тестування/дефекти/SKL-04-1.md
-	test.fail(true, "BUG SKL-04-1");
-	// BUG SKL-04-2: списання/оприбуткування на підставі інвентаризації відкриваються без рядків — docs/тестування/дефекти/SKL-04-2.md
-	test.fail(true, "BUG SKL-04-2");
 	const r = await refs(api);
 	const supplier = await make_supplier(api, tag);
 	const a = await make_item(api, `${tag}-A`);
@@ -458,10 +450,6 @@ test("SKL-08 Звіти залишків і запасів на складах: 
 });
 
 test("SKL-09 Собівартість FIFO / середня: списання за обраним методом у звіті валового прибутку", async ({ page, desk, api, admin, tag }) => {
-	// BUG SKL-09-1: при FIFO номенклатура без партій списується за середньою — docs/тестування/дефекти/SKL-09-1.md
-	test.fail(true, "BUG SKL-09-1");
-	// BUG SKL-09-2: «Валовий прибуток» з меню відкривається без періоду за замовчуванням (помилка сервера) — docs/тестування/дефекти/SKL-09-2.md
-	test.fail(true, "BUG SKL-09-2");
 	const supplier = await make_supplier(api, tag);
 	// дві організації тесту: «Середня за місяць» і FIFO (облікова політика, П9); закриття місяця — лише для них
 	const runs = [];

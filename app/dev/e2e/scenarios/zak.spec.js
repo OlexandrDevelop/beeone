@@ -452,10 +452,6 @@ test("ZAK-07 Формування замовлень за потребою", asy
 });
 
 test("ZAK-08 Звіти закупівель і аналізу замовлень", async ({ page, desk, api, tag }) => {
-	// BUG ZAK-08-1: звіт «Закупівлі» порожній — docs/тестування/дефекти/ZAK-08-1.md
-	test.fail(true, "BUG ZAK-08-1");
-	// BUG ZAK-08-2: звіт «Аналіз замовлень постачальникам» порожній — docs/тестування/дефекти/ZAK-08-2.md
-	test.fail(true, "BUG ZAK-08-2");
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
 	const order = await post_supplier_order(api, supplier, [{ item: item.name, qty: 5, price: 100 }]);

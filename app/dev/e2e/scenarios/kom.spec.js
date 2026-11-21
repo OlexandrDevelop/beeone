@@ -38,6 +38,7 @@ async function order_form_state(desk, columns = ["item_variant"]) {
 	const header = {};
 	// the form opens on the tab the user left last: the field is looked for on every tab
 	for (const f of ["organization", "currency", "exchange_rate"]) header[f] = await desk.show_field(f).then(() => true, () => false);
+	await desk.close_details();
 	await desk.select_tab("Товари, послуги");
 	const grid = {};
 	for (const c of columns) grid[c] = (await desk.grid("inventory").locator(`.grid-heading-row [data-fieldname="${c}"]`).filter({ visible: true }).count()) > 0;
@@ -45,9 +46,6 @@ async function order_form_state(desk, columns = ["item_variant"]) {
 }
 
 test("KOM-05 Налаштування обліку: увімкнення/вимкнення опцій (кілька організацій, валюти, характеристики) змінює видимість полів", async ({ page, desk, api, admin, tag }) => {
-	// BUG KOM-05-1: форма замовлення покупця не змінює видимість полів «Організація», «Валюта», «Курс» і колонки «Характеристика» за опціями —
-	// docs/тестування/дефекти/KOM-05-1.md
-	test.fail(true, "BUG KOM-05-1");
 	const orgs = await admin.list("Organization", { fields: ["name"] });
 	await desk.open();
 	await test.step("опції вимкнені: поля організації, валюти й курсу та колонка «Характеристика» в документі приховані", async () => {

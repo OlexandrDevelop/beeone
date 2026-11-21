@@ -43,11 +43,22 @@ def _current_employee():
 def _surplus_income_item():
     found = frappe.get_all(
         "Income Expense Item",
-        filters={"title": SURPLUS_INCOME_ITEM_TITLE, "item_kind": "income", "is_group": 0, "deletion_mark": 0},
+        filters={"predefined_id": "surplus_income", "item_kind": "income", "is_group": 0, "deletion_mark": 0},
         pluck="name",
         limit_page_length=1,
     )
-    return found[0] if found else None
+    if found:
+        return found[0]
+    for title in (SURPLUS_INCOME_ITEM_TITLE, "Лишки при інвентаризації", "Лишки", "Надлишки"):
+        found = frappe.get_all(
+            "Income Expense Item",
+            filters={"title": title, "item_kind": "income", "is_group": 0, "deletion_mark": 0},
+            pluck="name",
+            limit_page_length=1,
+        )
+        if found:
+            return found[0]
+    return None
 
 
 def _default_income_item(kind):
@@ -152,6 +163,14 @@ def on_create_stock_surplus(doc):
         # SKL-033: entered on the basis of a stock count
         doc.operation_kind = "surplus"
         doc.income_item = _surplus_income_item()
+        values = frappe.db.get_value("Stock Count", based_on_count, ["organization", "warehouse", "department"], as_dict=True)
+        if values:
+            doc.organization = values.organization or doc.organization
+            doc.warehouse = values.warehouse or doc.warehouse
+            doc.department = values.department or doc.department
+        if not _rows(doc):
+            _fill_by_stock_count(doc, based_on_count)
+            calc_stock_surplus_totals(doc)
 
 
 @on_copy(DOCTYPE)
