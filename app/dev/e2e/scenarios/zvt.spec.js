@@ -58,7 +58,9 @@ test("ZVT-03 Декларація з прибутку: рядки форми, с
 	const w = await V.make_vat_world(api, admin, tag, { stock: 5 });
 	// The profit-return contract requires an enabled general ledger.
 	await admin.insert({ doctype: "Ledger Policy", organization: w.org.name, period: "2026-01-01", ledger_enabled: 1, statement_form: "small", result_closing_period: "month" });
-	await admin.insert({ doctype: "Tax Parameter", organization: w.org.name, parameter: "profit_tax_rate", valid_from: "2026-01-01", value: 18 });
+	// Profit tax is a common statutory parameter; organization overrides are forbidden.
+	const rates = await admin.list("Tax Parameter", { filters: { parameter: "profit_tax_rate", organization: ["is", "not set"], valid_from: ["<=", "2026-12-31"] }, fields: ["value"], order_by: "valid_from desc", limit: 1 });
+	expect(Number(rates[0]?.value), "2026 statutory profit tax rate from the register").toBe(18);
 	await V.ship(api, w, [{ qty: 2, price: 100 }]);
 	await desk.open();
 	const rows = await V.report_or_empty(desk, "Profit Tax Return", { organization: w.org.name, year: 2026, period_number: 4, report_type: "original" });
