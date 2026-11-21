@@ -60,6 +60,8 @@ class IncomingTaxInvoice(HiveFirmDocument):
 
     def validate(self):
         self.fill_from_declaration()
+        self.set_posting_date()
+        self.calculate_totals()
         self.check_organization_is_vat_payer()
         self.check_adjustment_source()
         self.check_conditional_mandatory()
@@ -73,6 +75,22 @@ class IncomingTaxInvoice(HiveFirmDocument):
             frappe.throw(
                 _("Тип документа „{0}“ недопустимий для поля „{1}“").format(document_type, _("Purchase Document"))
             )
+
+    def set_posting_date(self):
+        """The date of the document is the date of the registration in ERPN (docs, «Нумерація і дата»): set when the
+        document is made or the registration date changes; a later edit of the date by hand stays."""
+        if self.is_import() or not self.get("erpn_reg_date"):
+            return
+        before = None if self.is_new() else self.get_doc_before_save()
+        if before is None or str(before.get("erpn_reg_date") or "")[:10] != str(self.erpn_reg_date)[:10]:
+            self.posting_date = getdate(self.erpn_reg_date)
+
+    def calculate_totals(self):
+        """`total_base` = Σ base, `total_vat` = Σ vat_amount, `total_amount` = `total_base + total_vat` (signed for an adjustment)."""
+        rows = self.get("items") or []
+        self.total_base = round(sum(flt(r.base) for r in rows), 2)
+        self.total_vat = round(sum(flt(r.vat_amount) for r in rows), 2)
+        self.total_amount = round(self.total_base + self.total_vat, 2)
 
     def before_submit(self):
         ensure_movement_registers()

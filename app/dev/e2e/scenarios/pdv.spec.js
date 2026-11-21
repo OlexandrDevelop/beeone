@@ -309,8 +309,6 @@ const incoming_doc = (w, supplier, values = {}, row = {}) => ({
 test("PDV-05 Вхідна ПН: реєстрація, дата ЄРПН, податковий кредит", async ({ page, desk, api, admin, tag }) => {
 	// BUG PDV-05-1: дата обліку вхідної ПН не дорівнює даті реєстрації в ЄРПН — docs/тестування/дефекти/PDV-05-1.md
 	// BUG PDV-05-2: підсумки вхідної ПН (total_base/total_vat/total_amount) завжди 0 — docs/тестування/дефекти/PDV-05-2.md
-	test.fail(true, "BUG PDV-05-1");
-	test.fail(true, "BUG PDV-05-2");
 	const w = await V.make_vat_world(api, admin, tag, { stock: 0 });
 	const supplier = await make_supplier_with_tin(api, admin, w);
 	const number = `П-${tag}`;
@@ -365,8 +363,6 @@ test("PDV-05 Вхідна ПН: реєстрація, дата ЄРПН, под�
 test("PDV-06 Статуси ЄРПН: зареєстровану ПН змінити не можна", async ({ page, desk, api, admin, tag }) => {
 	// BUG PDV-06-1: немає команди «Зареєструвати вручну» (Керівник податкового обліку) — docs/тестування/дефекти/PDV-06-1.md
 	// BUG PDV-06-2: форма зареєстрованої ПН лишає поля редагованими — docs/тестування/дефекти/PDV-06-2.md
-	test.fail(true, "BUG PDV-06-1");
-	test.fail(true, "BUG PDV-06-2");
 	const w = await V.make_vat_world(api, admin, tag);
 	const shipment = await V.ship(api, w, [{ qty: 2, price: 100 }]);
 	const invoice = await V.make_tax_invoice(api, w, "Sales Shipment", shipment.name, { registered: true });
@@ -402,9 +398,12 @@ test("PDV-06 Статуси ЄРПН: зареєстровану ПН зміни
 		const other = await V.make_tax_invoice(api, w, "Sales Shipment", (await V.ship(api, w, [{ qty: 1, price: 100 }])).name);
 		expect((await api.update("Tax Invoice", other.name, { comment: "правка до реєстрації" })).comment).toBe("правка до реєстрації");
 		await desk.open_form("Tax Invoice", other.name);
-		const commands = await desk.active().locator(".page-head").getByRole("button").filter({ visible: true }).allInnerTexts();
-		// BUG PDV-06-1: команди «Зареєструвати вручну» у формі немає
-		expect.soft(commands.some((c) => /Зареєструвати вручну/.test(c)), `BUG PDV-06-1: команди форми: ${commands.join(", ")}`).toBe(true);
+		// the status commands of the form are in the menu «Статус» of the head
+		const head = desk.active().locator(".page-head");
+		await head.getByRole("button", { name: "Статус", exact: true }).filter({ visible: true }).first().click();
+		const manual = page.getByRole("menu").filter({ visible: true }).getByText("Зареєструвати вручну");
+		expect(await manual.count(), "команда «Зареєструвати вручну» у формі ПН (Керівник податкового обліку)").toBeGreaterThan(0);
+		await page.keyboard.press("Escape");
 	});
 });
 
@@ -413,7 +412,6 @@ const period = () => ({ date_from: `${V.today().slice(0, 7)}-01`, date_to: `${V.
 
 test("PDV-07 Реєстр ПН і регістри зобов'язань/кредиту", async ({ page, desk, api, admin, tag }) => {
 	// BUG PDV-07-1: звіт «Реєстр ПН» завжди порожній (є лише структура) — docs/тестування/дефекти/PDV-07-1.md
-	test.fail(true, "BUG PDV-07-1");
 	const w = await V.make_vat_world(api, admin, tag);
 	const supplier = await make_supplier_with_tin(api, admin, w);
 	const shipment_a = await V.ship(api, w, [{ qty: 2, price: 100 }]);
@@ -456,7 +454,6 @@ test.describe("PDV-08", () => {
 
 	test("PDV-08 Декларація з ПДВ: рядки заповнюються з регістрів", async ({ page, desk, api, admin, tag }) => {
 		// BUG PDV-08-1: рядок 13 «Податковий кредит» завжди 0: відбір `erpn_reg_number not in ["", None]` не повертає рядків — docs/тестування/дефекти/PDV-08-1.md
-		test.fail(true, "BUG PDV-08-1");
 		const w = await V.make_vat_world(api, admin, tag);
 		const supplier = await make_supplier_with_tin(api, admin, w);
 		const shipment_a = await V.ship(api, w, [{ qty: 2, price: 100 }]);

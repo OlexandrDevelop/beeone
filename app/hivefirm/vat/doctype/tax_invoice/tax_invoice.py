@@ -75,8 +75,18 @@ def ensure_movement_registers():
     ensure_document_movements(DOCTYPE, wanted)
 
 
+TAX_MANAGER_ROLE = "Керівник податкового обліку"
+
+
+def ensure_roles():
+    """The role of the head of tax accounting (docs/пдв/податкова-накладна.md, «Статус ЄРПН»: «Зареєструвати вручну»)."""
+    if not frappe.db.exists("Role", TAX_MANAGER_ROLE):
+        frappe.get_doc({"doctype": "Role", "role_name": TAX_MANAGER_ROLE, "desk_access": 1}).insert(ignore_permissions=True)
+
+
 def on_doctype_update():
     ensure_movement_registers()
+    ensure_roles()
 
 
 class TaxInvoice(HiveFirmDocument):
@@ -408,7 +418,8 @@ class TaxInvoice(HiveFirmDocument):
         if not self.is_new():
             before = self.get_doc_before_save()
             old = (before.get("erpn_status") or "not_registered") if before else status
-            if old != status and status not in ERPN_TRANSITIONS.get(old, ()):
+            manual = self.flags.get("manual_registration") and status == "registered"
+            if old != status and not manual and status not in ERPN_TRANSITIONS.get(old, ()):
                 frappe.throw(_("Недопустимий перехід статусу ЄРПН"))
         if (status == "registered") != bool(number):
             frappe.throw(_("Реєстраційний номер ЄРПН має бути заповнений тоді й лише тоді, коли статус «Зареєстровано»"))
@@ -703,6 +714,37 @@ def _snapshot(doc, content=False):
         [values(r) for r in doc.get("items") or []],
         [values(r) for r in doc.get("bases") or []],
     )
+
+
+@frappe.whitelist()
+def register_manually(name, erpn_reg_number, erpn_reg_date):
+    """«Зареєструвати вручну»: the receipt came outside the program (docs/пдв/податкова-накладна.md, «Статус ЄРПН»). The number and
+    the date are required; the change goes to the log of the document."""
+    if frappe.session.user != "Administrator" and not frappe.has_role("Керівник податкового обліку"):
+        frappe.throw(_("Недостатньо прав: зареєструвати ПН вручну може Керівник податкового обліку"), frappe.PermissionError)
+    if not (erpn_reg_number or "").strip() or not erpn_reg_date:
+        frappe.throw(_("Вкажіть номер і дату реєстрації в ЄРПН"))
+    doc = frappe.get_doc("Tax Invoice", name)
+    if doc.docstatus != 1:
+        frappe.throw(_("Документ не проведено"))
+    if doc.erpn_status == "registered":
+        frappe.throw(_("ПН зареєстровано в ЄРПН: статус змінити не можна"))
+    before = doc.erpn_status
+    doc.flags.manual_registration = True
+    doc.erpn_status = "registered"
+    doc.erpn_reg_number = erpn_reg_number.strip()
+    doc.erpn_reg_date = erpn_reg_date
+    doc.save()
+    frappe.get_doc(
+        {
+            "doctype": "Comment",
+            "comment_type": "Info",
+            "reference_doctype": doc.doctype,
+            "reference_name": doc.name,
+            "content": _("ПН зареєстровано вручну: № {0} від {1} (було: {2})").format(erpn_reg_number, erpn_reg_date, before),
+        }
+    ).insert(ignore_permissions=True)
+    return doc.name
 
 
 def accounting_currency():
