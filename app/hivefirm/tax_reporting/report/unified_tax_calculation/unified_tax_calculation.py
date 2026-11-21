@@ -10,6 +10,7 @@ The dates (columns 7, 8) and dividends (income code 109) of Appendix 4ДФ are i
 from copy import deepcopy
 
 import frappe
+from frappe.utils import flt
 
 REPORT_KINDS = "tax_calc_pit\nssc_report"
 REPORT_TYPES = "original\nnew_original\ncorrecting"
@@ -65,15 +66,86 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+SALARY_INCOME_CODE = "101"
+
+
+def _payroll_lines(organization, start, end):
+    """Rows of the posted Payroll Accrual documents of the quarter: (table, employee, month, calc_method, base, amount)."""
+    result = []
+    for table, doctype in (
+        ("accruals", "Payroll Accrual Item"),
+        ("deductions", "Payroll Accrual Deduction"),
+        ("contributions", "Payroll Accrual Contribution"),
+    ):
+        base = "0" if table == "accruals" else "t.base_amount"
+        for row in frappe.db.sql(
+            f"""select t.employee, a.pay_period, k.calc_method, {base} as base_amount, t.amount
+                from `tab{doctype}` t
+                join `tabPayroll Accrual` a on a.name = t.parent
+                left join `tabEarning Deduction Kind` k on k.name = t.earning_kind
+                where a.docstatus = 1 and a.organization = %(organization)s and a.pay_period between %(start)s and %(end)s""",
+            {"organization": organization, "start": start, "end": end},
+            as_dict=True,
+        ):
+            result.append((table, row))
+    return result
+
+
+def salary_rows(organization, start, end, report_kind):
+    """Rows by individual (income code 101) of the accruals of the quarter: accrued, PIT and military levy of Appendix 4ДФ, or
+    the SSC base and amount of Appendix 1 (Д1) per month (docs/звітність/звіт-пдфо-вз-есв.md). Sorted by the full name."""
+    from hivefirm.tax_reporting.report.unified_tax_calculation import appendix_4df
+
+    groups = {}
+    for table, row in _payroll_lines(organization, start, end):
+        month = str(row.pay_period)[:7] if report_kind == "ssc_report" else None
+        entry = groups.setdefault((row.employee, month), {"accrued": 0.0, "pit": 0.0, "military_levy": 0.0, "ssc_base": 0.0, "ssc": 0.0})
+        if table == "accruals":
+            entry["accrued"] += flt(row.amount)
+        elif table == "deductions" and row.calc_method in ("pit", "military_levy"):
+            entry[row.calc_method] += flt(row.amount)
+        elif table == "contributions" and row.calc_method == "ssc":
+            entry["ssc_base"] += flt(row.base_amount)
+            entry["ssc"] += flt(row.amount)
+    rows = []
+    for (employee, month), amounts in groups.items():
+        individual = frappe.db.get_value("Employee", employee, "individual")
+        person = frappe.db.get_value("Individual", individual, ["tax_id", "full_name"], as_dict=True) if individual else None
+        row = {
+            "tin": (person or {}).get("tax_id"), "full_name": (person or {}).get("full_name") or employee,
+            **appendix_4df.employment_dates(individual, organization, start, end),
+        }
+        if report_kind == "ssc_report":
+            if not (amounts["ssc_base"] or amounts["ssc"]):
+                continue
+            row.update({
+                "ssc_category": "1", "earning_type": month, "ssc_base": round(amounts["ssc_base"], 2),
+                "ssc_accrued": round(amounts["ssc"], 2), "ssc_withheld": 0,
+            })
+        else:
+            if not (amounts["accrued"] or amounts["pit"] or amounts["military_levy"]):
+                continue
+            row.update({
+                "income_code": SALARY_INCOME_CODE, "accrued": round(amounts["accrued"], 2), "paid": 0,
+                "pit_accrued": round(amounts["pit"], 2), "pit_withheld": round(amounts["pit"], 2),
+                "military_levy_accrued": round(amounts["military_levy"], 2), "military_levy_withheld": round(amounts["military_levy"], 2),
+            })
+        rows.append(row)
+    return sorted(rows, key=lambda r: (r["full_name"] or "", r.get("earning_type") or ""))
+
+
 def execute(filters=None):
-    """Appendix 4ДФ rows of the dividends (income code 109); `ssc_report` (Д1) has none of them."""
+    """Appendix 4ДФ (`tax_calc_pit`): the accruals of the quarter by individual with income code 101, then the dividends (109);
+    Appendix 1 (Д1, `ssc_report`): the SSC base and amount per individual and month."""
     from hivefirm.tax_reporting.report.unified_tax_calculation import appendix_4df
 
     filters = frappe._dict(filters or {})
     data = []
-    if filters.report_kind != "ssc_report" and filters.organization and filters.year and filters.period_number:
+    if filters.organization and filters.year and filters.period_number:
         start, end = appendix_4df.quarter_bounds(filters.year, filters.period_number)
-        data = appendix_4df.dividend_rows(filters.organization, start, end)
+        data = salary_rows(filters.organization, start, end, filters.report_kind)
+        if filters.report_kind != "ssc_report":
+            data += appendix_4df.dividend_rows(filters.organization, start, end)
         for number, row in enumerate(data, 1):
             row["row_no"] = number
     return get_columns(), data

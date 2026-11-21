@@ -66,8 +66,6 @@ test("ZVT-03 Декларація з прибутку: рядки форми, с
 test("ZVT-04 Звіт ПДФО/ВЗ/ЄСВ: нарахування, утримання, база ЄСВ за особою", async ({ desk, api, admin, tag }) => {
 	// BUG ZVT-04-1: нарахування зарплати не проводиться на PostgreSQL (GroupingError) — docs/тестування/дефекти/ZVT-04-1.md
 	// BUG ZVT-04-2: звіт «Податковий розрахунок» заповнює лише дивіденди (код 109), не зарплату (код 101) — docs/тестування/дефекти/ZVT-04-2.md
-	test.fail(true, "BUG ZVT-04-1");
-	test.fail(true, "BUG ZVT-04-2");
 	const w = await V.make_vat_world(api, admin, tag, { stock: 0 });
 	const employee = await M.make_employee(admin, tag, { organization: w.org.name });
 	const position = (await api.list("Position", { limit: 1 }))[0]?.name || (await admin.insert({ doctype: "Position", code: tag.slice(-8), title: "Менеджер E2E" })).name;
