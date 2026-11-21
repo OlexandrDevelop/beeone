@@ -78,7 +78,7 @@ class TestSalesShipmentPostings(PostingCase):
 
     def test_vn_6_transfer_to_processing(self):
         entry = by_code(entries(self._doc("processing_transfer", inventory=[], processor_warehouse=self.warehouse), self._stock()))["ВН-6"]
-        self.assertEntry(entry, "209", "281", 500, dr__item=self.item, dr__warehouse=self.warehouse)
+        self.assertEntry(entry, "206", "281", 500, dr__item=self.item, dr__warehouse=self.warehouse)
 
     def test_vn_7_income_of_an_asset_and_vn_8_vat(self):
         doc = self._doc(inventory=[], assets=[{"asset": "АКТ-1", "total": 2400, "vat_amount": 400}])

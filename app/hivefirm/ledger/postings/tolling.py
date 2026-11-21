@@ -5,7 +5,7 @@
 
 Source of truth: docs/бухоблік/проводки-документів.md («виробництво»), docs/виробництво/звіт-переробника.md, docs/виробництво/звіт-давальцю.md.
 
-- ПЕР-1: Дт 23 (НГ = category of the first product; СДВ = «Давальницька переробка»; П empty) Кт 209 (Н; С = `processor_warehouse`) per raw-material row
+- ПЕР-1: Дт 23 (НГ = category of the first product; СДВ = «Давальницька переробка»; П empty) Кт 206 (Н; С = `processor_warehouse`) per raw-material row
   on `cost`, quantity in the credit.
 - ПЕР-2: Дт 23 (the same) Кт РО(розрахунки, Д) (К; Д; ДР = this document): `processing_fee` (a non-payer — `+ vat_amount`).
 - ПЕР-3: VAT payer and `vat_amount` > 0: Дт 644 (К; ДР) Кт РО(розрахунки, Д): `vat_amount`.
@@ -25,7 +25,7 @@ from hivefirm.ledger.resolver import account_for
 
 PROCESSOR_REPORT = "Processor Report"
 TOLLER_REPORT = "Toller Report"
-RAW_MATERIAL_ACCOUNT = "209"
+RAW_MATERIAL_ACCOUNT = "206"
 PRODUCTION_ACCOUNT = "23"
 OFF_BALANCE_PROCESSING = "022"
 

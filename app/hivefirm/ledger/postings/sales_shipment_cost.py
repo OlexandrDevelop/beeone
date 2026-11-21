@@ -13,7 +13,7 @@ Rules (`operation_kind` of the document; the rules are selected by it, not by th
   of the register «Запаси» (А6), quantity Кт. Content: «Собівартість реалізації».
 - ВН-5: `commission_transfer`: Дт РО(запаси на комісії, Н) (Н; К = комісіонер) Кт РО(запаси, Н, С) (Н; С); the cost,
   quantity Дт and Кт. No debt entries. Content: «Передача товарів комісіонеру».
-- ВН-6: `processing_transfer`: Дт 209 (Н; С = склад переробника) Кт РО(запаси, Н, С) (Н; С); the cost, quantity Дт and Кт.
+- ВН-6: `processing_transfer`: Дт 206 (Н; С = склад переробника) Кт РО(запаси, Н, С) (Н; С); the cost, quantity Дт and Кт.
   Content: «Передача сировини в переробку».
 - ВН-7: `sale`, row of the table «Майно»: Дт РО(розрахунки, Д) (К; Д; ДР = ця накладна) Кт 712 (НГ empty); `total` of the
   row. Content: «Дохід від продажу необоротного активу».
@@ -40,7 +40,7 @@ SALE = "sale"
 COMMISSION_TRANSFER = "commission_transfer"
 PROCESSING_TRANSFER = "processing_transfer"
 STOCK_ITEM = "stock"
-PROCESSING_ACCOUNT = "209"
+PROCESSING_ACCOUNT = "206"
 FIXED_ASSET_INCOME = "712"
 VAT_LIABILITY = "643"
 CENT = Decimal("0.01")
