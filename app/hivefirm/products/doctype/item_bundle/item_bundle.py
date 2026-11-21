@@ -22,7 +22,8 @@ class ItemBundle(HiveFirmCatalog):
     def validate_cost_shares(self):
         """docs/номенклатура/набори.md (Частка вартості): filled in one row — filled in all rows, the sum is 100."""
         shares = [row.cost_share for row in self.get("components") or []]
-        if not any(share not in (None, "") for share in shares):
+        # Frappe Float fields reload an omitted share as zero. All-zero shares mean the optional split is unset.
+        if not any(float(share or 0) for share in shares):
             return
         if any(share in (None, "") for share in shares) or abs(sum(float(share) for share in shares) - 100) > 0.005:
             frappe.throw(_("Сума часток вартості має дорівнювати 100 %"))

@@ -56,7 +56,6 @@ function sorted(rows) {
 
 test("SKL-01 Переміщення між складами: залишки обох складів, собівартість переходить", async ({ page, desk, api, tag }) => {
 	// BUG SKL-01-1: форма не виконує «При зміні» номенклатури (одиниця виміру) — docs/тестування/дефекти/SKL-01-1.md
-	test.fail(true, "BUG SKL-01-1");
 	const r = await refs(api);
 	const supplier = await make_supplier(api, tag);
 	const item = await make_item(api, tag);
@@ -376,7 +375,6 @@ test("SKL-06 Резервування запасів: резерв під зам
 
 test("SKL-07 Комірки", async ({ page, desk, api, admin, tag }) => {
 	// BUG SKL-07-1: форма переміщення не виконує «При зміні» номенклатури (одиниця виміру) — docs/тестування/дефекти/SKL-07-1.md
-	test.fail(true, "BUG SKL-07-1");
 	const s = await settings(api);
 	const item = await make_item(api, tag);
 	if (!s.use_storage_bins) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_storage_bins: 1 });
