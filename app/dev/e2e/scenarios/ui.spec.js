@@ -369,7 +369,6 @@ test("UI-010 Пошук і фільтри в списку: за назвою/к�
 });
 
 test("UI-011 Табличні частини: редагування в комірках, додавання/видалення/копіювання рядка, усі рядки без сторінок", async ({ page, desk, api, tag }) => {
-	test.fail(true, "BUG UI-011-1"); // крок «копіювання рядка»
 	const ROWS = 60; // більше за сторінку таблиці Frappe (50 рядків)
 	const { order, item } = await make_customer_order(api, tag, { rows: ROWS });
 	await desk.open();
@@ -400,9 +399,7 @@ test("UI-011 Табличні частини: редагування в комі
 		await page.keyboard.press("F9");
 		await expect(desk.rows("inventory")).toHaveCount(before + 1);
 		// копія — новий рядок з тими самими номенклатурою, кількістю, одиницею і ціною
-		// BUG UI-011-1: копія рядка має лише номенклатуру — docs/тестування/дефекти/UI-011-1.md
 		await expect
-			.configure({ soft: true })
 			.poll(() => page.evaluate((old) => (({ item, qty, uom, price }) => [item, qty, uom, price])(cur_frm.doc.inventory.find((r) => !old.includes(r.name)) || {}), names), { message: "копія рядка 2 — ті самі номенклатура, кількість, одиниця, ціна" })
 			.toEqual([source.item, source.qty, source.uom, source.price]);
 	});
