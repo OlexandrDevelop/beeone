@@ -231,7 +231,7 @@ Warehouse Stock Report,Запаси на складах
 Show Bins,Показувати комірки
 Show Pending,Показувати очікуване
 Report Variant,Варіант звіту
-Group,Групування
+Group,Групування,Inventory report grouping
 Demand (unshipped),Потреба (невідвантажено)
 Reserved,Зарезервовано
 Reserve Shortage,Нестача резерву

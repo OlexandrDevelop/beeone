@@ -288,7 +288,7 @@ finance_lease,Фінансова оренда
 operating_lease,Операційна оренда
 Разом,Разом
 Organization is not specified,Організацію не вказано
-Invalid variant: {0},Недопустимий варіант: {0}
+Invalid variant: {0},Некоректний варіант: {0}
 Invalid lease kind: {0},Недопустимий вид оренди: {0}
 "Залишкова вартість: до — {0}, після — {1}","Залишкова вартість: до — {0}, після — {1}"
 "строк, міс.: до — {0}, після — {1}","строк, міс.: до — {0}, після — {1}"
@@ -302,20 +302,20 @@ Invalid lease kind: {0},Недопустимий вид оренди: {0}
 "Lessor","Орендодавець"
 "Lease Agreement","Договір оренди"
 "Leased Object","Об'єкт оренди"
-"Value","Вартість"
+"Value","Вартість","Lease Receipt Act"
 "Date","Дата"
 "The lessor has transferred and the lessee has accepted the leased object in proper condition.","Орендодавець передав, а орендар прийняв об'єкт оренди в належному стані."
 Special Wear In Use Report,Спецодяг в експлуатації
-Report Date,На дату
+Report Date,На дату,Special Wear In Use Report
 Variant,Варіант
 By Employees,За працівниками
 By Items,За номенклатурою
 Term Expired,Строк минув
 Holder / Item / Lot,Утримувач / Номенклатура / Партія
-Issue Date,Дата передачі
-Issue Document,Документ передачі
+Issue Date,Дата передачі,Special Wear In Use Report
+Issue Document,Документ передачі,Special Wear In Use Report
 Method / Term,Метод / строк
-Cost,Вартість
+Cost,Вартість,Special Wear In Use Report
 Written Off,Списано
 Remaining Cost,Залишок вартості
 Term End,Кінець строку

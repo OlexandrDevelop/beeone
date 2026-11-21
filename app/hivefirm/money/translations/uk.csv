@@ -554,19 +554,19 @@ Variant,Варіант
 "Створити","Створити"
 "Лише непогашені","Лише непогашені"
 "Залишок тіла","Залишок тіла"
-Variant,Варіант звіту
+Variant,Варіант
 Bank Journal,Банківський журнал
-Date From,Період з
-Date To,Період по
+Date From,Дата з
+Date To,Дата по
 Direction,Напрям
 all,Усі
-expense,Списання
+expense,Списання,Bank Journal
 Date,Дата
 Document,Документ
 Document Type,Тип документа
 Operation Kind,Вид операції
-Opening Balance,Залишок на початок дня
-Closing Balance,Залишок на кінець дня
+Opening Balance,Залишок на початок дня,Bank Journal
+Closing Balance,Залишок на кінець дня,Bank Journal
 Variant,Варіант
 Журнал за рахунком,Журнал за рахунком
 Лише надходження,Лише надходження

@@ -87,7 +87,7 @@ Mandatory,Обов’язковий
 Step State,Стан кроку
 Started At,Початок
 Finished At,Завершення
-Severity,Серйозність
+Severity,Важливість
 Document Type,Тип документа
 Document,Документ
 error,Помилка

@@ -181,7 +181,7 @@ Quantity Closing,Кількість на кінець
 Deposit Amount Closing,Сума застави на кінець
 Period From must not be later than Period To,Період з не може бути пізніше за період по
 Item {0} is not a returnable packaging,Номенклатура {0} не є зворотною тарою
-Organization is required,Організацію не вказано
+Organization is required,Вкажіть організацію
 Group,Група
 Договір {0} не підходить до цього документа,Договір {0} не підходить до цього документа
 Склад {0} належить іншій організації,Склад {0} належить іншій організації

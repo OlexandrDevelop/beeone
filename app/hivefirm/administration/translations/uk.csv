@@ -92,7 +92,7 @@ Operation,Подія,administration
 Status,Статус
 Subject,Тема
 Content,Деталі,administration
-Reference,Об’єкт
+Reference,Об’єкт,Activity Log Report
 Period From,Період з,Change Log View
 Period To,Період по,Change Log View
 Log Level,Рівень журналювання

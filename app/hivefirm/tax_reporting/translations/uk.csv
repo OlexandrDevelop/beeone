@@ -203,7 +203,7 @@ The period overlaps the return {0},Період перекривається з 
 Manual line {0} ({1}) has no documented source and is not counted,Ручний рядок {0} ({1}) без підтвердженого джерела і не враховується
 The VAT return cannot be submitted: {0},Декларацію з ПДВ не можна подати: {0}
 Month number must be 1-12,Номер місяця має бути від 1 до 12
-Organization is required,Не вказано організацію
+Organization is required,Вкажіть організацію
 Organization {0} is not a VAT payer on {1},Організація {0} не є платником ПДВ на {1}
 Quarter number must be 1-4,Номер кварталу має бути від 1 до 4
 Quarterly VAT return is available only to single tax group 3 payers,Квартальна декларація з ПДВ доступна лише платникам єдиного податку 3 групи
@@ -221,9 +221,9 @@ Tax,Податок
 Period From,Період з
 Period To,Період по
 By Accrual Periods,За періодами нарахування
-Not permitted,Немає прав доступу
+Not permitted,Немає доступу
 Total for the organization,Разом за організацією
-Period From must not be after Period To,"Період з не може бути пізніше за період по"
+Period From must not be after Period To,Початок періоду не може бути пізніше за кінець
 Period Number must be a quarter from 1 to 4,Номер періоду має бути кварталом від 1 до 4
 Income Expense Book,Книга обліку доходів і витрат
 Profit Tax Return,Декларація з податку на прибуток
