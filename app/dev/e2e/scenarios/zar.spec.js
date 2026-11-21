@@ -162,7 +162,10 @@ test("ZAR-02 Кадрове переміщення, звільнення", async
 	});
 });
 
-test("ZAR-03 Табель", async ({ page, desk, api, tag }) => {
+// the question «Перезаповнити таблицю?» is a handled NeedConfirmation, the desk prints it to the console
+test.describe("ZAR-03", () => {
+	test.use({ ignore_console: [/Перезаповнити таблицю/] });
+	test("ZAR-03 Табель", async ({ page, desk, api, tag }) => {
 	const staff = await Z.make_staff(api, tag, { salary: 0 });
 	const e = staff.employee;
 	const month = "2026-03-01";
@@ -220,6 +223,7 @@ test("ZAR-03 Табель", async ({ page, desk, api, tag }) => {
 			api.submit({ doctype: "Timesheet", organization: r.organization, department: staff.department.name, period_month: month, posting_date: "2026-03-31", days: [{ employee: e.name, work_date: "2026-03-02", mark: "worked", hours: 8 }] })
 		).rejects.toThrow(/уже проведено/);
 	});
+});
 });
 
 const MONTH = "2026-03-01";
