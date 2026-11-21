@@ -239,6 +239,20 @@ frappe.provide('hivefirm.forms');
         const docSnapshot = JSON.stringify(frm.doc);
         const rowName = row ? row.name : null;
 
+        const ask = function(conf) {
+            frappe.confirm(
+                conf.text || conf.message || __('Підтвердити дію?'),
+                function() {
+                    // Підтверджено: повторний виклик з confirmed key
+                    const nextConfirmed = (confirmedKeys || []).concat([conf.key || 'confirm']);
+                    hivefirm.forms.triggerFieldChange(frm, fieldname, row, nextConfirmed);
+                },
+                function() {
+                    // Скасовано користувачем
+                }
+            );
+        };
+
         frappe.call({
             method: 'hivefirm.core.api.field_changed',
             args: {
@@ -246,6 +260,12 @@ frappe.provide('hivefirm.forms');
                 fieldname: fieldname,
                 row_name: rowName,
                 confirmed: confirmedKeys || []
+            },
+            // the question of the form comes as an exception NeedConfirmation (417) with the text and the key
+            error_handlers: {
+                NeedConfirmation: function(r) {
+                    if (r && r.need_confirmation) ask(r.need_confirmation);
+                }
             },
             callback: function(r) {
                 if (!r || !r.message) return;

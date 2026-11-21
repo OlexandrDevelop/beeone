@@ -165,6 +165,9 @@ def field_changed(doc, fieldname: str, row_name=None, confirmed=None):
 
     except forms.NeedConfirmation as ex:
         forms._CONFIRMED_CONTEXT = old_confirmed
+        # the form asks the user: the question and its key go to the client with the (417) answer
+        if frappe and getattr(frappe, "local", None) is not None and hasattr(frappe.local, "response"):
+            frappe.local.response["need_confirmation"] = {"text": ex.text, "key": ex.key}
         # Можемо як прокинути, так і повернути структуру
         # Але тест перевіряє:
         # try: res = api.field_changed(...)

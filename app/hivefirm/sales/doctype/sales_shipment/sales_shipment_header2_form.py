@@ -94,6 +94,8 @@ def on_create_sales_shipment(doc):
         pricing._set(doc, "responsible", employee)
     if not pricing._get(doc, "currency"):
         pricing._set(doc, "currency", _setting("accounting_currency"))
+    if not pricing._get(doc, "business_line"):
+        pricing._set(doc, "business_line", _setting("default_business_line"))
     _read_rate(doc)
 
 
@@ -124,14 +126,16 @@ def on_change_price_type(doc, row=None):
     if pricing._get(doc, "vat_taxation") != "not_taxable":
         includes_vat = frappe.db.get_value("Price Type", price_type, "amount_includes_vat")
         pricing._set(doc, "amount_includes_vat", 1 if includes_vat else 0)
-    confirm("Перезаповнити ціни?")
+    if _rows(doc):
+        confirm("Перезаповнити ціни?")
     _refill_prices(doc)
 
 
 @on_change(DOCTYPE, "currency")
 def on_change_currency(doc, row=None):
     _read_rate(doc)
-    confirm("Перерахувати ціни у нову валюту?")
+    if _rows(doc):
+        confirm("Перерахувати ціни у нову валюту?")
     if pricing._get(doc, "price_type"):
         _refill_prices(doc)
 

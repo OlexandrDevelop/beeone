@@ -205,10 +205,6 @@ test("PRD-03 Видаткова накладна на підставі замо�
 });
 
 test("PRD-04 Видаткова накладна без замовлення: склад, автомобіль, договір, ПДВ", async ({ page, desk, api, tag }) => {
-	// BUG PRD-04-1: форма накладної не виконує «При зміні» (договір, валюта, напрям, одиниця, ПДВ, суми) — docs/тестування/дефекти/PRD-04-1.md
-	test.fail(true, "BUG PRD-04-1");
-	// BUG PRD-04-2: комірка «Одиниця виміру» — помилка прав «UOM.item» — docs/тестування/дефекти/PRD-04-2.md
-	test.fail(true, "BUG PRD-04-2");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const { r } = sale;
 	const vehicle = await api.insert({ doctype: "Vehicle", code: tag.slice(-9), title: `Авто ${tag}`, vehicle_number: "AA0001EE" });
@@ -223,7 +219,8 @@ test("PRD-04 Видаткова накладна без замовлення: с
 		await S.fill_link_field(desk, "counterparty", sale.counterparty.counterparty_name);
 		// договір — основний договір «З покупцем» контрагента (як у замовленні, doc:179-186)
 		await soft.poll(() => desk.value("contract"), { message: "договір за контрагентом" }).toBe(sale.contract.name);
-		await S.set_model(page, { header: { contract: sale.contract.name, currency: "UAH" } });
+		// the policy of the test organization has no VAT payer: the scenario is about a taxable sale
+		await S.set_model(page, { header: { contract: sale.contract.name, currency: "UAH", vat_taxation: "taxable" } });
 		await S.fill_link_field(desk, "warehouse", DATA.warehouse);
 		await S.fill_link_field(desk, "vehicle", vehicle.title);
 		await business_line(desk, api, sale);

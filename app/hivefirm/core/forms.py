@@ -54,7 +54,7 @@ except (ImportError, ModuleNotFoundError):
 _CONFIRMED_CONTEXT = None
 
 
-class NeedConfirmation(Exception):
+class NeedConfirmation(frappe.ValidationError if frappe else Exception):
     """Виняток, що сигналізує про необхідність підтвердження дії користувачем."""
 
     def __init__(self, text: str, key: str = None):
