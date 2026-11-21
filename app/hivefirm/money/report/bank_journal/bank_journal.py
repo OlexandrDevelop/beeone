@@ -71,8 +71,8 @@ def validate_filters(filters):
     if allowed is not None and filters.organization not in allowed:
         frappe.throw(MESSAGE_ORGANIZATION)
     if filters.get("bank_account"):
-        owner = frappe.db.get_value("Bank Account", filters.bank_account, "organization")
-        if owner and owner != filters.organization:
+        owner_type, owner = frappe.db.get_value("Bank Account", filters.bank_account, ["owner_type", "owner"]) or (None, None)
+        if owner_type == "organization" and owner != filters.organization:
             frappe.throw(MESSAGE_ACCOUNT)
     return filters
 

@@ -34,36 +34,6 @@ EXPECTED_FAILURES = {
         'AttributeError: report module has no execute()',
     ('Activity Log Report', "status='Success'"):
         'AttributeError: report module has no execute()',
-    ('Budget vs Actual P&L', 'default'):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', "deviation_view='amount'"):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', "deviation_view='both'"):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', "deviation_view='percent'"):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', "fact_basis='accrual'"):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', "fact_basis='cash'"):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', 'organization=second organization'):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', "periodicity='none'"):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', "periodicity='scenario_step'"):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Budget vs Actual P&L', "periodicity='year'"):
-        "ModuleNotFoundError: No module named 'hivefirm.budgeting.report.budget_vs_actual_p&l'",
-    ('Cash Book', 'default'):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): GroupingError: column "tabCash Balance.posting_date" must appear in the GROUP BY clause or be used in an aggregate function',
-    ('Cash Book', 'organization=second organization'):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): GroupingError: column "tabCash Balance.posting_date" must appear in the GROUP BY clause or be used in an aggregate function',
-    ('Cash Book', "part='Вкладний аркуш'"):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): GroupingError: column "tabCash Balance.posting_date" must appear in the GROUP BY clause or be used in an aggregate function',
-    ('Cash Book', "part='Звіт касира'"):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): GroupingError: column "tabCash Balance.posting_date" must appear in the GROUP BY clause or be used in an aggregate function',
-    ('Cash Book', "part='Обидва'"):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): GroupingError: column "tabCash Balance.posting_date" must appear in the GROUP BY clause or be used in an aggregate function',
     ('EP FOP Return', 'default'):
         'AttributeError: report module has no execute()',
     ('EP FOP Return', "group=''"):
@@ -126,18 +96,6 @@ EXPECTED_FAILURES = {
         'AttributeError: report module has no execute()',
     ('Income Expense Book', "section='Income'"):
         'AttributeError: report module has no execute()',
-    ('Ledger Account Card', 'default'):
-        "TypeError: '<' not supported between instances of 'NoneType' and 'datetime.time'",
-    ('Ledger Account Card', 'organization=second organization'):
-        "TypeError: '<' not supported between instances of 'NoneType' and 'datetime.time'",
-    ('Ledger Account Card', "side='both'"):
-        "TypeError: '<' not supported between instances of 'NoneType' and 'datetime.time'",
-    ('Ledger Account Card', "side='debit'"):
-        "TypeError: '<' not supported between instances of 'NoneType' and 'datetime.time'",
-    ('Ledger Account Card', 'with_quantity=0'):
-        "TypeError: '<' not supported between instances of 'NoneType' and 'datetime.time'",
-    ('Ledger Account Card', 'with_quantity=1'):
-        "TypeError: '<' not supported between instances of 'NoneType' and 'datetime.time'",
     ('Profit Tax Return', 'cumulative=0'):
         'AttributeError: report module has no execute()',
     ('Profit Tax Return', 'cumulative=1'):
@@ -214,20 +172,4 @@ EXPECTED_FAILURES = {
         'AttributeError: report module has no execute()',
     ('Retail Fiscal Report', 'organization=second organization'):
         'AttributeError: report module has no execute()',
-    ('Serial Number History', 'default'):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): UndefinedColumn: column "state" does not exist',
-    ('Serial Number History', 'organization=second organization'):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): UndefinedColumn: column "state" does not exist',
-    ('Serial Number History', "variant='Історія номера'"):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): UndefinedColumn: column "state" does not exist',
-    ('Serial Number History', "variant='Відвантажені контрагенту'"):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): UndefinedColumn: column "state" does not exist',
-    ('Serial Number History', "variant='Номери на складі'"):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): UndefinedColumn: column "state" does not exist',
-    ('Warehouse Stock Report', 'show_bins=0'):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): UndefinedColumn: column s.basis_document_type does not exist',
-    ('Warehouse Stock Report', 'show_pending=1'):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): SyntaxError: non-integer constant in GROUP BY',
-    ('Warehouse Stock Report', "variant='Очікуване'"):
-        'SQL error (frappe.log_error then fails with InFailedSqlTransaction): SyntaxError: non-integer constant in GROUP BY',
 }

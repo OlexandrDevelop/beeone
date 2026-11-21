@@ -44,7 +44,8 @@ Hand count of the period 01–30.11.2026 (Дт − Кт; amounts in UAH, the ent
 Turnover of the month, both sides: 23 202 (D1 1 200 + D2 400 + D3 1 408 + D4 500 + D5 200 + D6 300 + D7 100 + D9 14 500 + D10 150 +
 D12 100 + D13 4 000 + D14 144 + D15 200), 19 entries.
 
-DEFECTS (the tests marked ``expectedFailure``; the Team Lead files the fixes):
+DEFECTS: DEF-1…4 and DEF-6 are fixed (T-2502), their tests are normal now; DEF-5 stays for the stubs still marked ``expectedFailure``
+(the card of the subconto is implemented, its test now passes the parameters of the docs):
 
  DEF-1  «Оборотно-сальдова відомість», row «Разом» (``docs/бухоблік/звіт-осв.md`` § Перевірка правильності): opening Дт and Кт must
         be the sums of the first-level rows (1 200 / 1 200: Дт 104, Кт 401), actual 0 / 0 (the signed balances are added, so the
@@ -269,7 +270,6 @@ class TestLedgerReports(ReportsDataCase):
 
     # -- AC3: sum of the detail rows = «Разом» ------------------------------------------------------------------------
 
-    @unittest.expectedFailure  # DEF-1
     def test_osv_total_row_is_the_sum_of_the_first_level_rows(self):
         """docs/бухоблік/звіт-осв.md § Перевірка правильності: «Разом» = Σ of the first-level accounts in each of the 6 columns.
         Expected opening 1 200 / 1 200 (Дт 104, Кт 401); actual the row shows 0 / 0."""
@@ -501,7 +501,6 @@ class TestInventoryReports(ReportsDataCase):
         self.assertAmount(sum(d(r["closing_cost"]) for r in rows.values()), self.ledger_balance("281", TO),
                           "«Залишки запасів» ≠ «ОСВ» 281")
 
-    @unittest.expectedFailure  # DEF-2
     def test_stock_in_warehouses_report(self):
         """docs/склад/звіт-запаси-на-складах.md: 4 pcs in A, 2 in B (= the register «Запаси на складах»). The report fails."""
         _cols, rows, _msg = self.run_report("inventory.report.warehouse_stock_report.warehouse_stock_report",
@@ -626,7 +625,6 @@ class TestMoneyReports(ReportsDataCase):
         self.assertAmount(sum(d(r["receipt"]) for r in items), total["receipt"], "«Рух грошових коштів»: Σ receipt ≠ Разом")
         self.assertAmount(sum(d(r["payment"]) for r in items), total["payment"], "«Рух грошових коштів»: Σ payment ≠ Разом")
 
-    @unittest.expectedFailure  # DEF-3
     def test_cash_book(self):
         """docs/гроші/звіт-касова-книга.md: a sheet for each day with an operation: 08.11 (receipt 300), 09.11 (payment 100), 30.11
         (payment 150); the balance at the end of the last day is 50."""
@@ -637,12 +635,12 @@ class TestMoneyReports(ReportsDataCase):
                          [("2026-11-08", d(300), d(0)), ("2026-11-09", d(0), d(100)), ("2026-11-30", d(0), d(150))])
         self.assertAmount(days[-1]["closing"], 50, "«Касова книга»: closing")
 
-    @unittest.expectedFailure  # DEF-4
     def test_bank_journal(self):
         """docs/гроші/звіт-банківський-журнал.md: receipt 500 on 06.11 (D4), payment 400 on 07.11 (D2), the closing balance 100."""
         _cols, rows, _msg = self.run_report("money.report.bank_journal.bank_journal", **self.period(bank_account=self.ds.bank))
-        self.assertAmount(sum(d(r.get("receipt")) for r in rows), 500, "«Банківський журнал»: receipt")
-        self.assertAmount(sum(d(r.get("payment")) for r in rows), 400, "«Банківський журнал»: payment")
+        documents = [r for r in rows if r.get("document")]  # the account and day rows carry the totals of the documents
+        self.assertAmount(sum(d(r.get("receipt")) for r in documents), 500, "«Банківський журнал»: receipt")
+        self.assertAmount(sum(d(r.get("payment")) for r in documents), 400, "«Банківський журнал»: payment")
 
 
 # ===================================================================================================================
@@ -663,7 +661,6 @@ class TestVatReports(ReportsDataCase):
         for code, expected in (("6.1", 144), ("6.7", 0), ("6.14", 0), ("10.1", 144)):
             self.assertAmount(lines[code]["vat_amount"], expected, f"«Декларація ПДВ» рядок {code}")
 
-    @unittest.expectedFailure  # DEF-6
     def test_vat_return_credit_and_balance(self):
         """docs/звітність/декларація-пдв.md: 13 = Σ credit_vat of the registered invoice D15 = 200; 16 = 200; 17 = max(10.1 − 16, 0) = 0;
         18 = max(16 − 10.1, 0) = 56; 20 = 0. Actual 13 = 0, 16 = 0, 17 = 144, 18 = 0."""
@@ -676,7 +673,6 @@ class TestVatReports(ReportsDataCase):
         self.assertAmount(self.vat_lines()["10.1"]["vat_amount"], self.ledger_sum("643", "cr"),
                           "«Декларація ПДВ» 10.1 ≠ «ОСВ» Кт 643")
 
-    @unittest.expectedFailure  # DEF-6
     def test_vat_return_credit_equals_the_turnover_of_644(self):
         """docs/звітність/декларація-пдв.md VAT-5: 16 = the credit turnover of 644 (ПДВ-4 Дт 641 Кт 644 200). Actual 0."""
         self.assertAmount(self.vat_lines()["16"]["vat_amount"], self.ledger_sum("644", "cr"),
@@ -822,11 +818,10 @@ class TestSalesAndPurchasesReports(ReportsDataCase):
         total = rows[-1]
         self.assertEqual((d(total["qty"]), d(total["amount"]), d(total["vat_amount"])), (d(10), d(1000), d(200)))
 
-    @unittest.expectedFailure  # DEF-5
     def test_subconto_card_of_the_customer(self):
         """docs/бухоблік/звіт-картка-субконто.md: the card of 361 by the customer has the 3 lines of the card of the account."""
         _cols, rows, _msg = self.run_report("ledger.report.ledger_subconto_card.ledger_subconto_card", **self.period(
-            account="361", subconto_kind="counterparty", subconto=self.ds.customer))
+            accounts=["361"], subconto_filters={"counterparty": [self.ds.customer]}))  # the parameters of the docs
         self.assertEqual(len([r for r in rows if r.get("posting_date")]), 3)
 
 

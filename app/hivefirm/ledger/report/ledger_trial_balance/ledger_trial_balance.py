@@ -620,6 +620,10 @@ def _block(filters, total_label, off_balance):
             total[i] += value  # first level only: subaccounts are inside their parents
     if rows:
         total_row = {**_row(total_label, 0, *total), "bold": 1, "is_total": 1}
+        first_level = [r for r in rows if not r.get("indent") and r.get("account_code")]
+        for column in ("opening_dr", "opening_cr", "closing_dr", "closing_cr"):
+            # docs/бухоблік/звіт-осв.md: the total is the sum of the first-level rows in each of the columns (not the net of the signed balances)
+            total_row[column] = flt(sum(r[column] for r in first_level), 2)
         if any(flt(total_row[f"{stage}_dr"], 2) != flt(total_row[f"{stage}_cr"], 2) for stage in ("opening", "turnover", "closing")):
             total_row["unbalanced"] = 1
             total_row["hint"] = _(UNBALANCED_HINT)

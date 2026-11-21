@@ -188,6 +188,7 @@ def _opening_balance(filters):
         "Cash Balance",
         filters=_register_filters(filters) + [["posting_date", "<", getdate(filters.date_from)]],
         fields=[{"SUM": "amount_currency", "as": "total"}],
+        order_by="total",  # the default sort by the posting date is not allowed with an aggregate on PostgreSQL
         limit_page_length=0,
     )
     return flt(rows[0].total, 2) if rows else 0.0
@@ -340,7 +341,7 @@ def execute(filters=None):
         )
         if filters.variant == VARIANT_BOOK:
             for doc in day["documents"]:
-                data.append({**doc, "sheet": day["sheet"], "date": day["date"], "indent": 1})
+                data.append({**doc, "date": day["date"], "indent": 1})
     return columns(filters), data, None
 
 

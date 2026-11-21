@@ -273,7 +273,7 @@ def _line(row, side):
         cur_cr=flt(row.currency_amount_cr) if side == "credit" else 0.0,
         red_debit=flt(amount) < 0 and side == "debit",
         red_credit=flt(amount) < 0 and side == "credit",
-        _key=(row.posting_date, row.posting_time, row.registrar or "", row.line_no or 0, row.name, side != "debit"),
+        _key=(row.posting_date, str(row.posting_time or ""), row.registrar or "", row.line_no or 0, row.name, side != "debit"),
     )
 
 

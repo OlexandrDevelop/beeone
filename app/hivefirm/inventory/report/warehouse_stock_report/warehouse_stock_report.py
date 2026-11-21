@@ -291,18 +291,19 @@ def _scope(filters, register, alias, values, with_bin):
     return " and ".join(conditions)
 
 
-def _query(filters, register, bin_level):
+def _query(filters, register, bin_level, with_basis=False):
     values = {"receipt": "receipt"}
     where = _scope(filters, register, "s", values, bin_level)
     bin_field = "s.`bin`" if bin_level else "null"
-    basis = "" if bin_level else ", s.`basis_document_type`, s.`basis_document`"
+    basis = ", s.`basis_document_type`, s.`basis_document`" if with_basis else ""  # only the registers of the pending receipt / issue have them
+    bin_group = f"{bin_field}, " if bin_level else ""  # a constant is not allowed in GROUP BY
     sql = f"""
         select s.`organization`, s.`warehouse`, {bin_field} as bin, s.`item`, s.`item_variant`, s.`batch`,
             i.`category` as category, i.`item_name` as item_name{basis},
             coalesce(sum(s.`qty`), 0) as qty
         from `tab{register}` s left join `tabItem` i on i.`name` = s.`item`
         where {where}
-        group by s.`organization`, s.`warehouse`, {bin_field}, s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`{basis}
+        group by s.`organization`, s.`warehouse`, {bin_group}s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`{basis}
     """
     return frappe.db.sql(sql, values, as_dict=True)
 
@@ -344,7 +345,7 @@ def build_records(filters):
         record(row)["qty"] += flt(row.qty)
     if filters.show_pending:
         for register, measure in ((RECEIVE_REGISTER, "pending_receipt"), (SHIP_REGISTER, "pending_issue")):
-            for row in _query(filters, register, False):
+            for row in _query(filters, register, False, with_basis=True):
                 record(row, row.basis_document_type, row.basis_document)[measure] += flt(row.qty)
 
     units = _storage_units({r["item"] for r in records.values()}) if filters.display_uom == DISPLAY_UOM_STORAGE else {}

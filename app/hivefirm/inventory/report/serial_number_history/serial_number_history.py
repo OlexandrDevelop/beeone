@@ -188,12 +188,30 @@ def _serial_numbers(filters):
     elif filters.get("item"):
         conditions.append("item = %(item)s")
         values["item"] = filters.item
-    return frappe.db.sql(
-        "select name, serial_number, item, state, warranty_until from `tabSerial Number` where "
+    serials = frappe.db.sql(
+        "select name, serial_number, item, warranty_until from `tabSerial Number` where "
         + " and ".join(conditions or ["1=1"]),
         values,
         as_dict=True,
     )
+    _set_states(serials)
+    return serials
+
+
+def _set_states(serials):
+    """The state of a serial number is virtual: it is the state of its last receipt record in the register."""
+    if not serials:
+        return
+    state_of = {}
+    for rec in frappe.db.sql(
+        "select serial_number, state from `tabSerial Numbers Stock` where serial_number in %(serials)s "
+        "and direction = 'receipt' order by posting_date, posting_time, creation",
+        {"serials": [s.name for s in serials]},
+        as_dict=True,
+    ):
+        state_of[rec.serial_number] = rec.state
+    for serial in serials:
+        serial["state"] = state_of.get(serial.name)
 
 
 def _register_rows(serials, filters):

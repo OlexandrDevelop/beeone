@@ -225,7 +225,7 @@ def _credit(organization, date_from, date_to):
             "organization": organization,
             "tax_period": ["between", [date_from, date_to]],
             "credit_kind": ["in", ["full", "pro_rata"]],
-            "erpn_reg_number": ["not in", ["", None]],
+            "erpn_reg_number": ["!=", ""],
         },
         fields=["credit_vat"],
         limit_page_length=0,
@@ -639,7 +639,7 @@ def appendix_rows(filters, non_payers=()):
     credit = frappe.get_all(
         "VAT Credit",
         filters={"organization": filters.organization, "tax_period": ["between", [date_from, date_to]],
-                 "credit_kind": ["in", ["full", "pro_rata"]], "erpn_reg_number": ["not in", ["", None]]},
+                 "credit_kind": ["in", ["full", "pro_rata"]], "erpn_reg_number": ["!=", ""]},
         fields=["name", "counterparty", "tax_document", "erpn_reg_number", "supplier_invoice_date",
                 "base", "credit_vat"],
         order_by="tax_period, counterparty, erpn_reg_number, name",
