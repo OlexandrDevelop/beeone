@@ -7,6 +7,7 @@ Source of truth: docs/зарплата/графіки-роботи.md, «Пов�
 """
 
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.payroll.formdoc import set_value
 
 DOCTYPE = "Work Schedule"
 DEFAULT_TYPE = "five_day"
@@ -73,7 +74,7 @@ def fill_new_schedule(doc):
     doc.custom_month_hours = 0
     doc.comment = ""
     doc.deletion_mark = 0
-    doc.set("weekdays", typical_weekdays(DEFAULT_TYPE))
+    set_value(doc, "weekdays", typical_weekdays(DEFAULT_TYPE))
 
 
 @on_copy(DOCTYPE)
@@ -90,6 +91,6 @@ def on_schedule_type_change(doc, row=None):
         confirm("Перезаповнити дні тижня?", key="refill_weekdays")
     elif doc.get("weekdays"):
         confirm("Дні тижня буде очищено. Продовжити?", key="clear_weekdays")
-    doc.set("weekdays", typical_weekdays(schedule_type))
+    set_value(doc, "weekdays", typical_weekdays(schedule_type))
     if schedule_type != "custom":
         doc.custom_month_hours = 0

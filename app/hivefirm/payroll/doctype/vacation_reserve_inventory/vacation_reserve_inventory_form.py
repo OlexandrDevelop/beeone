@@ -18,6 +18,7 @@ from hivefirm.payroll.doctype.vacation_reserve_inventory.vacation_reserve_invent
     unused_days,
     year_end,
 )
+from hivefirm.payroll.formdoc import set_value
 
 TABLE = "rows"
 
@@ -56,7 +57,7 @@ def on_create_inventory(doc):
     doc.owner = frappe.session.user
     doc.comment = None
     doc.required_amount = doc.current_balance = doc.delta = 0
-    doc.set(TABLE, [])
+    set_value(doc, TABLE, [])
 
 
 @on_copy(DOCTYPE)
@@ -84,7 +85,7 @@ def on_change_organization(doc, row=None):
     """The rows are cleared, `ssc_rate` comes from the reserve settings of the organization."""
     if row is not None:
         return
-    doc.set(TABLE, [])
+    set_value(doc, TABLE, [])
     doc.ssc_rate = settings_ssc_rate(doc.get("organization"))
     _recalculate(doc)
 

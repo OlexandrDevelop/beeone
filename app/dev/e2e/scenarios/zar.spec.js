@@ -7,11 +7,13 @@ const { DATA, refs } = require("../lib/data");
 const Z = require("../lib/zar");
 const S = require("../lib/sales");
 
+// the accounting of the payroll is an option of the accounting settings: the scenarios of the section need it on
+test.beforeEach(async ({ admin }) => {
+	await S.set_settings(admin, { use_payroll: 1 });
+});
+
 test("ZAR-01 Фізособа і співробітник, прийом на роботу", async ({ page, desk, api, tag }) => {
 	// BUG ZAR-01-1: форма не виконує «При зміні» (РНОКПП не заповнює дату народження і стать) — docs/тестування/дефекти/ZAR-01-1.md
-	test.fail(true, "BUG ZAR-01-1");
-	test.fail(true, "BUG ZAR-01-2");
-	test.fail(true, "BUG ZAR-01-3");
 	const r = await refs(api);
 	const dep = await Z.make_department(api, tag);
 	const position = await Z.make_position(api, tag);
@@ -161,17 +163,32 @@ test("ZAR-02 Кадрове переміщення, звільнення", async
 });
 
 test("ZAR-03 Табель", async ({ page, desk, api, tag }) => {
-	test.fail(true, "BUG ZAR-03-1");
 	const staff = await Z.make_staff(api, tag, { salary: 0 });
 	const e = staff.employee;
 	const month = "2026-03-01";
 
 	await desk.open();
 	await test.step("табель підрозділу за березень 2026: «Заповнити за графіком»", async () => {
+		// a change of the organization or the department clears / refills the table after a confirmation (табель.md, «Організація», «Підрозділ»)
+		const yes = async () => {
+			await page.getByRole("dialog").getByRole("button", { name: "Так", exact: true }).click({ timeout: 4000 }).catch(() => {});
+			await desk.idle();
+		};
 		await desk.new_doc("Timesheet");
-		if (!(await desk.value("organization"))) await desk.fill_link("organization", DATA.organization);
+		await yes();
+		if (!(await desk.value("organization"))) {
+			await desk.fill_link("organization", DATA.organization);
+			await yes();
+		}
+		// the month is typed as a user does, then the department: the table of the month is refilled after the confirmation
+		const month_input = desk.input("period_month");
+		await month_input.click();
+		await month_input.press("Control+a");
+		await month_input.pressSequentially("01-03-2026", { delay: 30 });
+		await month_input.press("Tab");
+		await yes();
 		await desk.fill_link("department", staff.department.title);
-		await desk.model_set({ period_month: month });
+		await yes();
 		await desk.write();
 		// BUG ZAR-03-1: команди форми табеля не показані на панелі форми — docs/тестування/дефекти/ZAR-03-1.md
 		expect.soft(await Z.command(desk, "Заповнити за графіком"), "BUG ZAR-03-1: команда «Заповнити за графіком» є на панелі форми").toBe(true);
@@ -232,8 +249,6 @@ async function post_accrual(api, staff, amount = 20000) {
 
 test("ZAR-04 Нарахування зарплати: оклад, ПДФО, військовий збір, ЄСВ", async ({ page, desk, api, tag }) => {
 	// BUG ZAR-04-1: команди «Заповнити», «Розрахувати утримання» не показані на панелі форми — docs/тестування/дефекти/ZAR-04-1.md
-	test.fail(true, "BUG ZAR-04-1");
-	test.fail(true, "BUG ZAR-04-2");
 	const staff = await Z.make_staff(api, tag, { salary: 20000 });
 	const e = staff.employee.name;
 
@@ -333,8 +348,6 @@ async function post_payout_form(desk, amount) {
 
 test("ZAR-05 Платіжна відомість і виплата (каса): борг перед персоналом закривається", async ({ page, desk, api, tag }) => {
 	// BUG ZAR-05-1: команди форми відомості («Заповнити за нарахуванням», «Затвердити») не показані на панелі — docs/тестування/дефекти/ZAR-05-1.md
-	test.fail(true, "BUG ZAR-05-1");
-	test.fail(true, "BUG ZAR-05-2");
 	const r = await refs(api);
 	const staff = await Z.make_staff(api, tag, { salary: 20000 });
 	const e = staff.employee.name;
@@ -416,8 +429,6 @@ async function pay_through_cash(api, staff, accrual, paid) {
 }
 
 test("ZAR-06 Розрахунковий листок і зведення нарахувань", async ({ page, desk, api, tag }) => {
-	test.fail(true, "BUG ZAR-06-1");
-	test.fail(true, "BUG ZAR-06-2");
 	const r = await refs(api);
 	const staff = await Z.make_staff(api, tag, { salary: 20000 });
 	const e = staff.employee.name;
@@ -470,7 +481,13 @@ test("ZAR-06 Розрахунковий листок і зведення нар�
 	});
 
 	await test.step("зведення нарахувань: підрозділ → вид; нараховано, утримано, до виплати, ЄСВ, загальні витрати", async () => {
-		const rows = await S.report(desk, "Payroll Summary", { period: { from: MONTH, to: MONTH_END }, organization: r.organization, employee: e });
+		await S.report(desk, "Payroll Summary", { period: { from: MONTH, to: MONTH_END }, organization: r.organization });
+		// the employee is chosen after the organization (a change of the organization clears it: звіт-зведення-нарахувань.md, «Поведінка параметрів»)
+		await page.evaluate((v) => frappe.query_report.set_filter_value({ employee: v }), e);
+		await page.waitForTimeout(800);
+		await page.evaluate(() => { frappe.query_report.refresh(); });
+		await page.waitForTimeout(800);
+		const rows = await desk.report_rows();
 		const group = rows.find((x) => x.is_group && x.department === staff.department.name);
 		expect(group, "рядок підрозділу").toBeTruthy();
 		expect(group).toMatchObject({ accrued: 20000, withheld: 4600, net: 15400, employer_contribution: 4400, total_cost: 24400 });

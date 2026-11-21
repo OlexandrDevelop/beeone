@@ -273,7 +273,7 @@ def basis_entries():
             "label": "Видаток з каси",
             "method": f"{MODULE}.make_payout",
             "args": {"name": "{name}"},
-            "when": {"payout_method": CASH, "state": ["approved", "partially_paid"]},
+            "when": {"payout_method": [CASH], "state": ["approved", "partially_paid"]},
         },
         {
             "source": "Payroll Statement",
@@ -281,7 +281,7 @@ def basis_entries():
             "label": "Списання з рахунку",
             "method": f"{MODULE}.make_payout",
             "args": {"name": "{name}"},
-            "when": {"payout_method": CARD, "state": ["approved", "partially_paid"]},
+            "when": {"payout_method": [CARD], "state": ["approved", "partially_paid"]},
         },
     ]
 

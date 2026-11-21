@@ -12,6 +12,7 @@ from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, g
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
+from hivefirm.payroll.formdoc import set_value, append_row
 
 DOCTYPE = "Timesheet"
 TABLE = "days"
@@ -103,7 +104,7 @@ def fill_by_schedule(doc):
     """А1: for each employee working in the department (civil contracts excluded), a row per day of the month
     inside the employment; `hours` by the work schedule of that day, `mark` = worked for hours > 0, otherwise day
     off. The rows are sorted by the employee (full name), then by the date."""
-    doc.set(TABLE, [])
+    set_value(doc, TABLE, [])
     department, month = doc.get("department"), doc.get("period_month")
     if not department or not month:
         return
@@ -167,7 +168,7 @@ def append_employee_days(doc, employee):
     for day in month_days(doc):
         if employment_state(doc, employee, day) and not _is_civil_contract(employee, day):
             hours = schedule_hours(doc, employee, day)
-            doc.append(
+            append_row(doc,
                 TABLE,
                 {
                     "employee": employee,
@@ -221,7 +222,7 @@ def on_change_organization(doc, row=None):
         return
     if doc.get(TABLE):
         confirm(CONFIRM_CLEAR, key="clear_days")
-        doc.set(TABLE, [])
+        set_value(doc, TABLE, [])
     responsible = doc.get("responsible")
     if responsible and frappe.db.get_value("Employee", responsible, "organization") != doc.get("organization"):
         doc.responsible = None
@@ -278,7 +279,7 @@ def on_change_employee(doc, row=None):
     if others:
         return
     if not _row_value(row, "work_date"):
-        doc.set(TABLE, [r for r in doc.get(TABLE) if r is not row])
+        set_value(doc, TABLE, [r for r in doc.get(TABLE) if r is not row])
     append_employee_days(doc, employee)
     _reindex(doc)
     doc.total_hours = calc_total(doc)
@@ -321,7 +322,7 @@ def mark_range(doc, employee, date_from, date_to, mark):
         if employment_state(doc, employee, day):
             row = by_date.get(day)
             if row is None:
-                row = doc.append(TABLE, {"employee": employee, "work_date": day, "hours": 0, "overtime_hours": 0})
+                row = append_row(doc, TABLE, {"employee": employee, "work_date": day, "hours": 0, "overtime_hours": 0})
             apply_mark(doc, row, mark)
             changed += 1
         day = add_days(day, 1)

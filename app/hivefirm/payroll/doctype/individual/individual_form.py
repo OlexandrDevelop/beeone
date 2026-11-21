@@ -15,6 +15,7 @@ from hivefirm.payroll.doctype.individual.individual import (
     default_document_kind,
     tax_id_birth_date_and_gender,
 )
+from hivefirm.payroll.formdoc import set_value
 
 MALE_ENDINGS = ("ович", "евич", "йович")
 FEMALE_ENDINGS = ("івна", "ївна")
@@ -92,4 +93,4 @@ def counterparty_choice(doc, row=None):
 @on_copy("Individual")
 def on_copy_individual(doc, source):
     for field in ("last_name", "first_name", "middle_name", "full_name", "birth_date"):
-        doc.set(field, None)
+        set_value(doc, field, None)

@@ -225,7 +225,9 @@ def employee_query(doctype, txt, searchfield, start, page_len, filters):
         return []
     return frappe.get_all(
         "Employee",
-        filters={"name": ["in", names], "title": ["like", f"%{txt}%"]},
+        filters={"name": ["in", names]},
+        # the link check asks with the stored value (the name), the user types a part of the title
+        or_filters={"title": ["like", f"%{txt}%"], "name": ["like", f"%{txt}%"]},
         fields=["name", "title"],
         order_by="title",
         limit_start=start,

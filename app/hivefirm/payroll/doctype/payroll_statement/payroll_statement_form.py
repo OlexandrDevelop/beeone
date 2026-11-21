@@ -16,6 +16,7 @@ import frappe
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
 from hivefirm.payroll import settlements
+from hivefirm.payroll.formdoc import set_value, append_row
 
 DOCTYPE = "Payroll Statement"
 TABLE = "employees"
@@ -131,10 +132,10 @@ def _reread_balance(doc):
 
 
 def _set_rows(doc, items):
-    doc.set(TABLE, [])
+    set_value(doc, TABLE, [])
     for employee, amount in items:
         values = _employee_values(employee)
-        doc.append(
+        append_row(doc,
             TABLE,
             {
                 "employee": employee,
@@ -149,7 +150,7 @@ def _set_rows(doc, items):
 def refill_by_debt(doc):
     """А1: the employees of the organization (and the department) with the payout method of the document."""
     if not (doc.get("organization") and doc.get("pay_period")):
-        return doc.set(TABLE, [])
+        return set_value(doc, TABLE, [])
     filters = {"organization": doc.organization, "deletion_mark": 0, "payout_method": doc.get("payout_method")}
     if doc.get("department"):
         filters["department"] = doc.department
@@ -257,7 +258,7 @@ def on_change_organization(doc, row=None):
             doc.cash_account = None
     if _rows(doc):
         confirm(CONFIRM_ORGANIZATION, key="clear_employees")
-        doc.set(TABLE, [])
+        set_value(doc, TABLE, [])
 
 
 @on_change(DOCTYPE, "payout_method")

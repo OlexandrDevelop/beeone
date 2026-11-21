@@ -99,9 +99,28 @@ async function debt(api, employee, pay_period) {
 async function command(desk, label) {
 	const head = desk.active().locator(".page-head");
 	const button = head.getByRole("button", { name: label, exact: true }).filter({ visible: true }).first();
+	// the confirmation of a command (Перезаповнити…?) is answered
+	const confirm = async () => {
+		const yes = desk.page.locator(".modal.show .btn-primary, .bo-sheet .bo-btn--primary, .bo-dialog .bo-btn--primary").or(desk.page.getByRole("dialog").getByRole("button", { name: "Так", exact: true })).filter({ visible: true }).first();
+		if (await yes.waitFor({ state: "visible", timeout: 2500 }).then(() => true, () => false)) await yes.click();
+		await desk.idle();
+	};
 	if (await button.isVisible().catch(() => false)) {
 		await button.click();
+		await confirm();
 		return true;
+	}
+	// a command of a named group of the form (Заповнити > Заповнити за боргом) is in the menu of the group
+	const menus = head.locator('button[aria-haspopup="menu"]').filter({ visible: true });
+	for (let i = 0, n = await menus.count(); i < n; i++) {
+		await menus.nth(i).click();
+		const item = desk.page.getByRole("menu").filter({ visible: true }).getByRole("button", { name: label, exact: true }).first();
+		if (await item.isVisible().catch(() => false)) {
+			await item.click();
+			await confirm();
+			return true;
+		}
+		await desk.page.keyboard.press("Escape");
 	}
 	const fired = await desk.page.evaluate((l) => {
 		const key = Object.keys(cur_frm.custom_buttons || {}).find((k) => k === l || k.endsWith(`> ${l}`));
@@ -110,10 +129,7 @@ async function command(desk, label) {
 		return true;
 	}, label);
 	if (!fired) throw new Error(`команди «${label}» немає на формі`);
-	// the confirmation of a command (Перезаповнити…?) is answered
-	const yes = desk.page.locator(".modal.show .btn-primary, .bo-sheet .bo-btn--primary").filter({ visible: true }).first();
-	if (await yes.isVisible({ timeout: 1500 }).catch(() => false)) await yes.click();
-	await desk.idle();
+	await confirm();
 	return false;
 }
 

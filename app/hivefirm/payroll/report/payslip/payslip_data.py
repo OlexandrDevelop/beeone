@@ -35,6 +35,8 @@ def _signed_sum(organization, employee, first, last, *, until=None):
 
 
 def _month_sum(organization, employee, first, last, direction, registrar_type=None):
+    """Σ of the records of the month of the sheet, positive for both directions: the payments of the month itself,
+    posted in the month or later (the debt of the sheet shrinks by them), and those of earlier months made in the month."""
     conditions = ""
     values = {"organization": organization, "employee": employee, "first": first, "last": last, "direction": direction}
     if registrar_type:
@@ -43,7 +45,8 @@ def _month_sum(organization, employee, first, last, direction, registrar_type=No
     rows = frappe.db.sql(
         f"""select {"-" if direction == "expense" else ""}sum(amount) from `tabPayroll Settlements`
         where organization = %(organization)s and employee = %(employee)s and direction = %(direction)s
-          and posting_date between %(first)s and %(last)s{conditions}""",
+          and ((pay_period = %(first)s and posting_date >= %(first)s)
+            or (pay_period < %(first)s and posting_date between %(first)s and %(last)s)){conditions}""",
         values,
     )
     return flt(rows[0][0] if rows else 0, 2)

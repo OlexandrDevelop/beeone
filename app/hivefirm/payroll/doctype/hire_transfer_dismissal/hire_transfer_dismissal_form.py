@@ -12,6 +12,7 @@ import frappe
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create
+from hivefirm.payroll.formdoc import set_value, append_row
 
 DOCTYPE = "Hire Transfer Dismissal"
 TABLE = "employees"
@@ -88,7 +89,7 @@ def on_change_operation_kind(doc, row=None):
         confirm(CONFIRM_COLUMNS, key="clear_kind_columns")
     for r in rows:
         for c in hidden:
-            r.set(c, 0 if c == "salary_amount" else None)
+            set_value(r, c, 0 if c == "salary_amount" else None)
 
 
 @on_change(DOCTYPE, "organization")
@@ -97,7 +98,7 @@ def on_change_organization(doc, row=None):
         return
     if _rows(doc):
         confirm(CONFIRM_ROWS, key="clear_employees")
-        doc.set(TABLE, [])
+        set_value(doc, TABLE, [])
 
 
 # ---------------------------------------------------------------- choice and availability
@@ -241,7 +242,7 @@ def current_values(doc, row):
 
 def _apply(doc, row):
     for fieldname, value in current_values(doc, row).items():
-        row.set(fieldname, value)
+        set_value(row, fieldname, value)
 
 
 @on_change(DOCTYPE, "employees.employee")
@@ -283,7 +284,7 @@ def pick_employees(doc, employees):
     for employee in employees or []:
         if employee in present:
             continue
-        row = doc.append(TABLE, {"employee": employee, "effective_date": doc.get("posting_date") or frappe.utils.nowdate()})
+        row = append_row(doc, TABLE, {"employee": employee, "effective_date": doc.get("posting_date") or frappe.utils.nowdate()})
         _apply(doc, row)
         present.add(employee)
 

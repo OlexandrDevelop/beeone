@@ -10,6 +10,7 @@ import frappe
 
 from hivefirm.core.choice import choice
 from hivefirm.core.forms import confirm, on_change, on_copy, on_create, totals
+from hivefirm.payroll.formdoc import set_value, append_row
 
 DOCTYPE = "Payroll Accrual"
 TABLES = ("accruals", "deductions", "contributions", "employee_totals")
@@ -53,7 +54,7 @@ def _clear_tables(doc):
     if _has_rows(doc):
         confirm(CONFIRM_CLEAR, key="clear_tables")
         for table in TABLES:
-            doc.set(table, [])
+            set_value(doc, table, [])
 
 
 @on_create(DOCTYPE)
@@ -321,7 +322,7 @@ def _cascade_percent_of_base(doc, row):
 def _set_if_field(row, fieldname, value):
     """Sets a service column that exists in the meta of the row (``production_order`` — ZAR-066, ``source_documents``)."""
     if row.meta.has_field(fieldname):
-        row.set(fieldname, value)
+        set_value(row, fieldname, value)
 
 
 def apply_piecework(doc, row):
@@ -355,7 +356,7 @@ def apply_piecework(doc, row):
         if group["production_order"] in taken:
             continue
         values = {f: row.get(f) for f in ("employee", "earning_kind", "rate", "department", "business_line", "income_expense_item")}
-        new = doc.append(TABLE, {**values, "qty": group["qty"], "amount": group["amount"], "is_manual": 0})
+        new = append_row(doc, TABLE, {**values, "qty": group["qty"], "amount": group["amount"], "is_manual": 0})
         _set_if_field(new, "production_order", group["production_order"])
         _set_if_field(new, "source_documents", json.dumps(group["orders"]))
 
@@ -519,10 +520,10 @@ def _update_employee_totals(doc):
         r.name: r.title or r.name
         for r in frappe.get_all("Employee", filters={"name": ["in", list(sums) or [""]]}, fields=["name", "title"])
     }
-    doc.set("employee_totals", [])
+    set_value(doc, "employee_totals", [])
     for employee in sorted(sums, key=lambda e: ((titles.get(e) or e).casefold(), e)):
         values = sums[employee]
-        doc.append(
+        append_row(doc,
             "employee_totals",
             {
                 "employee": employee,

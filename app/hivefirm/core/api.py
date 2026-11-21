@@ -25,9 +25,39 @@ def _check_doctype_permission(doctype: str):
             raise PermissionError(f"No read permission for {doctype}")
 
 
+# names a handler tests with hasattr to tell a Frappe document from a plain dict: they are never read as a field
+_NOT_FIELDS = {
+    "set", "append", "as_dict", "get_doc_before_save", "is_new", "meta", "flags", "insert", "save", "db_set",
+    "get_valid_dict", "remove", "extend", "get_all_children", "append_child", "run_method", "has_value_changed",
+}
+
+
+class FormDict(dict):
+    """A document or a row of the form as the client sends it: a field is also an attribute (`row.uom = …`).
+
+    A field that was not sent reads as None, as in a Frappe document.
+    """
+
+    def __getattr__(self, key):
+        if key in self or (key not in _NOT_FIELDS and not key.startswith("__")):
+            return self.get(key)
+        raise AttributeError(key)
+
+    def __setattr__(self, key, value):
+        self[key] = value
+
+
+def _attr_form(value):
+    if isinstance(value, dict):
+        return FormDict({k: _attr_form(v) for k, v in value.items()})
+    if isinstance(value, list):
+        return [_attr_form(v) for v in value]
+    return value
+
+
 def _ensure_doc(doc):
     if isinstance(doc, str):
-        doc = json.loads(doc)
+        doc = _attr_form(json.loads(doc))
     return doc
 
 
@@ -193,6 +223,16 @@ def field_changed(doc, fieldname: str, row_name=None, confirmed=None):
     return res
 
 
+def form_field_changed(doc, fieldname: str, row_name=None, confirmed=None):
+    """field_changed for the form: a requested confirmation is returned as an answer, not raised."""
+    if isinstance(confirmed, str):
+        confirmed = json.loads(confirmed or "[]")
+    try:
+        return field_changed(doc, fieldname, row_name=row_name, confirmed=confirmed)
+    except forms.NeedConfirmation as ex:
+        return {"need_confirmation": True, "text": ex.text, "key": ex.key}
+
+
 _CREATE_CONTEXT_KEYS = ("parent", "group")
 
 
@@ -254,6 +294,7 @@ def multichoice_options(doctype: str, fieldname: str):
 
 if frappe and hasattr(frappe, "whitelist"):
     field_changed = frappe.whitelist()(field_changed)
+    form_field_changed = frappe.whitelist()(form_field_changed)
     new_doc_defaults = frappe.whitelist()(new_doc_defaults)
     choice_filters = frappe.whitelist()(choice_filters)
     multichoice_options = frappe.whitelist()(multichoice_options)

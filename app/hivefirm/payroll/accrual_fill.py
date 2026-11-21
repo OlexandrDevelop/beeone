@@ -13,6 +13,7 @@ import frappe
 from frappe.utils import flt, getdate
 
 from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import (
+    apply_salary,
     hr_department,
     month_end,
     month_start,
@@ -111,7 +112,19 @@ def _sort_key(titles, orders):
     return key
 
 
+def _calculate(doc, rows):
+    """А2: qty and amount of the «Оклад» rows made from the plan (worked time of the month); other rows are kept."""
+    for row in rows:
+        if row.get("is_manual") or row.get("name"):
+            continue
+        holder = frappe._dict(row)
+        apply_salary(doc, holder)
+        row.update({f: holder.get(f) for f in ("qty", "amount")})
+    return rows
+
+
 def _store(doc, rows):
+    _calculate(doc, rows)
     titles = {e: frappe.db.get_value("Employee", e, "title") for e in {r["employee"] for r in rows}}
     orders = {k: frappe.db.get_value(KIND, k, "calc_order") for k in {r["earning_kind"] for r in rows}}
     rows = sorted(rows, key=_sort_key(titles, orders))

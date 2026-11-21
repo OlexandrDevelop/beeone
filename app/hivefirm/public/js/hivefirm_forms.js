@@ -177,7 +177,8 @@ frappe.provide('hivefirm.forms');
         const hasRows = (frm.meta.fields || []).some(function(df) {
             return frappe.model.table_fields.indexOf(df.fieldtype) !== -1 && (frm.doc[df.fieldname] || []).length;
         });
-        if (!hasRows) {
+        // __on_basis: the document was made by `beeone.basis` (a basis without rows holds its header too)
+        if (!hasRows && !frm.doc.__on_basis) {
             Object.assign(frm.doc, defaults);
             return;
         }
@@ -194,7 +195,8 @@ frappe.provide('hivefirm.forms');
         const hasRows = (frm.meta.fields || []).some(function(df) {
             return frappe.model.table_fields.indexOf(df.fieldtype) !== -1 && (frm.doc[df.fieldname] || []).length;
         });
-        if (!hasRows) {
+        // __on_basis: the document was made by `beeone.basis` (a basis without rows holds its header too)
+        if (!hasRows && !frm.doc.__on_basis) {
             Object.assign(frm.doc, defaults);
             return;
         }

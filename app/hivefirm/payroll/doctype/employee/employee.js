@@ -6,6 +6,8 @@ const EMPLOYEE_LIST = "hivefirm.payroll.doctype.employee.employee_list";
 
 frappe.ui.form.on("Employee", {
 	refresh(frm) {
+		// the number is mandatory but given by the server at the first save (співробітники.md, «Табельний номер»)
+		frm.toggle_reqd("employee_number", false);
 		if (frm.is_new()) return;
 		const command = (label, kind) =>
 			frm.add_custom_button(__(label), () =>
