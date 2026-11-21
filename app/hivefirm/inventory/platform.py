@@ -223,3 +223,6 @@ BASIS += [
         "onload_flag": ["count_basis", "transfer"],
     },
 ]
+
+# ADM-02: change log for warehouse documents (docs/адміністрування/журнал-змін.md)
+CHANGE_LOG = ["Stock Count", "Stock Surplus", "Stock Transfer", "Stock Write Off", "Warehouse Issue Order", "Warehouse Receipt Order", "Stock Reservation"]

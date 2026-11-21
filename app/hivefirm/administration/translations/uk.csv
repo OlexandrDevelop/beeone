@@ -182,3 +182,6 @@ Register Integrity Check,Перевірка регістрів
 Access Groups Count,Кількість груп доступу
 Supplied,Постачається
 warehouse,Склади,Access Profile Access Kind
+Object Identifier,Ідентифікатор об'єкта,Change Log View
+Created by access groups,Створено групами доступу,User Permission
+Changes,Зміни

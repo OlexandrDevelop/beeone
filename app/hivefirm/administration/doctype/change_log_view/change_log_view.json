@@ -7,6 +7,7 @@
  "field_order": [
   "ref_doctype",
   "ref_name",
+  "ref_id",
   "user",
   "action",
   "period_from",
@@ -31,6 +32,13 @@
    "in_list_view": 1,
    "label": "Object",
    "options": "ref_doctype"
+  },
+  {
+   "fieldname": "ref_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Object Identifier",
+   "read_only": 1
   },
   {
    "fieldname": "user",

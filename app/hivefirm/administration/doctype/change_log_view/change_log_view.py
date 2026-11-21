@@ -85,6 +85,36 @@ class ChangeLogView(Document):
                 frappe.throw(msg, frappe.ValidationError, title=_("Change Log View"))
             raise ValueError(msg)
 
+    # ---- virtual list: the journal over all objects (журнал-змін.md: «Журнал змін» у розділі «Адміністрування»)
+    @staticmethod
+    def get_list(**kwargs):
+        args = kwargs.get("args") or kwargs
+        return _list_entries(args)[_page(args)]
+
+    @staticmethod
+    def get_count(**kwargs):
+        args = kwargs.get("args") or kwargs
+        return len(_list_entries(args))
+
+    @staticmethod
+    def get_stats(**kwargs):
+        return {}
+
+    def db_insert(self, *args, **kwargs):
+        raise NotImplementedError("Change Log View is read-only")
+
+    def db_update(self, *args, **kwargs):
+        raise NotImplementedError("Change Log View is read-only")
+
+    def delete(self, *args, **kwargs):
+        raise NotImplementedError("Change Log View is read-only")
+
+    def load_from_db(self):
+        entry = _entry_by_name(self.name)
+        if not entry:
+            frappe.throw(_("Запис журналу змін не знайдено"), frappe.DoesNotExistError)
+        super(Document, self).__init__(entry)
+
 
 def compare_versions(old: dict, new: dict) -> list[dict]:
     """Return field-level changes from two object snapshots.
@@ -146,3 +176,87 @@ def get_log(
         limit=clamped_limit,
     )
     return records
+
+
+def _filter_values(args):
+    """Equality and range filters of a list request: {fieldname: (operator, value)}."""
+    values = {}
+    filters = args.get("filters") or []
+    if isinstance(filters, str):
+        import json
+
+        filters = json.loads(filters)
+    if isinstance(filters, dict):
+        filters = [[None, k, "=", v] for k, v in filters.items()]
+    for flt in filters:
+        if len(flt) == 4:
+            _dt, field, op, value = flt
+        elif len(flt) == 3:
+            field, op, value = flt
+        else:
+            continue
+        values[field] = (op, value)
+    return values
+
+
+def _page(args):
+    start = int(args.get("limit_start") or 0)
+    length = int(args.get("limit_page_length") or args.get("page_length") or 20)
+    return slice(start, start + length)
+
+
+def _flatten(entry):
+    rows = entry.get("rows") or []
+    return {
+        "name": entry["name"],
+        "doctype": "Change Log View",
+        "ref_doctype": entry["ref_doctype"],
+        "ref_name": entry["ref_name"],
+        "ref_id": entry["ref_name"],
+        "user": entry["user"],
+        "action": entry["action"],
+        "timestamp": entry["timestamp"],
+        "creation": entry["timestamp"],
+        "modified": entry["timestamp"],
+        "owner": entry["user"],
+        "field": ", ".join(r["field"] for r in rows),
+        "old_value": rows[0].get("old_value") if len(rows) == 1 else None,
+        "new_value": rows[0].get("new_value") if len(rows) == 1 else None,
+    }
+
+
+def _list_entries(args):
+    values = _filter_values(args)
+    ref_doctype = (values.get("ref_doctype") or (None, None))[1]
+    ref_name = (values.get("ref_name") or (None, None))[1]
+    user = (values.get("user") or (None, None))[1]
+    action = (values.get("action") or (None, None))[1]
+    limit = (values.get("limit") or (None, 100))[1]
+    from frappe.beeone import change_log
+
+    if ref_name:
+        if not ref_doctype:
+            frappe.throw(_("Вид об'єкта є обов'язковим, якщо вказано об'єкт"), frappe.ValidationError)
+        entries = change_log.get_history(ref_doctype, ref_name, limit=500)
+        entries = [e for e in entries if (not user or e["user"] == user) and (not action or e["action"] == action)]
+    else:
+        entries = change_log.get_log(doctype=ref_doctype, user=user, action=action, limit=limit or 100)
+    p_from = values.get("period_from", (None, None))[1]
+    p_to = values.get("period_to", (None, None))[1]
+    if p_from:
+        entries = [e for e in entries if get_datetime(e["timestamp"]) >= get_datetime(p_from)]
+    if p_to:
+        entries = [e for e in entries if get_datetime(e["timestamp"]) <= get_datetime(p_to)]
+    return [_flatten(e) for e in entries]
+
+
+def _entry_by_name(name):
+    version = frappe.db.get_value("Version", name, ["ref_doctype", "docname"], as_dict=True)
+    if not version:
+        return None
+    from frappe.beeone import change_log
+
+    for entry in change_log.get_history(version.ref_doctype, version.docname, limit=500):
+        if entry["name"] == name:
+            return _flatten(entry)
+    return None

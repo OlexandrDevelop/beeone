@@ -1,0 +1,9 @@
+{
+  "doctype": "User Permission",
+  "sync_on_migrate": true,
+  "custom_fields": [
+    {"doctype": "Custom Field", "dt": "User Permission", "module": "Administration", "fieldname": "access_group_source", "fieldtype": "Check", "label": "Created by access groups", "default": "0", "read_only": 1, "insert_after": "is_default"}
+  ],
+  "property_setters": [],
+  "custom_perms": []
+}

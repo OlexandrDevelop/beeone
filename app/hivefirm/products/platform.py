@@ -84,3 +84,6 @@ def ensure_uom_catalog():
 import hivefirm.products.doctype.item.item_form  # noqa: E402,F401  (NOM-022)
 
 DOC_EVENTS["Item"]["before_validate"] = "hivefirm.products.doctype.item.item_form.check_returnable_packaging"
+
+# ADM-02: change log for the nomenclature (docs/адміністрування/журнал-змін.md)
+CHANGE_LOG = ["Item", "VAT Rate"]

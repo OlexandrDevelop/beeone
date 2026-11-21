@@ -319,6 +319,8 @@ collect_extend_classes = get_extend_classes
 
 def boot_session(bootinfo):
     """Call BOOT functions of all modules and populate hivefirm forms."""
+    # DocTypes with the change log: the form offers «Історія змін» (docs/адміністрування/журнал-змін.md)
+    bootinfo.hivefirm_change_log_doctypes = get_change_log()
     try:
         from hivefirm.core import forms as _forms
         _forms.boot_session(bootinfo)

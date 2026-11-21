@@ -49,3 +49,54 @@ def get_filters():
 def get_columns():
     """Return an independent copy of the report column definitions."""
     return deepcopy(COLUMNS)
+
+
+def execute(filters=None):
+    """Script report over Activity Log (docs/адміністрування/журнал-реєстрації.md: параметри, колонки)."""
+    import frappe
+    from frappe import _
+    from frappe.utils import cint, get_datetime, now_datetime, today
+
+    filters = frappe._dict(filters or {})
+    period_from = get_datetime(filters.period_from or f"{today()} 00:00:00")
+    period_to = get_datetime(filters.period_to or now_datetime())
+    if period_from > period_to:
+        frappe.throw(_("Початок періоду пізніший за кінець"))
+    limit = cint(filters.limit) or 200
+    if limit < 1:
+        limit = 1
+    if limit > 5000:
+        frappe.throw(_("Максимум 5000 записів; звузьте відбір"))
+
+    conditions = {"communication_date": ["between", [period_from, period_to]]}
+    for key in ("user", "status", "reference_doctype"):
+        if filters.get(key):
+            conditions[key] = filters[key]
+    operation = filters.operation
+    if operation in ("Login", "Logout", "Impersonate"):
+        conditions["operation"] = operation
+    elif operation:
+        # application events are written with an empty operation (platform: the field has Login/Logout/Impersonate only)
+        conditions["operation"] = ["is", "not set"]
+        if operation == "Exchange":
+            conditions["reference_doctype"] = "Exchange Rule"
+    if filters.ip_address:
+        conditions["ip_address"] = ["like", f"{filters.ip_address}%"]
+    or_filters = None
+    if filters.search:
+        like = f"%{filters.search}%"
+        or_filters = {"subject": ["like", like], "content": ["like", like]}
+
+    rows = frappe.get_all(
+        "Activity Log",
+        filters=conditions,
+        or_filters=or_filters,
+        fields=["communication_date", "user", "operation", "status", "subject", "content",
+                "reference_doctype", "reference_name", "ip_address"],
+        order_by="communication_date desc, creation desc",
+        limit_page_length=limit,
+    )
+    for row in rows:
+        row["reference"] = " ".join(x for x in (row.pop("reference_doctype"), row.pop("reference_name")) if x)
+        row["log_level"] = "error" if row.get("status") == "Failed" else "info"
+    return get_columns(), rows

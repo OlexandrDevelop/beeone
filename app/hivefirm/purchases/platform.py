@@ -145,3 +145,5 @@ BASIS += [
         "submitted": True,
     },
 ]
+# ADM-02: change log for purchase documents (docs/адміністрування/журнал-змін.md)
+CHANGE_LOG = ["Purchase Receipt", "Supplier Order", "Supplier Invoice for Payment", "Supplier Return", "Landed Cost", "Customs Import Declaration", "Consignor Report"]
