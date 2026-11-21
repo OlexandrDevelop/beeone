@@ -155,3 +155,22 @@ def make_item_bundle(**values):
         ]
     defaults.update(values)
     return frappe.get_doc(defaults).insert(ignore_permissions=True)
+
+
+# T-2506: bundle fixtures opt into the documented functional option, as asset fixtures do.
+_make_item_without_bundle_option = make_item
+
+
+def make_item(**values):
+    if values.get("item_type") == "bundle":
+        from hivefirm.tests.factories.company import make_currency
+
+        settings = frappe.get_doc("HiveFirm Settings")
+        if not settings.use_bundles:
+            if not settings.accounting_currency:
+                settings.accounting_currency = make_currency().name
+            if not settings.accounting_start_date:
+                settings.accounting_start_date = "2026-01-01"
+            settings.use_bundles = 1
+            settings.save(ignore_permissions=True)
+    return _make_item_without_bundle_option(**values)
