@@ -10,9 +10,6 @@ frappe.ui.form.on("Contact Person", {
 	},
 
 	refresh(frm) {
-		frm.add_custom_button(__("Save and Close"), () => {
-			frm.save().then(() => frappe.set_route("List", "Contact Person"));
-		});
 		if (frm.is_new()) {
 			return;
 		}

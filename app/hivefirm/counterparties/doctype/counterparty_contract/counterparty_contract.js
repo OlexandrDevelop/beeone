@@ -22,9 +22,6 @@ frappe.ui.form.on("Counterparty Contract", {
 	},
 
 	refresh(frm) {
-		frm.add_custom_button(__("Save and Close"), () => {
-			frm.save().then(() => frappe.set_route("List", "Counterparty Contract"));
-		});
 		if (frm.is_new()) {
 			return;
 		}
