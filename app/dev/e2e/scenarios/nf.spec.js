@@ -14,7 +14,7 @@ test.describe("NF-01", () => {
 test("NF-01 Візуальна регресія: меню, список, форми контрагента й замовлення порівнюються з еталоном", async ({ page, desk }) => {
 	await desk.open();
 	// the volatile: date, time, the rows and the counters of a list
-	const volatile = (win) => [win.locator("input[data-fieldtype='Date'], input[data-fieldtype='Time'], input[data-fieldtype='Datetime'], .list-count, .frappe-list .result")];
+	const volatile = (win) => [win.locator("input[data-fieldtype='Date'], input[data-fieldtype='Time'], input[data-fieldtype='Datetime'], .bf-dt input, .list-count, .frappe-list .result").filter({ visible: true })];
 	const shot = async (name, target, mask = []) => {
 		await page.waitForTimeout(500); // the window finishes its animation
 		await expect(target, name).toHaveScreenshot(`${name}.png`, { mask });
@@ -44,7 +44,7 @@ test("NF-01 Візуальна регресія: меню, список, фор�
 		const form = desk.active();
 		await expect(form.locator('.bf-main > .bf-tabs [role="tab"]')).toHaveText(["Товари, послуги", "Оплата", "Додатково"]);
 		for (const field of ["posting_date", "counterparty", "contract", "order_state"]) {
-			await expect(form.locator(`.bf-header [data-fieldname="${field}"]`)).toBeVisible();
+			await expect(form.locator(`.bf-header > .bf-grid > [data-fieldname="${field}"]`)).toBeVisible();
 		}
 		await form.locator('.bf-main > .bf-tabs [data-grp="payment"]').click();
 		await expect(form.locator('[data-fieldname="payment_calendar"]')).toBeVisible();
