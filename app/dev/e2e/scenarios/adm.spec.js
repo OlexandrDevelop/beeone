@@ -501,8 +501,6 @@ test("ADM-06 Завантаження з файлу (Excel/CSV): об'єкти, 
 		expect.soft(created.length, "створено номенклатуру з файлу").toBe(2);
 	});
 	await test.step("зіставлення колонок і режими сторінки відповідають docs (параметри, алгоритм п. 1)", async () => {
-		// BUG ADM-06-1: базова сторінка ще не реалізує документований контракт імпорту
-		test.fail(true, "BUG ADM-06-1");
 		await desk.menu("settings", "Завантаження даних з файлу");
 		const win = desk.active();
 		await expect.soft(win.locator('[data-fieldname="column_mapping"]'), "редаговане зіставлення колонок").toBeVisible();

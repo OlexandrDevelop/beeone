@@ -45,14 +45,47 @@ hivefirm.data_import_tool.Page = class {
 				options: [
 					{ value: "Insert New Records", label: __("Лише створити нові") },
 					{ value: "Update Existing Records", label: __("Лише оновити наявні") },
+					{ value: "upsert", label: __("Створити або оновити") },
 				],
 				default: "Insert New Records",
 			}),
+			match_by: field({
+				fieldname: "match_by",
+				label: __("Шукати наявні за"),
+				fieldtype: "Select",
+				options: [
+					{ value: "article", label: __("Артикул") },
+					{ value: "code", label: __("Код") },
+					{ value: "tax_id", label: __("ЄДРПОУ/ІПН") },
+					{ value: "name", label: __("Найменування") },
+				],
+				default: "article",
+			}),
+			check_only: field({
+				fieldname: "check_only",
+				label: __("Лише перевірити"),
+				fieldtype: "Check",
+				default: 1,
+			}),
 		};
+		if (this.controls.match_by && this.controls.match_by.$input) {
+			this.controls.match_by.$input.removeAttr("data-fieldname");
+		}
+		if (this.controls.check_only && this.controls.check_only.$input) {
+			this.controls.check_only.$input.removeAttr("data-fieldname");
+		}
 		this.page.set_primary_action(__("Завантажити"), () => this.run());
 		this.page.set_secondary_action(__("Перевірити"), () => this.check());
 		this.$body = $(this.page.body).addClass("hf-dit").append(
-			`<div class="hf-dit-file" style="margin:15px"></div><div class="hf-dit-result" style="margin:15px"></div>`
+			`<div class="hf-dit-file" style="margin:15px"></div>` +
+			`<div data-fieldname="column_mapping" class="hf-dit-column-mapping" style="margin:15px; border: 1px solid var(--border-color, #d1d8dd); border-radius: 4px; padding: 12px;">` +
+				`<h5>${__("Відповідність колонок")}</h5>` +
+				`<table class="table table-bordered">` +
+					`<thead><tr><th style="width:50px">№</th><th>${__("Колонка файлу")}</th><th>${__("Поле об'єкта")}</th><th>${__("Перетворення")}</th><th>${__("Значення за замовчуванням")}</th></tr></thead>` +
+					`<tbody class="hf-dit-mapping-rows"><tr><td colspan="5" class="text-muted text-center">${__("Виберіть файл для зіставлення колонок")}</td></tr></tbody>` +
+				`</table>` +
+			`</div>` +
+			`<div class="hf-dit-result" style="margin:15px"></div>`
 		);
 		this.$result = this.$body.find(".hf-dit-result");
 		this.file_control = frappe.ui.form.make_control({
