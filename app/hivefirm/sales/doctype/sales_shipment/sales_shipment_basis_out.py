@@ -105,6 +105,12 @@ def make_commission_report(source_name):
         frappe.throw("Звіт комісіонера доступний лише для виду операції „Передача на комісію“")
     doc = _new(REPORT, shipment, REPORT_HEADER)
     left = reported_base_qty(shipment)
+    # the period is the previous month, the percent comes from the contract (docs/продажі/звіт-комісіонера.md:140, 175)
+    from hivefirm.sales.doctype.commission_agent_report import commission_agent_report_form as report_form
+
+    doc.period_from, doc.period_to = report_form.previous_month()
+    percent = report_form.contract_percent(shipment.get("contract")) or 0
+    doc.commission_percent = percent
     for source in shipment.get("inventory") or []:
         if not source.get("item"):
             continue
@@ -116,9 +122,9 @@ def make_commission_report(source_name):
         remainder = qty - taken
         if remainder <= EPSILON:
             continue
-        source_qty = pricing._dec(source.get("qty"))
         row_qty = remainder / factor
-        price = pricing._dec(source.get("total")) / source_qty if source_qty else Decimal(0)
+        # А11: the price of the report is the transfer price (the price of the shipment row), not the total with VAT
+        price = pricing._dec(source.get("price"))
         doc.append(
             "inventory",
             {
@@ -131,13 +137,12 @@ def make_commission_report(source_name):
                 "vat_rate": source.get("vat_rate"),
                 "qty": float(row_qty),
                 "price": float(pricing._round2(price)),
+                "row_commission_percent": percent,
             },
         )
     if not doc.get("inventory"):
         frappe.throw(f"За накладною „{shipment.name}“ усі передані запаси вже відображені у звітах")
-    for row in doc.get("inventory"):
-        pricing.recalc_row(doc, row)
-    pricing.recalc_totals(doc, ("inventory",))
+    report_form.recalculate(doc)
     return doc
 
 

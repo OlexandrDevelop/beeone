@@ -22,6 +22,12 @@ class CommissionAgentReport(HiveFirmDocument):
         # the author is the current user and is never taken from the caller
         self.owner = frappe.session.user
 
+    def before_validate(self):
+        # А12: the server counts the rows and the totals again before the save
+        from hivefirm.sales.doctype.commission_agent_report.commission_agent_report_form import recalculate
+
+        recalculate(self)
+
     def make_movements(self):
         from hivefirm.sales.doctype.commission_agent_report.commission_agent_report_movements import make_movements
 

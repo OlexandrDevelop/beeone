@@ -422,8 +422,6 @@ test("PRD-09 Повернення від покупця: на підставі �
 });
 
 test("PRD-10 Редагування проведеного документа: зміна кількості перепроводить, журнал змін фіксує", async ({ page, desk, api, tag }) => {
-	// BUG PRD-10-1: зміна кількості в рядку не перераховує суми — docs/тестування/дефекти/PRD-10-1.md
-	test.fail(true, "BUG PRD-10-1");
 	const sale = await S.make_sale(api, tag, { stock: 10 });
 	const shipment = await S.make_shipment(api, sale, [{ qty: 3, price: 100 }], { post: true });
 	await desk.open();
@@ -516,14 +514,6 @@ test("PRD-11 Скасування проведення / позначка на �
 });
 
 test("PRD-12 Комісія: передача комісіонеру і звіт комісіонера", async ({ page, desk, api, admin, tag }) => {
-	// BUG PRD-12-1: ціна в звіті комісіонера — з ПДВ, а не ціна передачі — docs/тестування/дефекти/PRD-12-1.md
-	test.fail(true, "BUG PRD-12-1");
-	// BUG PRD-12-2: період звіту комісіонера не заповнюється — docs/тестування/дефекти/PRD-12-2.md
-	test.fail(true, "BUG PRD-12-2");
-	// BUG PRD-12-3: «Винагорода, %» звіту не береться з договору — docs/тестування/дефекти/PRD-12-3.md
-	test.fail(true, "BUG PRD-12-3");
-	// BUG PRD-12-4: винагорода і «До сплати» в шапці звіту — 0 — docs/тестування/дефекти/PRD-12-4.md
-	test.fail(true, "BUG PRD-12-4");
 	const old = await S.set_settings(admin, { use_commission_out: 1 });
 	try {
 		const sale = await S.make_sale(api, tag, { stock: 10, contract: { contract_kind: "with_commission_agent", commission_percent: 10 } });
