@@ -308,9 +308,6 @@ const transfer_doc = (m, cfi, from, to, amount, values = {}) => ({
 });
 
 test("GRO-06 Переміщення коштів: каса→банк, банк→каса, банк→банк, контроль залишку", async ({ page, desk, api, admin, tag }) => {
-	test.fail(true, "BUG GRO-06-1");
-	test.fail(true, "BUG GRO-06-2");
-	test.fail(true, "BUG GRO-06-3");
 	// BUG GRO-06-3: форма «Переміщення коштів» викликає неіснуючий hivefirm.core.periods.is_closed — серверна помилка в консолі (UI-014) — docs/тестування/дефекти/GRO-06-3.md
 	const m = await M.money_refs(api);
 	const cash_box = await M.make_cash_box(admin, tag);

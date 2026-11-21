@@ -68,4 +68,5 @@ def check_cash_balance(doc, movements, unposting_message=None):
             f"{expense:.2f}",
             key[2],
         )
-        core_balances.check_negative(REGISTER, KEY_DIMENSIONS, RESOURCE, message, allow=allow, keys=[filters])
+        # an unposting with its own text is refused whatever the right: the money of the receiver is already spent
+        core_balances.check_negative(REGISTER, KEY_DIMENSIONS, RESOURCE, message, allow=None if template is unposting_message else allow, keys=[filters])

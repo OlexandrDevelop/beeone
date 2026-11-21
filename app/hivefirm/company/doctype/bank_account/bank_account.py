@@ -444,7 +444,11 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
     or_filters = None
     if txt:
         banks = frappe.get_all("Bank", filters={"title": ["like", f"%{txt}%"]}, pluck="name")
-        or_filters = [["Bank Account", "iban", "like", f"%{txt}%"], ["Bank Account", "title", "like", f"%{txt}%"]]
+        or_filters = [
+            ["Bank Account", "iban", "like", f"%{txt}%"],
+            ["Bank Account", "title", "like", f"%{txt}%"],
+            ["Bank Account", "name", "like", f"%{txt}%"],  # the validation of a picked link asks with the name of the record
+        ]
         if banks:
             or_filters.append(["Bank Account", "bank", "in", banks])
     rows = frappe.get_list(

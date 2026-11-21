@@ -73,6 +73,15 @@ def _as_document(doc):
         return doc
 
 
+def _attr_access(value):
+    """The document sent by the form is plain JSON; the choice handlers read it as a document (`doc.currency`, `row.item`)."""
+    if isinstance(value, dict):
+        return frappe._dict({key: _attr_access(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return [_attr_access(item) for item in value]
+    return value
+
+
 def _get_doctype(doc):
     return getattr(doc, "doctype", None) if not isinstance(doc, dict) else doc.get("doctype")
 
@@ -292,7 +301,7 @@ def new_doc_defaults(doctype: str, context=None):
 
 def choice_filters(doc, fieldname: str, row_name=None):
     """Return registered and universal Link filters for a form field."""
-    doc = _ensure_doc(doc)
+    doc = _attr_access(_ensure_doc(doc))
     doctype = _get_doctype(doc)
     _check_doctype_permission(doctype)
     return choice_registry.choice_filters(doc, fieldname, row_name=row_name)

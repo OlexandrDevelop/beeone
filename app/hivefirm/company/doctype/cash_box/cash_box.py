@@ -57,7 +57,7 @@ def get_report_filters(cash_box) -> dict:
 
 @frappe.whitelist()
 def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
-    """Picker query: by title; organization and currency of the document; marked ones hidden;
+    """Picker query: by title and code; organization and currency of the document; marked ones hidden;
     User Permission is applied by get_list. Description: «{валюта}, {організація}»."""
     if isinstance(filters, str):
         filters = json.loads(filters or "{}")
@@ -70,7 +70,8 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
     rows = frappe.get_list(
         "Cash Box",
         filters=conditions,
-        or_filters=[["Cash Box", "title", "like", f"%{txt}%"]] if txt else None,
+        # the code (name) is searched too: the validation of a picked link asks the query with the name of the record
+        or_filters=[["Cash Box", "title", "like", f"%{txt}%"], ["Cash Box", "name", "like", f"%{txt}%"]] if txt else None,
         fields=["name", "title", "currency", "organization"],
         order_by="title asc",
         limit_start=int(start or 0),
