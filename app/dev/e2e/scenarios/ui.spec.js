@@ -471,6 +471,12 @@ test("UI-013 Друк: друкована форма документа відк
 	await desk.open();
 	await desk.open_form("Customer Order", order.name);
 	await page.keyboard.press("Control+p");
+	const menuItem = page.locator('.bo-pop[role="menu"] .bo-menu-item, menu button').first();
+	if (await menuItem.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false)) {
+		const target = page.locator('.bo-pop[role="menu"] .bo-menu-item').filter({ hasText: /Замовлення покупця/ }).first();
+		if (await target.count()) await target.click();
+		else await menuItem.click();
+	}
 	const view = desk.active();
 	await expect(view).toHaveAttribute("data-key", new RegExp(`^print/Customer Order/${order.name}`));
 	// друкована форма — у кадрі перегляду

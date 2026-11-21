@@ -65,7 +65,6 @@ frappe.provide('hivefirm.print');
             const result = await hivefirm.print.formats(frm.doctype);
             return result?.formats || [];
         };
-        frm.open_print_format = function(name) { hivefirm.print.open(frm, name); };
         hivefirm.print.formats(frm.doctype).then(function(result) {
             if (!result || !result.formats || !result.formats.length) return;
             // перша форма — за замовчуванням для вбудованого перегляду друку
