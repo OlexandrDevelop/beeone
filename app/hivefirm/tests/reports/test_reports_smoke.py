@@ -147,6 +147,10 @@ REPORT_FILL = {
 ONE_ORGANIZATION = {"Income Expense Cash Report"}
 # a scenario whose option is valid only together with another filter: {(report, scenario): {fieldname: value}}
 SCENARIO_FILL = {
+    # docs/фінанси/звіт-баланс.md: settlement-currency view requires one currency account.
+    ("Management Balance Sheet", "amount_in='Валюта розрахунків'"): {
+        "organization": lambda ds: ds.single_currency_org,
+    },
     ("Warehouse Stock Report", "variant='Очікуване'"): {"show_pending": lambda ds: 1},
     ("Ledger Account Trial Balance", "variant='Запаси за складами'"): {"account": lambda ds: "281"},
     # the quarterly return is for the single tax payers of the third group
@@ -303,6 +307,14 @@ class TestReportsSmoke(HiveFirmTestCase):
         self.assertGreaterEqual(len(ds.orgs), 2)
         self.assertGreaterEqual(len(ds.warehouses), 2)
         self.assertEqual(ds.failed_steps, {}, "dataset steps that could not be built")
+
+    def test_management_balance_rejects_mixed_currencies(self):
+        from hivefirm.finance.report.management_balance_sheet.management_balance_sheet import execute, MIXED_CURRENCY
+
+        with self.assertRaises(frappe.ValidationError) as error:
+            execute({"organization": self.dataset.orgs[0], "as_of_date": nowdate(),
+                     "amount_in": "Валюта розрахунків"})
+        self.assertIn(MIXED_CURRENCY, str(error.exception))
 
     def test_all_reports_are_covered(self):
         listed = {r["name"] for r in list_reports()}

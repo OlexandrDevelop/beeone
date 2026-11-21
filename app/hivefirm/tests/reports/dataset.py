@@ -22,6 +22,7 @@ class Dataset:
         self.department = None
         self.scenario = None
         self.management_account = None
+        self.single_currency_org = None
 
     def step(self, name, fn):
         frappe.db.savepoint("dataset_step")
@@ -93,9 +94,9 @@ def build():
             "new_customer_order_state": frappe.db.get_value("Customer Order State", {"state_group": "open"}, "name"),
             "new_supplier_order_state": purchases.make_supplier_order_state(state_group="open").name,
             "cash_flow_item_customer_receipts": money.make_cash_flow_item(
-                title="Надходження від покупців", direction="receipt").name,
+                title="Надходження від покупців " + make_tag(), direction="receipt").name,
             "cash_flow_item_supplier_payments": money.make_cash_flow_item(
-                title="Виплати постачальникам", direction="payment").name,
+                title="Виплати постачальникам " + make_tag(), direction="payment").name,
             "default_business_line": finance.make_business_line().name,
             "default_vat_rate": frappe.db.get_value("VAT Rate", {"rate": 20.0, "vat_kind": "taxable", "disabled": 0})
             or products.make_vat_rate(rate=20.0).name,
@@ -119,9 +120,18 @@ def build():
         ds.step("usd rate", lambda: company.make_currency_rate(currency=usd, rate=40.0))
     department = ds.department = company.make_business_unit(unit_type="department").name
     ds.scenario = ds.step("planning scenario", lambda: frappe.get_doc(
-        {"doctype": "Planning Scenario", "code": "S" + make_tag(6), "title": "Plan", "periodicity": "month"}
+        {"doctype": "Planning Scenario", "code": "S" + make_tag(6), "title": "Plan " + make_tag(), "periodicity": "month"}
     ).insert(ignore_permissions=True).name)
     ds.management_account = frappe.db.get_value("Management Account", {"is_group": 0}, "name")
+    def single_currency_balance():
+        ds.single_currency_org = company.make_organization().name
+        finance.make_management_entry(organization=ds.single_currency_org, date=today,
+            debit_account="10.2", credit_account="50", amount=4000, currency=usd,
+            subconto_debit_type_1="Bank Account",
+            subconto_debit_1=company.make_bank_account(owner=ds.single_currency_org, currency=usd).name,
+            currency_amount_debit=100)
+
+    ds.step("single-currency management balance", single_currency_balance)
     no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or products.make_vat_rate(
         vat_kind="not_object", rate=0).name
 
