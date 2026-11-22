@@ -1,0 +1,1598 @@
+<testsuites id="" name="" tests="148" failures="22" skipped="0" errors="0" time="4174.028352">
+<testsuite name="adm.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="7" failures="1" skipped="0" time="149.321" errors="0">
+<testcase name="ADM-01 › ADM-01 Профілі й групи доступу: менеджер не бачить зарплату й чужих контрагентів, бухгалтер не змінює ціни" classname="adm.spec.js" time="18.663">
+</testcase>
+<testcase name="ADM-02 › ADM-02 Журнал змін і журнал реєстрації: хто, коли і що змінив; входи й помилки входу" classname="adm.spec.js" time="20.528">
+</testcase>
+<testcase name="ADM-03 › ADM-03 Групове перепроведення: рахунок, перепроведення за період, непроведені, помилка й «Зупинитися»" classname="adm.spec.js" time="25.117">
+</testcase>
+<testcase name="ADM-04 › ADM-04 Видалення позначених: позначені без посилань видаляються, з посиланням від непозначених — ні" classname="adm.spec.js" time="28.388">
+</testcase>
+<testcase name="ADM-05 › ADM-05 Заміна дублів контрагентів: пошук за ЄДРПОУ й за найменуванням, основний, перенесення посилань, доповнення, позначка" classname="adm.spec.js" time="34.948">
+</testcase>
+<testcase name="ADM-06 › ADM-06 Завантаження з файлу (Excel/CSV): об&apos;єкти, параметри за замовчуванням, права, завантаження номенклатури з перевіркою рядків" classname="adm.spec.js" time="9.564">
+</testcase>
+<testcase name="ADM-07 › ADM-07 Перевірка регістрів: чотири перевірки без розбіжностей після проведення й скасування, параметри, права, журнал реєстрації" classname="adm.spec.js" time="12.113">
+<failure message="adm.spec.js:522:1 ADM-07 Перевірка регістрів: чотири перевірки без розбіжностей після проведення й скасування, параметри, права, журнал реєстрації" type="FAILURE">
+<![CDATA[  adm.spec.js:522:1 › ADM-07 › ADM-07 Перевірка регістрів: чотири перевірки без розбіжностей після проведення й скасування, параметри, права, журнал реєстрації › після проведення прибуткової і відвантаження: підсумки, поточні залишки, рухи документів і момент — без розбіжностей (перевірки 1-4) 
+
+    Error: розбіжності Stock
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 32
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "check": "moment",
+    +     "detail": "date of movements 2026-11-21, of document 2026-11-30",
+    +     "register": "Stock",
+    +     "subject": "Month Closing ЗМ-2026-00002",
+    +   },
+    +   Object {
+    +     "check": "moment",
+    +     "detail": "date of movements 2026-10-10, of document 2026-10-31",
+    +     "register": "Stock",
+    +     "subject": "Month Closing ЗМ-2026-00009",
+    +   },
+    +   Object {
+    +     "check": "moment",
+    +     "detail": "date of movements 2026-10-10, of document 2026-10-31",
+    +     "register": "Stock",
+    +     "subject": "Month Closing ЗМ-2026-00010",
+    +   },
+    +   Object {
+    +     "check": "moment",
+    +     "detail": "date of movements 2026-10-10, of document 2026-10-31",
+    +     "register": "Stock",
+    +     "subject": "Month Closing ЗМ-2026-00013",
+    +   },
+    +   Object {
+    +     "check": "moment",
+    +     "detail": "date of movements 2026-10-10, of document 2026-10-31",
+    +     "register": "Stock",
+    +     "subject": "Month Closing ЗМ-2026-00014",
+    +   },
+    + ]
+
+      545 | 			const res = await admin.call(REG + "run_check", { register });
+      546 | 			expect(res.checked, `перевірено ${register}`).toEqual([register]);
+    > 547 | 			expect(res.issues, `розбіжності ${register}`).toEqual([]);
+          | 			                                              ^
+      548 | 			expect(res.has_issues).toBe(0);
+      549 | 		}
+      550 | 		const from_month = await admin.call(REG + "run_check", { register: "Stock", from_month: month });
+        at /e2e/scenarios/adm.spec.js:547:50
+        at /e2e/scenarios/adm.spec.js:543:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/adm-ADM-07-ADM-07-Перевірк-50fb2-три-права-журнал-реєстрації/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/adm-ADM-07-ADM-07-Перевірк-50fb2-три-права-журнал-реєстрації/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/adm-ADM-07-ADM-07-Перевірк-50fb2-три-права-журнал-реєстрації/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/adm-ADM-07-ADM-07-Перевірк-50fb2-три-права-журнал-реєстрації/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/adm-ADM-07-ADM-07-Перевірк-50fb2-три-права-журнал-реєстрації/test-failed-1.png]]
+
+[[ATTACHMENT|results/adm-ADM-07-ADM-07-Перевірк-50fb2-три-права-журнал-реєстрації/error-context.md]]
+
+[[ATTACHMENT|results/adm-ADM-07-ADM-07-Перевірк-50fb2-три-права-журнал-реєстрації/trace.zip]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="buh.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="4" failures="0" skipped="0" time="126.664" errors="0">
+<testcase name="BUH-01 Проводки документів: кожен основний документ формує бухгалтерські проводки" classname="buh.spec.js" time="23.859">
+</testcase>
+<testcase name="BUH-02 ОСВ, ОСВ по рахунку, картка рахунку, журнал проводок" classname="buh.spec.js" time="35.121">
+</testcase>
+<testcase name="BUH-03 Бухгалтерська операція: ручні проводки" classname="buh.spec.js" time="29.89">
+</testcase>
+<testcase name="BUH-04 Закриття періоду, Ф1 і Ф2" classname="buh.spec.js" time="37.794">
+</testcase>
+</testsuite>
+<testsuite name="cin.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="6" failures="1" skipped="0" time="139.058" errors="0">
+<testcase name="CIN-01 Встановлення цін: документ записує ціни виду цін з дати" classname="cin.spec.js" time="19.135">
+</testcase>
+<testcase name="CIN-02 Ціна підставляється в документ: з договору / виду цін на дату, перерахунок суми" classname="cin.spec.js" time="30.292">
+</testcase>
+<testcase name="CIN-03 Розрахунковий вид цін: ціна = базова × (1 + націнка) з округленням" classname="cin.spec.js" time="15.876">
+</testcase>
+<testcase name="CIN-04 Ціни постачальника: реєструються з прибуткової накладної, підставляються в замовлення постачальнику" classname="cin.spec.js" time="26.805">
+</testcase>
+<testcase name="CIN-05 Знижки ручні й автоматичні, дисконтні картки" classname="cin.spec.js" time="26.514">
+</testcase>
+<testcase name="CIN-06 Прайс-лист: формується з цінами й залишками" classname="cin.spec.js" time="20.436">
+<failure message="cin.spec.js:416:1 CIN-06 Прайс-лист: формується з цінами й залишками" type="FAILURE">
+<![CDATA[  cin.spec.js:416:1 › CIN-06 Прайс-лист: формується з цінами й залишками › перевірки параметрів: хоч один вид цін, склад при «Лише в наявності» 
+
+    Error: без видів цін
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "Виберіть хоч один вид цін"
+    Received string:    ""
+
+      449 | 	await test.step("перевірки параметрів: хоч один вид цін, склад при «Лише в наявності»", async () => {
+      450 | 		const empty = await error_of(() => api.call("frappe.desk.query_report.run", { report_name: "Price List", filters: JSON.stringify({ on_date: "2026-05-01", price_types: [] }) }));
+    > 451 | 		expect(empty, "без видів цін").toContain("Виберіть хоч один вид цін");
+          | 		                               ^
+      452 | 	});
+      453 | });
+      454 |
+        at /e2e/scenarios/cin.spec.js:451:34
+        at /e2e/scenarios/cin.spec.js:449:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/cin-CIN-06-Прайс-лист-формується-з-цінами-й-залишками/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/cin-CIN-06-Прайс-лист-формується-з-цінами-й-залишками/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/cin-CIN-06-Прайс-лист-формується-з-цінами-й-залишками/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/cin-CIN-06-Прайс-лист-формується-з-цінами-й-залишками/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/cin-CIN-06-Прайс-лист-формується-з-цінами-й-залишками/test-failed-1.png]]
+
+[[ATTACHMENT|results/cin-CIN-06-Прайс-лист-формується-з-цінами-й-залишками/error-context.md]]
+
+[[ATTACHMENT|results/cin-CIN-06-Прайс-лист-формується-з-цінами-й-залишками/trace.zip]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="e2e.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="4" failures="3" skipped="0" time="110.219" errors="0">
+<testcase name="E2E-01 Торговий цикл: замовлення постачальнику → прибуткова → замовлення покупця → рахунок → оплата → видаткова → ПН → звіти" classname="e2e.spec.js" time="37.988">
+<failure message="e2e.spec.js:117:1 E2E-01 Торговий цикл: замовлення постачальнику → прибуткова → замовлення покупця → рахунок → оплата → видаткова → ПН → звіти" type="FAILURE">
+<![CDATA[  e2e.spec.js:117:1 › E2E-01 Торговий цикл: замовлення постачальнику → прибуткова → замовлення покупця → рахунок → оплата → видаткова → ПН → звіти › ПН за відвантаженням не потрібна: оплата 720 покрила відвантаження, зобов'язання ПДВ лишилось 120 
+
+    Error: BUG E2E-01-2: залишок регістра першої події після ПН за оплатою (docs/пдв/регістр-перша-подія.md:34)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Array [
+    -   0,
+    -   0,
+    +   600,
+    +   120,
+      ]
+
+      170 | 		// «невиписаної бази» дає ще одну ПН за відвантаженням на 480 + 96 — docs/тестування/дефекти/E2E-01-2.md
+      171 | 		const rest = await api.list("VAT First Event", { filters: { counterparty: sale.counterparty.name }, fields: ["base", "vat_amount"] });
+    > 172 | 		expect.soft([round2(rest.reduce((x, y) => x + y.base, 0)), round2(rest.reduce((x, y) => x + y.vat_amount, 0))], "BUG E2E-01-2: залишок регістра першої події після ПН за оплатою (docs/пдв/регістр-перша-подія.md:34)").toEqual([0, 0]);
+          | 		                                                                                                                                                                                                                        ^
+      173 | 		expect.soft((await fill_tax_invoice(api, shipment)).items, "BUG E2E-01-2: рядків для ПН за відвантаженням немає (А1: аванс у межах відвантаження)").toEqual([]);
+      174 | 		expect(await vat_liability(api, sale.counterparty.name)).toBe(120);
+      175 | 	});
+        at /e2e/scenarios/e2e.spec.js:172:219
+        at /e2e/scenarios/e2e.spec.js:168:2
+
+    Error: BUG E2E-01-2: рядків для ПН за відвантаженням немає (А1: аванс у межах відвантаження)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 30
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "__islocal": 1,
+    +     "base": 600,
+    +     "creation": null,
+    +     "docstatus": 0,
+    +     "doctype": "Tax Invoice Item",
+    +     "event_document": "ВН-26-00000077",
+    +     "event_document_type": "Sales Shipment",
+    +     "exemption_code": null,
+    +     "idx": 1,
+    +     "item": "ihgho7vode",
+    +     "item_description": "Товар E2E-MWR26VIC73F1",
+    +     "modified": null,
+    +     "modified_by": null,
+    +     "name": null,
+    +     "owner": null,
+    +     "parent": null,
+    +     "parentfield": "items",
+    +     "parenttype": "Tax Invoice",
+    +     "price": 100,
+    +     "qty": 6,
+    +     "source_row": 1,
+    +     "total": 720,
+    +     "uktzed_code": "2201",
+    +     "uom": "хвилина",
+    +     "vat_amount": 120,
+    +     "vat_rate": "gkhkdj8hgv",
+    +   },
+    + ]
+
+      171 | 		const rest = await api.list("VAT First Event", { filters: { counterparty: sale.counterparty.name }, fields: ["base", "vat_amount"] });
+      172 | 		expect.soft([round2(rest.reduce((x, y) => x + y.base, 0)), round2(rest.reduce((x, y) => x + y.vat_amount, 0))], "BUG E2E-01-2: залишок регістра першої події після ПН за оплатою (docs/пдв/регістр-перша-подія.md:34)").toEqual([0, 0]);
+    > 173 | 		expect.soft((await fill_tax_invoice(api, shipment)).items, "BUG E2E-01-2: рядків для ПН за відвантаженням немає (А1: аванс у межах відвантаження)").toEqual([]);
+          | 		                                                                                                                                                    ^
+      174 | 		expect(await vat_liability(api, sale.counterparty.name)).toBe(120);
+      175 | 	});
+      176 |
+        at /e2e/scenarios/e2e.spec.js:173:151
+        at /e2e/scenarios/e2e.spec.js:168:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/e2e-E2E-01-Торговий-цикл-з-93a59-та-→-видаткова-→-ПН-→-звіти/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/e2e-E2E-01-Торговий-цикл-з-93a59-та-→-видаткова-→-ПН-→-звіти/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/e2e-E2E-01-Торговий-цикл-з-93a59-та-→-видаткова-→-ПН-→-звіти/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/e2e-E2E-01-Торговий-цикл-з-93a59-та-→-видаткова-→-ПН-→-звіти/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/e2e-E2E-01-Торговий-цикл-з-93a59-та-→-видаткова-→-ПН-→-звіти/test-failed-1.png]]
+
+[[ATTACHMENT|results/e2e-E2E-01-Торговий-цикл-з-93a59-та-→-видаткова-→-ПН-→-звіти/error-context.md]]
+
+[[ATTACHMENT|results/e2e-E2E-01-Торговий-цикл-з-93a59-та-→-видаткова-→-ПН-→-звіти/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="E2E-02 Повернення: продаж → повернення від покупця → повернення коштів → коригування ПН" classname="e2e.spec.js" time="15.27">
+<failure message="e2e.spec.js:213:1 E2E-02 Повернення: продаж → повернення від покупця → повернення коштів → коригування ПН" type="FAILURE">
+<![CDATA[  e2e.spec.js:213:1 › E2E-02 Повернення: продаж → повернення від покупця → повернення коштів → коригування ПН › коригування ПН (розрахунок коригування): ПДВ зобов'язання 100 → 60 
+
+    Error: POST /api/resource/Tax%20Invoice%20Adjustment: 417 frappe.exceptions.ValidationError: Коригувати можна лише зареєстровану ПН
+
+       at ../lib/api.js:38
+
+      36 | 			data = { raw: text };
+      37 | 		}
+    > 38 | 		if (!res.ok) throw new ApiError(`${method} ${path}: ${res.status} ${server_error(data) || text.slice(0, 300)}`, res.status, data);
+         | 		                   ^
+      39 | 		return data;
+      40 | 	}
+      41 |
+        at Api.request (/e2e/lib/api.js:38:22)
+        at Api.insert (/e2e/lib/api.js:53:11)
+        at Api.submit (/e2e/lib/api.js:83:34)
+        at /e2e/scenarios/e2e.spec.js:253:22
+        at /e2e/scenarios/e2e.spec.js:251:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/e2e-E2E-02-Повернення-прод-1fb5e-ння-коштів-→-коригування-ПН/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/e2e-E2E-02-Повернення-прод-1fb5e-ння-коштів-→-коригування-ПН/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/e2e-E2E-02-Повернення-прод-1fb5e-ння-коштів-→-коригування-ПН/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/e2e-E2E-02-Повернення-прод-1fb5e-ння-коштів-→-коригування-ПН/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/e2e-E2E-02-Повернення-прод-1fb5e-ння-коштів-→-коригування-ПН/test-failed-1.png]]
+
+[[ATTACHMENT|results/e2e-E2E-02-Повернення-прод-1fb5e-ння-коштів-→-коригування-ПН/error-context.md]]
+
+[[ATTACHMENT|results/e2e-E2E-02-Повернення-прод-1fb5e-ння-коштів-→-коригування-ПН/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="E2E-03 Місяць роботи: серія документів → закриття місяця → прибутки і збитки, баланс" classname="e2e.spec.js" time="28.547">
+</testcase>
+<testcase name="E2E-04 Новий користувач з нуля: організація, склад, каса, довідники → перший продаж" classname="e2e.spec.js" time="28.414">
+<failure message="e2e.spec.js:350:1 E2E-04 Новий користувач з нуля: організація, склад, каса, довідники → перший продаж" type="FAILURE">
+<![CDATA[  e2e.spec.js:350:1 › E2E-04 Новий користувач з нуля: організація, склад, каса, довідники → перший продаж › довідники нової організації створені й видимі в списках 
+
+    Error: «Каса E2E-MWR28PVVA799» у списку Cash Box
+
+    expect(locator).toBeVisible() failed
+
+    Locator: getByText('Каса E2E-MWR28PVVA799').first()
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - «Каса E2E-MWR28PVVA799» у списку Cash Box with timeout 15000ms
+      - waiting for getByText('Каса E2E-MWR28PVVA799').first()
+
+
+      364 | 		for (const [doctype, title] of [["Cash Box", cash_box.title], ["Business Unit", warehouse.title]]) {
+      365 | 			await desk.open_list(doctype);
+    > 366 | 			await expect(page.getByText(title).first(), `«${title}» у списку ${doctype}`).toBeVisible();
+          | 			                                                                              ^
+      367 | 		}
+      368 | 		await desk.close_all();
+      369 | 		expect(await api.exists("Accounting Policy", { organization: org.name }), "облікова політика організації").toBeTruthy();
+        at /e2e/scenarios/e2e.spec.js:366:82
+        at /e2e/scenarios/e2e.spec.js:362:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/e2e-E2E-04-Новий-користува-64357-а-довідники-→-перший-продаж/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/e2e-E2E-04-Новий-користува-64357-а-довідники-→-перший-продаж/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/e2e-E2E-04-Новий-користува-64357-а-довідники-→-перший-продаж/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/e2e-E2E-04-Новий-користува-64357-а-довідники-→-перший-продаж/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/e2e-E2E-04-Новий-користува-64357-а-довідники-→-перший-продаж/test-failed-1.png]]
+
+[[ATTACHMENT|results/e2e-E2E-04-Новий-користува-64357-а-довідники-→-перший-продаж/error-context.md]]
+
+[[ATTACHMENT|results/e2e-E2E-04-Новий-користува-64357-а-довідники-→-перший-продаж/trace.zip]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="fin.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="5" failures="1" skipped="0" time="134.566" errors="0">
+<testcase name="FIN-01 Інші витрати: стаття, напрям, витрати у звіті" classname="fin.spec.js" time="35.318">
+</testcase>
+<testcase name="FIN-02 Закриття місяця: кроки, собівартість, фінрезультат, заборона редагування" classname="fin.spec.js" time="21.571">
+<failure message="fin.spec.js:108:1 FIN-02 Закриття місяця: кроки, собівартість, фінрезультат, заборона редагування" type="FAILURE">
+<![CDATA[  fin.spec.js:108:1 › FIN-02 Закриття місяця: кроки, собівартість, фінрезультат, заборона редагування › розподіл витрат: «Оренда» 100 із «Загальногосподарських витрат» на «Основну діяльність» 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "NL-00001": 100,
+        "NL-00002": -100,
+    +   "NL-00003": 100,
+      }
+
+      150 | 		const rows = await api.list("Income Expense", { filters: { organization: trade.org.name, registrar_type: "Month Closing", registrar: closing, income_expense_item: rent }, fields: ["business_line", "expense"] });
+      151 | 		const by_line = Object.fromEntries(rows.map((x) => [x.business_line, x.expense]));
+    > 152 | 		expect(by_line).toEqual({ [await api.exists("Business Line", { predefined_id: "overhead" })]: -100, [await api.exists("Business Line", { predefined_id: "main_activity" })]: 100 });
+          | 		                ^
+      153 | 	});
+      154 | 	await test.step("фінансовий результат: доходи 120, собівартість 60, розподілені витрати 100 → результат −40 = регістр «Доходи і витрати»", async () => {
+      155 | 		const fr = await api.list("Financial Result", { filters: { organization: trade.org.name, registrar: closing }, fields: ["item_group", "income", "expense", "result"] });
+        at /e2e/scenarios/fin.spec.js:152:19
+        at /e2e/scenarios/fin.spec.js:148:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/fin-FIN-02-Закриття-місяця-3c494-ультат-заборона-редагування/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/fin-FIN-02-Закриття-місяця-3c494-ультат-заборона-редагування/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/fin-FIN-02-Закриття-місяця-3c494-ультат-заборона-редагування/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/fin-FIN-02-Закриття-місяця-3c494-ультат-заборона-редагування/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/fin-FIN-02-Закриття-місяця-3c494-ультат-заборона-редагування/test-failed-1.png]]
+
+[[ATTACHMENT|results/fin-FIN-02-Закриття-місяця-3c494-ультат-заборона-редагування/error-context.md]]
+
+[[ATTACHMENT|results/fin-FIN-02-Закриття-місяця-3c494-ультат-заборона-редагування/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="FIN-03 Прибутки і збитки, баланс (управлінські)" classname="fin.spec.js" time="30.292">
+</testcase>
+<testcase name="FIN-04 ОСВ управлінська: залишки рахунків = звітам підсистем" classname="fin.spec.js" time="22.719">
+</testcase>
+<testcase name="FIN-05 Ручна операція: проводка в управлінський облік без регістрів і бухобліку" classname="fin.spec.js" time="24.666">
+</testcase>
+</testsuite>
+<testsuite name="gro.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="13" failures="4" skipped="0" time="217.918" errors="0">
+<testcase name="GRO-01 Надходження в касу від покупця: розшифровка за договором, зменшення боргу, друк ПКО" classname="gro.spec.js" time="10.446">
+<failure message="gro.spec.js:30:1 GRO-01 Надходження в касу від покупця: розшифровка за договором, зменшення боргу, друк ПКО" type="FAILURE">
+<![CDATA[  gro.spec.js:30:1 › GRO-01 Надходження в касу від покупця: розшифровка за договором, зменшення боргу, друк ПКО › нове надходження: вид «Оплата від покупця», стаття за замовчуванням, контрагент → договір у розшифровці 
+
+    Error: стаття за замовчуванням — константа «Надходження від покупців» (А4)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "000000001"
+    Received: "000000020"
+
+      41 | 		await desk.new_doc("Cash Receipt");
+      42 | 		expect(await desk.value("operation_kind"), "вид за замовчуванням").toBe("customer_payment");
+    > 43 | 		expect(await desk.value("cash_flow_item"), "стаття за замовчуванням — константа «Надходження від покупців» (А4)").toBe(m.cfi_receipt);
+         | 		                                                                                                                  ^
+      44 | 		// BUG GRO-01-1: каса не вибирається зі списку поля (перевірка посилання повертає порожньо) — docs/тестування/дефекти/GRO-01-1.md
+      45 | 		expect.soft(await M.pick_link(desk, "cash_box", cash_box.name, cash_box.title), "BUG GRO-01-1: каса вибирається зі списку поля «Каса»").toBe(true);
+      46 | 		await desk.fill_link("counterparty", sale.counterparty.counterparty_name);
+        at /e2e/scenarios/gro.spec.js:43:117
+        at /e2e/scenarios/gro.spec.js:40:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/gro-GRO-01-Надходження-в-к-06f5a-ом-зменшення-боргу-друк-ПКО/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/gro-GRO-01-Надходження-в-к-06f5a-ом-зменшення-боргу-друк-ПКО/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/gro-GRO-01-Надходження-в-к-06f5a-ом-зменшення-боргу-друк-ПКО/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/gro-GRO-01-Надходження-в-к-06f5a-ом-зменшення-боргу-друк-ПКО/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/gro-GRO-01-Надходження-в-к-06f5a-ом-зменшення-боргу-друк-ПКО/test-failed-1.png]]
+
+[[ATTACHMENT|results/gro-GRO-01-Надходження-в-к-06f5a-ом-зменшення-боргу-друк-ПКО/error-context.md]]
+
+[[ATTACHMENT|results/gro-GRO-01-Надходження-в-к-06f5a-ом-зменшення-боргу-друк-ПКО/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="GRO-02 Видаток з каси постачальнику: розшифровка за договором, зменшення боргу, контроль залишку каси, друк ВКО" classname="gro.spec.js" time="11.374">
+<failure message="gro.spec.js:108:1 GRO-02 Видаток з каси постачальнику: розшифровка за договором, зменшення боргу, контроль залишку каси, друк ВКО" type="FAILURE">
+<![CDATA[  gro.spec.js:108:1 › GRO-02 Видаток з каси постачальнику: розшифровка за договором, зменшення боргу, контроль залишку каси, друк ВКО › нова форма: вид «Оплата постачальнику», стаття, постачальник → договір, сума 100 
+
+    Error: стаття за замовчуванням — «Оплата постачальникам» (А4)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "000000002"
+    Received: "000000021"
+
+      122 | 		await desk.new_doc("Cash Payment");
+      123 | 		expect(await desk.value("operation_kind"), "вид за замовчуванням").toBe("supplier_payment");
+    > 124 | 		expect(await desk.value("cash_flow_item"), "стаття за замовчуванням — «Оплата постачальникам» (А4)").toBe(m.cfi_payment);
+          | 		                                                                                                     ^
+      125 | 		await enter_payment(desk, m, { bug: "GRO-02", account_field: "cash_box", account: cash_box, party_field: "issued_to", counterparty: supplier.counterparty, contract: supplier.contract, amount: 100 });
+      126 | 	});
+      127 | 	await test.step("проведення: гроші з каси, борг постачальнику зменшено", async () => {
+        at /e2e/scenarios/gro.spec.js:124:104
+        at /e2e/scenarios/gro.spec.js:121:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/gro-GRO-02-Видаток-з-каси--e2ad1-троль-залишку-каси-друк-ВКО/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/gro-GRO-02-Видаток-з-каси--e2ad1-троль-залишку-каси-друк-ВКО/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/gro-GRO-02-Видаток-з-каси--e2ad1-троль-залишку-каси-друк-ВКО/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/gro-GRO-02-Видаток-з-каси--e2ad1-троль-залишку-каси-друк-ВКО/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/gro-GRO-02-Видаток-з-каси--e2ad1-троль-залишку-каси-друк-ВКО/test-failed-1.png]]
+
+[[ATTACHMENT|results/gro-GRO-02-Видаток-з-каси--e2ad1-троль-залишку-каси-друк-ВКО/error-context.md]]
+
+[[ATTACHMENT|results/gro-GRO-02-Видаток-з-каси--e2ad1-троль-залишку-каси-друк-ВКО/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="GRO-03 Інші надходження й витрати з каси: стаття доходів і витрат, рух у регістрі «Доходи і витрати»" classname="gro.spec.js" time="11.069">
+</testcase>
+<testcase name="GRO-04 Надходження на рахунок від покупця: розшифровка за договором, зменшення боргу, аванс понад борг" classname="gro.spec.js" time="10.71">
+<failure message="gro.spec.js:200:1 GRO-04 Надходження на рахунок від покупця: розшифровка за договором, зменшення боргу, аванс понад борг" type="FAILURE">
+<![CDATA[  gro.spec.js:200:1 › GRO-04 Надходження на рахунок від покупця: розшифровка за договором, зменшення боргу, аванс понад борг › нове надходження: вид «Оплата від покупця», стаття, рахунок, контрагент → договір, сума 300 (понад борг 240) 
+
+    Error: стаття за замовчуванням — «Надходження від покупців» (А4)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "000000001"
+    Received: "000000020"
+
+      211 | 		await desk.new_doc("Bank Receipt");
+      212 | 		expect(await desk.value("operation_kind"), "вид за замовчуванням").toBe("customer_payment");
+    > 213 | 		expect(await desk.value("cash_flow_item"), "стаття за замовчуванням — «Надходження від покупців» (А4)").toBe(m.cfi_receipt);
+          | 		                                                                                                        ^
+      214 | 		await enter_payment(desk, m, { bug: "GRO-04", account_field: "bank_account", account, counterparty: sale.counterparty, contract: sale.contract, amount: 300 });
+      215 | 		expect(await desk.value("currency"), "валюта — валюта рахунку").toBe("UAH");
+      216 | 	});
+        at /e2e/scenarios/gro.spec.js:213:107
+        at /e2e/scenarios/gro.spec.js:210:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/gro-GRO-04-Надходження-на--16cf4-ення-боргу-аванс-понад-борг/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/gro-GRO-04-Надходження-на--16cf4-ення-боргу-аванс-понад-борг/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/gro-GRO-04-Надходження-на--16cf4-ення-боргу-аванс-понад-борг/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/gro-GRO-04-Надходження-на--16cf4-ення-боргу-аванс-понад-борг/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/gro-GRO-04-Надходження-на--16cf4-ення-боргу-аванс-понад-борг/test-failed-1.png]]
+
+[[ATTACHMENT|results/gro-GRO-04-Надходження-на--16cf4-ення-боргу-аванс-понад-борг/error-context.md]]
+
+[[ATTACHMENT|results/gro-GRO-04-Надходження-на--16cf4-ення-боргу-аванс-понад-борг/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="GRO-05 Списання з рахунку: оплата постачальнику, податки, зарплата, інше" classname="gro.spec.js" time="13.042">
+<failure message="gro.spec.js:234:1 GRO-05 Списання з рахунку: оплата постачальнику, податки, зарплата, інше" type="FAILURE">
+<![CDATA[  gro.spec.js:234:1 › GRO-05 Списання з рахунку: оплата постачальнику, податки, зарплата, інше › виплата зарплати: вид доступний при обліку зарплати, без відомості документ не проводиться 
+
+    Error: облік зарплати не ведеться — вид недоступний
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected pattern: /Виплата зарплати.*недоступний/
+    Received message: "POST /api/resource/Bank%20Payment: 417 frappe.exceptions.MandatoryError: Не заповнено поле „Відомість“"
+
+          36 | 			data = { raw: text };
+          37 | 		}
+        > 38 | 		if (!res.ok) throw new ApiError(`${method} ${path}: ${res.status} ${server_error(data) || text.slice(0, 300)}`, res.status, data);
+             | 		                   ^
+          39 | 		return data;
+          40 | 	}
+          41 |
+
+          at Api.request (lib/api.js:38:22)
+          at Api.insert (lib/api.js:53:11)
+          at Api.submit (lib/api.js:83:34)
+          at scenarios/gro.spec.js:268:3
+          at TestStepInfoImpl._runStepBody (../pw/test/node_modules/playwright/lib/worker/testInfo.js:487:14)
+          at ../pw/test/node_modules/playwright/lib/common/testType.js:245:20
+          at ../pw/test/node_modules/playwright/lib/common/testType.js:243:18
+          at TestTypeImpl._step (../pw/test/node_modules/playwright/lib/common/testType.js:240:12)
+          at scenarios/gro.spec.js:266:2
+          at ../pw/test/node_modules/playwright/lib/worker/workerMain.js:322:9
+          at ../pw/test/node_modules/playwright/lib/worker/testInfo.js:311:11
+          at TimeoutManager.withRunnable (../pw/test/node_modules/playwright/lib/worker/timeoutManager.js:67:14)
+          at TestInfoImpl._runWithTimeout (../pw/test/node_modules/playwright/lib/worker/testInfo.js:309:7)
+          at ../pw/test/node_modules/playwright/lib/worker/workerMain.js:320:7
+          at WorkerMain._runTest (../pw/test/node_modules/playwright/lib/worker/workerMain.js:295:5)
+          at WorkerMain.runTestGroup (../pw/test/node_modules/playwright/lib/worker/workerMain.js:199:11)
+          at process.<anonymous> (../pw/test/node_modules/playwright/lib/common/process.js:65:22)
+
+      266 | 	await test.step("виплата зарплати: вид доступний при обліку зарплати, без відомості документ не проводиться", async () => {
+      267 | 		const payroll = { doctype: "Bank Payment", ...head, operation_kind: "payroll", document_amount: 10, payment_purpose: "Зарплата" };
+    > 268 | 		await expect(api.submit(payroll), "облік зарплати не ведеться — вид недоступний").rejects.toThrow(/Виплата зарплати.*недоступний/);
+          | 		                                                                                          ^
+      269 | 		const old = await S.set_settings(admin, { use_payroll: 1 });
+      270 | 		try {
+      271 | 			await expect(api.submit(payroll), "без відомості").rejects.toThrow(/[Вв]ідомість|payroll_sheet/);
+        at /e2e/scenarios/gro.spec.js:268:93
+        at /e2e/scenarios/gro.spec.js:266:13
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/gro-GRO-05-Списання-з-раху-0f3f1-ьнику-податки-зарплата-інше/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/gro-GRO-05-Списання-з-раху-0f3f1-ьнику-податки-зарплата-інше/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/gro-GRO-05-Списання-з-раху-0f3f1-ьнику-податки-зарплата-інше/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/gro-GRO-05-Списання-з-раху-0f3f1-ьнику-податки-зарплата-інше/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/gro-GRO-05-Списання-з-раху-0f3f1-ьнику-податки-зарплата-інше/test-failed-1.png]]
+
+[[ATTACHMENT|results/gro-GRO-05-Списання-з-раху-0f3f1-ьнику-податки-зарплата-інше/error-context.md]]
+
+[[ATTACHMENT|results/gro-GRO-05-Списання-з-раху-0f3f1-ьнику-податки-зарплата-інше/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="GRO-06 Переміщення коштів: каса→банк, банк→каса, банк→банк, контроль залишку" classname="gro.spec.js" time="11.242">
+</testcase>
+<testcase name="GRO-07 › GRO-07 Ліміт готівкових розрахунків: заборона понад добовий ліміт з контрагентом" classname="gro.spec.js" time="26.716">
+</testcase>
+<testcase name="GRO-08 › GRO-08 Обмін з клієнт-банком: завантаження виписки, розпізнавання контрагентів, створення документів" classname="gro.spec.js" time="19.265">
+</testcase>
+<testcase name="GRO-09 Платіжне доручення → вивантаження в банк: доручення на підставі накладної, файл iBank2, стан «Передано в банк»" classname="gro.spec.js" time="25.517">
+</testcase>
+<testcase name="GRO-10 Авансовий звіт і видача під звіт: видача, звіт про витрати, повернення залишку" classname="gro.spec.js" time="13.769">
+</testcase>
+<testcase name="GRO-11 Заявка на витрачання коштів: погодження, оплата за заявкою, стан «Оплачено»" classname="gro.spec.js" time="20.817">
+</testcase>
+<testcase name="GRO-12 Оплата карткою, еквайринг: операція з карткою, борг покупця, зарахування від еквайрера з комісією" classname="gro.spec.js" time="12.35">
+</testcase>
+<testcase name="GRO-13 Звіти: залишки грошових коштів, рух грошових коштів, платіжний календар" classname="gro.spec.js" time="31.601">
+</testcase>
+</testsuite>
+<testsuite name="knt.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="6" failures="1" skipped="0" time="128.5" errors="0">
+<testcase name="KNT-01 › KNT-01 Новий контрагент-юрособа: перевірка ЄДРПОУ, попередження про дубль" classname="knt.spec.js" time="28.554">
+</testcase>
+<testcase name="KNT-02 › KNT-02 ФОП і фізособа: РНОКПП, вид контрагента" classname="knt.spec.js" time="27.609">
+</testcase>
+<testcase name="KNT-03 › KNT-03 Договір з покупцем / постачальником: основний договір, вид цін, розрахунки за договором / за документами" classname="knt.spec.js" time="31.203">
+</testcase>
+<testcase name="KNT-04 › KNT-04 Контактні особи й контактна інформація: телефони, e-mail, адреси" classname="knt.spec.js" time="11.669">
+</testcase>
+<testcase name="KNT-05 Досьє контрагента: борг, продажі, замовлення збігаються з документами" classname="knt.spec.js" time="17.777">
+<failure message="knt.spec.js:295:1 KNT-05 Досьє контрагента: борг, продажі, замовлення збігаються з документами" type="FAILURE">
+<![CDATA[  knt.spec.js:295:1 › KNT-05 Досьє контрагента: борг, продажі, замовлення збігаються з документами › звіт «Досьє контрагента» у вікні: заголовок з контрагентом і періодом; розділи за вибраними 
+
+    Error: розділи досьє показано у вікні звіту
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 7
+    + Received  + 1
+
+    - Array [
+    -   "Загальні відомості",
+    -   "Взаєморозрахунки",
+    -   "Продажі",
+    -   "Незавершені замовлення",
+    -   "Договори",
+    - ]
+    + Array []
+
+      340 | 		// the filter «Розділи» of the window is a multiple choice: the values go separated by a comma
+      341 | 		const rows = await desk.report("Counterparty Dossier", { ...filters, sections: filters.sections.split("\n").join(", ") });
+    > 342 | 		expect.soft(rows.map((x) => x.section), "розділи досьє показано у вікні звіту").toEqual(["Загальні відомості", "Взаєморозрахунки", "Продажі", "Незавершені замовлення", "Договори"]);
+          | 		                                                                                ^
+      343 | 		await expect(desk.active()).toContainText(sale.counterparty.counterparty_name);
+      344 | 	});
+      345 | 	await test.step("команда «Досьє» картки контрагента відкриває звіт цього контрагента", async () => {
+        at /e2e/scenarios/knt.spec.js:342:83
+        at /e2e/scenarios/knt.spec.js:339:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/knt-KNT-05-Досьє-контраген-805dc-ня-збігаються-з-документами/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/knt-KNT-05-Досьє-контраген-805dc-ня-збігаються-з-документами/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/knt-KNT-05-Досьє-контраген-805dc-ня-збігаються-з-документами/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/knt-KNT-05-Досьє-контраген-805dc-ня-збігаються-з-документами/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/knt-KNT-05-Досьє-контраген-805dc-ня-збігаються-з-документами/test-failed-1.png]]
+
+[[ATTACHMENT|results/knt-KNT-05-Досьє-контраген-805dc-ня-збігаються-з-документами/error-context.md]]
+
+[[ATTACHMENT|results/knt-KNT-05-Досьє-контраген-805dc-ня-збігаються-з-документами/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="KNT-06 Групи доступу контрагентів: менеджер бачить лише своїх" classname="knt.spec.js" time="11.688">
+</testcase>
+</testsuite>
+<testsuite name="kom.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="11" failures="2" skipped="0" time="239.627" errors="0">
+<testcase name="KOM-05 Налаштування обліку: увімкнення/вимкнення опцій (кілька організацій, валюти, характеристики) змінює видимість полів" classname="kom.spec.js" time="36.157">
+<properties>
+<property name="note" value="на сайті 63 організацій: опцію не вмикаємо, щоб не залишити її ввімкненою">
+</property>
+</properties>
+</testcase>
+<testcase name="KOM-01 › KOM-01 Організація ТОВ: створення з ЄДРПОУ, адресою, банківським рахунком, касою" classname="kom.spec.js" time="25.083">
+</testcase>
+<testcase name="KOM-02 › KOM-02 Організація ФОП: РНОКПП, дата початку діяльності, ЄП 3 група" classname="kom.spec.js" time="20.036">
+</testcase>
+<testcase name="KOM-03 › KOM-03 Облікова політика: запис з дати, платник ПДВ, метод собівартості; поточна система в картці" classname="kom.spec.js" time="17.31">
+</testcase>
+<testcase name="KOM-04 › KOM-04 Структурні одиниці: склад, підрозділ, ієрархія, заборона дублю назви в групі" classname="kom.spec.js" time="19.991">
+</testcase>
+<testcase name="KOM-07 › KOM-07 Користувачі й основні значення: новий користувач, основна організація/склад/каса підставляються в документи" classname="kom.spec.js" time="15.95">
+<failure message="kom.spec.js:371:2 KOM-07 Користувачі й основні значення: новий користувач, основна організація/склад/каса підставляються в документи" type="FAILURE">
+<![CDATA[  kom.spec.js:371:2 › KOM-07 › KOM-07 Користувачі й основні значення: новий користувач, основна організація/склад/каса підставляються в документи › основні значення тестового користувача підставляються в нові документи: організація й підрозділ — в замовлення, склад — у видаткову, каса — в надходження 
+
+    Error: нова видаткова накладна: основний склад
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "00000039"
+    Received: null
+
+      408 | 				await desk.close_all();
+      409 | 				await desk.new_doc("Sales Shipment");
+    > 410 | 				expect.soft(await desk.value("warehouse"), "нова видаткова накладна: основний склад").toBe(warehouse);
+          | 				                                                                                      ^
+      411 | 				await desk.close_all();
+      412 | 				await desk.new_doc("Cash Receipt");
+      413 | 				expect.soft(await desk.value("cash_box"), "нове надходження в касу: основна каса").toBe(cash_box.name);
+        at /e2e/scenarios/kom.spec.js:410:91
+        at /e2e/scenarios/kom.spec.js:397:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/kom-KOM-07-KOM-07-Користув-881d8--підставляються-в-документи/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/kom-KOM-07-KOM-07-Користув-881d8--підставляються-в-документи/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/kom-KOM-07-KOM-07-Користув-881d8--підставляються-в-документи/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/kom-KOM-07-KOM-07-Користув-881d8--підставляються-в-документи/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/kom-KOM-07-KOM-07-Користув-881d8--підставляються-в-документи/test-failed-1.png]]
+
+[[ATTACHMENT|results/kom-KOM-07-KOM-07-Користув-881d8--підставляються-в-документи/error-context.md]]
+
+[[ATTACHMENT|results/kom-KOM-07-KOM-07-Користув-881d8--підставляються-в-документи/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="KOM-08 › KOM-08 Нумерація: префікс організації в номері документа, нумерація з нового року" classname="kom.spec.js" time="13.963">
+</testcase>
+<testcase name="KOM-09 Введення початкових залишків: залишки запасів, грошей, розрахунків → звіти показують їх" classname="kom.spec.js" time="2.875">
+<failure message="kom.spec.js:502:1 KOM-09 Введення початкових залишків: залишки запасів, грошей, розрахунків → звіти показують їх" type="FAILURE">
+<![CDATA[  kom.spec.js:502:1 › KOM-09 Введення початкових залишків: залишки запасів, грошей, розрахунків → звіти показують їх 
+
+    Error: POST /api/method/frappe.client.submit: 417 frappe.exceptions.ValidationError: Не заповнено колонку «Комірка» у рядку 1 списку «Запаси»
+
+       at ../lib/api.js:38
+
+      36 | 			data = { raw: text };
+      37 | 		}
+    > 38 | 		if (!res.ok) throw new ApiError(`${method} ${path}: ${res.status} ${server_error(data) || text.slice(0, 300)}`, res.status, data);
+         | 		                   ^
+      39 | 		return data;
+      40 | 	}
+      41 |
+        at Api.request (/e2e/lib/api.js:38:22)
+        at Api.call (/e2e/lib/api.js:44:11)
+        at /e2e/scenarios/kom.spec.js:516:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/kom-KOM-09-Введення-початк-84c21-хунків-→-звіти-показують-їх/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/kom-KOM-09-Введення-початк-84c21-хунків-→-звіти-показують-їх/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/kom-KOM-09-Введення-початк-84c21-хунків-→-звіти-показують-їх/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/kom-KOM-09-Введення-початк-84c21-хунків-→-звіти-показують-їх/test-failed-1.png]]
+
+[[ATTACHMENT|results/kom-KOM-09-Введення-початк-84c21-хунків-→-звіти-показують-їх/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="KOM-06 › KOM-06 Курси валют: ручне введення, завантаження НБУ" classname="kom.spec.js" time="47.155">
+</testcase>
+<testcase name="KOM-10 Додаткові реквізити: новий реквізит з&apos;являється у формі й фільтрі списку" classname="kom.spec.js" time="26.889">
+</testcase>
+<testcase name="KOM-11 Монітор керівника: показники грошей, боргів, продажів відповідають звітам" classname="kom.spec.js" time="14.218">
+</testcase>
+</testsuite>
+<testsuite name="may.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="4" failures="0" skipped="0" time="101.977" errors="0">
+<testcase name="MAY-01 Прийняття до обліку: актив із запасів, регістр «Майно», списання запасу, проводки" classname="may.spec.js" time="27.458">
+</testcase>
+<testcase name="MAY-02 Нарахування амортизації: суми за методами, регістр «Майно», витрати, проводки" classname="may.spec.js" time="23.54">
+</testcase>
+<testcase name="MAY-03 Переміщення, списання, інвентаризація майна" classname="may.spec.js" time="33.391">
+</testcase>
+<testcase name="MAY-04 Відомість майна: вартість, знос, залишкова вартість за період" classname="may.spec.js" time="17.588">
+</testcase>
+</testsuite>
+<testsuite name="nf.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="3" failures="0" skipped="0" time="72.802" errors="0">
+<testcase name="NF-01 › NF-01 Візуальна регресія: меню, список, форми контрагента й замовлення порівнюються з еталоном" classname="nf.spec.js" time="18.089">
+</testcase>
+<testcase name="NF-02 › NF-02 Швидкодія: відкриття списку документів і форми — до 2 с, звіт за рік — до 5 с" classname="nf.spec.js" time="29.799">
+<system-out>
+<![CDATA[NF-02 timings: {"список «Замовлення покупця»":{"ms":[659,386,302],"median":386,"limit":2000},"форма «Замовлення покупця»":{"ms":[862,500,466],"median":500,"limit":2000},"звіт «Stock Balance Report» за 2026 рік":{"ms":[435,366,1302],"median":435,"limit":5000},"звіт «Sales Report» за 2026 рік":{"ms":[541,1927,1878],"median":1878,"limit":5000},"звіт «Gross Profit Report» за 2026 рік":{"ms":[437,909,944],"median":909,"limit":5000}}
+]]>
+</system-out>
+</testcase>
+<testcase name="NF-03 › NF-03 Темна тема: основні форми, список, звіт і меню читабельні (контраст тексту, немає світлих плям)" classname="nf.spec.js" time="24.914">
+</testcase>
+</testsuite>
+<testsuite name="nom.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="6" failures="0" skipped="0" time="83.934" errors="0">
+<testcase name="NOM-01 Новий товар: базова одиниця, ставка ПДВ, група, артикул" classname="nom.spec.js" time="17.115">
+</testcase>
+<testcase name="NOM-02 Послуга: тип «Послуга» не веде залишків" classname="nom.spec.js" time="17.553">
+</testcase>
+<testcase name="NOM-03 Одиниці виміру товару: пакування з коефіцієнтом, у документах лише одиниці цього товару" classname="nom.spec.js" time="32.904">
+</testcase>
+<testcase name="NOM-04 Характеристики, партії, серійні номери: вибір у документах, контроль заповнення" classname="nom.spec.js" time="6.002">
+</testcase>
+<testcase name="NOM-05 Штрихкоди: пошук товару в документі за штрихкодом" classname="nom.spec.js" time="3.248">
+</testcase>
+<testcase name="NOM-06 Набори: набір у продажу списує складові" classname="nom.spec.js" time="7.112">
+</testcase>
+</testsuite>
+<testsuite name="other.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="6" failures="1" skipped="0" time="87.876" errors="0">
+<testcase name="ROZ-01 Роздріб: зміна, чек, повернення по чеку, внесення/видача, звіт про роздрібні продажі" classname="other.spec.js" time="16.684">
+</testcase>
+<testcase name="CRM-01 Лід → подія → замовлення, воронка продажів" classname="other.spec.js" time="13.361">
+</testcase>
+<testcase name="CRM-02 Розсилка, відмова від розсилок" classname="other.spec.js" time="14.448">
+</testcase>
+<testcase name="VYR-01 Виробництво: специфікація, замовлення на виробництво, складання, собівартість" classname="other.spec.js" time="12.574">
+</testcase>
+<testcase name="ROB-01 Роботи: замовлення-наряд, облік часу, відрядний наряд, завантаження ресурсів" classname="other.spec.js" time="15.903">
+</testcase>
+<testcase name="BUD-01 Бюджетування: бюджет, план-факт грошей і доходів" classname="other.spec.js" time="14.906">
+<failure message="other.spec.js:366:1 BUD-01 Бюджетування: бюджет, план-факт грошей і доходів" type="FAILURE">
+<![CDATA[  other.spec.js:366:1 › BUD-01 Бюджетування: бюджет, план-факт грошей і доходів ────────────────────
+
+    Error: BUG BUD-01-1: надходження: план 8 000
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Object {
+    -   "plan": 8000,
+    - }
+    + Object {}
+
+      435 | 			const rows = await desk.report("Budget vs Actual Cash", { period_from: "2026-11-01", period_to: "2026-11-30", organization: r.organization, scenario: scenario.name });
+      436 | 			const row = (item) => rows.find((x) => x.cash_flow_item === item || x.item === item) || {};
+    > 437 | 			expect.soft(row(receipt.name), "BUG BUD-01-1: надходження: план 8 000").toMatchObject({ plan: 8000 });
+          | 			                                                                        ^
+      438 | 			expect.soft(row(payment.name), "BUG BUD-01-1: платежі: план 5 000").toMatchObject({ plan: 5000 });
+      439 | 		});
+      440 | 	});
+        at /e2e/scenarios/other.spec.js:437:76
+        at /e2e/scenarios/other.spec.js:434:3
+        at Object.with_options (/e2e/lib/other.js:10:10)
+        at /e2e/scenarios/other.spec.js:367:2
+
+    Error: BUG BUD-01-1: платежі: план 5 000
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Object {
+    -   "plan": 5000,
+    - }
+    + Object {}
+
+      436 | 			const row = (item) => rows.find((x) => x.cash_flow_item === item || x.item === item) || {};
+      437 | 			expect.soft(row(receipt.name), "BUG BUD-01-1: надходження: план 8 000").toMatchObject({ plan: 8000 });
+    > 438 | 			expect.soft(row(payment.name), "BUG BUD-01-1: платежі: план 5 000").toMatchObject({ plan: 5000 });
+          | 			                                                                    ^
+      439 | 		});
+      440 | 	});
+      441 | });
+        at /e2e/scenarios/other.spec.js:438:72
+        at /e2e/scenarios/other.spec.js:434:3
+        at Object.with_options (/e2e/lib/other.js:10:10)
+        at /e2e/scenarios/other.spec.js:367:2
+
+    Error: JS errors in the browser console (UI-014)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "console: server: TypeError: '<' not supported between instances of 'NoneType' and 'str'",
+    +   "console: server: TypeError: '<' not supported between instances of 'NoneType' and 'str'",
+    + ]
+
+       at ../lib/fixtures.js:43
+
+      41 | 			if (errors.length) await info.attach("js-errors.txt", { body: errors.join("\n"), contentType: "text/plain" });
+      42 | 			// UI-014: no scenario may give JS errors in the browser console
+    > 43 | 			base.expect(errors, "JS errors in the browser console (UI-014)").toEqual([]);
+         | 			                                                                 ^
+      44 | 		},
+      45 | 		{ auto: true },
+      46 | 	],
+        at Object.base.test.extend.js_errors.auto (/e2e/lib/fixtures.js:43:69)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/other-BUD-01-Бюджетування-бюджет-план-факт-грошей-і-доходів/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: js-errors.txt (text/plain) ──────────────────────────────────────────────────────
+    console: server: TypeError: '<' not supported between instances of 'NoneType' and 'str'
+    console: server: TypeError: '<' not supported between instances of 'NoneType' and 'str'
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/other-BUD-01-Бюджетування-бюджет-план-факт-грошей-і-доходів/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/other-BUD-01-Бюджетування-бюджет-план-факт-грошей-і-доходів/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/other-BUD-01-Бюджетування-бюджет-план-факт-грошей-і-доходів/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/other-BUD-01-Бюджетування-бюджет-план-факт-грошей-і-доходів/test-failed-1.png]]
+
+[[ATTACHMENT|results/other-BUD-01-Бюджетування-бюджет-план-факт-грошей-і-доходів/error-context.md]]
+
+[[ATTACHMENT|results/other-BUD-01-Бюджетування-бюджет-план-факт-грошей-і-доходів/trace.zip]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="pdv.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="8" failures="2" skipped="0" time="142.153" errors="0">
+<testcase name="PDV-01 ПН на відвантаження: на підставі накладної, номер, УКТЗЕД, суми" classname="pdv.spec.js" time="16.606">
+</testcase>
+<testcase name="PDV-02 ПН на передоплату: перша подія — оплата" classname="pdv.spec.js" time="17.223">
+<failure message="pdv.spec.js:97:1 PDV-02 ПН на передоплату: перша подія — оплата" type="FAILURE">
+<![CDATA[  pdv.spec.js:97:1 › PDV-02 ПН на передоплату: перша подія — оплата › нова ПН «За оплатою»: основа — оплата, один рядок без кількості й ціни, суми з ПДВ всередині 
+
+    Error: без кількості й ціни; база 1 000, ПДВ 200
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Array [
+    -   null,
+    -   null,
+    +   0,
+    +   0,
+        1000,
+        200,
+        1200,
+      ]
+
+      130 | 		expect(doc.items.length).toBe(1);
+      131 | 		const row = doc.items[0];
+    > 132 | 		expect([row.qty ?? null, row.price ?? null, row.base, row.vat_amount, row.total], "без кількості й ціни; база 1 000, ПДВ 200").toEqual([null, null, 1000, 200, 1200]);
+          | 		                                                                                                                               ^
+      133 | 		expect(doc.total_amount).toBe(1200);
+      134 | 	});
+      135 | 	await test.step("запис без коду УКТЗЕД: для авансу код не обов'язковий (рядок без номенклатури)", async () => {
+        at /e2e/scenarios/pdv.spec.js:132:130
+        at /e2e/scenarios/pdv.spec.js:117:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/pdv-PDV-02-ПН-на-передоплату-перша-подія-—-оплата/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/pdv-PDV-02-ПН-на-передоплату-перша-подія-—-оплата/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/pdv-PDV-02-ПН-на-передоплату-перша-подія-—-оплата/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/pdv-PDV-02-ПН-на-передоплату-перша-подія-—-оплата/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/pdv-PDV-02-ПН-на-передоплату-перша-подія-—-оплата/test-failed-1.png]]
+
+[[ATTACHMENT|results/pdv-PDV-02-ПН-на-передоплату-перша-подія-—-оплата/error-context.md]]
+
+[[ATTACHMENT|results/pdv-PDV-02-ПН-на-передоплату-перша-подія-—-оплата/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="PDV-03 Формування ПН за період: обробка створює ПН за першими подіями без ПН" classname="pdv.spec.js" time="12.409">
+</testcase>
+<testcase name="PDV-04 Розрахунок коригування: при поверненні/зміні ціни" classname="pdv.spec.js" time="20.23">
+</testcase>
+<testcase name="PDV-05 Вхідна ПН: реєстрація, дата ЄРПН, податковий кредит" classname="pdv.spec.js" time="27.687">
+</testcase>
+<testcase name="PDV-06 Статуси ЄРПН: зареєстровану ПН змінити не можна" classname="pdv.spec.js" time="22.052">
+</testcase>
+<testcase name="PDV-07 Реєстр ПН і регістри зобов&apos;язань/кредиту" classname="pdv.spec.js" time="12.155">
+</testcase>
+<testcase name="PDV-08 › PDV-08 Декларація з ПДВ: рядки заповнюються з регістрів" classname="pdv.spec.js" time="13.791">
+<failure message="pdv.spec.js:455:2 PDV-08 Декларація з ПДВ: рядки заповнюються з регістрів" type="FAILURE">
+<![CDATA[  pdv.spec.js:455:2 › PDV-08 › PDV-08 Декларація з ПДВ: рядки заповнюються з регістрів ─────────────
+
+    Error: JS errors in the browser console (UI-014)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "console: server: frappe.exceptions.ValidationError: Вкажіть організацію",
+    + ]
+
+       at ../lib/fixtures.js:43
+
+      41 | 			if (errors.length) await info.attach("js-errors.txt", { body: errors.join("\n"), contentType: "text/plain" });
+      42 | 			// UI-014: no scenario may give JS errors in the browser console
+    > 43 | 			base.expect(errors, "JS errors in the browser console (UI-014)").toEqual([]);
+         | 			                                                                 ^
+      44 | 		},
+      45 | 		{ auto: true },
+      46 | 	],
+        at Object.base.test.extend.js_errors.auto (/e2e/lib/fixtures.js:43:69)
+
+    attachment #1: js-errors.txt (text/plain) ──────────────────────────────────────────────────────
+    console: server: frappe.exceptions.ValidationError: Вкажіть організацію
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/pdv-PDV-08-PDV-08-Декларац-72e43-ки-заповнюються-з-регістрів/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/pdv-PDV-08-PDV-08-Декларац-72e43-ки-заповнюються-з-регістрів/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/pdv-PDV-08-PDV-08-Декларац-72e43-ки-заповнюються-з-регістрів/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/pdv-PDV-08-PDV-08-Декларац-72e43-ки-заповнюються-з-регістрів/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/pdv-PDV-08-PDV-08-Декларац-72e43-ки-заповнюються-з-регістрів/test-failed-1.png]]
+
+[[ATTACHMENT|results/pdv-PDV-08-PDV-08-Декларац-72e43-ки-заповнюються-з-регістрів/error-context.md]]
+
+[[ATTACHMENT|results/pdv-PDV-08-PDV-08-Декларац-72e43-ки-заповнюються-з-регістрів/trace.zip]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="prd.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="15" failures="1" skipped="0" time="364.157" errors="0">
+<testcase name="PRD-01 Замовлення покупця: заповнення, ціни, ПДВ, суми, проведення, стан «В роботі», резерв" classname="prd.spec.js" time="45.712">
+</testcase>
+<testcase name="PRD-02 Рахунок на оплату на підставі замовлення: суми й рядки перенесено" classname="prd.spec.js" time="34.122">
+</testcase>
+<testcase name="PRD-03 Видаткова накладна на підставі замовлення: невідвантажений залишок, списання зі складу, борг покупця" classname="prd.spec.js" time="22.59">
+</testcase>
+<testcase name="PRD-04 Видаткова накладна без замовлення: склад, автомобіль, договір, ПДВ" classname="prd.spec.js" time="38.362">
+</testcase>
+<testcase name="PRD-05 Частковий відвантаження і закриття замовлення: залишок зменшується, після повного — «Виконано»" classname="prd.spec.js" time="26.429">
+</testcase>
+<testcase name="PRD-06 від&apos;ємний залишок › PRD-06 Контроль від&apos;ємного залишку: проведення без залишку забороняється (крім ролі), текст помилки" classname="prd.spec.js" time="16.332">
+</testcase>
+<testcase name="PRD-07 кредитний ліміт › PRD-07 Кредитний ліміт: попередження/заборона за налаштуванням" classname="prd.spec.js" time="18.42">
+</testcase>
+<testcase name="PRD-08 Акт виконаних робіт: послуги, без руху складу, борг" classname="prd.spec.js" time="13.376">
+</testcase>
+<testcase name="PRD-09 Повернення від покупця: на підставі накладної, повернення на склад, зменшення боргу" classname="prd.spec.js" time="13.49">
+</testcase>
+<testcase name="PRD-10 Редагування проведеного документа: зміна кількості перепроводить, журнал змін фіксує" classname="prd.spec.js" time="13.888">
+</testcase>
+<testcase name="PRD-11 Скасування проведення / позначка на видалення: рухи зникають, звіти оновлюються" classname="prd.spec.js" time="24.609">
+</testcase>
+<testcase name="PRD-12 Комісія: передача комісіонеру і звіт комісіонера" classname="prd.spec.js" time="17.798">
+</testcase>
+<testcase name="PRD-13 Робоче місце менеджера: список замовлень, статуси, швидкі дії" classname="prd.spec.js" time="16.322">
+</testcase>
+<testcase name="PRD-14 Звіти: продажі, валовий прибуток, аналіз замовлень — суми збігаються з проведеними документами" classname="prd.spec.js" time="36.138">
+</testcase>
+<testcase name="PRD-15 Друк накладної й рахунку: реквізити, сума прописом" classname="prd.spec.js" time="26.569">
+<failure message="prd.spec.js:655:1 PRD-15 Друк накладної й рахунку: реквізити, сума прописом" type="FAILURE">
+<![CDATA[  prd.spec.js:655:1 › PRD-15 Друк накладної й рахунку: реквізити, сума прописом › видаткова накладна 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('.bo-win.is-active')
+    Expected: "print/Sales Shipment/ВН-26-00000128"
+    Received: "Form/Sales Shipment/ВН-26-00000128"
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveAttribute" with timeout 15000ms
+      - waiting for locator('.bo-win.is-active')
+        18 × locator resolved to <section role="dialog" aria-modal="false" aria-labelledby="bo-wt-1-6co3" data-bw="lt900 lt1024 lt1440 lt1600" class="bo-win is-active is-chromeless" data-key="Form/Sales Shipment/ВН-26-00000128">…</section>
+           - unexpected value "Form/Sales Shipment/ВН-26-00000128"
+
+
+      685 | 		await desk.open_form("Sales Shipment", shipment.name);
+      686 | 		await S.form_button(desk, "print").click();
+    > 687 | 		await expect(desk.active()).toHaveAttribute("data-key", `print/Sales Shipment/${shipment.name}`);
+          | 		                            ^
+      688 | 		// форма за замовчуванням для виду «Продаж» — «Видаткова накладна»
+      689 | 		expect.soft(await printed(), "друк за замовчуванням").toContain(`Видаткова накладна № ${shipment.name}`);
+      690 | 		await choose_format("sales_shipment", "Видаткова накладна");
+        at /e2e/scenarios/prd.spec.js:687:31
+        at /e2e/scenarios/prd.spec.js:684:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/prd-PRD-15-Друк-накладної-й-рахунку-реквізити-сума-прописом/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/prd-PRD-15-Друк-накладної-й-рахунку-реквізити-сума-прописом/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/prd-PRD-15-Друк-накладної-й-рахунку-реквізити-сума-прописом/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/prd-PRD-15-Друк-накладної-й-рахунку-реквізити-сума-прописом/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/prd-PRD-15-Друк-накладної-й-рахунку-реквізити-сума-прописом/test-failed-1.png]]
+
+[[ATTACHMENT|results/prd-PRD-15-Друк-накладної-й-рахунку-реквізити-сума-прописом/error-context.md]]
+
+[[ATTACHMENT|results/prd-PRD-15-Друк-накладної-й-рахунку-реквізити-сума-прописом/trace.zip]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="skl.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="9" failures="0" skipped="0" time="237.638" errors="0">
+<testcase name="SKL-01 Переміщення між складами: залишки обох складів, собівартість переходить" classname="skl.spec.js" time="22.981">
+</testcase>
+<testcase name="SKL-02 Оприбуткування: надлишки з ціною, дохід" classname="skl.spec.js" time="23.098">
+</testcase>
+<testcase name="SKL-03 Списання: у витрати / нестача, стаття витрат" classname="skl.spec.js" time="38.96">
+</testcase>
+<testcase name="SKL-04 Інвентаризація → списання й оприбуткування на підставі: розбіжності факт/облік" classname="skl.spec.js" time="33.69">
+</testcase>
+<testcase name="SKL-05 Ордерна схема: прибутковий і видатковий ордери" classname="skl.spec.js" time="21.84">
+</testcase>
+<testcase name="SKL-06 Резервування запасів: резерв під замовлення, звіт резервів" classname="skl.spec.js" time="22.146">
+</testcase>
+<testcase name="SKL-07 Комірки" classname="skl.spec.js" time="38.628">
+</testcase>
+<testcase name="SKL-08 Звіти залишків і запасів на складах: кількість і сума за складами" classname="skl.spec.js" time="17.751">
+</testcase>
+<testcase name="SKL-09 Собівартість FIFO / середня: списання за обраним методом у звіті валового прибутку" classname="skl.spec.js" time="18.544">
+</testcase>
+</testsuite>
+<testsuite name="ui.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="15" failures="3" skipped="0" time="1165.593" errors="0">
+<testcase name="UI-001 вхід › UI-001 Вхід і вихід: логін/пароль, помилка при неправильному паролі, вихід" classname="ui.spec.js" time="10.458">
+</testcase>
+<testcase name="UI-002 Робочий стіл: відкривається, віджети на місці, ліве меню темне в світлій темі" classname="ui.spec.js" time="5.578">
+</testcase>
+<testcase name="UI-003 Меню розділів: кожен розділ відкривається, пункти ведуть на свої списки/звіти" classname="ui.spec.js" time="899.223">
+<failure message="ui.spec.js:52:1 UI-003 Меню розділів: кожен розділ відкривається, пункти ведуть на свої списки/звіти" type="FAILURE">
+<![CDATA[  ui.spec.js:52:1 › UI-003 Меню розділів: кожен розділ відкривається, пункти ведуть на свої списки/звіти 
+
+    Error: пункти меню, що відкрили не своє вікно або дали помилки
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "Гроші та Розрахунки › Кредити і позики (звіт): console: server: frappe.exceptions.PermissionError: У вас немає права отримати звіт по: Кредити і позики; JS: undefined",
+    +   "Бухоблік і Податки › ОСВ по субконто: console: server: frappe.exceptions.ValidationError: Вкажіть від 1 до 3 видів субконто",
+    + ]
+
+      81 | 		});
+      82 | 	}
+    > 83 | 	expect(wrong, "пункти меню, що відкрили не своє вікно або дали помилки").toEqual([]);
+         | 	                                                                         ^
+      84 | });
+      85 |
+      86 | // routes of the desktop itself (windows.js desktop_routes)
+        at /e2e/scenarios/ui.spec.js:83:75
+
+    Error: JS errors in the browser console (UI-014)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 5
+
+    - Array []
+    + Array [
+    +   "console: server: frappe.exceptions.PermissionError: У вас немає права отримати звіт по: Кредити і позики",
+    +   "JS: undefined",
+    +   "console: server: frappe.exceptions.ValidationError: Вкажіть від 1 до 3 видів субконто",
+    + ]
+
+       at ../lib/fixtures.js:43
+
+      41 | 			if (errors.length) await info.attach("js-errors.txt", { body: errors.join("\n"), contentType: "text/plain" });
+      42 | 			// UI-014: no scenario may give JS errors in the browser console
+    > 43 | 			base.expect(errors, "JS errors in the browser console (UI-014)").toEqual([]);
+         | 			                                                                 ^
+      44 | 		},
+      45 | 		{ auto: true },
+      46 | 	],
+        at Object.base.test.extend.js_errors.auto (/e2e/lib/fixtures.js:43:69)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/ui-UI-003-Меню-розділів-ко-0d7dc-ведуть-на-свої-списки-звіти/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: js-errors.txt (text/plain) ──────────────────────────────────────────────────────
+    console: server: frappe.exceptions.PermissionError: У вас немає права отримати звіт по: Кредити і позики
+    JS: undefined
+    console: server: frappe.exceptions.ValidationError: Вкажіть від 1 до 3 видів субконто
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/ui-UI-003-Меню-розділів-ко-0d7dc-ведуть-на-свої-списки-звіти/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/ui-UI-003-Меню-розділів-ко-0d7dc-ведуть-на-свої-списки-звіти/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/ui-UI-003-Меню-розділів-ко-0d7dc-ведуть-на-свої-списки-звіти/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/ui-UI-003-Меню-розділів-ко-0d7dc-ведуть-на-свої-списки-звіти/test-failed-1.png]]
+
+[[ATTACHMENT|results/ui-UI-003-Меню-розділів-ко-0d7dc-ведуть-на-свої-списки-звіти/error-context.md]]
+
+[[ATTACHMENT|results/ui-UI-003-Меню-розділів-ко-0d7dc-ведуть-на-свої-списки-звіти/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="UI-004 Вікна: кожна форма у своєму вікні, перемикання через панель задач" classname="ui.spec.js" time="18.268">
+</testcase>
+<testcase name="UI-005 Розгортання: одне вікно розгортає всі відкриті й нові, повернення — всі, стан після перезавантаження" classname="ui.spec.js" time="21.421">
+</testcase>
+<testcase name="UI-006 Згортання, перетягування, зміна розміру, закриття вікон" classname="ui.spec.js" time="12.206">
+</testcase>
+<testcase name="UI-007 Діалог «Зберегти зміни?» при закритті зміненої форми: текст українською, Так/Ні/Скасувати працюють" classname="ui.spec.js" time="13.622">
+</testcase>
+<testcase name="UI-008 Відсутність англійських слів: обхід усіх списків і форм" classname="ui.spec.js" time="6.482">
+<failure message="ui.spec.js:257:1 UI-008 Відсутність англійських слів: обхід усіх списків і форм" type="FAILURE">
+<![CDATA[  ui.spec.js:257:1 › UI-008 Відсутність англійських слів: обхід усіх списків і форм ────────────────
+
+    Error: робочий стіл
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "span.bo-avatar: EТ",
+    +   "div.bo-desk-title: Доброї ночі, E2E",
+    + ]
+
+      263 | 		await desk.close_all();
+      264 | 	};
+    > 265 | 	expect(await desk.english_words("body"), "робочий стіл").toEqual([]);
+          | 	                                                         ^
+      266 | 	for (const s of await desk.sections()) {
+      267 | 		await test.step(s.label, async () => {
+      268 | 			for (const c of s.commands) {
+        at /e2e/scenarios/ui.spec.js:265:59
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/ui-UI-008-Відсутність-англ-bc067-в-обхід-усіх-списків-і-форм/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/ui-UI-008-Відсутність-англ-bc067-в-обхід-усіх-списків-і-форм/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/ui-UI-008-Відсутність-англ-bc067-в-обхід-усіх-списків-і-форм/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/ui-UI-008-Відсутність-англ-bc067-в-обхід-усіх-списків-і-форм/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/ui-UI-008-Відсутність-англ-bc067-в-обхід-усіх-списків-і-форм/test-failed-1.png]]
+
+[[ATTACHMENT|results/ui-UI-008-Відсутність-англ-bc067-в-обхід-усіх-списків-і-форм/error-context.md]]
+
+[[ATTACHMENT|results/ui-UI-008-Відсутність-англ-bc067-в-обхід-усіх-списків-і-форм/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="UI-009 Порожні списки: текст «Немає записів…» українською, кнопка створення" classname="ui.spec.js" time="26.403">
+<failure message="ui.spec.js:283:1 UI-009 Порожні списки: текст «Немає записів…» українською, кнопка створення" type="FAILURE">
+<![CDATA[  ui.spec.js:283:1 › UI-009 Порожні списки: текст «Немає записів…» українською, кнопка створення › Customer Order 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.bo-win.is-active').locator('.no-result').filter({ visible: true }).getByRole('button').filter({ hasText: /Створити|Додати/ }).filter({ visible: true }).first()
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 15000ms
+      - waiting for locator('.bo-win.is-active').locator('.no-result').filter({ visible: true }).getByRole('button').filter({ hasText: /Створити|Додати/ }).filter({ visible: true }).first()
+
+
+      299 | 			expect(await desk.english_words(".bo-win.is-active .no-result")).toEqual([]);
+      300 | 			const create = empty.getByRole("button").filter({ hasText: /Створити|Додати/ }).filter({ visible: true }).first();
+    > 301 | 			await expect(create).toBeVisible();
+          | 			                     ^
+      302 | 			await create.click();
+      303 | 			await desk.form_ready();
+      304 | 			await expect.poll(() => page.evaluate(() => [cur_frm.doctype, cur_frm.is_new()])).toEqual([doctype, 1]);
+        at /e2e/scenarios/ui.spec.js:301:25
+        at /e2e/scenarios/ui.spec.js:287:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/ui-UI-009-Порожні-списки-т-b1c67-країнською-кнопка-створення/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/ui-UI-009-Порожні-списки-т-b1c67-країнською-кнопка-створення/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/ui-UI-009-Порожні-списки-т-b1c67-країнською-кнопка-створення/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/ui-UI-009-Порожні-списки-т-b1c67-країнською-кнопка-створення/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/ui-UI-009-Порожні-списки-т-b1c67-країнською-кнопка-створення/test-failed-1.png]]
+
+[[ATTACHMENT|results/ui-UI-009-Порожні-списки-т-b1c67-країнською-кнопка-створення/error-context.md]]
+
+[[ATTACHMENT|results/ui-UI-009-Порожні-списки-т-b1c67-країнською-кнопка-створення/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="UI-010 Пошук і фільтри в списку: за назвою/кодом, за періодом і полями, збереження фільтра" classname="ui.spec.js" time="36.881">
+</testcase>
+<testcase name="UI-011 Табличні частини: редагування в комірках, додавання/видалення/копіювання рядка, усі рядки без сторінок" classname="ui.spec.js" time="27.096">
+</testcase>
+<testcase name="UI-012 Вибір з довідника в полі: з ієрархії, швидкий пошук, створення нового елемента з поля" classname="ui.spec.js" time="21.32">
+</testcase>
+<testcase name="UI-013 Друк: друкована форма документа відкривається, PDF формується" classname="ui.spec.js" time="11.153">
+</testcase>
+<testcase name="UI-014 Помилки в консолі браузера: типовий шлях користувача без JS-помилок" classname="ui.spec.js" time="38.692">
+</testcase>
+<testcase name="UI-015 мобільна ширина › UI-015 Мобільна ширина: основні форми читаються на 390 px" classname="ui.spec.js" time="16.79">
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/ui-UI-015-мобільна-ширина--d7568-і-форми-читаються-на-390-px/attachments/390px-—-список-замовлень-eae7729e6eeedc3345e534df0b19b02b214ce49e.png]]
+
+[[ATTACHMENT|results/ui-UI-015-мобільна-ширина--d7568-і-форми-читаються-на-390-px/attachments/390px-—-замовлення-покупця-4a881aa3acfb6572068b2b467ab0d75f1819acdd.png]]
+
+[[ATTACHMENT|results/ui-UI-015-мобільна-ширина--d7568-і-форми-читаються-на-390-px/attachments/390px-—-нове-замовлення-bbe1a2391bff18e794b49572f0c921e1e0f19d70.png]]
+
+[[ATTACHMENT|results/ui-UI-015-мобільна-ширина--d7568-і-форми-читаються-на-390-px/attachments/390px-—-контрагент-5ba48544d3d10b0548c33eb92efa2cd29d01e465.png]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+<testsuite name="vzr.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="6" failures="1" skipped="0" time="125.852" errors="0">
+<testcase name="VZR-01 Борг і аванс покупця: відвантаження + оплата → звіт розрахунків з покупцями, борг і аванс" classname="vzr.spec.js" time="16.509">
+</testcase>
+<testcase name="VZR-02 Розрахунки за документами: оплата закриває конкретну накладну" classname="vzr.spec.js" time="15.416">
+</testcase>
+<testcase name="VZR-03 Взаємозалік: залік зустрічних вимог покупця й постачальника" classname="vzr.spec.js" time="12.575">
+</testcase>
+<testcase name="VZR-04 Коригування боргу і перенесення боргу між договорами" classname="vzr.spec.js" time="12.931">
+</testcase>
+<testcase name="VZR-05 Акт звірки: сальдо на початок, обороти, сальдо на кінець, друк" classname="vzr.spec.js" time="45.859">
+<failure message="vzr.spec.js:195:1 VZR-05 Акт звірки: сальдо на початок, обороти, сальдо на кінець, друк" type="FAILURE">
+<![CDATA[  vzr.spec.js:195:1 › VZR-05 Акт звірки: сальдо на початок, обороти, сальдо на кінець, друк › друк: «Акт звірки взаєморозрахунків» — сальдо на початок і кінець, рядки, підписи 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('.bo-win.is-active')
+    Expected: "print/Reconciliation Act/АЗВ-26-00000001"
+    Received: "Form/Reconciliation Act/АЗВ-26-00000001"
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveAttribute" with timeout 15000ms
+      - waiting for locator('.bo-win.is-active')
+        18 × locator resolved to <section role="dialog" aria-modal="false" aria-labelledby="bo-wt-1-8lub" data-bw="lt900 lt1024 lt1440 lt1600" class="bo-win is-chromeless is-active" data-key="Form/Reconciliation Act/АЗВ-26-00000001">…</section>
+           - unexpected value "Form/Reconciliation Act/АЗВ-26-00000001"
+
+
+      260 | 		if (available) {
+      261 | 			await print.click();
+    > 262 | 			await expect(desk.active()).toHaveAttribute("data-key", `print/Reconciliation Act/${name}`);
+          | 			                            ^
+      263 | 			const text = await printed(page, desk).catch(() => "");
+      264 | 			for (const part of ["Акт звірки взаєморозрахунків", sale.counterparty.counterparty_name, "240,00", "260,00", shipment.name, receipt.name]) expect.soft(text, `BUG VZR-05-3: друк акта звірки: «${part}»`).toContain(part);
+      265 | 		}
+        at /e2e/scenarios/vzr.spec.js:262:32
+        at /e2e/scenarios/vzr.spec.js:253:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/vzr-VZR-05-Акт-звірки-саль-5d47a-ороти-сальдо-на-кінець-друк/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/vzr-VZR-05-Акт-звірки-саль-5d47a-ороти-сальдо-на-кінець-друк/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/vzr-VZR-05-Акт-звірки-саль-5d47a-ороти-сальдо-на-кінець-друк/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/vzr-VZR-05-Акт-звірки-саль-5d47a-ороти-сальдо-на-кінець-друк/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/vzr-VZR-05-Акт-звірки-саль-5d47a-ороти-сальдо-на-кінець-друк/test-failed-1.png]]
+
+[[ATTACHMENT|results/vzr-VZR-05-Акт-звірки-саль-5d47a-ороти-сальдо-на-кінець-друк/error-context.md]]
+
+[[ATTACHMENT|results/vzr-VZR-05-Акт-звірки-саль-5d47a-ороти-сальдо-на-кінець-друк/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="VZR-06 Дебіторка за термінами: прострочені борги за інтервалами" classname="vzr.spec.js" time="22.562">
+</testcase>
+</testsuite>
+<testsuite name="zak.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="8" failures="1" skipped="0" time="193.912" errors="0">
+<testcase name="ZAK-01 Замовлення постачальнику: ціни постачальника, стан, проведення" classname="zak.spec.js" time="30.751">
+</testcase>
+<testcase name="ZAK-02 Прибуткова накладна на підставі замовлення: оприбуткування на склад, борг постачальнику, собівартість" classname="zak.spec.js" time="15.049">
+</testcase>
+<testcase name="ZAK-03 Прибуткова накладна без замовлення, з послугами" classname="zak.spec.js" time="42.689">
+</testcase>
+<testcase name="ZAK-04 Додаткові витрати: розподіл на собівартість за сумою/кількістю" classname="zak.spec.js" time="40.44">
+</testcase>
+<testcase name="ZAK-05 Повернення постачальнику" classname="zak.spec.js" time="16.325">
+</testcase>
+<testcase name="ZAK-06 Рахунок постачальника" classname="zak.spec.js" time="16.926">
+</testcase>
+<testcase name="ZAK-07 Формування замовлень за потребою" classname="zak.spec.js" time="14.834">
+<failure message="zak.spec.js:426:1 ZAK-07 Формування замовлень за потребою" type="FAILURE">
+<![CDATA[  zak.spec.js:426:1 › ZAK-07 Формування замовлень за потребою › «Створити замовлення»: чернетка замовлення постачальнику з кількістю 10 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   10,
+    - ]
+    + Array []
+
+      446 | 		await desk.idle();
+      447 | 		const orders = await api.call("frappe.client.get_list", { doctype: "Supplier Order Item", parent: "Supplier Order", filters: { item: item.name }, fields: ["parent", "qty"], limit_page_length: 0 });
+    > 448 | 		expect(orders.map((x) => x.qty)).toEqual([10]);
+          | 		                                 ^
+      449 | 		const order = await api.get_doc("Supplier Order", orders[0].parent);
+      450 | 		expect([order.docstatus, order.counterparty]).toEqual([0, supplier.counterparty.name]);
+      451 | 	});
+        at /e2e/scenarios/zak.spec.js:448:36
+        at /e2e/scenarios/zak.spec.js:444:2
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../../out/results/zak-ZAK-07-Формування-замовлень-за-потребою/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../../out/results/zak-ZAK-07-Формування-замовлень-за-потребою/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../out/results/zak-ZAK-07-Формування-замовлень-за-потребою/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../out/results/zak-ZAK-07-Формування-замовлень-за-потребою/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|results/zak-ZAK-07-Формування-замовлень-за-потребою/test-failed-1.png]]
+
+[[ATTACHMENT|results/zak-ZAK-07-Формування-замовлень-за-потребою/error-context.md]]
+
+[[ATTACHMENT|results/zak-ZAK-07-Формування-замовлень-за-потребою/trace.zip]]
+]]>
+</system-out>
+</testcase>
+<testcase name="ZAK-08 Звіти закупівель і аналізу замовлень" classname="zak.spec.js" time="16.898">
+</testcase>
+</testsuite>
+<testsuite name="zar.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="6" failures="0" skipped="0" time="195.315" errors="0">
+<testcase name="ZAR-01 Фізособа і співробітник, прийом на роботу" classname="zar.spec.js" time="33.723">
+</testcase>
+<testcase name="ZAR-02 Кадрове переміщення, звільнення" classname="zar.spec.js" time="28.722">
+</testcase>
+<testcase name="ZAR-03 › ZAR-03 Табель" classname="zar.spec.js" time="37.105">
+</testcase>
+<testcase name="ZAR-04 Нарахування зарплати: оклад, ПДФО, військовий збір, ЄСВ" classname="zar.spec.js" time="26.829">
+</testcase>
+<testcase name="ZAR-05 Платіжна відомість і виплата (каса): борг перед персоналом закривається" classname="zar.spec.js" time="35.829">
+</testcase>
+<testcase name="ZAR-06 Розрахунковий листок і зведення нарахувань" classname="zar.spec.js" time="33.107">
+</testcase>
+</testsuite>
+<testsuite name="zvt.spec.js" timestamp="2026-11-21T23:41:29.057Z" hostname="" tests="6" failures="0" skipped="0" time="84.33" errors="0">
+<testcase name="ZVT-01 Календар звітності: звіти організації за матрицею зі строками" classname="zvt.spec.js" time="10.885">
+</testcase>
+<testcase name="ZVT-02 Декларація ЄП ФОП / юрособи: дохід з книги, ставка, сума ЄП" classname="zvt.spec.js" time="17.172">
+</testcase>
+<testcase name="ZVT-03 Декларація з прибутку: рядки форми, строк подання" classname="zvt.spec.js" time="12.926">
+</testcase>
+<testcase name="ZVT-04 Звіт ПДФО/ВЗ/ЄСВ: нарахування, утримання, база ЄСВ за особою" classname="zvt.spec.js" time="15.354">
+</testcase>
+<testcase name="ZVT-05 XML для ДПС, підпис КЕП, журнал поданих" classname="zvt.spec.js" time="12.071">
+</testcase>
+<testcase name="ZVT-06 Книга обліку доходів (і витрат): записи за документами, підсумки по кварталах" classname="zvt.spec.js" time="15.922">
+</testcase>
+</testsuite>
+</testsuites>
