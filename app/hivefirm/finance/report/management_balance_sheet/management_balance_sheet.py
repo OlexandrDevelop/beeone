@@ -153,9 +153,59 @@ def validate_filters(filters):
     return message
 
 
+REPORT = "Management Balance Sheet"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» of the balance: the sections and their lines are the blank, so the levels give only how deep
+    the lines open (the accounts, the subconto with «Детальний») and the months of «У динаміці»; their order stays
+    the one of the balance. The resource is the amount at the date over the one at the compare date."""
+    from hivefirm.ledger.report import structure
+
+    filters = frappe._dict(filters or {})
+    default = ["section", "account"]
+    if filters.get("expand_by") == EXPAND_BY[1]:
+        default.append("subconto")
+    if is_dynamics(filters):
+        default.append("month")
+    return structure.declare(
+        [("section", "Section"), ("account", "Account"), ("subconto", "Subconto"), ("month", "Month")],
+        default,
+        [("amount", "Amount", (("balance", "Amount at Date"), ("balance_compare", "Amount at Compare Date")))],
+    )
+
+
+def apply_structure(filters, settings):
+    """The levels the user chose: the subconto open the lines by subconto, the month gives «У динаміці»; an
+    «Expand by» set to subconto in the parameters stays."""
+    from hivefirm.ledger.report import structure
+
+    levels = structure.chosen_levels(get_report_structure(filters), settings)
+    if not levels:
+        return filters
+    if filters.get("expand_by") != EXPAND_BY[1]:
+        filters.expand_by = EXPAND_BY[1] if "subconto" in levels else EXPAND_BY[0]
+    if "month" in levels:
+        filters.dynamics = 1
+    return filters
+
+
 def execute(filters=None):
+    from hivefirm.ledger.report import structure
+
+    filters = frappe._dict(filters or {})
+    settings = structure.settings_of(REPORT)
+    result = list(report_rows(filters, settings))
+    result[0], result[1] = structure.stack(result[0], result[1], get_report_structure(filters), settings)
+    return tuple(result)
+
+
+def report_rows(filters=None, settings=None):
+    from hivefirm.ledger.report import structure
+
     filters = frappe._dict(filters or {})
     message = validate_filters(filters)
+    apply_structure(filters, settings or structure.settings_of(REPORT))
     if is_dynamics(filters):
         from hivefirm.finance.report.management_balance_sheet.dynamics import build_rows as build_dynamics_rows
         from hivefirm.finance.report.management_balance_sheet.dynamics import get_columns as get_dynamics_columns

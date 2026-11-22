@@ -203,7 +203,70 @@ def _default_organization():
         or frappe.db.get_value("Organization", {}, "name")
     )
 
-def execute(filters=None):
+REPORT = "Bank Journal"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: bank account → day → documents, as the journal is by default; the resources are the
+    receipt over the payment and the balance at the start of the day over the one at its end."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        [
+            ("bank_account", "Bank Account"),
+            ("day", "Date"),
+            ("operation_kind", "Operation Kind"),
+            ("counterparty", "Counterparty"),
+            ("document", "Document"),
+        ],
+        ["bank_account", "day", "document"],
+        [
+            ("turnover", "Turnover", (("receipt", "Receipt"), ("payment", "Payment"))),
+            ("balance", "Balance", (("opening", "Opening Balance"), ("closing", "Closing Balance"))),
+        ],
+    )
+
+
+def _grouped(accounts, meta, filters, chosen):
+    """The documents under the levels the user chose with the receipt and payment of every group; the balances of
+    the register belong to an account and a day, so only the journal by default shows them."""
+    from hivefirm.finance.report import levels
+
+    rows = []
+    for account in sorted(accounts):
+        for day in sorted(accounts[account]):
+            docs = sorted(accounts[account][day]["docs"].values(), key=lambda d: (d["posting_time"], d["document"]))
+            for d in docs:
+                info = meta.get((d["document_type"], d["document"])) or {}
+                if not _keep(d, info, filters):
+                    continue
+                rows.append(
+                    {
+                        "bank_account": account,
+                        "posting_date": day,
+                        "document": d["document"],
+                        "document_type": d["document_type"],
+                        "operation_kind": _kind_label(d["document_type"], info.get("operation_kind")),
+                        "counterparty": _counterparty_title(d["counterparty"]),
+                        "payment_purpose": info.get("payment_purpose") or "",
+                        "receipt": flt(d["receipt"], 2),
+                        "payment": flt(d["payment"], 2),
+                    }
+                )
+    dimensions = {
+        "bank_account": levels.link("bank_account", "Bank Account"),
+        "day": (lambda r: r["posting_date"], lambda r: r["posting_date"].strftime("%d.%m.%Y")),
+        "operation_kind": levels.by_field("operation_kind"),
+        "counterparty": levels.by_field("counterparty"),
+    }
+    return levels.group_rows(rows, chosen, dimensions, {"receipt": "sum", "payment": "sum"}, detail="document")
+
+
+def report_rows(filters=None, settings=None):
+    """(columns, rows) of the journal with the levels the user chose (the tab «Структура»), resources as columns."""
+    from hivefirm.finance.report import levels
+    from hivefirm.ledger.report import structure
+
     filters = frappe._dict(filters or {})
     if not filters.get("organization") or not filters.get("date_from"):
         default_org = _default_organization()
@@ -218,6 +281,11 @@ def execute(filters=None):
             return get_columns(filters), []
     filters = validate_filters(filters)
     accounts, meta = _build(filters)
+    settings = settings or structure.settings_of(REPORT)
+    chosen = levels.chosen(get_report_structure(filters), settings)
+    grouped = _grouped(accounts, meta, filters, chosen) if chosen else None
+    if grouped is not None:
+        return [levels.group_column(), *get_columns(filters)], grouped
     data = []
     for account in sorted(accounts):
         days = accounts[account]
@@ -278,6 +346,14 @@ def execute(filters=None):
     return get_columns(filters), data
 
 
+def execute(filters=None):
+    from hivefirm.ledger.report import structure
+
+    settings = structure.settings_of(REPORT)
+    columns, data = report_rows(filters, settings)
+    return structure.stack(columns, data, get_report_structure(filters), settings)
+
+
 def _prepared(filters):
     if isinstance(filters, str):
         filters = json.loads(filters or "{}")
@@ -314,7 +390,7 @@ def get_header(filters=None):
 
 def table_model(filters):
     filters = _prepared(filters)
-    columns, data = execute(filters)
+    columns, data = report_rows(filters)
     columns = [c for c in columns if not c.get("hidden")]
     kinds = {"posting_date": "date", "receipt": "money", "payment": "money", "opening": "money", "closing": "money"}
     rows = [

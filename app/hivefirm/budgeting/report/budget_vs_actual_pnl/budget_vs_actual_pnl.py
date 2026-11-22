@@ -110,6 +110,60 @@ def validate_filters(filters):
             frappe.throw(_("Поріг відхилення має бути від 0 до 1000"))
 
 
+REPORT = "Budget vs Actual P&L"
+KIND_LABELS = {"income": "Доходи", "expense": "Витрати"}
+MEASURES = ("plan", "actual", "deviation", "plan_cumulative", "actual_cumulative")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the items, as the rows are by default; the income / expense may be put above them. The
+    resources are the plan over the actual and the cumulative plan over the cumulative actual."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        [("item_kind", "Income / Expense"), ("item", "Income and Expense Item")],
+        ["item"],
+        [
+            ("amount", "Amount", (("plan", "Plan"), ("actual", "Actual"))),
+            ("cumulative", "Cumulative", (("plan_cumulative", "Cumulative Plan"), ("actual_cumulative", "Cumulative Actual"))),
+        ],
+    )
+
+
+def _finish(row):
+    """The derived figures of a group row."""
+    row.setdefault("plan", 0.0)
+    row.setdefault("actual", 0.0)
+    row.setdefault("deviation", 0.0)
+    plan = row.get("plan")
+    row["fulfillment"] = round(row["actual"] / plan * 100.0, 1) if plan else 0.0
+    row["deviation_percent"] = round(row["deviation"] / plan * 100.0, 1) if plan else None
+
+
+def _structured(columns, rows, filters):
+    """The groups of the levels the user chose with their totals (the items stay under them when the item level is
+    chosen); the resources «one under another»."""
+    from hivefirm.finance.report import levels
+    from hivefirm.ledger.report import structure
+
+    declared = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    dimensions = {
+        "item_kind": (
+            lambda r: r.get("item_kind"),
+            lambda r: frappe._(KIND_LABELS.get(r.get("item_kind")) or levels.NOT_SET),
+        ),
+    }
+    grouped_columns, grouped = levels.regroup(
+        columns, rows, declared, settings, dimensions, dict.fromkeys(MEASURES, "sum"), detail="item", finish=_finish
+    )
+    if grouped is rows:
+        for row in rows:
+            row.pop("item_kind", None)  # the rows by default stay as they were
+    columns, rows = grouped_columns, grouped
+    return structure.stack(columns, rows, declared, settings)
+
+
 def execute(filters=None):
     """Return columns and rows calculated from Budget Register and Income Expense."""
     _check_access()
@@ -202,6 +256,7 @@ def execute(filters=None):
             "item": item_name,
             "income_expense_item": item_name,
             "item_name": meta.title if meta else item_name,
+            "item_kind": item_kind,
             "plan": plan_val,
             "actual": act_val,
             "deviation": deviation,
@@ -211,4 +266,4 @@ def execute(filters=None):
             "actual_cumulative": act_val,
         })
 
-    return get_columns(filters), rows
+    return _structured(get_columns(filters), rows, filters)

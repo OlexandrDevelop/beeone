@@ -102,6 +102,41 @@ import frappe
 from frappe.utils import flt, getdate, nowdate
 
 
+REPORT = "Settlements By Documents"
+LINK_DIMENSIONS = {"organization": "Organization", "counterparty": "Counterparty", "contract": "Counterparty Contract"}
+MEASURES = {"document_amount": "sum", "paid": "sum", "balance": "sum", "overdue_days": "max"}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the documents in date order as they are by default; above them organization,
+    counterparty and contract in the user's order. The resource is the document amount over the paid part."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        [("organization", "Organization"), ("counterparty", "Counterparty"), ("contract", "Contract"),
+         ("document", "Document")],
+        ["document"],
+        [("amount", "Amount", (("document_amount", "Document Amount"), ("paid", "Paid")))],
+    )
+
+
+def _structured(columns, rows, filters):
+    """The groups of the levels the user chose with the documents under them in their date order (the document
+    level is always the last); the resources «one under another»."""
+    from hivefirm.finance.report import levels
+    from hivefirm.ledger.report import structure
+
+    declared = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    dimensions = {key: levels.link(key, doctype) for key, doctype in LINK_DIMENSIONS.items()}
+    grouped_columns, grouped = levels.regroup(columns, rows, declared, settings, dimensions, MEASURES, detail="document")
+    if grouped is rows:
+        for row in rows:
+            row.pop("organization", None)  # the rows by default stay as they were
+    columns, rows = grouped_columns, grouped
+    return structure.stack(columns, rows, declared, settings)
+
+
 def get_filters():
     """Return an independent copy of the report filter definitions."""
     return deepcopy(FILTERS)
@@ -164,6 +199,7 @@ def execute(filters=None):
                 "document": doc_name,
                 "document_type": doc_type,
                 "document_date": e.posting_date,
+                "organization": e.organization,
                 "counterparty": e.counterparty,
                 "contract": e.contract,
                 "document_amount": amt,
@@ -214,4 +250,4 @@ def execute(filters=None):
         all_rows = [r for r in all_rows if r["balance"] != 0]
 
     all_rows.sort(key=lambda r: (r["document_date"] or getdate("1900-01-01"), r["document"] or ""))
-    return columns, all_rows
+    return _structured(columns, all_rows, filters)

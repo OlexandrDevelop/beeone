@@ -414,8 +414,35 @@ def export_pdf(filters=None, page_size="A5"):
     frappe.response["type"] = "pdf"
 
 
+REPORT = "Payslip"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» of the fixed form: a sheet per employee with its sections and the settlements row is the
+    blank, so the only level is the line of the form (the order of the rows never changes); the resources are the
+    base over the amount and the debt at the start over the one at the end, the net accrued over the paid. The
+    printed sheets are not changed."""
+    from hivefirm.ledger.report import structure
+
+    return structure.form_structure(
+        [
+            ("amounts", "Amount", (("base_amount", "Base"), ("amount", "Amount"))),
+            ("debt", "Debt", (("balance_open", "Opening Debt"), ("balance_close", "Closing Debt"))),
+            ("settlement", "Settlements", (("net_accrued", "Net Accrued"), ("paid", "Paid"))),
+        ]
+    )
+
+
 def execute(filters=None):
-    """(columns, data): the sheets of the selected employees one after another."""
+    """(columns, data): the sheets of the selected employees one after another; the resources «one under another»
+    when the user chose so in the tab «Структура»."""
+    from hivefirm.ledger.report import structure
+
+    columns, data = _rows(filters)
+    return structure.stacked(REPORT, columns, data, get_report_structure(filters))
+
+
+def _rows(filters):
     check_access()
     filters = normalize_filters(filters)
     data = []

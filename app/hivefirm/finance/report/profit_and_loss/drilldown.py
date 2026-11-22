@@ -242,9 +242,9 @@ NEGATIVE_FIELDS = ("amount", "gross_profit", "net_result", "total")
 
 
 def table_model(filters):
-    from hivefirm.finance.report.profit_and_loss.profit_and_loss import execute
+    from hivefirm.finance.report.profit_and_loss.profit_and_loss import report_rows
 
-    columns, data, _message = execute(frappe._dict(filters))
+    columns, data, _message = report_rows(frappe._dict(filters))
     header = get_header(filters)
     rows = []
     for row in data:

@@ -364,13 +364,13 @@ def get_header(filters=None):
 def export_file(filters=None, file_type="xlsx"):
     """Export Income Expense Cash Report to Excel or PDF."""
     from frappe.beeone import report_export as export
-    from hivefirm.finance.report.income_expense_cash_report.income_expense_cash_report import execute
+    from hivefirm.finance.report.income_expense_cash_report.income_expense_cash_report import report_rows
 
     if isinstance(filters, str):
         filters = _parse_json(filters)
     filters = frappe._dict(filters or {})
 
-    columns, rows = execute(filters)
+    columns, rows = report_rows(filters)
     header = get_header(filters)
 
     table = {

@@ -237,12 +237,59 @@ def check_summary(filters=None):
     return data.check_summary(filters, *register_conditions(filters))
 
 
+REPORT = "Payroll Summary"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the grouping dimensions in the user's order (the grouping of the variant by default,
+    department → kind); the resources are accrued over withheld, the employer contribution over the total cost, the
+    paid over the debt at the end and the plan over its deviation."""
+    from hivefirm.ledger.report import structure
+    from hivefirm.payroll.report.payroll_summary import payroll_summary_data as data
+
+    filters = _filters(filters)
+    variant = VARIANTS.get(filters.get("variant") or DEFAULT_VARIANT) or VARIANTS[DEFAULT_VARIANT]
+    return structure.declare(
+        [(name, data.DIMENSION_COLUMNS[name][0]) for name in DIMENSIONS],
+        list(variant["group_by"]),
+        [
+            ("amounts", "Accrued / Withheld", (("accrued", "Accrued"), ("withheld", "Withheld"))),
+            ("cost", "Personnel Cost", (("employer_contribution", "Employer Contribution"), ("total_cost", "Total Personnel Cost"))),
+            ("settlements", "Paid / Debt", (("paid", "Paid"), ("balance_close", "Debt At End"))),
+            ("plan", "Plan", (("planned", "Planned"), ("plan_deviation", "Plan Deviation"))),
+        ],
+    )
+
+
+def apply_structure(filters, settings):
+    """The levels the user chose replace the grouping of the variant; a `group_by` given in the parameters stays."""
+    from hivefirm.ledger.report import structure
+
+    if parse_list(filters.get("group_by")):
+        return filters
+    levels = structure.chosen_levels(get_report_structure(filters), settings)
+    if levels:
+        filters["group_by"] = levels
+    return filters
+
+
 def execute(filters=None):
+    """The report with the tab «Структура» of the user: the levels and the resources «one under another»."""
+    from hivefirm.ledger.report import structure
+
+    settings = structure.settings_of(REPORT)
+    columns, rows = report_rows(filters, settings)
+    return structure.stack(columns, rows, get_report_structure(filters), settings)
+
+
+def report_rows(filters=None, settings=None):
     """(columns, data): the figures of the registers grouped by `group_by` (the variant sets the grouping and the columns)."""
+    from hivefirm.ledger.report import structure
     from hivefirm.payroll.report.payroll_summary import payroll_summary_data as data
     from hivefirm.payroll.report.payroll_summary import variants
 
     check_access()
+    filters = apply_structure(_filters(filters), settings or structure.settings_of(REPORT))
     filters = normalize_filters(filters)
     conditions, values = register_conditions(filters)
     columns, rows = data.summary(filters, conditions, values)
@@ -369,7 +416,7 @@ def get_header(filters=None):
 def table_model(filters):
     """Table model of `frappe.beeone.report_export`: the rows as the screen shows them (bold totals, tones)."""
     filters = _filters(filters)
-    columns, data = execute(filters)
+    columns, data = report_rows(filters)
     head = header(filters)
     rows = []
     for row in data:

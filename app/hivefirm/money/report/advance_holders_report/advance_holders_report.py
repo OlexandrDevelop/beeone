@@ -236,6 +236,58 @@ def date_min():
     return getdate("1900-01-01")
 
 
+REPORT = "Advance Holders Report"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: advance holder → currency (→ settlement document with «by document»), as the rows are by
+    default; the resources are the balance at the start over the one at the end and the movements of the period."""
+    from hivefirm.ledger.report import structure
+
+    default = ["employee", "currency"]
+    if int((filters or {}).get("by_document") or 0):
+        default.append("document")
+    return structure.declare(
+        [("employee", "Advance Holder"), ("currency", "Currency"), ("document", "Settlement Document")],
+        default,
+        [
+            ("saldo", "Balance", (("opening", "Сальдо на початок"), ("closing", "Сальдо на кінець"))),
+            ("movement", "Movement", (("issued", "Видано"), ("reported", "Витрачено за звітами"), ("returned", "Повернено"))),
+        ],
+    )
+
+
+def _grouped(filters, chosen):
+    """The settlement documents under the levels the user chose, with the totals of every group; the documents
+    stay under the last level when it is chosen."""
+    from hivefirm.finance.report import levels
+
+    documents = _documents(filters)
+    if filters.get("variant") == OVERDUE_VARIANT:
+        documents = [d for d in documents if d["days_overdue"] > 0]
+    documents = [
+        _flt({**d, "row_key": {k: d[k] for k in ("employee", "currency", "settlement_document")}})
+        for d in sorted(documents, key=lambda i: (i["issue_date"] or date_min(), i["settlement_document"] or ""))
+        if any(d[m] for m in MEASURES)
+    ]
+    dimensions = {"employee": levels.link("employee", "Employee"), "currency": levels.by_field("currency")}
+    return levels.group_rows(
+        documents, chosen, dimensions, {**dict.fromkeys(MEASURES, "sum"), "days_overdue": "max"}, detail="document"
+    )
+
+
 def execute(filters=None):
+    from hivefirm.finance.report import levels
+    from hivefirm.ledger.report import structure
+
     filters = validate_filters(filters)
-    return get_columns(filters), build_rows(filters)
+    declared, settings = get_report_structure(filters), structure.settings_of(REPORT)
+    columns, rows = get_columns(filters), None
+    chosen = levels.chosen(declared, settings)
+    if chosen:
+        rows = _grouped(filters, chosen)
+    if rows is None:
+        rows = build_rows(filters)
+    else:
+        columns = [levels.group_column(), *columns]
+    return structure.stack(columns, rows, declared, settings)

@@ -106,6 +106,58 @@ def validate_filters(filters):
     filters.periodicity = periodicity
 
 
+REPORT = "Budget vs Actual Cash"
+KIND_LABELS = {"receipt": "Надходження", "payment": "Виплата", "expense": "Виплата"}
+MEASURES = ("plan", "actual", "deviation", "balance_open", "balance_close", "net_cumulative")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the items, as the rows are by default; the direction may be put above them. The
+    resources are the plan over the actual, the balance at the start over the one at the end."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        [("direction", "Direction"), ("item", "Cash Flow Item")],
+        ["item"],
+        [
+            ("amount", "Amount", (("plan", "Plan"), ("actual", "Actual"))),
+            ("balance", "Balance", (("balance_open", "Opening Balance"), ("balance_close", "Closing Balance"))),
+        ],
+    )
+
+
+def _finish(row):
+    """The derived figures of a group row."""
+    row.setdefault("plan", 0.0)
+    row.setdefault("actual", 0.0)
+    row.setdefault("deviation", 0.0)
+    row["fulfillment"] = round(row["actual"] / row["plan"] * 100.0, 1) if row.get("plan") else 0.0
+
+
+def _structured(columns, rows, filters):
+    """The groups of the levels the user chose with their totals (the items stay under them when the item level is
+    chosen); the resources «one under another»."""
+    from hivefirm.finance.report import levels
+    from hivefirm.ledger.report import structure
+
+    declared = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    dimensions = {
+        "direction": (
+            lambda r: r.get("direction"),
+            lambda r: frappe._(KIND_LABELS.get(r.get("direction")) or levels.NOT_SET),
+        ),
+    }
+    grouped_columns, grouped = levels.regroup(
+        columns, rows, declared, settings, dimensions, dict.fromkeys(MEASURES, "sum"), detail="item", finish=_finish
+    )
+    if grouped is rows:
+        for row in rows:
+            row.pop("direction", None)  # the rows by default stay as they were
+    columns, rows = grouped_columns, grouped
+    return structure.stack(columns, rows, declared, settings)
+
+
 def execute(filters=None):
     """Return columns and rows calculated from Budget Register and Cash Balance."""
     _check_access()
@@ -192,6 +244,7 @@ def execute(filters=None):
             "cash_flow_item": item_name,
             "item": item_name,
             "cash_flow_item_name": meta.title if meta else item_name,
+            "direction": direction,
             "plan": plan_val,
             "actual": act_val,
             "deviation": deviation,
@@ -201,4 +254,4 @@ def execute(filters=None):
             "net_cumulative": 0.0,
         })
 
-    return get_columns(filters), rows
+    return _structured(get_columns(filters), rows, filters)

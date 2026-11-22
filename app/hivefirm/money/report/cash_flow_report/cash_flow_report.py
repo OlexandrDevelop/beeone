@@ -117,11 +117,12 @@ ACTIVITY_LABELS = {
 NO_ITEM = "Без статті"
 NO_COUNTERPARTY = "Без контрагента"
 NO_ACTIVITY = "Без виду діяльності"
+NO_ORGANIZATION = "Без організації"
 BY_MONTHS = ("by_months", "За місяцями")
 LABEL_COLUMN = {"fieldname": "label", "label": "Item", "fieldtype": "Data", "width": 320}
 NOTE_OPENING = "у т.ч. початкові залишки"
 MONEY_FIELDS = ("receipt", "payment", "net")
-KEY_FIELDS = ("cash_account", "cash_flow_activity", "cash_flow_item", "counterparty")
+KEY_FIELDS = ("organization", "cash_account", "cash_flow_activity", "cash_flow_item", "counterparty")
 
 
 def _flag(filters, key, default):
@@ -206,7 +207,7 @@ def _movements(filters):
         "Cash Balance",
         filters=reg_filters,
         fields=[
-            "posting_date", "posting_time", "registrar_type", "registrar", "line_no", "cash_account",
+            "posting_date", "posting_time", "registrar_type", "registrar", "line_no", "organization", "cash_account",
             "cash_flow_item", "counterparty", "amount", "direction",
         ],
         limit_page_length=0,
@@ -234,7 +235,7 @@ def _flatten(node, indent, rows, month_keys, parent_key=None):
     row["net"] = flt(row["receipt"] - row["payment"], 2)
     for month in month_keys:
         row[month] = flt(node["totals"].get(month), 2)
-    for field in ("cash_account", "cash_flow_activity", "cash_flow_item", "counterparty"):
+    for field in KEY_FIELDS:
         if node.get(field):
             row[field] = node[field]
     rows.append(row)
@@ -292,11 +293,46 @@ def selected_movements(movements, filters, hidden_items, item_set, cache=None):
         yield mv, info
 
 
+REPORT = "Cash Flow Report"
+DIMENSIONS = (
+    ("organization", "Organization"),
+    ("cash_account", "Cash Account"),
+    ("cash_flow_activity", "Cash Flow Activity"),
+    ("cash_flow_item", "Cash Flow Item"),
+    ("counterparty", "Counterparty"),
+)
+
+
+def default_levels(filters):
+    """The levels of the grouping flags of the parameters and the variant: [account →] activity → item → counterparty."""
+    levels = ["cash_account"] if _flag(filters, "group_by_account", False) else []
+    if _flag(filters, "group_by_activity", True):
+        levels.append("cash_flow_activity")
+    levels.append("cash_flow_item")
+    if _flag(filters, "group_by_counterparty", True):
+        levels.append("counterparty")
+    return levels
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels of the grouping flags by default (activity → item → counterparty); the item
+    level always shows its groups. The resources are the receipt over the payment and the balance at the start over
+    the one at the end."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        DIMENSIONS,
+        default_levels(frappe._dict(filters or {})),
+        [
+            ("turnover", "Turnover", (("receipt", "Receipt"), ("payment", "Payment"))),
+            ("balance", "Balance", (("opening", "Opening Balance"), ("closing", "Closing Balance"))),
+        ],
+    )
+
+
 def _build_tree(movements, filters, hidden_items, item_set):
     cache, root = {}, _new_node("", "root")
-    by_activity = _flag(filters, "group_by_activity", True)
-    by_counterparty = _flag(filters, "group_by_counterparty", True)
-    by_account = _flag(filters, "group_by_account", False)
+    levels = filters.get("_levels") or default_levels(filters)
     by_months = _is_by_months(filters)
     counterparty_titles = {}
 
@@ -314,27 +350,32 @@ def _build_tree(movements, filters, hidden_items, item_set):
         totals["payment"] += parts["payment"]
 
         path = []
-        if by_account:
-            path.append((("account", mv.cash_account), mv.cash_account, "account", {"cash_account": mv.cash_account}, 0))
-        if by_activity and item:
-            label = ACTIVITY_LABELS.get(activity, NO_ACTIVITY)
-            order = list(ACTIVITY_LABELS).index(activity) if activity in ACTIVITY_LABELS else 9
-            path.append((("activity", activity), label, "activity", {"cash_flow_activity": activity}, order))
-        if item:
-            chain = _item_chain(item, cache)
-            for index, name in enumerate(chain):
-                kind = "item" if index == len(chain) - 1 else "group"
-                path.append((("item", name), _item_info(name, cache).title, kind, {"cash_flow_item": name}, 0))
-        else:
-            path.append((("item", None), NO_ITEM, "item", {}, 99))
-        if by_counterparty:
-            cp = mv.counterparty
-            if cp and cp not in counterparty_titles:
-                counterparty_titles[cp] = frappe.db.get_value("Counterparty", cp, "counterparty_name") or cp
-            path.append(
-                (("counterparty", cp), counterparty_titles.get(cp, NO_COUNTERPARTY), "counterparty",
-                 {"counterparty": cp} if cp else {}, 1 if cp is None else 0)
-            )
+        for level in levels:
+            if level == "organization":
+                org = mv.organization
+                path.append((("organization", org), _title_of("Organization", org, "title") or _(NO_ORGANIZATION),
+                             "organization", {"organization": org} if org else {}, 1 if org is None else 0))
+            elif level == "cash_account":
+                path.append((("account", mv.cash_account), mv.cash_account, "account", {"cash_account": mv.cash_account}, 0))
+            elif level == "cash_flow_activity" and item:
+                label = ACTIVITY_LABELS.get(activity, NO_ACTIVITY)
+                order = list(ACTIVITY_LABELS).index(activity) if activity in ACTIVITY_LABELS else 9
+                path.append((("activity", activity), label, "activity", {"cash_flow_activity": activity}, order))
+            elif level == "cash_flow_item" and item:
+                chain = _item_chain(item, cache)
+                for index, name in enumerate(chain):
+                    kind = "item" if index == len(chain) - 1 else "group"
+                    path.append((("item", name), _item_info(name, cache).title, kind, {"cash_flow_item": name}, 0))
+            elif level == "cash_flow_item":
+                path.append((("item", None), NO_ITEM, "item", {}, 99))
+            elif level == "counterparty":
+                cp = mv.counterparty
+                if cp and cp not in counterparty_titles:
+                    counterparty_titles[cp] = frappe.db.get_value("Counterparty", cp, "counterparty_name") or cp
+                path.append(
+                    (("counterparty", cp), counterparty_titles.get(cp, NO_COUNTERPARTY), "counterparty",
+                     {"counterparty": cp} if cp else {}, 1 if cp is None else 0)
+                )
 
         node = root
         for key, label, kind, extra, order in path:
@@ -345,12 +386,24 @@ def _build_tree(movements, filters, hidden_items, item_set):
 
 
 def execute(filters=None):
-    """Return columns and rows: activity -> item (with groups) -> counterparty, then the report total."""
+    """The report with the tab «Структура» of the user: the levels and the resources «one under another»."""
+    from hivefirm.ledger.report import structure
+
+    settings = structure.settings_of(REPORT)
+    columns, rows = report_rows(filters, settings)
+    return structure.stack(columns, rows, get_report_structure(filters), settings)
+
+
+def report_rows(filters=None, settings=None):
+    """Return columns and rows: activity -> item (with groups) -> counterparty, then the report total. The levels the
+    user chose in the tab «Структура» replace those of the grouping flags of the variant."""
     _check_access()
+    from hivefirm.ledger.report import structure
     from hivefirm.money.report.cash_flow_report.variants import apply as apply_variant
 
     filters = apply_variant(frappe._dict(filters or {}))
     validate_filters(filters)
+    filters._levels = structure.chosen_levels(get_report_structure(filters), settings or structure.settings_of(REPORT))
 
     from hivefirm.money.report.cash_flow_report.cash_flow_report_form import validate_params
 
@@ -478,7 +531,7 @@ def table_model(filters=None):
     from frappe.beeone import report_tones
 
     filters = frappe._dict(_loads(filters) or {})
-    columns, data = execute(filters)
+    columns, data = report_rows(filters)
     head = header(filters)
     rows = []
     for row in data:
@@ -563,7 +616,7 @@ def verify(filters=None, rows=None):
     _check_access()
     filters = frappe._dict(_loads(filters) or {})
     if rows is None:
-        _, rows = execute(frappe._dict(filters))
+        _, rows = report_rows(frappe._dict(filters))
     rows = _loads(rows)
     total = next((r for r in rows if r.get("row_type") == "total"), None) or rows[-1]
 
@@ -600,7 +653,7 @@ def verify(filters=None, rows=None):
         checks.append(_skipped("cash_balance_turnovers", label_b, _("Звіт «Залишки грошових коштів» не має таких відборів")))
         explained = None
     else:
-        from hivefirm.money.report.cash_balance_report.cash_balance_report import execute as balance_execute
+        from hivefirm.money.report.cash_balance_report.cash_balance_report import report_rows as balance_execute
 
         balance_filters = {k: filters.get(k) for k in ("period_from", "period_to", "organization", "cash_kind", "cash_account") if filters.get(k)}
         _cols, balance_rows = balance_execute(balance_filters)

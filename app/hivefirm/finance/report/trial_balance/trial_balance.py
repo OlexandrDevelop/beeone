@@ -176,12 +176,60 @@ def validate_filters(filters):
     return filters
 
 
+REPORT = "Trial Balance"
+STAGES = (("opening", "Opening"), ("turnover", "Turnover"), ("closing", "Closing"))
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: accounts → subconto 1…3 (the default follows «subconto_levels», 1); the subconto keep the
+    order of the account, so the levels give how deep the accounts open. The resources are the balances and the
+    turnover Dr over Cr, also of the quantity and the currency amount."""
+    from hivefirm.ledger.report import structure
+
+    depth = int((filters or {}).get("subconto_levels") or get_default_filters()["subconto_levels"])
+    resources = []
+    for prefix, title in (("", None), ("quantity_", "Quantity"), ("currency_amount_", "Currency Amount")):
+        for stage, label in STAGES:
+            resources.append(
+                (
+                    f"{prefix}{stage}",
+                    f"{_(title)}: {_(label)}" if title else label,
+                    ((f"{prefix}{stage}_debit", "Dr"), (f"{prefix}{stage}_credit", "Cr")),
+                )
+            )
+    return structure.declare(
+        [("account", "Account"), ("subconto_1", "Subconto 1"), ("subconto_2", "Subconto 2"), ("subconto_3", "Subconto 3")],
+        ["account", *[f"subconto_{i}" for i in range(1, depth + 1)]],
+        resources,
+    )
+
+
+def apply_structure(filters, settings, given):
+    """The levels the user chose give `subconto_levels` (they replace the variant); a level given in the parameters
+    stays. Two and three levels need an account or the preset accounts of the variant, otherwise one opens."""
+    from hivefirm.ledger.report import structure
+
+    levels = None if given else structure.chosen_levels(get_report_structure(), settings)
+    if not levels:
+        return filters
+    depth = len([level for level in levels if level.startswith("subconto_")])
+    if depth >= 2 and not filters.get("account") and not filters.get("preset_accounts"):
+        depth = 1
+    filters.subconto_levels = str(depth)
+    return filters
+
+
 def execute(filters=None):
     """Columns and the rows by accounts (FIN-341); subconto, quantity/currency/off-balance (FIN-342, FIN-343), presentation: FIN-344."""
     from hivefirm.finance.report.trial_balance.calc import calculate
+    from hivefirm.ledger.report import structure
 
+    filters = frappe._dict(filters or {})
+    given = filters.get("subconto_levels") not in (None, "", get_default_filters()["subconto_levels"])
     filters = validate_filters(filters)
+    settings = structure.settings_of(REPORT)
+    apply_structure(filters, settings, given)
     defaults = get_default_filters()
     for key in ("period_from", "period_to", "show"):
         filters[key] = filters.get(key) or defaults[key]
-    return get_columns(filters), calculate(filters)
+    return structure.stack(get_columns(filters), calculate(filters), get_report_structure(filters), settings)

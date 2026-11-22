@@ -72,9 +72,8 @@ def _validate(filters):
         frappe.throw(_("Item {0} is not a returnable packaging").format(filters.item))
 
 
-def get_data(filters):
-    """Aggregate register rows by direction, counterparty, (contract) and item; Python-side group rows."""
-    by_contract = cint(filters.get("by_contract"))
+def _register_rows(filters, by_contract):
+    """Register rows summed by direction, counterparty, (contract) and item, without the all-zero ones."""
     conditions = ["organization = %(organization)s", "posting_date <= %(date_to)s"]
     values = {"organization": filters.organization, "date_to": filters.date_to, "date_from": filters.date_from}
     for field in ("direction", "counterparty", "item"):
@@ -100,7 +99,12 @@ def get_data(filters):
         values,
         as_dict=True,
     )
-    rows = [r for r in rows if any(flt(r[m]) for m in MEASURES)]
+    return [r for r in rows if any(flt(r[m]) for m in MEASURES)]
+
+
+def get_data(filters):
+    """Aggregate register rows by direction, counterparty, (contract) and item; Python-side group rows."""
+    rows = _register_rows(filters, cint(filters.get("by_contract")))
 
     data = []
     for direction in DIRECTIONS:
@@ -125,7 +129,63 @@ def _group(name, rows, indent, **keys):
             **{m: flt(sum(flt(r[m]) for r in rows), 2 if m == "amount" else 3) for m in MEASURES}}
 
 
+REPORT = "Returnable Packaging Report"
+DIMENSIONS = (
+    ("direction", "Packaging Direction"),
+    ("counterparty", "Counterparty"),
+    ("contract", "Contract"),
+    ("item", "Packaging"),
+)
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: direction → counterparty → packaging, as the rows are by default; the resources are the
+    quantity at the start over the one at the end and the transferred over the returned."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        DIMENSIONS,
+        ["direction", "counterparty", "item"],
+        [
+            ("quantity", "Quantity", (("qty_opening", "Opening"), ("qty_closing", "Closing"))),
+            ("movement", "Movement", (("qty_in", "Transferred / Received"), ("qty_out", "Returned"))),
+        ],
+    )
+
+
+def _grouped(filters, chosen):
+    """The register rows under the levels the user chose, with the totals of every group (the text in «Group»)."""
+    from hivefirm.finance.report import levels
+
+    rows = [
+        {**r, **{m: flt(r[m], 3 if m != "amount" else 2) for m in MEASURES}}
+        for r in _register_rows(filters, "contract" in chosen)
+    ]
+    dimensions = {
+        "direction": (
+            lambda r: DIRECTIONS.index(r["direction"]) if r["direction"] in DIRECTIONS else len(DIRECTIONS),
+            lambda r: PackagingDirection.label(r["direction"]),
+        ),
+        "counterparty": levels.link("counterparty", "Counterparty"),
+        "contract": levels.link("contract", "Counterparty Contract"),
+        "item": levels.link("item", "Item"),
+    }
+    data = levels.group_rows(rows, chosen, dimensions, dict.fromkeys(MEASURES, "sum")) or []
+    for row in data:
+        row["name"] = row.pop(levels.GROUP_FIELD)
+    return data
+
+
 def execute(filters=None):
+    from hivefirm.finance.report import levels
+    from hivefirm.ledger.report import structure
+
     filters = frappe._dict(filters or {})
     _validate(filters)
-    return get_columns(cint(filters.get("by_contract"))), get_data(filters)
+    declared, settings = get_report_structure(filters), structure.settings_of(REPORT)
+    chosen = levels.chosen(declared, settings)
+    if chosen:
+        columns, data = get_columns(cint(filters.get("by_contract")) or "contract" in chosen), _grouped(filters, chosen)
+    else:
+        columns, data = get_columns(cint(filters.get("by_contract"))), get_data(filters)
+    return structure.stack(columns, data, declared, settings)

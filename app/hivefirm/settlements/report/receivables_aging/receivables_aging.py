@@ -112,6 +112,35 @@ def get_columns(filters=None):
 
 import datetime
 
+REPORT = "Receivables Aging"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: counterparty → contract, as the rows are by default; the resource is the debt over the
+    advance."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        [("counterparty", "Counterparty"), ("contract", "Contract")],
+        ["counterparty", "contract"],
+        [("debt", "Debt / Advance", (("total", "Total Debt"), ("advance", "Advance")))],
+    )
+
+
+def _structured(columns, rows, filters):
+    """The groups of the levels the user chose with their totals (the longest overdue of the group); the resources
+    «one under another»."""
+    from hivefirm.finance.report import levels
+    from hivefirm.ledger.report import structure
+
+    declared = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    measures = {c["fieldname"]: "sum" for c in columns if c.get("fieldtype") == "Currency"}
+    measures.update(max_overdue_days="max", is_overdue="max")
+    dimensions = {"counterparty": levels.link("counterparty", "Counterparty"), "contract": levels.link("contract", "Counterparty Contract")}
+    columns, rows = levels.regroup(columns, rows, declared, settings, dimensions, measures)
+    return structure.stack(columns, rows, declared, settings)
+
 
 def execute(filters=None):
     """Calculate receivables aging into interval buckets (docs/взаєморозрахунки/звіт-дебіторка-за-термінами.md)."""
@@ -257,4 +286,4 @@ def execute(filters=None):
             rows.append(row)
 
     rows.sort(key=lambda r: r["total"], reverse=True)
-    return columns, rows
+    return _structured(columns, rows, filters)

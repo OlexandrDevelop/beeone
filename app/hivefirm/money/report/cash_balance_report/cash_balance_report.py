@@ -243,13 +243,49 @@ def _label(field):
     return label
 
 
+REPORT = "Cash Balance Report"
+DIMENSION_LABELS = {**LABELS, "cash_flow_item": "Стаття руху грошей"}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: organization → type → cash box / account → currency by default (the currency is a level
+    only in «Валюта каси»), the cash flow item may be added; the resources are the balance at the start over the one
+    at the end and the receipt over the expense."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        [(key, DIMENSION_LABELS[key]) for key in (*LEVELS, "cash_flow_item")],
+        list(LEVELS),
+        [
+            ("balance", "Залишок", (("opening", "Початковий залишок"), ("closing", "Кінцевий залишок"))),
+            ("turnover", "Обороти", (("receipt", "Надходження"), ("expense", "Видаток"))),
+        ],
+    )
+
+
 def execute(filters=None):
-    """Validated filters -> (columns, rows): the tree with totals; `indent` is the nesting level."""
+    """The report with the tab «Структура» of the user: the levels and the resources «one under another»."""
+    from hivefirm.ledger.report import structure
+
+    settings = structure.settings_of(REPORT)
+    columns, data = report_rows(filters, settings)
+    return structure.stack(columns, data, get_report_structure(filters), settings)
+
+
+def report_rows(filters=None, settings=None):
+    """Validated filters -> (columns, rows): the tree with totals; `indent` is the nesting level. The levels the user
+    chose in the tab «Структура» replace the grouping of the variant (a `group_by` given in the filters stays)."""
+    from hivefirm.ledger.report import structure
     from hivefirm.money.report.cash_balance_report.cash_balance_report_form import validate_account
 
     from hivefirm.money.report.cash_balance_report.variants import apply as apply_variant, hidden_measures
 
-    filters = validate_filters(apply_variant(frappe._dict(filters or {})))
+    filters = frappe._dict(filters or {})
+    given = bool(filters.get("group_by"))
+    filters = validate_filters(apply_variant(filters))
+    levels = None if given else structure.chosen_levels(get_report_structure(filters), settings or structure.settings_of(REPORT))
+    if levels:
+        filters.group_by = levels
     validate_account(filters)
     hidden = hidden_measures(filters)
     columns = [c for c in get_columns(filters) if c["fieldname"] not in hidden]
@@ -343,7 +379,7 @@ def get_header(filters=None):
 def table_model(filters):
     """Table model of the platform `report_export`: the columns and rows as the screen shows them."""
     filters = _prepared(filters)
-    columns, data = execute(filters)
+    columns, data = report_rows(filters)
     rows = [
         {
             "kind": "total" if row.get("is_total") else ("group" if row.get("is_group") else "item"),
@@ -414,7 +450,7 @@ def verify(filters=None):
     from hivefirm.money.queries import cash_balance_by_organization
 
     filters = _prepared(filters)
-    _, data = execute(filters)
+    _, data = report_rows(filters)
     rows = _build_rows(filters)
     gaps = _formula_gaps(data, "report") + _formula_gaps(rows, "rows")
     full = (

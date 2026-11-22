@@ -311,7 +311,41 @@ def _overdue_execute(filters, organizations, convert):
     return columns, rows
 
 
+REPORT = "Payment Calendar Report"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels of the variant (direction → item → counterparty → planning document by
+    default); the columns are the periods, so there are no resources to put one under another. «Прострочені
+    платежі» is a list of documents and keeps it."""
+    from hivefirm.ledger.report import structure
+    from hivefirm.money.report.payment_calendar_report import variants
+
+    variant = variants.get_variant((filters or {}).get("variant"))
+    return structure.declare(
+        [
+            (variants.DIRECTION, "Direction"),
+            (variants.ITEM, "Cash Flow Item"),
+            (variants.COUNTERPARTY, "Counterparty"),
+            (variants.DOCUMENT, "Planning Document"),
+        ],
+        list(variant["levels"]),
+    )
+
+
 def execute(filters=None):
+    from hivefirm.ledger.report import structure
+
+    settings = structure.settings_of(REPORT)
+    result = report_rows(filters, settings)
+    columns, rows = structure.stack(result[0], result[1], get_report_structure(filters), settings)
+    return (columns, rows, *result[2:])
+
+
+def report_rows(filters=None, user_settings=None):
+    """(columns, rows, message, chart) by the levels of the variant, or those the user chose in the tab «Структура»;
+    (columns, rows) of «Прострочені платежі»."""
+    from hivefirm.ledger.report import structure
     from hivefirm.money.report.payment_calendar_report import variants
 
     filters = validate_filters(filters)
@@ -322,7 +356,8 @@ def execute(filters=None):
     if settings["overdue_only"]:
         return _overdue_execute(filters, organizations, convert)
 
-    levels = settings["levels"]
+    chosen = structure.chosen_levels(get_report_structure(filters), user_settings or structure.settings_of(REPORT))
+    levels = chosen or settings["levels"]
     periods = _periods(filters)
     columns = get_columns(filters, periods)
     today, period_from = getdate(nowdate()), getdate(filters.period_from)
@@ -481,7 +516,7 @@ def build_chart(columns, rows):
 def table_model(filters):
     """Table model of the platform (`frappe.beeone.report_export`): the report as the screen shows it."""
     filters = validate_filters(filters)
-    columns, rows = execute(filters)[:2]
+    columns, rows = report_rows(filters)[:2]
     model_rows = []
     for row in rows:
         row_tones = row.get("tones") or {}
@@ -566,7 +601,7 @@ def verify(filters=None, report=None):
         rows = report[1]
     else:
         # the plan rows are checked without overdue ones; the chain and the opening on the full report
-        rows = execute(filters)[1]
+        rows = report_rows(filters)[1]
     by_metric = {row["metric"]: row for row in rows if row.get("metric")}
     checks = []
 

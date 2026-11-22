@@ -318,7 +318,35 @@ def build_days(filters):
     return days
 
 
+REPORT = "Cash Book"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» of the fixed form КО-4: the sheets of the days with their documents are the blank, so the
+    only level is the sheet (the order of the rows never changes); the resources are the receipt over the payment
+    and the balance at the start of the day over the one at its end. The printed sheets are not changed."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        [("sheet", "Sheet")],
+        ["sheet"],
+        [
+            ("turnover", "Turnover", (("receipt", "Receipt"), ("payment", "Payment"))),
+            ("balance", "Balance", (("opening", "Opening Balance of the Day"), ("closing", "Closing Balance of the Day"))),
+        ],
+        1,
+    )
+
+
 def execute(filters=None):
+    from hivefirm.ledger.report import structure
+
+    columns_, data, message = _rows(filters)
+    columns_, data = structure.stacked(REPORT, columns_, data, get_report_structure(filters))
+    return columns_, data, message
+
+
+def _rows(filters):
     check_access()
     filters = _apply_variant(_normalize(filters))
     validate_filters(filters)

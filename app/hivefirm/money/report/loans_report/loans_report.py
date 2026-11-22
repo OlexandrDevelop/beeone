@@ -272,7 +272,7 @@ def table_model(filters=None):
     from frappe.beeone import report_tones
 
     filters = frappe._dict(_loads(filters) or {})
-    columns, data = execute(filters)
+    columns, data = execute(frappe._dict(filters, _table=1))
     head = header(filters)
     rows = []
     for row in data:
@@ -399,7 +399,8 @@ def get_data(filters):
         conditions["name"] = filters.loan
     loans = frappe.get_all(
         "Loan", filters=conditions,
-        fields=["name", "loan_title", "lender", "term_kind", "currency", "annual_rate", "start_date", "end_date"])
+        fields=["name", "loan_title", "lender", "term_kind", "loan_kind", "currency", "annual_rate", "start_date",
+                "end_date"])
     lender_names = _lender_names({loan.lender for loan in loans})
     if grouping == "term":
         loans.sort(key=lambda loan: (TERM_ORDER.index(loan.term_kind) if loan.term_kind in TERM_ORDER else len(TERM_ORDER),
@@ -408,18 +409,26 @@ def get_data(filters):
         loans.sort(key=lambda loan: ((lender_names.get(loan.lender) or loan.lender or "").casefold(),
                                      loan.lender, loan.start_date or date_to, loan.name))
 
-    groups, order = {}, []
+    chosen = filters.get("_levels")
+    groups, order, loan_rows = {}, [], []
     for loan in loans:
         row = _loan_row(loan, date_from, date_to)
         if filters.get("open_only") and not row["principal_closing"] and not row["interest_due"]:
             continue
         row["lender"] = loan.lender
         row["term_kind"] = loan.term_kind
+        if chosen:
+            row["loan_kind"] = loan.loan_kind
+            loan_rows.append(row)
+            continue
         key = None if grouping is None else loan.term_kind if grouping == "term" else loan.lender
         if key not in groups:
             groups[key] = []
             order.append(key)
         groups[key].append(row)
+
+    if chosen:
+        return _grouped(loan_rows, chosen, lender_names, money, date_to)
 
     data = []
     for key in order:
@@ -437,6 +446,62 @@ def get_data(filters):
             group[fieldname] = flt(sum(_to_uah(row[fieldname], row["currency"], date_to) for row in rows), 2)
         data.append(group)
         data.extend(rows)
+    return data
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: lender → loan by default (term → loan in «Короткострокові / довгострокові», the loans only
+    in «Відсотки за період»); the resources are the principal at the start over the one at the end, received over
+    repaid and the interest accrued over paid."""
+    from hivefirm.ledger.report import structure
+
+    variant = (filters or {}).get("variant") or MAIN
+    default = {"lender": ["lender", "loan"], "term": ["term_kind", "loan"]}.get(GROUPING.get(variant), ["loan"])
+    return structure.declare(
+        [
+            ("lender", "Кредитор"),
+            ("term_kind", "Строк кредиту"),
+            ("loan_kind", "Вид кредиту"),
+            ("currency", "Валюта"),
+            ("loan", "Кредит"),
+        ],
+        default,
+        [
+            ("principal", "Тіло кредиту", (("principal_opening", "Тіло на початок"), ("principal_closing", "Тіло на кінець"))),
+            ("movement", "Рух тіла", (("received", "Отримано"), ("repaid", "Погашено тіла"))),
+            ("interest", "Відсотки", (("interest_accrued", "Нараховано відсотків"), ("interest_paid", "Сплачено відсотків"))),
+        ],
+    )
+
+
+def _grouped(rows, chosen, lender_names, money, date_to):
+    """The loans under the levels the user chose; the totals of a group are in UAH at the rate on date_to (as the
+    groups of the variants), a loan row stays in its currency."""
+    from hivefirm.finance.report import levels
+
+    uah = [{**row, **{f"uah_{m}": _to_uah(row[m], row["currency"], date_to) for m in money}} for row in rows]
+    dimensions = {
+        "lender": levels.by_field("lender", lambda name: lender_names.get(name) or name),
+        "term_kind": (
+            lambda r: TERM_ORDER.index(r["term_kind"]) if r["term_kind"] in TERM_ORDER else len(TERM_ORDER),
+            lambda r: _(TERM_LABELS.get(r["term_kind"], r["term_kind"] or "")),
+        ),
+        "loan_kind": levels.by_field("loan_kind", _),
+        "currency": levels.by_field("currency"),
+    }
+    data = levels.group_rows(uah, chosen, dimensions, {f"uah_{m}": "sum" for m in money}, detail="loan")
+    if data is None:
+        data = [dict(row, indent=0) for row in uah]
+    for row in data:
+        if row.get("is_group") or levels.GROUP_FIELD in row:
+            row["label"] = row.pop(levels.GROUP_FIELD, "")
+            for m in money:
+                row[m] = flt(row.get(f"uah_{m}"), 2)
+            for field in ("loan", "currency", "annual_rate", "end_date"):
+                row.pop(field, None)
+            row["is_group"] = 1
+        for m in money:
+            row.pop(f"uah_{m}", None)
     return data
 
 
@@ -475,6 +540,14 @@ def execute(filters=None):
             return get_columns(filters), []
     filters = validate_filters(filters)
     filters = apply_variant(filters)
+    from hivefirm.ledger.report import structure
+
+    declared, settings = get_report_structure(filters), structure.settings_of(REPORT)
+    filters._levels = structure.chosen_levels(declared, settings)
+    if filters._levels == declared["default"]:
+        filters._levels = None
     data = get_data(filters)
     _format_rows(data, filters)
-    return get_columns(filters), data
+    if filters.get("_table"):
+        return get_columns(filters), data
+    return structure.stack(get_columns(filters), data, declared, settings)

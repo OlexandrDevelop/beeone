@@ -153,7 +153,79 @@ def validate_filters(filters):
     return organizations
 
 
+REPORT = "Income Expense Cash Report"
+# the outer level of the variants: «За статтями» income / expense, «За напрямами» the business line, «За кварталами» none
+VARIANT_LEVELS = {
+    "За статтями": ["type", "income_expense_item"],
+    "За напрямами": ["business_line", "income_expense_item"],
+    "За кварталами": ["income_expense_item"],
+}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels of the variant (income / expense → item by default), the counterparty and the
+    payment document may be added under the item. The resources are the amount of every period (and of «Всього») over
+    its amount from the start of the year. «Книга обліку доходів (ФОП)» is a fixed form: one level, its line."""
+    from hivefirm.ledger.report import structure
+    from hivefirm.finance.report.income_expense_cash_report.book_variant import is_book
+    from hivefirm.finance.report.income_expense_cash_report.calc import TOTAL, period_columns
+
+    filters = frappe._dict(filters or {})
+    resources = [(f"stack_{TOTAL}", "Total", ((TOTAL, "Total"), ("ytd", "Year To Date")))]
+    if filters.get("period_from") and filters.get("period_to"):
+        resources = [
+            (f"stack_{key}", label, ((f"period_{key}", "Amount"), (f"ytd_{key}", "Year To Date")))
+            for key, label in period_columns(filters)
+        ] + resources
+    if is_book(filters):
+        return structure.form_structure()
+    return structure.declare(
+        [
+            ("type", "Income / Expense"),
+            ("business_line", "Business Line"),
+            ("income_expense_item", "Income Expense Item"),
+            ("counterparty", "Counterparty"),
+            ("payment_document", "Payment Document"),
+        ],
+        VARIANT_LEVELS.get(filters.get("variant") or "За статтями", VARIANT_LEVELS["За статтями"]),
+        resources,
+    )
+
+
+def apply_structure(filters, levels):
+    """The levels the user chose give the layout: the business line outer → «За напрямами», income / expense outer →
+    «За статтями», only the items → the items with their result (as «За кварталами», the periodicity stays). The item
+    tree is always under the outer level; the counterparty and the document go under the item in the user's order."""
+    from hivefirm.finance.report.income_expense_cash_report.calc import (
+        EXTRA_GROUPINGS,
+        VARIANT_ITEMS,
+        VARIANT_LINES,
+        VARIANT_QUARTERS,
+    )
+
+    if not levels:
+        return filters
+    if "business_line" in levels:
+        filters._layout = VARIANT_LINES
+    elif "type" in levels:
+        filters._layout = VARIANT_ITEMS
+    else:
+        filters._layout = VARIANT_QUARTERS
+    filters._extra_levels = [level for level in levels if level in EXTRA_GROUPINGS]
+    return filters
+
+
 def execute(filters=None):
+    """The report with the tab «Структура» of the user: the levels and the resources «one under another»."""
+    from hivefirm.ledger.report import structure
+
+    settings = structure.settings_of(REPORT)
+    filters = frappe._dict(filters or {})
+    columns, rows = report_rows(filters, settings)
+    return structure.stack(columns, rows, get_report_structure(filters), settings)
+
+
+def report_rows(filters=None, settings=None):
     """Columns and rows of the variant `variant` (default «За статтями»); «Книга обліку доходів» is FIN-324, ytd/limit FIN-323."""
     from hivefirm.finance.report.income_expense_cash_report.book_variant import calculate_book, get_book_columns, is_book
     from hivefirm.finance.report.income_expense_cash_report.calc import apply_variant, calculate, get_report_columns
@@ -164,4 +236,10 @@ def execute(filters=None):
     if is_book(filters):
         return get_book_columns(), calculate_book(filters)
     apply_variant(filters)
+    from hivefirm.ledger.report import structure
+
+    declared = get_report_structure(filters)
+    levels = structure.chosen_levels(declared, settings or structure.settings_of(REPORT))
+    if levels and levels != declared["default"]:
+        apply_structure(filters, levels)
     return get_report_columns(filters), calculate(filters)

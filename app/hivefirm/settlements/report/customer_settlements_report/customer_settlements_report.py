@@ -101,6 +101,41 @@ import frappe
 from frappe.utils import flt, getdate, nowdate
 
 
+REPORT = "Customer Settlements Report"
+LINK_DIMENSIONS = {"organization": "Organization", "counterparty": "Counterparty", "contract": "Counterparty Contract"}
+MEASURES = ("debt_opening", "advance_opening", "receipt", "expense", "debt_closing", "advance_closing", "overdue")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: counterparty → contract (→ order), as the rows are by default; the resources are the
+    debt over the advance at the start and at the end, the receipt over the expense."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(
+        [("organization", "Organization"), ("counterparty", "Counterparty"), ("contract", "Contract"),
+         ("customer_order", "Customer Order")],
+        ["counterparty", "contract"],
+        [
+            ("opening", "Opening Balance", (("debt_opening", "Debt"), ("advance_opening", "Advance"))),
+            ("turnover", "Turnover", (("receipt", "Receipt"), ("expense", "Expense"))),
+            ("closing", "Closing Balance", (("debt_closing", "Debt"), ("advance_closing", "Advance"))),
+        ],
+    )
+
+
+def _structured(columns, rows, declared, settings):
+    """The levels the user chose (the groups with their totals) and the resources «one under another»."""
+    from hivefirm.finance.report import levels
+    from hivefirm.ledger.report import structure
+
+    dimensions = {
+        **{key: levels.link(key, doctype) for key, doctype in LINK_DIMENSIONS.items()},
+        "customer_order": levels.by_field("customer_order"),
+    }
+    columns, rows = levels.regroup(columns, rows, declared, settings, dimensions, dict.fromkeys(MEASURES, "sum"))
+    return structure.stack(columns, rows, declared, settings)
+
+
 def get_filters():
     """Return an independent copy of the report filter definitions."""
     return deepcopy(FILTERS)
@@ -130,20 +165,28 @@ def execute(filters=None):
         conditions.append("settlement_type = %(f_type)s")
         values["f_type"] = filters["settlement_type"].lower()
     entries = frappe.db.sql(
-        f"""select counterparty, contract, customer_order, settlement_type, direction, posting_date, {field} as amount
+        f"""select organization, counterparty, contract, customer_order, settlement_type, direction, posting_date, {field} as amount
             from `tabCustomer Settlements` where {" and ".join(conditions)}""",
         values,
         as_dict=True,
     )
-    by_orders = bool(filters.get("customer_order"))
+    from hivefirm.ledger.report import structure
+
+    declared, settings = get_report_structure(filters), structure.settings_of(REPORT)
+    chosen = structure.chosen_levels(declared, settings) or []
+    by_orders = bool(filters.get("customer_order")) or "customer_order" in chosen
+    by_organization = "organization" in chosen
     groups = {}
     for entry in entries:
-        key = (entry.counterparty, entry.contract, entry.customer_order if by_orders else None)
+        key = (entry.counterparty, entry.contract, entry.customer_order if by_orders else None,
+               entry.organization if by_organization else None)
         row = groups.setdefault(
             key,
             {"counterparty": key[0], "contract": key[1], "customer_order": key[2], "debt_opening": 0, "advance_opening": 0,
              "receipt": 0, "expense": 0, "debt_closing": 0, "advance_closing": 0, "overdue": 0},
         )
+        if by_organization:
+            row["organization"] = entry.organization
         sign = 1 if entry.direction == "receipt" else -1
         amount = abs(flt(entry.amount)) * sign
         kind = "debt" if entry.settlement_type == "debt" else "advance"
@@ -158,4 +201,4 @@ def execute(filters=None):
             row[column] = round(row[column], 2)
     if int(filters.get("only_debt") or 0):
         rows = [r for r in rows if r["debt_closing"] or r["advance_closing"]]
-    return columns, rows
+    return _structured(columns, rows, declared, settings)

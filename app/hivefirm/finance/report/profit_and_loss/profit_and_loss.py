@@ -104,10 +104,62 @@ def validate_filters(filters):
     return warnings
 
 
+REPORT = "Profit And Loss"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the outer level of the variant (business line by default, the department, or none) over
+    the groups and items of the result, which are the blank of the report. The resources are the amount over its
+    share of the income and the gross profit over the net result."""
+    from hivefirm.ledger.report import structure
+    from hivefirm.finance.report.profit_and_loss.variants import resolve_outer_group
+
+    outer = resolve_outer_group(frappe._dict(filters or {}))
+    return structure.declare(
+        [("business_line", "Business Line"), ("department", "Department"), ("income_expense_item", "Income Expense Item")],
+        [outer, "income_expense_item"] if outer else ["income_expense_item"],
+        [
+            ("amount_share", "Сума", (("amount", "Сума"), ("share", "% від доходів"))),
+            ("result", "Результат", (("gross_profit", "Валовий прибуток"), ("net_result", "Чистий результат"))),
+        ],
+        2,
+    )
+
+
+def apply_structure(filters, settings):
+    """The levels the user chose give the outer grouping (the first of business line / department, none without
+    them); an outer grouping given in the parameters stays. «Фінансовий результат» has no departments."""
+    from hivefirm.ledger.report import structure
+
+    if filters.get("outer_group") or filters.get("group_by"):
+        return filters
+    levels = structure.chosen_levels(get_report_structure(filters), settings)
+    if not levels:
+        return filters
+    outer = next((level for level in levels if level in ("business_line", "department")), None)
+    if outer == "department" and filters.get("source") == FINANCIAL_RESULT:
+        return filters
+    filters.outer_group = outer or "none"
+    return filters
+
+
 def execute(filters=None):
+    """The report with the tab «Структура» of the user: the outer level and the resources «one under another»."""
+    from hivefirm.ledger.report import structure
+
+    settings = structure.settings_of(REPORT)
+    filters = frappe._dict(filters or {})
+    columns, data, message = report_rows(filters, settings)
+    columns, data = structure.stack(columns, data, get_report_structure(filters), settings)
+    return columns, data, message
+
+
+def report_rows(filters=None, settings=None):
+    from hivefirm.ledger.report import structure
     from hivefirm.finance.report.profit_and_loss.variants import apply as apply_variant
 
     filters = frappe._dict(filters or {})
+    apply_structure(filters, settings or structure.settings_of(REPORT))
     apply_variant(filters)
     warnings = validate_filters(filters)
     message = "<br>".join(warnings) if warnings else None

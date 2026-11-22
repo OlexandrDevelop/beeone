@@ -153,6 +153,8 @@ def fetch_records(filters, date_from=None):
 
 def extra_groupings(filters):
     """Additional groupings chosen by the user (`extra_grouping`: list or comma-separated), in the fixed order."""
+    if filters.get("_extra_levels") is not None:
+        return list(filters._extra_levels)  # the levels of the tab «Структура», in the user's order
     chosen = filters.get("extra_grouping") or []
     if isinstance(chosen, str):
         chosen = [c.strip() for c in chosen.split(",")]
@@ -351,7 +353,7 @@ def _build(records, filters, keys):
     """Rows of the chosen variant from the records; `keys` are the period columns."""
     periodicity = filters.get("periodicity") or "month"
     groupings = extra_groupings(filters)
-    variant = variant_of(filters)
+    variant = filters.get("_layout") or variant_of(filters)
     tree = _item_tree()
     if variant == VARIANT_LINES:
         details = aggregate_details(records, periodicity, groupings, signed=True) if groupings else None
