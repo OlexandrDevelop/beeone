@@ -26,12 +26,14 @@ EXCEPTIONS (the documented list of documents without movements)
 
 To add a submittable DocType that writes nothing, add it to `NO_MOVEMENTS` with the docs file; never to hide a gap.
 
-T-2531 (docs/бухоблік/проводки-документів.md, А1б): every DocType with «Відображати в бухобліку» (`reflect_in_ledger`)
-has «Відображати в управлінському обліку» (`reflect_in_management`, default 1) right after it, and posting with both
+T-2531, T-2535 (docs/бухоблік/проводки-документів.md, А1б п. 4, 6): «Відображати в бухобліку» (`reflect_in_ledger`)
+is in a DocType exactly when it has posting rules А1, «Відображати в управлінському обліку» (`reflect_in_management`,
+default 1, right after it) exactly when it also declares a management register; posting with every flag of the document
 off is refused, so a posted document always has movements; the data check is hivefirm.core.movements_check.
 """
 
 import ast
+import importlib
 import inspect
 import os
 import re
@@ -59,6 +61,14 @@ EXTENDER_REGISTERS = {"Ledger Entry"}
 
 # the document posts through its own `_post_movements`, so its registers are not the keys of make_movements
 OWN_POSTING = {"Month Closing", "Ledger Period Closing"}
+
+# T-2535 (А1б п. 6): entries and no management register — only «Відображати в бухобліку»
+LEDGER_ONLY = {
+    "Tax Invoice", "Tax Invoice Adjustment", "Incoming Tax Invoice", "Provision Accrual", "Vacation Reserve Inventory",
+    "Leased Asset Return",
+}
+# no entries (only management registers, or nothing: the payroll statement is not posted) — no flag
+WITHOUT_FLAGS = {"POS Receipt", "Time Sheet Entry", "Piecework Order", "Payroll Statement", "Customer Order"}
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_DIR = os.path.dirname(APP_DIR)
@@ -132,6 +142,22 @@ def _doctypes_with(fieldname):
     own = frappe.get_all("DocField", filters={"fieldname": fieldname, "parenttype": "DocType"}, pluck="parent")
     custom = frappe.get_all("Custom Field", filters={"fieldname": fieldname}, pluck="dt")
     return sorted(set(own) | set(custom))
+
+
+def _has_posting_rules(doctype):
+    """The DocType has posting rules А1: the same source as the ledger extender (`engine.extend_movements`)."""
+    from hivefirm.ledger.postings import engine
+    from hivefirm.tests.ledger.test_t2267_rules_guard import DOCUMENT_MODULES
+
+    for module in DOCUMENT_MODULES:
+        importlib.import_module(module)
+    return engine._has_any_rules(doctype)
+
+
+def _management_registers(doctype):
+    from hivefirm.core.document import kept_without_management
+
+    return [register for register in reg_meta.movement_registers(doctype) if not kept_without_management(register)]
 
 
 def _docs_section(path, heading="Рухи по регістрах"):
@@ -252,38 +278,91 @@ class TestMovementsGuard(HiveFirmTestCase):
             self.assertIn(name, doctypes)
             self.assertTrue(os.path.exists(os.path.join(REPO_DIR, path.split(" ")[0])), path)
 
-    def test_doctype_with_reflect_in_ledger_has_reflect_in_management(self):
+    def test_flags_match_posting_rules_and_management_registers(self):
+        """T-2535 AC3 (А1б п. 6): for every DocType of the app and every DocType with a flag,
+        `reflect_in_ledger` ⇔ it has posting rules А1; `reflect_in_management` ⇔ it has the rules and declares a
+        management register (any register but Ledger Entry and VAT *). A new DocType is checked at once."""
+        from hivefirm.core.document import LEDGER_FLAG, MANAGEMENT_FLAG
+
+        doctypes = sorted(set(_hivefirm_doctypes()) | set(_doctypes_with(LEDGER_FLAG)) | set(_doctypes_with(MANAGEMENT_FLAG)))
+        problems = []
+        for name in doctypes:
+            meta = frappe.get_meta(name)
+            ledger = _has_posting_rules(name)
+            management = ledger and bool(_management_registers(name))
+            if meta.has_field(LEDGER_FLAG) != ledger:
+                problems.append(f"{name}: {LEDGER_FLAG} {'missing' if ledger else 'without posting rules'}")
+            if meta.has_field(MANAGEMENT_FLAG) != management:
+                why = "missing" if management else ("no posting rules" if not ledger else "no management register")
+                problems.append(f"{name}: {MANAGEMENT_FLAG} {why}")
+        self.assertEqual(problems, [])
+        # the classification of T-2535: the documents of one kind of accounting
+        for name in LEDGER_ONLY:
+            self.assertTrue(frappe.get_meta(name).has_field(LEDGER_FLAG), name)
+            self.assertFalse(frappe.get_meta(name).has_field(MANAGEMENT_FLAG), name)
+        for name in WITHOUT_FLAGS:
+            self.assertFalse(frappe.get_meta(name).has_field(LEDGER_FLAG), name)
+            self.assertFalse(frappe.get_meta(name).has_field(MANAGEMENT_FLAG), name)
+        for name in ("POS Return", "POS Cash Movement", "Leased Asset Receipt", "Purchase Receipt"):
+            self.assertTrue(frappe.get_meta(name).has_field(MANAGEMENT_FLAG), name)
+
+    def test_management_flag_is_right_after_ledger_flag(self):
         """T-2531 AC2: the management flag is next to the ledger flag, on by default, and the label has a uk translation."""
         from hivefirm.core.document import LEDGER_FLAG, MANAGEMENT_FLAG
 
-        with_ledger = _doctypes_with(LEDGER_FLAG)
-        self.assertGreaterEqual(len(with_ledger), 56)
+        with_management = _doctypes_with(MANAGEMENT_FLAG)
+        self.assertGreaterEqual(len(with_management), 45)
         problems = []
-        for name in with_ledger:
+        for name in with_management:
             meta = frappe.get_meta(name)
             field = meta.get_field(MANAGEMENT_FLAG)
-            if not field:
-                problems.append(f"{name}: no {MANAGEMENT_FLAG}")
-                continue
             if field.fieldtype != "Check" or str(field.default) != "1":
                 problems.append(f"{name}: {MANAGEMENT_FLAG} is {field.fieldtype} default {field.default!r}")
             names = [df.fieldname for df in meta.fields]
-            if names.index(MANAGEMENT_FLAG) != names.index(LEDGER_FLAG) + 1:
+            if LEDGER_FLAG not in names or names.index(MANAGEMENT_FLAG) != names.index(LEDGER_FLAG) + 1:
                 problems.append(f"{name}: {MANAGEMENT_FLAG} is not right after {LEDGER_FLAG}")
         self.assertEqual(problems, [])
-        self.assertEqual(frappe.get_meta(with_ledger[0]).get_field(MANAGEMENT_FLAG).label, "Reflect In Management")
+        self.assertEqual(frappe.get_meta(with_management[0]).get_field(MANAGEMENT_FLAG).label, "Reflect In Management")
         from frappe.translate import get_translations_from_apps
 
         self.assertEqual(
             get_translations_from_apps("uk", ["hivefirm"]).get("Reflect In Management"), "Відображати в управлінському обліку"
         )
 
+    def test_only_flag_off_is_refused(self):
+        """T-2535 AC4 (А1б п. 6): a document with only «Відображати в бухобліку» is not posted with it off."""
+        from hivefirm.core.document import LEDGER_FLAG, MANAGEMENT_FLAG, check_reflect_flags
+
+        problems = []
+        for name in _doctypes_with(LEDGER_FLAG):
+            if frappe.get_meta(name).has_field(MANAGEMENT_FLAG):
+                continue
+            doc = frappe.new_doc(name)
+            doc.set(LEDGER_FLAG, 0)
+            try:
+                doc._check_before_post()
+            except frappe.ValidationError as error:
+                if "без рухів: позначте «Відображати в бухобліку»" not in str(error):
+                    problems.append(f"{name}: refused by another check first: {error}")
+            else:
+                problems.append(f"{name}: the only flag off is not refused")
+            doc.set(LEDGER_FLAG, 1)
+            try:
+                check_reflect_flags(doc)
+            except frappe.ValidationError:
+                problems.append(f"{name}: refused with {LEDGER_FLAG}=1")
+        self.assertEqual(problems, [])
+        self.assertEqual(sorted(set(_doctypes_with(LEDGER_FLAG)) - set(_doctypes_with(MANAGEMENT_FLAG))), sorted(LEDGER_ONLY))
+        # a document without flags is never refused
+        for name in WITHOUT_FLAGS:
+            check_reflect_flags(frappe.new_doc(name))
+
     def test_posting_with_both_flags_off_is_refused(self):
         """T-2531 AC3: the check before posting of every such DocType refuses both flags off, in Ukrainian."""
         from hivefirm.core.document import LEDGER_FLAG, MANAGEMENT_FLAG, check_reflect_flags
 
         problems = []
-        for name in _doctypes_with(LEDGER_FLAG):
+        for name in _doctypes_with(MANAGEMENT_FLAG):
             doc = frappe.new_doc(name)
             doc.set(LEDGER_FLAG, 0)
             doc.set(MANAGEMENT_FLAG, 0)

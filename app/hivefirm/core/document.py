@@ -11,7 +11,8 @@ Features:
 - Blocks posting of documents marked for deletion (deletion_mark == 1)
 - Blocks posting/unposting in locked periods via check_period_lock
 - «Відображати в управлінському обліку» (`reflect_in_management`) off: only the ledger entries and the VAT registers
-  stay; both it and «Відображати в бухобліку» off is refused (docs/бухоблік/проводки-документів.md, А1б)
+  stay; both it and «Відображати в бухобліку» off is refused, and so is the only flag of a document off
+  (docs/бухоблік/проводки-документів.md, А1б)
 """
 
 import inspect
@@ -44,13 +45,22 @@ def reflects_in_management(doc) -> bool:
 
 
 def check_reflect_flags(doc) -> None:
-    """A posted document always has movements: both flags off is refused. The documents without movements
-    (NO_MOVEMENTS of the guard test) have neither flag."""
-    if _flag_off(doc, LEDGER_FLAG) and _flag_off(doc, MANAGEMENT_FLAG):
+    """A posted document always has movements: every flag the document has off is refused (А1б п. 4, 6). A document
+    with entries only has just «Відображати в бухобліку», and it cannot be off; the documents without entries (and the
+    documents without movements, NO_MOVEMENTS of the guard test) have no flag and are never refused."""
+    flags = [fieldname for fieldname in (LEDGER_FLAG, MANAGEMENT_FLAG) if doc.meta.has_field(fieldname)]
+    if not flags or not all(_flag_off(doc, fieldname) for fieldname in flags):
+        return
+    if len(flags) == 2:
         frappe.throw(
             _("Документ не можна провести без рухів: позначте «Відображати в бухобліку» або «Відображати в управлінському обліку»"),
             title=_("Відображення документа"),
         )
+    label = _("Відображати в бухобліку") if flags == [LEDGER_FLAG] else _("Відображати в управлінському обліку")
+    frappe.throw(
+        _("Документ не можна провести без рухів: позначте «{0}»").format(label),
+        title=_("Відображення документа"),
+    )
 
 
 class HiveFirmDocument(Document):

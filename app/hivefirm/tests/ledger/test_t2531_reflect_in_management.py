@@ -190,6 +190,77 @@ class TestReflectInManagement(HiveFirmTestCase):
         self.assertIn(doc.name, movements_check.posted_without_movements([doc.doctype])[doc.doctype])
 
 
+class TestOnlyLedgerFlag(HiveFirmTestCase):
+    """T-2535 (А1б п. 6): a document with entries and no management register (Vacation Reserve Inventory) has only
+    «Відображати в бухобліку»: posted with it, it writes its entries; with it off it is not posted."""
+
+    def setUp(self):
+        super().setUp()
+        self.currency = make_currency("UAH").name
+        if not frappe.db.get_single_value("HiveFirm Settings", "accounting_currency"):
+            frappe.db.set_single_value("HiveFirm Settings", "accounting_currency", self.currency)
+        frappe.db.set_single_value("HiveFirm Settings", "use_multiple_organizations", 1)
+        from hivefirm.company.settings import clear_settings_cache
+        from hivefirm.tests.factories.finance import make_income_expense_item
+        from hivefirm.tests.factories.ledger import make_provision_settings
+
+        clear_settings_cache()
+        self.organization = make_organization().name
+        make_ledger_policy(organization=self.organization, period="2026-01-01")
+        # the factory gives an income item the expense account 70: take a result account 60… of the site
+        income_account = frappe.db.get_value("Management Account", {"code": ["like", "60%"], "is_group": 0,
+            "account_type": "result", "off_balance": 0}, "name")
+        release_item = make_income_expense_item(item_kind="income", expense_class=None, expense_element=None,
+            management_account=income_account).name
+        self.item = make_income_expense_item().name
+        make_provision_settings(organization=self.organization, vacation_reserve=1, reserve_release_item=release_item,
+            planned_vacation_pay_year=120000, planned_wage_fund_year=1200000, ssc_rate=22, vacation_expense_item=self.item)
+        from hivefirm.tests.factories.payroll import make_employee
+
+        self.employee = make_employee(organization=self.organization).name
+
+    def _inventory(self, **values):
+        """Vacation Reserve Inventory on 31 December: 10 unused days × 100 × (1 + 22 % ЄСВ) = 1220 against 471 = 0."""
+        doc = frappe.get_doc({
+            "doctype": "Vacation Reserve Inventory", "organization": self.organization, "posting_date": "2026-12-31",
+            "posting_time": "23:00:00", "ssc_rate": 22,
+            "rows": [{"employee": self.employee, "unused_days": 10, "average_daily_pay": 100}],
+            **values,
+        })
+        return doc.insert(ignore_permissions=True)
+
+    def _entries(self, doc):
+        return frappe.get_all("Ledger Entry", filters={"registrar_type": doc.doctype, "registrar": doc.name},
+            fields=["account_dr", "account_cr", "amount", "rule_code"])
+
+    def test_document_has_only_the_ledger_flag(self):
+        meta = frappe.get_meta("Vacation Reserve Inventory")
+        self.assertTrue(meta.has_field("reflect_in_ledger"))
+        self.assertFalse(meta.has_field("reflect_in_management"))
+
+    def test_posting_with_the_flag_writes_entries(self):
+        doc = self._inventory()
+        self.assertEqual(_d(doc.delta), Decimal("1220"))
+        doc.submit()
+        entries = self._entries(doc)
+        self.assertEqual([(e.rule_code, e.account_cr, _d(e.amount)) for e in entries], [("РЕЗ-7", "471", Decimal("1220"))])
+        self.assertEqual(movements_check.posted_without_movements([doc.doctype]).get(doc.doctype, []), [])
+        # reposting keeps the entries
+        doc.reload()
+        doc.repost()
+        self.assertEqual(len(self._entries(doc)), 1)
+
+    def test_posting_with_the_flag_off_is_refused(self):
+        doc = self._inventory(reflect_in_ledger=0)
+        with self.assertRaisesRegex(frappe.ValidationError, "без рухів: позначте «Відображати в бухобліку»"):
+            doc.submit()
+        self.assertEqual(frappe.db.get_value(doc.doctype, doc.name, "docstatus"), 0)
+        self.assertEqual(self._entries(doc), [])
+        # the draft is saved with the flag off
+        doc.reload()
+        self.assertEqual(doc.reflect_in_ledger, 0)
+
+
 RECEIPT_1C = "Документ.ПоступлениеТоваровУслуг"
 
 
@@ -237,6 +308,9 @@ class TestMigrationFlag(TestReflectInManagement):
         self.assertFalse(management.off({"Проведен": False, "ОтражатьВУправленческомУчете": False}))
         self.assertTrue(management.has_flag("Purchase Receipt"))
         self.assertFalse(management.has_flag("Customer Order"))
+        # T-2535: no management register (Tax Invoice) or no entries (POS Receipt) — no management flag to set
+        self.assertFalse(management.has_flag("Tax Invoice"))
+        self.assertFalse(management.has_flag("POS Receipt"))
 
     def _values(self):
         """Values of a purchase receipt as a mapper gives them (header and table rows)."""
