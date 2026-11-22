@@ -197,6 +197,14 @@ def _document_values(registrar_type, registrar) -> dict:
     return frappe.db.get_value(registrar_type, registrar, fields, as_dict=True) or {} if fields else {}
 
 
+def adjusted_expenses(doc) -> list[dict]:
+    """The expense movements corrected by the step «Собівартість» of the posted closing, in the order of its rows of «Запаси»
+    (the n-th adjustment row corrects the n-th movement). The cost is counted again from the same movements of the month:
+    the closing itself is not among them (NEUTRAL), so the result is the one the step wrote."""
+    costs, _layer_rows = fifo_costs(doc) if doc.cost_method == "fifo" else average_costs(doc)
+    return [row for row, amount in costs if -d(row["amount"]) - amount]
+
+
 def run_cost(doc) -> StepResult:
     costs, layer_rows = fifo_costs(doc) if doc.cost_method == "fifo" else average_costs(doc)
     cost_item, other_item = predefined_item("cost_of_goods"), predefined_item("other_expenses")
@@ -206,11 +214,10 @@ def run_cost(doc) -> StepResult:
         old = -d(row["amount"])
         delta = old - amount
         if delta:
-            # the adjustment keeps the moment of the corrected expense: the period closing of the ledger (К1) finds the document by it
-            stock.append(
-                {**{field: row.get(field) for field in DIMENSIONS}, "qty": 0, "amount": money(delta), "direction": "expense",
-                 "posting_date": row["posting_date"], "posting_time": row["posting_time"]}
-            )
+            # the adjustment is a movement of the closing at its own moment (the last day of the month 23:59:59): all the
+            # movements of a document have its moment (docs/склад/регістр-запаси.md, docs/адміністрування/перевірка-регістрів.md,
+            # check 4); the ledger closing (К1) finds the corrected expense by `adjusted_expenses`, not by the moment
+            stock.append({**{field: row.get(field) for field in DIMENSIONS}, "qty": 0, "amount": money(delta), "direction": "expense"})
         values = documents.setdefault(
             (row["registrar_type"], row["registrar"]), _document_values(row["registrar_type"], row["registrar"])
         )

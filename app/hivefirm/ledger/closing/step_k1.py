@@ -9,8 +9,8 @@ the document that credits the stock account is posted again with the same accoun
 adjustment (negative — a storno). The cost of the output of production (ВР-2, ВР-4) is corrected the same way (Дт stock Кт 23).
 АВР-4 is not in the list: the act posts nothing, the cost of works is closed by К3.
 
-The adjustment row has no field that names the corrected document; the document is the one that wrote a movement with the
-same dimensions at the same moment (date, time), the same line number first.
+The adjustment row has no field that names the corrected document and has the moment of the closing; the corrected
+movement is the one of the same position in `adjusted_expenses` of the closing (the cost counted again).
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -65,28 +65,53 @@ def _field(obj, name):
 
 
 def _adjustments(doc) -> list:
-    """The cost adjustments of the month and the organization written by the posted management closing."""
+    """The cost adjustments of the month and the organization written by the posted management closing.
+
+    Each one gets `source` — the corrected expense movement: the n-th row of the closing in «Запаси» corrects the n-th movement
+    of `adjusted_expenses` (the cost counted again). A closing whose rows do not match the count (written before the
+    adjustments got the moment of the closing) keeps `source` empty: the movement is found by the moment.
+    """
+    from hivefirm.finance.month_closing.step_cost import adjusted_expenses
+
     first_day = getdate(get_first_day(getdate(doc.period)))
     names = frappe.get_all(
         MONTH_CLOSING,
         filters={"organization": doc.organization, "period_month": first_day, "docstatus": 1},
         pluck="name",
-        order_by=None,
+        order_by="name",
         ignore_permissions=True,
     )
-    if not names:
-        return []
-    return frappe.get_all(
-        STOCK,
-        filters={"registrar_type": MONTH_CLOSING, "registrar": ["in", names], "qty": 0, "amount": ["!=", 0]},
-        fields=[*DIMENSIONS, "amount", "line_no", "posting_date", "posting_time"],
-        order_by="posting_date, posting_time, line_no, creation",
-        ignore_permissions=True,
-    )
+    result = []
+    for name in names:
+        rows = frappe.get_all(
+            STOCK,
+            filters={"registrar_type": MONTH_CLOSING, "registrar": name, "qty": 0},
+            fields=[*DIMENSIONS, "amount", "line_no", "posting_date", "posting_time"],
+            order_by="line_no, creation",
+            ignore_permissions=True,
+        )
+        sources = adjusted_expenses(frappe.get_doc(MONTH_CLOSING, name)) if rows else []
+        matched = len(sources) == len(rows) and all(
+            all((row.get(field) or None) == (source.get(field) or None) for field in DIMENSIONS)
+            for row, source in zip(rows, sources)
+        )
+        for i, row in enumerate(rows):
+            row.source = sources[i] if matched else None
+            if _d(row.amount):
+                result.append(row)
+    return result
 
 
 def _source_movement(adjustment) -> dict | None:
-    """The movement of the corrected document: the same dimensions and moment, the same line number first."""
+    """The movement of the corrected document: `source` of the adjustment, or (older closings) the movement with the same
+    dimensions and moment, the same line number first."""
+    source = adjustment.get("source")
+    if source:
+        return frappe._dict(
+            {key: source.get(key) for key in (
+                "registrar_type", "registrar", "qty", "amount", "line_no", "item", "item_variant", "batch", "warehouse", "posting_time",
+            )}
+        )
     filters = {name: adjustment.get(name) or ["is", "not set"] for name in DIMENSIONS}
     filters |= {"posting_date": adjustment.posting_date, "registrar_type": ["!=", MONTH_CLOSING], "qty": ["!=", 0]}
     rows = frappe.get_all(

@@ -39,3 +39,4 @@ hivefirm.patches.t2285_account_206
 hivefirm.administration.setup_profiles
 
 hivefirm.administration.access_group_migration
+hivefirm.patches.t2514_month_closing_stock_moment

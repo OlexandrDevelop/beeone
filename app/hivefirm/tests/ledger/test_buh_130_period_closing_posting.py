@@ -60,9 +60,12 @@ class TestLedgerPeriodClosingPosting(HiveFirmTestCase):
                 self.assertGreater(row.entries_count, 0, row.step)
 
     def test_cost_adjustment_entry_is_the_difference_of_the_management_closing(self):
-        _shipment, closing = self._posted_month()
+        shipment, closing = self._posted_month()
+        # the adjustments of this organization only: the site may hold the closings of other tests
         adjustment = frappe.db.sql(
-            "select coalesce(sum(abs(amount)), 0) from `tabStock` where registrar_type = 'Month Closing' and qty = 0"
+            """select coalesce(sum(abs(amount)), 0) from `tabStock` where registrar_type = 'Month Closing' and qty = 0
+            and organization = %s""",
+            shipment.organization,
         )[0][0]
         self.assertEqual(adjustment, 20)
         self.assertEqual(sum(abs(row.amount) for row in _entries(closing, rule_code="К1")), 20)

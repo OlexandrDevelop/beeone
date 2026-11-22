@@ -158,7 +158,8 @@ def execute(filters=None):
 
     plan_map = {r.item: r for r in plan_rows}
     act_map = {r.item: r for r in actual_rows}
-    all_items = sorted(set(plan_map.keys()) | set(act_map.keys()))
+    # money movements without a cash flow item (None) come last, they do not break the sort of the item names
+    all_items = sorted(set(plan_map.keys()) | set(act_map.keys()), key=lambda name: (name is None, name or ""))
 
     items_meta = {}
     if all_items:

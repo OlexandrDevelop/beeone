@@ -40,15 +40,15 @@ def execute(filters=None):
     types = {r.name: r for r in frappe.get_list("Price Type", fields=["name", "title", "currency",
         "amount_includes_vat", "is_dynamic", "base_price_type", "markup_percent", "rounding_method", "round_up"],
         limit_page_length=0)}
+    # docs/ціноутворення/прайс-лист.md «Види цін»: the form fills the main sale price type; the run without one is refused
     if not selected:
-        selected = list(types)[:1]
-    if not selected:
-        return get_columns(), []
+        frappe.throw("Виберіть хоч один вид цін")
     if cint(filters.only_in_stock) and not filters.warehouse:
         frappe.throw("Вкажіть склад")
     selected = list(dict.fromkeys(selected))
-    if any(p not in types for p in selected):
-        frappe.throw(frappe._("Price type not found"))
+    missing = next((p for p in selected if p not in types), None)
+    if missing:
+        frappe.throw(f"Вид цін „{missing}“ не знайдено")
     day = getdate(filters.on_date or frappe.utils.nowdate())
     end = f"{day} 23:59:59.999999"
     item_filters = {"is_group": 0, "disabled": 0}
