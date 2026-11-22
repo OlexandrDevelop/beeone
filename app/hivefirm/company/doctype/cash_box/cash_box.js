@@ -2,7 +2,7 @@
 // License: MIT. See LICENSE
 
 // Cash Box form (KOM-085): command «Залишки і обороти» opens the report with a filter on the cash box.
-const CASH_BOX = "hivefirm.company.doctype.cash_box.cash_box";
+var CASH_BOX = "hivefirm.company.doctype.cash_box.cash_box";
 
 frappe.ui.form.on("Cash Box", {
 	refresh(frm) {

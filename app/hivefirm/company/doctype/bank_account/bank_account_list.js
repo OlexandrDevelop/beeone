@@ -3,7 +3,7 @@
 
 // Bank Account list (KOM-096): quick filters «Організації» / «Контрагенти», owner filter,
 // «Лише діючі» on by default, sort by owner then IBAN, owner shown by title.
-const BANK_ACCOUNT = "hivefirm.company.doctype.bank_account.bank_account";
+var BANK_ACCOUNT = "hivefirm.company.doctype.bank_account.bank_account";
 
 frappe.listview_settings["Bank Account"] = {
 	add_fields: ["iban", "bank", "currency", "owner_type", "owner_doctype", "owner", "is_closed", "deletion_mark"],

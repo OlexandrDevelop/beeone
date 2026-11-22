@@ -5,7 +5,7 @@
 // command «Створити контрагента банку» on the item form.
 const BANK_LIST = "hivefirm.company.doctype.bank.bank_list";
 const BANK_ACTIONS = "hivefirm.company.doctype.bank.bank_actions";
-const CLASSIFIER = "hivefirm.company.doctype.bank.classifier_import";
+const CLASSIFIER_BANK_LIST = "hivefirm.company.doctype.bank.classifier_import";
 
 frappe.listview_settings["Bank"] = {
 	add_fields: ["mfo", "title", "city", "swift", "is_active", "deletion_mark"],
@@ -24,7 +24,7 @@ frappe.listview_settings["Bank"] = {
 				if (cmd && cmd.available) {
 					listview.page.add_inner_button(__("Update from Classifier"), () =>
 						frappe.call({
-							method: `${CLASSIFIER}.update_classifier`,
+							method: `${CLASSIFIER_BANK_LIST}.update_classifier`,
 							freeze: true,
 							callback: () => listview.refresh(),
 						})

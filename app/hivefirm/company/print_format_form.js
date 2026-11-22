@@ -3,7 +3,7 @@
 
 // Print Format editor (KOM-176): tabs «Шаблон», «Стилі», «Параметри сторінки», «Перегляд».
 // The sections of the form are grouped under a tab strip; the preview calls hivefirm.company.api.preview.
-const COMPANY_API = "hivefirm.company.api";
+var COMPANY_API = "hivefirm.company.api";
 const TABS = [
 	{ key: "template", label: "Template", sections: ["section_break_6"] },
 	{ key: "styles", label: "Styles", sections: ["css_section"] },

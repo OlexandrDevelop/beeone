@@ -2,7 +2,7 @@
 // License: MIT. See LICENSE
 
 // Print Form Setting list and form (KOM-176): columns, command «Мої налаштування друку».
-const COMPANY_API = "hivefirm.company.api";
+var COMPANY_API = "hivefirm.company.api";
 
 window.hivefirm = window.hivefirm || {};
 

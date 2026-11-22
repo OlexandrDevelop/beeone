@@ -2,7 +2,7 @@
 // License: MIT. See LICENSE
 
 // Bank Account form (KOM-095): command «Зробити основним» writes the account as the main one of its owner.
-const BANK_ACCOUNT = "hivefirm.company.doctype.bank_account.bank_account";
+var BANK_ACCOUNT = "hivefirm.company.doctype.bank_account.bank_account";
 
 frappe.ui.form.on("Bank Account", {
 	refresh(frm) {

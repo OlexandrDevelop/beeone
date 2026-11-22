@@ -3,7 +3,7 @@
 
 // Cash Box list (KOM-085): organization filter, marked ones hidden, sort by organization then title,
 // «Залишок» and «Ліміт» only for a reader of the report «Залишки грошових коштів».
-const CASH_BOX = "hivefirm.company.doctype.cash_box.cash_box";
+var CASH_BOX = "hivefirm.company.doctype.cash_box.cash_box";
 
 frappe.listview_settings["Cash Box"] = {
 	add_fields: ["title", "organization", "currency", "cashier", "cash_limit", "deletion_mark"],

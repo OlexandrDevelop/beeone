@@ -3,7 +3,7 @@
 
 // Additional Attribute (sets) list (KOM-151): title, scope, computed attributes count;
 // filter by scope; search by code and title.
-const ATTRIBUTE_SET = "hivefirm.company.doctype.additional_attribute.additional_attribute";
+var ATTRIBUTE_SET = "hivefirm.company.doctype.additional_attribute.additional_attribute";
 
 frappe.listview_settings["Additional Attribute"] = {
 	add_fields: ["code", "title", "scope", "disabled", "deletion_mark"],

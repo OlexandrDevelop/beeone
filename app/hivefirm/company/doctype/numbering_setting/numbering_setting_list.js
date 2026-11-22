@@ -3,7 +3,7 @@
 
 // KOM-169. Source of truth: docs/компанія/нумерація.md, «Форми».
 // Numbering rule list: columns, search by document type, bulk action for all organizations.
-const NUMBERING = "hivefirm.company.numbering";
+var NUMBERING = "hivefirm.company.numbering";
 
 frappe.listview_settings["Numbering Setting"] = {
 	add_fields: ["ref_doctype", "scope", "prefix", "digits", "reset"],

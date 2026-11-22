@@ -51,7 +51,7 @@ function hivefirm_payout(frm) {
 	}
 }
 
-const FILL_API = "hivefirm.payroll.statement_fill.";
+const FILL_API_PAYROLL_STATEMENT = "hivefirm.payroll.statement_fill.";
 
 // the table is refilled from the server; a non-empty table is replaced only after the user confirms
 function hivefirm_fill(frm, method) {
@@ -61,7 +61,7 @@ function hivefirm_fill(frm, method) {
 	}
 	const run = () =>
 		frappe.call({
-			method: FILL_API + method,
+			method: FILL_API_PAYROLL_STATEMENT + method,
 			args: { doc: frm.doc },
 			callback(r) {
 				const result = r.message || {};

@@ -2,7 +2,7 @@
 // License: MIT. See LICENSE
 
 // User Default form (KOM-164): the command «Мої налаштування» opens (creating on the first call) the record of the current user.
-const COMPANY_API = "hivefirm.company.api";
+var COMPANY_API = "hivefirm.company.api";
 
 window.hivefirm = window.hivefirm || {};
 hivefirm.open_my_defaults = function () {

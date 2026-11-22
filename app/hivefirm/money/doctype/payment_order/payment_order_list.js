@@ -4,8 +4,8 @@
 // Payment Order list (GRO-211): columns date, number, kind, payer (organization / account), receiver (counterparty),
 // amount, state; filters by period, account, state; quick filters «Підготовлені», «Передані в банк»; state colors;
 // bulk commands «Передати в банк» (only «Підготовлено», the rest is reported) and «Друк реєстру» (GRO-210).
-const PATH = "hivefirm.money.doctype.payment_order.payment_order.";
-const STATE_INDICATORS = {
+const PATH_PAYMENT_ORDER_LIST = "hivefirm.money.doctype.payment_order.payment_order.";
+var STATE_INDICATORS = {
 	prepared: [__("Підготовлено"), "gray"],
 	sent: [__("Передано в банк"), "blue"],
 	paid: [__("Оплачено"), "green"],
@@ -43,7 +43,7 @@ frappe.listview_settings["Payment Order"] = {
 				return;
 			}
 			frappe.call({
-				method: PATH + "send_to_bank_bulk",
+				method: PATH_PAYMENT_ORDER_LIST + "send_to_bank_bulk",
 				args: { names },
 				freeze: true,
 				callback(r) {
@@ -67,7 +67,7 @@ frappe.listview_settings["Payment Order"] = {
 				return;
 			}
 			frappe.call({
-				method: PATH + "payment_order_register",
+				method: PATH_PAYMENT_ORDER_LIST + "payment_order_register",
 				args: { names },
 				freeze: true,
 				callback(r) {

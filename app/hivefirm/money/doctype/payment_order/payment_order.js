@@ -4,11 +4,11 @@
 // GRO-207: commands of the payment order by state («Передати в банк», «Повернути»); the state is read-only
 // (changed by the commands and by the system only); after the transfer to the bank the amounts, rows, accounts and
 // counterparty are read-only, only the comment stays editable in «Передано в банк»; «Оплачено» is read-only.
-const COMMANDS = {
+const COMMANDS_PAYMENT_ORDER = {
 	"Передати в банк": "send_to_bank",
 	"Повернути": "return_order",
 };
-const PATH = "hivefirm.money.doctype.payment_order.payment_order.";
+const PATH_PAYMENT_ORDER = "hivefirm.money.doctype.payment_order.payment_order.";
 // GRO-208: «Створити списання» (Payment Order → Bank Payment, GRO-171) is available in «Підготовлено» and «Передано в банк»
 const BANK_PAYMENT_STATES = ["prepared", "sent"];
 const MAKE_BANK_PAYMENT = "hivefirm.money.doctype.bank_payment.bank_payment.make_from_payment_order";
@@ -61,11 +61,11 @@ frappe.ui.form.on("Payment Order", {
 			);
 			window.open(url);
 		});
-		const names = await frappe.xcall(PATH + "get_commands", { name: frm.doc.name });
+		const names = await frappe.xcall(PATH_PAYMENT_ORDER + "get_commands", { name: frm.doc.name });
 		for (const label of names) {
 			frm.add_custom_button(
 				__(label),
-				() => frappe.xcall(PATH + COMMANDS[label], { name: frm.doc.name }).then(() => frm.reload_doc()),
+				() => frappe.xcall(PATH_PAYMENT_ORDER + COMMANDS_PAYMENT_ORDER[label], { name: frm.doc.name }).then(() => frm.reload_doc()),
 				__("Команди")
 			);
 		}

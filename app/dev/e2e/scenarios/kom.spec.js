@@ -332,6 +332,9 @@ test.describe("KOM-04", () => {
 				expect(children.map((x) => [x.title, x.unit_type]).sort()).toEqual([[`Підрозділ ${tag}`, "department"], [`Склад ${tag}`, "warehouse"]].sort());
 				await desk.close_all();
 				await desk.open_list("Business Unit");
+				// one page of a long catalog: the group is found by the filter on its name
+				await page.evaluate((t) => void cur_list.filter_area.add([[cur_list.doctype, "title", "=", t]]), group.title);
+				await desk.idle();
 				await expect(desk.active()).toContainText(group.title);
 			});
 			await test.step("заборона дублю назви в групі: в тій самій групі відхиляється, в іншій групі й у корені — можна", async () => {

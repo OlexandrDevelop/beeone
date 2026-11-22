@@ -18,11 +18,11 @@ frappe.ui.form.on("Payroll Accrual", {
 	},
 });
 
-const FILL_API = "hivefirm.payroll.accrual_fill.";
+const FILL_API_PAYROLL_ACCRUAL = "hivefirm.payroll.accrual_fill.";
 
 function hivefirm_accrual_command(frm, method, args) {
 	frappe.call({
-		method: FILL_API + method,
+		method: FILL_API_PAYROLL_ACCRUAL + method,
 		args: Object.assign({ doc: frm.doc }, args),
 		callback(r) {
 			const result = r.message || {};
@@ -70,7 +70,7 @@ function hivefirm_recalc_following(frm) {
 
 function hivefirm_pick_employees(frm) {
 	frappe.call({
-		method: FILL_API + "pickable_employees",
+		method: FILL_API_PAYROLL_ACCRUAL + "pickable_employees",
 		args: { doc: frm.doc },
 		callback(r) {
 			const options = (r.message || []).map((e) => ({ label: e.title, value: e.name }));

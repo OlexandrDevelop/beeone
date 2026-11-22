@@ -3,7 +3,7 @@
 
 // Currency list (KOM-035): columns from computed data, commands, picker filters.
 const CURRENCY_LIST = "hivefirm.company.doctype.currency.currency_list";
-const CLASSIFIER = "hivefirm.company.doctype.currency.classifier";
+const CLASSIFIER_CURRENCY_LIST = "hivefirm.company.doctype.currency.classifier";
 
 // Picker filters and the accounting currency, loaded from the server (get_link_filters).
 let currency_choice = { filters: { deletion_mark: 0 }, accounting: null };
@@ -64,7 +64,7 @@ function pick_from_classifier(listview) {
 		primary_action_label: __("Create"),
 		primary_action(values) {
 			frappe.call({
-				method: `${CLASSIFIER}.pick_from_classifier`,
+				method: `${CLASSIFIER_CURRENCY_LIST}.pick_from_classifier`,
 				args: { code: values.code },
 				callback: (r) => {
 					if (!r.message) {

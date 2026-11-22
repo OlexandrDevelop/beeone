@@ -2,7 +2,7 @@
 // License: MIT. See LICENSE
 
 // Additional Attribute (set) form (KOM-151): «Підбір видів» on the table of attributes.
-const ATTRIBUTE_SET = "hivefirm.company.doctype.additional_attribute.additional_attribute";
+var ATTRIBUTE_SET = "hivefirm.company.doctype.additional_attribute.additional_attribute";
 
 frappe.ui.form.on("Additional Attribute", {
 	refresh(frm) {

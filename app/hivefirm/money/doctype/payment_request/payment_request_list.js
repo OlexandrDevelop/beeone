@@ -5,7 +5,7 @@
 // filters by period, state, organization; quick filters «Мої заявки» and «На погодженні»;
 // state colors: draft gray, pending yellow, approved green, rejected red, paid blue; footer totals by the filter.
 const LIST_PATH = "hivefirm.money.list.";
-const STATE_INDICATORS = {
+var STATE_INDICATORS = {
 	draft: ["Чернетка", "gray"],
 	pending: ["На погодженні", "yellow"],
 	approved: ["Погоджено", "green"],

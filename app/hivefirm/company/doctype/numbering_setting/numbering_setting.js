@@ -3,7 +3,7 @@
 
 // KOM-169. Source of truth: docs/компанія/нумерація.md, «Форми».
 // The form has one column; on the right «Приклад номера» is the server example of the current values.
-const NUMBERING = "hivefirm.company.numbering";
+var NUMBERING = "hivefirm.company.numbering";
 const EXAMPLE_FIELDS = ["date_field", "prefix", "separator", "digits", "scope_chars", "reset"];
 
 function show_example(frm) {

@@ -4,7 +4,7 @@
 // POS Register list (ROZ-044): store, warehouse, device and the shift state; filters by organization and store.
 const POS_REGISTER = "hivefirm.retail.doctype.pos_register.pos_register";
 const SHIFT_STATES = { open: "Open", closing: "Closing", close_error: "Close Error", closed: "Closed" };
-const SHIFT_COLORS = { open: "green", closing: "orange", close_error: "red", closed: "gray" };
+var SHIFT_COLORS = { open: "green", closing: "orange", close_error: "red", closed: "gray" };
 
 frappe.listview_settings["POS Register"] = {
 	add_fields: ["title", "organization", "store", "warehouse", "fiscal_device", "deletion_mark"],

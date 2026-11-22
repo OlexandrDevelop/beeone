@@ -11,20 +11,20 @@
 // the amount, payment date, purpose and comment stay editable in place, in the other non-draft states they are locked.
 // GRO-240: the form groups «Платіж» and «Погодження» are the Section Breaks of payment_request.json;
 // the commands (GRO-234) and «Створити платіж» (GRO-238) are below.
-const COMMANDS = {
+const COMMANDS_PAYMENT_REQUEST = {
 	"Подати на погодження": "submit_for_approval",
 	"Погодити": "approve",
 	"Відхилити": "reject",
 	"Скасувати погодження": "unapprove",
 	"Повернути в чернетку": "return_to_draft",
 };
-const PATH = "hivefirm.money.doctype.payment_request.payment_request.";
+const PATH_PAYMENT_REQUEST = "hivefirm.money.doctype.payment_request.payment_request.";
 const BASIS_PATH = "hivefirm.money.doctype.payment_request.payment_request_basis.";
 
 frappe.provide("beeone.form");
 beeone.form.COMMANDS = beeone.form.COMMANDS || {};
-beeone.form.COMMANDS["Payment Request"] = Object.keys(COMMANDS).map((label) => ({
-	name: "approval-" + COMMANDS[label],
+beeone.form.COMMANDS["Payment Request"] = Object.keys(COMMANDS_PAYMENT_REQUEST).map((label) => ({
+	name: "approval-" + COMMANDS_PAYMENT_REQUEST[label],
 	label: __(label),
 	icon: "check",
 	show: (frm) => (frm.hf_commands || []).includes(label),
@@ -34,7 +34,7 @@ beeone.form.COMMANDS["Payment Request"] = Object.keys(COMMANDS).map((label) => (
 // a command of the approval state machine (the state is changed by the commands only); called by the buttons of the command bar
 function hivefirm_payment_request_command(frm, label) {
 	const call = (args) =>
-		frappe.xcall(PATH + COMMANDS[label], { name: frm.doc.name, ...args }).then(() => frm.reload_doc());
+		frappe.xcall(PATH_PAYMENT_REQUEST + COMMANDS_PAYMENT_REQUEST[label], { name: frm.doc.name, ...args }).then(() => frm.reload_doc());
 	if (label === "Відхилити") {
 		frappe.prompt(
 			{ fieldname: "reason", fieldtype: "Data", label: __("Причина відхилення"), reqd: 1 },
@@ -58,7 +58,7 @@ frappe.ui.form.on("Payment Request", {
 			return;
 		}
 		// the commands of the state are buttons of the command bar of the form (beeone.form.COMMANDS below)
-		frm.hf_commands = await frappe.xcall(PATH + "get_commands", { name: frm.doc.name });
+		frm.hf_commands = await frappe.xcall(PATH_PAYMENT_REQUEST + "get_commands", { name: frm.doc.name });
 		if (beeone.form.render_bar) {
 			beeone.form.render_bar(frm);
 		}

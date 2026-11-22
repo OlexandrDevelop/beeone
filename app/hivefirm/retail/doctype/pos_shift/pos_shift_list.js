@@ -4,7 +4,7 @@
 // POS Shift list (ROZ-058): date, register, cashier, state, sold (cash + card), difference;
 // filters by register, state and period; quick filter «Open» (open, closing, close_error).
 // Row-level access (organization, a cashier sees the shifts of their registers) is server-side.
-const SHIFT_COLORS = { open: "green", closing: "orange", close_error: "red", closed: "gray" };
+var SHIFT_COLORS = { open: "green", closing: "orange", close_error: "red", closed: "gray" };
 const OPEN_STATES = ["open", "closing", "close_error"];
 const LIST_COLUMNS = ["posting_date", "pos_register", "cashier", "shift_state", "sell_cash", "cash_difference"];
 
