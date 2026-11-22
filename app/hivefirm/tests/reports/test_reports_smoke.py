@@ -160,6 +160,8 @@ ONE_ORGANIZATION = {"Income Expense Cash Report"}
 # a scenario whose option is valid only together with another filter: {(report, scenario): {fieldname: value}}
 SCENARIO_FILL = {
     ("Price List", "only_in_stock=1"): {"warehouse": lambda ds: ds.warehouses[0]},
+    # docs/роботи-і-послуги/звіт-завантаження-ресурсів.md:19: «година» — період не більше 92 днів
+    ("Resource Load Report", "granularity='Hour'"): {"date_from": lambda ds: add_days(nowdate(), -6)},
     # docs/фінанси/звіт-баланс.md: settlement-currency view requires one currency account.
     ("Management Balance Sheet", "amount_in='Валюта розрахунків'"): {
         "organization": lambda ds: ds.single_currency_org,
