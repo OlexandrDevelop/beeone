@@ -163,6 +163,9 @@ def field_changed(doc, fieldname: str, row_name=None, confirmed=None):
     doc = _as_document(_ensure_doc(doc))
     doctype = _get_doctype(doc)
     _check_doctype_permission(doctype)
+    # «При зміні» of the form, not a save: the @totals handlers may skip the checks of the record
+    if getattr(doc, "flags", None) is not None:
+        doc.flags.in_field_change = True
 
     before_snap = _get_doc_snapshot(doc)
 

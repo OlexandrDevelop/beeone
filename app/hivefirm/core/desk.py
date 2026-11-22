@@ -545,7 +545,11 @@ def _process_item(item: Any, default_subsection: str | None, dest_list: list[dic
             data["target"] = doctype
         if not data.get("group") and (data.get("subsection") or default_subsection):
             data["group"] = data.get("subsection") or default_subsection
-        data.setdefault("label", _object_label(data["target"]) if data.get("target") else "")
+        label = _object_label(data["target"]) if data.get("target") else ""
+        # a page is named by its «doctype» (the title of the page) when the route of the page has no translation
+        if data.get("type") == "page" and data.get("doctype") and label == data.get("target"):
+            label = _object_label(data["doctype"])
+        data.setdefault("label", label)
     else:
         return
     if not data.get("target"):

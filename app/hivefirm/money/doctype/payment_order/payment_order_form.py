@@ -307,6 +307,10 @@ def check_order_state(doc):
 
 @totals(DOCTYPE)
 def validate_payment_order_header(doc):
+    # the checks of the header are the checks of the record: a change of a field of the form does not refuse
+    flags = getattr(doc, "flags", None)
+    if flags is not None and flags.get("in_field_change"):
+        return
     check_header(doc)
     check_counterparty_header(doc)
     check_order_state(doc)

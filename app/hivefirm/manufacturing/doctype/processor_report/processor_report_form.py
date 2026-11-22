@@ -138,7 +138,16 @@ def _default_vat_rate(doc):
     """The VAT rate of the contract, otherwise the one of the organization."""
     contract = _get(doc, "contract")
     rate = frappe.db.get_value("Counterparty Contract", contract, "vat_rate") if contract else None
-    return rate or frappe.db.get_value("Organization", _get(doc, "organization"), "vat_rate")
+    if rate:
+        return rate
+    # «організації»: the organization has no own rate field — the default VAT rate of the accounting settings
+    if frappe.get_meta("Organization").has_field("vat_rate"):
+        rate = frappe.db.get_value("Organization", _get(doc, "organization"), "vat_rate")
+    if not rate:
+        from hivefirm.company.settings import get_setting
+
+        rate = get_setting("default_vat_rate")
+    return rate
 
 
 # ---------------------------------------------------------------- on change

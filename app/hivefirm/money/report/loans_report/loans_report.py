@@ -448,11 +448,22 @@ def _to_uah(amount, currency, date):
     return to_accounting(amount, currency, date)
 
 
+
+def _default_organization():
+    """The main organization of the user, else the one of the accounting settings, else the first one."""
+    from hivefirm.company.settings import get_setting
+
+    return (
+        frappe.db.get_value("User Default", {"user": frappe.session.user}, "organization")
+        or get_setting("default_organization")
+        or frappe.db.get_value("Organization", {}, "name")
+    )
+
 def execute(filters=None):
     """Validated filters -> (columns, rows)."""
     filters = _loads(filters)
     if not filters.get("organization") or not filters.get("date_from"):
-        default_org = frappe.db.get_single_value("Global Defaults", "default_organization") or frappe.db.get_value("Organization", {}, "name")
+        default_org = _default_organization()
         if not filters.get("organization") and default_org:
             filters.organization = default_org
         if not filters.get("date_from"):

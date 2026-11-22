@@ -421,9 +421,12 @@ class Desk {
 					const words = (text || "")
 						.replace(/E2E-[A-Z0-9]+/g, "")
 						.replace(/\bE2E\b/g, "")
+						// a random tag of the test data has digits in it (Товар 8uewzu)
+						.replace(/\b[A-Za-z0-9]*\d[A-Za-z0-9]*\b/g, "")
 						.replace(/Europe\/Kyiv/g, "")
 						.match(/[A-Za-z]+(?:['’\-][A-Za-z]+)*/g) || [];
-					const bad = words.filter((w) => !allowed.includes(w) && !/^[A-Z]{2,}\d*$/.test(w));
+					// one capital letter is a part of a term or a code, not a word: «Z-звіт», «P&L», «C_DOC»
+					const bad = words.filter((w) => !allowed.includes(w) && !/^[A-Z]{2,}\d*$/.test(w) && !/^[A-Z]$/.test(w));
 					if (bad.length && !found.has(text.trim().slice(0, 120))) found.set(text.trim().slice(0, 120), where);
 				};
 				const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -442,7 +445,7 @@ class Desk {
 
 // Latin words that are not an untranslated interface: abbreviations, brands, units, formats (as in crawl.cjs)
 const ALLOWED_LATIN = (
-	"ID IBAN VIN PDF XML CSV XLSX HTML JSON URL API SQL UUID GUID QR IP SWIFT MFO МФО ПДВ OK Ok KB MB GB " +
+	"ID IBAN VIN PDF XML CSV XLSX HTML JSON URL API SQL UUID GUID QR IP SWIFT MFO МФО ПДВ OK Ok KB MB GB xlsx xls csv pdf xml json " +
 	"HiveFirm BeeOne Frappe Google Telegram Viber WhatsApp Excel CRM KPI FIFO LIFO USD EUR UAH PLN GBP " +
 	"e-mail E-mail email Email www http https Ctrl Shift Alt Enter Esc Tab Europe Kyiv Administrator Jinja git"
 ).split(" ");

@@ -192,10 +192,21 @@ def _keep(doc, meta, filters):
     return True
 
 
+
+def _default_organization():
+    """The main organization of the user, else the one of the accounting settings, else the first one."""
+    from hivefirm.company.settings import get_setting
+
+    return (
+        frappe.db.get_value("User Default", {"user": frappe.session.user}, "organization")
+        or get_setting("default_organization")
+        or frappe.db.get_value("Organization", {}, "name")
+    )
+
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     if not filters.get("organization") or not filters.get("date_from"):
-        default_org = frappe.db.get_single_value("Global Defaults", "default_organization") or frappe.db.get_value("Organization", {}, "name")
+        default_org = _default_organization()
         if not filters.get("organization") and default_org:
             filters.organization = default_org
         if not filters.get("date_from"):
