@@ -12,10 +12,12 @@ import frappe
 from frappe.utils import getdate, today
 
 from frappe.beeone import report_tones
+from frappe.beeone import report_variants
 
 from hivefirm.core.forms import on_change, on_create
 
 DOCTYPE = "Stock Balance Report"
+REPORT = "Stock Balance Report"
 COST_RIGHT = "Бачити собівартість"
 STORAGE_TYPES = ("warehouse", "retail_store")
 DISPLAY_UOM_BASE = "Базова"
@@ -212,6 +214,57 @@ MEASURE_LABELS = {
     "closing_cost": "Closing Cost",
     "avg_cost": "Average Cost",
 }
+# The balances are labelled with their date (docs "Колонки"): the opening one at the start of date_from, the closing
+# one at the end of date_to.
+DATED_LABELS = {
+    "opening_qty": ("Balance on {0}", "date_from"),
+    "closing_qty": ("Balance on {0}", "date_to"),
+    "opening_cost": ("Cost on {0}", "date_from"),
+    "closing_cost": ("Cost on {0}", "date_to"),
+}
+DIMENSION_LABELS = {
+    "organization": "Organization",
+    "warehouse": "Warehouse",
+    "category": "Item Category",
+    "item": "Item",
+    "item_variant": "Item Variant",
+    "batch": "Batch",
+}
+# Resources of the layout «one under another» (docs "Структура"): the quantity and the cost of a measure.
+RESOURCES = (
+    ("opening", "opening_qty", "opening_cost"),
+    ("receipt", "receipt_qty", "receipt_cost"),
+    ("expense", "expense_qty", "expense_cost"),
+    ("closing", "closing_qty", "closing_cost"),
+)
+
+
+def measure_label(fieldname, filters=None):
+    """The label of a measure column; a balance carries its date («Залишок на 01.11.2026»)."""
+    filters = frappe._dict(filters or {})
+    if fieldname in DATED_LABELS:
+        text, key = DATED_LABELS[fieldname]
+        if filters.get(key):
+            return frappe._(text).format(getdate(filters.get(key)).strftime("%d.%m.%Y"))
+    # «Expense» has other translations in other modules (finance «Витрати»): the stock one is «Витрата»
+    return frappe._(MEASURE_LABELS[fieldname], context="inventory" if fieldname == "expense_qty" else None)
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» (beeone report_variants): the grouping dimensions and the resources quantity / cost."""
+    return {
+        "dimensions": [{"key": k, "label": frappe._(DIMENSION_LABELS[k])} for k in GROUP_DIMENSIONS],
+        "default": list(DEFAULT_GROUPING),
+        "max_levels": MAX_GROUP_LEVELS,
+        "resources": [
+            {
+                "key": key,
+                "label": measure_label(qty, filters),
+                "parts": [{"key": qty, "label": frappe._("Quantity")}, {"key": cost, "label": frappe._("Cost")}],
+            }
+            for key, qty, cost in RESOURCES
+        ],
+    }
 
 
 def get_columns(filters=None):
@@ -223,7 +276,7 @@ def get_columns(filters=None):
         is_cost = fieldname.endswith("_cost")
         return {
             "fieldname": fieldname,
-            "label": MEASURE_LABELS[fieldname],
+            "label": measure_label(fieldname, filters),
             "fieldtype": "Currency" if is_cost else "Float",
             "precision": COST_PRECISION if is_cost else QTY_PRECISION,
             "width": 130,
@@ -421,14 +474,37 @@ def get_data(filters):
     return data
 
 
+def apply_structure(filters, settings):
+    """The tab «Структура» of the user's variant: the chosen levels replace the grouping of the report variant
+    (a grouping given in the filters stays)."""
+    if not filters.get("_grouping_given") and settings["groupings"]:
+        filters.grouping = report_variants.resolve_groupings(get_report_structure(filters), settings)
+    return filters
+
+
 def execute(filters=None):
     """Columns and rows of the chosen variant; the header and the self-check violations go to the message."""
+    filters = frappe._dict(filters or {})
+    given = bool(filters.get("grouping"))
     filters = apply_variant(validate_filters(filters))
+    filters._grouping_given = given
+    # a platform without the tab «Структура» (beeone before T-2533) builds the report as before
+    current = getattr(report_variants, "current_settings", None)
+    settings = current(REPORT) if current else {"groupings": [], "resource_layout": "columns"}
+    filters = apply_structure(filters, settings)
     message = _report_message(filters)
     violations = self_check(filters)
     if violations:
         message += "<br>" + "<br>".join(violations)
-    return get_columns(filters), get_data(filters), message
+    columns, data = get_columns(filters), get_data(filters)
+    if settings["resource_layout"] == "stacked":
+        columns, data = report_variants.stack_columns(columns, data, get_report_structure(filters))
+        for row in data:
+            targets = row.get("drill_targets") or {}
+            for key, qty, _cost in RESOURCES:
+                if qty in targets:
+                    targets[key] = targets[qty]
+    return columns, data, message
 
 
 # ---- SKL-081: variants, drill-down, layout, self-check ----

@@ -4884,3 +4884,19 @@ zero_other,Нульова ставка: інші операції
 "„{0}“ — група контрагентів, вибрати можна лише елемент","„{0}“ — група контрагентів, вибрати можна лише елемент"
 Reflect In Management,Відображати в управлінському обліку
 Reflect in Management,Відображати в управлінському обліку
+Settings...,Налаштування...
+Structure,Структура
+Resource Layout,Розміщення ресурсів
+Separate Columns,Окремими колонками
+One Under Another,Один під одним
+Move Up,Вгору
+Move Down,Вниз
+Choose at least one grouping,Виберіть хоча б одне групування
+"Groupings of the rows, the outer level first (at most {0})","Групування рядків, зовнішній рівень першим (не більше {0})"
+The report has no such grouping,У звіті немає такого групування
+At most {0} grouping levels,Не більше {0} рівнів групування
+Unknown resource layout {0},Невідоме розміщення ресурсів {0}
+The report has no structure settings,У звіту немає налаштувань структури
+Balance on {0},Залишок на {0}
+Cost on {0},Собівартість на {0}
+Expense,Витрата,inventory

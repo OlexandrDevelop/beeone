@@ -47,7 +47,9 @@ frappe.query_reports["Stock Balance Report"] = {
 		if (data.tones && data.tones[column.fieldname] === "negative") text = `<span class="text-danger tone-negative">${text}</span>`;
 		if (column.fieldname === "group" && data.cost_mark) text += ` <span class="text-warning">${data.cost_mark}</span>`;
 		const target = data.drill_targets && data.drill_targets[column.fieldname];
-		if (target && flt(data[column.fieldname])) {
+		// resources «one under another»: the cell is [quantity, cost], the quantity decides
+		const raw = data[column.fieldname];
+		if (target && flt(Array.isArray(raw) ? raw[0] : raw)) {
 			text = `<a class="sbr-drill" data-field="${column.fieldname}" data-row="${encodeURIComponent(JSON.stringify(data))}">${text}</a>`;
 		}
 		return text;
