@@ -36,6 +36,12 @@ def doc_name(r):
 	return f"{text(r.get('Номер'))}-{r['Дата'][2:4]}"
 
 
+def ledger_flag(r):
+	"""«Відображати в бухобліку» за документом 1С: 0 лише за явного ОтражатьВБухгалтерскомУчете = Ложь. Документи 1С без
+	цього реквізиту (НалоговаяНакладная, РегистрацияВходящегоНалоговогоДокумента) пишуть проводки — тож 1."""
+	return 0 if r.get("ОтражатьВБухгалтерскомУчете") is False else 1
+
+
 def header(ctx, r, *, warehouse_field="Склад", department=True):
 	org = ctx.ref(r.get("Организация"), "Organization") or default_org(ctx)
 	vals = {
@@ -43,7 +49,7 @@ def header(ctx, r, *, warehouse_field="Склад", department=True):
 		"currency": ctx.ref(r.get("ВалютаДокумента"), "Currency") or "UAH",
 		"exchange_rate": num(r.get("КурсВзаиморасчетов")) or 1, "exchange_multiplicity": int(num(r.get("КратностьВзаиморасчетов")) or 1),
 		"comment": text(r.get("Комментарий")),
-		"reflect_in_ledger": int(bool(r.get("ОтражатьВБухгалтерскомУчете"))),
+		"reflect_in_ledger": ledger_flag(r),
 	}
 	if department:
 		vals["department"] = ctx.ref(r.get("Подразделение"), "Business Unit") or default_department(ctx)
@@ -224,7 +230,7 @@ def apply_ledger_flags(ctx):
 	n = 0
 	for onec_type in MAPPERS:
 		for r in ctx.pkg.records(onec_type):
-			flag = int(bool(r.get("ОтражатьВБухгалтерскомУчете")))
+			flag = ledger_flag(r)
 			for (t, ref), (doctype, name) in [((r["_type"], r["Ссылка"]["ref"]), ctx.map.data.get((r["_type"], r["Ссылка"]["ref"]), (None, None)))]:
 				if doctype and frappe.get_meta(doctype).has_field("reflect_in_ledger"):
 					frappe.db.set_value(doctype, name, "reflect_in_ledger", flag, update_modified=False)
