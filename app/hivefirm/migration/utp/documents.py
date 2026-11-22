@@ -259,8 +259,6 @@ def save(ctx, r, doctype, values, submit):
 	doc.insert(set_name=name)
 	if submit:
 		doc.submit()
-		if management.off(r) and not management.has_flag(doctype):
-			management.strip(doc)  # документ без позначки (Customer Order): в УТП без управлінського обліку рухів немає
 	if after:
 		frappe.db.set_value(doctype, doc.name, after, update_modified=False)
 	ctx.map.set(src, doctype, doc.name)

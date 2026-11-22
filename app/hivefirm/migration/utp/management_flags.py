@@ -6,7 +6,7 @@ bench --site <site> execute hivefirm.migration.utp.management_flags.run --kwargs
 платіжне доручення без «Оплачено»), уже не мають управлінських рухів (їх зняв `management.strip`), але самі цього не
 зберігають: перепроведення повертало б рухи. Команда ставить позначку в базі (`db.set_value`, без перепроведення й без
 зміни `modified`), тож рухи документа не змінюються. Пропускаються:
-- документи DocType без позначки (Customer Order) — `strip` лишається для них єдиним способом;
+- документи DocType без позначки (замовлення покупця від `management.off` не залежить, тож тут їх немає);
 - проведені документи з «Відображати в бухобліку» = 0: з обома знятими позначками документ не проводиться
   (docs/бухоблік/проводки-документів.md, А1б); їх команда лише перелічує — як їх переносити, вирішує Team Lead.
 Повторний запуск нічого не змінює (позначка вже 0). `dry` лише рахує. Документи, що ще мають управлінські рухи
@@ -53,7 +53,7 @@ def run(path="/home/frappe/utp-dump", dry=True, commit_every=200):
 		frappe.db.commit()
 	total = sum(set_flags.values())
 	print(f"reflect_in_management = 0 {'to set' if dry else 'set'}: {total} documents {set_flags}; already 0: {already}", flush=True)
-	print(f"DocTypes without the flag (left to strip): {no_field}", flush=True)
+	print(f"DocTypes without the flag: {no_field}", flush=True)
 	print(f"posted with reflect_in_ledger = 0 too (skipped, a decision is needed): {both_off}", flush=True)
 	if with_movements:
 		print(f"still with management movements ({len(with_movements)}): run fix_management.run", flush=True)
