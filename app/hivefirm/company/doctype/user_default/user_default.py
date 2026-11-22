@@ -59,6 +59,7 @@ class UserDefault(Document):
         self.check_cash_box_and_bank_account()
         self.check_price_types()
         self.check_currency()
+        self.check_pos_only()
 
     def _changed(self, fieldname) -> bool:
         before = self.get_doc_before_save()
@@ -142,6 +143,9 @@ class UserDefault(Document):
                     frappe.ValidationError,
                 )
 
+    def check_pos_only(self):
+        _check_pos_only(self)
+
     def check_currency(self):
         from hivefirm.company.settings import get_setting, is_enabled
 
@@ -150,6 +154,29 @@ class UserDefault(Document):
                 _("Multicurrency is off: specify the accounting currency or leave the field empty"),
                 frappe.ValidationError,
             )
+
+
+POS_ONLY_ROLES = {"Адміністратор", "Керівник", "System Manager"}
+
+
+def _check_pos_only(doc):
+    """ROZ-302, docs/компанія/налаштування-користувачів.md «Робоче місце касира»."""
+    from hivefirm.company.settings import get_setting
+
+    before = None if doc.is_new() else doc.get_doc_before_save()
+    changed = bool(doc.get("pos_only")) != bool(before.get("pos_only") if before else 0)
+    if not changed:
+        return
+    if frappe.session.user != "Administrator" and not POS_ONLY_ROLES.intersection(frappe.get_roles()):
+        frappe.throw(_("Недостатньо прав для зміни режиму касира"), frappe.PermissionError)
+    if not doc.get("pos_only"):
+        return
+    if not get_setting("use_retail"):
+        frappe.throw(_("Роздріб вимкнено в налаштуваннях обліку"))
+    if not doc.get("organization"):
+        orgs = frappe.get_all("Organization", filters={"deletion_mark": 0}, pluck="name", limit=2, ignore_permissions=True)
+        if len(orgs) != 1:
+            frappe.throw(_("Вкажіть основну організацію користувача"))
 
 
 def ask_price_refill(user=None) -> bool:

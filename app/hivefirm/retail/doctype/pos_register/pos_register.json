@@ -77,7 +77,6 @@
    "fieldtype": "Link",
    "label": "Fiscal Device",
    "options": "Fiscal Device Setting",
-   "reqd": 1,
    "in_list_view": 1
   },
   {

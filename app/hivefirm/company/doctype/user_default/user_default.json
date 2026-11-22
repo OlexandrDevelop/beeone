@@ -20,7 +20,8 @@
   "purchase_price_type",
   "currency",
   "behavior_tab",
-  "ask_price_refill"
+  "ask_price_refill",
+  "pos_only"
  ],
  "fields": [
   {
@@ -98,10 +99,29 @@
    "fieldname": "ask_price_refill",
    "fieldtype": "Check",
    "label": "Ask Price Refill"
+  },
+  {
+   "fieldname": "pos_only",
+   "fieldtype": "Check",
+   "label": "Cashier Workplace",
+   "default": "0",
+   "depends_on": "eval:!frappe.boot.hivefirm_settings || frappe.boot.hivefirm_settings.use_retail",
+   "description": "Користувач працює лише в робочому місці касира"
   }
  ],
  "permissions": [
-  {"role": "All", "read": 1, "write": 1, "create": 1},
-  {"role": "Адміністратор", "read": 1, "write": 1, "create": 1, "delete": 1}
+  {
+   "role": "All",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
  ]
 }

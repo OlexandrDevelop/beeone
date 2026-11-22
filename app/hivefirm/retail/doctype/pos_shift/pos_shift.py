@@ -28,6 +28,7 @@ ADMIN_ROLE = "Адміністратор"
 
 NOT_REGISTER_CASHIER = "Користувач не є касиром каси „{0}“"
 ALREADY_OPEN = "На касі „{0}“ уже відкрито зміну {1}"
+NO_FISCAL_DEVICE = "Касі „{0}“ не підключено фіскальний пристрій"
 CLOSE_PREVIOUS = "Закрийте попередню зміну"
 OPENED_BEFORE_PREVIOUS_CLOSE = "Дата відкриття раніше за закриття попередньої зміни"
 NEGATIVE_OPENING_CASH = "Залишок готівки в касі від'ємний"
@@ -97,6 +98,7 @@ class POSShift(HiveFirmDocument):
         self.check_cashier()
         self.check_header_matches_register()
         self.check_single_open_shift()
+        self.check_fiscal_device()
         if self.is_new():
             self.check_previous_shift()
         self.check_opening_cash()
@@ -185,6 +187,14 @@ class POSShift(HiveFirmDocument):
             frappe.throw(_(Z_REPORT_ONLY_WHEN_CLOSED))
         if closed and not self.z_report_no:
             frappe.throw(_(Z_REPORT_MISSING))
+
+    def check_fiscal_device(self):
+        """A register gets its fiscal device from the cash program after the automatic setup (docs/роздріб/зміна.md)."""
+        if not self.is_new() or not self.pos_register:
+            return
+        if not frappe.db.get_value("POS Register", self.pos_register, "fiscal_device"):
+            title = frappe.db.get_value("POS Register", self.pos_register, "title") or self.pos_register
+            frappe.throw(_(NO_FISCAL_DEVICE).format(title))
 
     def check_fiscal_mode(self):
         if self.fiscal_mode != "offline" or not self.pos_register:

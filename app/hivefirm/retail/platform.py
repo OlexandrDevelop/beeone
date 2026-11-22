@@ -100,3 +100,10 @@ SCHEDULED_JOBS = [
 # ROZ-301: the journal of the cashier workplace — the report and the daily cleanup by the retention
 DESK.setdefault("administration", []).append({"doctype": "POS Event Log Report", "subsection": "Журнал дій каси", "column": "reps"})
 SCHEDULED_JOBS = [*globals().get("SCHEDULED_JOBS", []), {"cron": "30 2 * * *", "method": "hivefirm.retail.pos_log.cleanup"}]
+
+# ROZ-302: cashier mode — the flag in the boot and the reaction to the change of the setting
+BOOT = "hivefirm.retail.kiosk.boot"
+DOC_EVENTS = {
+    **globals().get("DOC_EVENTS", {}),
+    "User Default": {"on_update": "hivefirm.retail.kiosk.on_user_default_update"},
+}

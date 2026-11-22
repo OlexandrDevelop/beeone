@@ -520,3 +520,7 @@ app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_change_history.
 after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]
 after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate),
                  "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]
+
+# ROZ-302: cashier mode — the server lets a user of «Робоче місце касира» reach only the cashier workplace
+before_request = [*globals().get("before_request", []), "hivefirm.retail.kiosk.guard"]
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_kiosk.js"]

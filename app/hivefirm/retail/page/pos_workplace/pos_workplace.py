@@ -66,7 +66,13 @@ def get_state(pos_register=None) -> dict:
     user = frappe.session.user
     own = _own_registers(user)
     if not own:
-        frappe.throw(_(NOT_A_CASHIER))
+        from hivefirm.retail import kiosk
+
+        # the cashier mode sets its register up by itself (ROZ-302)
+        if kiosk.is_pos_only(user):
+            own = [kiosk.ensure_register(user)]
+        else:
+            frappe.throw(_(NOT_A_CASHIER))
     register = _choose_register(user, pos_register, own)
     state = {
         "pos_register": register,

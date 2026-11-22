@@ -23,18 +23,18 @@ tests: hivefirm/tests/retail/test_roz_302_cashier_mode.py
 5. Вихід — лише команда «Вийти» РМК (`kiosk.logout`).
 
 ## Тести
-- [ ] `test_field_and_visibility` — поле `pos_only`, видиме при `use_retail`.
-- [ ] `test_requires_use_retail` — `use_retail` вимкнено → «Роздріб вимкнено в налаштуваннях обліку».
-- [ ] `test_only_admin_or_head_changes` — «Касир» сам змінити не може → «Недостатньо прав для зміни режиму касира».
-- [ ] `test_requires_organization` — немає основної організації й кілька організацій → «Вкажіть основну організацію користувача».
-- [ ] `test_sessions_closed_on_enable` — увімкнення завершує сеанси користувача.
-- [ ] `test_guard_blocks_other_methods` — `frappe.client.get_list` для pos_only → 403 і подія `kiosk.blocked`.
-- [ ] `test_guard_allows_pos_methods` — методи РМК, журналу, програми каси доступні.
-- [ ] `test_guard_ignores_regular_users` — користувач без `pos_only` не обмежений.
-- [ ] `test_boot_flag` — boot містить `pos_only`.
-- [ ] `test_autosetup_creates_register` — касир без каси → створено касу з організацією/складом/видом цін, касир з правом закривати зміну, подія `kiosk.autosetup`.
-- [ ] `test_autosetup_idempotent` — повторний вхід нічого не створює.
-- [ ] `test_autosetup_existing_cashier` — касир наявної каси → нічого не створюється.
+- [x] `test_field_and_visibility` — поле `pos_only`, видиме при `use_retail`.
+- [x] `test_requires_use_retail` — `use_retail` вимкнено → «Роздріб вимкнено в налаштуваннях обліку».
+- [x] `test_only_admin_or_head_changes` — «Касир» сам змінити не може → «Недостатньо прав для зміни режиму касира».
+- [x] `test_requires_organization` — немає основної організації й кілька організацій → «Вкажіть основну організацію користувача».
+- [x] `test_sessions_closed_on_enable` — увімкнення завершує сеанси користувача.
+- [x] `test_guard_blocks_other_methods` — `frappe.client.get_list` для pos_only → 403 і подія `kiosk.blocked`.
+- [x] `test_guard_allows_pos_methods` — методи РМК, журналу, програми каси доступні.
+- [x] `test_guard_ignores_regular_users` — користувач без `pos_only` не обмежений.
+- [x] `test_boot_flag` — boot містить `pos_only`.
+- [x] `test_autosetup_creates_register` — касир без каси → створено касу з організацією/складом/видом цін, касир з правом закривати зміну, подія `kiosk.autosetup`.
+- [x] `test_autosetup_idempotent` — повторний вхід нічого не створює.
+- [x] `test_autosetup_existing_cashier` — касир наявної каси → нічого не створюється.
 
 ## Поза межами
 Вигляд РМК — ROZ-303…305.
