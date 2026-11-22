@@ -32,7 +32,8 @@ def make_pos_register(**values):
 
     organization = values.get("organization") or make("Organization").name
     store = values.get("store") or make("Business Unit", unit_type="retail_store", retail_point_kind="automated").name
-    customer = values.get("retail_customer") or make("Counterparty").name
+    # the customer of a register is the predefined «Роздрібний покупець» (pos_register_form._check_customer)
+    customer = values.get("retail_customer") or frappe.db.get_value("Counterparty", {"predefined_id": "retail_customer"}) or make("Counterparty", predefined_id="retail_customer").name
     data = {
         "doctype": "POS Register",
         "title": f"Каса РРО {make_tag()}",
@@ -43,8 +44,9 @@ def make_pos_register(**values):
         or make_fiscal_device_setting(organization=organization).name,
         "cash_box": values.get("cash_box") or make("Cash Box", organization=organization).name,
         "currency": values.get("currency") or make_currency("UAH").name,
-        "price_type": values.get("price_type") or frappe.db.get_value("Business Unit", store, "retail_price_type")
-        or make("Price Type").name,
+        # the price type of a register: for sale, the amount includes VAT, in the currency of the register (pos_register_form)
+        "price_type": values.get("price_type")
+        or make("Price Type", for_sale=1, amount_includes_vat=1, currency=values.get("currency") or make_currency("UAH").name).name,
         "retail_customer": customer,
         "retail_contract": values.get("retail_contract")
         or make("Counterparty Contract", counterparty=customer, organization=organization).name,

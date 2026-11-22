@@ -62,8 +62,24 @@ RECEIPT_KIND: list[tuple[str, str]] = [
     ("return", "Повернення"),
 ]
 
+# 8. Джерело події каси (журнал дій каси, ROZ-300)
+POS_EVENT_SOURCE: list[tuple[str, str]] = [
+    ("page", "РМК"),
+    ("agent", "Програма каси"),
+    ("server", "Сервер"),
+]
+
+# 9. Рівень події (журнал дій каси, ROZ-300)
+POS_EVENT_LEVEL: list[tuple[str, str]] = [
+    ("info", "Інформація"),
+    ("warning", "Попередження"),
+    ("error", "Помилка"),
+]
+
 # Словник усіх перерахувань
 ENUMS: dict[str, list[tuple[str, str]]] = {
+    "pos_event_source": POS_EVENT_SOURCE,
+    "pos_event_level": POS_EVENT_LEVEL,
     "fiscal_provider": FISCAL_PROVIDER,
     "fiscal_mode": FISCAL_MODE,
     "receipt_status": RECEIPT_STATUS,

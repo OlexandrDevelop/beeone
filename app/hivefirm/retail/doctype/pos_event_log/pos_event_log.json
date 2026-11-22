@@ -1,0 +1,201 @@
+{
+ "doctype": "DocType",
+ "name": "POS Event Log",
+ "module": "Retail",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "engine": "InnoDB",
+ "in_create": 1,
+ "track_changes": 0,
+ "sort_field": "server_time",
+ "sort_order": "DESC",
+ "title_field": "event",
+ "field_order": [
+  "server_time",
+  "client_time",
+  "seq",
+  "session_id",
+  "source",
+  "level",
+  "event",
+  "message",
+  "user",
+  "pos_register",
+  "shift",
+  "document_type",
+  "document",
+  "fiscal_device",
+  "data",
+  "duration_ms",
+  "versions",
+  "client",
+  "ip"
+ ],
+ "fields": [
+  {
+   "fieldname": "server_time",
+   "fieldtype": "Datetime",
+   "label": "Server Time",
+   "in_list_view": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "client_time",
+   "fieldtype": "Datetime",
+   "label": "Client Time",
+   "read_only": 1
+  },
+  {
+   "fieldname": "seq",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "read_only": 1
+  },
+  {
+   "fieldname": "session_id",
+   "fieldtype": "Data",
+   "label": "POS Session",
+   "length": 36,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "page\nagent\nserver",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "level",
+   "fieldtype": "Select",
+   "label": "Level",
+   "options": "info\nwarning\nerror",
+   "in_list_view": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Data",
+   "label": "Event",
+   "length": 60,
+   "in_list_view": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Data",
+   "label": "Message",
+   "length": 500,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "pos_register",
+   "fieldtype": "Link",
+   "label": "POS Register",
+   "options": "POS Register",
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "shift",
+   "fieldtype": "Link",
+   "label": "POS Shift",
+   "options": "POS Shift",
+   "read_only": 1
+  },
+  {
+   "fieldname": "document_type",
+   "fieldtype": "Link",
+   "label": "Document Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "document",
+   "fieldtype": "Dynamic Link",
+   "label": "Document",
+   "options": "document_type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fiscal_device",
+   "fieldtype": "Link",
+   "label": "Fiscal Device",
+   "options": "Fiscal Device Setting",
+   "read_only": 1
+  },
+  {
+   "fieldname": "data",
+   "fieldtype": "JSON",
+   "label": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "duration_ms",
+   "fieldtype": "Int",
+   "label": "Duration, ms",
+   "read_only": 1
+  },
+  {
+   "fieldname": "versions",
+   "fieldtype": "Data",
+   "label": "Versions",
+   "length": 140,
+   "read_only": 1
+  },
+  {
+   "fieldname": "client",
+   "fieldtype": "Data",
+   "label": "Client",
+   "length": 250,
+   "read_only": 1
+  },
+  {
+   "fieldname": "ip",
+   "fieldtype": "Data",
+   "label": "IP Address",
+   "length": 45,
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Керівник",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Касир",
+   "read": 1,
+   "if_owner": 1
+  }
+ ],
+ "description": "Журнал дій каси (docs/роздріб/журнал-дій-каси.md)"
+}

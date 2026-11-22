@@ -341,3 +341,21 @@ pos_receipt_copy,Копія чека
 pos_shift_x_report,X-звіт
 Net Amount,Сума без повернень
 Returns Amount,Сума повернень
+POS Event Log,Журнал дій каси
+Server Time,Час на сервері
+Client Time,Час на клієнті
+Sequence,Порядковий номер у сеансі
+POS Session,Сеанс РМК
+Source,Джерело
+Level,Рівень
+Data,Дані
+"Duration, ms","Тривалість, мс"
+Versions,Версії
+Client,Клієнт
+page,РМК,POS Event Log
+agent,Програма каси,POS Event Log
+server,Сервер,POS Event Log
+warning,Попередження
+Записи журналу дій каси не змінюються,Записи журналу дій каси не змінюються
+Забагато подій в одному пакеті,Забагато подій в одному пакеті
+Користувач не є касиром каси „{0}“,Користувач не є касиром каси „{0}“

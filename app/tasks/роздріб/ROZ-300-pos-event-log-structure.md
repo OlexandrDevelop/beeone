@@ -23,18 +23,18 @@ tests: hivefirm/tests/retail/test_roz_300_pos_event_log.py
 5. `log_event(event, level, message, data, **context)` — запис із джерелом «Сервер»; помилка запису журналу не викидається (пишеться в журнал помилок платформи).
 
 ## Тести
-- [ ] `test_structure_fields_and_types` — поля, типи, довжини за описом; `data` — JSON; індекси.
-- [ ] `test_enums_translated` — значення перерахувань і українські назви.
-- [ ] `test_write_sets_server_fields` — клієнтські `user`, `ip`, `server_time` ігноруються.
-- [ ] `test_write_batch_limit` — 201 подія → «Забагато подій в одному пакеті».
-- [ ] `test_write_rejects_bad_level` — невідомий рівень → у `rejected`, решта записана.
-- [ ] `test_cashier_only_own_register` — касир чужої каси → відмова.
-- [ ] `test_masking_nested_secrets` — `password`, `PIN`, `Authorization`, `token` у вкладених об'єктах → «••••».
-- [ ] `test_masking_card_number` — номер картки → `**** 1234`.
-- [ ] `test_truncate_large_data` — `data` 100 КБ → ≤ 64 КБ і `truncated`.
-- [ ] `test_records_immutable` — зміна/видалення запису → помилка.
-- [ ] `test_log_event_server_source` — `log_event` пише джерело «Сервер»; помилка всередині не виходить назовні.
-- [ ] `test_roles` — читання «Адміністратор», «Керівник»; «Касир» не читає чужі події.
+- [x] `test_structure_fields_and_types` — поля, типи, довжини за описом; `data` — JSON; індекси.
+- [x] `test_enums_translated` — значення перерахувань і українські назви.
+- [x] `test_write_sets_server_fields` — клієнтські `user`, `ip`, `server_time` ігноруються.
+- [x] `test_write_batch_limit` — 201 подія → «Забагато подій в одному пакеті».
+- [x] `test_write_rejects_bad_level` — невідомий рівень → у `rejected`, решта записана.
+- [x] `test_cashier_only_own_register` — касир чужої каси → відмова.
+- [x] `test_masking_nested_secrets` — `password`, `PIN`, `Authorization`, `token` у вкладених об'єктах → «••••».
+- [x] `test_masking_card_number` — номер картки → `**** 1234`.
+- [x] `test_truncate_large_data` — `data` 100 КБ → ≤ 64 КБ і `truncated`.
+- [x] `test_records_immutable` — зміна/видалення запису → помилка.
+- [x] `test_log_event_server_source` — `log_event` пише джерело «Сервер»; помилка всередині не виходить назовні.
+- [x] `test_roles` — читання «Адміністратор», «Керівник»; «Касир» не читає чужі події.
 
 ## Поза межами
 Звіт і очищення — ROZ-301. Події конкретних дій — задачі РМК.
