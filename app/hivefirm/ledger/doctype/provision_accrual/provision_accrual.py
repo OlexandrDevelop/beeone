@@ -100,7 +100,8 @@ def _other_posted(doc, *extra):
     filters = {"docstatus": 1, "organization": doc.organization, "operation_kind": doc.operation_kind}
     if doc.get("name"):
         filters["name"] = ["!=", doc.name]
-    filters.update(dict(extra))
+    for field, operator, value in extra:
+        filters[field] = [operator, value]
     return filters
 
 
@@ -119,7 +120,6 @@ class ProvisionAccrual(HiveFirmDocument):
         self.name = name_for(self, DEFAULT_PREFIX)
 
     def validate(self):
-        super().validate()
         if not (self.organization and self.posting_date):
             return
         if getdate(self.posting_date) != month_end(self.posting_date):

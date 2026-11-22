@@ -41,7 +41,7 @@ def make_business_line(**values):
 
 
 def make_income_expense_item(**values):
-    """Create an Income Expense Item (default: direct expense on account 70)."""
+    """Create an Income Expense Item (default: direct expense on account 70; an income item goes on account 60)."""
     tag = make_tag(6)
     defaults = {
         "doctype": "Income Expense Item",
@@ -56,11 +56,11 @@ def make_income_expense_item(**values):
 
     if frappe and hasattr(frappe, "get_doc"):
         if not defaults.get("management_account") and hasattr(frappe, "db") and frappe.db:
-            account = frappe.db.get_value("Management Account", {"code": "70"}, "name")
+            # docs/фінанси/статті-доходів-і-витрат.md: 60 for income, 70 for expenses (result accounts)
+            code, title = ("60", "Доходи") if defaults.get("item_kind") == "income" else ("70", "Витрати")
+            account = frappe.db.get_value("Management Account", {"code": code}, "name")
             if not account:
-                account = make_management_account(
-                    code="70", title="Витрати", account_type="active"
-                ).name
+                account = make_management_account(code=code, title=title, account_type="result").name
             defaults["management_account"] = account
         doc = frappe.get_doc(defaults)
         if hasattr(frappe, "db") and frappe.db:
