@@ -57,19 +57,68 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Asset Register Report"
+DETAIL = "asset"
+MONEY_FIELDS = [c["fieldname"] for c in COLUMNS if c["fieldtype"] == "Currency"]
+
+
+def _group_label(value):
+    try:
+        return enums.label("asset_group", value)
+    except KeyError:
+        return value
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the asset group, the organization, the department and the accountable
+    person; the asset is the row itself (the default; «Show: Totals» is the asset group). Resources: the initial
+    cost, the depreciation and the residual value one under another at the opening and the closing, the cost and
+    the depreciation of the additions and of the disposals."""
+    from hivefirm.administration.report import report_structure
+
+    detail = (filters or {}).get("detail")
+    return report_structure.build(
+        dimensions=[
+            ("asset_group", "Asset Group"), ("organization", "Organization"), ("department", "Department"),
+            ("responsible", "Accountable Person"), (DETAIL, "Asset"),
+        ],
+        default=["asset_group"] if detail == "Totals" else [DETAIL],
+        resources=[
+            ("opening", "At Opening", ("cost_opening", "Initial Cost"), ("dep_opening", "Depreciation"),
+             ("residual_opening", "Residual Value")),
+            ("additions", "Additions", ("cost_in", "Initial Cost"), ("dep_accrued", "Depreciation")),
+            ("disposals", "Disposals", ("cost_out", "Initial Cost"), ("dep_out", "Depreciation")),
+            ("closing", "At Closing", ("cost_closing", "Initial Cost"), ("dep_closing", "Depreciation"),
+             ("residual_closing", "Residual Value")),
+        ],
+    )
+
+
 def execute(filters=None):
-    """Signed register balances and period movements (docs: «Колонки»)."""
+    """Signed register balances and period movements (docs: «Колонки»); the levels of the tab «Структура» group
+    the assets with the sums of the groups."""
     import frappe
+    from hivefirm.administration.report import report_structure
     from hivefirm.assets.report.asset_data import statement
 
     filters = frappe._dict(filters or {})
     rows = statement(filters)
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    levels = report_structure.chosen_levels(structure, user_settings)
+    if levels:
+        label = report_structure.labeller(
+            doctypes={"organization": "Organization", "department": "Business Unit", "responsible": "Employee",
+                      "asset": "Fixed Asset"},
+            labels={"asset_group": {v: _group_label(v) for v in {r["asset_group"] for r in rows} if v}},
+        )
+        rows = report_structure.group_rows(rows, levels, MONEY_FIELDS, detail=DETAIL, label=label)
+        return report_structure.stack(report_structure.with_group_column(get_columns()), rows, structure, user_settings)
     if filters.get("detail") == "Totals":
         grouped = {}
-        money_fields = [c["fieldname"] for c in COLUMNS if c["fieldtype"] == "Currency"]
         for row in rows:
             group = grouped.setdefault(row["asset_group"], {"asset_group": row["asset_group"]})
-            for key in money_fields:
+            for key in MONEY_FIELDS:
                 group[key] = round(group.get(key, 0) + row[key], 2)
         rows = list(grouped.values())
-    return get_columns(), rows
+    return report_structure.stack(get_columns(), rows, structure, user_settings)

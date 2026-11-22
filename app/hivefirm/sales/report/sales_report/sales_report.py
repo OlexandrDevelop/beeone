@@ -112,6 +112,46 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Sales Report"
+DIMENSION_LABELS = {
+    "counterparty": "Customer",
+    "contract": "Contract",
+    "item": "Item",
+    "item_variant": "Item Variant",
+    "batch": "Batch",
+    "warehouse": "Warehouse",
+    "department": "Department",
+    "responsible": "Responsible",
+    "business_line": "Business Line",
+    "sales_document": "Sales Document",
+    "customer_order": "Customer Order",
+    "item_group": "Item Group",
+    "month": "Month",
+    "quarter": "Quarter",
+    "year": "Year",
+    "day": "Day",
+}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» (beeone report_variants): the grouping dimensions of the Sales Register (default Item →
+    Item Variant, at most 3 levels) and the resources quantity / amount, VAT / amount with VAT, cost / gross
+    profit."""
+    from hivefirm.administration.report import report_structure
+    from hivefirm.sales.report.sales_report import compose as report_compose
+
+    return report_structure.build(
+        dimensions=[(k, DIMENSION_LABELS[k]) for k in report_compose.DIMENSIONS],
+        default=list(report_compose.DEFAULT_GROUP_BY),
+        max_levels=report_compose.MAX_LEVELS,
+        resources=[
+            ("qty_amount", "Quantity", ("qty", "Quantity"), ("amount", "Amount Excl VAT")),
+            ("vat", "VAT Amount", ("vat_amount", "VAT Amount"), ("amount_with_vat", "Amount Incl VAT")),
+            ("profit", "Cost", ("cost", "Cost"), ("gross_profit", "Gross Profit")),
+        ],
+    )
+
+
 def _data_row(row, label, level, fields, depth, kind):
     """A report row: the figures plus the service keys of the drill-down (`drill`) and the formatting (`tones`,
     `cost_marker`: the «⚠» mark and the hint of an uncalculated cost)."""
@@ -150,7 +190,15 @@ def execute(filters=None):
     if not (filters.get("date_from") and filters.get("date_to")):
         return columns, []
 
-    composed = report_compose.compose(filters, filters.get("group_by"), filters.get("columns_by"))
+    from hivefirm.administration.report import report_structure
+
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    group_by = filters.get("group_by")
+    if not group_by:
+        # without a grouping in the filters the levels of the tab «Структура» (None: the default of the report)
+        group_by = report_structure.chosen_levels(structure, user_settings) or group_by
+    composed = report_compose.compose(filters, group_by, filters.get("columns_by"))
     fields = [c["fieldname"] for c in columns]
     depth = report_tones.depth(row["level"] for row in composed["rows"])
     data = []
@@ -159,4 +207,4 @@ def execute(filters=None):
     total = {"values": composed["total"], "drill": None, "level": 0}
     data.append(_data_row(total, frappe._("Total"), 0, fields, depth, "total"))
     group_column = {"fieldname": "group", "label": "Group", "fieldtype": "Data", "width": 260}
-    return [group_column, *columns], data
+    return report_structure.stack([group_column, *columns], data, structure, user_settings)

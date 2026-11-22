@@ -558,14 +558,53 @@ def self_check(filters):
     return violations
 
 
+REPORT = "Warehouse Stock Report"
+DIMENSION_LABELS = {
+    "organization": "Organization",
+    "warehouse": "Warehouse",
+    "bin": "Bin",
+    "category": "Item Category",
+    "item": "Item",
+    "item_variant": "Item Variant",
+    "batch": "Batch",
+    "basis_document": "Basis Document",
+}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» (beeone report_variants): the grouping dimensions (the basis document as in the variant
+    «Очікуване»; the default Warehouse → Bin → Item → Variant → Batch) and the resources balance / expected balance
+    and to receive / to ship."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[(k, DIMENSION_LABELS[k]) for k in LEAF_DIMENSIONS],
+        default=list(DEFAULT_GROUPING),
+        resources=[
+            ("balance", "Balance", ("qty", "Balance"), ("expected_qty", "Expected Balance")),
+            ("pending", "Expected", ("pending_receipt", "To Receive"), ("pending_issue", "To Ship")),
+        ],
+    )
+
+
 def execute(filters=None):
-    """Columns and rows of the chosen variant; the self-check violations go to the message of the report."""
+    """Columns and rows of the chosen variant; the self-check violations go to the message of the report. The levels
+    of the tab «Структура» replace the grouping of the variant unless the filters give a grouping."""
+    from hivefirm.administration.report import report_structure
+
+    given = bool(_as_list((filters or {}).get("grouping")))
     filters = validate_filters(filters)
     filters = apply_variant(filters)
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    levels = report_structure.chosen_levels(structure, user_settings)
+    if levels and not given:
+        filters.grouping = levels
     records = build_records(filters)
     rows = build_rows(filters, records)
     violations = self_check(filters)
     message = _report_message(filters)
     if violations:
         message += "<br>" + "<br>".join(violations)
-    return get_columns(filters), rows, message
+    columns, rows = report_structure.stack(get_columns(filters), rows, structure, user_settings)
+    return columns, rows, message

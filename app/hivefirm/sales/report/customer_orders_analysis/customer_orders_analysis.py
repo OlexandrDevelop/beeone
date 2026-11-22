@@ -288,10 +288,48 @@ def export_file(filters=None, file_type="xlsx"):
     frappe.response["type"] = "binary"
 
 
+REPORT = "Customer Orders Analysis"
+DIMENSION_LABELS = {
+    "counterparty": "Customer",
+    "responsible": "Responsible",
+    "order_state": "State",
+    "state_group": "State Group",
+    "month": "Month",
+    "item": "Item",
+}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» (beeone report_variants): the grouping dimensions of the report (default Counterparty;
+    the orders are listed under the deepest group) and the resources ordered / shipped / remaining, the order
+    amount / shipped amount, paid / to pay."""
+    from hivefirm.administration.report import report_structure
+    from hivefirm.sales.report.customer_orders_analysis import filters as order_filters
+
+    return report_structure.build(
+        dimensions=[(k, DIMENSION_LABELS[k]) for k in order_filters.GROUPINGS],
+        default=list(order_filters.DEFAULT_GROUPING),
+        resources=[
+            ("qty", "Ordered Qty", ("ordered_qty", "Ordered Qty"), ("shipped_qty", "Shipped Qty"),
+             ("unshipped_qty", "Remaining To Ship")),
+            ("amounts", "Order Amount", ("order_amount", "Order Amount"), ("shipped_amount", "Shipped Amount")),
+            ("payment", "Paid", ("paid_amount", "Paid"), ("unpaid_amount", "To Pay")),
+        ],
+    )
+
+
 def execute(filters=None):
-    """Columns and the grouped orders; `grouping` of the filters picks the dimensions (default Counterparty → Order)."""
+    """Columns and the grouped orders; `grouping` of the filters picks the dimensions (default Counterparty → Order),
+    without it the levels of the tab «Структура»."""
+    from hivefirm.administration.report import report_structure
     from hivefirm.sales.report.customer_orders_analysis import filters as order_filters
 
     params = order_filters.normalize(filters)
     orders = order_filters.select_orders(params)
-    return get_columns(), order_filters.group_orders(orders, (filters or {}).get("grouping"))
+    grouping = (filters or {}).get("grouping")
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    if not order_filters._as_list(grouping):
+        grouping = report_structure.chosen_levels(structure, user_settings) or grouping
+    rows = order_filters.group_orders(orders, grouping)
+    return report_structure.stack(get_columns(), rows, structure, user_settings)

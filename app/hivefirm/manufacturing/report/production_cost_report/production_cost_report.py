@@ -69,6 +69,33 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Production Cost Report"
+DETAIL = "detail"
+SUMS = ("wip_open", "costs", "released", "wip_close", "produced", "deviation")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the production order, the product and the cost element; the detail
+    records (the default: the rows by order and product as before) are the rows themselves. Resources: the WIP at
+    the opening over the closing, the costs over the charged to output, the unit cost over the planned one, the
+    deviation over its percent."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("production_order", "Production Order"), ("item", "Product"), ("cost_element", "Cost Element"),
+            (DETAIL, "Detail Records"),
+        ],
+        default=[DETAIL],
+        resources=[
+            ("wip", "Work In Progress", ("wip_open", "WIP Opening"), ("wip_close", "WIP Closing")),
+            ("cost_flow", "Costs For Period", ("costs", "Costs For Period"), ("released", "Charged To Output")),
+            ("unit", "Unit Cost", ("unit_cost", "Unit Cost"), ("planned_unit_cost", "Planned Unit Cost")),
+            ("deviation_parts", "Deviation", ("deviation", "Deviation"), ("deviation_percent", "Deviation, %")),
+        ],
+    )
+
+
 def execute(filters=None):
     """Return columns and rows for production costs."""
     import frappe
@@ -134,4 +161,11 @@ def execute(filters=None):
             "share": 100.0,
         })
 
-    return get_columns(), rows
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.apply_list(
+        REPORT, get_report_structure(filters), get_columns(), rows, SUMS, detail=DETAIL,
+        label=report_structure.labeller(doctypes={"item": "Item"}),
+        value=lambda row, key: row.get("production_order") if key == DETAIL else row.get(key),
+        precision={"produced": 3},
+    )

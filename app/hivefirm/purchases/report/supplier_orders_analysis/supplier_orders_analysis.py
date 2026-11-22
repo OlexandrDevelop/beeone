@@ -177,12 +177,60 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Supplier Orders Analysis"
+DETAIL = "order"
+SUMS = ("order_amount", "ordered_qty", "received_qty", "unreceived_qty", "received_amount", "paid_amount",
+        "unpaid_amount")
+QTY_FIELDS = ("ordered_qty", "received_qty", "unreceived_qty")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the supplier, the organization, the responsible and the order state; the
+    order (the default: the list of orders as before) is the row itself. Resources: ordered over received and
+    remaining to receive, the order amount over the received amount, paid over to pay."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("counterparty", "Supplier"), ("organization", "Organization"), ("responsible", "Responsible"),
+            ("order_state", "State"), (DETAIL, "Order"),
+        ],
+        default=[DETAIL],
+        resources=[
+            ("qty", "Ordered Qty", ("ordered_qty", "Ordered Qty"), ("received_qty", "Received Qty"),
+             ("unreceived_qty", "Remaining To Receive")),
+            ("amounts", "Order Amount", ("order_amount", "Order Amount"), ("received_amount", "Received Amount")),
+            ("payment", "Paid", ("paid_amount", "Paid"), ("unpaid_amount", "To Pay")),
+        ],
+    )
+
+
+def _structure(columns, rows):
+    """The levels of the tab «Структура» group the orders (a group shows its received and paid percent); the
+    stacked layout merges the resources."""
+    from hivefirm.administration.report import report_structure
+
+    columns, rows = report_structure.apply_list(
+        REPORT, get_report_structure(), columns, rows, SUMS, detail=DETAIL,
+        precision={f: 3 for f in QTY_FIELDS},
+        label=report_structure.labeller(doctypes={
+            "counterparty": "Counterparty", "organization": "Organization", "responsible": "Employee",
+        }),
+    )
+    for row in rows:
+        if row.get("is_group"):
+            ordered, amount = flt(row.get("ordered_qty")), flt(row.get("order_amount"))
+            row["received_percent"] = round(flt(row.get("received_qty")) / ordered * 100, 1) if ordered else 0.0
+            row["paid_percent"] = round(flt(row.get("paid_amount")) / amount * 100, 1) if amount else 0.0
+    return columns, rows
+
+
 def execute(filters=None):
     """Analysis of supplier orders (docs/закупівлі/звіт-аналіз-замовлень-постачальникам.md)."""
     filters = frappe._dict(filters or {})
     columns = get_columns()
     if not (filters.get("date_from") and filters.get("date_to")):
-        return columns, []
+        return _structure(columns, [])
     start, end = getdate(filters.date_from), getdate(filters.date_to or nowdate())
 
     conditions = ["docstatus = 1", "posting_date >= %(start)s and posting_date <= %(end)s"]
@@ -203,7 +251,7 @@ def execute(filters=None):
             values[f"f_{name}"] = val
 
     orders = frappe.db.sql(
-        f"""select name, order_state, document_amount, receipt_date, counterparty
+        f"""select name, order_state, document_amount, receipt_date, counterparty, organization, responsible
             from `tabSupplier Order`
             where {" and ".join(conditions)}
             order by posting_date asc, name asc""",
@@ -212,7 +260,7 @@ def execute(filters=None):
     )
 
     if not orders:
-        return columns, []
+        return _structure(columns, [])
 
     order_names = [o.name for o in orders]
 
@@ -272,6 +320,9 @@ def execute(filters=None):
             "unpaid_amount": order_amt,
             "expected_date": exp_date,
             "overdue_days": overdue_days,
+            "counterparty": o.counterparty,
+            "organization": o.organization,
+            "responsible": o.responsible,
         })
 
-    return columns, rows
+    return _structure(columns, rows)

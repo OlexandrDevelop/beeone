@@ -476,14 +476,51 @@ def get_reservation_movements(customer_order, item=None, warehouse=None, item_va
     )
 
 
+REPORT = "Stock Reservations Report"
+DIMENSION_LABELS = {
+    "warehouse": "Warehouse",
+    "item": "Item",
+    "item_variant": "Item Variant",
+    "batch": "Batch",
+    "customer_order": "Customer Order",
+    "counterparty": "Counterparty",
+    "responsible": "Responsible",
+}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» (beeone report_variants): the grouping dimensions (default Item → Warehouse → Order) and
+    the resources demand / reserved and shortage / free balance."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[(k, DIMENSION_LABELS[k]) for k in GROUP_DIMENSIONS],
+        default=list(DEFAULT_GROUPING),
+        resources=[
+            ("reserve", "Demand (unshipped)", ("demand_qty", "Demand (unshipped)"), ("reserved_qty", "Reserved")),
+            ("balance", "Reserve Shortage", ("shortage_qty", "Reserve Shortage"), ("free_qty", "Free Balance")),
+        ],
+    )
+
+
 def execute(filters=None):
-    """Columns and rows of the chosen variant; the self-check violations go to the message of the report."""
+    """Columns and rows of the chosen variant; the self-check violations go to the message of the report. The levels
+    of the tab «Структура» replace the grouping of the variant unless the filters give a grouping."""
+    from hivefirm.administration.report import report_structure
+
+    given = bool(_as_list((filters or {}).get("grouping")))
     filters = validate_filters(filters)
     filters = apply_variant(filters)
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    levels = report_structure.chosen_levels(structure, user_settings)
+    if levels and not given:
+        filters.grouping = levels
     records = build_records(filters)
     violations = self_check(filters)
     if filters.only_shortage:
         records = _only_shortage(records)
     rows = build_rows(filters, records)
     message = "<br>".join(violations) if violations else None
-    return get_columns(filters), rows, message
+    columns, rows = report_structure.stack(get_columns(filters), rows, structure, user_settings)
+    return columns, rows, message

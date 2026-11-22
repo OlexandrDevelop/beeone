@@ -17,6 +17,34 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Price List"
+DETAIL = "item"
+# the price columns price_1 .. price_n of the chosen price types; the resource takes the ones shown
+MAX_PRICE_PARTS = 20
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the item group, the category, the item type and the unit; the item (the
+    default: the price list without groups) is the row itself. Resource: the prices of the chosen price types one
+    under another (the labels are the titles of the types)."""
+    import frappe
+
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("item_group", "Item Group"), ("category", "Category"), ("item_type", "Item Type"), ("uom", "UOM"),
+            (DETAIL, "Item"),
+        ],
+        default=[DETAIL],
+        resources=[{
+            "key": "prices",
+            "label": frappe._("Prices"),
+            "parts": [{"key": f"price_{i}", "label": None} for i in range(1, MAX_PRICE_PARTS + 1)],
+        }],
+    )
+
+
 def execute(filters=None):
     """Dated price slices with variants, dynamic types, VAT and currency conversion.
 
@@ -56,7 +84,8 @@ def execute(filters=None):
         if filters.get(key):
             item_filters[field] = filters[key]
     items = frappe.get_list("Item", filters=item_filters, fields=["name", "item_code", "item_name",
-        "stock_uom", "sku", "vat_rate", "image"], order_by="item_name", limit_page_length=0)
+        "stock_uom", "sku", "vat_rate", "image", "parent_item", "category", "item_type"], order_by="item_name",
+        limit_page_length=0)
     prices = frappe.get_list("Item Price", filters={"period": ["<=", end]},
         fields=["item", "item_variant", "price_type", "price", "conversion_factor"],
         order_by="period desc, creation desc, name desc", limit_page_length=0)
@@ -125,7 +154,8 @@ def execute(filters=None):
             if cint(filters.only_in_stock) and quantity <= 0:
                 continue
             row = dict(item=item.name, item_code=item.item_code, item_title=item.item_name, sku=item.sku,
-                       uom=item.stock_uom, item_variant=variant or None, stock=flt(quantity, 6), image=item.image)
+                       uom=item.stock_uom, item_variant=variant or None, stock=flt(quantity, 6), image=item.image,
+                       item_group=item.parent_item, category=item.category, item_type=item.item_type)
             found_price = False
             vat = rates.get(item.vat_rate, Decimal(0))
             for i, kind in enumerate(selected, 1):
@@ -142,4 +172,12 @@ def execute(filters=None):
                 row[f"price_{i}"] = float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if value is not None else None
             if found_price or not cint(filters.get("only_with_price", 1)):
                 rows.append(row)
-    return columns, rows
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.apply_list(
+        REPORT, get_report_structure(filters), columns, rows, ("stock",), detail=DETAIL,
+        label=report_structure.labeller(doctypes={"item_group": "Item", "category": "Item Category"}),
+        value=lambda row, key: " ".join(v for v in (row.get("item_title"), row.get("item_variant")) if v)
+        if key == DETAIL else row.get(key),
+        precision={"stock": 6},
+    )

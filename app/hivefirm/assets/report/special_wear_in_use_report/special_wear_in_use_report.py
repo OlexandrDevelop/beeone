@@ -144,8 +144,54 @@ def _item_key(lot):
     return (title, title.lower())
 
 
-def get_data(filters):
+REPORT = "Special Wear In Use Report"
+DETAIL = "lot"
+DEFAULT_LEVELS = {BY_EMPLOYEE: ["holder", "item", DETAIL], BY_ITEM: ["item", "holder", DETAIL], TERM_EXPIRED: ["holder", DETAIL]}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the holder (employee or department), the item and the issue document;
+    the lot is the row itself. The default is the grouping of the variant. Resource: the cost, the written-off
+    part and the remaining cost one under another."""
+    from hivefirm.administration.report import report_structure
+
+    variant = (filters or {}).get("variant") or BY_EMPLOYEE
+    return report_structure.build(
+        dimensions=[("holder", "Holder"), ("item", "Item"), ("issue", "Issue Document"), (DETAIL, "Lot")],
+        default=DEFAULT_LEVELS.get(variant, DEFAULT_LEVELS[BY_EMPLOYEE]),
+        resources=[
+            ("cost_parts", "Cost", ("cost", "Cost"), ("written_off", "Written Off"), ("remaining", "Remaining Cost")),
+        ],
+    )
+
+
+def _structure_rows(lots, levels):
+    """The levels of the tab «Структура» over the lots."""
+    from hivefirm.administration.report import report_structure
+
+    rows = [{**_lot_row(lot, 0), "holder": _holder(lot), "item": lot.item} for lot in lots]
+
+    def label(key, value):
+        if key == "holder":
+            return _title(*value) if value and value[1] else frappe._(report_structure.NOT_SPECIFIED)
+        if key == "item":
+            return _title("Item", value) if value else frappe._(report_structure.NOT_SPECIFIED)
+        return value or frappe._(report_structure.NOT_SPECIFIED)
+
+    data = report_structure.group_rows(
+        rows, levels, SUMS, detail=DETAIL, label=label, precision={"quantity": 3},
+        value=lambda row, key: row.get("group") if key == DETAIL else row.get(key),
+    )
+    for row in data:
+        row.pop("holder", None)
+        row.pop("item", None)
+    return data
+
+
+def get_data(filters, levels=None):
     lots = get_lots(filters)
+    if levels:
+        return _structure_rows(lots, levels)
     variant = (filters or {}).get("variant") or BY_EMPLOYEE
     if variant == BY_ITEM:
         return _tree(lots, [_item_key, _holder_key])
@@ -155,8 +201,12 @@ def get_data(filters):
 
 
 def execute(filters=None):
-    data = get_data(filters)
-    columns = get_columns()
+    from hivefirm.administration.report import report_structure
+
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    data = get_data(filters, report_structure.chosen_levels(structure, user_settings))
+    columns, data = report_structure.stack(get_columns(), data, structure, user_settings)
     return columns, data, None, None, report_summary(filters, data)
 
 

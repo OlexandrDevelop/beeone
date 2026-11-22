@@ -2,7 +2,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import get_first_day, getdate, nowdate
+from frappe.utils import flt, get_first_day, getdate, nowdate
 
 from hivefirm.company import currency_rates
 from hivefirm.sales.report.gross_profit_report import metrics
@@ -100,8 +100,75 @@ def get_data(filters):
     return rows
 
 
+REPORT = "Gross Profit Report"
+DIMENSION_LABELS = {
+    "organization": "Organization",
+    "counterparty": "Counterparty",
+    "item": "Item",
+    "responsible": "Responsible",
+    "business_line": "Business Line",
+    "department": "Department",
+    "sales_document": "Sales Document",
+    "category": "Item Category",
+    "month": "Month",
+}
+MEASURES = ("revenue", "cost", "gross_profit", "margin_percent", "markup_percent", "qty", "profit_per_unit",
+            "profit_share")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» (beeone report_variants): the grouping dimensions of the register (default Department →
+    Item, the rows of the report as before) and the resources revenue / cost / gross profit and margin / markup."""
+    from hivefirm.administration.report import report_structure
+    from hivefirm.sales.report.gross_profit_report import compose as report_compose
+
+    return report_structure.build(
+        dimensions=[(k, DIMENSION_LABELS[k]) for k in report_compose.DIMENSIONS],
+        default=list(DEFAULT_GROUP_BY),
+        resources=[
+            ("amounts", "Revenue (Excl. VAT)", ("revenue", "Revenue (Excl. VAT)"), ("cost", "Cost"),
+             ("gross_profit", "Gross Profit")),
+            ("percents", "Margin, %", ("margin_percent", "Margin, %"), ("markup_percent", "Markup, %")),
+        ],
+    )
+
+
+def get_grouped_data(filters, levels):
+    """The tree of groups by the levels of the tab «Структура» with the PRD-180 figures of every group (siblings by
+    the gross profit descending) and the total row."""
+    from hivefirm.sales.report.gross_profit_report import compose as report_compose
+
+    factor = report_compose._display_factor(filters)
+    rows = report_compose.read_rows(filters, levels)
+    for row in rows:
+        row["amount"] = row["amount"] * factor
+        row["cost"] = row["cost"] * factor
+    groups, total = report_compose._compose_rows(rows, levels)
+    total_profit = flt(total["values"]["revenue"] - total["values"]["cost"], AMOUNT_PRECISION)
+    nodes = report_compose._sort([{**node, "values": report_compose._derive(node["values"], total_profit)} for node in groups])
+    data = [
+        {"group": node["label"], "indent": node["level"], "is_group": 1 if node["level"] < len(levels) - 1 else 0,
+         **{f: node["values"].get(f) for f in MEASURES}}
+        for node in nodes
+    ]
+    if data:
+        totals = report_compose._derive(total["values"], total_profit)
+        data.append({"group": _("Total"), "indent": 0, "is_group": 1, "bold": 1, **{f: totals.get(f) for f in MEASURES}})
+    return data
+
+
 def execute(filters=None):
+    from hivefirm.administration.report import report_structure
+
     filters = frappe._dict(filters or {})
     check_access()
     validate_filters(filters)
-    return get_columns(), get_data(filters)
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    levels = report_structure.chosen_levels(structure, user_settings)
+    if levels:
+        # the levels of the user: a tree with a group column instead of the department and item columns
+        columns = [{"fieldname": "group", "label": _("Group"), "fieldtype": "Data", "width": 260},
+                   *[c for c in get_columns() if c["fieldname"] not in DEFAULT_GROUP_BY]]
+        return report_structure.stack(columns, get_grouped_data(filters, levels), structure, user_settings)
+    return report_structure.stack(get_columns(), get_data(filters), structure, user_settings)

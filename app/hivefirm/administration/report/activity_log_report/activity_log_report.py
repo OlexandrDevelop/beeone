@@ -51,6 +51,24 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Activity Log Report"
+DETAIL = "event"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: a journal of events, so the levels are the user, the operation, the status and the
+    object type; the event (the default) is the row itself. No resources: the journal has no figures."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("user", "User"), ("operation", "Operation"), ("status", "Status"),
+            ("object_type", "Object Type"), (DETAIL, "Event"),
+        ],
+        default=[DETAIL],
+    )
+
+
 def execute(filters=None):
     """Script report over Activity Log (docs/адміністрування/журнал-реєстрації.md: параметри, колонки)."""
     import frappe
@@ -97,6 +115,14 @@ def execute(filters=None):
         limit_page_length=limit,
     )
     for row in rows:
+        row["object_type"] = row.get("reference_doctype")
         row["reference"] = " ".join(x for x in (row.pop("reference_doctype"), row.pop("reference_name")) if x)
         row["log_level"] = "error" if row.get("status") == "Failed" else "info"
-    return get_columns(), rows
+    from hivefirm.administration.report import report_structure
+
+    # a row of a group is labelled with its date and time
+    return report_structure.apply_list(
+        REPORT, get_report_structure(filters), get_columns(), rows, detail=DETAIL,
+        label=report_structure.labeller(doctypes={"user": "User", "object_type": "DocType"}),
+        value=lambda row, key: row.get("communication_date") if key == DETAIL else row.get(key),
+    )

@@ -141,6 +141,27 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Lead Source Analysis"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the cohort figures and the ratios (conversion, ROI) are computed per source, so the
+    source is the only level. Resources: the leads over the converted ones, the sales over the gross profit, the
+    acquisition cost over the cost per customer."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[("source", "Source")],
+        default=["source"],
+        resources=[
+            ("leads_converted", "Leads", ("leads", "Leads"), ("converted", "Converted")),
+            ("sales_profit", "Sales", ("sales_amount", "Sales"), ("gross_profit", "Gross Profit")),
+            ("acquisition", "Acquisition Cost", ("acquisition_cost", "Acquisition Cost"),
+             ("cost_per_customer", "Cost Per Customer")),
+        ],
+    )
+
+
 def execute(filters=None):
     """Lead cohorts and independent sales totals by acquisition source."""
     import json
@@ -227,4 +248,7 @@ def execute(filters=None):
         for key in ("sales_amount", "gross_profit"):
             row[key] = flt(row[key], 2)
         rows.append(row)
-    return get_columns(), sorted(rows, key=lambda r: (-r["sales_amount"], r["source"]))
+    from hivefirm.administration.report import report_structure
+
+    rows = sorted(rows, key=lambda r: (-r["sales_amount"], r["source"]))
+    return report_structure.apply_list(REPORT, get_report_structure(filters), get_columns(), rows, detail="source")

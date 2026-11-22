@@ -28,6 +28,23 @@ COLUMNS = [
 SOURCE_LABELS = {"page": "РМК", "agent": "Програма каси", "server": "Сервер"}
 LEVEL_LABELS = {"info": "Інформація", "warning": "Попередження", "error": "Помилка"}
 LOST = "Втрачено подій: {0}"
+REPORT = "POS Event Log Report"
+DETAIL = "record"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: a journal of events, so the levels are the user, the register, the session, the source,
+    the level, the event and the document; the record (the default) is the row itself. No resources: the duration
+    is not a pair."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("user", "User"), ("pos_register", "POS Register"), ("session_id", "POS Session"), ("source", "Source"),
+            ("level", "Level"), ("event", "Event"), ("document", "Document"), (DETAIL, "Record"),
+        ],
+        default=[DETAIL],
+    )
 
 
 def _conditions(filters):
@@ -62,4 +79,11 @@ def execute(filters=None):
         row.level = LEVEL_LABELS.get(row.level, row.level)
         data.append(row)
         previous = row
-    return [dict(c) for c in COLUMNS], data
+    from hivefirm.administration.report import report_structure
+
+    # a row of a group is labelled with its server time
+    return report_structure.apply_list(
+        REPORT, get_report_structure(filters), [dict(c) for c in COLUMNS], data, detail=DETAIL,
+        label=report_structure.labeller(doctypes={"user": "User", "pos_register": "POS Register"}),
+        value=lambda row, key: row.get("server_time") if key == DETAIL else row.get(key),
+    )

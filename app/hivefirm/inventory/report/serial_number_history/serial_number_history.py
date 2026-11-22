@@ -372,18 +372,75 @@ def _shipped_rows(events):
     return rows
 
 
-def get_rows(filters):
+REPORT = "Serial Number History"
+DETAIL = "event"
+DEFAULT_LEVELS = {
+    VARIANT_HISTORY: ["serial_number", DETAIL],
+    VARIANT_IN_STOCK: ["warehouse", "bin", DETAIL],
+    VARIANT_SHIPPED: ["counterparty", DETAIL],
+}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: a history of operations, so the levels are the meaningful ones of an event — the serial
+    number, the operation, the registrar, the counterparty, the warehouse, the bin, the state and the month; the
+    event is the row itself. The default is the tree of the variant. No resources: the report has no figures."""
+    from hivefirm.administration.report import report_structure
+
+    variant = (filters or {}).get("variant") or VARIANT_HISTORY
+    return report_structure.build(
+        dimensions=[
+            ("serial_number", "Serial Number"), ("operation", "Operation"), ("registrar", "Registrar"),
+            ("counterparty", "Counterparty"), ("warehouse", "Warehouse"), ("bin", "Bin"),
+            ("state", "State After Operation"), ("month", "Month"), (DETAIL, "Event"),
+        ],
+        default=DEFAULT_LEVELS.get(variant, DEFAULT_LEVELS[VARIANT_HISTORY]),
+    )
+
+
+def _structure_rows(events, levels):
+    """The levels of the tab «Структура» over the events of the variant."""
+    from hivefirm.administration.report import report_structure
+
+    titles = report_structure.labeller(doctypes={"counterparty": "Counterparty", "warehouse": "Business Unit"})
+
+    def value(event, key):
+        if key == "month":
+            return event["moment"].strftime("%Y-%m") if event.get("moment") else None
+        if key == DETAIL:
+            return event.get("moment").strftime(MOMENT_FORMAT) if event.get("moment") else None
+        return event.get(key)
+
+    def label(key, val):
+        if key == "state" and val:
+            return _(STATE_LABELS.get(val, val))
+        if key == "operation" and val:
+            return _(val)
+        return titles(key, val)
+
+    rows = [{**event, "_row": _present(event)} for event in events]
+    data = report_structure.group_rows(rows, levels, detail=DETAIL, label=label, label_field="serial_number", value=value)
+    return [{**row.pop("_row"), "indent": row["indent"]} if "_row" in row else row for row in data]
+
+
+def get_rows(filters, levels=None):
     filters = validate_filters(filters)
     variant = filters.get("variant") or VARIANT_HISTORY
     serials = _serial_numbers(filters)
     events = build_events(serials, filters)
     if variant == VARIANT_IN_STOCK:
+        if levels:
+            return _structure_rows([e for e in _latest(events).values() if e["state"] == STATE_IN_STOCK], levels)
         return _in_stock_rows(events)
     if variant == VARIANT_SHIPPED:
+        if levels:
+            return _structure_rows([e for e in _latest(events).values() if e["state"] == STATE_SHIPPED], levels)
         return _shipped_rows(events)
     if filters.get("date_from"):
         start = getdate(filters.date_from)
         events = [e for e in events if e["moment"] and e["moment"].date() >= start]
+    if levels:
+        return _structure_rows(events, levels)
     return _history_rows(events, serials)
 
 
@@ -427,5 +484,11 @@ def execute(filters=None):
     filters = frappe._dict(filters or {})
     if not filters.get("serial_number") and not filters.get("item"):
         return get_columns(filters), [], None, None, []
+    from hivefirm.administration.report import report_structure
+
     filters = validate_filters(filters)
-    return get_columns(filters), get_rows(filters), None, None, get_report_summary(filters)
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    rows = get_rows(filters, report_structure.chosen_levels(structure, user_settings))
+    columns, rows = report_structure.stack(get_columns(filters), rows, structure, user_settings)
+    return columns, rows, None, None, get_report_summary(filters)

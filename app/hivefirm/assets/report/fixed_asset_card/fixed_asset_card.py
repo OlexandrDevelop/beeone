@@ -68,6 +68,23 @@ def get_movement_columns():
     return deepcopy(MOVEMENT_COLUMNS)
 
 
+REPORT = "Fixed Asset Card"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: a row is the printed card OZ-6 of one asset (with its movements), so the report has
+    no levels: a group row would be an empty card. Resource: the initial cost, the accumulated depreciation and
+    the residual value one under another."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        resources=[
+            ("value", "Value", ("initial_cost", "Initial Cost"), ("accumulated_depreciation", "Accumulated Depreciation"),
+             ("residual_value", "Residual Value")),
+        ],
+    )
+
+
 def execute(filters=None):
     """One card per asset, with its movement history available to printing/export."""
     import frappe
@@ -114,4 +131,7 @@ def execute(filters=None):
                 event.update(department=movement.department, responsible=movement.responsible)
         row["movements"] = list(events.values())
         rows.append(row)
-    return get_columns(), sorted(rows, key=lambda r: (r["inventory_number"] or "", r["asset"]))
+    from hivefirm.administration.report import report_structure
+
+    rows = sorted(rows, key=lambda r: (r["inventory_number"] or "", r["asset"]))
+    return report_structure.apply_list(REPORT, get_report_structure(filters), get_columns(), rows)

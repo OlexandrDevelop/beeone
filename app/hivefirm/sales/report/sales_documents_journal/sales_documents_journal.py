@@ -31,7 +31,48 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Sales Documents Journal"
+DETAIL = "document"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: a journal of documents, so the levels are the document type, the counterparty, the
+    month, the organization, the responsible, the department, the state and the currency; the document (the
+    default, as the journal is without a grouping) is the row itself. No resources: one amount only."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("doctype", "Document Type"), ("counterparty", "Counterparty"), ("month", "Month"),
+            ("organization", "Organization"), ("responsible", "Responsible"), ("department", "Department"),
+            ("state", "State"), ("currency", "Currency"), (DETAIL, "Document"),
+        ],
+        default=[DETAIL],
+    )
+
+
+def _value(row, key):
+    if key == "month":
+        return row["posting_date"].strftime("%Y-%m") if row.get("posting_date") else None
+    if key == DETAIL:
+        return row.get("name")
+    return row.get(key)
+
+
 def execute(filters=None):
-    """Columns and the document rows of the active sources, selected, sorted and grouped by the filters (PRD-161)."""
+    """Columns and the document rows of the active sources, selected, sorted and grouped by the filters (PRD-161);
+    without a grouping in the filters the levels of the tab «Структура» group the documents."""
+    from hivefirm.administration.report import report_structure
+
     selections = {**default_filters(), **{k: v for k, v in dict(filters or {}).items() if v not in (None, "")}}
-    return get_columns(), apply_filters(collect_rows(), selections)
+    rows = apply_filters(collect_rows(), selections)
+    if selections.get("group_by"):
+        return get_columns(), rows
+    return report_structure.apply_list(
+        REPORT, get_report_structure(filters), get_columns(), rows, ("document_amount",), detail=DETAIL,
+        label=report_structure.labeller(doctypes={
+            "counterparty": "Counterparty", "organization": "Organization", "responsible": "Employee",
+            "department": "Department",
+        }),
+        value=_value,
+    )

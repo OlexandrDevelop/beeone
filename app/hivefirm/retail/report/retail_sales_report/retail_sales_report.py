@@ -34,11 +34,82 @@ def get_columns():
     ]
 
 
+REPORT = "Retail Sales Report"
+NO_GROUPING = "none"
+FIELD_LEVELS = ("organization", "pos_register", "shift")
+SUMS = ("receipts_count", "amount", "returns_count", "returns_amount", "net_amount")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the report is one summary row («No Grouping», the default); the levels organization,
+    POS register, shift, day and month split it into groups. Resources: the receipts over the sold amount, the
+    returns over the returned amount."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("organization", "Organization"), ("pos_register", "POS Register"), ("shift", "POS Shift"),
+            ("day", "Day"), ("month", "Month"), (NO_GROUPING, "No Grouping"),
+        ],
+        default=[NO_GROUPING],
+        resources=[
+            ("sales", "Receipts", ("receipts_count", "Receipts"), ("amount", "Sold Amount")),
+            ("returns", "Returns Count", ("returns_count", "Returns Count"), ("returns_amount", "Returns Amount")),
+        ],
+    )
+
+
+def _level_value(row, level):
+    if level == "day":
+        return str(getdate(row.posting_date)) if row.get("posting_date") else None
+    if level == "month":
+        return getdate(row.posting_date).strftime("%Y-%m") if row.get("posting_date") else None
+    return row.get(level)
+
+
+def _grouped_rows(levels, where, vals):
+    """The receipts and the returns by the levels of the tab «Структура»: groups with the sums, the deepest level
+    as the rows."""
+    from hivefirm.administration.report import report_structure
+
+    fields = [f for f in FIELD_LEVELS if f in levels] + (["posting_date"] if {"day", "month"} & set(levels) else [])
+    select = "".join(f"{f}, " for f in fields)
+    group_by = f"GROUP BY {', '.join(fields)}" if fields else ""
+    merged = {}
+    for doctype, count_key, amount_key in (("POS Receipt", "receipts_count", "amount"),
+                                           ("POS Return", "returns_count", "returns_amount")):
+        for row in frappe.db.sql(f"""
+            SELECT {select}COUNT(name) as count, COALESCE(SUM(document_amount), 0) as amount
+            FROM `tab{doctype}`
+            {where}
+            {group_by}
+        """, vals, as_dict=True):
+            key = tuple(_level_value(row, level) for level in levels)
+            item = merged.setdefault(key, {**dict(zip(levels, key)), **{f: 0 for f in SUMS}})
+            item[count_key] += int(row.count or 0)
+            item[amount_key] += float(row.amount or 0.0)
+    label = report_structure.labeller(doctypes={"organization": "Organization", "pos_register": "POS Register"})
+    rows = []
+    for item in merged.values():
+        item["net_amount"] = round(item["amount"] - item["returns_amount"], 2)
+        item["group"] = label(levels[-1], item[levels[-1]])
+        rows.append(item)
+    rows.sort(key=lambda r: tuple((r[level] is None, str(r[level] or "")) for level in levels))
+    return report_structure.group_rows(rows, levels[:-1], SUMS, label=label, precision={
+        "receipts_count": 0, "returns_count": 0})
+
+
 def execute(filters=None):
-    """Return columns and summary row for retail sales and returns."""
+    """Return columns and summary row for retail sales and returns; the levels of the tab «Структура» split it
+    into groups."""
     import frappe
 
+    from hivefirm.administration.report import report_structure
+
     filters = frappe._dict(filters or {})
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    levels = [level for level in report_structure.chosen_levels(structure, user_settings) or [] if level != NO_GROUPING]
     conds = ["docstatus = 1"]
     vals = {}
 
@@ -59,6 +130,10 @@ def execute(filters=None):
         vals["date_to"] = filters.date_to
 
     where = f"WHERE {' AND '.join(conds)}"
+    if levels:
+        rows = _grouped_rows(levels, where, vals)
+        columns = report_structure.with_group_column(get_columns())
+        return report_structure.stack(columns, rows, structure, user_settings)
     sales_res = frappe.db.sql(f"""
         SELECT COUNT(name) as count, COALESCE(SUM(document_amount), 0) as amount
         FROM `tabPOS Receipt`
@@ -77,7 +152,7 @@ def execute(filters=None):
     returns_amount = float(returns_res[0].amount or 0.0) if returns_res else 0.0
 
     if receipts_count == 0 and returns_count == 0:
-        return get_columns(), []
+        return report_structure.stack(get_columns(), [], structure, user_settings)
 
     row = {
         "receipts_count": receipts_count,
@@ -86,4 +161,4 @@ def execute(filters=None):
         "returns_amount": returns_amount,
         "net_amount": round(amount - returns_amount, 2),
     }
-    return get_columns(), [row]
+    return report_structure.stack(get_columns(), [row], structure, user_settings)

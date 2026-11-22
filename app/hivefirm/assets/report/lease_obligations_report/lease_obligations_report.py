@@ -29,14 +29,43 @@ SUMS = (
     "next_payment_amount", "off_balance_value", "monthly_rent",
 )
 TOTAL = "Разом"
+REPORT = "Lease Obligations Report"
+DETAIL = "lease"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the lease kind, the lessor and the state; the lease agreement is the
+    row itself. The default is the grouping of the report: kind → lessor → lease (a variant drops the kind).
+    Resources: the current part over the long-term part, the next payment date over its amount, the value on 01
+    over the monthly rent."""
+    from hivefirm.administration.report import report_structure
+
+    variant = VARIANTS.get((filters or {}).get("variant") or "")
+    return report_structure.build(
+        dimensions=[
+            ("lease_kind", "Lease Kind"), ("counterparty", "Lessor"), ("state", "State"),
+            (DETAIL, "Lease Agreement"),
+        ],
+        default=["counterparty", DETAIL] if variant else ["lease_kind", "counterparty", DETAIL],
+        resources=[
+            ("liability_parts", "Liability", ("current_part", "Current Part"), ("long_term_part", "Long-term Part")),
+            ("next_payment", "Next Payment", ("next_payment_date", "Date"), ("next_payment_amount", "Amount")),
+            ("operating", "Value on 01", ("off_balance_value", "Value on 01"), ("monthly_rent", "Monthly Rent")),
+        ],
+    )
 
 
 def execute(filters=None):
+    from hivefirm.administration.report import report_structure
+
     filters = frappe._dict(filters or {})
     check_access()
     apply_defaults(filters)
     validate_filters(filters)
-    return get_columns(), get_data(filters)
+    structure = get_report_structure(filters)
+    user_settings = report_structure.settings(REPORT)
+    filters._levels = report_structure.chosen_levels(structure, user_settings)
+    return report_structure.stack(get_columns(), get_data(filters), structure, user_settings)
 
 
 def check_access():
@@ -185,7 +214,26 @@ def get_data(filters):
         if variant and variant["state"] and state != variant["state"]:
             continue
         lines.append(_lease_line(lease, state, day, liabilities, off_balance, shares))
+    if filters.get("_levels"):
+        return _structure_tree(lines, filters._levels)
     return _tree(lines, filters, variant)
+
+
+def _structure_tree(lines, levels):
+    """The levels of the tab «Структура» over the lease lines; a total row at the end."""
+    from hivefirm.administration.report import report_structure
+
+    titles = report_structure.labeller(doctypes={"counterparty": "Counterparty"})
+
+    def label(key, value):
+        if key == "lease_kind" and value:
+            return enums.label("lease_kind", value)
+        return titles(key, value)
+
+    data = report_structure.group_rows(lines, levels, SUMS, detail=DETAIL, label=label, label_field="lease")
+    if lines:
+        data.append(_sum_row(_(TOTAL), lines, 0))
+    return data
 
 
 def _lease_line(lease, state, day, liabilities, off_balance, shares):

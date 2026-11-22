@@ -67,6 +67,24 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Sales Funnel"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the funnel is a sequence of stages with conversions from the previous one, so the stage
+    is the only level. Resources: entered over passed further, the leads amount over the forecast."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[("stage", "Funnel Stage")],
+        default=["stage"],
+        resources=[
+            ("flow", "Entered Stage", ("entered", "Entered Stage"), ("passed", "Passed Further")),
+            ("amounts", "Leads Amount", ("amount", "Leads Amount"), ("forecast", "Forecast")),
+        ],
+    )
+
+
 def execute(filters=None):
     """Cohort/flow transitions; empty unrelated stages never change the cohort base."""
     import frappe
@@ -93,7 +111,9 @@ def execute(filters=None):
     facts = {stage.name: dict(entered=set(), passed=set(), lost=set(), durations=[], amount=0.0, won_amount=0.0)
              for stage in stages}
     if not leads:
-        return get_columns(), []
+        from hivefirm.administration.report import report_structure
+
+        return report_structure.apply_list(REPORT, get_report_structure(filters), get_columns(), [], detail="stage")
     histories = frappe.get_list("Lead Stage Register", filters={
         "lead": ["in", list(lead_by_name)], "period": ["<=", f"{end} 23:59:59.999999"],
     }, fields=["lead", "stage", "previous_stage", "period", "status", "expected_amount"],
@@ -147,4 +167,6 @@ def execute(filters=None):
             won_amount=flt(fact["won_amount"], 2)))
         if stage.stage_kind == "open":
             previous_open = count
-    return get_columns(), rows
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.apply_list(REPORT, get_report_structure(filters), get_columns(), rows, detail="stage")

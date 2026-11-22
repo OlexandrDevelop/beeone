@@ -9,6 +9,19 @@ from frappe import _
 from frappe.utils import add_days, getdate
 
 SUBJECT = "Заміна дублів контрагентів%"
+REPORT = "Duplicate Merge Log"
+DETAIL = "event"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: a journal of the replacements, so the levels are the user and the status; the record
+    (the default) is the row itself. No resources: the journal has no figures."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[("user", "User"), ("status", "Status"), (DETAIL, "Event")],
+        default=[DETAIL],
+    )
 
 
 def execute(filters=None):
@@ -34,4 +47,11 @@ def execute(filters=None):
         order_by="communication_date desc, creation desc",
         limit_page_length=500,
     )
-    return columns, rows
+    from hivefirm.administration.report import report_structure
+
+    # a row of a group is labelled with its date and time
+    return report_structure.apply_list(
+        REPORT, get_report_structure(filters), columns, rows, detail=DETAIL,
+        label=report_structure.labeller(doctypes={"user": "User"}),
+        value=lambda row, key: row.get("communication_date") if key == DETAIL else row.get(key),
+    )

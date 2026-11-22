@@ -107,12 +107,60 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Purchases Report"
+DETAIL = "detail"
+SUMS = ("qty", "amount", "vat_amount", "amount_with_vat", "landed_cost", "full_cost", "share_percent")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the supplier and the item; the detail records (the default: the rows by
+    supplier and item as before) are the rows themselves. Resources: the quantity over the amount, the VAT over
+    the amount with VAT, the additional costs over the full cost, the average price over the minimum and the
+    maximum."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[("counterparty", "Supplier"), ("item", "Item"), (DETAIL, "Detail Records")],
+        default=[DETAIL],
+        resources=[
+            ("qty_amount", "Quantity", ("qty", "Quantity"), ("amount", "Amount Excl VAT")),
+            ("vat", "VAT Amount", ("vat_amount", "VAT Amount"), ("amount_with_vat", "Amount Incl VAT")),
+            ("costs", "Additional Costs", ("landed_cost", "Additional Costs"), ("full_cost", "Full Cost")),
+            ("prices", "Average Price", ("avg_price", "Average Price"), ("min_price", "Minimum Price"),
+             ("max_price", "Maximum Price")),
+        ],
+    )
+
+
+def _structure(columns, rows, total_row=None):
+    """The levels of the tab «Структура» group the rows (a group shows its average price), the total stays last;
+    the stacked layout merges the resources."""
+    from hivefirm.administration.report import report_structure
+
+    user_settings = report_structure.settings(REPORT)
+    structure = get_report_structure()
+    levels = report_structure.chosen_levels(structure, user_settings)
+    if levels and levels != [DETAIL]:
+        rows = report_structure.group_rows(
+            rows, levels, SUMS, detail=DETAIL, precision={"qty": 3, "share_percent": 1},
+            label=report_structure.labeller(doctypes={"counterparty": "Counterparty", "item": "Item"}),
+            value=lambda row, key: row.get("item") if key == DETAIL else row.get(key),
+        )
+        for row in rows:
+            if row.get("is_group"):
+                row["avg_price"] = round(row["amount"] / row["qty"], 2) if row["qty"] else 0.0
+        columns = report_structure.with_group_column(columns)
+    if total_row:
+        rows.append(total_row)
+    return report_structure.stack(columns, rows, structure, user_settings)
+
+
 def execute(filters=None):
     """Purchases report over Purchases Register (docs/закупівлі/звіт-закупівлі.md)."""
     filters = frappe._dict(filters or {})
     columns = get_columns()
     if not (filters.get("date_from") and filters.get("date_to")):
-        return columns, []
+        return _structure(columns, [])
     start, end = getdate(filters.date_from), getdate(filters.date_to or nowdate())
 
     conditions = ["posting_date >= %(start)s and posting_date <= %(end)s"]
@@ -210,6 +258,7 @@ def execute(filters=None):
 
     rows.sort(key=lambda r: (r["counterparty"] or "", r["amount"]), reverse=True)
 
+    total_row = None
     if rows:
         total_qty = round(sum(r["qty"] for r in rows), 3)
         tot_amount = round(sum(r["amount"] for r in rows), 2)
@@ -233,6 +282,5 @@ def execute(filters=None):
             "max_price": 0.0,
             "share_percent": 100.0,
         }
-        rows.append(total_row)
 
-    return columns, rows
+    return _structure(columns, rows, total_row)

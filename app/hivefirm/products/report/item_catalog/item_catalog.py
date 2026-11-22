@@ -21,5 +21,37 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Item Catalog"
+DETAIL = "item"
+SUMS = ("stock", "reserve", "available", "expected")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: a list of items, so the levels are the item type, the category, the default supplier
+    and the unit; the item (the default) is the row itself. Resources: the stock over the reserve, the available
+    stock over the expected one."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("item_type", "Item Type"), ("category", "Category"), ("default_supplier", "Default Supplier"),
+            ("stock_uom", "UOM"), (DETAIL, "Item"),
+        ],
+        default=[DETAIL],
+        resources=[
+            ("stock_reserve", "Stock", ("stock", "Stock"), ("reserve", "Reserve")),
+            ("available_expected", "Available Stock", ("available", "Available Stock"), ("expected", "Expected")),
+        ],
+    )
+
+
 def execute(filters=None):
-    return get_columns(), []
+    from hivefirm.administration.report import report_structure
+
+    rows = []
+    return report_structure.apply_list(
+        REPORT, get_report_structure(filters), get_columns(), rows, SUMS, detail=DETAIL,
+        label=report_structure.labeller(doctypes={"category": "Item Category", "default_supplier": "Counterparty"}),
+        value=lambda row, key: row.get("item_name") or row.get("item_code") if key == DETAIL else row.get(key),
+        precision={f: 3 for f in SUMS},
+    )

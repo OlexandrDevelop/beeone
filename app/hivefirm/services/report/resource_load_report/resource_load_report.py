@@ -24,6 +24,28 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Resource Load Report"
+DETAIL = "enterprise_resource"
+SUMS = ("capacity_hours", "planned_hours", "actual_hours", "free_hours", "overload_hours")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the resource kind and the department; the resource (the default: the
+    list of resources as before) is the row itself. Resources: the capacity over the planned and the actual hours,
+    the free hours over the overload."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[("resource_kind", "Resource Kind"), ("department", "Department"), (DETAIL, "Resource")],
+        default=[DETAIL],
+        resources=[
+            ("hours", "Capacity, h", ("capacity_hours", "Capacity, h"), ("planned_hours", "Planned, h"),
+             ("actual_hours", "Actual, h")),
+            ("balance", "Free, h", ("free_hours", "Free, h"), ("overload_hours", "Overload, h")),
+        ],
+    )
+
+
 def execute(filters=None):
     """Scheduled capacity, planned bookings and independently recorded hourly work."""
     from datetime import datetime, time, timedelta
@@ -43,7 +65,8 @@ def execute(filters=None):
     if filters.enterprise_resource:
         conditions["name"] = filters.enterprise_resource
     resources = frappe.get_list("Enterprise Resource", filters=conditions,
-        fields=["name", "title", "resource_kind", "employee", "capacity", "work_schedule"], limit_page_length=0)
+        fields=["name", "title", "resource_kind", "employee", "capacity", "work_schedule", "department"],
+        limit_page_length=0)
     interval_start, interval_end = datetime.combine(start, time.min), datetime.combine(end + timedelta(days=1), time.min)
     rows = []
     for resource in resources:
@@ -83,5 +106,18 @@ def execute(filters=None):
             actual_hours=flt(actual, 1), free_hours=flt(max(capacity - planned, 0), 1),
             overload_hours=flt(max(planned - capacity, 0), 1),
             load_percent=flt(planned / capacity * 100, 1) if capacity else 0,
-            fulfillment=flt(actual / planned * 100, 1) if planned else 0))
-    return get_columns(), rows
+            fulfillment=flt(actual / planned * 100, 1) if planned else 0, department=resource.department))
+    from hivefirm.administration.report import report_structure
+
+    columns, rows = report_structure.apply_list(
+        REPORT, get_report_structure(filters), get_columns(), rows, SUMS, detail=DETAIL,
+        precision={f: 1 for f in SUMS},
+        label=report_structure.labeller(doctypes={"department": "Business Unit"}),
+        value=lambda row, key: row.get("resource_name") or row.get(DETAIL) if key == DETAIL else row.get(key),
+    )
+    for row in rows:
+        if row.get("is_group"):
+            capacity, planned = flt(row["capacity_hours"]), flt(row["planned_hours"])
+            row["load_percent"] = flt(planned / capacity * 100, 1) if capacity else 0
+            row["fulfillment"] = flt(flt(row["actual_hours"]) / planned * 100, 1) if planned else 0
+    return columns, rows

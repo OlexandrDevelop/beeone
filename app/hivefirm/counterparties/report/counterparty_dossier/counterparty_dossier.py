@@ -4,6 +4,16 @@ import frappe
 
 from hivefirm.counterparties import dossier
 
+REPORT = "Counterparty Dossier"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the dossier is a card of one counterparty made of fixed sections (dossier.py), so it
+    has no levels and no resources; the tab is there for the same settings dialog as the other reports."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build()
+
 
 def _cell(value):
     if value is None or value == "":
@@ -42,6 +52,9 @@ def execute(filters=None):
         return columns, [], "", None, None, []
     sections = dossier.build_sections(filters)
     data = [{"section": section["title"]} for section in sections]
+    from hivefirm.administration.report import report_structure
+
+    columns, data = report_structure.apply_list(REPORT, get_report_structure(filters), columns, data)
     message = "<br>".join(frappe.utils.escape_html(line) for line in dossier.build_header(filters))
     message += sections_html(sections)
     return columns, data, message, None, None, sections

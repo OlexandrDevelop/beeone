@@ -66,6 +66,42 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+REPORT = "Production Report"
+DETAIL = "detail"
+SUMS = ("ordered", "produced", "remaining", "materials_cost", "labour_cost", "total_cost", "qty")
+QTY_FIELDS = ("ordered", "produced", "remaining", "qty")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels are the production order, the product and its variant; the detail records
+    (the default: the rows by order and product as before) are the rows themselves. Resources: ordered over
+    produced (and the remaining), the materials over the labour cost."""
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.build(
+        dimensions=[
+            ("production_order", "Production Order"), ("item", "Product"), ("item_variant", "Item Variant"),
+            (DETAIL, "Detail Records"),
+        ],
+        default=[DETAIL],
+        resources=[
+            ("output", "Ordered", ("ordered", "Ordered"), ("produced", "Produced"), ("remaining", "Remaining To Produce")),
+            ("cost_parts", "Materials Consumed", ("materials_cost", "Materials Consumed"), ("labour_cost", "Labour Cost")),
+        ],
+    )
+
+
+def _structure(columns, data):
+    from hivefirm.administration.report import report_structure
+
+    return report_structure.apply_list(
+        REPORT, get_report_structure(), columns, data, SUMS, detail=DETAIL,
+        label=report_structure.labeller(doctypes={"item": "Item"}),
+        value=lambda row, key: row.get("production_order") if key == DETAIL else row.get(key),
+        precision={f: 3 for f in QTY_FIELDS},
+    )
+
+
 def execute(filters=None):
     """Order balances, stock output and independent WIP cost movements."""
     import json
@@ -94,7 +130,7 @@ def execute(filters=None):
     orders = {r.name: r for r in frappe.get_list("Production Order", filters=order_filters,
         fields=["name", "finish_date"], limit_page_length=0)}
     if not orders:
-        return get_columns(), []
+        return _structure(get_columns(), [])
     dimensions = {"production_order": ["in", list(orders)], "posting_date": ["<=", end]}
     if filters.organization:
         dimensions["organization"] = filters.organization
@@ -160,5 +196,6 @@ def execute(filters=None):
     if filters.show_kind == "Materials Consumption":
         columns.append(dict(fieldname="qty", label="Quantity", fieldtype="Float", precision=3))
         data.extend(r for r in material_rows if not filters.item or r["item"] == filters.item)
-    return columns, sorted(data, key=lambda r: (str(orders[r["production_order"]].finish_date or ""),
-                                               r["production_order"], r["item"] or ""))
+    data = sorted(data, key=lambda r: (str(orders[r["production_order"]].finish_date or ""),
+                                       r["production_order"], r["item"] or ""))
+    return _structure(columns, data)
