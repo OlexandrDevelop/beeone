@@ -338,3 +338,15 @@ rent_statement,Довідка-розрахунок орендної плати
 special_wear_monthly_statement,Довідка-розрахунок списання вартості спецодягу
 special_wear_writeoff_act,Акт списання спецодягу (типова форма № МШ-9)
 asset_modernization_act,"Акт приймання-передачі відремонтованих, реконструйованих та модернізованих об'єктів (типова форма № ОЗ-2)"
+Cost Additions,Збільшення вартості
+Cost Disposals,Вибуття вартості
+Depreciation Accrued,Нараховано амортизації
+Depreciation Written Off,Списано амортизації
+Depreciation: Closing,Амортизація: на кінець
+Depreciation: Opening,Амортизація: на початок
+Initial Cost: Closing,Первісна вартість: на кінець
+Initial Cost: Opening,Первісна вартість: на початок
+Residual Value: Closing,Залишкова вартість: на кінець
+Residual Value: Opening,Залишкова вартість: на початок
+"Serial Number, Year, Manufacturer","Заводський номер, рік, виробник"
+"Useful Life, Months","Строк корисного використання, міс."

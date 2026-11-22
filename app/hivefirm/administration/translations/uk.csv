@@ -200,3 +200,6 @@ Sequence Boundary,Межа послідовності
 Sequence Document,Документ послідовності
 Sequence Entry,Запис послідовності
 Sequence Register,Регістр послідовності
+Site Setup State,Стан налаштування сайту
+URL Slack Webhook,URL вебхука Slack
+Webhook,Вебхук

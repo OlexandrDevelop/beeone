@@ -83,3 +83,10 @@ Date To,Кінець,Enterprise Resource Unavailability
 Rate,Розцінка,Piecework Order Row
 Entries,Час,Time Sheet Entry
 Resource Load Report,Завантаження обладнання
+"Actual, h","Фактично, год"
+"Capacity, h","Доступно, год"
+"Free, h","Вільно, год"
+"Load, %","Завантаження, %"
+"Overload, h","Перевантаження, год"
+"Plan Fulfillment, %","Виконання плану, %"
+"Planned, h","Заплановано, год"

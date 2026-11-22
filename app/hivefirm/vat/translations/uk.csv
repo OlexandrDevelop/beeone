@@ -171,3 +171,7 @@ Tax Invoice Adjustment Item,Рядок коригування податково
 VAT Change,Зміна ПДВ
 Tax Invoice Register,Реєстр податкових накладних
 tax_invoice,Податкова накладна
+ERPN Reg Date,Дата реєстрації в ЄРПН
+ERPN Reg Number,Реєстраційний номер у ЄРПН
+Register Deadline,Граничний строк реєстрації
+Tax Invoice No,Номер ПН

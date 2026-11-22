@@ -339,3 +339,5 @@ pos_shift_z_report,Z-звіт
 pos_receipt_fiscal,Фіскальний чек
 pos_receipt_copy,Копія чека
 pos_shift_x_report,X-звіт
+Net Amount,Сума без повернень
+Returns Amount,Сума повернень

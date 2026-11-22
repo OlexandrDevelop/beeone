@@ -305,11 +305,15 @@ def check_order_state(doc):
         frappe.throw(f"Перехід зі стану „{STATE_LABELS.get(old, old or '')}“ у „{STATE_LABELS.get(state, state)}“ неможливий")
 
 
+def _in_field_change(doc) -> bool:
+    """«При зміні» of the form (hivefirm.core.api.field_changed), not a save: the checks of the record do not refuse."""
+    flags = getattr(doc, "flags", None)
+    return bool(flags is not None and flags.get("in_field_change"))
+
+
 @totals(DOCTYPE)
 def validate_payment_order_header(doc):
-    # the checks of the header are the checks of the record: a change of a field of the form does not refuse
-    flags = getattr(doc, "flags", None)
-    if flags is not None and flags.get("in_field_change"):
+    if _in_field_change(doc):
         return
     check_header(doc)
     check_counterparty_header(doc)
@@ -611,7 +615,8 @@ def _check_basis(doc, row):
 def calculate_payment_order_rows(doc):
     """A kind with the table gets its rows checked and its totals recalculated; the amounts of the API are not trusted."""
     calculate_payment_details_totals(doc)
-    check_payment_detail_rows(doc)
+    if not _in_field_change(doc):
+        check_payment_detail_rows(doc)
 
 
 @_row_choice("payment_details.contract", "Договір „{значення}“ не належить контрагенту / організації / виду операції")
@@ -733,7 +738,8 @@ def check_amount_and_sheet(doc):
 
 @totals(DOCTYPE)
 def validate_payment_order_amount(doc):
-    check_amount_and_sheet(doc)
+    if not _in_field_change(doc):
+        check_amount_and_sheet(doc)
 
 
 # ---------------------------------------------------------------- GRO-204: purpose of the payment (А1), length limit
@@ -806,4 +812,5 @@ def check_purpose(doc):
 
 @totals(DOCTYPE)
 def validate_payment_order_purpose(doc):
-    check_purpose(doc)
+    if not _in_field_change(doc):
+        check_purpose(doc)

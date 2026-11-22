@@ -190,3 +190,16 @@ Fill in the organization and the processor's warehouse first,Спершу зап
 Production Report,Звіт про виробництво
 Production Cost Report,Собівартість випуску
 toller_report,Звіт про використання давальницької сировини
+Charged To Output,Віднесено на випуск
+"Completion, %","Виконання, %"
+Costs For Period,Витрати за період
+"Element Share, %","Частка елемента, %"
+Materials Consumed,Витрачено матеріалів
+Ordered,Замовлено
+Output Cost,Собівартість випуску
+"Overdue, Days","Прострочено, дн."
+Planned Unit Cost,Планова собівартість одиниці
+Produced,Випущено
+Remaining To Produce,Залишилось випустити
+WIP Closing,НЗВ на кінець
+WIP Opening,НЗВ на початок
