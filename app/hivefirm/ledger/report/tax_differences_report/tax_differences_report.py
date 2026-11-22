@@ -12,8 +12,10 @@ import frappe
 from frappe import _
 from frappe.utils import add_years, flt, getdate, nowdate
 
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.tax_differences import AMORTIZATION_KIND, kind_rows
 
+REPORT = "Tax Differences Report"
 ROLES = ("Головний бухгалтер", "Адміністратор")
 DEFAULT_THRESHOLD = 40000000
 INCOME_LINES = ("2000", "2120", "2220", "2240")  # F2: net sales income + other income
@@ -186,6 +188,18 @@ def get_message(filters):
     return text
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: the kinds of the differences with their components (the only level: the amount of a kind
+    is calculated by its rule, not summed from the components); the resource is the book amount over the tax one."""
+    return structure.declare(
+        [("kind", "Difference Kind")],
+        resources=[("amount", "Amount", (("book_amount", "Book Amount"), ("tax_amount", "Tax Amount")))],
+    )
+
+
 def execute(filters=None):
     filters = prepare(filters)
-    return get_columns(filters), get_rows(filters), get_message(filters), None, get_report_summary(filters)
+    columns, data = structure.stack(
+        get_columns(filters), get_rows(filters), get_report_structure(filters), structure.settings_of(REPORT)
+    )
+    return columns, data, get_message(filters), None, get_report_summary(filters)

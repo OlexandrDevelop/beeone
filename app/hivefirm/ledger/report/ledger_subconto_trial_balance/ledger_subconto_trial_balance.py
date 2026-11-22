@@ -15,8 +15,10 @@ from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day,
 
 from hivefirm.ledger.policy import organizations_with_ledger
 from hivefirm.ledger.queries import MAX_LEVELS as MAX_SLOTS, REGISTER
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
 
+REPORT = "Ledger Subconto Trial Balance"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Керівник", "Адміністратор")
 MIN_LEVELS = 1
 MAX_LEVELS = 3
@@ -162,18 +164,41 @@ def apply_variant(filters):
     filters.account_prefixes = list(prefixes or ())
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: the subconto kinds of the levels (by default those of the parameters or of the variant);
+    the resources are the balances and the turnover, Dr over Cr (also of the quantity and the currency)."""
+    filters = frappe._dict(filters or {})
+    default = as_list(filters.get("levels")) or list(VARIANTS.get(filters.get("variant"), ([],))[0])
+    keys = ("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance")
+    resources = structure.side_resources(keys)
+    for suffix, label in (("qty", "Quantity"), ("cur", "Currency Amount")):
+        resources += structure.side_resources((f"{key}_{suffix}", f"{_(label)} {_(key_label)}") for key, key_label in keys)
+    dimensions = structure.subconto_dimensions()
+    return structure.declare(dimensions, default or [key for key, _label in dimensions][:1], resources, MAX_LEVELS)
+
+
 def execute(filters=None):
     check_access()
     filters = prepare_filters(filters)
+    given = bool(filters.levels)
     apply_variant(filters)
+    settings = structure.settings_of(REPORT)
+    report = get_report_structure(filters)
+    # the levels the user chose replace those of the variant; the levels of the parameters stay
+    levels = None if given else structure.chosen_levels(report, settings)
+    if levels:
+        filters.levels = levels
+        filters._structured = 1
     validate_filters(filters)
-    return get_columns(filters), get_data(filters), get_header(filters)
+    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings)
+    return columns, data, get_header(filters)
 
 
 def get_header(filters):
     """Title above the report: «ОСВ по субконто {kinds} за {period}»."""
     filters = prepare_filters(filters)
-    apply_variant(filters)
+    if not filters.get("_structured"):
+        apply_variant(filters)
     kinds = ", ".join(
         frappe.db.get_value("Subconto Kind", kind, "kind_name") or kind for kind in as_list(filters.levels)
     )

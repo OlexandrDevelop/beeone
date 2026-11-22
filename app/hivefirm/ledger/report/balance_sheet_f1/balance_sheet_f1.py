@@ -22,6 +22,9 @@ from hivefirm.ledger.policy import ledger_enabled_on, policy_on
 from hivefirm.ledger.report.balance_sheet_f1 import checks
 from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns, opening_date, parse_formula
 from hivefirm.ledger.report.balance_sheet_f1.rounding import round_columns
+from hivefirm.ledger.report import structure
+
+REPORT = "Balance Sheet F1"
 
 F1_LINES = F1_ASSET_LINES + F1_LIABILITY_LINES
 
@@ -152,15 +155,24 @@ def validate_filters(filters):
         frappe.throw(_("Невірна одиниця виміру"))
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура» of the form: the lines stay as the blank has them (the only level is the line of the
+    form); the resource is the amount, at the start of the year over the one at the end of the period."""
+    return structure.form_structure(
+        [("amount", "Amount", [("opening", "At Start of Reporting Year"), ("closing", "At End of Reporting Period")])]
+    )
+
+
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     validate_filters(filters)
     exact = evaluate_columns(F1_LINES, filters.organization, filters.report_date)
     data = _rows(filters, exact)
+    columns, data = structure.stack(get_columns(filters), data, get_report_structure(filters), structure.settings_of(REPORT))
     messages = checks.run(exact, filters)
     if messages:
-        return get_columns(filters), data, checks.render_message(messages)
-    return get_columns(filters), data
+        return columns, data, checks.render_message(messages)
+    return columns, data
 
 
 @frappe.whitelist()

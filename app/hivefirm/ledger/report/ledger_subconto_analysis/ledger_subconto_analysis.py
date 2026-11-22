@@ -15,9 +15,11 @@ from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, flt, get_first_day, get_last_day, getdate, today
 
 from hivefirm.ledger.queries import REGISTER
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
 from hivefirm.ledger.report.ledger_subconto_trial_balance import ledger_subconto_trial_balance as lstb
 
+REPORT = "Ledger Subconto Analysis"
 ROLES = lstb.ROLES
 
 DETAIL_NONE = "Без деталізації"
@@ -148,16 +150,33 @@ def _groups(filters):
     return groups, {code: slot for code, (slot, _only) in slots.items()}
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: subconto value → account (the account when the detail asks for it, as by default); the
+    resources are the balances and the turnover, Dr over Cr."""
+    detail = (filters or {}).get("detail") or DETAIL_ACCOUNTS
+    return structure.declare(
+        [("value", "Subconto"), ("account", "Account")],
+        ["value"] if detail == DETAIL_NONE else ["value", "account"],
+        structure.side_resources(
+            (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
+        ),
+    )
+
+
 def execute(filters=None):
     check_access()
     filters = prepare_filters(filters)
     validate_filters(filters)
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    filters._levels = structure.chosen_levels(report, settings)
     message = _(HEADER).format(
         frappe.db.get_value("Subconto Kind", filters.subconto_kind, "kind_name") or filters.subconto_kind,
         getdate(filters.date_from).strftime("%d.%m.%Y"),
         getdate(filters.date_to).strftime("%d.%m.%Y"),
     )
-    return get_columns(filters), get_data(filters), message
+    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings)
+    return columns, data, message
 
 
 def get_columns(filters=None):
@@ -230,7 +249,52 @@ def get_data(filters):
             by_value.setdefault(value, {})[account] = cell
 
     corr = _corr_turnovers(filters, slots, by_value) if filters.detail == DETAIL_CORR else {}
+    if filters.get("_levels"):
+        return _regrouped(filters, by_value, corr, filters._levels)
     return _rows(filters, by_value, corr)
+
+
+def _regrouped(filters, by_value, corr, levels):
+    """The cells (value, account) under the levels the user chose; the correspondent accounts of the detail stay
+    under a row of one value and one account."""
+    present = _present(filters)
+    kind = filters.subconto_kind
+    cells = [
+        dict(cell, subconto_value=value, account=account)
+        for value, accounts in by_value.items()
+        for account, cell in accounts.items()
+    ]
+    dimensions = {
+        "value": (
+            lambda row: row["subconto_value"],
+            lambda row: present(kind, row["subconto_value"]),
+            lambda row: (present(kind, row["subconto_value"]) or "").lower(),
+        ),
+        "account": (lambda row: row["account"], lambda row: row["account"]),
+    }
+    rows = []
+    for row in structure.regroup(cells, levels, dimensions, dict.fromkeys(SUMS, "sum"), label_field="label"):
+        known = levels[: levels.index(row["group_dimension"]) + 1]
+        value = row.get("subconto_value") if "value" in known else None
+        account = row.get("account") if "account" in known else None
+        row["code"] = value if row["group_dimension"] == "value" else ""
+        if value and account:
+            row.update(row_type="account", drill=drill_account(filters, value, account))
+        elif value:
+            row.update(row_type="value", drill=drill_value(filters, value))
+        rows.append(row)
+        if not (value and account and len(known) == len(levels)):
+            continue
+        for corr_account, (debit, credit) in sorted(corr.get((value, account), {}).items()):
+            rows.append(
+                {
+                    "label": corr_account, "code": "", "indent": row["indent"] + 1, "subconto_value": value,
+                    "account": account, "corr_account": corr_account, "row_type": "corr",
+                    "turnover_dr": debit, "turnover_cr": credit,
+                    "drill": drill_corr(filters, value, account, corr_account, debit, credit),
+                }
+            )
+    return rows
 
 
 def _corr_turnovers(filters, slots, by_value):

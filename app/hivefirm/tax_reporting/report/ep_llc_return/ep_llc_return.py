@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+REPORT = "EP LLC Return"
+
 REPORT_TYPES = "original\nnew_original\ncorrecting"
 
 FILTERS = [
@@ -29,6 +31,14 @@ def get_filters():
 def get_columns():
     """Return an independent copy of the report column definitions."""
     return deepcopy(COLUMNS)
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» of the declaration: the lines of the declaration, as the blank has them (the only level is the line of the form); no resources (one
+    value a line)."""
+    from hivefirm.ledger.report import structure
+
+    return structure.form_structure()
 
 
 def execute(filters=None):
@@ -79,6 +89,9 @@ def execute(filters=None):
     titles = ["Ознака платника ПДВ", "Дохід наростаючим підсумком", "Дохід попередніх періодів",
               "Дохід кварталу", "Ставка ЄП, %", "Сума ЄП за квартал", "Сплачено ЄП за квартал",
               "Сума до сплати", "Кількість працівників", "Перевищення ліміту доходу"]
-    return get_columns(), [dict(line=str(i), indicator=title, value=flt(value, 2), amount=flt(value, 2),
-                                 source="Книга обліку / політика / розрахунки з бюджетом")
-                           for i, (title, value) in enumerate(zip(titles, values), 1)]
+    rows = [dict(line=str(i), indicator=title, value=flt(value, 2), amount=flt(value, 2),
+                 source="Книга обліку / політика / розрахунки з бюджетом")
+            for i, (title, value) in enumerate(zip(titles, values), 1)]
+    from hivefirm.ledger.report import structure
+
+    return structure.stacked(REPORT, get_columns(), rows, get_report_structure(filters))

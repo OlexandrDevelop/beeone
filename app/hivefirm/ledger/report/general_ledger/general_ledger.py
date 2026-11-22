@@ -15,7 +15,9 @@ from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, g
 
 from hivefirm.ledger import queries
 from hivefirm.ledger.policy import organizations_with_ledger
+from hivefirm.ledger.report import structure
 
+REPORT = "General Ledger"
 ROLES = ("Головний бухгалтер", "Бухгалтер", "Адміністратор")
 LEVEL_ACCOUNT = "Рахунок"
 LEVEL_SUBACCOUNT = "Субрахунок"
@@ -129,14 +131,47 @@ def validate_filters(filters):
             frappe.throw(_(OFF_BALANCE_ACCOUNT).format(off_balance[0]))
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: account → month as the report groups by default; the resources are the balances and the
+    turnover, Dr over Cr."""
+    return structure.declare(
+        [("account", "Account"), ("month", "Month")],
+        resources=[
+            ("opening", "Opening Balance", [("opening_dr", "Dr"), ("opening_cr", "Cr")]),
+            ("turnover", "Turnover", [("turnover_dr", "Dr"), ("turnover_cr", "Cr")]),
+            ("closing", "Closing Balance", [("closing_dr", "Dr"), ("closing_cr", "Cr")]),
+        ],
+    )
+
+
 def execute(filters=None):
     check_access()
     filters = _normalize(filters)
     if not filters.organizations or not organization_choices(filters.date_to):
         return columns(filters, []), [], None
     validate_filters(filters)
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
     data, corr_accounts = _data(filters)
-    return columns(filters, corr_accounts), data, None
+    levels = structure.chosen_levels(report, settings)
+    if levels:
+        data = _regroup(data, levels, corr_accounts)
+    cols, data = structure.stack(columns(filters, corr_accounts), data, report, settings)
+    return cols, data, None
+
+
+def _regroup(data, levels, corr_accounts):
+    """The month rows under the levels the user chose; a balance is the one of the first / last month of an account."""
+    account = lambda row: row["drill_account"]  # noqa: E731
+    measures = {f"turnover_{side}": "sum" for side in ("dr", "cr")}
+    measures.update({f"corr:{code}": "sum" for code in corr_accounts})
+    measures.update({f"opening_{side}": ("first", account) for side in ("dr", "cr")})
+    measures.update({f"closing_{side}": ("last", account) for side in ("dr", "cr")})
+    dimensions = {
+        "account": (account, lambda row: row["account"]),
+        "month": (lambda row: row["month"], lambda row: row["month"], lambda row: row["drill_month_from"]),
+    }
+    return structure.regroup([row for row in data if not row.get("is_total")], levels, dimensions, measures)
 
 
 def header_text(filters):

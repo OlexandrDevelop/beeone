@@ -13,9 +13,13 @@ from frappe import _
 from frappe.utils import get_first_day, get_last_day, getdate, today
 
 from hivefirm.ledger import express_check
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
 
+REPORT = "Accounting Express Check"
 ROLES = ("Головний бухгалтер", "Адміністратор")
+# the tab «Структура»: the levels of the problems, as the report groups them by default
+DIMENSIONS = (("severity", "Severity"), ("group", "Check Group"))
 
 VARIANT_FULL = "Повна перевірка"
 VARIANT_BEFORE_CLOSING = "Перед закриттям місяця"
@@ -93,10 +97,17 @@ def get_variants():
     return {name: list(groups) for name, groups in VARIANTS.items()}
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: severity and check group above the problems; no resources (the report has no numbers)."""
+    return structure.declare(DIMENSIONS)
+
+
 def execute(filters=None):
     check_access()
     filters = prepare_filters(filters)
     validate_filters(filters)
+    settings = structure.settings_of(REPORT)
+    filters._levels = structure.chosen_levels(get_report_structure(filters), settings)
     return get_columns(), get_data(filters)
 
 
@@ -124,6 +135,8 @@ def get_data(filters):
     if not problems:
         return [{"severity": "", "kind": "", "message": _(EMPTY_RESULT), "indent": 0}]
 
+    if filters.get("_levels"):
+        return _grouped(problems, filters._levels)
     rows = []
     for severity in express_check.SEVERITIES:
         of_severity = [p for p in problems if p["severity"] == severity]
@@ -149,4 +162,43 @@ def get_data(filters):
                         "indent": 2,
                     }
                 )
+    return rows
+
+
+def _grouped(problems, levels):
+    """The problems under the levels the user chose in the tab «Структура» (severity, check group, in their order)."""
+    order = {
+        "severity": {value: i for i, value in enumerate(express_check.SEVERITIES)},
+        "group": {value: i for i, value in enumerate(express_check.GROUPS)},
+    }
+    rows = []
+
+    def walk(part, depth):
+        level = levels[depth]
+        for value in sorted({p[level] for p in part}, key=lambda v: order[level].get(v, len(order[level]))):
+            of_value = [p for p in part if p[level] == value]
+            severity = of_value[0]["severity"]
+            row = {"severity": f"{_(severity)} ({len(of_value)})", "severity_level": severity, "indent": depth}
+            if level == "group":
+                row["kind"] = _(value)
+                if "severity" not in levels[:depth]:
+                    row.update(severity=f"({len(of_value)})", severity_level=None)
+            rows.append(row)
+            if depth + 1 < len(levels):
+                walk(of_value, depth + 1)
+                continue
+            for problem in sorted(of_value, key=lambda p: (str(p.get("date") or ""), p["code"])):
+                rows.append(
+                    {
+                        "severity": _(problem["severity"]),
+                        "severity_level": problem["severity"],
+                        "kind": _(problem["code"]),
+                        "message": problem.get("message"),
+                        "document": problem.get("document"),
+                        "document_type": problem.get("document_type"),
+                        "indent": depth + 1,
+                    }
+                )
+
+    walk(problems, 0)
     return rows

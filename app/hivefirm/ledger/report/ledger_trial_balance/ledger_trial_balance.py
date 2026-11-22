@@ -18,6 +18,9 @@ from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, g
 
 from hivefirm.ledger import queries
 from hivefirm.ledger.policy import organizations_with_ledger
+from hivefirm.ledger.report import structure
+
+REPORT = "Ledger Trial Balance"
 
 ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
 DETAIL_ACCOUNTS = "Рахунки"
@@ -150,15 +153,51 @@ def validate_filters(filters):
         frappe.throw(_(PERIOD_ORDER))
 
 
+STAGES = (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: accounts → subaccounts (the default follows «Detail Level»); the resources are the
+    balances and the turnover, Dr over Cr (also of the quantity and the currency)."""
+    detail = (filters or {}).get("detail_level") or DETAIL_SUBACCOUNTS
+    resources = structure.side_resources(STAGES)
+    for infix, label in (("qty", "Quantity"), ("cur", "Currency Amount")):
+        resources += structure.side_resources(
+            (f"{stage}_{infix}", f"{_(label)}: {_(title)}") for stage, title in STAGES
+        )
+    return structure.declare(
+        [("account", "Account"), ("subaccount", "Subaccount")],
+        ["account", "subaccount"] if detail == DETAIL_SUBACCOUNTS else ["account"],
+        resources,
+    )
+
+
+def apply_structure(filters, settings, given):
+    """The levels the user chose give the detail level (they replace the variant); a «Detail Level» changed from its
+    default in the parameters stays. The accounts are always the outer level (the chart is a tree)."""
+    levels = None if given else structure.chosen_levels(get_report_structure(filters), settings)
+    if levels:
+        filters.detail_level = DETAIL_SUBACCOUNTS if "subaccount" in levels else DETAIL_ACCOUNTS
+    return filters
+
+
+def _detail_given(filters):
+    return filters.get("detail_level") not in (None, "", DETAIL_SUBACCOUNTS)
+
+
 def execute(filters=None):
     check_access()
     filters = frappe._dict(filters or {})
+    given = _detail_given(filters)
     for key, value in defaults().items():
         if filters.get(key) in (None, "", []):
             filters[key] = value
     validate_filters(filters)
     _apply_variant(filters)
-    return columns(filters), data(filters), header_lines(filters)
+    settings = structure.settings_of(REPORT)
+    apply_structure(filters, settings, given)
+    cols, rows = structure.stack(columns(filters), data(filters), get_report_structure(filters), settings)
+    return cols, rows, header_lines(filters)
 
 
 def _apply_variant(filters):
@@ -178,11 +217,13 @@ def _prepared(filters):
     filters = frappe._dict(filters or {})
     if isinstance(filters.get("organizations"), str):
         filters.organizations = json.loads(filters.organizations) if filters.organizations.startswith("[") else [filters.organizations]
+    given = _detail_given(filters)
     for key, value in defaults().items():
         if filters.get(key) in (None, "", []):
             filters[key] = value
     validate_filters(filters)
     _apply_variant(filters)
+    apply_structure(filters, structure.settings_of(REPORT), given)
     return filters
 
 

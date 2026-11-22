@@ -10,6 +10,8 @@ from datetime import date
 import frappe
 from frappe.utils import add_days, cint, flt
 
+from hivefirm.ledger.report import structure
+
 REPORT_KIND = "profit_return"
 REGULATED_DOCTYPE = "Regulated Report"
 
@@ -194,6 +196,15 @@ def calculate(filters):
     return form_values(accounts, _manual(filters), flt(rate), sum(flt(row.paid) for row in payments))
 
 
+REPORT = "Profit Tax Return"
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» of the declaration: the lines as the blank has them (the only level is the line of the
+    form); no resources (one amount a line)."""
+    return structure.form_structure()
+
+
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     values, remaining = calculate(filters)
@@ -201,4 +212,4 @@ def execute(filters=None):
     rows = [{"line": code, "indicator": LINE_TITLES[int(code) - 1], "amount": values[code],
              "section": "adjustments" if code in ("10", "11", "18") else "declaration",
              "loss_remaining": remaining if code == "18" else None} for code in codes]
-    return get_columns(), rows
+    return structure.stacked(REPORT, get_columns(), rows, get_report_structure(filters))

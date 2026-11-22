@@ -4900,3 +4900,21 @@ The report has no structure settings,У звіту немає налаштува
 Balance on {0},Залишок на {0}
 Cost on {0},Собівартість на {0}
 Expense,Витрата,inventory
+Check Group,Група перевірок
+Deadline,Граничний термін
+Document Kind,Вид документа
+Form Line,Рядок форми
+Issued,Видані
+Received,Отримані
+Military Levy Accrued,Нараховано військовий збір
+Military Levy Withheld,Утримано військовий збір
+Off-Balance Turnover,Забалансовий оборот
+PIT Accrued,Нараховано ПДФО
+PIT Withheld,Утримано ПДФО
+Report / Payment,Звіт / платіж
+SSC Accrued,Нараховано ЄСВ
+SSC Withheld,Утримано ЄСВ
+Service Operations,Службові операції
+Sold (Z),Продано (Z)
+Subaccount,Субрахунок
+Subaccounts,Субрахунки

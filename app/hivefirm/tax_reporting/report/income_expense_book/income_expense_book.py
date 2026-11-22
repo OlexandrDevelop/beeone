@@ -11,6 +11,9 @@ from copy import deepcopy
 import frappe
 from frappe.utils import flt
 
+from hivefirm.ledger.report import structure
+
+REPORT = "Income Expense Book"
 SECTIONS = "All\nIncome\nExpenses"
 
 FILTERS = [
@@ -46,6 +49,12 @@ def get_filters():
 def get_columns():
     """Return an independent copy of the report column definitions."""
     return deepcopy(COLUMNS)
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» of the book: sections I and II as the book has them (the only level is the line of the
+    form); no resources (one amount a line)."""
+    return structure.form_structure()
 
 
 def execute(filters=None):
@@ -85,4 +94,4 @@ def execute(filters=None):
         rows.append({"section": frappe._(title), "description": frappe._("Разом"), "amount": round(sums[kind], 2)})
     if section == "All":
         rows.append({"section": frappe._("Підсумок"), "description": frappe._("Чистий дохід"), "amount": round(sums["income"] - sums["expense"], 2)})
-    return columns, rows
+    return structure.stacked(REPORT, columns, rows, get_report_structure(filters))

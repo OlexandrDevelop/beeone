@@ -14,6 +14,7 @@ from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, get_last_day, getdate, today
 
 from hivefirm.ledger.queries import REGISTER
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_account_trial_balance.ledger_account_trial_balance import (
     _groups,
     _keeps,
@@ -115,13 +116,32 @@ SIDE_DR = "Д"
 SIDE_CR = "К"
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: period → correspondent account (the period only when the step of the period is given, as
+    the report groups by default); the resources are the turnover and the currency turnover, Dr over Cr."""
+    filters = frappe._dict(filters or {})
+    by_period = (filters.get("period_step") or STEP_NONE) != STEP_NONE
+    return structure.declare(
+        [("period", "Period"), ("corr_account", "Correspondent Account")],
+        ["period", "corr_account"] if by_period else ["corr_account"],
+        resources=[
+            ("turnover", "Turnover", [("turnover_dr", "Dr"), ("turnover_cr", "Cr")]),
+            ("currency_turnover", "Currency Amount", [("cur_dr", "Dr"), ("cur_cr", "Cr")]),
+        ],
+    )
+
+
 def execute(filters=None):
     check_access()
     filters = frappe._dict(filters or {})
     apply_defaults(filters)
     apply_variant(filters)
     validate_filters(filters)
-    return get_columns(filters), get_data(filters), get_header(filters)
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    filters._levels = structure.chosen_levels(report, settings)
+    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings)
+    return columns, data, get_header(filters)
 
 
 def available_variants():
@@ -335,13 +355,28 @@ def get_data(filters):
         }
     ]
     all_rows = []
-    periods = _periods(begin, end, filters.period_step)
-    for label, p_from, p_to in periods:
+    levels = filters.get("_levels")
+    step = filters.period_step
+    if levels and "period" in levels and step == STEP_NONE:
+        step = STEP_MONTH  # the level «Period» of the tab «Структура» without a step: by months
+    periods = _periods(begin, end, step)
+    for index, (label, p_from, p_to) in enumerate(periods):
         rows = corr_rows(p_from, p_to, 0 if label is None else 1)
         all_rows += rows
+        if levels:
+            for row in rows:
+                row.update(_period=index, _period_label=label or "")
+            continue
         if label is not None:
             data.append({"corr_account": label, "bold": 1, "indent": 0, **totals(rows)})
         data.extend(rows)
+    if levels:
+        dimensions = {
+            "period": (lambda row: row["_period"], lambda row: row["_period_label"]),
+            "corr_account": (lambda row: row["corr_code"], lambda row: row["corr_account"]),
+        }
+        measures = dict.fromkeys(("turnover_dr", "turnover_cr") + (("cur_dr", "cur_cr") if with_currency else ()), "sum")
+        data.extend(structure.regroup(all_rows, levels, dimensions, measures, label_field="corr_account"))
     data.append({"corr_account": _(TURNOVER), "bold": 1, "indent": 0, **totals(all_rows)})
     data.append(
         {

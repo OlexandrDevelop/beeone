@@ -7,8 +7,10 @@ from frappe import _
 from frappe.utils import add_years, flt, formatdate, getdate
 
 from hivefirm.ledger.report.income_statement_f2 import checks
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.income_statement_f2.rounding import round_rows
 
+REPORT = "Income Statement F2"
 ROLES = ("Бухгалтер", "Керівник")
 UNITS = ["тис. грн", "грн"]
 DEFAULT_UNIT = "тис. грн"
@@ -438,6 +440,14 @@ def export_file(filters=None, file_type="xlsx"):
     frappe.response["type"] = "binary"
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура» of the form: the lines stay as the blank has them (the only level is the line of the
+    form); the resource is the amount, the reporting period over the same period of the previous year."""
+    return structure.form_structure(
+        [("amount", "Amount", [("current", "Current Period"), ("previous", "Previous Year Period")])]
+    )
+
+
 def execute(filters=None):
     frappe.only_for(ROLES)
     filters = frappe._dict(filters or {})
@@ -475,4 +485,5 @@ def execute(filters=None):
     messages = checks.run(frappe._dict(filters), section1_values)
     if messages:
         message = (message or "") + checks.render_message(messages)
-    return get_columns(), data, message
+    columns, data = structure.stack(get_columns(), data, get_report_structure(filters), structure.settings_of(REPORT))
+    return columns, data, message

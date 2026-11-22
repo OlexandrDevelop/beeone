@@ -18,7 +18,9 @@ from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, g
 
 from hivefirm.ledger import queries
 from hivefirm.ledger.policy import organizations_with_ledger
+from hivefirm.ledger.report import structure
 
+REPORT = "Journal Order"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Адміністратор")
 
 PERIOD_ORDER = "Початок періоду не може бути пізніше за кінець періоду"
@@ -247,13 +249,14 @@ def _group_label(key, filters):
     if filters.by_subconto:
         parts.append((get_link_title(doctype, sub) if doctype and sub else None) or sub or _("Without subconto"))
     if filters.by_day:
-        parts.append(formatdate(day, "dd.mm.yyyy"))
+        parts.insert(0 if filters.get("_day_first") else len(parts), formatdate(day, "dd.mm.yyyy"))
     return ", ".join(parts)
 
 
 def _group_sort(key, filters):
     sub, _doctype, day = key
-    return (str(sub).lower() if filters.by_subconto else "", str(day) if filters.by_day else "")
+    order = (str(sub).lower() if filters.by_subconto else "", str(day) if filters.by_day else "")
+    return order[::-1] if filters.get("_day_first") else order
 
 
 def _drill(filters, own, corr, side, key, day_range=True):
@@ -362,10 +365,37 @@ def _calculate(filters):
     return rows, sorted(corr_accounts)
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: the rows of a section by correspondent account (default), or by the first subconto and / or
+    by day (the correspondent accounts are then the columns); no resources (one amount a row)."""
+    return structure.declare(
+        [("corr_account", "Correspondent Account"), ("subconto", "Subconto"), ("day", "Date")],
+        ["corr_account"],
+        max_levels=2,
+    )
+
+
+def apply_structure(filters, levels):
+    """The levels the user chose replace the grouping flags of the variant; flags given in the filters stay."""
+    if not levels or filters.get("_grouping_given"):
+        return filters
+    filters.by_subconto = int("subconto" in levels)
+    filters.by_day = int("day" in levels)
+    filters._day_first = int(filters.by_subconto and filters.by_day and levels.index("day") < levels.index("subconto"))
+    return filters
+
+
 def execute(filters=None):
+    given = frappe._dict(filters or {})
+    explicit = any(int(given.get(key) or 0) for key in ("by_subconto", "by_day"))
     filters = prepare(filters)
+    filters._grouping_given = explicit
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    apply_structure(filters, structure.chosen_levels(report, settings))
     data, corr_accounts = _calculate(filters)
-    return get_columns(filters, corr_accounts), data
+    columns, data = structure.stack(get_columns(filters, corr_accounts), data, report, settings)
+    return columns, data
 
 
 @frappe.whitelist()

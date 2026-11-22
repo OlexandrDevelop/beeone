@@ -18,6 +18,10 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, getdate, today
 
+from hivefirm.ledger.report import structure
+
+REPORT = "VAT Return"
+
 REPORT_KIND = "vat_return"
 REGULATED_DOCTYPE = "Regulated Report"
 SCHEMA_REGISTRY = "XML Schema Registry"
@@ -341,6 +345,12 @@ def calculate(filters):
     return lines
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура» of the declaration: sections I-III and their lines as the blank has them (the only level is
+    the line of the form); the resource is the base over the VAT."""
+    return structure.form_structure([("amount", "Amount", (("base", "Base"), ("vat_amount", "VAT Amount")))])
+
+
 def execute(filters=None):
     """Script Report entry: section I-III rows with the internal line values."""
     filters = frappe._dict(filters or {})
@@ -358,7 +368,7 @@ def execute(filters=None):
                 "vat_amount": lines[code]["vat_amount"],
                 "indent": 1,
             })
-    return get_columns(), data
+    return structure.stacked(REPORT, get_columns(), data, get_report_structure(filters))
 
 
 # --- ZVT-025: control ratios VAT-1..VAT-7 --------------------------------------------------------------------

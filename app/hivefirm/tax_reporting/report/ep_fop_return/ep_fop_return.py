@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+REPORT = "EP FOP Return"
+
 GROUPS = "\nep_group_1\nep_group_2\nep_group_3_3pct\nep_group_3_5pct"
 REPORT_TYPES = "original\nnew_original\ncorrecting"
 
@@ -33,6 +35,14 @@ def get_filters():
 def get_columns():
     """Return an independent copy of the report column definitions."""
     return deepcopy(COLUMNS)
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура» of the declaration: the lines of the declaration by the single tax group, as the blank has them (the only level is the line of the form); no resources (one
+    value a line)."""
+    from hivefirm.ledger.report import structure
+
+    return structure.form_structure()
 
 
 def execute(filters=None):
@@ -119,4 +129,6 @@ def execute(filters=None):
                              amount=flt(value, 2), source="Політика / книга обліку / параметри податків",
                              taxable_income=taxable if i == 13 else None,
                              non_taxable_income=non_taxable if i == 13 else None))
-    return get_columns(), rows
+    from hivefirm.ledger.report import structure
+
+    return structure.stacked(REPORT, get_columns(), rows, get_report_structure(filters))

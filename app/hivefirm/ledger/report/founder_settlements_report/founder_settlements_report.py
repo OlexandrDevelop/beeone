@@ -12,8 +12,10 @@ from frappe import _
 from frappe.utils import add_days, flt, formatdate, getdate, today
 
 from hivefirm.ledger.policy import organizations_with_ledger
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
 
+REPORT = "Founder Settlements Report"
 ROLES = ("Головний бухгалтер", "Керівник")
 
 REGISTER = "Ledger Entry"
@@ -71,13 +73,32 @@ def validate_filters(filters):
         frappe.throw(_(NO_LEDGER).format(filters.organization))
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: the rows are the founders (the only level); the resources are the debt at the start over
+    the one at the end and the movements of the period (accrued, withheld, paid) one under another."""
+    return structure.declare(
+        [("founder", "Founder")],
+        resources=[
+            ("debt", "Debt", [("opening", "Debt at Start"), ("closing", "Payable (Debt at End)")]),
+            (
+                "movement",
+                "Movement",
+                [("accrued", "Dividends Accrued"), ("taxes", "Taxes Withheld"), ("paid", "Paid")],
+            ),
+        ],
+    )
+
+
 def execute(filters=None):
     check_access()
     filters = prepare_filters(filters)
     if not filters.organization or filters.organization not in osv.organization_choices(filters.date_to):
         return get_columns(), [], []
     validate_filters(filters)
-    return get_columns(), get_data(filters), get_header(filters)
+    columns, data = structure.stack(
+        get_columns(), get_data(filters), get_report_structure(filters), structure.settings_of(REPORT)
+    )
+    return columns, data, get_header(filters)
 
 
 def get_columns():

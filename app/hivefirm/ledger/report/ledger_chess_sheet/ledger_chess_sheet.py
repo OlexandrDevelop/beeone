@@ -12,8 +12,10 @@ from frappe import _
 from frappe.beeone import accounting_query as aq
 from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day, getdate, today
 
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_journal import ledger_journal as journal
 
+REPORT = "Ledger Chess Sheet"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Адміністратор")
 REGISTER = "Ledger Entry"
 
@@ -138,11 +140,13 @@ def read_pairs(filters, organizations):
 
 
 def build_matrix(filters, organizations):
-    """(matrix {dr: {cr: sum}}, off-balance {account: [dr, cr]}); the keys follow ``account_level``."""
+    """(matrix {dr: {cr: sum}}, off-balance {account: [dr, cr]}); the keys follow ``account_level`` (the rows are the
+    subaccounts when the levels of the tab «Структура» group them)."""
     info = _account_info()
     by_account = filters.account_level == LEVEL_ACCOUNT
     wanted = set(journal._with_subaccounts(filters.get("accounts")))
     key = (lambda code: _root(code, info)) if by_account else (lambda code: code)
+    row_key = (lambda code: code) if filters.get("_levels") else key
     matrix, off = {}, {}
     for row in read_pairs(filters, organizations):
         dr, cr, amount = row.account_dr, row.account_cr, flt(row.amount)
@@ -154,7 +158,7 @@ def build_matrix(filters, organizations):
                 if code and info.get(code, (0, 0, 0))[2] and (not wanted or code in wanted):
                     off.setdefault(key(code), [0.0, 0.0])[side] += amount
             continue
-        cell = matrix.setdefault(key(dr), {})
+        cell = matrix.setdefault(row_key(dr), {})
         cell[key(cr)] = cell.get(key(cr), 0.0) + amount
     return matrix, off, info
 
@@ -177,6 +181,19 @@ def get_columns(filters=None, matrix=None, off=None, info=None):
     return columns
 
 
+def _regroup(data, levels, info, columns):
+    """The debit rows under the levels the user chose: account, subaccount."""
+    dimensions = {
+        "account": (lambda row: _root(row["dr_code"], info), lambda row: account_title(_root(row["dr_code"], info), info)),
+        "subaccount": (lambda row: row["dr_code"], lambda row: account_title(row["dr_code"], info)),
+    }
+    measures = dict.fromkeys([*columns, "total"], "sum")
+    rows = structure.regroup(data, levels, dimensions, measures, label_field="account_dr")
+    for row in rows:
+        row.pop("diagonal", None)
+    return rows
+
+
 def get_rows(filters, matrix, off, info):
     data, totals, grand = [], {}, 0.0
     for dr in sorted(matrix):
@@ -189,6 +206,8 @@ def get_rows(filters, matrix, off, info):
         if dr in matrix[dr]:
             row["diagonal"] = f"cr:{dr}"  # Дт = Кт of the same account: grey
         data.append(row)
+    if data and filters.get("_levels"):
+        data = _regroup(data, filters._levels, info, [f"cr:{cr}" for cr in totals])
     if data:
         total = {"account_dr": _(TOTAL), "total": grand, "is_total": 1}
         total.update({f"cr:{cr}": amount for cr, amount in totals.items()})
@@ -207,8 +226,23 @@ def execute(filters=None):
     if not filters.organizations or not any(org in allowed for org in filters.organizations):
         return [], []
     validate_filters(filters)
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    filters._levels = structure.chosen_levels(report, settings)
     matrix, off, info = build_matrix(filters, journal._organizations(filters))
-    return get_columns(filters, matrix, off, info), get_rows(filters, matrix, off, info)
+    return structure.stack(get_columns(filters, matrix, off, info), get_rows(filters, matrix, off, info), report, settings)
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the debit accounts by account and / or subaccount (default: the level of the parameters);
+    the resource is the off-balance turnover, Dr over Cr."""
+    filters = frappe._dict(filters or {})
+    by_subaccount = filters.get("account_level") == LEVEL_SUBACCOUNT
+    return structure.declare(
+        [("account", "Account"), ("subaccount", "Subaccount")],
+        ["subaccount"] if by_subaccount else ["account"],
+        structure.side_resources((("off", "Off-Balance Turnover"),)),
+    )
 
 
 def header_text(filters):

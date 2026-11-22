@@ -12,6 +12,9 @@ from pathlib import Path
 import frappe
 from frappe.utils import date_diff, flt, get_first_day, get_last_day, getdate, nowdate
 
+from hivefirm.ledger.report import structure
+
+REPORT = "Tax Invoice Register"
 MAX_PERIOD_DAYS = 366
 
 GROUPINGS = {
@@ -133,6 +136,45 @@ def _rows(filters):
     return sorted(rows, key=lambda r: (str(r["invoice_date"] or ""), r["document"]))
 
 
+# the tab «Структура»: the dimensions of GROUPINGS (docs/пдв/звіт-реєстр-пн.md) above the documents
+DIMENSIONS = (
+    ("direction", "Direction"),
+    ("kind", "Document Kind"),
+    ("counterparty", "Counterparty"),
+    ("erpn_status", "ERPN Status"),
+    ("month", "Tax Period"),
+)
+DIRECTION_LABELS = {"issued": "Issued", "received": "Received"}
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: direction → kind by default (GROUPINGS «default»; without a choice the documents go in
+    date order as before); the resource is the base over the VAT."""
+    return structure.declare(
+        DIMENSIONS,
+        [level for level in GROUPINGS["default"] if level != "document"],
+        [("amount", "Amount", (("base", "Base"), ("vat_amount", "VAT")))],
+    )
+
+
+def _regroup(rows, levels):
+    """The documents under the levels the user chose, with the base and the VAT of every group."""
+    dimensions = {
+        "direction": (lambda r: r["direction"], lambda r: frappe._(DIRECTION_LABELS.get(r["direction"], r["direction"]))),
+        "kind": (lambda r: r["kind"], lambda r: r["kind"]),
+        "counterparty": (lambda r: r["counterparty"] or "", lambda r: r["counterparty"] or ""),
+        "erpn_status": (lambda r: r["erpn_status"] or "", lambda r: frappe._(r["erpn_status"] or "")),
+        "month": (lambda r: r["tax_period"] or "", lambda r: r["tax_period"] or "", lambda r: (r["tax_period"] or "")[3:] + (r["tax_period"] or "")[:2]),
+    }
+    out = structure.regroup(
+        rows, levels, dimensions, dict.fromkeys(("base", "vat_amount"), "sum"), label_field="document", detail=True
+    )
+    for row in out:
+        if row.get("is_group"):
+            row.pop("document_type", None)  # the label of a group is not a document
+    return out
+
+
 def execute(filters=None):
     """Issued and received invoices and adjustments of the period with the ERPN statuses (docs/пдв/звіт-реєстр-пн.md);
     sorted by the date of the document. The rows «without a tax invoice» are not shown here."""
@@ -142,4 +184,10 @@ def execute(filters=None):
         return columns, []
     if date_diff(filters.date_to, filters.date_from) > MAX_PERIOD_DAYS:
         frappe.throw(frappe._("Період не може бути довшим за 366 днів"))
-    return columns, _rows(filters)
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    rows = _rows(filters)
+    levels = structure.chosen_levels(report, settings)
+    if levels:
+        rows = _regroup(rows, levels)
+    return structure.stack(columns, rows, report, settings)

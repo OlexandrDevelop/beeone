@@ -11,6 +11,9 @@ from frappe.beeone import accounting_query as aq
 from frappe.desk.search import get_link_title
 from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day, getdate, nowdate
 
+from hivefirm.ledger.report import structure
+
+REPORT = "Ledger Account Card"
 SIDES = ("debit", "credit", "both")
 VARIANTS = ("card", "daily")
 DEFAULT_LIMIT = 5000
@@ -39,6 +42,26 @@ SELECTIONS_LINE = "Відбори: {0}"
 REGISTRAR_TEXT = "{0} {1} від {2}"
 
 
+# the tab «Структура»: the levels above the entries (the entries go in date order by default) and the resources Dr / Cr
+DIMENSIONS = (
+    ("day", "Date"),
+    ("document", "Document"),
+    ("corr_account", "Correspondent Account"),
+    ("own_subconto", "Account Subconto"),
+)
+RESOURCES = (
+    ("amount_turnover", "Amount", (("debit", "Debit"), ("credit", "Credit"))),
+    ("qty_turnover", "Quantity", (("qty_dr", "Quantity Debit"), ("qty_cr", "Quantity Credit"))),
+    ("cur_turnover", "Currency Amount", (("cur_dr", "Currency Debit"), ("cur_cr", "Currency Credit"))),
+)
+MEASURES = dict.fromkeys(("debit", "credit", "qty_dr", "qty_cr", "cur_dr", "cur_cr"), "sum")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the entries by date (default) or under the levels the user chooses; Dr over Cr."""
+    return structure.declare(DIMENSIONS, ["day"], RESOURCES)
+
+
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     check_access()
@@ -46,11 +69,27 @@ def execute(filters=None):
     if not filters.get("account"):
         return get_columns(filters), [], []
     validate_filters(filters)
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    filters._levels = structure.chosen_levels(report, settings)
     data, truncated = get_data(filters)
     message = get_header(filters)
     if truncated:
         message.append(_(TRUNCATED).format(int(filters.limit)))
-    return get_columns(filters), data, message
+    columns, data = structure.stack(get_columns(filters), data, report, settings)
+    return columns, data, message
+
+
+def _regroup(lines, levels):
+    """The entries under the levels the user chose, with the turnovers of every group."""
+    dimensions = {
+        "day": (lambda r: r.posting_date, lambda r: formatdate(r.posting_date, "dd.mm.yyyy")),
+        "document": (lambda r: r.registrar_name or "", lambda r: r.registrar or ""),
+        "corr_account": (lambda r: r.corr_account or "", lambda r: r.corr_account or ""),
+        "own_subconto": (lambda r: r.own_subconto or "", lambda r: r.own_subconto or ""),
+    }
+    rows = structure.regroup(lines, levels, dimensions, MEASURES, label_field="registrar", detail=True)
+    return [frappe._dict(row) for row in rows]
 
 
 def check_access():
@@ -328,7 +367,10 @@ def get_data(filters):
     ]
 
     data = [_balance_row(OPENING, opening, red)]
-    data.extend(_by_days(lines, red) if filters.variant == "daily" else lines)
+    if filters.get("_levels"):
+        data.extend(_regroup(lines, filters._levels))
+    else:
+        data.extend(_by_days(lines, red) if filters.variant == "daily" else lines)
     data.append(
         frappe._dict(
             registrar=_(TURNOVER), debit=flt(debit, 2), credit=flt(credit, 2),

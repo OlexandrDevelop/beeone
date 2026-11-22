@@ -25,8 +25,10 @@ from hivefirm.ledger.report.ledger_account_card.ledger_account_card import (
     _registrar_text,
     _subconto_filters,
 )
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_subconto_trial_balance import ledger_subconto_trial_balance as lstb
 
+REPORT = "Ledger Subconto Card"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Керівник", "Адміністратор")
 MIN_KINDS = 1
 MAX_KINDS = 3
@@ -85,6 +87,33 @@ def validate_filters(filters):
         frappe.throw(_(KINDS_COUNT))
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: the entries by date (default) or under the levels the user chooses; the amount and the
+    balance, Dr over Cr."""
+    return structure.declare(
+        [("day", "Date"), ("document", "Document"), ("account_dr", "Debit Account"), ("account_cr", "Credit Account")],
+        ["day"],
+        [
+            ("amount", "Amount", (("debit", "Debit"), ("credit", "Credit"))),
+            ("balance", "Balance", (("balance_dr", "Balance Debit"), ("balance_cr", "Balance Credit"))),
+        ],
+    )
+
+
+def _regroup(lines, levels):
+    """The entries under the levels the user chose, with the turnovers of every group."""
+    dimensions = {
+        "day": (lambda r: r.posting_date, lambda r: formatdate(r.posting_date, "dd.mm.yyyy")),
+        "document": (lambda r: r.registrar_name or "", lambda r: r.registrar or ""),
+        "account_dr": (lambda r: r.account_dr or "", lambda r: r.account_dr or ""),
+        "account_cr": (lambda r: r.account_cr or "", lambda r: r.account_cr or ""),
+    }
+    rows = structure.regroup(
+        lines, levels, dimensions, dict.fromkeys(("debit", "credit"), "sum"), label_field="registrar", detail=True
+    )
+    return [frappe._dict(row) for row in rows]
+
+
 def execute(filters=None):
     check_access()
     filters = frappe._dict(filters or {})
@@ -93,11 +122,15 @@ def execute(filters=None):
     if not _pairs(filters):
         frappe.msgprint(_(VALUE_REQUIRED), alert=True)
         return get_columns(), [], _(VALUE_REQUIRED)
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    filters._levels = structure.chosen_levels(report, settings)
     data, truncated = get_data(filters)
     message = get_header(filters)
     if truncated:
         message.append(_(TRUNCATED).format(int(filters.limit)))
-    return get_columns(), data, message
+    columns, data = structure.stack(get_columns(), data, report, settings)
+    return columns, data, message
 
 
 def get_columns(filters=None):
@@ -212,6 +245,8 @@ def get_data(filters):
         credit = sum(flt(line.credit) for line in lines)
     closing = flt(opening + debit - credit, 2)
 
+    if filters.get("_levels"):
+        lines = _regroup(lines, filters._levels)
     data = [_balance_row(OPENING, opening), *lines]
     data.append(frappe._dict(registrar=_(TURNOVER), debit=flt(debit, 2), credit=flt(credit, 2)))
     data.append(_balance_row(CLOSING, closing))

@@ -14,7 +14,9 @@ from frappe.desk.search import get_link_title
 from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, getdate, today
 
 from hivefirm.ledger.policy import organizations_with_ledger
+from hivefirm.ledger.report import structure
 
+REPORT = "Ledger Journal"
 ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
 DEFAULT_LIMIT = 5000
 
@@ -290,6 +292,48 @@ def _document_rows(entries):
     return data
 
 
+# the tab «Структура»: the levels above the entries (by date by default, by document in the variant «by document»)
+DIMENSIONS = (
+    ("day", "Date"),
+    ("document", "Document"),
+    ("account_dr", "Debit Account"),
+    ("account_cr", "Credit Account"),
+    ("organization", "Organization"),
+)
+RESOURCES = (
+    ("qty", "Quantity", (("qty_dr", "Debit Quantity"), ("qty_cr", "Credit Quantity"))),
+    ("currency_amount", "Currency Amount", (("currency_amount_dr", "Debit Currency Amount"), ("currency_amount_cr", "Credit Currency Amount"))),
+)
+MEASURES = dict.fromkeys(("amount", "qty_dr", "qty_cr"), "sum")
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the entries by date (by document in the variant «by document») or under the levels the
+    user chooses; the quantity and the currency amount Dr over Cr."""
+    by_document = (filters or {}).get("variant") == VARIANT_BY_DOCUMENT
+    return structure.declare(DIMENSIONS, ["document"] if by_document else ["day"], RESOURCES)
+
+
+def _regroup(entries, levels):
+    """The entries under the levels the user chose, with the amount of every group."""
+    dimensions = {
+        "day": (lambda r: r.posting_date, lambda r: formatdate(r.posting_date, "dd.mm.yyyy")),
+        "document": (lambda r: (r.registrar_type or "", r.registrar or ""), lambda r: r.registrar, lambda r: (str(r.posting_date), r.registrar or "")),
+        "account_dr": (lambda r: r.account_dr or "", lambda r: r.account_dr or ""),
+        "account_cr": (lambda r: r.account_cr or "", lambda r: r.account_cr or ""),
+        "organization": (lambda r: r.organization or "", lambda r: r.organization or ""),
+    }
+    data = []
+    for row in structure.regroup(entries, levels, dimensions, MEASURES, label_field="registrar", detail=True):
+        row = frappe._dict(row)
+        if row.get("is_group"):
+            row.tone = _row_tone(row)
+            if row.group_dimension != "document":
+                row.pop("registrar_type", None)  # the label of the group is not a document
+        data.append(row)
+    return data
+
+
 def get_data(filters, organizations):
     """Report rows of the chosen variant and the truncation flag."""
     variant = _variant(filters)
@@ -303,7 +347,10 @@ def get_data(filters, organizations):
         out.subconto_cr = _subconto_text(row, "cr")
         out.tone = _row_tone(out)
         entries.append(out)
-    data = _document_rows(entries) if variant == VARIANT_BY_DOCUMENT else entries
+    if filters.get("_levels"):
+        data = _regroup(entries, filters._levels)
+    else:
+        data = _document_rows(entries) if variant == VARIANT_BY_DOCUMENT else entries
     if entries:
         data.append({"registrar": _(TOTAL), "amount": sum(flt(r.amount) for r in entries), "tone": None})
     return data, truncated
@@ -321,12 +368,22 @@ def prepare(filters):
     return filters
 
 
+def apply_structure(filters):
+    """The levels the user chose in the tab «Структура» (they replace the grouping of the variant) and the settings."""
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    filters._levels = structure.chosen_levels(report, settings)
+    return report, settings
+
+
 def execute(filters=None):
     filters = prepare(filters)
+    report, settings = apply_structure(filters)
     organizations = _organizations(filters)
     data, truncated = get_data(filters, organizations)
     message = _(TRUNCATED).format(int(filters.limit)) if truncated else None
-    return get_columns(len(organizations) > 1), data, message
+    columns, data = structure.stack(get_columns(len(organizations) > 1), data, report, settings)
+    return columns, data, message
 
 
 KINDS = {"posting_date": "date", "amount": "money", "qty_dr": "qty", "qty_cr": "qty", "line_no": "text"}
@@ -335,6 +392,7 @@ KINDS = {"posting_date": "date", "amount": "money", "qty_dr": "qty", "qty_cr": "
 def table_model(filters):
     """Table model of the platform (`frappe.beeone.report_export`): header, filter lines, columns, rows."""
     filters = prepare(filters)
+    apply_structure(filters)
     organizations = _organizations(filters)
     data, truncated = get_data(filters, organizations)
     columns = [

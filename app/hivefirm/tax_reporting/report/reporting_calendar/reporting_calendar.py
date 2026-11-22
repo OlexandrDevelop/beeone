@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+REPORT = "Reporting Calendar"
+
 KINDS = "Reports\nPayments\nCertificates"
 STATUSES = "\nnot_created\ndraft\nfilled\nchecked\nsigned\nsent\naccepted\nrejected\noutdated"
 
@@ -63,6 +65,37 @@ def _working_deadline(day):
         day += timedelta(days=1)
     import frappe
     frappe.throw(frappe._("Work schedule has no working days"))
+
+
+# the tab «Структура»: the obligations by deadline (the order of the report) or under the levels the user chooses
+DIMENSIONS = (
+    ("deadline", "Deadline"),
+    ("organization", "Organization"),
+    ("item", "Report / Payment"),
+    ("status", "Status"),
+)
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the obligations in deadline order (default) or under the levels the user chooses; no
+    resources (one amount a row)."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(DIMENSIONS, ["deadline"])
+
+
+def _regroup(rows, levels):
+    """The obligations under the levels the user chose, with the amount due of every group."""
+    import frappe
+    from hivefirm.ledger.report import structure
+
+    dimensions = {
+        "deadline": (lambda r: r["deadline"], lambda r: frappe.utils.formatdate(r["deadline"], "dd.mm.yyyy")),
+        "organization": (lambda r: r["organization"], lambda r: r["organization"]),
+        "item": (lambda r: r["item"] or "", lambda r: r["item"] or ""),
+        "status": (lambda r: r["status"] or "", lambda r: frappe._(r["status"] or "")),
+    }
+    return structure.regroup(rows, levels, dimensions, {"amount_due": "sum"}, label_field="item", detail=True)
 
 
 def execute(filters=None):
@@ -189,4 +222,12 @@ def execute(filters=None):
                                     status=report.status, amount_due=flt(report.amount_to_pay),
                                     payment_deadline=_working_deadline(deadline + timedelta(days=cint(kind.payment_days)))
                                     if kind.payment_days is not None else None))
-    return get_columns(), sorted(rows, key=lambda r: (r["deadline"], r["organization"], r["item"]))
+    rows = sorted(rows, key=lambda r: (r["deadline"], r["organization"], r["item"]))
+    from hivefirm.ledger.report import structure
+
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    levels = structure.chosen_levels(report, settings)
+    if levels:
+        rows = _regroup(rows, levels)
+    return structure.stack(get_columns(), rows, report, settings)

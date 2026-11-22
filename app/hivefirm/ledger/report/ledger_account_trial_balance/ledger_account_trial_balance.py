@@ -19,7 +19,9 @@ from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day,
 
 from hivefirm.ledger.policy import organizations_with_ledger
 from hivefirm.ledger.queries import MAX_LEVELS, REGISTER
+from hivefirm.ledger.report import structure
 
+REPORT = "Ledger Account Trial Balance"
 ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
 LEVEL_SUBACCOUNTS = "Субрахунки"
 LEVEL_CURRENCY = "Валюта"
@@ -114,9 +116,55 @@ def _keeps(account, flag):
     return any(frappe.db.get_value("Ledger Account", code, flag) for code in _postable_accounts(account))
 
 
+BALANCE_RESOURCES = (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the levels of the report (subaccounts, the subconto kinds, currency), by default those of
+    the account; the resources are the balances and the turnover, Dr over Cr (also of the quantity and the currency)."""
+    filters = frappe._dict(filters or {})
+    account = filters.get("account")
+    default = _as_list(filters.get("levels")) or (default_levels(account) if account else [LEVEL_SUBACCOUNTS])
+    resources = structure.side_resources(BALANCE_RESOURCES)
+    for suffix, label in (("qty", "Quantity"), ("cur", "Currency Amount")):
+        resources += structure.side_resources(
+            (f"{key}_{suffix}", f"{_(label)} {_(key_label)}") for key, key_label in BALANCE_RESOURCES
+        )
+    return structure.declare(
+        [(LEVEL_SUBACCOUNTS, "Subaccounts"), *structure.subconto_dimensions(), (LEVEL_CURRENCY, "Currency")],
+        default,
+        resources,
+        MAX_LEVELS + 2,
+    )
+
+
+def account_levels(account, levels):
+    """The levels the account has: subaccounts of a group, its subconto kinds, currency of a currency account."""
+    kinds = {kind for code in _postable_accounts(account) for kind, _only in _account_kinds(code)}
+    is_group = frappe.db.get_value("Ledger Account", account, "is_group")
+    currency = _keeps(account, "currency_accounting")
+    return [
+        level
+        for level in levels
+        if level in kinds or (level == LEVEL_SUBACCOUNTS and is_group) or (level == LEVEL_CURRENCY and currency)
+    ]
+
+
+def apply_structure(filters, settings, given):
+    """The levels the user chose replace those of the variant; levels given in the filters stay."""
+    if given:
+        return filters
+    levels = structure.chosen_levels(get_report_structure(filters), settings)
+    levels = account_levels(filters.account, levels) if levels else None
+    if levels:
+        filters.levels = levels
+    return filters
+
+
 def execute(filters=None):
     check_access()
     filters = frappe._dict(filters or {})
+    given = bool(_as_list(filters.get("levels")))
     if filters.get("account") and filters.get("with_quantity") in (None, ""):
         filters.with_quantity = int(_keeps(filters.account, "quantity_accounting"))
     for key, value in defaults().items():
@@ -124,7 +172,10 @@ def execute(filters=None):
             filters[key] = value
     validate_filters(filters)
     apply_variant(filters)
-    return get_columns(filters), get_data(filters), get_header(filters)
+    settings = structure.settings_of(REPORT)
+    apply_structure(filters, settings, given)
+    columns, data = structure.stack(get_columns(filters), get_data(filters), get_report_structure(filters), settings)
+    return columns, data, get_header(filters)
 
 
 def available_variants(account):

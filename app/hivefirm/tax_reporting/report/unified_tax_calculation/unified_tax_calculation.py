@@ -12,6 +12,9 @@ from copy import deepcopy
 import frappe
 from frappe.utils import flt
 
+from hivefirm.ledger.report import structure
+
+REPORT = "Unified Tax Calculation"
 REPORT_KINDS = "tax_calc_pit\nssc_report"
 REPORT_TYPES = "original\nnew_original\ncorrecting"
 
@@ -134,6 +137,23 @@ def salary_rows(organization, start, end, report_kind):
     return sorted(rows, key=lambda r: (r["full_name"] or "", r.get("earning_type") or ""))
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура» of the appendices 4ДФ / Д1: the rows of the individuals as the blank has them (the only
+    level is the line of the form); the resources are the accrued amounts over the paid / withheld ones."""
+    return structure.form_structure(
+        [
+            ("income", "Income", (("accrued", "Accrued"), ("paid", "Paid"))),
+            ("pit", "PIT", (("pit_accrued", "PIT Accrued"), ("pit_withheld", "PIT Withheld"))),
+            (
+                "military_levy",
+                "Military Levy",
+                (("military_levy_accrued", "Military Levy Accrued"), ("military_levy_withheld", "Military Levy Withheld")),
+            ),
+            ("ssc", "SSC", (("ssc_accrued", "SSC Accrued"), ("ssc_withheld", "SSC Withheld"))),
+        ]
+    )
+
+
 def execute(filters=None):
     """Appendix 4ДФ (`tax_calc_pit`): the accruals of the quarter by individual with income code 101, then the dividends (109);
     Appendix 1 (Д1, `ssc_report`): the SSC base and amount per individual and month."""
@@ -148,4 +168,4 @@ def execute(filters=None):
             data += appendix_4df.dividend_rows(filters.organization, start, end)
         for number, row in enumerate(data, 1):
             row["row_no"] = number
-    return get_columns(), data
+    return structure.stacked(REPORT, get_columns(), data, get_report_structure(filters))

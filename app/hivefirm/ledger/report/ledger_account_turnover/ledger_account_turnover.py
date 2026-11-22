@@ -15,8 +15,10 @@ from frappe.utils import add_days, add_months, date_diff, flt, formatdate, get_f
 
 from hivefirm.ledger.policy import organizations_with_ledger
 from hivefirm.ledger.queries import REGISTER
+from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
 
+REPORT = "Ledger Account Turnover"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Керівник", "Адміністратор")
 
 STEP_DAY = "День"
@@ -279,6 +281,20 @@ def calculate(filters):
     return rows, sorted(corr_all)
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: the rows are the periods of the step of the parameters (the only level); the resources
+    are the balances and the turnover, Dr over Cr, and the turnover with every correspondent account."""
+    filters = frappe._dict(filters or {})
+    resources = structure.side_resources(
+        (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
+    )
+    resources += [
+        (f"corr:{corr}", corr, ((f"corr:{corr}:dr", "Debit"), (f"corr:{corr}:cr", "Credit")))
+        for corr in filters.get("corr_accounts") or []
+    ]
+    return structure.declare([("period", "Period")], resources=resources)
+
+
 def execute(filters=None):
     check_access()
     filters = prepare_filters(filters)
@@ -286,7 +302,10 @@ def execute(filters=None):
     validate_filters(filters)
     data, corr_accounts = calculate(filters)
     filters.corr_accounts = corr_accounts
-    return get_columns(filters), data, get_header(filters)
+    columns, data = structure.stack(
+        get_columns(filters), data, get_report_structure(filters), structure.settings_of(REPORT)
+    )
+    return columns, data, get_header(filters)
 
 
 def _drill_filters(filters):

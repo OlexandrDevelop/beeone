@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+REPORT = "Retail Fiscal Report"
+
 FILTERS = [
     {"fieldname": "organization", "label": "Organization", "fieldtype": "Link",
      "options": "Organization", "reqd": 1},
@@ -50,6 +52,41 @@ def get_filters():
 def get_columns():
     """Return an independent copy of the report column definitions."""
     return deepcopy(COLUMNS)
+
+
+# the tab «Структура»: the shifts by POS register (the order of the report) or under the levels the user chooses
+DIMENSIONS = (("pos_register", "POS Register"), ("day", "Date"), ("organization", "Organization"))
+RESOURCES = (
+    ("z_sold", "Sold (Z)", (("z_sell_cash", "Sold In Cash (Z)"), ("z_sell_card", "Sold By Card (Z)"))),
+    ("returned", "Returned", (("z_returns", "Returned (Z)"), ("return_receipts", "Returned By Receipts"))),
+    ("service", "Service Operations", (("service_in", "Cash Deposit"), ("service_out", "Cash Collection"))),
+    ("book", "Income Book", (("book_income", "In Income Book"), ("summary_invoice_base", "In Summary Tax Invoice"))),
+)
+MEASURES = (
+    "z_sell_cash", "z_sell_card", "z_returns", "sell_receipts", "return_receipts", "z_difference", "offline_pending",
+    "service_in", "service_out", "book_income", "summary_invoice_base", "book_difference", "cards_in_transit",
+)
+
+
+def get_report_structure(filters=None):
+    """The tab «Структура»: the shifts by POS register (default) or under the levels the user chooses; the resources
+    are the pairs Z / receipts, deposit / collection, book / summary invoice one under another."""
+    from hivefirm.ledger.report import structure
+
+    return structure.declare(DIMENSIONS, ["pos_register"], RESOURCES)
+
+
+def _regroup(rows, levels):
+    """The shifts under the levels the user chose, with the totals of every group."""
+    import frappe
+    from hivefirm.ledger.report import structure
+
+    dimensions = {
+        "pos_register": (lambda r: r["pos_register"] or "", lambda r: r["pos_register"] or ""),
+        "day": (lambda r: r["posting_date"], lambda r: frappe.utils.formatdate(r["posting_date"], "dd.mm.yyyy")),
+        "organization": (lambda r: r["organization"] or "", lambda r: r["organization"] or ""),
+    }
+    return structure.regroup(rows, levels, dimensions, dict.fromkeys(MEASURES, "sum"), label_field="z_report_no", detail=True)
 
 
 def execute(filters=None):
@@ -131,4 +168,11 @@ def execute(filters=None):
             service_out=flt(shift.service_out), book_income=book,
             summary_invoice_base=flt(invoice_bases.get(shift.name, 0), 2), book_difference=book_diff,
             cards_in_transit=flt(card - flt(shift.return_card), 2)))
-    return get_columns(), rows
+    from hivefirm.ledger.report import structure
+
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    levels = structure.chosen_levels(report, settings)
+    if levels:
+        rows = _regroup(rows, levels)
+    return structure.stack(get_columns(), rows, report, settings)

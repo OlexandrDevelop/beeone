@@ -10,7 +10,9 @@ from frappe import _
 from frappe.utils import add_days, flt, getdate, nowdate
 
 from hivefirm.ledger.policy import ledger_enabled_on
+from hivefirm.ledger.report import structure
 
+REPORT = "Budget Settlements Report"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Керівник", "Адміністратор")
 TAX_ACCOUNTS = ("641", "642", "651")
 PAYMENT_ACCOUNTS = ("30", "31")
@@ -23,13 +25,45 @@ TOTAL_LABEL = "Total for the organization"
 DATE_ORDER = "Period From must not be after Period To"
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура»: tax → tax period (the period when «By Period» is set, as by default); the resources are
+    the debt at the start over the one at the end and the movements (accrued, paid, other) one under another."""
+    by_period = (filters or {}).get("by_period") in (1, "1", True)
+    return structure.declare(
+        [("tax", "Tax"), ("tax_period", "Tax Period")],
+        ["tax", "tax_period"] if by_period else ["tax"],
+        [
+            ("debt", "Debt", (("opening", "Opening Debt"), ("closing", "Closing Debt"))),
+            ("movement", "Movement", (("accrued", "Accrued"), ("paid", "Paid"), ("other", "Other Write-offs"))),
+        ],
+    )
+
+
 def execute(filters=None):
     filters = frappe._dict(filters or {})
     check_access()
+    given = filters.get("by_period") in (1, "1", True)
     apply_defaults(filters)
     validate_filters(filters)
+    report = get_report_structure(filters)
+    settings = structure.settings_of(REPORT)
+    # the levels the user chose; «By Period» set in the parameters stays
+    levels = None if given else structure.chosen_levels(report, settings)
+    if levels:
+        filters.by_period = int("tax_period" in levels)
     data = get_data(filters)
-    return get_columns(filters), data
+    if levels and data:
+        data = [*_regroup(data[:-1], levels), data[-1]]
+    return structure.stack(get_columns(filters), data, report, settings)
+
+
+def _regroup(rows, levels):
+    """The rows of the taxes under the levels the user chose (the total of the organization stays last)."""
+    dimensions = {
+        "tax": (lambda row: row["tax"], lambda row: row["tax"]),
+        "tax_period": (lambda row: row.get("tax_period") or "", lambda row: row.get("tax_period"), lambda row: str(row.get("tax_period") or "")),
+    }
+    return structure.regroup(rows, levels, dimensions, dict.fromkeys(AMOUNTS, "sum"))
 
 
 def check_access():

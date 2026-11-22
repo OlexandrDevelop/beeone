@@ -10,6 +10,9 @@ from copy import deepcopy
 import frappe
 from frappe.utils import flt
 
+from hivefirm.ledger.report import structure
+
+REPORT = "Income Book"
 QUARTERS = "\n1\n2\n3\n4"
 
 FILTERS = [
@@ -66,6 +69,12 @@ def _quarter(date):
     return (date.month - 1) // 3 + 1
 
 
+def get_report_structure(filters=None):
+    """The tab «Структура» of the book: the entries as the book has them (the only level is the line of the form);
+    the resource is the income over the VAT in it."""
+    return structure.form_structure([("income", "Income", (("amount", "Income"), ("vat_amount", "Including VAT")))])
+
+
 def execute(filters=None):
     """Entries «Дохід» of the year by date with the cumulative income from the start of the year and the totals of the quarters
     (docs/звітність/книга-обліку-доходів.md); «Не дохід» only on request. The numbering is the order in the year."""
@@ -92,4 +101,4 @@ def execute(filters=None):
             rows.append({"description": frappe._("Підсумок кварталу {0}").format(quarter), "period_total": round(totals[quarter], 2)})
     if not filters.get("quarter") and totals:
         rows.append({"description": frappe._("Підсумок року"), "period_total": round(sum(totals.values()), 2)})
-    return columns, rows
+    return structure.stacked(REPORT, columns, rows, get_report_structure(filters))
