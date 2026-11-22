@@ -571,3 +571,12 @@ Variant,Варіант
 Журнал за рахунком,Журнал за рахунком
 Лише надходження,Лише надходження
 Payment Calendar Report,Платіжний календар
+payment_request_form,Заявка на витрачання коштів
+interest_statement,Довідка-розрахунок відсотків
+expense_report_form,Авансовий звіт (АЗ-1)
+cash_receipt_slip,Квитанція до ПКО
+cash_payment_order,Видатковий касовий ордер (КО-2)
+cash_receipt_order,Прибутковий касовий ордер (КО-1)
+payment_register,Реєстр оплат
+payment_order_register,Реєстр платіжних доручень
+payment_order_print,Платіжне доручення

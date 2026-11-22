@@ -17,13 +17,13 @@
       "fieldname": "date_from",
       "label": "Period From",
       "fieldtype": "Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "date_to",
       "label": "Period To",
       "fieldtype": "Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "organization",
@@ -49,7 +49,7 @@
       "fieldtype": "Select",
       "options": "For report period\nSince conversion",
       "default": "Since conversion",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     }
   ],
   "columns": [

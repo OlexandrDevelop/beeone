@@ -29,7 +29,7 @@
       "fieldname": "as_of_date",
       "label": "As of Date",
       "fieldtype": "Date",
-      "reqd": 1,
+      "reqd": 1, "mandatory": 1,
       "default": "Today"
     },
     {
@@ -68,14 +68,14 @@
       "fieldtype": "Select",
       "options": "Due Date\nDocument Date",
       "default": "Due Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "intervals",
       "label": "Intervals (days)",
       "fieldtype": "Data",
       "default": "0,30,60,90",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "amount_in",
@@ -83,7 +83,7 @@
       "fieldtype": "Select",
       "options": "Settlement Currency\nAccounting Currency",
       "default": "Accounting Currency",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "only_overdue",

@@ -276,3 +276,12 @@ Unit,Одиниця,inventory
 Create Warehouse Receipt Order,Створити прибутковий ордер
 Create Warehouse Issue Order,Створити видатковий ордер
 Not specified,Не вказано
+warehouse_issue_order,Видатковий ордер
+stock_count_comparison,Порівняльна відомість
+stock_surplus_act,Акт оприбуткування
+stock_count_sheet,Інвентаризаційний опис
+transfer_issue_note,Розхідний ордер
+stock_write_off_act,Акт списання запасів
+stock_transfer_note,Накладна на переміщення
+pick_list,Лист відбору
+warehouse_receipt_order,Прибутковий ордер

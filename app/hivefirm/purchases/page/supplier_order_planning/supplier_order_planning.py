@@ -168,6 +168,19 @@ def _default_unit(user_field, setting, unit_types):
 
 
 @frappe.whitelist()
+def get_defaults() -> dict:
+    """«Організація» of the page: the main organization of the user, else the one of the settings
+    (docs/закупівлі/формування-замовлень.md, «Організація › Заповнення»)."""
+    _check_access()
+    from hivefirm.company.settings import get_setting
+
+    return {
+        "organization": frappe.db.get_value("User Default", {"user": frappe.session.user}, "organization")
+        or get_setting("default_organization")
+    }
+
+
+@frappe.whitelist()
 def calculate(params) -> list[dict]:
     """The table of the calculation (docs/закупівлі/формування-замовлень.md, «Алгоритм»): the rows with a quantity to order."""
     _check_access()
@@ -226,6 +239,8 @@ def create_orders(params, rows) -> dict:
         if not contract:
             messages.append(f"Для постачальника „{supplier}“ немає договору „З постачальником“")
             continue
+        # a failed order of one supplier rolls back only itself: the orders created for the others stay
+        frappe.db.savepoint("supplier_order_planning")
         try:
             doc = frappe.new_doc("Supplier Order")
             doc.organization = params["organization"]
@@ -260,6 +275,6 @@ def create_orders(params, rows) -> dict:
             doc.insert()
             created.append(doc.name)
         except Exception as error:
-            frappe.db.rollback()
+            frappe.db.rollback(save_point="supplier_order_planning")
             messages.append(f"Замовлення постачальнику „{supplier}“ не створено: {error}")
     return {"created": created, "messages": messages}

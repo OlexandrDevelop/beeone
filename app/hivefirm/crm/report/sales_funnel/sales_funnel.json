@@ -17,13 +17,13 @@
       "fieldname": "date_from",
       "label": "Period From",
       "fieldtype": "Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "date_to",
       "label": "Period To",
       "fieldtype": "Date",
-      "reqd": 1,
+      "reqd": 1, "mandatory": 1,
       "default": "Today"
     },
     {
@@ -44,7 +44,7 @@
       "fieldtype": "Select",
       "options": "lead_created\nstage_entered",
       "default": "lead_created",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "include_lost",

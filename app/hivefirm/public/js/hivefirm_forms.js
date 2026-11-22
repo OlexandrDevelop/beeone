@@ -143,8 +143,9 @@ frappe.provide('hivefirm.forms');
     }
 
     // The answer of the server is merged into the form model: the rows stay the objects of locals (matched by name).
-    function applyAnswer(frm, answer) {
-        const skip = ['name', 'doctype', '__islocal', '__unsaved', 'docstatus', 'owner', 'creation', 'modified'];
+    // `keep`: fields the answer must not overwrite (the defaults of a new document that arrived after the request was sent).
+    function applyAnswer(frm, answer, keep) {
+        const skip = ['name', 'doctype', '__islocal', '__unsaved', 'docstatus', 'owner', 'creation', 'modified'].concat(keep || []);
         Object.keys(answer).forEach(function(k) {
             const v = answer[k];
             if (!Array.isArray(v)) {
@@ -226,6 +227,13 @@ frappe.provide('hivefirm.forms');
                             if (r && r.message) {
                                 applyDefaults(frm, r.message);
                                 frm.doc.__defaults_applied = true;
+                                // a «При зміні» already sent (a field the form set itself on load) answers with the doc
+                                // without these defaults: its answer keeps the filled values (KOM-07)
+                                frm._hf_defaults_seq = frm._hf_change_seq || 0;
+                                frm._hf_defaults_keys = Object.keys(r.message).filter(function(k) {
+                                    const v = r.message[k];
+                                    return !Array.isArray(v) && v !== null && v !== undefined && v !== '';
+                                });
                                 frm.refresh_fields();
                             }
                         }
@@ -286,7 +294,10 @@ frappe.provide('hivefirm.forms');
                 }
 
                 if (res.doc) {
-                    applyAnswer(frm, res.doc);
+                    const stale = reqSeq <= (frm._hf_defaults_seq || 0) ? (frm._hf_defaults_keys || []).filter(function(k) {
+                        return k !== fieldname && (res.doc[k] === null || res.doc[k] === undefined || res.doc[k] === '');
+                    }) : [];
+                    applyAnswer(frm, res.doc, stale);
                     frm.refresh_fields();
                     Object.keys(frm.fields_dict || {}).forEach(function(fn) {
                         if (frm.fields_dict[fn]?.grid?.refresh) {

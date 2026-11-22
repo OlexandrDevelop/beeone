@@ -26,13 +26,13 @@
       "fieldname": "date_from",
       "label": "Period From",
       "fieldtype": "Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "date_to",
       "label": "Period To",
       "fieldtype": "Date",
-      "reqd": 1,
+      "reqd": 1, "mandatory": 1,
       "default": "Today"
     },
     {

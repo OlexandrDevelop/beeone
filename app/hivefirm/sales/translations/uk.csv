@@ -357,3 +357,13 @@ Packaging,Тара
 Packaging Deposit Total,Σ застави тари
 Deposit Price,Ціна застави
 Sales Shipment Packaging,Тара видаткової накладної
+Commercial Offer,Комерційна пропозиція
+service_act,Акт виконаних робіт
+waybill,Товарно-транспортна накладна
+commission_transfer_note,Накладна на передачу на комісію
+commercial_offer,Комерційна пропозиція
+sales_shipment_invoice,Рахунок-фактура
+sales_shipment,Видаткова накладна
+serial_list,Специфікація серійних номерів
+invoice_for_payment,Рахунок на оплату
+Proforma Invoice,Рахунок-проформа

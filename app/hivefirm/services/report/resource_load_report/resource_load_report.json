@@ -26,13 +26,13 @@
       "fieldname": "date_from",
       "label": "Period From",
       "fieldtype": "Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "date_to",
       "label": "Period To",
       "fieldtype": "Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "organization",
@@ -70,7 +70,7 @@
       "fieldtype": "Select",
       "options": "Hour\nDay\nWeek",
       "default": "Day",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "show_kind",
@@ -78,7 +78,7 @@
       "fieldtype": "Select",
       "options": "Chart\nTable",
       "default": "Table",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "with_actual",

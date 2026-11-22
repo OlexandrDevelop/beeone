@@ -33,8 +33,9 @@ hivefirm.purchases.OrderPlanning = class OrderPlanning {
 			],
 		});
 		this.form.make();
-		frappe.db.get_single_value("HiveFirm Settings", "default_organization").then((value) => {
-			if (value && !this.form.get_value("organization")) this.form.set_value("organization", value);
+		// the main organization of the user, else the one of the settings
+		frappe.xcall(`${PLANNING}.get_defaults`).then((values) => {
+			if (values && values.organization && !this.form.get_value("organization")) this.form.set_value("organization", values.organization);
 		});
 		this.page.set_primary_action(__("Розрахувати"), () => this.calculate());
 		this.page.set_secondary_action(__("Створити замовлення"), () => this.create_orders());

@@ -66,7 +66,8 @@ def default_filters(context=None, user=None) -> dict:
     organizations = allowed_organizations(user)
     sections = variant.get("sections") or available_sections(user)
     if isinstance(sections, list):
-        sections = "\n".join(sections)
+        # the filter is a MultiSelect: its value is the ids separated by a comma
+        sections = ", ".join(sections)
     filters = {
         "counterparty": context.get("counterparty") or variant.get("counterparty") or None,
         "date_from": f"{_today().year}-01-01",

@@ -329,3 +329,12 @@ dated,від
 Period,Період
 Fixed Asset Card,Картка основного засобу
 Asset Register Report,Відомість основних засобів
+lease_receipt_act,Акт приймання-передачі орендованого майна
+special_wear_return_act,Акт повернення спецодягу на склад
+lease_return_act,Акт повернення орендованого майна
+special_wear_issue_sheet,Відомість обліку видачі спецодягу (типова форма № МШ-8)
+asset_revaluation_act,Акт переоцінки необоротного активу
+rent_statement,Довідка-розрахунок орендної плати
+special_wear_monthly_statement,Довідка-розрахунок списання вартості спецодягу
+special_wear_writeoff_act,Акт списання спецодягу (типова форма № МШ-9)
+asset_modernization_act,"Акт приймання-передачі відремонтованих, реконструйованих та модернізованих об'єктів (типова форма № ОЗ-2)"

@@ -30,7 +30,7 @@
       "label": "Organization",
       "fieldtype": "Link",
       "options": "Organization",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "report_kind",
@@ -38,19 +38,19 @@
       "fieldtype": "Select",
       "options": "tax_calc_pit\nssc_report",
       "default": "tax_calc_pit",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "year",
       "label": "Year",
       "fieldtype": "Int",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "period_number",
       "label": "Period Number",
       "fieldtype": "Int",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "report_type",
@@ -58,7 +58,7 @@
       "fieldtype": "Select",
       "options": "original\nnew_original\ncorrecting",
       "default": "original",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "include_dismissed",

@@ -8,8 +8,10 @@ Source of truth: docs/продажі/видаткова-накладна.md («�
 
 * VAT first event: a receipt «issued» / «goods_shipment» per VAT rate (rows with the same rate are collapsed) when VAT
   accounting is on, the document is taxable, the organization is a VAT payer, the VAT is not zero and the buyer has a tax
-  number. The full amounts of the document are written; the decrease by the part covered by a payment (А1) is done by the
-  subsystem «пдв». The tax liability is written by the tax invoice, not here.
+  number. А1/А5 (docs/пдв/регістр-перша-подія.md, docs/пдв/податкова-накладна.md): the part of the shipment offset against
+  the advances of the contract (the rows «Аванс» of «Розрахунки з покупцями» of this document) is covered by the payment —
+  the receipt is the uncovered part only, and the not issued balance of the covering payment is written off by an expense
+  (hivefirm/vat/first_event_cover.py). The tax liability is written by the tax invoice, not here.
 * Tax book: a sole proprietor on the general system gets one expense `cost_of_goods` per stock row (the registrar, the shipment, is the source document) on the date of the
   document; the amount is the cost of the expense of the document in «Запаси» (the estimate, the closing of the month
   refines it). The income is not written: it is recognized by the receipt of money.
@@ -81,23 +83,12 @@ def first_event_movements(doc):
         entry = per_rate.setdefault(row.get("vat_rate"), [Decimal(0), Decimal(0)])
         entry[0] += amount_without_vat(doc, row)
         entry[1] += vat
-    return [
-        {
-            "organization": doc.get("organization"),
-            "direction": "issued",
-            "counterparty": doc.get("counterparty"),
-            "contract": doc.get("contract"),
-            "event_document_type": DOCTYPE,
-            "event_document": doc.name,
-            "vat_rate": rate,
-            "event_kind": EVENT_KIND,
-            "base": _money(base * factor),
-            "vat_amount": _money(vat * factor),
-            "event_date": doc.get("posting_date"),
-            "movement": "receipt",
-        }
-        for rate, (base, vat) in per_rate.items()
-    ]
+    from hivefirm.sales.doctype.sales_shipment.sales_shipment_settlement_movements import settlement_movements
+    from hivefirm.vat.first_event_cover import first_event_rows
+
+    per_rate = {rate: (base * factor, vat * factor) for rate, (base, vat) in per_rate.items()}
+    total = pricing._dec(doc.get("document_amount")) * factor
+    return first_event_rows(doc, DOCTYPE, EVENT_KIND, per_rate, total, settlement_movements(doc))
 
 
 @movements(BOOK)

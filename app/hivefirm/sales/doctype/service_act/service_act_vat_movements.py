@@ -6,8 +6,8 @@
 Source of truth: docs/продажі/акт-виконаних-робіт.md («Рухи по регістрах › ПДВ і бухгалтерський облік») and
 docs/пдв/регістр-перша-подія.md. A receipt «issued» is written per VAT rate (rows with the same rate are collapsed)
 when VAT accounting is on, the organization is a VAT payer on the date of the document, the act is taxable, the VAT
-of the row is not zero and the buyer has a tax number. The full amounts of the act are written: the decrease by the
-part already covered by a payment is done by the subsystem «пдв». The tax liability and the accounting entries are
+of the row is not zero and the buyer has a tax number. The part covered by the advances of the contract is not written
+(А1/А5, hivefirm/vat/first_event_cover.py). The tax liability and the accounting entries are
 not written here. Cancelling and editing a posted document are done by the platform from the lists returned here.
 """
 
@@ -67,20 +67,9 @@ def first_event_movements(doc):
         entry = per_rate.setdefault(row.get("vat_rate"), [Decimal(0), Decimal(0)])
         entry[0] += pricing._dec(row.get("total")) - vat
         entry[1] += vat
-    return [
-        {
-            "organization": doc.get("organization"),
-            "direction": "issued",
-            "counterparty": doc.get("counterparty"),
-            "contract": doc.get("contract"),
-            "event_document_type": DOCTYPE,
-            "event_document": doc.name,
-            "vat_rate": rate,
-            "event_kind": EVENT_KIND,
-            "base": _money(base * factor),
-            "vat_amount": _money(vat * factor),
-            "event_date": doc.get("posting_date"),
-            "movement": "receipt",
-        }
-        for rate, (base, vat) in per_rate.items()
-    ]
+    from hivefirm.sales.doctype.service_act.service_act_settlements_movements import settlement_movements
+    from hivefirm.vat.first_event_cover import first_event_rows
+
+    per_rate = {rate: (base * factor, vat * factor) for rate, (base, vat) in per_rate.items()}
+    total = sum((base + vat for base, vat in per_rate.values()), Decimal(0))
+    return first_event_rows(doc, DOCTYPE, EVENT_KIND, per_rate, total, settlement_movements(doc))

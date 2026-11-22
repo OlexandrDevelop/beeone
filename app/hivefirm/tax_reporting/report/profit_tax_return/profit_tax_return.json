@@ -30,7 +30,7 @@
       "label": "Organization",
       "fieldtype": "Link",
       "options": "Organization",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "periodicity",
@@ -38,26 +38,26 @@
       "fieldtype": "Select",
       "options": "quarter\nhalf_year\nnine_months\nyear",
       "default": "quarter",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "year",
       "label": "Year",
       "fieldtype": "Int",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "period_number",
       "label": "Period Number",
       "fieldtype": "Int",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "cumulative",
       "label": "Cumulative Total",
       "fieldtype": "Check",
       "default": 1,
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "manual_differences",

@@ -33,13 +33,13 @@
       "label": "Organization",
       "fieldtype": "Link",
       "options": "Organization",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "year",
       "label": "Year",
       "fieldtype": "Int",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "quarter",
@@ -52,7 +52,7 @@
       "fieldtype": "Select",
       "options": "All\nIncome\nExpenses",
       "default": "All",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "confirmed_only",

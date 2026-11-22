@@ -30,19 +30,19 @@
       "label": "Organization",
       "fieldtype": "Link",
       "options": "Organization",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "date_from",
       "label": "Date From",
       "fieldtype": "Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "date_to",
       "label": "Date To",
       "fieldtype": "Date",
-      "reqd": 1
+      "reqd": 1, "mandatory": 1
     },
     {
       "fieldname": "pos_register",

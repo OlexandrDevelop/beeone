@@ -61,7 +61,6 @@ def check_inventory_on_submit(doc):
 
     use_variants = cint(get_setting("use_item_variants"))
     use_batches = cint(get_setting("use_batches"))
-    use_bins = cint(get_setting("use_storage_bins"))
     seen = {}
     warnings = []
     for row in doc.get("inventory") or []:
@@ -75,8 +74,7 @@ def check_inventory_on_submit(doc):
             _required_column("Характеристика", n)
         if use_batches and flags.get("use_batches") and not row.batch:
             _required_column("Партія", n)
-        if use_bins and not row.bin:
-            _required_column("Комірка", n)
+        # «Комірка» is not mandatory: empty = the balance without a bin (docs/компанія/введення-початкових-залишків.md)
         key = (row.item, row.item_variant or None, row.batch or None, row.bin or None)
         if key in seen:
             frappe.throw(f"У рядках {seen[key]} і {n} повторюються дані")

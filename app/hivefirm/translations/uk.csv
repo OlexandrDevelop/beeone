@@ -355,7 +355,6 @@ Campaign Mailing,Розсилка
 Campaign Mailing Recipient,Одержувач розсилки
 Can Close Shift,Може закривати зміну
 Can Refund,Може оформлювати повернення
-Cancel,Скасування проведення
 Cancel Receipt,Скасувати чек
 Cancel import,Скасувати завантаження
 Cancel posting,Скасувати проведення
@@ -600,7 +599,6 @@ Country Code,Код країни
 Covered Amount,Закрито
 Cr,Кт
 Cr {0},Кт {0}
-Create,Створення
 Create Bad Debt Reserve,Створювати резерв сумнівних боргів
 Create Bank Counterparty,Створити контрагента банку
 Create Based On,Створити на підставі
@@ -759,7 +757,6 @@ Default Supplier,Основний постачальник
 Default Value,Значення за замовчуванням
 DefaultValue,Значення за замовчуванням
 Deferred income,Доходи майбутніх періодів
-Delete,Видалення
 Delete Marked Items,Видалення позначених об'єктів
 Delete record,Видалити запис
 Delete row,Видалити рядок
@@ -907,7 +904,6 @@ Employment Type,Тип зайнятості
 Enabled,Увімкнено
 End,Кінець
 End At,Закінчення
-End Date,Дата погашення
 End Time,Закінчення
 Enterprise Resource,Ресурс підприємства
 Enterprise Resource Unavailability,Недоступність ресурсу підприємства
@@ -2486,7 +2482,6 @@ Subconto Values,Значення субконто
 Subconto kind is not filled in row {0},Не заповнено вид субконто в рядку {0}
 Subconto kind «{0}» is specified twice,Вид субконто «{0}» указано двічі
 Subject,Тема
-Submit,Проведення
 Success,Успішно
 Suggested Document Type,Запропонований тип документа
 Suggested Operation Kind,Запропонований вид операції
@@ -2702,7 +2697,6 @@ Unused Days,Невикористані дні
 Unused Vacations,Невикористані відпустки
 Uom,Одиниця виміру
 Up · Ctrl + Shift + ↑,Вгору · Ctrl + Shift + ↑
-Update,Зміна
 Update from Classifier,Оновити з класифікатора
 Upper,Верхній регістр
 Use Batches,Вести облік за партіями

@@ -69,9 +69,12 @@ frappe.provide('hivefirm.print');
             if (!result || !result.formats || !result.formats.length) return;
             // перша форма — за замовчуванням для вбудованого перегляду друку
             frm.meta.default_print_format = result.formats[0];
+            // the name of the form as in docs (its translation); the choice opens the print preview of the shell,
+            // as the menu of the print icon does
             result.formats.forEach(function(print_format) {
-                frm.add_custom_button(print_format, function() {
-                    hivefirm.print.open(frm, print_format);
+                frm.add_custom_button(__(print_format), function() {
+                    if (frm.print_doc) frm.print_doc(print_format);
+                    else hivefirm.print.open(frm, print_format);
                 }, __('Друк'));
             });
             frm.add_custom_button(__('Друк комплекту'), function() {

@@ -829,7 +829,10 @@ def _vat_percent(vat_rate):
 def _shipment_rows(organization, doc, counterparty, contract):
     table = next((t for t in ("inventory", "services") if doc.meta.has_field(t)), None)
     rest = _register_rest(organization, doc.doctype, doc.name)
-    advance = advance_rest(organization, counterparty, contract)
+    # a posted document has offset its advances already (А1/А5): the covered share is the part of the document paid by the
+    # advances in «Розрахунки з покупцями»; a draft is covered by the not issued advance rest of the contract
+    share = _covered_share(doc) if doc.docstatus == 1 else None
+    advance = advance_rest(organization, counterparty, contract) if share is None else 0
     result = []
     for row in (doc.get(table) or []) if table else []:
         kind, percent = _vat_percent(row.vat_rate) if row.vat_rate else (None, 0)
@@ -837,6 +840,8 @@ def _shipment_rows(organization, doc, counterparty, contract):
             continue
         base = flt(row.total) - flt(row.vat_amount)
         full = base
+        if share:
+            base = round(base * (1 - share), 2)
         entry = rest.get((cint(row.idx), row.vat_rate))
         if entry and entry[0] > 0:
             # the part of the row already written in posted invoices is not repeated
@@ -868,6 +873,21 @@ def _shipment_rows(organization, doc, counterparty, contract):
             }
         )
     return result
+
+
+def _covered_share(doc) -> float:
+    """The share (0…1) of the posted sale document paid by the advances it offset (rows «Аванс» of its settlements)."""
+    if not frappe.db.exists("DocType", "Customer Settlements"):
+        return 0.0
+    covered = -flt(
+        frappe.db.sql(
+            """select coalesce(sum(amount), 0) from `tabCustomer Settlements`
+            where registrar_type = %s and registrar = %s and settlement_type = 'advance' and direction = 'expense'""",
+            (doc.doctype, doc.name),
+        )[0][0]
+    )
+    total = flt(doc.get("document_amount")) * flt(doc.get("exchange_rate") or 1) / flt(doc.get("exchange_multiplicity") or 1)
+    return min(covered / total, 1.0) if covered > 0 and total > 0 else 0.0
 
 
 def _prepayment_rows(organization, doc):
