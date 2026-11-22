@@ -44,8 +44,8 @@ Hand count of the period 01–30.11.2026 (Дт − Кт; amounts in UAH, the ent
 Turnover of the month, both sides: 23 202 (D1 1 200 + D2 400 + D3 1 408 + D4 500 + D5 200 + D6 300 + D7 100 + D9 14 500 + D10 150 +
 D12 100 + D13 4 000 + D14 144 + D15 200), 19 entries.
 
-DEFECTS: DEF-1…4 and DEF-6 are fixed (T-2502), their tests are normal now; DEF-5 stays for the stubs still marked ``expectedFailure``
-(the card of the subconto is implemented, its test now passes the parameters of the docs):
+DEFECTS: all fixed — DEF-1…4 and DEF-6 (T-2502), DEF-5 (the nine reports implemented, T-2513); no test is marked
+``expectedFailure`` (the record of the defects is kept below):
 
  DEF-1  «Оборотно-сальдова відомість», row «Разом» (``docs/бухоблік/звіт-осв.md`` § Перевірка правильності): opening Дт and Кт must
         be the sums of the first-level rows (1 200 / 1 200: Дт 104, Кт 401), actual 0 / 0 (the signed balances are added, so the
