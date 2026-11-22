@@ -10,16 +10,47 @@ Features:
 - Calls self.check_balances() after movements are written
 - Blocks posting of documents marked for deletion (deletion_mark == 1)
 - Blocks posting/unposting in locked periods via check_period_lock
+- «Відображати в управлінському обліку» (`reflect_in_management`) off: only the ledger entries and the VAT registers
+  stay; both it and «Відображати в бухобліку» off is refused (docs/бухоблік/проводки-документів.md, А1б)
 """
 
 import inspect
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import cint
 from frappe.beeone.registers import meta as reg_meta
 from frappe.beeone.registers import totals
 from frappe.beeone.registers import posting
 from frappe.beeone.registers.record_set import RecordSet, register_write
+
+
+LEDGER_FLAG = "reflect_in_ledger"
+MANAGEMENT_FLAG = "reflect_in_management"
+
+
+def kept_without_management(register: str) -> bool:
+    """Registers a document without management accounting still writes, as in UTP: the ledger entries and VAT."""
+    return register == "Ledger Entry" or register.startswith("VAT ")
+
+
+def _flag_off(doc, fieldname: str) -> bool:
+    return doc.meta.has_field(fieldname) and doc.get(fieldname) is not None and not cint(doc.get(fieldname))
+
+
+def reflects_in_management(doc) -> bool:
+    """False when the document has «Відображати в управлінському обліку» and it is off."""
+    return not _flag_off(doc, MANAGEMENT_FLAG)
+
+
+def check_reflect_flags(doc) -> None:
+    """A posted document always has movements: both flags off is refused. The documents without movements
+    (NO_MOVEMENTS of the guard test) have neither flag."""
+    if _flag_off(doc, LEDGER_FLAG) and _flag_off(doc, MANAGEMENT_FLAG):
+        frappe.throw(
+            _("Документ не можна провести без рухів: позначте «Відображати в бухобліку» або «Відображати в управлінському обліку»"),
+            title=_("Відображення документа"),
+        )
 
 
 class HiveFirmDocument(Document):
@@ -103,6 +134,7 @@ class HiveFirmDocument(Document):
     def _check_before_post(self) -> None:
         if self.get("deletion_mark"):
             frappe.throw(_("Документ позначено на видалення"))
+        check_reflect_flags(self)
         posting.check_period_lock(self)
 
     def _check_before_unpost(self) -> None:
@@ -154,6 +186,16 @@ class HiveFirmDocument(Document):
     def _post_movements(self) -> None:
         self._post_management_movements()
         self._run_extenders()
+        if not reflects_in_management(self):
+            self._remove_management_movements()
+
+    def _remove_management_movements(self) -> None:
+        """«Відображати в управлінському обліку» off: the rows of the management registers are deleted in the same
+        transaction, after the ledger entries are formed from them (А1 reads the stock and settlement movements)."""
+        with register_write():
+            for reg_name in reg_meta.movement_registers(self.doctype):
+                if not kept_without_management(reg_name):
+                    RecordSet(reg_name, self.doctype, self.name).delete()
 
     def _post_management_movements(self) -> None:
         registers = reg_meta.movement_registers(self.doctype)

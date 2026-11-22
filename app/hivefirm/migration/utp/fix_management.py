@@ -4,7 +4,8 @@ bench --site <site> execute hivefirm.migration.utp.fix_management.run --kwargs "
 
 1. Документи HiveFirm, перенесені з документів 1С без управлінського обліку (`management.off`: «Отражать в
    управленческом учете» = Ложь — серія БМ; платіжне доручення без «Оплачено»), втрачають рухи управлінських регістрів
-   (запаси, розрахунки, гроші, продажі, замовлення, доходи й витрати); ПДВ і проводки лишаються.
+   (запаси, розрахунки, гроші, продажі, замовлення, доходи й витрати); ПДВ і проводки лишаються. Документ із позначкою
+   «Відображати в управлінському обліку» отримує її = 0 (`management_flags`), тож перепроведення рухів не повертає.
 2. Документи 1С, яких немає в utp_map (завантаження впало: замовлення в оплаті непроведене / іншого контрагента /
    виконане, рахунок контрагента чужий), завантажуються виправленим завантажувачем.
 
@@ -33,6 +34,9 @@ def run(path="/home/frappe/utp-dump", dry=True, commit_every=50):
 		if frappe.db.get_value(doctype, name, "docstatus") != 1:
 			continue
 		doc = frappe.get_doc(doctype, name)
+		# з обома знятими позначками документ не проводиться: позначку такому не ставимо (рішення — management_flags)
+		if management.has_flag(doctype) and doc.get("reflect_in_ledger") and not dry:
+			frappe.db.set_value(doctype, name, "reflect_in_management", 0, update_modified=False)
 		if dry:
 			from frappe.beeone.registers import meta as reg_meta
 

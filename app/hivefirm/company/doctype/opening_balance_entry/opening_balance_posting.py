@@ -479,9 +479,11 @@ def extend_movements(doc, unpost=False) -> None:
     """Movement extender: the depreciation parameters follow posting and unposting of the document."""
     if doc.doctype != DOCTYPE or not _is_assets(doc):
         return
+    from hivefirm.core.document import reflects_in_management
+
     if unpost:
         delete_depreciation_params(doc)
-    else:
+    elif reflects_in_management(doc):
         write_depreciation_params(doc)
 
 

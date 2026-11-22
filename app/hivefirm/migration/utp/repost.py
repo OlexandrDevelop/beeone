@@ -5,8 +5,9 @@
 
 bench --site <site> execute hivefirm.migration.utp.repost.run --kwargs "{'doctypes': 'Purchase Receipt,Sales Shipment'}"
 (без doctypes — усі проведені документи з таблиці відповідностей utp_map).
-Документи 1С без управлінського обліку (`management.off`) після перепроведення знову втрачають рухи управлінських
-регістрів; для цього потрібен пакет 1С (`path`).
+Документ з «Відображати в управлінському обліку» = 0 перепроводиться без управлінських рухів сам. Документи 1С без
+управлінського обліку (`management.off`) DocType без цієї позначки (Customer Order) після перепроведення знову
+втрачають рухи управлінських регістрів; для цього потрібен пакет 1С (`path`).
 """
 
 import time
@@ -54,7 +55,7 @@ def run(doctypes=None, since=None, commit_every=50, path="/home/frappe/utp-dump"
 		try:
 			doc = frappe.get_doc(doctype, name)
 			doc.repost()
-			if (doctype, name) in off:
+			if (doctype, name) in off and not management.has_flag(doctype):
 				management.strip(doc)
 		except Exception as e:
 			frappe.db.rollback(save_point="utp_repost")  # лише цей документ; перепроведені раніше лишаються

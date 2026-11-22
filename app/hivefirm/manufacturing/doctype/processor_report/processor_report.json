@@ -12,6 +12,7 @@
   "posting_time",
   "organization",
   "reflect_in_ledger",
+  "reflect_in_management",
   "counterparty",
   "contract",
   "processor_warehouse",
@@ -57,6 +58,14 @@
    "default": "1",
    "reqd": 1,
    "description": "Формувати бухгалтерські проводки документа"
+  },
+  {
+   "fieldname": "reflect_in_management",
+   "fieldtype": "Check",
+   "label": "Reflect In Management",
+   "default": "1",
+   "reqd": 1,
+   "description": "Писати рухи управлінських регістрів документа (склад, розрахунки, гроші тощо)"
   },
   {
    "fieldname": "counterparty",

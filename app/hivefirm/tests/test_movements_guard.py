@@ -25,6 +25,10 @@ EXCEPTIONS (the documented list of documents without movements)
   `make_movements`; they are declared for the document but are not among its keys.
 
 To add a submittable DocType that writes nothing, add it to `NO_MOVEMENTS` with the docs file; never to hide a gap.
+
+T-2531 (docs/бухоблік/проводки-документів.md, А1б): every DocType with «Відображати в бухобліку» (`reflect_in_ledger`)
+has «Відображати в управлінському обліку» (`reflect_in_management`, default 1) right after it, and posting with both
+off is refused, so a posted document always has movements; the data check is hivefirm.core.movements_check.
 """
 
 import ast
@@ -121,6 +125,13 @@ def _mentioned_names(cls):
             node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)
         )
     return names
+
+
+def _doctypes_with(fieldname):
+    """DocTypes with the field: in their own JSON or as a Custom Field."""
+    own = frappe.get_all("DocField", filters={"fieldname": fieldname, "parenttype": "DocType"}, pluck="parent")
+    custom = frappe.get_all("Custom Field", filters={"fieldname": fieldname}, pluck="dt")
+    return sorted(set(own) | set(custom))
 
 
 def _docs_section(path, heading="Рухи по регістрах"):
@@ -240,6 +251,61 @@ class TestMovementsGuard(HiveFirmTestCase):
         for name, (_keys, path) in UNDECLARED_KEYS.items():
             self.assertIn(name, doctypes)
             self.assertTrue(os.path.exists(os.path.join(REPO_DIR, path.split(" ")[0])), path)
+
+    def test_doctype_with_reflect_in_ledger_has_reflect_in_management(self):
+        """T-2531 AC2: the management flag is next to the ledger flag, on by default, and the label has a uk translation."""
+        from hivefirm.core.document import LEDGER_FLAG, MANAGEMENT_FLAG
+
+        with_ledger = _doctypes_with(LEDGER_FLAG)
+        self.assertGreaterEqual(len(with_ledger), 56)
+        problems = []
+        for name in with_ledger:
+            meta = frappe.get_meta(name)
+            field = meta.get_field(MANAGEMENT_FLAG)
+            if not field:
+                problems.append(f"{name}: no {MANAGEMENT_FLAG}")
+                continue
+            if field.fieldtype != "Check" or str(field.default) != "1":
+                problems.append(f"{name}: {MANAGEMENT_FLAG} is {field.fieldtype} default {field.default!r}")
+            names = [df.fieldname for df in meta.fields]
+            if names.index(MANAGEMENT_FLAG) != names.index(LEDGER_FLAG) + 1:
+                problems.append(f"{name}: {MANAGEMENT_FLAG} is not right after {LEDGER_FLAG}")
+        self.assertEqual(problems, [])
+        self.assertEqual(frappe.get_meta(with_ledger[0]).get_field(MANAGEMENT_FLAG).label, "Reflect In Management")
+        from frappe.translate import get_translations_from_apps
+
+        self.assertEqual(
+            get_translations_from_apps("uk", ["hivefirm"]).get("Reflect In Management"), "Відображати в управлінському обліку"
+        )
+
+    def test_posting_with_both_flags_off_is_refused(self):
+        """T-2531 AC3: the check before posting of every such DocType refuses both flags off, in Ukrainian."""
+        from hivefirm.core.document import LEDGER_FLAG, MANAGEMENT_FLAG, check_reflect_flags
+
+        problems = []
+        for name in _doctypes_with(LEDGER_FLAG):
+            doc = frappe.new_doc(name)
+            doc.set(LEDGER_FLAG, 0)
+            doc.set(MANAGEMENT_FLAG, 0)
+            try:
+                doc._check_before_post()
+            except frappe.ValidationError as error:
+                if "без рухів" not in str(error):
+                    problems.append(f"{name}: refused by another check first: {error}")
+            else:
+                problems.append(f"{name}: both flags off is not refused")
+            for ledger, management in ((1, 0), (0, 1), (1, 1)):
+                doc.set(LEDGER_FLAG, ledger)
+                doc.set(MANAGEMENT_FLAG, management)
+                try:
+                    check_reflect_flags(doc)
+                except frappe.ValidationError:
+                    problems.append(f"{name}: refused with {LEDGER_FLAG}={ledger}, {MANAGEMENT_FLAG}={management}")
+        self.assertEqual(problems, [])
+        # the documents without movements have no flags and are never refused
+        for name in NO_MOVEMENTS:
+            self.assertFalse(frappe.get_meta(name).has_field(MANAGEMENT_FLAG), name)
+            check_reflect_flags(frappe.new_doc(name))
 
     def test_exception_lists_do_not_overlap(self):
         lists = [set(NO_MOVEMENTS), set(KNOWN_GAPS)]

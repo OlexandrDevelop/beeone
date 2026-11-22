@@ -243,6 +243,11 @@ def save(ctx, r, doctype, values, submit):
 	existing = ctx.map.get(src, doctype)
 	if existing and frappe.db.exists(doctype, existing):
 		return existing  # повторний запуск: документ уже перенесено
+	from hivefirm.migration.utp import management
+
+	if management.has_flag(doctype):
+		# «Відображати в управлінському обліку» — до проведення: документ без управлінського обліку пише лише ПДВ і проводки
+		head.setdefault("reflect_in_management", management.flag(r))
 	doc = frappe.get_doc({"doctype": doctype, **head})
 	for field, rows in children.items():
 		doc.set(field, rows)
@@ -254,10 +259,8 @@ def save(ctx, r, doctype, values, submit):
 	doc.insert(set_name=name)
 	if submit:
 		doc.submit()
-		from hivefirm.migration.utp.management import off, strip
-
-		if off(r):
-			strip(doc)  # в УТП документ без управлінського обліку: лише ПДВ і проводки
+		if management.off(r) and not management.has_flag(doctype):
+			management.strip(doc)  # документ без позначки (Customer Order): в УТП без управлінського обліку рухів немає
 	if after:
 		frappe.db.set_value(doctype, doc.name, after, update_modified=False)
 	ctx.map.set(src, doctype, doc.name)

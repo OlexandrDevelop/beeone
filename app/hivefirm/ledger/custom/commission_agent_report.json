@@ -11,6 +11,17 @@
    "default": "1",
    "insert_after": "organization",
    "description": "Формувати бухгалтерські проводки документа"
+  },
+  {
+   "doctype": "Custom Field",
+   "dt": "Commission Agent Report",
+   "module": "Ledger",
+   "fieldname": "reflect_in_management",
+   "label": "Reflect In Management",
+   "fieldtype": "Check",
+   "default": "1",
+   "insert_after": "reflect_in_ledger",
+   "description": "Писати рухи управлінських регістрів документа (склад, розрахунки, гроші тощо)"
   }
  ],
  "property_setters": [],

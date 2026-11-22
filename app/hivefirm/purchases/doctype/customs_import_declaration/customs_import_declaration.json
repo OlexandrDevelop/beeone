@@ -12,6 +12,7 @@
   "posting_time",
   "organization",
   "reflect_in_ledger",
+  "reflect_in_management",
   "declaration_number",
   "supplier",
   "customs",
@@ -49,6 +50,13 @@
   },
   {
    "fieldname": "reflect_in_ledger",
+   "fieldtype": "Check",
+   "label": "Reflect in Ledger",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reflect_in_management",
    "fieldtype": "Check",
    "label": "Reflect in Ledger",
    "default": "1",
