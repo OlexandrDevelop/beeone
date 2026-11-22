@@ -23,13 +23,13 @@ tests: hivefirm/tests/retail/test_roz_301_pos_event_log_report.py
 5. Звіт у розділі «Адміністрування» і команда «Журнал дій каси» в картці каси РРО.
 
 ## Тести
-- [ ] `test_filters_each` — кожен відбір звужує рядки.
-- [ ] `test_session_order_and_gaps` — сеанс із `seq` 1,2,4 → порядок і попередження «Втрачено подій: 1».
-- [ ] `test_errors_only` — лише рівень «помилка».
-- [ ] `test_retention_default_and_cleanup` — константа 180; записи 181 дня видалено, 179 — ні.
-- [ ] `test_alert_on_repeated_errors` — дві помилки за 10 хв → сповіщення; третя за 5 хв — без нового.
-- [ ] `test_report_rights` — «Адміністратор», «Керівник» бачать; «Касир» — ні.
-- [ ] `test_desk_and_register_command` — звіт у DESK «Адміністрування».
+- [x] `test_filters_each` — кожен відбір звужує рядки.
+- [x] `test_session_order_and_gaps` — сеанс із `seq` 1,2,4 → порядок і попередження «Втрачено подій: 1».
+- [x] `test_errors_only` — лише рівень «помилка».
+- [x] `test_retention_default_and_cleanup` — константа 180; записи 181 дня видалено, 179 — ні.
+- [x] `test_alert_on_repeated_errors` — дві помилки за 10 хв → сповіщення; третя за 5 хв — без нового.
+- [x] `test_report_rights` — «Адміністратор», «Керівник» бачать; «Касир» — ні.
+- [x] `test_desk_and_register_command` — звіт у DESK «Адміністрування».
 
 ## Поза межами
 Запис подій — ROZ-300.

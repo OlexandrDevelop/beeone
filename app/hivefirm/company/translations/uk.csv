@@ -721,3 +721,4 @@ bank,Банківський рахунок,Opening Balance Cash
 Digits must be from 1 to 12,Кількість цифр має бути від 1 до 12
 A numbering setting for this document type and scope already exists,Правило нумерації для цього виду документа й області вже існує
 opening_balances_sheet,Відомість введених залишків
+"POS Event Log Retention, Days","Журнал дій каси: строк зберігання, днів"

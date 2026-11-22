@@ -214,6 +214,7 @@ def write(events=None, versions=None, client=None):
             continue
         _insert(row, user, ip)
         written += 1
+        _maybe_alert(row)
     return {"written": written, "rejected": rejected}
 
 
@@ -227,8 +228,87 @@ def log_event(event, level="info", message=None, data=None, **context):
         if _reason(row):
             return
         _insert(row, context.get("user") or frappe.session.user, _ip())
+        _maybe_alert(row)
     except Exception:
         try:
             frappe.log_error(title="POS Event Log", message=frappe.get_traceback())
         except Exception:
             pass
+
+
+# ---------------------------------------------------------------- retention and alerts (ROZ-301)
+
+DEFAULT_RETENTION_DAYS = 180
+CLEANUP_BATCH = 5000
+ALERT_WINDOW_MIN = 10
+ALERT_PAUSE_MIN = 30
+ALERT_ROLE = "Адміністратор"
+
+
+def retention_days() -> int:
+    """The constant `pos_log_retention_days` of the accounting settings (180 by default)."""
+    from hivefirm.company.settings import get_setting
+
+    try:
+        value = cint(get_setting("pos_log_retention_days"))
+    except Exception:
+        value = 0
+    return value if value > 0 else DEFAULT_RETENTION_DAYS
+
+
+def cleanup():
+    """Daily job: delete the events older than the retention, in batches (the only way a record leaves the journal)."""
+    from frappe.utils import add_days
+
+    border = f"{add_days(frappe.utils.nowdate(), -retention_days())} 00:00:00"
+    deleted = 0
+    while True:
+        names = frappe.get_all(DOCTYPE, filters={"server_time": ["<", border]}, pluck="name", limit_page_length=CLEANUP_BATCH)
+        if not names:
+            break
+        frappe.db.delete(DOCTYPE, {"name": ["in", names]})
+        frappe.db.commit()
+        deleted += len(names)
+        if len(names) < CLEANUP_BATCH:
+            break
+    return deleted
+
+
+def _alerting(row) -> bool:
+    return row["level"] == "error" and row["pos_register"] and (row["source"] == "agent" or row["event"] == "fiscal.error")
+
+
+def _maybe_alert(row):
+    """Two errors of the cash program or of the fiscalization on one register within 10 minutes → a notification to the
+    administrators, at most once in 30 minutes for the register."""
+    if not _alerting(row):
+        return
+    from frappe.utils import add_to_date
+
+    since = add_to_date(now_datetime(), minutes=-ALERT_WINDOW_MIN)
+    count = frappe.db.count(
+        DOCTYPE,
+        {"pos_register": row["pos_register"], "level": "error", "server_time": [">=", since]},
+    )
+    if count < 2:
+        return
+    key = f"hivefirm:pos_log_alert:{row['pos_register']}"
+    if frappe.cache().get_value(key):
+        return
+    frappe.cache().set_value(key, 1, expires_in_sec=ALERT_PAUSE_MIN * 60)
+    subject = f"Помилки на касі „{row['pos_register']}“: {row['message'] or row['event']}"
+    users = frappe.get_all("Has Role", filters={"role": ALERT_ROLE, "parenttype": "User"}, pluck="parent", distinct=True)
+    for user in users:
+        if not frappe.db.get_value("User", user, "enabled"):
+            continue
+        frappe.get_doc(
+            {
+                "doctype": "Notification Log",
+                "for_user": user,
+                "type": "Alert",
+                "subject": subject[:140],
+                "email_content": f"Журнал дій каси: каса {row['pos_register']}, подія {row['event']}, сеанс {row.get('session_id') or ''}",
+                "document_type": "POS Register",
+                "document_name": row["pos_register"],
+            }
+        ).insert(ignore_permissions=True)

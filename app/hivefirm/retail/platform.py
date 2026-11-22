@@ -95,3 +95,8 @@ SCHEDULED_JOBS = [
     *globals().get("SCHEDULED_JOBS", []),
     {"cron": "*/5 * * * *", "method": "hivefirm.retail.tasks.send_all_offline_receipts"},
 ]
+
+
+# ROZ-301: the journal of the cashier workplace — the report and the daily cleanup by the retention
+DESK.setdefault("administration", []).append({"doctype": "POS Event Log Report", "subsection": "Журнал дій каси", "column": "reps"})
+SCHEDULED_JOBS = [*globals().get("SCHEDULED_JOBS", []), {"cron": "30 2 * * *", "method": "hivefirm.retail.pos_log.cleanup"}]
