@@ -22,8 +22,8 @@ const printed = async (page, desk) => {
 
 // the print form of the opened document: the button «Друк», the text of the preview
 async function print_form(page, desk, doctype, name) {
-	await S.form_button(desk, "print").click();
-	await expect(desk.active()).toHaveAttribute("data-key", `print/${doctype}/${name}`);
+	// «Друк» відкриває підменю друкованих форм; основна форма — перша
+	await S.open_print(desk, doctype, name);
 	return printed(page, desk);
 }
 
@@ -265,9 +265,11 @@ test("GRO-05 Списання з рахунку: оплата постачаль
 	});
 	await test.step("виплата зарплати: вид доступний при обліку зарплати, без відомості документ не проводиться", async () => {
 		const payroll = { doctype: "Bank Payment", ...head, operation_kind: "payroll", document_amount: 10, payment_purpose: "Зарплата" };
-		await expect(api.submit(payroll), "облік зарплати не ведеться — вид недоступний").rejects.toThrow(/Виплата зарплати.*недоступний/);
-		const old = await S.set_settings(admin, { use_payroll: 1 });
+		// the option is set by the test itself: other scenarios (розділ «Зарплата») may leave the payroll accounting on
+		const old = await S.set_settings(admin, { use_payroll: 0 });
 		try {
+			await expect(api.submit(payroll), "облік зарплати не ведеться — вид недоступний").rejects.toThrow(/Виплата зарплати.*недоступний/);
+			await S.set_settings(admin, { use_payroll: 1 });
 			await expect(api.submit(payroll), "без відомості").rejects.toThrow(/[Вв]ідомість|payroll_sheet/);
 		} finally {
 			await S.set_settings(admin, old);

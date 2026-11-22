@@ -125,6 +125,20 @@ function form_button(desk, cmd, scope = desk.active()) {
 	return scope.locator(`.bf-bar [data-bf-cmd="${cmd}"]`).filter({ visible: true }).first();
 }
 
+// «Друк» of the form: the icon always opens the submenu of the print forms, even for one form; the chosen one opens the
+// print preview of the document (without the panel of the form, language and letterhead). `label` — the name of the form
+// as in docs (the first one when omitted); returns the names of the forms of the submenu
+async function open_print(desk, doctype, name, label, button = form_button(desk, "print")) {
+	await button.click();
+	const items = desk.page.locator('.bo-pop[role="menu"] .bo-menu-item').filter({ visible: true });
+	await expect(items.first(), "підменю друкованих форм").toBeVisible();
+	const names = (await items.allInnerTexts()).map((x) => x.trim());
+	await (label ? items.filter({ hasText: label }).first() : items.first()).click();
+	const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	await expect(desk.active()).toHaveAttribute("data-key", new RegExp(`^print/${esc(doctype)}/${esc(name)}`));
+	return names;
+}
+
 // «Створити на підставі» → the document with this label; returns the window of the new form
 async function create_on_basis(desk, label) {
 	const before = await desk.active().getAttribute("data-key");
@@ -284,5 +298,5 @@ function shown_value(desk, fieldname) {
 
 module.exports = {
 	r2, make_sale, make_stock, line, make_order, make_shipment, ship_order, set_settings, user_with_roles, movements, balance, stock, debt,
-	form_button, create_on_basis, messages, close_messages, try_post, goto_field, fill_link_field, set_model, report, report_filter, month_period, shown_value, DATA,
+	form_button, open_print, create_on_basis, messages, close_messages, try_post, goto_field, fill_link_field, set_model, report, report_filter, month_period, shown_value, DATA,
 };

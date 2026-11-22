@@ -8,13 +8,21 @@ const { DATA, refs, make_counterparty, make_contract, today, round2 } = require(
 // the element of a catalog by its predefined id (Cash Flow Item «customer_receipts», Income Expense Item «other_income» …)
 const predefined = (api, doctype, id) => api.exists(doctype, { predefined_id: id });
 
-// reference records of the money documents: cash flow items of the predefined receipt/payment, income and expense items, business line
+// the value of a constant of «Налаштування обліку» (HiveFirm Settings); null when the user cannot read it
+async function setting(api, field) {
+	const s = await api.get_doc("HiveFirm Settings", "HiveFirm Settings").catch(() => null);
+	return (s && s[field]) || null;
+}
+
+// reference records of the money documents: cash flow items of the receipt/payment, income and expense items, business line.
+// The cash flow items are the constants «Стаття надходжень від покупців» / «Стаття виплат постачальникам» — the defaults of the
+// operation kinds «Оплата від покупця» / «Оплата постачальнику» (А4, docs/компанія/константи.md); the predefined items when empty.
 async function money_refs(api) {
 	const r = await refs(api);
 	return {
 		...r,
-		cfi_receipt: await predefined(api, "Cash Flow Item", "customer_receipts"),
-		cfi_payment: await predefined(api, "Cash Flow Item", "supplier_payments"),
+		cfi_receipt: (await setting(api, "cash_flow_item_customer_receipts")) || (await predefined(api, "Cash Flow Item", "customer_receipts")),
+		cfi_payment: (await setting(api, "cash_flow_item_supplier_payments")) || (await predefined(api, "Cash Flow Item", "supplier_payments")),
 		other_income: await predefined(api, "Income Expense Item", "other_income"),
 		other_expenses: await predefined(api, "Income Expense Item", "other_expenses"),
 		bank_services: await predefined(api, "Income Expense Item", "bank_services"),

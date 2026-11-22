@@ -667,27 +667,13 @@ test("PRD-15 Друк накладної й рахунку: реквізити, 
 		await desk.idle();
 		return preview().evaluate(() => document.body.innerText.replace(/[ \t]+/g, " "));
 	};
-	const choose_format = async (id, name) => {
-		const input = desk.active().locator('.frappe-control[data-fieldname="print_format"] input');
-		await input.click();
-		await input.fill("");
-		const options = page.locator("[role=listbox] [role=option], .awesomplete li").filter({ visible: true });
-		await expect(options.first()).toBeVisible();
-		// назви друкованих форм — як у docs (видаткова-накладна.md:636, рахунок-на-оплату.md:384)
-		await expect.soft(options.filter({ hasText: name }).first(), `форма «${name}» у виборі`).toBeVisible();
-		await input.fill(id);
-		await options.filter({ hasText: new RegExp(`^\\s*${id}(\\s|$)`) }).first().click();
-		await desk.idle();
-	};
 	await desk.open();
 
 	await test.step("видаткова накладна", async () => {
 		await desk.open_form("Sales Shipment", shipment.name);
-		await S.form_button(desk, "print").click();
-		await expect(desk.active()).toHaveAttribute("data-key", `print/Sales Shipment/${shipment.name}`);
-		// форма за замовчуванням для виду «Продаж» — «Видаткова накладна»
-		expect.soft(await printed(), "друк за замовчуванням").toContain(`Видаткова накладна № ${shipment.name}`);
-		await choose_format("sales_shipment", "Видаткова накладна");
+		// «Друк» відкриває підменю друкованих форм; основна для виду «Продаж» — «Видаткова накладна» — перша (docs/продажі/видаткова-накладна.md:636)
+		const forms = await S.open_print(desk, "Sales Shipment", shipment.name, "Видаткова накладна");
+		expect.soft(forms[0], "основна форма — перша в підменю").toBe("Видаткова накладна");
 		await expect.poll(printed).toContain(`Видаткова накладна № ${shipment.name}`);
 		const text = await printed();
 		// реквізити, перелік, ціни, ПДВ, сума прописом (docs/продажі/видаткова-накладна.md:638)
@@ -697,11 +683,9 @@ test("PRD-15 Друк накладної й рахунку: реквізити, 
 
 	await test.step("рахунок на оплату", async () => {
 		await desk.open_form("Sales Invoice for Payment", posted_invoice.name);
-		await S.form_button(desk, "print").click();
-		await expect(desk.active()).toHaveAttribute("data-key", `print/Sales Invoice for Payment/${posted_invoice.name}`);
-		// форма за замовчуванням — «Рахунок на оплату» (docs/продажі/рахунок-на-оплату.md:384)
-		expect.soft(await printed(), "друк рахунку за замовчуванням").toContain("Рахунок на оплату");
-		await choose_format("Invoice for Payment", "Рахунок на оплату");
+		// основна форма — «Рахунок на оплату» (docs/продажі/рахунок-на-оплату.md:384), перша в підменю «Друк»
+		const forms = await S.open_print(desk, "Sales Invoice for Payment", posted_invoice.name, "Рахунок на оплату");
+		expect.soft(forms[0], "основна форма — перша в підменю").toBe("Рахунок на оплату");
 		await soft.poll(printed, { message: "друкована форма «Рахунок на оплату» (BUG PRD-15-3)" }).toMatch(/^(?![\s\S]*Комерційна пропозиція)[\s\S]*Рахунок/);
 		if (/Комерційна пропозиція/.test(await printed())) return;
 		const text = await printed();

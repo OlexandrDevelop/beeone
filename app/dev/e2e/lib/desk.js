@@ -412,12 +412,15 @@ class Desk {
 		return this.page.evaluate(
 			([sel, allowed]) => {
 				const root = document.querySelector(sel) || document.body;
-				const skip = "input,textarea,select,script,style,code,pre,.list-row-container,.result,.dt-scrollable,.grid-body,.static-area,.control-value,.like-disabled-input,.ql-editor,.frappe-control[data-fieldtype='Code'],.ace_editor,.bo-taskbar,.indicator-pill .ellipsis,.tooltip-content";
+				// .bo-avatar — the initials of the user (data, not a text of the interface)
+				const skip = "input,textarea,select,script,style,code,pre,.list-row-container,.result,.dt-scrollable,.grid-body,.static-area,.control-value,.like-disabled-input,.ql-editor,.frappe-control[data-fieldtype='Code'],.ace_editor,.bo-taskbar,.indicator-pill .ellipsis,.tooltip-content,.bo-avatar";
 				const found = new Map();
 				const add = (text, where) => {
-					// the unique tag of the test data (E2E-…) is not a word of the interface
+					// the unique tag of the test data (E2E-…) and the name of the test user («Тестувальник E2E», the greeting of the
+					// desktop) are not words of the interface
 					const words = (text || "")
 						.replace(/E2E-[A-Z0-9]+/g, "")
+						.replace(/\bE2E\b/g, "")
 						.replace(/Europe\/Kyiv/g, "")
 						.match(/[A-Za-z]+(?:['’\-][A-Za-z]+)*/g) || [];
 					const bad = words.filter((w) => !allowed.includes(w) && !/^[A-Z]{2,}\d*$/.test(w));

@@ -258,8 +258,8 @@ test("VZR-05 Акт звірки: сальдо на початок, оборот
 		const available = await print.isVisible().catch(() => false);
 		expect.soft(available, "BUG VZR-05-3: команда «Друк» з формою «Акт звірки взаєморозрахунків» (reconciliation_act_form)").toBe(true);
 		if (available) {
-			await print.click();
-			await expect(desk.active()).toHaveAttribute("data-key", `print/Reconciliation Act/${name}`);
+			// «Друк» відкриває підменю друкованих форм, вибір — перегляд друку (форма «Акт звірки взаєморозрахунків»)
+			await S.open_print(desk, "Reconciliation Act", name, "Акт звірки", print);
 			const text = await printed(page, desk).catch(() => "");
 			for (const part of ["Акт звірки взаєморозрахунків", sale.counterparty.counterparty_name, "240,00", "260,00", shipment.name, receipt.name]) expect.soft(text, `BUG VZR-05-3: друк акта звірки: «${part}»`).toContain(part);
 		}

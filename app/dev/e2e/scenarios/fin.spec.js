@@ -145,11 +145,14 @@ test("FIN-02 Закриття місяця: кроки, собівартість
 		const sales = await api.list("Sales Register", { filters: { registrar: closing }, fields: ["sales_document", "cost"] });
 		expect(sales).toEqual([{ sales_document: trade.sale.name, cost: 60 }]);
 	});
-	await test.step("розподіл витрат: «Оренда» 100 із «Загальногосподарських витрат» на «Основну діяльність»", async () => {
+	await test.step("розподіл витрат: «Оренда» 100 із «Загальногосподарських витрат» на напрям продажу", async () => {
 		const rent = await api.exists("Income Expense Item", { predefined_id: "rent" });
 		const rows = await api.list("Income Expense", { filters: { organization: trade.org.name, registrar_type: "Month Closing", registrar: closing, income_expense_item: rent }, fields: ["business_line", "expense"] });
 		const by_line = Object.fromEntries(rows.map((x) => [x.business_line, x.expense]));
-		expect(by_line).toEqual({ [await api.exists("Business Line", { predefined_id: "overhead" })]: -100, [await api.exists("Business Line", { predefined_id: "main_activity" })]: 100 });
+		// А6 «за виручкою»: база — доходи напрямів, крім `overhead`; єдиний дохід місяця — продаж, тож уся сума йде на напрям продажу
+		// (напрям за замовчуванням із налаштувань, не обов'язково предвизначена «Основна діяльність»)
+		const sale_line = (await api.get_doc("Sales Shipment", trade.sale.name)).business_line;
+		expect(by_line).toEqual({ [await api.exists("Business Line", { predefined_id: "overhead" })]: -100, [sale_line]: 100 });
 	});
 	await test.step("фінансовий результат: доходи 120, собівартість 60, розподілені витрати 100 → результат −40 = регістр «Доходи і витрати»", async () => {
 		const fr = await api.list("Financial Result", { filters: { organization: trade.org.name, registrar: closing }, fields: ["item_group", "income", "expense", "result"] });

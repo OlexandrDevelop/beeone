@@ -129,7 +129,8 @@ test("PDV-02 ПН на передоплату: перша подія — опл�
 		expect(doc.invoice_date, "дата складання — дата надходження коштів").toBe(receipt.posting_date);
 		expect(doc.items.length).toBe(1);
 		const row = doc.items[0];
-		expect([row.qty ?? null, row.price ?? null, row.base, row.vat_amount, row.total], "без кількості й ціни; база 1 000, ПДВ 200").toEqual([null, null, 1000, 200, 1200]);
+		// «кількість і ціна порожні» (docs/пдв/податкова-накладна.md:29): числове поле платформи без значення зберігається як 0
+		expect([row.qty || null, row.price || null, row.base, row.vat_amount, row.total], "без кількості й ціни; база 1 000, ПДВ 200").toEqual([null, null, 1000, 200, 1200]);
 		expect(doc.total_amount).toBe(1200);
 	});
 	await test.step("запис без коду УКТЗЕД: для авансу код не обов'язковий (рядок без номенклатури)", async () => {

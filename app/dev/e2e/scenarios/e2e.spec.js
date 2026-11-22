@@ -100,6 +100,16 @@ async function fill_tax_invoice(api, base, base_document_type = "Sales Shipment"
 
 const post_tax_invoice = async (api, base, base_document_type, contract, manual_code) => api.submit(await fill_tax_invoice(api, base, base_document_type, contract, manual_code));
 
+// a posted Tax Invoice «Зареєстровано в ЄРПН»: the status comes only from the receipt of the ERPN exchange, not from an edit,
+// so the test site gets it saved with the status and posted by the server method (as dev/e2e/lib/vat.js make_tax_invoice)
+async function post_registered_tax_invoice(api, base) {
+	const doc = await fill_tax_invoice(api, base);
+	Object.assign(doc, { erpn_status: "registered", erpn_reg_number: `${Date.now() % 1e9}`, erpn_reg_date: `${today()} 10:00:00` });
+	const saved = await api.insert(doc);
+	await api.call("run_doc_method", { method: "submit", dt: "Tax Invoice", dn: saved.name });
+	return api.get_doc("Tax Invoice", saved.name);
+}
+
 // a prepayment tax invoice: its rows have no item, so no УКТЗЕД code is due (docs/пдв/податкова-накладна.md:336);
 // returns { invoice, refused } — `refused` is the server message when the code was demanded all the same (the invoice is then posted with a typed code)
 async function post_prepayment_invoice(api, payment, contract) {
@@ -221,8 +231,9 @@ test("E2E-02 Повернення: продаж → повернення від 
 	let shipment, invoice, ret;
 	await test.step("продаж 5 × 100 з оплатою 600 і ПН: борг 0, ПДВ 100", async () => {
 		shipment = await S.make_shipment(api, sale, [{ qty: 5, price: 100 }], { post: true });
-		// ПН за відвантаженням — до оплати: оплата вже виписаного відвантаження — не аванс і нової ПН не вимагає
-		invoice = await post_tax_invoice(api, shipment);
+		// ПН за відвантаженням — до оплати: оплата вже виписаного відвантаження — не аванс і нової ПН не вимагає;
+		// ПН зареєстрована в ЄРПН: коригувати можна лише зареєстровану (docs/пдв/розрахунок-коригування.md:257)
+		invoice = await post_registered_tax_invoice(api, shipment);
 		await M.post_bank_receipt(api, m, m.bank_account, sale.counterparty, [{ contract: sale.contract.name, amount: 600 }]);
 		expect((await S.stock(api, sale)).total).toBe(5);
 		expect(await M.customer_balance(api, sale.counterparty.name, "debt")).toBe(0);
@@ -255,9 +266,8 @@ test("E2E-02 Повернення: продаж → повернення від 
 			tax_invoice: invoice.name, adjustment_date: today(), adjustment_reason: "return", base_document_type: "Customer Return", base_document: ret.name, currency: "UAH",
 			items: [{ invoice_row: 1, item_description: row.item_description, qty_before: 5, qty_after: 3, price_before: 100, price_after: 100, vat_rate: row.vat_rate, delta_base: -200, delta_vat: -40 }],
 		});
-		// BUG E2E-02-2: розрахунок коригування проводиться до незареєстрованої ПН; за docs — «Коригувати можна лише зареєстровану ПН»
-		// (на тестовому сайті ПН не реєструється: обміну з ЄРПН немає) — docs/тестування/дефекти/E2E-02-2.md
-		expect.soft(adjustment.name && invoice.erpn_status !== "registered" ? "прийнято" : "відхилено", "BUG E2E-02-2: коригування незареєстрованої ПН (docs/пдв/розрахунок-коригування.md:257)").toBe("відхилено");
+		// E2E-02-2 (виправлено): відмову для незареєстрованої ПН перевіряє PDV-04; тут ПН зареєстрована
+		expect(invoice.erpn_status, "ПН-підстава зареєстрована в ЄРПН").toBe("registered");
 		expect([adjustment.delta_base, adjustment.delta_vat]).toEqual([-200, -40]);
 		expect(await vat_liability(api, sale.counterparty.name), "ПДВ після коригування").toBe(60);
 	});
@@ -363,7 +373,10 @@ test("E2E-04 Новий користувач з нуля: організація
 		expect((await api.get_doc("Organization", org.name)).title).toBe(`ТОВ ${tag}`);
 		for (const [doctype, title] of [["Cash Box", cash_box.title], ["Business Unit", warehouse.title]]) {
 			await desk.open_list(doctype);
-			await expect(page.getByText(title).first(), `«${title}» у списку ${doctype}`).toBeVisible();
+			// the list shows one page of a long catalog (cash boxes sort by organization): the record is found by the filter on its name
+			await page.evaluate((t) => void cur_list.filter_area.add([[cur_list.doctype, "title", "=", t]]), title);
+			await desk.idle();
+			await expect(desk.active().getByText(title).first(), `«${title}» у списку ${doctype}`).toBeVisible();
 		}
 		await desk.close_all();
 		expect(await api.exists("Accounting Policy", { organization: org.name }), "облікова політика організації").toBeTruthy();
