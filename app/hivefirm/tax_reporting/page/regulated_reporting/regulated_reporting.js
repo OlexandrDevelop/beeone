@@ -54,6 +54,36 @@ const RR_CSS = `
 .rrw-chip.muted { background: color-mix(in srgb, #64748b 14%, transparent); color: var(--bo-text-2, var(--text-muted)); }
 .rrw-empty { padding: 32px; text-align: center; color: var(--bo-text-2, var(--text-muted)); }
 .rrw-act { white-space: nowrap; text-align: right; }
+/* a narrow window (a phone): the figures in two columns, every report a card */
+.bo-win[data-bw~="lt720"] .rrw-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+.bo-win[data-bw~="lt720"] .rrw-kpi { padding: 8px 10px; }
+.bo-win[data-bw~="lt720"] .rrw-kpi b { font-size: 16px; }
+.bo-win[data-bw~="lt720"] .rrw-kpi span + span { display: none; }
+.bo-win[data-bw~="lt720"] .rrw-bar .rrw-org { width: 100%; }
+.bo-win[data-bw~="lt720"] .rrw-bar .rrw-date { width: calc(50% - 5px); }
+.bo-win[data-bw~="lt720"] .rrw-bar .rrw-sp { display: none; }
+.bo-win[data-bw~="lt720"] .rrw-fill-all { width: 100%; }
+.bo-win[data-bw~="lt720"] .rrw-table-wrap { border: 0; background: none; overflow: visible; }
+.bo-win[data-bw~="lt720"] .rrw-table thead { display: none; }
+.bo-win[data-bw~="lt720"] .rrw-table, .bo-win[data-bw~="lt720"] .rrw-table tbody { display: block; }
+.bo-win[data-bw~="lt720"] .rrw-table tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px;
+	margin-bottom: 8px; border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px;
+	background: var(--bo-surface, var(--card-bg)); }
+.bo-win[data-bw~="lt720"] .rrw-table td { display: block; padding: 0; border: 0; text-align: left; }
+.bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-deadline { grid-column: 1; }
+.bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-state { grid-column: 2; grid-row: 1; text-align: right; }
+.bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-item { grid-column: 1 / -1; font-weight: 500; margin-top: 4px; }
+.bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-period { grid-column: 1 / -1; color: var(--bo-text-2, var(--text-muted)); }
+.bo-win[data-bw~="lt720"] .rrw-table td.num:empty, .bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-pay:empty { display: none; }
+.bo-win[data-bw~="lt720"] .rrw-table td.num::before, .bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-pay::before {
+	content: attr(data-label) ": "; color: var(--bo-text-2, var(--text-muted)); }
+.bo-win[data-bw~="lt720"] .rrw-table td.num, .bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-pay { grid-column: 1 / -1; }
+.bo-win[data-bw~="lt720"] .rrw-table td.rrw-act { grid-column: 1 / -1; margin-top: 8px; display: flex; gap: 6px; }
+.bo-win[data-bw~="lt720"] .rrw-table td.rrw-act .btn { flex: 1; padding: 6px 8px; }
+.bo-win[data-bw~="lt720"] .rrw-table tr.late, .bo-win[data-bw~="lt720"] .rrw-table tr.soon { box-shadow: none; }
+.bo-win[data-bw~="lt720"] .rrw-table tr.late { border-left: 3px solid #dc2626; }
+.bo-win[data-bw~="lt720"] .rrw-table tr.soon { border-left: 3px solid #f59e0b; }
+.bo-win[data-bw~="lt720"] .rrw-table tr td:first-child { box-shadow: none; }
 `;
 
 frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
@@ -129,12 +159,12 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 						? `<button class="btn btn-default btn-xs" data-fill="${i}">${__("Заповнити все")}</button> <button class="btn btn-default btn-xs" data-open="${i}">${__("Відкрити")}</button>`
 						: `<button class="btn btn-primary btn-xs" data-fill="${i}">${__("Створити і заповнити")}</button>`;
 					return `<tr class="${cls}${r.report ? " is-open" : ""}" data-i="${i}">
-						<td>${day(r.deadline)}<div class="rrw-days ${cls}">${esc(days)}</div></td>
-						<td>${esc(r.item)}</td><td>${esc(r.period_label)}</td>
-						<td><span class="rrw-chip ${tone}">${esc(__(label))}</span></td>
-						<td class="num">${r.report ? money(r.amount_to_pay) : ""}</td>
-						<td class="num">${r.report && r.amount_refund ? money(r.amount_refund) : ""}</td>
-						<td>${day(r.payment_deadline)}</td>
+						<td class="rrw-c-deadline">${day(r.deadline)}<div class="rrw-days ${cls}">${esc(days)}</div></td>
+						<td class="rrw-c-item">${esc(r.item)}</td><td class="rrw-c-period">${esc(r.period_label)}</td>
+						<td class="rrw-c-state"><span class="rrw-chip ${tone}">${esc(__(label))}</span></td>
+						<td class="num" data-label="${__("До сплати")}">${r.report ? money(r.amount_to_pay) : ""}</td>
+						<td class="num" data-label="${__("До повернення")}">${r.report && r.amount_refund ? money(r.amount_refund) : ""}</td>
+						<td class="rrw-c-pay" data-label="${__("Строк сплати")}">${r.report ? day(r.payment_deadline) : ""}</td>
 						<td class="rrw-act">${action}</td></tr>`;
 				})
 				.join("")

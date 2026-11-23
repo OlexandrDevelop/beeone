@@ -74,6 +74,9 @@ CSS = """
 .rr-view .chip.muted{background:color-mix(in srgb,#64748b 15%,transparent);color:var(--rr-sub)}
 .rr-view .rr-empty{padding:28px;text-align:center;color:var(--rr-sub);border:1px dashed var(--rr-line);border-radius:10px}
 .rr-view .rr-scroll{max-height:420px;overflow:auto}
+.bo-win[data-bw~="lt720"] .rr-view table{display:block;overflow-x:auto;white-space:nowrap}
+.bo-win[data-bw~="lt720"] .rr-view .rr-head{grid-template-columns:1fr 1fr}
+.bo-win[data-bw~="lt720"] .rr-view .rr-kpi b{font-size:16px}
 """
 
 

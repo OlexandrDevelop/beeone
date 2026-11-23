@@ -600,6 +600,15 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
             if target in TARGET_OPTIONS:
                 item["functional_option"] = TARGET_OPTIONS[target]
             _process_item(item, None, commands, user)
+    # сторінка (робоче місце, обробка), названа в групі хаба, стоїть у колонці своєї групи, а не серед звітів:
+    # «Регламентована звітність» поруч із «Регламентованими звітами» (на телефоні колонки йдуть одна під одною)
+    for group in group_order:
+        members = [c for c in commands if c.get("group") == group]
+        columns = {c["column"] for c in members if c.get("type") != "page"}
+        column = next((k for k in ("docs", "refs", "reps", "svc") if k in columns), "docs")
+        for cmd in members:
+            if cmd.get("type") == "page" and not cmd.get("main"):
+                cmd["column"] = column
     # «Головне» починається з робочого столу оболонки
     if hub_id == "dashboard":
         commands.insert(0, {**_home_command(), "group": group_order[0]})
