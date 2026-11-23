@@ -2,7 +2,7 @@
 // License: MIT. See LICENSE
 
 // «Робоче місце працівника складу» — копія обробки 1С користувача (docs/склад/робоче-місце-працівника-складу.md):
-// вкладки «Реалізація» і «Поступлення», період з … по … і «Оновити», таблиця документів (колонки й ширини — як у 1С),
+// вкладки «Реалізація» і «Надходження», період з … по … і «Оновити», таблиця документів (колонки й ширини — як у 1С),
 // праворуч команди. Подвійний клік (або Enter) відкриває документ.
 const SKW = "hivefirm.inventory.page.storekeeper_workplace.storekeeper_workplace.";
 const SKW_PRINT = { skladska: "skladska", ttn: "ttn" };
@@ -20,9 +20,16 @@ const SKW_CSS = `
 .skw-tab.is-on { color: var(--bo-text, var(--text-color)); border-bottom-color: var(--bo-accent, var(--primary)); }
 .skw-body { display: flex; gap: 12px; align-items: stretch; height: calc(100vh - 210px); min-height: 360px; }
 .skw-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.skw-period { display: flex; align-items: center; gap: 8px; }
-.skw-period .frappe-control { margin: 0; width: 150px; }
-.skw-period .form-group { margin: 0; }
+.skw-period { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.skw-period-label { color: var(--bo-text-2, var(--text-muted)); font-size: 13px; line-height: 32px; }
+.skw-period .skw-from, .skw-period .skw-to { width: 140px; }
+.skw-period .frappe-control, .skw-period .form-group, .skw-period .control-input-wrapper { margin: 0 !important; padding: 0; }
+.skw-period .control-label, .skw-period .help-box, .skw-period .clearfix { display: none !important; }
+.skw-period input.form-control { height: 32px; margin: 0; }
+.skw-period .skw-dash { color: var(--bo-text-3, var(--text-muted)); }
+.skw-refresh { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+	border-radius: 8px; }
+.skw-hint { margin-left: 8px; font-size: 12px; }
 .skw-table-wrap { flex: 1; overflow: auto; border: 1px solid var(--bo-border, var(--border-color)); border-radius: 8px;
 	background: var(--bo-surface, var(--card-bg)); }
 .skw-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -73,20 +80,20 @@ frappe.pages["storekeeper-workplace"].on_page_load = function (wrapper) {
 				["Автомобіль", 100, (r) => r.vehicle],
 				["Водій", 100, (r) => r.driver],
 				["Оплата", 72, (r) => (r.payment_kind ? __(r.payment_kind) : "")],
-				["Коментар для склада", 234, (r) => r.warehouse_comment],
+				["Коментар для складу", 234, (r) => r.warehouse_comment],
 				// у 1С колонка «Склад» цієї вкладки показує коментар комірника
 				["Склад", 155, (r) => r.storekeeper_comment],
 			],
 			buttons: [
-				["Друк складська", () => print_doc(SKW_PRINT.skladska)],
+				["Друк складської", () => print_doc(SKW_PRINT.skladska)],
 				["Відвантажено", () => mark_shipped()],
 				["Друк ТТН", () => print_doc(SKW_PRINT.ttn)],
 				["Додати коментар", () => add_comment()],
 			],
-			bottom: [["Звіт по товарам", () => stock_report()]],
+			bottom: [["Звіт за товарами", () => stock_report()]],
 		},
 		receipts: {
-			label: "Поступлення",
+			label: "Надходження",
 			method: "get_receipts",
 			doctype: "Purchase Receipt",
 			columns: [
@@ -111,9 +118,9 @@ frappe.pages["storekeeper-workplace"].on_page_load = function (wrapper) {
 		<div class="skw-body">
 			<div class="skw-main">
 				<div class="skw-period">
-					<span>${__("Період з:")}</span><div class="skw-from"></div>
-					<span>${__("по:")}</span><div class="skw-to"></div>
-					<button type="button" class="btn btn-default btn-sm skw-refresh">${frappe.utils.icon("refresh-cw", "sm")}</button>
+					<span class="skw-period-label">${__("Період")}</span><div class="skw-from"></div>
+					<span class="skw-dash">—</span><div class="skw-to"></div>
+					<button type="button" class="btn btn-default skw-refresh" aria-label="${__("Оновити")}">${frappe.utils.icon("refresh-cw", "sm")}</button>
 					<span class="skw-hint text-muted"></span>
 				</div>
 				<div class="skw-table-wrap"><table class="skw-table"><colgroup></colgroup><thead></thead><tbody></tbody></table></div>
@@ -161,7 +168,7 @@ frappe.pages["storekeeper-workplace"].on_page_load = function (wrapper) {
 
 	function need_row() {
 		const row = selected_row();
-		if (!row) frappe.msgprint(__("Не вибраний документ!"));
+		if (!row) frappe.msgprint(__("Не вибрано документ"));
 		return row;
 	}
 
@@ -204,7 +211,7 @@ frappe.pages["storekeeper-workplace"].on_page_load = function (wrapper) {
 		const row = need_row();
 		if (!row) return;
 		const d = new frappe.ui.Dialog({
-			title: __("Виберіть статус"),
+			title: __("Оберіть статус"),
 			fields: [{
 				fieldtype: "Select", fieldname: "status", reqd: 1, default: row.receipt_status || SKW_STATUSES[0][0],
 				options: SKW_STATUSES.map(([value, label]) => ({ value, label: __(label) })),
