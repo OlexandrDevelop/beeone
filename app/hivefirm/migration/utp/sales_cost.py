@@ -9,6 +9,12 @@ bench --site <site> execute hivefirm.migration.utp.sales_cost.run --kwargs "{'pa
 номенклатури пропорційно кількості (зі знаком; остання частка поглинає округлення). Пише лише `cost` прямим
 оновленням рядків регістру (документи не перепроводяться). Повторний запуск дає той самий результат. `dry` лише
 рахує й порівнює підсумки за місяцями.
+
+`run_income_expense` (T-2542) — та сама собівартість 1С у регістр «Доходи і витрати» (стаття «Собівартість реалізації»,
+П&L): видаткова накладна з 1С мала лише рядки виручки, бо собівартість у HiveFirm пише проведення, а перенесення не
+проводило документи. Для кожного рядка накладної з ненульовою `Sales Register.cost` пише рядок витрат з вимірами рядка
+виручки того ж рядка документа. Записи попереднього запуску (стаття собівартості, реєстратор — перенесена накладна)
+спершу видаляються, тож повторний запуск дає той самий результат; після запису перераховуються підсумки регістрів.
 """
 
 from collections import defaultdict
@@ -91,6 +97,70 @@ def run(path="/home/frappe/utp-dump", dry=True, commit_every=500):
         "unmapped_1c_rows": unmapped,
         "by_month_1c": {m: str(v) for m, v in sorted(months_1c.items())[-6:]},
         "by_month_hivefirm": {m: str(v) for m, v in sorted(months_new.items())[-6:]},
+    }
+    print(summary, flush=True)
+    return summary
+
+
+def _rebuild_totals(*registers):
+    from frappe.beeone.registers.totals import rebuild_totals
+
+    for register in registers:
+        rebuild_totals(frappe.get_doc("Register", register))
+
+
+def run_income_expense(dry=True):
+    """Собівартість перенесених видаткових накладних (`Sales Register.cost`) → «Доходи і витрати» (див. опис модуля)."""
+    item = frappe.db.get_value("Income Expense Item", {"predefined_id": "cost_of_goods"})
+    migrated = """select docname from utp_map where doctype = 'Sales Shipment'"""
+    costs = frappe.db.sql(
+        f"""select sr.registrar, sr.line_no, sum(sr.cost) as cost from `tabSales Register` sr
+        where sr.registrar_type = 'Sales Shipment' and sr.registrar in ({migrated})
+        group by sr.registrar, sr.line_no having sum(sr.cost) <> 0""",
+        as_dict=True,
+    )
+    income = {}
+    for row in frappe.db.sql(
+        f"""select * from `tabIncome Expense` where registrar_type = 'Sales Shipment' and registrar in ({migrated})
+        and income_expense_item != %(item)s order by registrar, line_no, name""",
+        {"item": item},
+        as_dict=True,
+    ):
+        income.setdefault((row.registrar, row.line_no), row)
+    rows, without_income, months = [], 0, defaultdict(Decimal)
+    for cost in costs:
+        source = income.get((cost.registrar, cost.line_no))
+        if not source:
+            without_income += 1
+            continue
+        months[str(source.posting_date)[:7]] += _dec(cost.cost)
+        rows.append((source, cost.cost))
+    if not dry:
+        frappe.db.sql(
+            f"""delete from `tabIncome Expense` where registrar_type = 'Sales Shipment' and income_expense_item = %(item)s
+            and registrar in ({migrated})""",
+            {"item": item},
+        )
+        now = frappe.utils.now()
+        for i, (source, cost) in enumerate(rows, 1):
+            frappe.db.sql(
+                """insert into `tabIncome Expense` (name, creation, modified, modified_by, owner, docstatus, idx, organization,
+                department, business_line, income_expense_item, order_type, "order", income, expense, registrar_type,
+                registrar, line_no, posting_date, posting_time, direction)
+                values (%s, %s, %s, 'Administrator', 'Administrator', 0, %s, %s, %s, %s, %s, %s, %s, 0, %s, 'Sales Shipment',
+                %s, %s, %s, %s, 'expense')""",
+                (frappe.generate_hash(length=10), now, now, 1000 + (source.line_no or 0), source.organization,
+                 source.department, source.business_line, item, source.order_type, source.get("order"), cost,
+                 source.registrar, source.line_no, source.posting_date, source.posting_time),
+            )
+            if i % 2000 == 0:
+                frappe.db.commit()
+        _rebuild_totals("Income Expense", "Sales Register")
+        frappe.db.commit()
+    summary = {
+        "rows_to_write" if dry else "rows_written": len(rows),
+        "lines_without_income_row": without_income,
+        "by_month": {m: str(v) for m, v in sorted(months.items())[-6:]},
     }
     print(summary, flush=True)
     return summary
