@@ -52,9 +52,35 @@ def event_by_order(ctx, r):
 		(order, day)):
 		found.append((posting, ("Sales Shipment", "goods_shipment", "shipment"), name))
 	if not found:
-		return None
+		# в 1С ПН могли виписати раніше за подію, перенесену в HiveFirm (оплата іншим документом): перша подія
+		# замовлення будь-якої дати
+		for name, posting in frappe.db.sql(
+			"""select name, posting_date from "tabSales Shipment" where customer_order = %s and docstatus = 1""", (order,)):
+			found.append((posting, ("Sales Shipment", "goods_shipment", "shipment"), name))
+	if not found:
+		# оплата без прив'язки до замовлення: найближча до дати ПН оплата того самого покупця
+		counterparty = frappe.db.get_value("Customer Order", order, "counterparty")
+		for doctype in ("Bank Receipt", "Cash Receipt"):
+			for name, posting in frappe.db.sql(
+				f"""select name, posting_date from "tab{doctype}" where counterparty = %s and docstatus = 1 and posting_date <= %s
+				order by posting_date desc limit 1""", (counterparty, day)):
+				found.append((posting, (doctype, "payment", "prepayment"), name))
+		found.sort(key=lambda x: x[0], reverse=True)
+		return (found[0][1], found[0][2]) if found else None
 	found.sort(key=lambda x: x[0])
 	return found[0][1], found[0][2]
+
+
+def payment_of_counterparty(counterparty, day):
+	"""ПН на передоплату, замовлення якої не перенесено: найближча до дати ПН оплата покупця."""
+	found = []
+	for doctype in ("Bank Receipt", "Cash Receipt"):
+		for name, posting in frappe.db.sql(
+			f"""select name, posting_date from "tab{doctype}" where counterparty = %s and docstatus = 1 and posting_date <= %s
+			order by posting_date desc limit 1""", (counterparty, day)):
+			found.append((posting, (doctype, "payment", "prepayment"), name))
+	found.sort(key=lambda x: x[0], reverse=True)
+	return (found[0][1], found[0][2]) if found else None
 
 
 @mapper("Документ.НалоговаяНакладная")
@@ -73,6 +99,8 @@ def tax_invoice(ctx, r):
 	if not basis:
 		basis = event_by_order(ctx, r)
 	if not basis:
+		basis = payment_of_counterparty(vals.get("counterparty"), date(r["Дата"]))
+	if not basis:
 		raise ValueError("документ першої події (реалізацію чи оплату) не перенесено")
 	(base_type, event_kind, op), base_name = basis
 	cp = frappe.db.get_value("Counterparty", vals["counterparty"], ["edrpou", "itn", "counterparty_name"], as_dict=True) or {}
@@ -81,9 +109,12 @@ def tax_invoice(ctx, r):
 	for row in (r.get("Товары") or []) + (r.get("Услуги") or []):
 		amount, vat = num(row.get("Сумма")), num(row.get("СуммаНДС"))
 		base = amount - vat if includes else amount
+		qty = num(row.get("Количество"))
+		# у ПН ціна без ПДВ: HiveFirm рахує базу рядка як кількість × ціна, а ціна 1С з «СуммаВключаетНДС» — з ПДВ
+		price = round(base / qty, 6) if includes and qty else num(row.get("Цена"))
 		item = ctx.ref(row.get("Номенклатура"), "Item")
 		items.append({"item": item, "item_description": text(row.get("Содержание")) or text(frappe.db.get_value("Item", item, "item_name")) or "—",
-			"uktzed_code": uktzed(ctx, row.get("КодУКТВЭД")), "qty": num(row.get("Количество")), "price": num(row.get("Цена")),
+			"uktzed_code": uktzed(ctx, row.get("КодУКТВЭД")), "qty": qty, "price": price,
 			"vat_rate": vat_rate(ctx, row.get("СтавкаНДС") if not empty(row.get("СтавкаНДС")) else "НДС20"),
 			"base": base, "vat_amount": vat, "total": base + vat,
 			"event_document_type": base_type, "event_document": base_name})
@@ -119,10 +150,10 @@ def incoming_tax_invoice(ctx, r):
 	purchase = ctx.ref(r.get("ДокументОснование"), "Purchase Receipt")
 	adjustment = bool(text(r.get("НомерКорректируемогоВходящегоДокумента")))
 	supplier_date = date(r.get("ДатаВходящегоДокумента")) or date(r["Дата"])
-	reg_date = max(date(r.get("ДатаВключенияВЕдиныйРеестрНалоговыхНакладных")) or date(r["Дата"]), supplier_date)
-	# у HiveFirm дата обліку вхідної ПН — не раніше реєстрації в ЄРПН; в УТП реєстрацію вносили раніше
-	if reg_date > vals["posting_date"]:
-		vals["posting_date"], vals["posting_time"] = reg_date, "23:59:00"
+	# податковий кредит — у місяці документа 1С, як у поданих з 1С деклараціях (HiveFirm бере місяць `erpn_reg_date`);
+	# дата включення в ЄРПН з 1С — у коментарі
+	reg_date = date(r["Дата"])
+	erpn_day = r.get("ДатаВключенияВЕдиныйРеестрНалоговыхНакладных")
 	vals.update({"operation_kind": "adjustment" if adjustment else "invoice",
 		"supplier_invoice_number": text(r.get("НомерВходящегоДокумента"), 140) or text(r.get("Номер")),
 		"supplier_invoice_date": supplier_date,
@@ -130,5 +161,7 @@ def incoming_tax_invoice(ctx, r):
 		"erpn_reg_date": reg_date,
 		"source_invoice_number": text(r.get("НомерКорректируемогоВходящегоДокумента"), 140) or None,
 		"purchase_document_type": "Purchase Receipt" if purchase else None, "purchase_document": purchase,
-		"credit_kind": "full", "currency": "UAH", "exchange_rate": 1, "comment": text(r.get("Комментарий")), "items": items})
+		"credit_kind": "full", "currency": "UAH", "exchange_rate": 1, "items": items,
+		"comment": "\n".join(filter(None, [text(r.get("Комментарий")),
+			f"Дата включення в ЄРПН за 1С: {erpn_day or '—'}; податковий кредит — у періоді 1С"]))})
 	return [("Incoming Tax Invoice", vals)]

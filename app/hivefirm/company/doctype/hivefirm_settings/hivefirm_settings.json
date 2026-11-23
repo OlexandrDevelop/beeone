@@ -66,6 +66,7 @@
   "use_cash_basis_reporting",
   "use_budgeting",
   "use_vat_accounting",
+  "tax_invoice_numbering",
   "default_business_line",
   "limits",
   "rate_min_date",
@@ -444,6 +445,15 @@
    "fieldtype": "Check",
    "label": "Регламентований облік ПДВ",
    "default": "0"
+  },
+  {
+   "fieldname": "tax_invoice_numbering",
+   "fieldtype": "Select",
+   "label": "Нумерація податкових накладних",
+   "options": "year\nmonth",
+   "default": "year",
+   "depends_on": "eval:doc.use_vat_accounting",
+   "description": "Порядковий номер ПН починається з 1 щороку або щомісяця (як велося в попередній програмі)"
   },
   {
    "fieldname": "default_business_line",

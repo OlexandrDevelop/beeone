@@ -315,6 +315,13 @@ def accounting_policies(ctx):
 	for r in ctx.pkg.all("Справочник.Организации"):
 		if not any(k[0] == r["Ссылка"]["ref"] for k in rows):
 			rows[(r["Ссылка"]["ref"], "2025-01-01")] = ("simplified_3", False)
+	# організація при створенні отримує «першу» політику з поточного місяця (company.policy.ensure_first_policy); вона
+	# пізніша за записи 1С і перекривала б їх (2026-11: ВІМАКС ПРО «не платник ПДВ», ФОП на загальній системі) — прибрати
+	for org_ref in {k[0] for k in rows}:
+		org = ctx.map.get({"type": "Справочник.Организации", "ref": org_ref}, "Organization")
+		if org:
+			for name in frappe.get_all("Accounting Policy", filters={"organization": org, "comment": ["is", "not set"]}, pluck="name"):
+				frappe.delete_doc("Accounting Policy", name, ignore_permissions=True, force=True)
 	for (org_ref, day), (system, payer) in sorted(rows.items()):
 		org = ctx.map.get({"type": "Справочник.Организации", "ref": org_ref}, "Organization")
 		if not org or frappe.db.exists("Accounting Policy", {"organization": org, "valid_from": day}):

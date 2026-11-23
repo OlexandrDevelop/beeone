@@ -144,7 +144,8 @@ class TaxInvoice(HiveFirmDocument):
         if invoice_date > getdate(today()):
             frappe.throw(_("Дата складання ПН не може бути в майбутньому"))
         event_date = self.first_event_date()
-        if event_date:
+        # the history from 1С (migration): the invoices were issued and registered in the ERPN as they are
+        if event_date and not _history():
             if invoice_date < getdate(event_date):
                 frappe.throw(_("Дата ПН не може бути раніше за першу подію ({0})").format(event_date))
             # the term of the register, not a constant: the date of the invoice is not later than the event + term
@@ -193,6 +194,15 @@ class TaxInvoice(HiveFirmDocument):
     def invoice_year(self):
         return getdate(self.invoice_date).year
 
+    def numbering_period(self):
+        """(SQL condition on `invoice_date`, values) of the numbering period of the invoice: the calendar year, or the
+        month when «Нумерація податкових накладних» is «month» (the numbering of the user's 1С started anew every
+        month, and the ERPN accepted it)."""
+        day = getdate(self.invoice_date)
+        if frappe.db.get_single_value("HiveFirm Settings", "tax_invoice_numbering") == "month":
+            return "extract(year from invoice_date) = %s and extract(month from invoice_date) = %s", (day.year, day.month)
+        return "extract(year from invoice_date) = %s", (day.year,)
+
     def check_invoice_number_unchanged(self):
         if self.is_new() or not self.get("invoice_number"):
             return
@@ -229,11 +239,12 @@ class TaxInvoice(HiveFirmDocument):
             if frappe.db.db_type == "postgres"
             else "cast(substring_index(invoice_number, '/', 1) as unsigned)"
         )
+        period, values = self.numbering_period()
         last = frappe.db.sql(
             f"""select coalesce(max({head}), 0)
                from `tabTax Invoice`
-               where organization = %s and extract(year from invoice_date) = %s and invoice_number like '%%/%%'""",
-            (self.organization, self.invoice_year()),
+               where organization = %s and {period} and invoice_number like '%%/%%'""",
+            (self.organization, *values),
         )[0][0]
         self.invoice_number = f"{cint(last) + 1}/{self.branch_number()}"
 
@@ -252,14 +263,19 @@ class TaxInvoice(HiveFirmDocument):
         ) or (None, None, None)
         if not number or status in ("sent", "registered", "suspended"):
             return None
-        return number if getdate(year).year == self.invoice_year() else None
+        if frappe.db.get_single_value("HiveFirm Settings", "tax_invoice_numbering") == "month":
+            same = (getdate(year).year, getdate(year).month) == (getdate(self.invoice_date).year, getdate(self.invoice_date).month)
+        else:
+            same = getdate(year).year == self.invoice_year()
+        return number if same else None
 
     def check_invoice_number_unique(self):
+        period, values = self.numbering_period()
         duplicate = frappe.db.sql(
-            """select name from `tabTax Invoice`
-               where organization = %s and extract(year from invoice_date) = %s and invoice_number = %s
+            f"""select name from `tabTax Invoice`
+               where organization = %s and {period} and invoice_number = %s
                  and name != %s and name != %s and docstatus < 2 limit 1""",
-            (self.organization, self.invoice_year(), self.invoice_number, self.name or "", self.get("amended_from") or ""),
+            (self.organization, *values, self.invoice_number, self.name or "", self.get("amended_from") or ""),
         )
         if duplicate:
             frappe.throw(_("ПН з номером {0} уже існує").format(self.invoice_number))
@@ -335,7 +351,7 @@ class TaxInvoice(HiveFirmDocument):
         )
         if not values:
             return
-        if not TIN_RE.match((values.itn or "").strip()):
+        if not TIN_RE.match((values.itn or "").strip()) and not _history():
             frappe.throw(
                 _("У контрагента „{0}“ не заповнено ІПН платника ПДВ: складіть зведену ПН або вкажіть ІПН").format(
                     self.counterparty
@@ -394,7 +410,7 @@ class TaxInvoice(HiveFirmDocument):
         elif is_service:
             if not DKPP_RE.match(code):
                 frappe.throw(_("Код ДКПП має формат NN.NN.NN"))
-        elif row.get("item") and not re.match(r"^(\d{4}|\d{10})$", code):
+        elif row.get("item") and not re.match(r"^(\d{4}|\d{10})$", code) and not _history():
             frappe.throw(_("Код УКТЗЕД у ПН має містити 4 цифри (10 для експорту/імпорту)"))
         if kind == "exempt" and not (row.get("exemption_code") or "").strip():
             frappe.throw(_("У рядку {0} вкажіть код пільги").format(n))
@@ -589,7 +605,7 @@ class TaxInvoice(HiveFirmDocument):
             if not found:
                 continue
             rows.append(self.expense_row(document_type, document, rate, base, vat, found, line_no))
-        if self.get("operation_kind") == "shipment":
+        if self.get("operation_kind") == "shipment" and not _history():
             rows += self.advance_cover_rows(rows, events)
         self.flags.first_event_rows = rows
         return rows
@@ -687,7 +703,7 @@ class TaxInvoice(HiveFirmDocument):
             }
             for row in self.flags.get("first_event_rows") or []
         ]
-        if not keys:
+        if not keys or _history():
             return
         dims = ["organization", "direction", "event_document_type", "event_document", "vat_rate"]
         for key in keys:
@@ -697,6 +713,12 @@ class TaxInvoice(HiveFirmDocument):
 
 
 # ---------------------------------------------------------------------- helpers shared with the form
+
+
+def _history():
+    """The invoices of the 1С history (migration hivefirm.migration.utp): they were issued and registered in the ERPN
+    as they are, so the checks and the advance offset (A5) of a new invoice do not apply to them."""
+    return bool(frappe.flags.get("in_migration_utp"))
 
 
 def _snapshot(doc, content=False):

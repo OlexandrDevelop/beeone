@@ -202,7 +202,7 @@ class IncomingTaxInvoice(HiveFirmDocument):
             }
             for row in self.first_event_movements()
         ]
-        if not keys:
+        if not keys or _history():
             return
         dims = ["organization", "direction", "event_document_type", "event_document", "vat_rate"]
         message = _("За документом „{0}“ вже отримано ПН на всю суму").format(self.purchase_document)
@@ -344,7 +344,7 @@ class IncomingTaxInvoice(HiveFirmDocument):
                 "name": ["!=", self.name or ""],
             },
         )
-        if duplicate:
+        if duplicate and not _history():
             frappe.throw(
                 _("ПН постачальника {0} від {1} уже зареєстрована").format(
                     self.supplier_invoice_number, self.supplier_invoice_date
@@ -377,7 +377,7 @@ class IncomingTaxInvoice(HiveFirmDocument):
             if self.is_import():
                 # the VAT is the amount of the declaration (it can be corrected by hand there): checked in check_import
                 continue
-            if abs(flt(row.vat_amount) - round(flt(row.base) * flt(rate) / 100, 2)) > tolerance + 1e-9:
+            if abs(flt(row.vat_amount) - round(flt(row.base) * flt(rate) / 100, 2)) > tolerance + 1e-9 and not _history():
                 frappe.throw(_("ПДВ у рядку {0} не відповідає базі та ставці").format(row.idx))
 
     def check_first_event_not_covered(self):
@@ -392,7 +392,7 @@ class IncomingTaxInvoice(HiveFirmDocument):
             (self.organization, self.purchase_document_type, self.purchase_document),
         )[0]
         # the expense is stored with a minus sign; a document without any first event has nothing to be covered
-        if found and flt(rest) <= 0:
+        if found and flt(rest) <= 0 and not _history():
             frappe.throw(_("За документом „{0}“ вже отримано ПН на всю суму").format(self.purchase_document))
 
     def tax_period_start(self):
@@ -486,3 +486,9 @@ def make_from_customs_declaration(source_name):
             },
         )
     return doc
+
+
+def _history():
+    """The incoming invoices of the 1С history (migration hivefirm.migration.utp): registered and declared in 1С as they
+    are, so the checks of a new incoming invoice do not apply to them."""
+    return bool(frappe.flags.get("in_migration_utp"))
