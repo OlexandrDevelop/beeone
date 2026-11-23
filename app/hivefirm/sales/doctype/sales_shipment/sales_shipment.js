@@ -33,7 +33,27 @@ hivefirm.sales.shipment_call = function (frm, method, args) {
 		.then((r) => hivefirm.sales.shipment_take(frm, r.message));
 };
 
+// the fields of the storekeeper and of the ТТН (workplace of the storekeeper, docs/склад/робоче-місце-працівника-складу.md)
+// have their own tab «Склад і доставка»: the head keeps its height and the goods table stays in view
+hivefirm.sales.SHIPMENT_DELIVERY = ["vehicle", "shipped", "loading_address", "unloading_address", "place_of_composition", "storekeeper_comment"];
+frappe.dom.set_style(`
+.bf-grp[data-grp="delivery"] textarea.form-control { height: 58px !important; min-height: 58px; resize: vertical; }
+.bf-grp[data-grp="delivery"] .bf-grid > .frappe-control:is([data-fieldname="loading_address"], [data-fieldname="unloading_address"]) { grid-column: span 1; }
+`, "hf-sales-shipment-delivery");
+
+hivefirm.sales.shipment_layout = function (frm) {
+	const own = hivefirm.sales.SHIPMENT_DELIVERY;
+	const spec = beeone.form.auto_spec(frm.doctype);
+	spec.groups.forEach((g) => { g.fields = g.fields.filter((n) => !own.includes(n)); });
+	const at = spec.groups.findIndex((g) => g.key === "more");
+	spec.groups.splice(at < 0 ? spec.groups.length : at, 0, { key: "delivery", label: "Склад і доставка", fields: own.slice() });
+	beeone.form.LAYOUTS[frm.doctype] = spec;
+};
+
 frappe.ui.form.on("Sales Shipment", {
+	setup(frm) {
+		hivefirm.sales.shipment_layout(frm);
+	},
 	refresh(frm) {
 		hivefirm.sales.shipment_tabs(frm);
 		hivefirm.sales.shipment_prices_line(frm);
