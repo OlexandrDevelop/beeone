@@ -64,10 +64,14 @@ def _rows(doc):
 
 @movements(SALES)
 def sales_movements(doc):
-    """Turnover of the own rows: one record per row, the cost is added by the closing of the month."""
+    """Turnover of the own rows: one record per row with its cost (the expense of «Запаси», FIFO of the batches as in 1С;
+    user 2026-11-23); the closing of the month writes only the correction."""
     if not is_sale(doc):
         return []
+    from hivefirm.sales.doctype.sales_shipment.sales_shipment_stock_movements import line_costs
+
     factor = accounting_factor(doc)
+    costs = line_costs(doc)
     rows = []
     for no, source in _rows(doc):
         if not _is_own(source):
@@ -115,7 +119,7 @@ def sales_movements(doc):
                     "vat_amount": _money(vat_amount * factor),
                     "amount_currency": _money(total),
                     "discount_amount": _money(discount * factor),
-                    "cost": 0,
+                    "cost": _money(costs.get((no, row.item, row.get("item_variant") or None), Decimal(0))),
                     "direction": "receipt",
                     "line_no": no,
                 }
@@ -184,6 +188,21 @@ def management_movements(doc):
                 debit_values=customer_values, credit_values=credit_values,
             )
         )
+
+    # УП-ЗМ-1 Дт 70 Кт 20.1: the cost of sales at posting (the closing of the month writes only the correction)
+    from hivefirm.finance.month_closing import entry as closing_entry, predefined_item
+    from hivefirm.finance.month_closing.business_line import line_of
+    from hivefirm.sales.doctype.sales_shipment.sales_shipment_stock_movements import stock_movements as _stock
+
+    cost_item = predefined_item("cost_of_goods")
+    line = line_of({"business_line": doc.get("business_line")})
+    for stock_row in _stock(doc):
+        cost_entry = closing_entry(
+            "УП-ЗМ-1", "Собівартість реалізації", doc.get("organization"), "70", "20.1", -Decimal(str(stock_row["amount"])),
+            (cost_item, line, doc.get("department")), (stock_row.get("warehouse"), stock_row["item"], stock_row.get("batch")),
+        )
+        if cost_entry:
+            entries.append(cost_entry)
 
     vat_total = sum((pricing._dec(r.get("vat_amount")) for no, r in _rows(doc) if _is_own(r)), Decimal(0))
     vat = round(float(vat_total) * factor, 2)

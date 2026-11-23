@@ -192,4 +192,28 @@ def income_movements(doc):
         if not row.get("asset"):
             continue
         rows.append({**base, "income": _money(amount_without_vat(doc, row) * factor), "line_no": no})
+    # «Собівартість реалізації» at posting: the expense of «Запаси» of the own rows (FIFO of the batches as in 1С; user
+    # 2026-11-23); the closing of the month writes only the correction
+    from hivefirm.sales.doctype.sales_shipment.sales_shipment_stock_movements import line_costs
+
+    cost_item = frappe.db.get_value("Income Expense Item", {"predefined_id": "cost_of_goods"})
+    orders = {no: (row.get("row_order") or None) for no, row in enumerate(doc.get(TABLE) or [], start=1)}
+    by_line: dict = {}
+    for (no, _item, _variant), cost in line_costs(doc).items():
+        by_line[no] = by_line.get(no, 0) + cost
+    for no, cost in sorted(by_line.items()):
+        if not cost:
+            continue
+        order = orders.get(no)
+        rows.append(
+            {
+                **base,
+                "income_expense_item": cost_item,
+                "direction": "expense",
+                "order_type": "Customer Order" if order else None,
+                "order": order,
+                "expense": _money(cost),
+                "line_no": no,
+            }
+        )
     return rows

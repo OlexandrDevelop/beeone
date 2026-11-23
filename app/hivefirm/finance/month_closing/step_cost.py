@@ -205,6 +205,10 @@ def adjusted_expenses(doc) -> list[dict]:
     return [row for row, amount in costs if -d(row["amount"]) - amount]
 
 
+# the registrars whose posting already writes the cost of sales (the closing adds only the correction)
+SHIPMENT_POSTED_COST = {"Sales Shipment": True}
+
+
 def run_cost(doc) -> StepResult:
     costs, layer_rows = fifo_costs(doc) if doc.cost_method == "fifo" else average_costs(doc)
     cost_item, other_item = predefined_item("cost_of_goods"), predefined_item("other_expenses")
@@ -226,6 +230,12 @@ def run_cost(doc) -> StepResult:
         order = {"order_type": "Customer Order", "order": row.get("customer_order")} if row.get("customer_order") else {}
         subconto_stock = (row.get("warehouse"), row["item"], row.get("batch"))
         if row["registrar_type"] in SALE_REGISTRARS and values.get("operation_kind", "sale") == "sale":
+            # the shipment writes its cost at posting (FIFO of the batches as in 1С, user 2026-11-23): the closing writes
+            # only the correction `amount − posted` to «Доходи і витрати», «Продажі» and «Управлінський»
+            if SHIPMENT_POSTED_COST.get(row["registrar_type"]):
+                amount = amount - old
+            if not amount:
+                continue
             income.append({**base, **order, "income_expense_item": cost_item, "expense": money(amount)})
             sales.append(
                 {

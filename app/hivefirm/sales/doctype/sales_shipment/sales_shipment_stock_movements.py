@@ -34,6 +34,7 @@ TO_SHIP = "Stock To Ship"
 SERIAL_STOCK = "Serial Numbers Stock"
 MOVEMENT_REGISTERS = [STOCK, IN_WAREHOUSES, TO_SHIP, SERIAL_STOCK]
 MONEY = Decimal("0.01")
+RECEIPT = "Purchase Receipt"
 
 
 def ensure_movement_registers():
@@ -147,14 +148,18 @@ def _fifo_queue(doc, item, variant):
         conditions.append("(`item_variant` IS NULL OR `item_variant` = '')")
     _own_filter(doc, conditions, values)
     rows = frappe.db.sql(
-        f"select `qty`, `amount` from `tabStock` where {' and '.join(conditions)} "
+        f"select `qty`, `amount`, `registrar_type`, `registrar` from `tabStock` where {' and '.join(conditions)} "
         "order by `posting_date`, `posting_time`, `creation`, `name`",
         values,
     )
+    extra = _landed_per_unit(doc, item, variant, rows)
     queue = []
-    for qty, amount in rows:
+    for qty, amount, registrar_type, registrar in rows:
         qty, amount = Decimal(str(qty or 0)), Decimal(str(amount or 0))
         if qty > 0:
+            # a receipt layer carries the additional costs allocated to its receipt (1С: the batch cost with delivery)
+            if registrar_type == RECEIPT and registrar in extra:
+                amount += extra[registrar] * qty
             queue.append([qty, amount])
             continue
         left = -qty
@@ -166,6 +171,31 @@ def _fifo_queue(doc, item, variant):
             if queue[0][0] <= 0:
                 queue.pop(0)
     return queue
+
+
+def _landed_per_unit(doc, item, variant, rows):
+    """{purchase receipt: additional cost per base unit} of the item: «Додаткові витрати» (Landed Cost, posted, whatever
+    their date: the cost of a batch is its purchase with its delivery) allocated to the receipts of the layers, spread
+    over the received quantity of the item. Their own
+    rows of «Запаси» have no quantity, so the FIFO queue would lose them (user 2026-11-23: the batch cost of 1С includes
+    the delivery)."""
+    received: dict = {}
+    for qty, _amount, registrar_type, registrar in rows:
+        if registrar_type == RECEIPT and qty and Decimal(str(qty)) > 0:
+            received[registrar] = received.get(registrar, Decimal(0)) + Decimal(str(qty))
+    if not received:
+        return {}
+    conditions = ["lc.docstatus = 1", "lcr.item = %(item)s", "lcr.receipt in %(receipts)s", "lc.organization = %(organization)s"]
+    values = {"item": item, "receipts": tuple(received), "organization": doc.get("organization")}
+    if variant:
+        conditions.append("lcr.item_variant = %(variant)s")
+        values["variant"] = variant
+    allocated = frappe.db.sql(
+        f"""select lcr.receipt, sum(lcr.allocated_amount) from `tabLanded Cost Receipt` lcr
+        join `tabLanded Cost` lc on lc.name = lcr.parent where {' and '.join(conditions)} group by lcr.receipt""",
+        values,
+    )
+    return {receipt: Decimal(str(amount or 0)) / received[receipt] for receipt, amount in allocated if received.get(receipt)}
 
 
 def _unit_cost(doc, fifo, item, variant, batch, qty=None):
@@ -285,6 +315,21 @@ def stock_movements(doc):
                 }
             )
     return rows
+
+
+def line_costs(doc) -> dict:
+    """{(line no, item, variant): cost} of the own stock rows — the expense amount of «Запаси» (FIFO with the delivery
+    of the batch, or the average). The document writes it as the cost of sales at posting, as 1С did (user 2026-11-23);
+    the closing of the month only corrects it. Counted once a posting (`doc.flags`)."""
+    cached = doc.flags.get("hf_line_costs")
+    if cached is not None:
+        return cached
+    costs: dict = {}
+    for row in stock_movements(doc):
+        key = (row["line_no"], row["item"], row.get("item_variant") or None)
+        costs[key] = costs.get(key, Decimal(0)) - Decimal(str(row["amount"]))
+    doc.flags.hf_line_costs = costs
+    return costs
 
 
 @movements(IN_WAREHOUSES)
