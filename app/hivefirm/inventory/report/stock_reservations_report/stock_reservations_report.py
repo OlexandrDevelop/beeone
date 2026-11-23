@@ -369,13 +369,36 @@ def _tone(row):
     return None, None
 
 
+TITLE_SOURCES = {"item": ("Item", "item_name"), "warehouse": ("Business Unit", "title")}
+
+
+def _titles():
+    """{dimension: {name: title}} of this request, filled by `prefetch_titles` (one query a DocType)."""
+    if not hasattr(frappe.local, "_stock_reservation_titles"):
+        frappe.local._stock_reservation_titles = {k: {} for k in TITLE_SOURCES}
+    return frappe.local._stock_reservation_titles
+
+
+def prefetch_titles(records):
+    """The titles of all the items and warehouses of the records at once, not a query per group."""
+    titles = _titles()
+    for dimension, (doctype, field) in TITLE_SOURCES.items():
+        names = list({r.get(dimension) for r in records if r.get(dimension)} - set(titles[dimension]))
+        if names:
+            titles[dimension].update(
+                dict(frappe.get_all(doctype, filters={"name": ["in", names]}, fields=["name", field], as_list=True))
+            )
+
+
 def _label(dimension, value):
     if value is None:
         return _(NO_ORDER) if dimension == "customer_order" else "—"
-    if dimension == "item":
-        return frappe.db.get_value("Item", value, "item_name") or value
-    if dimension == "warehouse":
-        return frappe.db.get_value("Business Unit", value, "title") or value
+    if dimension in TITLE_SOURCES:
+        titles = _titles()[dimension]
+        if value not in titles:
+            doctype, field = TITLE_SOURCES[dimension]
+            titles[value] = frappe.db.get_value(doctype, value, field)
+        return titles[value] or value
     return value
 
 
@@ -383,6 +406,7 @@ def build_rows(filters, records):
     """The tree of groups by `filters.grouping`: group rows carry the sums, the deepest level is the result row."""
     levels = list(filters.grouping)
     rows = []
+    prefetch_titles(records)
 
     def walk(recs, depth, path):
         dimension = levels[depth]

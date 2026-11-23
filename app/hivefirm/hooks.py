@@ -181,6 +181,8 @@ app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/
 # BeeOne hooks mapped through hivefirm.core.platform
 beeone_posted_editable = _hf_platform.get_posted_editable()
 beeone_status_machines = "hivefirm.core.platform.get_status_machines"
+# the item of the document lines is searched (where it is ordered, shipped, received): its links get an index
+beeone_indexed_link_doctypes = ["Item"]
 beeone_change_log_doctypes = _hf_platform.get_change_log()
 beeone_sections = "hivefirm.core.platform.get_beeone_sections"
 beeone_role_desks = "hivefirm.core.platform.get_beeone_role_desks"
