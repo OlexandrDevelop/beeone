@@ -490,15 +490,15 @@ def execute(filters=None):
     filters._grouping_given = given
     # a platform without the tab «Структура» (beeone before T-2533) builds the report as before
     current = getattr(report_variants, "current_settings", None)
-    settings = current(REPORT) if current else {"groupings": [], "resource_layout": "columns"}
+    settings = current(REPORT) if current else {"groupings": [], "resource_layout": "stacked", "hidden_resources": []}
     filters = apply_structure(filters, settings)
     message = _report_message(filters)
     violations = self_check(filters)
     if violations:
         message += "<br>" + "<br>".join(violations)
     columns, data = get_columns(filters), get_data(filters)
+    columns, data = report_variants.apply_structure(columns, data, get_report_structure(filters), settings)
     if settings["resource_layout"] == "stacked":
-        columns, data = report_variants.stack_columns(columns, data, get_report_structure(filters))
         for row in data:
             targets = row.get("drill_targets") or {}
             for key, qty, _cost in RESOURCES:

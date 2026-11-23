@@ -117,8 +117,8 @@ frappe.query_reports["Counterparty Dossier"] = {
                 frappe.msgprint(messages.length ? messages.join("<br>") : __("Everything matches"))
             )
         );
-        report.page.add_menu_item(__("Export to Excel"), () => export_file(report, "xlsx"));
-        report.page.add_menu_item(__("Export to PDF"), () => export_file(report, "pdf"));
+        report.page.add_inner_button(__("Export to Excel"), () => export_file(report, "xlsx"), __("Actions"));
+        report.page.add_inner_button(__("Export to PDF"), () => export_file(report, "pdf"), __("Actions"));
         // "Відкріпити": the counterparty becomes editable
         report.page.add_inner_button(__("Unpin"), () => set_df(report, "counterparty", { read_only: 0 }));
         for (const field of CHOICE_FIELDS) {

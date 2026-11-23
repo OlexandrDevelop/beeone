@@ -15,7 +15,7 @@ from frappe.utils import flt
 
 from frappe.beeone import report_variants
 
-NO_SETTINGS = {"groupings": [], "resource_layout": "columns"}
+NO_SETTINGS = {"groupings": [], "resource_layout": "stacked", "hidden_resources": []}
 # A regulated form keeps its blank: the only level is the line of the form, as it is.
 FORM_LINE = "line"
 FORM_LINE_LABEL = "Form Line"
@@ -61,11 +61,9 @@ def chosen_levels(structure, settings):
 
 
 def stack(columns, data, structure, settings):
-    """The resources «one under another» when the user chose so; a drill target of a part (`drill_targets`) is also
-    given under the key of its resource."""
-    if settings.get("resource_layout") != "stacked":
-        return columns, data
-    columns, data = report_variants.stack_columns(columns, data, structure)
+    """The resources as the user chose (turned off ones dropped, the others «one under another» by default); a drill
+    target of a part (`drill_targets`) is also given under the key of its resource."""
+    columns, data = report_variants.apply_structure(columns, data, structure, settings)
     for row in data:
         targets = row.get("drill_targets") if isinstance(row, dict) else None
         if not targets:

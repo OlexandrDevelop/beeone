@@ -4933,3 +4933,15 @@ Not Specified,Не вказано
 Opening,На початок
 Paid / Debt,Виплачено / борг
 Personnel Cost,Витрати на персонал
+Resources,Ресурси
+Column added,Колонку додано
+"The outer level first, at most {0}","Зовнішній рівень першим, не більше {0}"
+A resource turned off is not shown in the report,Вимкнений ресурс не показується у звіті
+Quantity above cost in one column,Кількість над вартістю в одній колонці
+Every part of a resource in its own column,Кожна частина ресурсу в окремій колонці
+"A field of a document the report links to, as a new column of the table","Поле документа, на який посилається звіт, як нова колонка таблиці"
+The report links to no documents: there are no fields to add,"Звіт не посилається на документи, тож додати поле немає звідки"
+Choose the document type and the field of the new column,Виберіть тип документа і поле нової колонки
+Leave at least one resource,Залиште хоча б один ресурс
+The report has no such resource,У звіті немає такого ресурсу
+Groupings of the rows,Групування рядків

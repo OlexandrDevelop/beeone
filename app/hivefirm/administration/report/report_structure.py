@@ -45,7 +45,7 @@ def build(dimensions=(), default=(), resources=(), max_levels=None):
 def settings(report):
     """The tab «Структура» of the user's default variant; a platform without it builds the report as before."""
     current = getattr(report_variants, "current_settings", None)
-    return current(report) if current else {"groupings": [], "resource_layout": "columns"}
+    return current(report) if current else {"groupings": [], "resource_layout": "stacked", "hidden_resources": []}
 
 
 def chosen_levels(structure, user_settings):
@@ -57,10 +57,11 @@ def chosen_levels(structure, user_settings):
 
 
 def stack(columns, data, structure, user_settings, drill_key="drill_targets"):
-    """The resources «one under another» when the user chose so; the drill targets of a part go to the resource."""
-    if user_settings.get("resource_layout") != "stacked" or not structure.get("resources"):
+    """The resources as the user chose (turned off ones dropped, the others «one under another» by default); the drill
+    targets of a part go to the resource."""
+    if not structure.get("resources"):
         return columns, data
-    columns, data = report_variants.stack_columns(columns, data, structure)
+    columns, data = report_variants.apply_structure(columns, data, structure, user_settings)
     for row in data:
         targets = row.get(drill_key) if isinstance(row, dict) else None
         if not targets:
