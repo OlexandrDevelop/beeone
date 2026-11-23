@@ -34,6 +34,8 @@
   "business_line",
   "responsible",
   "vehicle",
+  "shipped",
+  "storekeeper_comment",
   "comment",
   "document_amount",
   "vat_amount",
@@ -195,6 +197,20 @@
    "fieldtype": "Link",
    "label": "Vehicle",
    "options": "Vehicle"
+  },
+  {
+   "fieldname": "shipped",
+   "fieldtype": "Check",
+   "label": "Shipped By Storekeeper",
+   "allow_on_submit": 1,
+   "default": "0",
+   "description": "Позначка комірника: товар відвантажено (робоче місце працівника складу)"
+  },
+  {
+   "fieldname": "storekeeper_comment",
+   "fieldtype": "Small Text",
+   "label": "Storekeeper Comment",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "comment",

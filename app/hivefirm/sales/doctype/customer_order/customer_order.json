@@ -43,6 +43,9 @@
   "contact_person",
   "responsible",
   "shipment_date",
+  "shipment_time",
+  "warehouse_comment",
+  "payment_kind",
   "approved_by_manager",
   "comment",
   "work_section",
@@ -189,6 +192,24 @@
    "fieldname": "shipment_date",
    "fieldtype": "Date",
    "label": "Shipment Date"
+  },
+  {
+   "fieldname": "shipment_time",
+   "fieldtype": "Time",
+   "label": "Shipment Time"
+  },
+  {
+   "fieldname": "warehouse_comment",
+   "fieldtype": "Small Text",
+   "label": "Warehouse Comment",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "payment_kind",
+   "fieldtype": "Select",
+   "label": "Order Payment",
+   "options": "\nwith_payment\nwithout_payment",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "bank_account",

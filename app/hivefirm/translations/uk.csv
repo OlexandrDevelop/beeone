@@ -4955,3 +4955,16 @@ Find a field,Знайти поле
 as_in_price_type,Як у виді цін
 with_vat,З ПДВ
 without_vat,Без ПДВ
+Shipped By Storekeeper,Відвантажив
+Storekeeper Comment,Коментар комірника
+Shipment Time,Час відвантаження
+Warehouse Comment,Коментар для складу
+Order Payment,Оплата
+with_payment,Оплата
+without_payment,Без оплати
+Acceptance Status,Статус
+goods_accepted,Прийнятий
+goods_accepted_with_clarification,Прийнятий з уточненням
+goods_not_accepted,Не прийнятий
+Storekeeper Warehouses,Склади місця комірника
+Storekeeper Warehouse,Склад місця комірника

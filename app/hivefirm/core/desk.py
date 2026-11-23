@@ -210,6 +210,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Повернення постачальникам", "Supplier Return"),
         ]),
         ("Складські операції", [
+            ("Робоче місце працівника складу", "storekeeper-workplace"),
             ("Переміщення товарів", "Stock Transfer"),
             ("Інвентаризація", "Stock Count"),
             ("Списання запасів", "Stock Write-off"),

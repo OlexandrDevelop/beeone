@@ -29,6 +29,7 @@
   "use_reservation",
   "auto_reserve",
   "allow_negative_stock",
+  "storekeeper_warehouses",
   "use_commission_out",
   "use_commission_in",
   "pricing",
@@ -214,6 +215,13 @@
    "fieldtype": "Check",
    "label": "Дозволяти проведення з від'ємними залишками запасів",
    "default": "0"
+  },
+  {
+   "fieldname": "storekeeper_warehouses",
+   "fieldtype": "Table MultiSelect",
+   "label": "Storekeeper Warehouses",
+   "options": "Storekeeper Warehouse",
+   "description": "Склади, документи яких показує робоче місце працівника складу"
   },
   {
    "fieldname": "use_commission_out",

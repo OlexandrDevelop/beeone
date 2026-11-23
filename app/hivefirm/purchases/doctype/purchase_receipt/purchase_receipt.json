@@ -19,6 +19,7 @@
   "supplier_order",
   "counterparty_price_type",
   "warehouse",
+  "receipt_status",
   "department",
   "currency",
   "exchange_rate",
@@ -115,6 +116,13 @@
    "label": "Warehouse",
    "options": "Business Unit",
    "reqd": 1
+  },
+  {
+   "fieldname": "receipt_status",
+   "fieldtype": "Select",
+   "label": "Acceptance Status",
+   "options": "\ngoods_accepted\ngoods_accepted_with_clarification\ngoods_not_accepted",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "department",
