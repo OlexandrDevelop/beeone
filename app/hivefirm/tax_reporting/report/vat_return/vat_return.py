@@ -489,7 +489,7 @@ def _ledger_check(organization, date_from, date_to):
 
     if frappe.db.get_value("Organization", organization, "legal_entity_kind") != "legal_entity":
         return []
-    period = {"between": [date_from, date_to]}
+    period = ["between", [date_from, date_to]]
     liabilities = sum(flt(r.vat_amount) for r in frappe.get_all(
         "VAT Liabilities", filters={"organization": organization, "tax_period": period},
         fields=["vat_amount"], limit_page_length=0))

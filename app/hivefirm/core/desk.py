@@ -293,6 +293,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Закриття періоду", "Month Closing"),
         ]),
         ("Звітність та ДПС", [
+            ("Регламентована звітність", "regulated-reporting"),
             ("Подання звітності", "reporting_submission"),
             ("Регламентовані звіти", "Regulated Report"),
         ]),

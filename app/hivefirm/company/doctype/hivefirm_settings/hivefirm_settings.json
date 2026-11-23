@@ -67,6 +67,7 @@
   "use_budgeting",
   "use_vat_accounting",
   "tax_invoice_numbering",
+  "regulated_reporting_from",
   "default_business_line",
   "limits",
   "rate_min_date",
@@ -454,6 +455,12 @@
    "default": "year",
    "depends_on": "eval:doc.use_vat_accounting",
    "description": "Порядковий номер ПН починається з 1 щороку або щомісяця (як велося в попередній програмі)"
+  },
+  {
+   "fieldname": "regulated_reporting_from",
+   "fieldtype": "Date",
+   "label": "Регламентована звітність у HiveFirm — з періоду",
+   "description": "Звіти за періоди до цієї дати подано в попередній програмі: робоче місце не вважає їх простроченими"
   },
   {
    "fieldname": "default_business_line",

@@ -60,6 +60,31 @@ class RegulatedReport(HiveFirmDocument):
             statistics.check_not_fop(self.organization)
             statistics.check_period(self, self.report_kind)
 
+    def before_validate(self):
+        from hivefirm.tax_reporting import fill
+
+        if self.get("periodicity") and (self.get("period_from") or (self.get("year") and self.get("period_number"))):
+            fill.set_period(self)
+        fill.set_requisites(self)
+
+    def onload(self):
+        from hivefirm.tax_reporting import view
+
+        self.set_onload("form_view", view.render(self))
+
+    @frappe.whitelist()
+    def fill_all(self):
+        """«Заповнити все»: the generator of the kind fills the lines, the appendices and the checks (tax_reporting.fill)."""
+        from hivefirm.tax_reporting import fill
+
+        if self.docstatus != 0:
+            frappe.throw(_("Звіт проведено: створіть уточнюючий або скасуйте проведення"))
+        if self.get("status") in ("signed", "sent", "accepted"):
+            frappe.throw(_("Звіт підписано: зміни заборонені"))
+        fill.fill_all(self)
+        self.save()
+        return self.name
+
     @frappe.whitelist()
     def fill_statistics(self):
         """«Заповнити» of the statistical kinds (ZVT-033): rows from the accounting, manual values are kept."""

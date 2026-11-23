@@ -219,6 +219,7 @@ def execute(filters=None):
                         report = found[0] if found else frappe._dict(status="not_created", amount_to_pay=0)
                         append(dict(deadline=deadline, organization=org, item=kind.title,
                                     report_kind=kind.name, report=report.name, period_label=f"{year}/{number}",
+                                    periodicity=periodicity, year=year, period_number=number,
                                     status=report.status, amount_due=flt(report.amount_to_pay),
                                     payment_deadline=_working_deadline(deadline + timedelta(days=cint(kind.payment_days)))
                                     if kind.payment_days is not None else None))

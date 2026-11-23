@@ -281,3 +281,22 @@ TIN,РНОКПП
 Tax differences,Податкові різниці
 Tax differences calculation,Розрахунок податкових різниць
 Taxable object,Об'єкт оподаткування
+"Supplies at 20 %, base","Постачання за ставкою 20 %, база"
+"Supplies at 0 %, base","Постачання за ставкою 0 %, база"
+"Supplies at other rates, base","Постачання за іншими ставками, база"
+"Supplies at 7 %, base","Постачання за ставкою 7 %, база"
+"Supplies at 14 %, base","Постачання за ставкою 14 %, база"
+"Exempt supplies, base","Операції, звільнені від оподаткування, база"
+"Supplies outside the scope, base","Операції, що не є об'єктом оподаткування, база"
+VAT at 20 %,ПДВ за ставкою 20 %
+VAT at 7 %,ПДВ за ставкою 7 %
+VAT at 14 %,ПДВ за ставкою 14 %
+Total tax liabilities,Усього податкових зобов'язань
+Tax credit by registered tax invoices,Податковий кредит за зареєстрованими податковими накладними
+Credit adjustment by apportionment (art. 198/199),Коригування кредиту за розподілом (ст. 198/199 ПКУ)
+Total tax credit,Усього податковий кредит
+VAT payable,ПДВ до сплати
+Negative value (refund / carry-forward),Від'ємне значення (до відшкодування / зарахування)
+Negative value of the previous period,Від'ємне значення попереднього періоду
+Payable after the previous-period balance,До сплати з урахуванням попереднього періоду
+Claimed for refund / carry-forward,Заявлено до відшкодування / зарахування

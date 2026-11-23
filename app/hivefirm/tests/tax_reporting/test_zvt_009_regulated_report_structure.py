@@ -70,11 +70,11 @@ HEADER = {
     "comment": (TEXT_TYPES, None),
 }
 # unconditional «так» of the docs (the «за умови …» ones are not mandatory); Check fields cannot be mandatory
-HEADER_REQD = {
-    "posting_date", "posting_time", "organization", "report_kind", "periodicity", "year", "period_from", "period_to",
-    "report_type", "tax_office_code", "regime", "parameters_snapshot", "status", "form_version", "signer",
-    "responsible",
-}
+# the time, the year, the code of the tax authority, the regime, the snapshot, the form version, the signer and the
+# responsible are filled at the write (tax_reporting.fill.set_requisites, user 2026-11-24); a missing code of the
+# authority or signer is a warning of «Перевірки» before signing
+HEADER_REQD = {"posting_date", "organization", "report_kind", "periodicity", "period_from", "period_to", "report_type",
+               "status"}
 SELECT_ENUMS = {
     "periodicity": "report_periodicity",
     "report_type": "report_type",
