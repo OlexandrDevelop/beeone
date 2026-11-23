@@ -88,7 +88,8 @@ class TestStockBalanceStructure(HiveFirmTestCase):
         self.assertEqual(
             [(d["key"], d["label"]) for d in structure["dimensions"]],
             [("organization", "Організація"), ("warehouse", "Склад"), ("category", "Категорія номенклатури"),
-             ("item", "Номенклатура"), ("item_variant", "Характеристика"), ("batch", "Партія")],
+             ("item", "Номенклатура"), ("item_variant", "Характеристика"), ("batch", "Партія"),
+             ("registrar", "Документ-реєстратор")],
         )
         self.assertEqual((structure["default"], structure["max_levels"]), (["warehouse", "item", "item_variant"], 3))
         self.assertEqual(
