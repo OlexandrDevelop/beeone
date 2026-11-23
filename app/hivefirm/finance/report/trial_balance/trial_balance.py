@@ -198,7 +198,8 @@ def get_report_structure(filters=None):
                 )
             )
     return structure.declare(
-        [("account", "Account"), ("subconto_1", "Subconto 1"), ("subconto_2", "Subconto 2"), ("subconto_3", "Subconto 3")],
+        [("account", "Account"), ("subconto_1", "Subconto 1"), ("subconto_2", "Subconto 2"), ("subconto_3", "Subconto 3"),
+         ("registrar", "Документ-реєстратор")],
         ["account", *[f"subconto_{i}" for i in range(1, depth + 1)]],
         resources,
     )
@@ -206,11 +207,13 @@ def get_report_structure(filters=None):
 
 def apply_structure(filters, settings, given):
     """The levels the user chose give `subconto_levels` (they replace the variant); a level given in the parameters
-    stays. Two and three levels need an account or the preset accounts of the variant, otherwise one opens."""
+    stays. Two and three levels need an account or the preset accounts of the variant, otherwise one opens.
+    «Документ-реєстратор» puts the documents of the period under the deepest rows (calc._registrar_rows)."""
     from hivefirm.ledger.report import structure
 
-    levels = None if given else structure.chosen_levels(get_report_structure(), settings)
-    if not levels:
+    levels = structure.chosen_levels(get_report_structure(), settings) if settings.get("groupings") else None
+    filters._by_registrar = bool(levels and "registrar" in levels)
+    if given or not levels:
         return filters
     depth = len([level for level in levels if level.startswith("subconto_")])
     if depth >= 2 and not filters.get("account") and not filters.get("preset_accounts"):

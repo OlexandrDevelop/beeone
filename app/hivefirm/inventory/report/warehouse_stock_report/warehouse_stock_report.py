@@ -12,6 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, today
 
+from hivefirm.administration.report import registrar_level
 from hivefirm.core.forms import on_change, on_create
 
 DOCTYPE = "Warehouse Stock Report"
@@ -21,7 +22,7 @@ DISPLAY_UOM_STORAGE = "Одиниця зберігання"
 DISPLAY_UOM_VALUES = (DISPLAY_UOM_BASE, DISPLAY_UOM_STORAGE)
 
 # Grouping dimensions (docs "Групування"): the order is the user's.
-GROUP_DIMENSIONS = ("organization", "warehouse", "bin", "category", "item", "item_variant", "batch")
+GROUP_DIMENSIONS = ("organization", "warehouse", "bin", "category", "item", "item_variant", "batch", "registrar")
 DEFAULT_GROUPING = ("warehouse", "bin", "item", "item_variant", "batch")
 SORT_ORDER = ("warehouse", "bin", "item")
 
@@ -209,7 +210,9 @@ VARIANTS = {
     "Очікуване": {"grouping": ("warehouse", "basis_document"), "needs_pending": 1},
 }
 DEFAULT_VARIANT = "За комірками"
-LEAF_DIMENSIONS = ("organization", "warehouse", "bin", "category", "item", "item_variant", "batch", "basis_document")
+LEAF_DIMENSIONS = (
+    "organization", "warehouse", "bin", "category", "item", "item_variant", "batch", "basis_document", "registrar",
+)
 MEASURES = ("qty", "pending_receipt", "pending_issue")
 
 MESSAGE_VARIANT = "Невідомий варіант звіту"
@@ -291,19 +294,31 @@ def _scope(filters, register, alias, values, with_bin):
     return " and ".join(conditions)
 
 
+def _by_registrar(filters):
+    """«Документ-реєстратор» among the levels: the balance on the date by the documents whose movements made it
+    (registrar_level; the report has no period, so there is no row «Залишок на початок»)."""
+    return registrar_level.KEY in (filters.get("grouping") or [])
+
+
 def _query(filters, register, bin_level, with_basis=False):
     values = {"receipt": "receipt"}
     where = _scope(filters, register, "s", values, bin_level)
     bin_field = "s.`bin`" if bin_level else "null"
     basis = ", s.`basis_document_type`, s.`basis_document`" if with_basis else ""  # only the registers of the pending receipt / issue have them
     bin_group = f"{bin_field}, " if bin_level else ""  # a constant is not allowed in GROUP BY
+    registrar_select = registrar_group = ""
+    if _by_registrar(filters):
+        key = f"concat(s.`registrar_type`, '{registrar_level.SEP}', s.`registrar`)"
+        registrar_select = (f", {key} as `{registrar_level.KEY}`, min(s.`posting_date`) as `_reg_date`, "
+                            "min(s.`posting_time`) as `_reg_time`")
+        registrar_group = f", {key}"
     sql = f"""
         select s.`organization`, s.`warehouse`, {bin_field} as bin, s.`item`, s.`item_variant`, s.`batch`,
             i.`category` as category, i.`item_name` as item_name{basis},
-            coalesce(sum(s.`qty`), 0) as qty
+            coalesce(sum(s.`qty`), 0) as qty{registrar_select}
         from `tab{register}` s left join `tabItem` i on i.`name` = s.`item`
         where {where}
-        group by s.`organization`, s.`warehouse`, {bin_group}s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`{basis}
+        group by s.`organization`, s.`warehouse`, {bin_group}s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`{basis}{registrar_group}
     """
     return frappe.db.sql(sql, values, as_dict=True)
 
@@ -325,12 +340,24 @@ def _storage_units(items):
     return units
 
 
+def _clock(value):
+    """A posting time as "HH:MM:SS" (a TIME column comes as a timedelta, "9:05:00" would sort after "10:00:00")."""
+    if value is None or value == "":
+        return value
+    seconds = int(value.total_seconds()) if hasattr(value, "total_seconds") else None
+    if seconds is None:
+        return str(value).zfill(8)
+    return f"{seconds // 3600:02d}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
+
+
 def build_records(filters):
     """Leaf records: warehouse / bin / item / variant / batch (stock) and warehouse / basis document (pending)."""
     records = {}
 
     def record(row, basis_type=None, basis=None):
-        key = (row.organization, row.warehouse, row.get("bin"), row.item, row.item_variant, row.batch, basis_type, basis)
+        registrar = row.get(registrar_level.KEY) or ""
+        key = (row.organization, row.warehouse, row.get("bin"), row.item, row.item_variant, row.batch, basis_type, basis,
+               registrar)
         if key not in records:
             records[key] = {
                 "organization": row.organization, "warehouse": row.warehouse, "bin": row.get("bin"),
@@ -338,6 +365,7 @@ def build_records(filters):
                 "item_variant": row.item_variant, "batch": row.batch,
                 "basis_document_type": basis_type, "basis_document": basis,
                 "qty": 0.0, "pending_receipt": 0.0, "pending_issue": 0.0,
+                registrar_level.KEY: registrar, "_reg_date": row.get("_reg_date"), "_reg_time": _clock(row.get("_reg_time")),
             }
         return records[key]
 
@@ -349,18 +377,26 @@ def build_records(filters):
                 record(row, row.basis_document_type, row.basis_document)[measure] += flt(row.qty)
 
     units = _storage_units({r["item"] for r in records.values()}) if filters.display_uom == DISPLAY_UOM_STORAGE else {}
+    # by the documents a position is shown or hidden by its whole balance, as without them (the key without the registrar)
+    positions = {}
+    for key, rec in records.items():
+        totals = positions.setdefault(key[:-1], dict.fromkeys(MEASURES, 0.0))
+        for name in MEASURES:
+            totals[name] += rec[name]
     result = []
-    for rec in records.values():
+    for key, rec in records.items():
         factor, uom = units.get(rec["item"], (1.0, None))
         if filters.display_uom != DISPLAY_UOM_STORAGE or not uom:
             factor, uom = 1.0, frappe.db.get_value("Item", rec["item"], "stock_uom")
         for name in MEASURES:
             rec[name] = flt(rec[name] / factor, PRECISION)
         rec["uom"] = uom
-        empty = not any(rec[name] for name in MEASURES)
+        empty = not any(flt(positions[key[:-1]][name] / factor, PRECISION) for name in MEASURES)
         # a bin with a zero balance is never shown; other zero rows go with «Тільки з залишком»
         if empty and (rec["bin"] or filters.only_nonzero):
             continue
+        if rec[registrar_level.KEY] and not any(rec[name] for name in MEASURES):
+            continue  # a document whose movements of the position cancel out
         result.append(rec)
     return result
 
@@ -376,6 +412,8 @@ def _sort_key(dimension, names):
         value = rec.get(dimension)
         if dimension == "basis_document":
             return (value is None, str(rec.get("basis_document_type") or ""), str(value or ""))
+        if dimension == registrar_level.KEY:
+            return registrar_level.moment([rec])
         return (value is None, (names.get((dimension, value)) or str(value or "")).lower())
 
     return key
@@ -383,6 +421,9 @@ def _sort_key(dimension, names):
 
 def _display_names(records, levels):
     names = {}
+    if registrar_level.KEY in levels:
+        found = registrar_level.titles({r.get(registrar_level.KEY) or "" for r in records})
+        names.update({(registrar_level.KEY, k): v for k, v in found.items()})
     for dimension, doctype in (("item", "Item"), ("warehouse", "Business Unit"), ("organization", "Organization"),
                                ("category", "Item Category"), ("bin", "Storage Bin")):
         if dimension not in levels:
@@ -428,7 +469,9 @@ def build_rows(filters, records):
             current = {**path, dimension: members[0].get(dimension)}
             if dimension == "basis_document":
                 current["basis_document_type"] = members[0].get("basis_document_type")
-            row.update({f"drill_{k}": v for k, v in current.items() if v})
+            if dimension == registrar_level.KEY:
+                row["bo_document"] = registrar_level.document(members[0].get(dimension), row["group"])
+            row.update({f"drill_{k}": v for k, v in current.items() if v and k != registrar_level.KEY})
             row["drill_date"] = str(getdate(filters.date))
             rows.append(row)
             if depth + 1 < len(levels):
@@ -515,7 +558,8 @@ def self_check(filters):
     if "grouping" not in filters:
         filters = validate_filters(filters)
     base = frappe._dict({**filters, "show_pending": 0, "show_bins": 1 if storage_bins_enabled() else 0,
-                         "display_uom": DISPLAY_UOM_BASE, "only_nonzero": 0})
+                         "display_uom": DISPLAY_UOM_BASE, "only_nonzero": 0,
+                         "grouping": [d for d in filters.grouping if d != registrar_level.KEY]})
     records = build_records(base)
     violations = []
 
@@ -568,6 +612,7 @@ DIMENSION_LABELS = {
     "item_variant": "Item Variant",
     "batch": "Batch",
     "basis_document": "Basis Document",
+    "registrar": registrar_level.LABEL,
 }
 
 

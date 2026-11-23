@@ -164,7 +164,7 @@ VARIANT_LEVELS = {
 
 def get_report_structure(filters=None):
     """The tab «Структура»: the levels of the variant (income / expense → item by default), the counterparty and the
-    payment document may be added under the item. The resources are the amount of every period (and of «Всього») over
+    payment document and «Документ-реєстратор» may be added under the item. The resources are the amount of every period (and of «Всього») over
     its amount from the start of the year. «Книга обліку доходів (ФОП)» is a fixed form: one level, its line."""
     from hivefirm.ledger.report import structure
     from hivefirm.finance.report.income_expense_cash_report.book_variant import is_book
@@ -186,6 +186,7 @@ def get_report_structure(filters=None):
             ("income_expense_item", "Income Expense Item"),
             ("counterparty", "Counterparty"),
             ("payment_document", "Payment Document"),
+            ("registrar", "Документ-реєстратор"),
         ],
         VARIANT_LEVELS.get(filters.get("variant") or "За статтями", VARIANT_LEVELS["За статтями"]),
         resources,

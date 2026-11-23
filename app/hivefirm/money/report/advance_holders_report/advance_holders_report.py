@@ -118,7 +118,9 @@ def _register_rows(filters):
             "settlement_document",
             "direction",
             "registrar_type",
+            "registrar",
             "posting_date",
+            "posting_time",
             "amount_currency",
         ],
         order_by="posting_date asc",
@@ -126,12 +128,27 @@ def _register_rows(filters):
     )
 
 
-def _documents(filters):
-    """Totals per (employee, currency, settlement document) with the issue date."""
+def _documents(filters, by_registrar=False):
+    """Totals per (employee, currency, settlement document) with the issue date. `by_registrar`: also per registrar of
+    the movements of the period («Документ-реєстратор», registrar_level; "" for the balance before the period), with
+    the moment of the registrar and the signed turnover `_turn` (the running balances); the days without a report are
+    those of the whole settlement document."""
+    from hivefirm.administration.report import registrar_level
+
     date_from, date_to = getdate(filters.date_from), getdate(filters.date_to)
-    documents = {}
+    documents, parts = {}, {}
     for row in _register_rows(filters):
         key = (row.employee, row.currency, row.settlement_document_type, row.settlement_document)
+        amount, posted = _d(row.amount_currency), getdate(row.posting_date)
+        if by_registrar:
+            registrar = f"{row.registrar_type}{registrar_level.SEP}{row.registrar}" if posted >= date_from else ""
+            part = parts.setdefault((*key, registrar), _part(row, registrar))
+            _add_movement(part, row, amount, posted, date_from)
+            if registrar:
+                part["_turn"] += amount
+                moment = (str(row.posting_date), str(row.posting_time or ""))
+                if not part["_reg_date"] or moment < (part["_reg_date"], part["_reg_time"]):
+                    part["_reg_date"], part["_reg_time"] = moment
         item = documents.setdefault(
             key,
             {
@@ -147,18 +164,10 @@ def _documents(filters):
                 "issue_date": None,
             },
         )
-        amount, posted = _d(row.amount_currency), getdate(row.posting_date)
         item["balance"] += amount
         if row.direction == "receipt" and (item["issue_date"] is None or posted < item["issue_date"]):
             item["issue_date"] = posted
-        if posted < date_from:
-            item["opening"] += amount
-        elif row.direction == "receipt":
-            item["issued"] += amount
-        elif row.registrar_type == "Expense Report":
-            item["reported"] += -amount
-        else:
-            item["returned"] += -amount
+        _add_movement(item, row, amount, posted, date_from)
     term = report_days()
     for item in documents.values():
         item["closing"] = item["opening"] + item["issued"] - item["reported"] - item["returned"]
@@ -166,7 +175,40 @@ def _documents(filters):
         if item["closing"] > 0 and item["issue_date"]:
             overdue = max(0, (date_to - getdate(add_days(item["issue_date"], term))).days)
         item["days_overdue"] = overdue
-    return list(documents.values())
+    if not by_registrar:
+        return list(documents.values())
+    for part in parts.values():
+        whole = documents[part.pop("_document")]
+        part["closing"] = part["opening"] + part["issued"] - part["reported"] - part["returned"]
+        part["issue_date"], part["days_overdue"] = whole["issue_date"], whole["days_overdue"]
+    return list(parts.values())
+
+
+def _part(row, registrar):
+    """The movements of a settlement document made by one registrar (or the balance before the period)."""
+    return {
+        "_document": (row.employee, row.currency, row.settlement_document_type, row.settlement_document),
+        "employee": row.employee,
+        "currency": row.currency,
+        "settlement_document_type": row.settlement_document_type,
+        "settlement_document": row.settlement_document,
+        "registrar": registrar,
+        "_reg_date": None,
+        "_reg_time": None,
+        "_turn": Decimal(0),
+        **{m: Decimal(0) for m in ("opening", "issued", "reported", "returned")},
+    }
+
+
+def _add_movement(item, row, amount, posted, date_from):
+    if posted < date_from:
+        item["opening"] += amount
+    elif row.direction == "receipt":
+        item["issued"] += amount
+    elif row.registrar_type == "Expense Report":
+        item["reported"] += -amount
+    else:
+        item["returned"] += -amount
 
 
 def _total(items, **extra):
@@ -248,7 +290,8 @@ def get_report_structure(filters=None):
     if int((filters or {}).get("by_document") or 0):
         default.append("document")
     return structure.declare(
-        [("employee", "Advance Holder"), ("currency", "Currency"), ("document", "Settlement Document")],
+        [("employee", "Advance Holder"), ("currency", "Currency"), ("document", "Settlement Document"),
+         ("registrar", "Документ-реєстратор")],
         default,
         [
             ("saldo", "Balance", (("opening", "Сальдо на початок"), ("closing", "Сальдо на кінець"))),
@@ -262,7 +305,8 @@ def _grouped(filters, chosen):
     stay under the last level when it is chosen."""
     from hivefirm.finance.report import levels
 
-    documents = _documents(filters)
+    by_registrar = "registrar" in chosen
+    documents = _documents(filters, by_registrar)
     if filters.get("variant") == OVERDUE_VARIANT:
         documents = [d for d in documents if d["days_overdue"] > 0]
     documents = [
@@ -271,9 +315,17 @@ def _grouped(filters, chosen):
         if any(d[m] for m in MEASURES)
     ]
     dimensions = {"employee": levels.link("employee", "Employee"), "currency": levels.by_field("currency")}
-    return levels.group_rows(
-        documents, chosen, dimensions, {**dict.fromkeys(MEASURES, "sum"), "days_overdue": "max"}, detail="document"
-    )
+    measures = {**dict.fromkeys(MEASURES, "sum"), "days_overdue": "max"}
+    if by_registrar:
+        # «Документ-реєстратор»: the documents as in 1C in their order, the balances running over them
+        for row in documents:
+            row["_turn"] = float(row["_turn"])
+        dimensions["registrar"] = levels.registrar(documents)
+        measures["_turn"] = "sum"
+    rows = levels.group_rows(documents, chosen, dimensions, measures, detail="document")
+    if rows and by_registrar:
+        levels.finish_registrars(rows, (("opening", "_turn", "closing"),))
+    return rows
 
 
 def execute(filters=None):

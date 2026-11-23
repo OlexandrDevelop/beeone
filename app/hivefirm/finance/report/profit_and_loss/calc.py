@@ -302,3 +302,111 @@ def compare_sources(filters=None):
 
     return compare(filters)
 
+
+
+ESTIMATED_ALLOCATION = "Розподіл непрямих витрат (оцінка)"
+
+
+def fetch_registrar_totals(filters, with_closing):
+    """Σ income / expense of the register per (business line, department, item, document, date) for the period and
+    the filters; `with_closing` keeps the records of the closing allocation (flag `is_closing`)."""
+    from hivefirm.finance.report.profit_and_loss.profit_and_loss import expand_item_group
+
+    conditions = ["ie.posting_date between %(period_from)s and %(period_to)s"]
+    if not with_closing:
+        conditions.append(f"not {IS_CLOSING_ALLOCATION}")
+    values = {"period_from": filters.get("period_from"), "period_to": filters.get("period_to")}
+    for field in ("organization", "business_line", "department"):
+        if filters.get(field):
+            conditions.append(f"ie.{field} = %({field})s")
+            values[field] = filters.get(field)
+    if filters.get("income_expense_item"):
+        items = expand_item_group(filters.income_expense_item)
+        if not items:
+            return []
+        conditions.append("ie.income_expense_item in %(items)s")
+        values["items"] = tuple(items)
+    return frappe.db.sql(
+        f"""
+        select ie.business_line, ie.department, ie.income_expense_item as item, item.item_kind, item.expense_class,
+            item.predefined_id, bl.is_overhead, case when {IS_CLOSING_ALLOCATION} then 1 else 0 end as is_closing,
+            ie.registrar_type, ie.registrar, ie.posting_date, min(ie.posting_time) as posting_time,
+            sum(ie.income) as income, sum(ie.expense) as expense
+        from `tabIncome Expense` ie
+        join `tabIncome Expense Item` item on item.name = ie.income_expense_item
+        left join `tabBusiness Line` bl on bl.name = ie.business_line
+        where {" and ".join(conditions)}
+        group by ie.business_line, ie.department, ie.income_expense_item, item.item_kind, item.expense_class,
+            item.predefined_id, bl.is_overhead, case when {IS_CLOSING_ALLOCATION} then 1 else 0 end,
+            ie.registrar_type, ie.registrar, ie.posting_date
+        """,
+        values,
+        as_dict=True,
+    )
+
+
+def add_registrars(data, filters):
+    """«Документ-реєстратор» (administration/report/registrar_level): under every item row its documents in their order,
+    with the amount of the period and of every period column (turnovers, no balances). The estimated allocation of the
+    indirect expenses of an open month has no document: it is the row «Розподіл непрямих витрат (оцінка)». A row of a
+    document opens it (`bo_document`)."""
+    from frappe.utils import getdate
+
+    from hivefirm.administration.report import registrar_level
+    from hivefirm.finance.report.profit_and_loss.variants import resolve_outer_group
+
+    outer = resolve_outer_group(filters)
+    allocations = outer == "business_line" and allocate_indirect_enabled(filters)
+    parts = [(key, getdate(start), getdate(end)) for key, _label, start, end in period_parts(filters)]
+    movements = []
+    for record in fetch_registrar_totals(filters, allocations):
+        if record.is_closing:
+            group, amount = ("direct_expense" if record.is_overhead else "allocated_expense"), record.expense
+        else:
+            group, _sign, amount = classify(record)
+        if not flt(amount, AMOUNT_PRECISION):
+            continue
+        day = getdate(record.posting_date)
+        movements.append(frappe._dict(
+            group=group, item=record.item, business_line=record.business_line, department=record.department,
+            key=f"{record.registrar_type}{registrar_level.SEP}{record.registrar}", amount=flt(amount),
+            period=next((k for k, start, end in parts if start <= day <= end), None),
+            moment=registrar_level.moment([{"_reg_date": str(day), "_reg_time": record.posting_time}]),
+        ))
+    titles = registrar_level.titles({m.key for m in movements})
+    period_fields = [f"period_{k}" for k, _s, _e in parts]
+
+    out, block = [], None  # block: (dimension, value) of the line the rows are under; None for «Усього» / no lines
+    for row in data:
+        out.append(row)
+        if row.get("is_line_row"):
+            block = next(((d, row.get(d)) for d in ("department", "business_line") if d in row and outer == d), None)
+            continue
+        if row.get("is_total") or row.get("is_group_row") or not row.get("income_expense_item"):
+            continue
+        documents = {}
+        for m in movements:
+            if m.group != row.get("result_group") or m.item != row["income_expense_item"]:
+                continue
+            if block and (m.get(block[0]) or None) != (block[1] or None):
+                continue
+            doc = documents.setdefault(m.key, {"moment": m.moment, "amount": 0.0, **dict.fromkeys(period_fields, 0.0)})
+            doc["moment"] = min(doc["moment"], m.moment)
+            doc["amount"] += m.amount
+            if m.period:
+                doc[f"period_{m.period}"] += m.amount
+        common = {k: row[k] for k in ("business_line", "department", "result_group", "income_expense_item") if k in row}
+        rest = {f: flt(row.get(f)) for f in ("amount", *period_fields)}
+        for key, doc in sorted(documents.items(), key=lambda pair: pair[1]["moment"]):
+            amounts = {f: flt(doc[f], AMOUNT_PRECISION) for f in ("amount", *period_fields)}
+            for f in rest:
+                rest[f] -= amounts[f]
+            out.append({
+                **common, "row_label": titles.get(key, key), "indent": (row.get("indent") or 0) + 1, **amounts,
+                "total": amounts["amount"], registrar_level.KEY: key, "bo_document": registrar_level.document(key, titles.get(key)),
+            })
+        if abs(rest["amount"]) >= 0.005:
+            amounts = {f: flt(v, AMOUNT_PRECISION) for f, v in rest.items()}
+            out.append({**common, "row_label": _(ESTIMATED_ALLOCATION), "indent": (row.get("indent") or 0) + 1,
+                        **amounts, "total": amounts["amount"], registrar_level.KEY: ""})
+    return out

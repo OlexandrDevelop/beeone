@@ -122,7 +122,7 @@ def get_report_structure(filters=None):
     filters = frappe._dict(filters or {})
     by_period = (filters.get("period_step") or STEP_NONE) != STEP_NONE
     return structure.declare(
-        [("period", "Period"), ("corr_account", "Correspondent Account")],
+        [("period", "Period"), ("corr_account", "Correspondent Account"), structure.registrar_dimension()],
         ["period", "corr_account"] if by_period else ["corr_account"],
         resources=[
             ("turnover", "Turnover", [("turnover_dr", "Dr"), ("turnover_cr", "Cr")]),
@@ -314,17 +314,37 @@ def get_data(filters):
             titles[code] = (frappe.db.get_value("Ledger Account", code, "account_name") if code else "") or ""
         return titles[code]
 
+    levels = structure.registrar_last(filters.get("_levels"))
+    by_registrar = bool(levels) and structure.REGISTRAR in levels
+    moments = {}
+
+    def turnovers(date_from, date_to):
+        """{(corr account, registrar key): [dr, cr, cur dr, cur cr]}; the registrar "" without «Документ-реєстратор»."""
+        if not by_registrar:
+            return {(corr, ""): vec for corr, vec in _corr_turnover(groups, organizations, currency, date_from, date_to).items()}
+        result, found = structure.registrar_turnover(
+            groups, date_from, add_days(date_to, 1), organizations, currency, corr=True
+        )
+        moments.update({k: v for k, v in found.items() if k not in moments or v < moments[k]})
+        out = {}
+        for (_acc, _lvl, _cur, reg, corr), vec in result.items():
+            total = out.setdefault((corr, reg), [0.0] * 4)
+            for i, j in enumerate((0, 1, 4, 5)):
+                total[i] += vec[j]
+        return out
+
     def corr_rows(date_from, date_to, indent):
-        """Corresponding accounts (folded to the account when asked) with the turnover of the period, ordered by code."""
+        """Corresponding accounts (folded to the account when asked) with the turnover of the period, ordered by code;
+        with «Документ-реєстратор» one row per account and document."""
         folded = {}
-        for corr, vec in _corr_turnover(groups, organizations, currency, date_from, date_to).items():
+        for (corr, reg), vec in turnovers(date_from, date_to).items():
             code = _top_account(corr, top_cache) if to_account and corr else corr
-            total = folded.setdefault(code, [0.0] * 4)
+            total = folded.setdefault((code, reg), [0.0] * 4)
             for i in range(4):
                 total[i] += vec[i]
         rows = []
-        for code in sorted(folded):
-            dr, cr, cur_dr, cur_cr = (flt(v, 2) for v in folded[code])
+        for code, reg in sorted(folded):
+            dr, cr, cur_dr, cur_cr = (flt(v, 2) for v in folded[(code, reg)])
             if not (dr or cr or cur_dr or cur_cr):
                 continue
             row = {
@@ -336,6 +356,8 @@ def get_data(filters):
                 "drill_date_from": str(date_from),
                 "drill_date_to": str(date_to),
             }
+            if by_registrar:
+                row["registrar"] = reg
             if with_currency:
                 row.update(cur_dr=cur_dr, cur_cr=cur_cr)
             rows.append(row)
@@ -355,7 +377,6 @@ def get_data(filters):
         }
     ]
     all_rows = []
-    levels = filters.get("_levels")
     step = filters.period_step
     if levels and "period" in levels and step == STEP_NONE:
         step = STEP_MONTH  # the level «Period» of the tab «Структура» without a step: by months
@@ -375,8 +396,16 @@ def get_data(filters):
             "period": (lambda row: row["_period"], lambda row: row["_period_label"]),
             "corr_account": (lambda row: row["corr_code"], lambda row: row["corr_account"]),
         }
+        if by_registrar:
+            # the documents of the turnover (in their order); a double click opens the document
+            reg_titles = structure.registrar_titles({row["registrar"] for row in all_rows})
+            reg_order = structure.registrar_order(moments)
+            dimensions[structure.REGISTRAR] = (
+                lambda row: row["registrar"], lambda row: reg_titles.get(row["registrar"]), lambda row: reg_order(row["registrar"])
+            )
         measures = dict.fromkeys(("turnover_dr", "turnover_cr") + (("cur_dr", "cur_cr") if with_currency else ()), "sum")
-        data.extend(structure.regroup(all_rows, levels, dimensions, measures, label_field="corr_account"))
+        grouped = structure.regroup(all_rows, levels, dimensions, measures, label_field="corr_account")
+        data.extend(structure.finish_registrars(grouped, (), "corr_account") if by_registrar else grouped)
     data.append({"corr_account": _(TURNOVER), "bold": 1, "indent": 0, **totals(all_rows)})
     data.append(
         {

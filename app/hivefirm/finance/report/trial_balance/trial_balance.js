@@ -72,6 +72,7 @@ frappe.query_reports["Trial Balance"] = {
 		const data = frappe.query_report.data;
 		const row = data[index];
 		if (!row) return null;
+		if (row.registrar !== undefined) return null; // a row «Документ-реєстратор»: the platform opens its document
 		if (row.account) return { account: row.account, path: [] };
 		if (row.is_total) return null;
 		const key = { path: [row.subconto_type === "Currency" ? null : row.subconto].filter(Boolean) };

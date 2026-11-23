@@ -75,9 +75,14 @@ def account_kinds(account):
     )
 
 
+def subconto_levels(levels):
+    """The subconto kinds of the levels (without «Документ-реєстратор», structure.registrar_dimension)."""
+    return [level for level in as_list(levels) if level != structure.REGISTRAR]
+
+
 def accounts_with_kinds(kinds, accounts=None):
     """Accounts (of ``accounts`` or all) that have every kind of ``kinds``."""
-    kinds = list(kinds or [])
+    kinds = subconto_levels(kinds)
     if not kinds:
         return []
     if accounts is None:
@@ -96,7 +101,7 @@ def narrow_accounts(levels, accounts=None):
 def get_account_choices(levels=None, txt=""):
     """Accounts the user may choose: those that have all the chosen kinds of subconto."""
     check_access()
-    kinds = as_list(levels)
+    kinds = subconto_levels(levels)
     if not kinds:
         return []
     return [
@@ -137,7 +142,8 @@ def prepare_filters(filters):
 def validate_filters(filters):
     if getdate(filters.date_from) > getdate(filters.date_to):
         frappe.throw(_(PERIOD_ORDER))
-    if not MIN_LEVELS <= len(filters.levels) <= MAX_LEVELS or len(set(filters.levels)) != len(filters.levels):
+    kinds = subconto_levels(filters.levels)  # «Документ-реєстратор» is not a subconto kind
+    if not MIN_LEVELS <= len(kinds) <= MAX_LEVELS or len(set(filters.levels)) != len(filters.levels):
         frappe.throw(_(LEVELS_COUNT))
     if not filters.organizations:
         frappe.throw(_(NO_ORGANIZATION))
@@ -146,7 +152,7 @@ def validate_filters(filters):
         if organization not in allowed:
             frappe.throw(_(NO_LEDGER).format(organization))
     for account in filters.accounts:
-        if not set(filters.levels) <= set(account_kinds(account)):
+        if not set(kinds) <= set(account_kinds(account)):
             frappe.throw(_(ACCOUNT_WITHOUT_KINDS).format(account))
 
 
@@ -174,7 +180,8 @@ def get_report_structure(filters=None):
     for suffix, label in (("qty", "Quantity"), ("cur", "Currency Amount")):
         resources += structure.side_resources((f"{key}_{suffix}", f"{_(label)} {_(key_label)}") for key, key_label in keys)
     dimensions = structure.subconto_dimensions()
-    return structure.declare(dimensions, default or [key for key, _label in dimensions][:1], resources, MAX_LEVELS)
+    default = default or [key for key, _label in dimensions][:1]
+    return structure.declare([*dimensions, structure.registrar_dimension()], default, resources, MAX_LEVELS + 1)
 
 
 def execute(filters=None):
@@ -200,7 +207,7 @@ def get_header(filters):
     if not filters.get("_structured"):
         apply_variant(filters)
     kinds = ", ".join(
-        frappe.db.get_value("Subconto Kind", kind, "kind_name") or kind for kind in as_list(filters.levels)
+        frappe.db.get_value("Subconto Kind", kind, "kind_name") or kind for kind in subconto_levels(filters.levels)
     )
     return [
         _(HEADER).format(kinds, formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy")),
@@ -283,8 +290,11 @@ def _chosen_accounts(filters, levels):
 
 def get_data(filters):
     filters = prepare_filters(filters)
-    levels = as_list(filters.levels)
-    if not levels:
+    # «Документ-реєстратор» is the innermost level (structure.registrar_last); `kinds` are the subconto levels
+    levels = structure.registrar_last(as_list(filters.levels))
+    kinds_of_levels = subconto_levels(levels)
+    by_registrar = structure.REGISTRAR in levels
+    if not kinds_of_levels:
         return []
     kind_filters = osv._subconto_filters(filters.subconto_filters)
     organizations = as_list(filters.organizations)
@@ -297,27 +307,36 @@ def get_data(filters):
         return {"turnover": [0.0] * 6, "opening": [0.0] * 3, "closing": [0.0] * 3}
 
     cells, by_account = {}, {}  # values of the levels -> amounts; (values, account) -> amounts
-    for code in _report_accounts(filters, levels):
+    moments = {}
+    for code in _report_accounts(filters, kinds_of_levels):
         kinds = account_kinds(code)[:MAX_SLOTS]
         if any(kind not in kinds for kind in kind_filters):
             continue
         only = {kind for kind, turnover_only in osv._account_kinds(code) if turnover_only}
-        slots = [kinds.index(kind) if kind in kinds else None for kind in levels]
+        slots = [kinds.index(kind) if kind in kinds else None for kind in kinds_of_levels]
         if all(slot is None for slot in slots):
             continue
         flt_slots = [(kinds.index(kind), values) for kind, values in kind_filters.items()]
-        slow = bool(only & (set(levels) | set(kind_filters)))
+        slow = bool(only & (set(kinds_of_levels) | set(kind_filters)))
         group = aq.Group([code], level_slots=slots, filters=flt_slots, slow=slow)
-        args = dict(organizations=organizations, currency=currency, by_currency=False, n_levels=len(levels))
+        args = dict(organizations=organizations, currency=currency, by_currency=False, n_levels=len(kinds_of_levels))
 
-        def add(values, part, vec):
-            for store, key in ((cells, tuple(values)), (by_account, (tuple(values), code))):
+        def add(values, part, vec, reg=""):
+            values = tuple(values) + ((reg,) if by_registrar else ())  # "": the balance before the period
+            for store, key in ((cells, values), (by_account, (values, code))):
                 row = store.setdefault(key, blank())[part]
                 for i, value in enumerate(vec):
                     row[i] += value
 
-        for (_code, values, _cur), vec in aq.acc_turnover(REGISTER, begin, end, [group], **args).items():
-            add(values, "turnover", vec)
+        if by_registrar:
+            # the turnovers by the documents: the entries of the period with their registrar
+            turnover, found = structure.registrar_turnover([group], begin, end, **args)
+            moments.update({k: v for k, v in found.items() if k not in moments or v < moments[k]})
+            for (_code, values, _cur, reg), vec in turnover.items():
+                add(values, "turnover", vec, reg)
+        else:
+            for (_code, values, _cur), vec in aq.acc_turnover(REGISTER, begin, end, [group], **args).items():
+                add(values, "turnover", vec)
         if slow:
             continue
         for at, part in ((add_days(begin, -1), "opening"), (getdate(filters.date_to), "closing")):
@@ -325,9 +344,16 @@ def get_data(filters):
                 add(values, part, [res["amount"], res["quantity"], res["currency_amount"]])
 
     present = osv._presenter()
+    reg_titles = structure.registrar_titles({key[-1] for key in cells}) if by_registrar else {}
+    reg_order = structure.registrar_order(moments)
 
     def shown(depth, value):
+        if levels[depth] == structure.REGISTRAR:
+            return reg_titles.get(value, value)
         return present(levels[depth], value)
+
+    def order(depth, value):
+        return reg_order(value) if levels[depth] == structure.REGISTRAR else (shown(depth, value) or "").lower()
 
     def visible(sums):
         return any(flt(v, MEASURES[m][1]) for m in range(3) for v in sums[m])
@@ -345,7 +371,7 @@ def get_data(filters):
                     node[m][i] += value
 
     accounts_of = {}
-    if with_accounts:
+    if with_accounts and not by_registrar:  # the accounts are of the groups, not of the documents
         for (values, code), item in by_account.items():
             sums = _sums(item)
             if visible(sums):
@@ -375,11 +401,13 @@ def get_data(filters):
     def walk(prefix):
         children = sorted(
             (k for k in nodes if len(k) == len(prefix) + 1 and k[: len(prefix)] == prefix),
-            key=lambda k: (shown(len(prefix), k[-1]) or "").lower(),
+            key=lambda k: order(len(prefix), k[-1]),
         )
         for child in children:
             depth = len(child) - 1
-            subconto = {kind: child[i] for i, kind in enumerate(levels[: depth + 1]) if child[i]}
+            subconto = {
+                kind: child[i] for i, kind in enumerate(levels[: depth + 1]) if child[i] and kind != structure.REGISTRAR
+            }
             extra = {
                 "object_kind": levels[depth],
                 "object_value": child[-1],
@@ -387,6 +415,10 @@ def get_data(filters):
                 "drill_subconto": subconto,
                 "drill_accounts": list(filters.accounts),
             }
+            if levels[depth] == structure.REGISTRAR:
+                # a document: double click opens it (bo_document); the card stays the one of the subconto values
+                del extra["object_kind"], extra["object_value"]
+                extra.update(group_dimension=structure.REGISTRAR, registrar=child[-1])
             data.append(row_of(shown(depth, child[-1]), nodes[child], depth, **extra))
             if len(child) < len(levels):
                 walk(child)
@@ -395,4 +427,6 @@ def get_data(filters):
                     data.append(row_of(code, sums, depth + 1, drill_account=code, drill_subconto=subconto))
 
     walk(())
+    if by_registrar:
+        data = structure.finish_registrars(data, MEASURES, "group_value")
     return data

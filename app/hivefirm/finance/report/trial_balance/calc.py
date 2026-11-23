@@ -208,6 +208,15 @@ def calculate(filters):
     # the currency parameter limits only the currency accounts; they are read per currency
     _read(in_currency, organizations, start, end, filters.get("currency") or None, True, levels, types, data, cur_data)
 
+    # «Документ-реєстратор» among the levels: the movements of the period by their documents under the deepest rows
+    documents = None
+    if filters.get("_by_registrar"):
+        accounts = [name for names in by_group.values() for name in names]
+        documents = _registrar_cells(
+            [a for a in leaves if a.name in set(accounts)], levels, types, wanted_filters, organizations, start, end,
+            filters.get("currency") or None,
+        )
+
     only_moving = bool(filters.get("only_with_movement"))
     leaf_rows = {}
     sub_rows = {}
@@ -221,7 +230,9 @@ def calculate(filters):
         leaf_rows[account.name] = row
         subs = _currency_rows(cur_data.get(account.name, {}), account, only_moving)
         if levels and cells and types.get(account.name):
-            subs += _subconto_rows(types[account.name], cells, levels, only_moving, account)
+            subs += _subconto_rows(types[account.name], cells, levels, only_moving, account, documents)
+        elif documents is not None:
+            subs += _registrar_rows(documents, account, (), cells, 0)
         if subs:
             sub_rows[account.name] = subs
 
@@ -324,11 +335,12 @@ def _titles(doctype, names):
     return {n: out.get(n, n) for n in names}
 
 
-def _subconto_rows(types, cells, levels, only_with_movement, account):
+def _subconto_rows(types, cells, levels, only_with_movement, account, documents=None):
     """Subconto rows of one account, depth first, siblings by presentation ascending.
 
     Every row is the sum of its descendants; its sign is its own (opening + turnover per row).
-    Empty value -> «<не вказано>». `indent` here is relative to the account row.
+    Empty value -> «<не вказано>». `indent` here is relative to the account row. With `documents`
+    («Документ-реєстратор», `_registrar_cells`) the rows of the deepest level carry their documents.
     """
     depth = min(levels, len(types))
     titles = {}
@@ -356,6 +368,8 @@ def _subconto_rows(types, cells, levels, only_with_movement, account):
                 out.append(row)
                 if i + 1 < depth:
                     walk(path)
+                elif documents is not None:
+                    out.extend(_registrar_rows(documents, account, path, cells, i + 1))
 
     walk(())
     return out
@@ -371,4 +385,86 @@ def _currency_rows(by_currency, account, only_with_movement):
         row["subconto_type"] = "Currency"
         if not _hidden(row, only_with_movement):
             out.append(row)
+    return out
+
+
+def _registrar_cells(accounts, levels, types, wanted_filters, organizations, start, end, currency):
+    """«Документ-реєстратор» (administration/report/registrar_level): the turnovers of the period by account, path of
+    subconto values (as the cells of `calculate`) and document: {(account, path): {key: [cell, (date, time)]}}, the
+    key "<registrar type>\x1f<registrar>". The entries are read on both sides, as `accounting_query` does."""
+    from hivefirm.administration.report import registrar_level
+
+    out = {}
+    if not accounts:
+        return out
+    info = {a.name: a for a in accounts}
+    for side, offset in (("debit", 1), ("credit", 2)):
+        conditions = [
+            "posting_date >= %(start)s", "posting_date < %(end)s", f"{side}_account in %(accounts)s",
+        ]
+        values = {"start": start, "end": add_days(end, 1), "accounts": tuple(info)}
+        if organizations:
+            conditions.append("organization in %(organizations)s")
+            values["organizations"] = tuple(organizations)
+        for i, value in wanted_filters:
+            conditions.append(f"subconto_{side}_{i + 1} = %(subconto_{i})s")
+            values[f"subconto_{i}"] = value
+        if currency:  # the currency parameter limits only the currency accounts
+            conditions.append(f"(currency = %(currency)s or {side}_account in %(plain)s)")
+            values["currency"] = currency
+            values["plain"] = tuple([a for a, acc in info.items() if not acc.currency_accounting] or [""])
+        subconto = ", ".join(f"subconto_{side}_{i}" for i in (1, 2, 3))
+        rows = frappe.db.sql(
+            f"""select {side}_account as account, {subconto}, currency, registrar_type, registrar,
+                    min(posting_date) as moment, sum(amount) as amount, sum(quantity_{side}) as quantity,
+                    sum(currency_amount_{side}) as currency_amount
+                from `tabManagement Entry` where {" and ".join(conditions)}
+                group by {side}_account, {subconto}, currency, registrar_type, registrar""",
+            values,
+            as_dict=True,
+        )
+        for r in rows:
+            used = min(levels, len(types.get(r.account, ())))
+            path = tuple(r.get(f"subconto_{side}_{i + 1}") or "" for i in range(used))
+            key = f"{r.registrar_type}{registrar_level.SEP}{r.registrar}"
+            entry = out.setdefault((r.account, path), {}).setdefault(key, [_new_cell(), None])
+            cell = entry[0]
+            cell[offset] += flt(r.amount)
+            cell[3 + offset] += flt(r.quantity)
+            cell[6 + offset] += flt(r.currency_amount)
+            if r.currency and r.currency_amount:
+                cell[9].add(r.currency)
+            moment = (str(r.moment)[:10], str(r.moment)[11:19])
+            entry[1] = min(entry[1], moment) if entry[1] else moment
+    return out
+
+
+def _registrar_rows(documents, account, path, cells, indent):
+    """The rows «Документ-реєстратор» under the row of `path` of an account: «Залишок на початок» (when there is one)
+    and the documents of the period in their order; the balances run, the opening of a document is the closing of the
+    one before (registrar_level). `indent` is relative to the account row."""
+    from hivefirm.administration.report import registrar_level
+
+    found = documents.get((account.name, path)) or {}
+    whole = _merge_cells(c for p, c in cells.items() if p[: len(path)] == path)
+    if not found and not any(whole[i] for i in (1, 2, 4, 5, 7, 8)):
+        return []
+    titles = registrar_level.titles(set(found))
+    running = [whole[0], whole[3], whole[6]]
+    out = []
+
+    def add(label, cell, key):
+        for n, offset in enumerate((0, 3, 6)):
+            cell[offset] = running[n]
+            running[n] += cell[offset + 1] - cell[offset + 2]
+        row = _leaf_row(None, cell, account.quantity_accounting, account.currency_accounting)
+        row.update({"account": None, "subconto": label, "subconto_type": None, "indent": indent, registrar_level.KEY: key})
+        if key:
+            row["bo_document"] = registrar_level.document(key, label)
+        out.append(row)
+
+    if any(running):
+        add(titles[""], _new_cell(), "")
+    for key, (cell, _moment) in sorted(found.items(), key=lambda pair: pair[1][1]):
+        add(titles.get(key, key), cell, key)
     return out

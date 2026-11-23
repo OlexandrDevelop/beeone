@@ -72,8 +72,12 @@ def _validate(filters):
         frappe.throw(_("Item {0} is not a returnable packaging").format(filters.item))
 
 
-def _register_rows(filters, by_contract):
-    """Register rows summed by direction, counterparty, (contract) and item, without the all-zero ones."""
+def _register_rows(filters, by_contract, by_registrar=False):
+    """Register rows summed by direction, counterparty, (contract) and item, without the all-zero ones; with
+    `by_registrar` also by the document of a movement of the period (registrar_level: the movements before the period
+    make one row with no document) and with the opening / turnover of the deposit amount (its running balance)."""
+    from hivefirm.administration.report import registrar_level
+
     conditions = ["organization = %(organization)s", "posting_date <= %(date_to)s"]
     values = {"organization": filters.organization, "date_to": filters.date_to, "date_from": filters.date_from}
     for field in ("direction", "counterparty", "item"):
@@ -82,6 +86,16 @@ def _register_rows(filters, by_contract):
             values[field] = filters[field]
     contract_select = "contract," if by_contract else ""
     contract_group = ", contract" if by_contract else ""
+    registrar_select = registrar_group = ""
+    if by_registrar:
+        registrar_select = (
+            f", {registrar_level.select_sql('rp')}, "
+            "sum(case when rp.posting_date < %(date_from)s then "
+            "(case when rp.movement = 'receipt' then rp.amount else -rp.amount end) else 0 end) as _amount_opening, "
+            "sum(case when rp.posting_date >= %(date_from)s then "
+            "(case when rp.movement = 'receipt' then rp.amount else -rp.amount end) else 0 end) as _amount_turn"
+        )
+        registrar_group = f", {registrar_level.group_sql('rp')}"
     rows = frappe.db.sql(
         f"""
         select direction, counterparty, {contract_select} item,
@@ -90,10 +104,10 @@ def _register_rows(filters, by_contract):
             sum(case when posting_date >= %(date_from)s and movement = 'receipt' then quantity else 0 end) as qty_in,
             sum(case when posting_date >= %(date_from)s and movement = 'expense' then quantity else 0 end) as qty_out,
             sum(case when movement = 'receipt' then quantity else -quantity end) as qty_closing,
-            sum(case when movement = 'receipt' then amount else -amount end) as amount
-        from `tabReturnable Packaging`
+            sum(case when movement = 'receipt' then amount else -amount end) as amount{registrar_select}
+        from `tabReturnable Packaging` rp
         where {' and '.join(conditions)}
-        group by direction, counterparty{contract_group}, item
+        group by direction, counterparty{contract_group}, item{registrar_group}
         order by direction, counterparty, item
         """,
         values,
@@ -135,6 +149,7 @@ DIMENSIONS = (
     ("counterparty", "Counterparty"),
     ("contract", "Contract"),
     ("item", "Packaging"),
+    ("registrar", "Документ-реєстратор"),
 )
 
 
@@ -159,7 +174,7 @@ def _grouped(filters, chosen):
 
     rows = [
         {**r, **{m: flt(r[m], 3 if m != "amount" else 2) for m in MEASURES}}
-        for r in _register_rows(filters, "contract" in chosen)
+        for r in _register_rows(filters, "contract" in chosen, "registrar" in chosen)
     ]
     dimensions = {
         "direction": (
@@ -169,8 +184,13 @@ def _grouped(filters, chosen):
         "counterparty": levels.link("counterparty", "Counterparty"),
         "contract": levels.link("contract", "Counterparty Contract"),
         "item": levels.link("item", "Item"),
+        "registrar": levels.registrar(rows),
     }
-    data = levels.group_rows(rows, chosen, dimensions, dict.fromkeys(MEASURES, "sum")) or []
+    # «Документ-реєстратор»: the quantity and the deposit amount run over the documents (registrar_level)
+    measures = {**dict.fromkeys(MEASURES, "sum"), "_amount_opening": "sum", "_amount_turn": "sum"}
+    data = levels.group_rows(rows, chosen, dimensions, measures) or []
+    levels.finish_registrars(data, (("qty_opening", "qty_in", "qty_out", "qty_closing"),
+                                    ("_amount_opening", "_amount_turn", "amount")))
     for row in data:
         row["name"] = row.pop(levels.GROUP_FIELD)
     return data

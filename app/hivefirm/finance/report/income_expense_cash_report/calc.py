@@ -13,7 +13,7 @@ TOTAL = "total"
 VARIANT_ITEMS = "За статтями"
 VARIANT_QUARTERS = "За кварталами"
 VARIANT_LINES = "За напрямами"
-EXTRA_GROUPINGS = ("counterparty", "payment_document")
+EXTRA_GROUPINGS = ("counterparty", "payment_document", "registrar")
 NO_LINE = "Без напряму"
 
 MONTHS_UK = [
@@ -134,8 +134,9 @@ def fetch_records(filters, date_from=None):
 
     records = frappe.db.sql(
         f"""
-        select posting_date, business_line, income_expense_item, income, expense,
-            payment_document_type, payment_document, settlement_document_type, settlement_document
+        select posting_date, posting_time, business_line, income_expense_item, income, expense,
+            payment_document_type, payment_document, settlement_document_type, settlement_document,
+            registrar_type, registrar
         from `tabIncome Expense Cash Basis`
         where {" and ".join(conditions)}
         """,
@@ -220,8 +221,9 @@ def _section_rows(items, tree, keys, indent, details=None):
         rows.append(_row(info["title"], totals[node], keys, level, item=node, is_group_row=1 if is_group else 0))
         for child in sorted(children.get(node, ()), key=order):
             emit(child, level + 1)
-        for label, by_period in sorted((details or {}).get(node, {}).items()):
-            rows.append(_row(label, by_period, keys, level + 1, item=node))
+        for key, by_period in sorted((details or {}).get(node, {}).items()):
+            label, extra = _detail_row(key)
+            rows.append(_row(label, by_period, keys, level + 1, item=node, **extra))
 
     for root in sorted(children.get(None, ()), key=order):
         emit(root, indent)
@@ -251,23 +253,68 @@ def _detail_label(field, value):
     return value
 
 
-def _detail_key(record, groupings):
-    parts = []
+def _registrar_key(record):
+    from hivefirm.administration.report import registrar_level
+
+    return f"{record.registrar_type}{registrar_level.SEP}{record.registrar}" if record.get("registrar") else ""
+
+
+def _detail_key(record, groupings, titles=None):
+    from hivefirm.administration.report import registrar_level
+
+    """The key of a detail row: the label; with «Документ-реєстратор» (registrar_level) a tuple (order, label,
+    registrar key) so the documents go in their order and the row opens its document."""
+    parts, order = [], []
     for field in groupings:
         if field == "counterparty":
             parts.append(_detail_label(field, record.get("counterparty")))
+            order.append(parts[-1].casefold())
+        elif field == "registrar":
+            key = _registrar_key(record)
+            parts.append((titles or {}).get(key) or _detail_label(field, None))
+            order.append(registrar_level.moment([{"_reg_date": str(record.posting_date), "_reg_time": record.get("posting_time")}])
+                         if key else (0, "", ""))
         else:
             doc = record.get("payment_document")
             parts.append(_detail_label(field, f"{record.payment_document_type} {doc}" if doc else None))
-    return " / ".join(parts)
+            order.append(parts[-1].casefold())
+    label = " / ".join(parts)
+    if "registrar" not in groupings:
+        return label
+    return (tuple(order), label, _registrar_key(record))
+
+
+def _detail_row(key):
+    """(label, extra fields) of a detail row by its key (see `_detail_key`)."""
+    if not isinstance(key, tuple):
+        return key, {}
+    from hivefirm.administration.report import registrar_level
+
+    _order, label, registrar = key
+    extra = {registrar_level.KEY: registrar}
+    if registrar:
+        extra["bo_document"] = registrar_level.document(registrar, label)
+    return label, extra
 
 
 def aggregate_details(records, periodicity, groupings, signed=False):
     """{kind or None: {item: {label: {period: amount}}}} of the extra groupings under the item rows."""
     result = {}
+    titles, first = None, {}
+    if "registrar" in groupings:
+        from hivefirm.administration.report import registrar_level
+
+        titles = registrar_level.titles({_registrar_key(r) for r in records})
+        # the moment of a document is its first record: one key per document
+        for record in sorted(records, key=lambda r: registrar_level.moment(
+                [{"_reg_date": str(r.posting_date), "_reg_time": r.get("posting_time")}])):
+            first.setdefault(_registrar_key(record), record)
     for record in records:
         key = period_key(getdate(record.posting_date), periodicity)
-        label = _detail_key(record, groupings)
+        if titles is not None:
+            record = frappe._dict(record, posting_date=first[_registrar_key(record)].posting_date,
+                                  posting_time=first[_registrar_key(record)].get("posting_time"))
+        label = _detail_key(record, groupings, titles)
         for kind in ("income", "expense"):
             amount = flt(record.get(kind))
             if amount:

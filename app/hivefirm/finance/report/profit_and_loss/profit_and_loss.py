@@ -116,13 +116,14 @@ def get_report_structure(filters=None):
 
     outer = resolve_outer_group(frappe._dict(filters or {}))
     return structure.declare(
-        [("business_line", "Business Line"), ("department", "Department"), ("income_expense_item", "Income Expense Item")],
+        [("business_line", "Business Line"), ("department", "Department"), ("income_expense_item", "Income Expense Item"),
+         ("registrar", "Документ-реєстратор")],
         [outer, "income_expense_item"] if outer else ["income_expense_item"],
         [
             ("amount_share", "Сума", (("amount", "Сума"), ("share", "% від доходів"))),
             ("result", "Результат", (("gross_profit", "Валовий прибуток"), ("net_result", "Чистий результат"))),
         ],
-        2,
+        3,
     )
 
 
@@ -170,6 +171,13 @@ def report_rows(filters=None, settings=None):
         from hivefirm.finance.report.profit_and_loss.columns import build_data
 
         data = build_data(filters)
+        levels = structure.chosen_levels(get_report_structure(filters), settings or structure.settings_of(REPORT))
+        if levels and "registrar" in levels:
+            # «Документ-реєстратор»: the documents of the movements under the item rows (the source «Фінансовий
+            # результат» has no items, its records are all of the month closing)
+            from hivefirm.finance.report.profit_and_loss.calc import add_registrars
+
+            data = add_registrars(data, filters)
     elif filters.get("source") == FINANCIAL_RESULT:
         from hivefirm.finance.report.profit_and_loss.fin_result_source import build_data
 

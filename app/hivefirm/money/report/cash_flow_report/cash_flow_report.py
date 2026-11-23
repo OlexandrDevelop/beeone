@@ -238,9 +238,17 @@ def _flatten(node, indent, rows, month_keys, parent_key=None):
     for field in KEY_FIELDS:
         if node.get(field):
             row[field] = node[field]
+    if node.get("bo_document"):
+        row["bo_document"] = node["bo_document"]  # «Документ-реєстратор»: a double click opens the document
     rows.append(row)
-    for child in sorted(node["children"].values(), key=lambda n: (n.get("order", 0), n["label"])):
+    for child in sorted(node["children"].values(), key=_child_order):
         _flatten(child, indent + 1, rows, month_keys, key)
+
+
+def _child_order(node):
+    """The order of the rows of a group: the documents («Документ-реєстратор») by their moment, the rest by `order`
+    and the label."""
+    return (node.get("moment") or ("", ""), node.get("order", 0), node["label"])
 
 
 def hidden_items_of(filters):
@@ -300,6 +308,7 @@ DIMENSIONS = (
     ("cash_flow_activity", "Cash Flow Activity"),
     ("cash_flow_item", "Cash Flow Item"),
     ("counterparty", "Counterparty"),
+    ("registrar", "Документ-реєстратор"),
 )
 
 
@@ -335,6 +344,12 @@ def _build_tree(movements, filters, hidden_items, item_set):
     levels = filters.get("_levels") or default_levels(filters)
     by_months = _is_by_months(filters)
     counterparty_titles = {}
+    registrar_titles = {}
+    if "registrar" in levels:
+        from hivefirm.administration.report import registrar_level
+
+        # «Документ-реєстратор»: the movements by the documents that made them, shown as in 1C, in their order
+        registrar_titles = registrar_level.titles({f"{mv.registrar_type}{registrar_level.SEP}{mv.registrar}" for mv in movements})
 
     totals = {"receipt": 0.0, "payment": 0.0}
     for mv, info in selected_movements(movements, filters, hidden_items, item_set, cache):
@@ -376,10 +391,18 @@ def _build_tree(movements, filters, hidden_items, item_set):
                     (("counterparty", cp), counterparty_titles.get(cp, NO_COUNTERPARTY), "counterparty",
                      {"counterparty": cp} if cp else {}, 1 if cp is None else 0)
                 )
+            elif level == "registrar":
+                value = f"{mv.registrar_type}{registrar_level.SEP}{mv.registrar}"
+                title = registrar_titles.get(value, mv.registrar)
+                path.append((("registrar", value), title, "registrar",
+                             {"bo_document": registrar_level.document(value, title)}, 0))
 
         node = root
         for key, label, kind, extra, order in path:
             node = node["children"].setdefault(key, _new_node(label, kind, order=order, **extra))
+            if kind == "registrar":
+                moment = (str(mv.posting_date), str(mv.posting_time or ""))
+                node["moment"] = min(node.get("moment") or moment, moment)
             for field, value in parts.items():
                 _add(node, field, value)
     return root, totals
@@ -420,7 +443,7 @@ def report_rows(filters=None, settings=None):
     movements = _movements(filters)
     root, totals = _build_tree(movements, filters, hidden_items, item_set)
     rows = []
-    for child in sorted(root["children"].values(), key=lambda n: (n.get("order", 0), n["label"])):
+    for child in sorted(root["children"].values(), key=_child_order):
         _flatten(child, 0, rows, month_keys)
 
     opening = flt(_opening(filters), 2)

@@ -13,6 +13,8 @@ import json
 import frappe
 from frappe.utils import add_days, flt, formatdate, getdate, today
 
+from hivefirm.administration.report import registrar_level
+
 CASH_KINDS = ("cash", "bank")
 AMOUNT_IN_VALUES = ("cash_currency", "base_currency")
 
@@ -97,7 +99,7 @@ def get_columns(filters=None):
 def _grouping_fields(filters):
     """Group fields outermost first: the user's `group_by` order or the default; currency only for «Валюта каси»."""
     fields = list(filters.get("group_by") or LEVELS)
-    fields = [f for f in fields if f in LEVELS or f in ("cash_flow_item", "acquiring_terminal")]
+    fields = [f for f in fields if f in LEVELS or f in ("cash_flow_item", "acquiring_terminal", registrar_level.KEY)]
     if filters.get("add_cash_flow_item") and "cash_flow_item" not in fields:
         fields.append("cash_flow_item")
     if filters.amount_in != "cash_currency":
@@ -107,12 +109,12 @@ def _grouping_fields(filters):
     return fields
 
 
-def _sums(doctype, conditions, fields, amount_field):
+def _sums(doctype, conditions, fields, amount_field, extra=()):
     """Register rows summed by the fields and direction, under the user's row level permissions."""
     return frappe.get_list(
         doctype,
         filters=conditions,
-        fields=[*fields, "direction", {"SUM": amount_field, "as": "total"}],
+        fields=[*fields, "direction", {"SUM": amount_field, "as": "total"}, *extra],
         group_by=", ".join([*fields, "direction"]),
         limit_page_length=0,
     )
@@ -126,20 +128,32 @@ def _register_filters(filters):
     return conditions
 
 
-def _collect(filters, keys, amount_field):
-    """{key tuple: {opening, receipt, expense}} from the Cash Balance register."""
+def _collect(filters, keys, amount_field, by_registrar=False):
+    """{key tuple: {opening, receipt, expense}} from the Cash Balance register. `by_registrar`: the key ends with the
+    registrar of the movements of the period ("" for the balance before it, registrar_level) and the slot carries the
+    moment of the document (`_reg_date`, `_reg_time`)."""
     base = _register_filters(filters)
     result = {}
 
-    def slot(row):
-        return result.setdefault(tuple(row.get(k) for k in keys), {"opening": 0, "receipt": 0, "expense": 0})
+    def slot(row, registrar=None):
+        key = tuple(row.get(k) for k in keys) + ((registrar or "",) if by_registrar else ())
+        return result.setdefault(key, {"opening": 0, "receipt": 0, "expense": 0})
 
     for row in _sums("Cash Balance", base + [["posting_date", "<", filters.period_from]], keys, amount_field):
         slot(row)["opening"] += flt(row.total)  # the stored amount is signed: an expense is negative
     period = base + [["posting_date", "between", [filters.period_from, filters.period_to]]]
-    for row in _sums("Cash Balance", period, keys, amount_field):
+    fields, extra = list(keys), ()
+    if by_registrar:
+        fields += ["registrar_type", "registrar"]
+        extra = ({"MIN": "posting_date", "as": "_reg_date"}, {"MIN": "posting_time", "as": "_reg_time"})
+    for row in _sums("Cash Balance", period, fields, amount_field, extra):
+        target = slot(row, f"{row.registrar_type}{registrar_level.SEP}{row.registrar}" if by_registrar else None)
         # the report shows the expense as a positive number
-        slot(row)[row.direction] += flt(row.total) * (1 if row.direction == "receipt" else -1)
+        target[row.direction] += flt(row.total) * (1 if row.direction == "receipt" else -1)
+        if by_registrar:
+            moment = (str(row._reg_date or ""), str(row._reg_time or ""))
+            if not target.get("_reg_date") or moment < (target["_reg_date"], target["_reg_time"]):
+                target["_reg_date"], target["_reg_time"] = moment
     return result
 
 
@@ -182,13 +196,13 @@ def _transit(filters, amount_field):
     ]
 
 
-def _build_rows(filters):
+def _build_rows(filters, by_registrar=False):
     cash_currency = filters.amount_in == "cash_currency"
     amount_field = "amount_currency" if cash_currency else "amount"
     keys = ["organization", "cash_kind", "cash_account", "currency", "cash_flow_item"]
     rows = []
-    for key, values in _collect(filters, keys, amount_field).items():
-        row = dict(zip(keys, key))
+    for key, values in _collect(filters, keys, amount_field, by_registrar).items():
+        row = dict(zip([*keys, registrar_level.KEY] if by_registrar else keys, key))
         row.update(values)
         row["closing"] = values["opening"] + values["receipt"] - values["expense"]
         row["in_transit"] = 0
@@ -198,6 +212,9 @@ def _build_rows(filters):
         rows = []  # the source of this variant is Acquiring Settlements only
     if filters.get("show_in_transit"):
         rows.extend(_transit(filters, amount_field))
+    if by_registrar:
+        for row in rows:  # the money in transit is a balance at the end: it has no document of the period
+            row.setdefault(registrar_level.KEY, "")
     rows.sort(
         key=lambda r: (
             r["organization"] or "",
@@ -234,7 +251,7 @@ def _label(field):
         if field == "cash_account":
             title = frappe.db.get_value("Cash Box", value, "title")
             if not title:
-                title = frappe.db.get_value("Bank Account", value, "account_name") or frappe.db.get_value("Bank Account", value, "title")
+                title = frappe.db.get_value("Bank Account", value, "title")  # Bank Account has no `account_name`
             return title or str(value)
         if field == "cash_flow_item":
             return frappe.db.get_value("Cash Flow Item", value, "title") or str(value)
@@ -244,7 +261,7 @@ def _label(field):
 
 
 REPORT = "Cash Balance Report"
-DIMENSION_LABELS = {**LABELS, "cash_flow_item": "Стаття руху грошей"}
+DIMENSION_LABELS = {**LABELS, "cash_flow_item": "Стаття руху грошей", registrar_level.KEY: registrar_level.LABEL}
 
 
 def get_report_structure(filters=None):
@@ -254,7 +271,7 @@ def get_report_structure(filters=None):
     from hivefirm.ledger.report import structure
 
     return structure.declare(
-        [(key, DIMENSION_LABELS[key]) for key in (*LEVELS, "cash_flow_item")],
+        [(key, DIMENSION_LABELS[key]) for key in (*LEVELS, "cash_flow_item", registrar_level.KEY)],
         list(LEVELS),
         [
             ("balance", "Залишок", (("opening", "Початковий залишок"), ("closing", "Кінцевий залишок"))),
@@ -290,13 +307,21 @@ def report_rows(filters=None, settings=None):
     hidden = hidden_measures(filters)
     columns = [c for c in get_columns(filters) if c["fieldname"] not in hidden]
     fields = _grouping_fields(filters)
-    rows = _build_rows(filters)
+    by_registrar = registrar_level.KEY in fields
+    rows = _build_rows(filters, by_registrar)
+    labels = {f: _label(f) for f in fields}
+    if by_registrar:
+        # «Документ-реєстратор»: the documents as in 1C, in their order inside every group (compose keeps the order
+        # of the rows, so the rows go in the order of the levels)
+        titles = registrar_level.titles({r.get(registrar_level.KEY) or "" for r in rows})
+        labels[registrar_level.KEY] = lambda value: titles.get(value or "", value)
+        rows.sort(key=lambda r: tuple(_order_of(f, r) for f in fields))
 
     from frappe.beeone.report_engine import compose
 
     composed = compose(
         rows,
-        groupings=[{"field": f, "label": _label(f), "order": "none"} for f in fields],
+        groupings=[{"field": f, "label": labels[f], "order": "none"} for f in fields],
         measures=[{"field": m, "precision": 2} for m in MEASURES if m not in hidden],
         detail=False,
         total_label="Разом",
@@ -310,15 +335,48 @@ def report_rows(filters=None, settings=None):
         row = {"label": item["label"], "indent": item["level"], "is_group": item["kind"] != "item"}
         row["is_total"] = item["kind"] == "total"
         row["bold"] = item["kind"] != "item"  # group and total rows are bold
-        row["row_key"] = (item["drill"] or {}).get("filters") or {}
+        row["row_key"] = {k: v for k, v in ((item["drill"] or {}).get("filters") or {}).items() if k != registrar_level.KEY}
         if item["id"] not in mixed:
             for key in (m for m in MEASURES if m not in hidden):
                 if key != "in_transit" or show_transit:
                     row[key] = item["values"][key]
+        if by_registrar and item["kind"] == "group" and item["level"] == fields.index(registrar_level.KEY):
+            row["bo_document"] = registrar_level.document(((item["drill"] or {}).get("filters") or {}).get(registrar_level.KEY), row["label"])
+            row["_parent"] = item["parent"]
+        data.append(row)
+    if by_registrar:
+        _run_registrars(data)
+    for row in data:
         if flt(row.get("closing")) < 0:
             row["red"] = ["closing"]  # a negative closing balance is shown in red
-        data.append(row)
     return columns, data
+
+
+def _order_of(field, row):
+    """The order of a row in the level `field` (with «Документ-реєстратор» among the levels)."""
+    value = row.get(field)
+    if field == registrar_level.KEY:
+        return registrar_level.moment([row])
+    if field == "cash_kind":
+        return (KIND_ORDER.get(value, 9), "")
+    return (0, str(value or ""))
+
+
+def _run_registrars(data):
+    """The balances of the documents of one group run, as in 1C: the opening of a document is the closing of the one
+    before (registrar_level.run_balances); not over a group with several currencies (no figures there)."""
+    siblings = {}
+    for row in data:
+        if "_parent" in row:
+            siblings.setdefault(row.pop("_parent"), []).append(row)
+    for nodes in siblings.values():
+        if all("opening" in n and "closing" in n for n in nodes):
+            for node in nodes:  # the turnover of a document (the variant «on a date» shows no receipt / expense)
+                node["_turn"] = flt(node["closing"]) - flt(node["opening"])
+            registrar_level.run_balances(nodes, (("opening", "_turn", "closing"),))
+            for node in nodes:
+                del node["_turn"]
+                node["opening"], node["closing"] = flt(node["opening"], 2), flt(node["closing"], 2)
 
 
 # GRO-313: header, Excel/PDF export, control ratios

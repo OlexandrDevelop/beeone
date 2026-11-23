@@ -107,6 +107,8 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+from hivefirm.administration.report import registrar_level
+
 REPORT = "Purchases Report"
 DETAIL = "detail"
 SUMS = ("qty", "amount", "vat_amount", "amount_with_vat", "landed_cost", "full_cost", "share_percent")
@@ -120,7 +122,7 @@ def get_report_structure(filters=None):
     from hivefirm.administration.report import report_structure
 
     return report_structure.build(
-        dimensions=[("counterparty", "Supplier"), ("item", "Item"), (DETAIL, "Detail Records")],
+        dimensions=[("counterparty", "Supplier"), ("item", "Item"), registrar_level.dimension(), (DETAIL, "Detail Records")],
         default=[DETAIL],
         resources=[
             ("qty_amount", "Quantity", ("qty", "Quantity"), ("amount", "Amount Excl VAT")),
@@ -132,20 +134,72 @@ def get_report_structure(filters=None):
     )
 
 
-def _structure(columns, rows, total_row=None):
-    """The levels of the tab «Структура» group the rows (a group shows its average price), the total stays last;
-    the stacked layout merges the resources."""
+def _chosen():
+    """(structure, the user's settings, the levels the user chose or None)."""
     from hivefirm.administration.report import report_structure
 
     user_settings = report_structure.settings(REPORT)
     structure = get_report_structure()
-    levels = report_structure.chosen_levels(structure, user_settings)
+    return structure, user_settings, report_structure.chosen_levels(structure, user_settings)
+
+
+def _by_registrar(levels):
+    """«Документ-реєстратор» among the levels before the detail records (after them a level is not shown)."""
+    levels = list(levels or [])
+    if DETAIL in levels:
+        levels = levels[: levels.index(DETAIL)]
+    return registrar_level.KEY in levels
+
+
+def _order_registrars(rows, moments):
+    """The groups of the documents in the order of the documents (group_rows sorts by the title), each with the
+    document to open (`bo_document`)."""
+
+    def parse(at, indent):
+        nodes = []
+        while at < len(rows) and (rows[at].get("indent") or 0) >= indent:
+            row = rows[at]
+            children, at = parse(at + 1, (row.get("indent") or 0) + 1) if row.get("is_group") else ([], at + 1)
+            nodes.append((row, children))
+        return nodes, at
+
+    def is_registrar(row):
+        return row.get("is_group") and list(row.get("bo_dims") or {})[-1:] == [registrar_level.KEY]
+
+    def flatten(nodes):
+        if any(is_registrar(row) for row, _children in nodes):
+            nodes = sorted(nodes, key=lambda n: moments.get(n[0]["bo_dims"][registrar_level.KEY], (0, "", "")))
+        out = []
+        for row, children in nodes:
+            if is_registrar(row):
+                row["bo_document"] = registrar_level.document(row["bo_dims"][registrar_level.KEY], row.get("group"))
+            out.append(row)
+            out.extend(flatten(children))
+        return out
+
+    return flatten(parse(0, 0)[0])
+
+
+def _structure(columns, rows, total_row=None, chosen=None):
+    """The levels of the tab «Структура» group the rows (a group shows its average price), the total stays last;
+    the stacked layout merges the resources."""
+    from hivefirm.administration.report import report_structure
+
+    structure, user_settings, levels = chosen or _chosen()
     if levels and levels != [DETAIL]:
+        labels = {}
+        moments = {}
+        if _by_registrar(levels):
+            labels[registrar_level.KEY] = registrar_level.titles({r.get(registrar_level.KEY) or "" for r in rows})
+            for row in rows:
+                moments.setdefault(row.get(registrar_level.KEY) or "", registrar_level.moment([row]))
         rows = report_structure.group_rows(
             rows, levels, SUMS, detail=DETAIL, precision={"qty": 3, "share_percent": 1},
-            label=report_structure.labeller(doctypes={"counterparty": "Counterparty", "item": "Item"}),
+            label=report_structure.labeller(doctypes={"counterparty": "Counterparty", "item": "Item"}, labels=labels),
             value=lambda row, key: row.get("item") if key == DETAIL else row.get(key),
         )
+        if moments:
+            rows = _order_registrars(rows, moments)
         for row in rows:
             if row.get("is_group"):
                 row["avg_price"] = round(row["amount"] / row["qty"], 2) if row["qty"] else 0.0
@@ -161,6 +215,8 @@ def execute(filters=None):
     columns = get_columns()
     if not (filters.get("date_from") and filters.get("date_to")):
         return _structure(columns, [])
+    chosen = _chosen()
+    by_registrar = _by_registrar(chosen[2])
     start, end = getdate(filters.date_from), getdate(filters.date_to or nowdate())
 
     conditions = ["posting_date >= %(start)s and posting_date <= %(end)s"]
@@ -193,8 +249,10 @@ def execute(filters=None):
 
     field_amount = "amount_currency" if filters.get("display_currency") and filters.display_currency != "UAH" else "amount"
 
+    # «Документ-реєстратор»: the rows of a supplier and an item by the documents of the movements (all in the period)
+    registrar = ", registrar_type, registrar, posting_time" if by_registrar else ""
     entries = frappe.db.sql(
-        f"""select counterparty, item, direction, qty, {field_amount} as amount, vat_amount, landed_cost, posting_date
+        f"""select counterparty, item, direction, qty, {field_amount} as amount, vat_amount, landed_cost, posting_date{registrar}
             from `tabPurchases Register`
             where {" and ".join(conditions)}""",
         values,
@@ -211,7 +269,8 @@ def execute(filters=None):
         vat = flt(e.vat_amount) * sign
         landed = flt(e.landed_cost) * sign
 
-        key = (e.counterparty, e.item)
+        reg = f"{e.registrar_type}{registrar_level.SEP}{e.registrar}" if by_registrar else None
+        key = (e.counterparty, e.item, reg)
         row = groups.setdefault(
             key,
             {
@@ -229,6 +288,10 @@ def execute(filters=None):
                 "share_percent": 0.0,
             },
         )
+        if by_registrar:
+            moment = (str(e.posting_date), str(e.posting_time or "").zfill(8))
+            if not row.get("_reg_date") or moment < (row["_reg_date"], row["_reg_time"]):
+                row[registrar_level.KEY], row["_reg_date"], row["_reg_time"] = reg, *moment
         row["qty"] += qty
         row["amount"] += amt
         row["vat_amount"] += vat
@@ -283,4 +346,4 @@ def execute(filters=None):
             "share_percent": 100.0,
         }
 
-    return _structure(columns, rows, total_row)
+    return _structure(columns, rows, total_row, chosen)

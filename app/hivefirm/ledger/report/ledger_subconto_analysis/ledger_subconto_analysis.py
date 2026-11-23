@@ -155,7 +155,7 @@ def get_report_structure(filters=None):
     resources are the balances and the turnover, Dr over Cr."""
     detail = (filters or {}).get("detail") or DETAIL_ACCOUNTS
     return structure.declare(
-        [("value", "Subconto"), ("account", "Account")],
+        [("value", "Subconto"), ("account", "Account"), structure.registrar_dimension()],
         ["value"] if detail == DETAIL_NONE else ["value", "account"],
         structure.side_resources(
             (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
@@ -248,22 +248,49 @@ def get_data(filters):
         if not _zero(cell):
             by_value.setdefault(value, {})[account] = cell
 
+    levels = structure.registrar_last(filters.get("_levels"))
+    if levels and structure.REGISTRAR in levels:
+        # «Документ-реєстратор» (the innermost level): the correspondence is of the groups, not of the documents
+        cells, moments = _registrar_cells(groups, cells, organizations, begin, end)
+        return _regrouped(filters, None, {}, levels, cells, moments)
     corr = _corr_turnovers(filters, slots, by_value) if filters.detail == DETAIL_CORR else {}
-    if filters.get("_levels"):
-        return _regrouped(filters, by_value, corr, filters._levels)
+    if levels:
+        return _regrouped(filters, by_value, corr, levels)
     return _rows(filters, by_value, corr)
 
 
-def _regrouped(filters, by_value, corr, levels):
+def _registrar_cells(groups, cells, organizations, begin, end):
+    """The cells (value, account, registrar): the row «Залишок на початок» (registrar "") of a value and an account
+    keeps its opening and closing balance (so the groups above are as without the level), a document its turnover; the
+    balances of the documents run in structure.finish_registrars."""
+    turnover, moments = structure.registrar_turnover(groups, begin, end, organizations, n_levels=1)
+    out = []
+    for (value, account), (open_net, debit, credit) in cells.items():
+        cell = _cell(open_net, debit, credit)
+        if _zero(cell):
+            continue
+        out.append(dict(cell, turnover_dr=0.0, turnover_cr=0.0, subconto_value=value, account=account, registrar=""))
+    for (account, (value,), _cur, reg), vec in turnover.items():
+        if not value or not reg or (value, account) not in cells:
+            continue
+        cell = {key: 0.0 for key in SUMS}
+        cell.update(turnover_dr=flt(vec[0], 2), turnover_cr=flt(vec[1], 2))
+        if not _zero(cell):
+            out.append(dict(cell, subconto_value=value, account=account, registrar=reg))
+    return out, moments
+
+
+def _regrouped(filters, by_value, corr, levels, cells=None, moments=None):
     """The cells (value, account) under the levels the user chose; the correspondent accounts of the detail stay
-    under a row of one value and one account."""
+    under a row of one value and one account. With «Документ-реєстратор» the cells are given (`_registrar_cells`)."""
     present = _present(filters)
     kind = filters.subconto_kind
-    cells = [
-        dict(cell, subconto_value=value, account=account)
-        for value, accounts in by_value.items()
-        for account, cell in accounts.items()
-    ]
+    if cells is None:
+        cells = [
+            dict(cell, subconto_value=value, account=account)
+            for value, accounts in by_value.items()
+            for account, cell in accounts.items()
+        ]
     dimensions = {
         "value": (
             lambda row: row["subconto_value"],
@@ -272,6 +299,13 @@ def _regrouped(filters, by_value, corr, levels):
         ),
         "account": (lambda row: row["account"], lambda row: row["account"]),
     }
+    by_registrar = structure.REGISTRAR in levels
+    if by_registrar:
+        titles = structure.registrar_titles({row["registrar"] for row in cells})
+        order = structure.registrar_order(moments or {})
+        dimensions[structure.REGISTRAR] = (
+            lambda row: row["registrar"], lambda row: titles.get(row["registrar"]), lambda row: order(row["registrar"])
+        )
     rows = []
     for row in structure.regroup(cells, levels, dimensions, dict.fromkeys(SUMS, "sum"), label_field="label"):
         known = levels[: levels.index(row["group_dimension"]) + 1]
@@ -283,7 +317,7 @@ def _regrouped(filters, by_value, corr, levels):
         elif value:
             row.update(row_type="value", drill=drill_value(filters, value))
         rows.append(row)
-        if not (value and account and len(known) == len(levels)):
+        if by_registrar or not (value and account and len(known) == len(levels)):
             continue
         for corr_account, (debit, credit) in sorted(corr.get((value, account), {}).items()):
             rows.append(
@@ -294,6 +328,8 @@ def _regrouped(filters, by_value, corr, levels):
                     "drill": drill_corr(filters, value, account, corr_account, debit, credit),
                 }
             )
+    if by_registrar:
+        rows = structure.finish_registrars(rows, (("", 2),), "label")
     return rows
 
 

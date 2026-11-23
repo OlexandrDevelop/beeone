@@ -177,6 +177,8 @@ def get_columns():
     return deepcopy(COLUMNS)
 
 
+from hivefirm.administration.report import registrar_level
+
 REPORT = "Supplier Orders Analysis"
 DETAIL = "order"
 SUMS = ("order_amount", "ordered_qty", "received_qty", "unreceived_qty", "received_amount", "paid_amount",
@@ -193,7 +195,7 @@ def get_report_structure(filters=None):
     return report_structure.build(
         dimensions=[
             ("counterparty", "Supplier"), ("organization", "Organization"), ("responsible", "Responsible"),
-            ("order_state", "State"), (DETAIL, "Order"),
+            ("order_state", "State"), (DETAIL, "Order"), registrar_level.dimension(),
         ],
         default=[DETAIL],
         resources=[
@@ -205,18 +207,84 @@ def get_report_structure(filters=None):
     )
 
 
+def _documents(rows):
+    """{order: [document rows]} of «Документ-реєстратор»: the movements of the register «Замовлення постачальникам»
+    by the documents that made them (the order itself, the receipts), in the order of the documents."""
+    found = {}
+    names = [row["order"] for row in rows if row.get("order")] or [""]
+    for row in frappe.get_all(
+        "Supplier Orders Register", filters={"supplier_order": ["in", names]},
+        fields=["supplier_order", "qty", "registrar_type", "registrar", "posting_date", "posting_time"], limit_page_length=0,
+    ):
+        key = f"{row.registrar_type}{registrar_level.SEP}{row.registrar}"
+        moment = (str(row.posting_date or ""), str(row.posting_time or "").zfill(8))
+        entry = found.setdefault(row.supplier_order, {}).setdefault(
+            key, {registrar_level.KEY: key, "_reg_date": moment[0], "_reg_time": moment[1], "plus": 0.0, "minus": 0.0})
+        if moment < (entry["_reg_date"], entry["_reg_time"]):
+            entry["_reg_date"], entry["_reg_time"] = moment
+        qty = flt(row.qty)
+        entry["plus" if qty > 0 else "minus"] += abs(qty)
+    return {order: sorted(docs.values(), key=lambda d: registrar_level.moment([d])) for order, docs in found.items()}
+
+
+def _with_documents(rows):
+    """The rows of the orders, each followed by its documents (the level «Документ-реєстратор», as in 1C): the order
+    gives the ordered quantity and amount, a receipt the received quantity and amount (at the price of the order);
+    the remaining to receive runs from document to document; a double click opens the document."""
+    documents = _documents([row for row in rows if not row.get("is_group")])
+    titles = registrar_level.titles({d[registrar_level.KEY] for docs in documents.values() for d in docs})
+    out = []
+    for row in rows:
+        out.append(row)
+        if row.get("is_group") or not row.get("order"):
+            continue
+        ordered, amount = flt(row.get("ordered_qty")), flt(row.get("order_amount"))
+        remaining = 0.0
+        for entry in documents.get(row["order"], []):
+            key = entry[registrar_level.KEY]
+            doctype, name = registrar_level.split(key)
+            own = doctype == "Supplier Order" and name == row["order"]
+            received = 0.0 if own else entry["minus"] - entry["plus"]
+            remaining = max(0.0, remaining + entry["plus"] - entry["minus"])
+            title = titles.get(key, name)
+            out.append({
+                "group": title, "indent": (row.get("indent") or 0) + 1, "bo_dims": row.get("bo_dims"),
+                "bo_document": registrar_level.document(key, title),
+                "order_amount": amount if own else 0.0,
+                "ordered_qty": ordered if own else 0.0,
+                "received_qty": round(received, 3),
+                "unreceived_qty": round(remaining, 3),
+                "received_amount": round(amount * received / ordered, 2) if ordered else 0.0,
+                "paid_amount": 0.0,
+                "unpaid_amount": amount if own else 0.0,
+            })
+    return out
+
+
 def _structure(columns, rows):
     """The levels of the tab «Структура» group the orders (a group shows its received and paid percent); the
-    stacked layout merges the resources."""
+    stacked layout merges the resources. «Документ-реєстратор» is not a group of orders: the documents of an
+    order go under the row of the order."""
     from hivefirm.administration.report import report_structure
 
-    columns, rows = report_structure.apply_list(
-        REPORT, get_report_structure(), columns, rows, SUMS, detail=DETAIL,
-        precision={f: 3 for f in QTY_FIELDS},
-        label=report_structure.labeller(doctypes={
-            "counterparty": "Counterparty", "organization": "Organization", "responsible": "Employee",
-        }),
-    )
+    user_settings = report_structure.settings(REPORT)
+    structure = get_report_structure()
+    levels = report_structure.chosen_levels(structure, user_settings)
+    if levels and levels != [DETAIL]:
+        by_registrar = registrar_level.KEY in levels
+        levels = [level for level in levels if level != registrar_level.KEY]
+        if by_registrar and DETAIL not in levels:
+            levels.append(DETAIL)
+        rows = report_structure.group_rows(
+            rows, levels, SUMS, detail=DETAIL, precision={f: 3 for f in QTY_FIELDS},
+            label=report_structure.labeller(doctypes={
+                "counterparty": "Counterparty", "organization": "Organization", "responsible": "Employee",
+            }),
+        )
+        if by_registrar:
+            rows = _with_documents(rows)
+        columns = report_structure.with_group_column(columns)
+    columns, rows = report_structure.stack(columns, rows, structure, user_settings)
     for row in rows:
         if row.get("is_group"):
             ordered, amount = flt(row.get("ordered_qty")), flt(row.get("order_amount"))

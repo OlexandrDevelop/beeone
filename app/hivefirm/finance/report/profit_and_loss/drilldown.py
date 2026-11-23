@@ -155,6 +155,11 @@ def drilldown(row_key, column=None, filters=None):
         row = {"row_label": str(row or "")}
     if filters.get("organization"):
         frappe.has_permission("Organization", "read", doc=filters.organization, throw=True)
+    document = row.get("bo_document")
+    if isinstance(document, dict) and document.get("doctype") and document.get("name"):
+        # a row «Документ-реєстратор»: the document itself
+        frappe.has_permission(document["doctype"], "read", doc=document["name"], throw=True)
+        return {"kind": "document", "doctype": document["doctype"], "name": document["name"]}
     start, end = _column_range(column, filters)
 
     group = row.get("result_group")

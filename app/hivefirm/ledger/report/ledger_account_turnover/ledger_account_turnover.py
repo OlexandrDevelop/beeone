@@ -261,6 +261,9 @@ def calculate(filters):
             continue
         row = {"period": label, "turnover_dr": t_dr, "turnover_cr": t_cr, "red_side": red,
                "period_from": str(first), "period_to": str(last)}
+        documents = _documents(groups, first, last, filters, opening, balance, by_corr) if filters.get("_by_registrar") else []
+        if documents:
+            row.update(indent=0, bold=1, is_group=1)
         for part, net in (("opening", opening), ("closing", closing)):
             dr, cr = _split(net) if balance else (None, None)
             row[f"{part}_dr"], row[f"{part}_cr"] = dr, cr
@@ -271,6 +274,10 @@ def calculate(filters):
             total[0] += dr
             total[1] += cr
         rows.append(row)
+        for document in documents:
+            document.update(red_side=red, period_from=str(first), period_to=str(last))
+            corr_all.update(key.split(":")[1] for key in document if key.startswith("corr:"))
+            rows.append(document)
     total_row = {"period": _("Total"), "bold": 1, "turnover_dr": flt(turnover_dr, 2), "turnover_cr": flt(turnover_cr, 2), "red_side": red}
     for part, net in (("opening", opening_all), ("closing", running)):
         dr, cr = _split(net) if balance else (None, None)
@@ -281,9 +288,48 @@ def calculate(filters):
     return rows, sorted(corr_all)
 
 
+def _documents(groups, first, last, filters, opening, balance, by_corr):
+    """The rows of the documents of a period (the level «Документ-реєстратор», administration/report/registrar_level):
+    in their order, with their turnover (and the turnover with every correspondent account) and the balance running
+    from the opening of the period; a double click opens the document (`bo_document`)."""
+    from hivefirm.administration.report import registrar_level
+
+    result, moments = structure.registrar_turnover(
+        groups, first, add_days(last, 1), filters.organizations, filters.currency or None, corr=by_corr
+    )
+    sums = {}  # registrar -> [dr, cr, {corr: [dr, cr]}]
+    for key, vec in result.items():
+        reg = key[3]
+        item = sums.setdefault(reg, [0.0, 0.0, {}])
+        item[0] += vec[0]
+        item[1] += vec[1]
+        if by_corr:
+            pair = item[2].setdefault(key[4], [0.0, 0.0])
+            pair[0] += vec[0]
+            pair[1] += vec[1]
+    titles = structure.registrar_titles(sums)
+    order = structure.registrar_order(moments)
+    rows, running = [], opening
+    for reg in sorted(sums, key=order):
+        dr, cr, corr = sums[reg]
+        if not flt(dr, 2) and not flt(cr, 2):
+            continue
+        row = {"period": titles.get(reg, reg), "indent": 1, "group_dimension": structure.REGISTRAR, "registrar": reg,
+               "bo_document": registrar_level.document(reg, titles.get(reg)),
+               "turnover_dr": flt(dr, 2), "turnover_cr": flt(cr, 2)}
+        for part, net in (("opening", running), ("closing", running + dr - cr)):
+            row[f"{part}_dr"], row[f"{part}_cr"] = _split(net) if balance else (None, None)
+        running += dr - cr
+        for account, (c_dr, c_cr) in corr.items():
+            row[f"corr:{account}:dr"], row[f"corr:{account}:cr"] = flt(c_dr, 2), flt(c_cr, 2)
+        rows.append(row)
+    return rows
+
+
 def get_report_structure(filters=None):
-    """The tab «Структура»: the rows are the periods of the step of the parameters (the only level); the resources
-    are the balances and the turnover, Dr over Cr, and the turnover with every correspondent account."""
+    """The tab «Структура»: the rows are the periods of the step of the parameters; «Документ-реєстратор» puts the
+    documents of the turnover under every period. The resources are the balances and the turnover, Dr over Cr, and the
+    turnover with every correspondent account."""
     filters = frappe._dict(filters or {})
     resources = structure.side_resources(
         (("opening", "Opening Balance"), ("turnover", "Turnover"), ("closing", "Closing Balance"))
@@ -292,7 +338,9 @@ def get_report_structure(filters=None):
         (f"corr:{corr}", corr, ((f"corr:{corr}:dr", "Debit"), (f"corr:{corr}:cr", "Credit")))
         for corr in filters.get("corr_accounts") or []
     ]
-    return structure.declare([("period", "Period")], resources=resources)
+    return structure.declare(
+        [("period", "Period"), structure.registrar_dimension()], ["period"], resources=resources
+    )
 
 
 def execute(filters=None):
@@ -300,11 +348,11 @@ def execute(filters=None):
     filters = prepare_filters(filters)
     apply_variant(filters)
     validate_filters(filters)
+    settings = structure.settings_of(REPORT)
+    filters._by_registrar = structure.REGISTRAR in (structure.chosen_levels(get_report_structure(filters), settings) or [])
     data, corr_accounts = calculate(filters)
     filters.corr_accounts = corr_accounts
-    columns, data = structure.stack(
-        get_columns(filters), data, get_report_structure(filters), structure.settings_of(REPORT)
-    )
+    columns, data = structure.stack(get_columns(filters), data, get_report_structure(filters), settings)
     return columns, data, get_header(filters)
 
 

@@ -40,8 +40,23 @@ def apply_indicators(rows):
     return rows
 
 
-def row_key(row):
-    return (row.get("business_line") or row.get("department"), row.get("result_group"), row.get("income_expense_item"), row["row_label"], row.get("indent"))
+def row_key(row, block=None):
+    """The key of a row to put the periods beside it; `block` is the block row it belongs to (a block «Без підрозділу» and
+    the block «Усього» have no business line and no department: without the block their rows would meet)."""
+    owner = (block.get("row_label"), block.get("business_line") or block.get("department")) if block else None
+    return (owner, row.get("business_line") or row.get("department"), row.get("result_group"), row.get("income_expense_item"),
+            row["row_label"], row.get("indent"))
+
+
+def keyed(rows):
+    """[(row_key, row)] with the block of every row."""
+    block = None
+    out = []
+    for row in rows:
+        if row.get("is_line_row"):
+            block = row
+        out.append((row_key(row, block), row))
+    return out
 
 
 def get_columns(filters):

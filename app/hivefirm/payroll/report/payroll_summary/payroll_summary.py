@@ -15,7 +15,7 @@ SOURCES = ("Payroll Register", "Payroll Settlements", "Planned Earnings")
 EARNING_CLASSES = ("accrual", "deduction", "employer_contribution")
 
 # grouping dimensions the user may put in any order (the document: Вид → Підрозділ, plus business line and order)
-DIMENSIONS = ("department", "employee", "earning_kind", "business_line", "production_order")
+DIMENSIONS = ("department", "employee", "earning_kind", "business_line", "production_order", "registrar")
 DEFAULT_GROUP_BY = ("department", "employee", "earning_kind")
 
 BY_DEPARTMENTS = "Фонд оплати праці по підрозділах"
@@ -319,7 +319,7 @@ def row_tones(row):
     """{fieldname: tone} of a row: negative figures `negative`, `plan_deviation` (total and by month) `yellow` / `red`."""
     tones = {}
     for name, value in row.items():
-        if name in ("indent", "is_group", "is_total") or isinstance(value, (str, bool)) or value is None:
+        if name in ("indent", "is_group", "is_total") or isinstance(value, (str, bool, dict)) or value is None:
             continue
         if value < 0:
             tones[name] = "negative"
@@ -341,7 +341,8 @@ def mark_rows(filters, rows):
     for row in rows:
         row["tones"] = row_tones(row)
         row["bold"] = 1 if row.get("is_total") or row.get("is_group") else 0
-        row["drill"] = {name: row.get(name) for name in group_by if row.get(name)}
+        # the document of a row («Документ-реєстратор») is opened by `bo_document`, the drill-down does not take it
+        row["drill"] = {name: row.get(name) for name in group_by if row.get(name) and name != data.REGISTRAR}
     return rows
 
 

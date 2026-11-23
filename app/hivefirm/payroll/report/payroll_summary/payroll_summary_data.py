@@ -41,12 +41,16 @@ LABELS = {
     "planned": "Planned",
     "plan_deviation": "Plan Deviation",
 }
+# «Документ-реєстратор» (administration/report/registrar_level): the document of the movements, in the order of the
+# documents; the column shows it as in 1C and a double click opens it (`bo_document`)
+REGISTRAR = "registrar"
 DIMENSION_COLUMNS = {
     "department": ("Department", "Business Unit", 180),
     "employee": ("Employee", "Employee", 220),
     "earning_kind": ("Earning Or Deduction Kind", "Earning Deduction Kind", 200),
     "business_line": ("Business Line", "Business Line", 160),
     "production_order": ("Production Order", "Production Order", 160),
+    REGISTRAR: ("Документ-реєстратор", None, 280),
 }
 
 
@@ -70,15 +74,24 @@ def months_of(filters):
 def new_fact(**dims):
     fact = {name: dims.get(name) for name in DIMENSIONS}
     fact["month"] = dims.get("month")
+    fact[REGISTRAR] = dims.get(REGISTRAR)
+    fact["_reg_date"], fact["_reg_time"] = dims.get("_reg_date"), dims.get("_reg_time")
     for name in BASE:
         fact[name] = Decimal(0)
     return fact
 
 
 def register_facts(filters, conditions, values):
-    """Register movements by month and every grouping dimension; amounts are summed with their sign (storno is negative)."""
+    """Register movements by month and every grouping dimension; amounts are summed with their sign (storno is negative).
+    With «Документ-реєстратор» also by the document of the movements."""
+    by_registrar = REGISTRAR in group_by_of(filters)
+    registrar = (
+        f"concat(pr.registrar_type, '\x1f', pr.registrar) as {REGISTRAR}, min(pr.posting_date) as _reg_date, "
+        "min(pr.posting_time) as _reg_time,"
+        if by_registrar else ""
+    )
     rows = frappe.db.sql(
-        f"""select pr.pay_period, pr.department, pr.employee, pr.earning_kind, pr.business_line, pr.production_order,
+        f"""select {registrar} pr.pay_period, pr.department, pr.employee, pr.earning_kind, pr.business_line, pr.production_order,
             sum(case when pr.record_kind = 'accrued' then pr.amount else 0 end) as accrued,
             sum(case when pr.record_kind = 'withheld' then pr.amount else 0 end) as withheld,
             sum(case when pr.record_kind = 'employer_contribution' then pr.amount else 0 end) as employer_contribution,
@@ -86,13 +99,15 @@ def register_facts(filters, conditions, values):
         from `tabPayroll Register` pr
         left join `tabEarning Deduction Kind` k on k.name = pr.earning_kind
         where {" and ".join(conditions)}
-        group by pr.pay_period, pr.department, pr.employee, pr.earning_kind, pr.business_line, pr.production_order""",
+        group by pr.pay_period, pr.department, pr.employee, pr.earning_kind, pr.business_line, pr.production_order
+            {", pr.registrar_type, pr.registrar" if by_registrar else ""}""",
         {**values, "hours_methods": HOURS_METHODS},
         as_dict=True,
     )
     facts = []
     for row in rows:
-        fact = new_fact(month=month_key(row.pay_period), **{name: row[name] for name in DIMENSIONS})
+        reg = {name: row.get(name) for name in (REGISTRAR, "_reg_date", "_reg_time")} if by_registrar else {}
+        fact = new_fact(month=month_key(row.pay_period), **{name: row[name] for name in DIMENSIONS}, **reg)
         for name in ("accrued", "withheld", "employer_contribution", "qty_hours"):
             fact[name] = dec(row[name])
         facts.append(fact)
@@ -168,11 +183,13 @@ def settlement_facts(filters, employees):
         conditions.append("organization = %(organization)s")
         values["organization"] = filters["organization"]
     where = " and ".join(conditions)
+    by_registrar = REGISTRAR in group_by_of(filters)
+    registrar = f", concat(registrar_type, '\x1f', registrar) as {REGISTRAR}, min(posting_time) as _reg_time" if by_registrar else ""
     paid = frappe.db.sql(
-        f"""select employee, posting_date, -sum(amount) as amount
+        f"""select employee, posting_date, -sum(amount) as amount{registrar}
         from `tabPayroll Settlements`
         where {where} and direction = 'expense' and posting_date >= %(start)s and posting_date <= %(end)s
-        group by employee, posting_date""",
+        group by employee, posting_date{", registrar_type, registrar" if by_registrar else ""}""",
         values,
         as_dict=True,
     )
@@ -186,7 +203,8 @@ def settlement_facts(filters, employees):
     )
     facts = []
     for row in paid:
-        fact = new_fact(month=month_key(row.posting_date), employee=row.employee, department=employees[row.employee])
+        reg = {REGISTRAR: row.get(REGISTRAR), "_reg_date": row.posting_date, "_reg_time": row.get("_reg_time")} if by_registrar else {}
+        fact = new_fact(month=month_key(row.posting_date), employee=row.employee, department=employees[row.employee], **reg)
         fact["paid"] = dec(row.amount)
         facts.append(fact)
     for row in debts:
@@ -228,7 +246,12 @@ def measures(facts):
 
 
 def titles(dimension, names):
-    """Display value for sorting: the full name of an employee, the name of the others."""
+    """Display value for sorting: the full name of an employee, «Видаткова накладна … від …» of a document, the name of
+    the others."""
+    if dimension == REGISTRAR and names:
+        from hivefirm.administration.report import registrar_level
+
+        return registrar_level.titles(set(names))
     if dimension != "employee" or not names:
         return {name: name for name in names}
     rows = frappe.get_all("Employee", filters={"name": ["in", list(names)]}, fields=["name", "title"])
@@ -239,16 +262,26 @@ def titles(dimension, names):
 def build_rows(facts, group_by, months, collapse):
     """Tree of rows: a subtotal row per group (indent = depth), the innermost groups are the leaves, a grand total last."""
     rows = []
+    names_of = {}  # dimension -> {value: shown}
 
     def row_of(chunk, dimensions, values, indent):
         total = measures(chunk)
         row = {"indent": indent, "is_group": 1 if len(values) < len(dimensions) else 0, **total}
         for name, value in zip(dimensions, values):
             row[name] = value
-        # payouts and debt belong to the employee: they are not shown on the rows split by kind, line or order
-        settled = "employee" in dimensions and set(dimensions[: len(values)]) <= {"department", "employee"}
+        # payouts and debt belong to the employee: they are not shown on the rows split by kind, line or order; a
+        # document shows its payouts, the debt at the end is not of a document
+        settled = "employee" in dimensions and set(dimensions[: len(values)]) <= {"department", "employee", REGISTRAR}
         if not settled:
             row["paid"] = row["balance_close"] = None
+        if REGISTRAR in dimensions[: len(values)]:
+            row["balance_close"] = None
+            key = values[dimensions.index(REGISTRAR)]
+            row[REGISTRAR] = names_of[REGISTRAR].get(key, key)
+            if len(values) == dimensions.index(REGISTRAR) + 1:
+                from hivefirm.administration.report import registrar_level
+
+                row["bo_document"] = registrar_level.document(key, row[REGISTRAR])
         if not collapse:
             for month in months:
                 part = measures([f for f in chunk if f["month"] == month])
@@ -265,8 +298,15 @@ def build_rows(facts, group_by, months, collapse):
             buckets[fact[dimension]].append(fact)
         # a fact without the dimension (paid, planned of an unset line) is not a group of its own
         keys = [key for key in buckets if key is not None]
-        names = titles(dimension, keys)
-        for key in sorted(keys, key=lambda k: (names[k] or "", k)):
+        names = names_of[dimension] = {**names_of.get(dimension, {}), **titles(dimension, keys)}
+        if dimension == REGISTRAR:
+            from hivefirm.administration.report import registrar_level
+
+            order = {key: registrar_level.moment(buckets[key]) for key in keys}  # the documents in their order
+            ordered = sorted(keys, key=lambda k: (order[k], k))
+        else:
+            ordered = sorted(keys, key=lambda k: (names[k] or "", k))
+        for key in ordered:
             sub = buckets[key]
             rows.append(row_of(sub, group_by, values + [key], depth))
             walk(sub, depth + 1, values + [key])
@@ -287,6 +327,9 @@ def columns_for(filters, group_by, months, collapse):
     columns = []
     for name in group_by:
         label, options, width = DIMENSION_COLUMNS[name]
+        if name == REGISTRAR:  # the document as in 1C (text); a double click opens it (`bo_document`)
+            columns.append({"fieldname": name, "label": _(label), "fieldtype": "Data", "width": width})
+            continue
         columns.append({"fieldname": name, "label": label, "fieldtype": "Link", "options": options, "width": width})
     with_employee = "employee" in group_by
     shown = [m for m in MONTHLY if m not in ("planned", "plan_deviation") or filters.get("compare_planned")]

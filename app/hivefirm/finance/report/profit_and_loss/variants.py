@@ -192,7 +192,7 @@ def build_rows(lines, filters=None):
 
 def build_data(filters):
     """Rows of the whole range with period columns beside for the chosen variant."""
-    from hivefirm.finance.report.profit_and_loss.columns import apply_indicators, row_key
+    from hivefirm.finance.report.profit_and_loss.columns import apply_indicators, keyed
 
     apply(filters)
     per_period = {
@@ -200,14 +200,14 @@ def build_data(filters):
         for key, lines in calculate_periods(filters).items()
     }
     data = [dict(row, total=row.get("amount")) for row in per_period.pop("total", [])]
-    index = {row_key(row): row for row in data}
+    index = dict(keyed(data))
     period_keys = [key for key, _label, _from, _to in period_parts(filters)]
 
     for key, rows in per_period.items():
-        for row in rows:
-            target = index.get(row_key(row))
+        for rkey, row in keyed(rows):
+            target = index.get(rkey)
             if target is None:
-                target = index[row_key(row)] = dict(row_label=row["row_label"], indent=row.get("indent"))
+                target = index[rkey] = dict(row_label=row["row_label"], indent=row.get("indent"))
                 data.append(target)
             target[f"period_{key}"] = row.get("amount")
             target[f"share_{key}"] = row.get("share")

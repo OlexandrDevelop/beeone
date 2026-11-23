@@ -131,22 +131,27 @@ def get_report_structure(filters=None):
             (f"{key}_{suffix}", f"{_(label)} {_(key_label)}") for key, key_label in BALANCE_RESOURCES
         )
     return structure.declare(
-        [(LEVEL_SUBACCOUNTS, "Subaccounts"), *structure.subconto_dimensions(), (LEVEL_CURRENCY, "Currency")],
+        [(LEVEL_SUBACCOUNTS, "Subaccounts"), *structure.subconto_dimensions(), (LEVEL_CURRENCY, "Currency"),
+         structure.registrar_dimension()],
         default,
         resources,
-        MAX_LEVELS + 2,
+        MAX_LEVELS + 3,
     )
 
 
 def account_levels(account, levels):
-    """The levels the account has: subaccounts of a group, its subconto kinds, currency of a currency account."""
+    """The levels the account has: subaccounts of a group, its subconto kinds, currency of a currency account, and
+    «Документ-реєстратор» (any account)."""
     kinds = {kind for code in _postable_accounts(account) for kind, _only in _account_kinds(code)}
     is_group = frappe.db.get_value("Ledger Account", account, "is_group")
     currency = _keeps(account, "currency_accounting")
     return [
         level
         for level in levels
-        if level in kinds or (level == LEVEL_SUBACCOUNTS and is_group) or (level == LEVEL_CURRENCY and currency)
+        if level in kinds
+        or (level == LEVEL_SUBACCOUNTS and is_group)
+        or (level == LEVEL_CURRENCY and currency)
+        or level == structure.REGISTRAR
     ]
 
 
@@ -317,7 +322,7 @@ def default_levels(account):
 
 def _groups(account, levels, kind_filters):
     """One aq.Group per postable account (the slots differ by account) and whether its balance is readable."""
-    subconto_levels = [level for level in levels if level not in (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY)]
+    subconto_levels = [level for level in levels if level not in NOT_SUBCONTO]
     groups = []
     for code in _postable_accounts(account):
         kinds = [kind for kind, _only in _account_kinds(code)]
@@ -357,11 +362,15 @@ def _split(net, precision=2):
 
 
 MEASURES = (("", 2), ("_qty", 3), ("_cur", 2))  # column suffix, precision; in the order of the vectors
+# the levels that are not a subconto kind
+NOT_SUBCONTO = (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY, structure.REGISTRAR)
 
 
 def get_data(filters):
     account = filters.account
-    levels = _as_list(filters.levels) or default_levels(account)
+    # «Документ-реєстратор» is the innermost level (structure.registrar_last)
+    levels = structure.registrar_last(_as_list(filters.levels) or default_levels(account))
+    by_registrar = structure.REGISTRAR in levels
     kind_filters = _subconto_filters(filters.subconto_filters)
     organizations = _as_list(filters.organizations)
     currency = filters.currency or None
@@ -369,7 +378,7 @@ def get_data(filters):
     with_currency = _with_currency(filters)
     by_currency = LEVEL_CURRENCY in levels
     by_corr = bool(int(filters.get("by_corr") or 0))
-    subconto_levels = [level for level in levels if level not in (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY)]
+    subconto_levels = [level for level in levels if level not in NOT_SUBCONTO]
     n_levels = len(subconto_levels)
     begin, end = getdate(filters.date_from), add_days(getdate(filters.date_to), 1)
     # amounts of different currencies are not added: above the «Валюта» level the currency columns stay empty
@@ -382,23 +391,35 @@ def get_data(filters):
     def cell(key):
         return cells.setdefault(key, {"turnover": [0.0] * 6, "opening": [0.0] * 3, "closing": [0.0] * 3, "balance": False})
 
-    def key_of(account_code, values, cur):
+    def key_of(account_code, values, cur, reg=""):
         values, out = iter(values), []
         for level in levels:
             if level == LEVEL_SUBACCOUNTS:
                 out.append(account_code)
             elif level == LEVEL_CURRENCY:
                 out.append(cur)
+            elif level == structure.REGISTRAR:
+                out.append(reg)  # "": the balance before the period
             else:
                 out.append(next(values))
         return tuple(out)
 
+    moments = {}
     for group, slow in _groups(account, levels, kind_filters):
         args = dict(organizations=organizations, currency=currency, by_currency=by_currency, n_levels=n_levels)
-        for (code, values, cur), vec in aq.acc_turnover(REGISTER, begin, end, [group], **args).items():
-            key = key_of(code, values, cur)
+        if by_registrar:
+            # the turnovers by the documents: the entries of the period with their registrar
+            turnover, found = structure.registrar_turnover([group], begin, end, **args)
+            moments.update({k: v for k, v in found.items() if k not in moments or v < moments[k]})
+            turnover = {(code, values, cur, reg): vec for (code, values, cur, reg), vec in turnover.items()}
+        else:
+            turnover = {(code, values, cur, ""): vec for (code, values, cur), vec in aq.acc_turnover(REGISTER, begin, end, [group], **args).items()}
+        for (code, values, cur, reg), vec in turnover.items():
+            key = key_of(code, values, cur, reg)
             sources.setdefault(key, set()).add((code, tuple(values)))
-            row = cell(key)["turnover"]
+            item = cell(key)
+            item["balance"] = item["balance"] or (by_registrar and not slow)
+            row = item["turnover"]
             for i in range(6):
                 row[i] += vec[i]
         if slow:
@@ -411,10 +432,21 @@ def get_data(filters):
                 row["balance"] = True
 
     present = _presenter()
-    kinds_of_levels = [None if level in (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY) else level for level in levels]
+    kinds_of_levels = [None if level in NOT_SUBCONTO else level for level in levels]
+    reg_titles = structure.registrar_titles({key[-1] for key in cells}) if by_registrar else {}
+    reg_order = structure.registrar_order(moments)
 
     def shown(depth, value):
+        if levels[depth] == structure.REGISTRAR:
+            return reg_titles.get(value, value)
         return value if levels[depth] in (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY) else present(kinds_of_levels[depth], value)
+
+    def order(depth, value):
+        if levels[depth] == structure.REGISTRAR:
+            return reg_order(value)
+        if levels[depth] == LEVEL_SUBACCOUNTS:
+            return value
+        return (shown(depth, value) or "").lower()
 
     # nodes: prefix -> {"sums": per measure [turnover dr, cr, opening dr, cr, closing dr, cr], "balance": bool}
     nodes = {}
@@ -438,11 +470,13 @@ def get_data(filters):
     def walk(prefix):
         children = sorted(
             (k for k in nodes if len(k) == len(prefix) + 1 and k[: len(prefix)] == prefix),
-            key=lambda k: (shown(len(prefix), k[-1]) or "").lower() if levels[len(prefix)] != LEVEL_SUBACCOUNTS else k[-1],
+            key=lambda k: order(len(prefix), k[-1]),
         )
         for child in children:
             node = nodes[child]
             row = {"group_value": shown(len(child) - 1, child[-1]), "indent": len(child) - 1}
+            if levels[len(child) - 1] == structure.REGISTRAR:
+                row.update(group_dimension=structure.REGISTRAR, registrar=child[-1])
             for m, (suffix, precision) in enumerate(MEASURES):
                 if (m == 1 and not with_quantity) or (m == 2 and (not with_currency or len(child) < currency_depth)):
                     continue
@@ -462,7 +496,7 @@ def get_data(filters):
             data.append(row)
             if len(child) < len(levels):
                 walk(child)
-            elif by_corr:
+            elif by_corr and not by_registrar:  # the correspondence is of the groups, not of the documents
                 data.extend(corr_rows(child, len(child)))
 
     def _annotate(row, key):
@@ -518,6 +552,8 @@ def get_data(filters):
 
     if levels:
         walk(())
+    if by_registrar:
+        data = structure.finish_registrars(data, MEASURES, "group_value")
     return data
 
 

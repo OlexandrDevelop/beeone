@@ -316,8 +316,10 @@ def get_report_structure(filters=None):
     from hivefirm.administration.report import report_structure
     from hivefirm.sales.report.customer_orders_analysis import filters as order_filters
 
+    from hivefirm.administration.report import registrar_level
+
     return report_structure.build(
-        dimensions=[(k, DIMENSION_LABELS[k]) for k in order_filters.GROUPINGS],
+        dimensions=[*((k, DIMENSION_LABELS[k]) for k in order_filters.GROUPINGS), registrar_level.dimension()],
         default=list(order_filters.DEFAULT_GROUPING),
         resources=[
             ("qty", "Ordered Qty", ("ordered_qty", "Ordered Qty"), ("shipped_qty", "Shipped Qty"),
@@ -328,10 +330,88 @@ def get_report_structure(filters=None):
     )
 
 
+def _documents(order_names):
+    """{order: [document rows]} of «Документ-реєстратор»: the movements of the register «Замовлення покупців» (the
+    order itself, the shipments and the closing of the order), the sales (shipped amount) and the payments by the
+    documents that made them, as the indicators of the order count them (metrics.py)."""
+    from hivefirm.administration.report import registrar_level
+    from hivefirm.sales.report.customer_orders_analysis import metrics as order_metrics
+
+    found = {}
+
+    def doc(order, row):
+        key = f"{row.registrar_type}{registrar_level.SEP}{row.registrar}"
+        moment = (str(row.posting_date or ""), str(row.posting_time or "").zfill(8))
+        entry = found.setdefault(order, {}).setdefault(key, {
+            registrar_level.KEY: key, "_reg_date": moment[0], "_reg_time": moment[1], "_turn": 0.0, "_paid": 0.0,
+            "order_amount": 0.0, "ordered_qty": 0.0, "shipped_qty": 0.0, "shipped_amount": 0.0, "paid_amount": 0.0,
+        })
+        if moment < (entry["_reg_date"], entry["_reg_time"]):
+            entry["_reg_date"], entry["_reg_time"] = moment
+        return entry
+
+    names = list(order_names) or [""]
+    fields = ["registrar_type", "registrar", "posting_date", "posting_time"]
+    for row in frappe.get_all(order_metrics.ORDERS_REGISTER, filters={"customer_order": ["in", names]},
+                              fields=["customer_order", "qty", *fields], limit_page_length=0):
+        entry, qty = doc(row.customer_order, row), frappe.utils.flt(row.qty)
+        entry["_turn"] += qty
+        if qty > 0:
+            entry["ordered_qty"] += qty
+        elif row.registrar_type != order_metrics.ORDER:
+            entry["shipped_qty"] -= qty
+    for row in frappe.get_all(order_metrics.SALES_REGISTER, filters={"customer_order": ["in", names]},
+                              fields=["customer_order", "amount", "vat_amount", *fields], limit_page_length=0):
+        doc(row.customer_order, row)["shipped_amount"] += frappe.utils.flt(row.amount) + frappe.utils.flt(row.vat_amount)
+    for row in frappe.get_all(
+        order_metrics.SETTLEMENTS,
+        filters={"customer_order": ["in", names], "settlement_type": ["in", ["advance", "debt"]],
+                 "registrar_type": ["in", [*order_metrics.RECEIPT_DOCUMENTS, *order_metrics.REFUND_DOCUMENTS]]},
+        fields=["customer_order", "amount", "direction", "settlement_type", *fields], limit_page_length=0,
+    ):
+        credit = (row.settlement_type == "advance") == (row.direction == "receipt")
+        doc(row.customer_order, row)["paid_amount"] += abs(frappe.utils.flt(row.amount)) * (1 if credit else -1)
+    return {order: sorted(docs.values(), key=lambda d: registrar_level.moment([d])) for order, docs in found.items()}
+
+
+def with_documents(rows):
+    """The rows of the orders, each followed by its documents (the level «Документ-реєстратор», as in 1C: in the
+    order of the documents, the remaining to ship and to pay running from document to document; a double click opens
+    the document). The order amount belongs to the order itself."""
+    from hivefirm.administration.report import registrar_level
+    from hivefirm.sales.report.customer_orders_analysis import metrics as order_metrics
+
+    documents = _documents(row["order"] for row in rows if row.get("order") and not row.get("is_group"))
+    titles = registrar_level.titles({d[registrar_level.KEY] for docs in documents.values() for d in docs})
+    out = []
+    for row in rows:
+        out.append(row)
+        if row.get("is_group") or not row.get("order"):
+            continue
+        to_ship = to_pay = 0.0
+        for entry in documents.get(row["order"], []):
+            key = entry[registrar_level.KEY]
+            doctype, name = registrar_level.split(key)
+            if doctype == order_metrics.ORDER and name == row["order"]:
+                entry["order_amount"] = frappe.utils.flt(row.get("order_amount"))
+            to_ship += entry["_turn"]
+            to_pay += entry["order_amount"] - entry["paid_amount"]
+            title = titles.get(key, name)
+            out.append({
+                "group": title, "indent": (row.get("indent") or 0) + 1, "bo_dims": row.get("bo_dims"),
+                "bo_document": registrar_level.document(key, title),
+                **{f: frappe.utils.flt(entry[f], 3 if f.endswith("_qty") else order_metrics.MONEY_PRECISION)
+                   for f in ("order_amount", "ordered_qty", "shipped_qty", "shipped_amount", "paid_amount")},
+                "unshipped_qty": frappe.utils.flt(to_ship, order_metrics.QTY_PRECISION),
+                "unpaid_amount": max(frappe.utils.flt(to_pay, order_metrics.MONEY_PRECISION), 0.0),
+            })
+    return out
+
+
 def execute(filters=None):
     """Columns and the grouped orders; `grouping` of the filters picks the dimensions (default Counterparty → Order),
     without it the levels of the tab «Структура»."""
-    from hivefirm.administration.report import report_structure
+    from hivefirm.administration.report import registrar_level, report_structure
     from hivefirm.sales.report.customer_orders_analysis import filters as order_filters
 
     params = order_filters.normalize(filters)
@@ -341,11 +421,17 @@ def execute(filters=None):
     user_settings = report_structure.settings(REPORT)
     if not order_filters._as_list(grouping):
         grouping = report_structure.chosen_levels(structure, user_settings) or grouping
+    # «Документ-реєстратор» is not a group of orders: the documents of an order go under the row of the order
+    by_registrar = registrar_level.KEY in order_filters._as_list(grouping)
+    if by_registrar:
+        grouping = [d for d in order_filters._as_list(grouping) if d != registrar_level.KEY]
     rows = order_filters.group_orders(orders, grouping)
     # the first column is the group (the title of the counterparty, the state ...) or the order of the row: a group
     # row has no order, so its title was not shown in the column "Order"
     label = report_structure.labeller(doctypes=GROUP_DOCTYPES, labels={"state_group": {}})
     for row in rows:
         row["group"] = label(row["dimension"], row["group"]) if row.get("is_group") else label("order", row["order"])
+    if by_registrar:
+        rows = with_documents(rows)
     columns = [{**report_structure.GROUP_COLUMN, "label": "Order"}] + [c for c in get_columns() if c["fieldname"] != "order"]
     return report_structure.stack(columns, rows, structure, user_settings)

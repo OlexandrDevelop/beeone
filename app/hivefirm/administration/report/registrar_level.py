@@ -64,9 +64,20 @@ def titles(values):
     return out
 
 
+def _time(value):
+    """A posting time as "HH:MM:SS" (a TIME of MariaDB comes as a timedelta: "9:05:00" would sort after "10:00:00")."""
+    if value in (None, ""):
+        return ""
+    if hasattr(value, "total_seconds"):
+        seconds = int(value.total_seconds())
+        return f"{seconds // 3600:02d}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
+    text = str(value)
+    return text.zfill(8) if len(text.split(".")[0]) == 7 else text
+
+
 def moment(rows):
     """The sort key of a registrar group: the opening first, then by the first movement of the document."""
-    dates = [(str(r.get("_reg_date") or ""), str(r.get("_reg_time") or "")) for r in rows if r.get("_reg_date")]
+    dates = [(str(r.get("_reg_date") or ""), _time(r.get("_reg_time"))) for r in rows if r.get("_reg_date")]
     return (1, *min(dates)) if dates else (0, "", "")
 
 

@@ -172,3 +172,132 @@ def side_resources(measures):
 def stacked(report, columns, data, declared):
     """`stack` with the settings of the user's default variant of the report."""
     return stack(columns, data, declared, settings_of(report))
+
+
+# ---------------------------------------------------------------- the level «Документ-реєстратор»
+# (user 2026-11-23, as in 1C: to study the movements of an account by the documents that made them;
+# administration/report/registrar_level). The ledger reports keep their balances in cells of the lowest level, so the
+# registrar is always the innermost level (`registrar_last`): the balance before the period stays in the cell of the
+# registrar "" («Залишок на початок»), the documents carry their turnovers, and `finish_registrars` runs the balances
+# over the documents of one group.
+
+REGISTRAR = "registrar"
+
+
+def registrar_dimension():
+    """(key, label) of the level for `declare`."""
+    from hivefirm.administration.report import registrar_level
+
+    return (registrar_level.KEY, registrar_level.LABEL)
+
+
+def registrar_last(levels):
+    """The levels with «Документ-реєстратор» moved to the end (the documents are the innermost groups)."""
+    if not levels or REGISTRAR not in levels:
+        return levels
+    return [level for level in levels if level != REGISTRAR] + [REGISTRAR]
+
+
+def registrar_turnover(groups, begin, end, organizations=(), currency=None, by_currency=False, n_levels=0, corr=False):
+    """Turnovers of the days [begin, end) of the ledger by their registrar, read from the entries (the totals keep no
+    registrar): ({(account, (level values), currency, registrar key[, corr account]): [Dr, Cr, qty Dr, qty Cr, cur
+    Dr, cur Cr]}, {registrar key: (date, time) of its first movement}). The same SQL as `accounting_query.acc_turnover`
+    with the registrar (and the correspondent account when `corr`) added to the grouping."""
+    from frappe.beeone import accounting_query as aq
+
+    from hivefirm.administration.report import registrar_level
+    from hivefirm.ledger.queries import REGISTER
+
+    src = aq.Source(REGISTER)
+    m = src.m
+    out, moments = {}, {}
+    for group in groups:
+        for side, other in (("debit", "credit"), ("credit", "debit")):
+            where = aq.Where()
+            if begin is not None:
+                where.add(f"{src.date_field} >= %s", begin)
+            where.add(f"{src.date_field} < %s", end)
+            cols = src.entry_cols(side)
+            aq._common_where(group, where, cols, organizations, currency)
+            select, group_by = aq._select_dims(group, cols, by_currency)
+            select.append(f"CONCAT(`registrar_type`, '{registrar_level.SEP}', `registrar`) AS reg")
+            select.append(f"MIN({src.date_field}) AS reg_date, MIN(`posting_time`) AS reg_time")
+            group_by += ["`registrar_type`", "`registrar`"]
+            if corr:
+                select.append(f"{m['account'][other]} AS corr")
+                group_by.append(m["account"][other])
+            amount, quantity, cur = m["amount"], m["quantity"][side], m["currency_amount"][side]
+            sums = f"SUM({amount}) AS amount, SUM({quantity}) AS qty, SUM({cur}) AS cur"
+            sql = (
+                f"SELECT {', '.join(select)}, {sums} FROM `{src.entries}` WHERE {where.sql()} "
+                f"GROUP BY {', '.join(group_by)}"
+            )
+            index = 0 if side == "debit" else 1
+            for row in frappe.db.sql(sql, where.params, as_dict=True):
+                key = (row["account"], tuple(row[f"l{i}"] or "" for i in range(n_levels)), row["currency"] or "", row["reg"] or "")
+                if corr:
+                    key += (row["corr"] or "",)
+                vec = out.setdefault(key, [0.0] * 6)
+                vec[index] += flt(row["amount"])
+                vec[2 + index] += flt(row["qty"])
+                vec[4 + index] += flt(row["cur"])
+                moment = (str(row["reg_date"] or ""), str(row["reg_time"] or ""))
+                if row["reg"] and (row["reg"] not in moments or moment < moments[row["reg"]]):
+                    moments[row["reg"]] = moment
+    return out, moments
+
+
+def registrar_titles(keys):
+    """{registrar key: «Видаткова накладна … від …»}; the key "" is «Залишок на початок»."""
+    from hivefirm.administration.report import registrar_level
+
+    return registrar_level.titles(set(keys) | {""})
+
+
+def registrar_order(moments):
+    """The sort key of a registrar key: the balance before the period first, then the documents by their moment."""
+    return lambda key: (1, *moments[key]) if key and key in moments else (0, "", "")
+
+
+def finish_registrars(rows, suffixes=(("", 2),), label_field=None):
+    """The rows of the documents (`group_dimension` = registrar, the key in `registrar`): the document to open
+    (`bo_document`) and the balances running over the documents of one group — the opening of a document is the
+    closing of the one before, the first starts from the balance before the period. `suffixes` [(column infix, precision)]
+    of the balance columns `opening<infix>_dr` … `closing<infix>_cr`. A row «Залишок на початок» that stays all zero is
+    dropped. Returns the rows."""
+    from hivefirm.administration.report import registrar_level
+
+    siblings, parents = {}, []
+    for row in rows:
+        indent = row.get("indent") or 0
+        del parents[indent:]
+        if row.get("group_dimension") == REGISTRAR:
+            title = row.get(label_field) if label_field else None
+            row["bo_document"] = registrar_level.document(row.get(REGISTRAR), title)
+            siblings.setdefault((indent, tuple(parents)), []).append(row)
+        parents.append(id(row))
+    for group in siblings.values():
+        for infix, precision in suffixes:
+            o_dr, o_cr = f"opening{infix}_dr", f"opening{infix}_cr"
+            t_dr, t_cr = f"turnover{infix}_dr", f"turnover{infix}_cr"
+            c_dr, c_cr = f"closing{infix}_dr", f"closing{infix}_cr"
+            if all(r.get(o_dr) is None and r.get(o_cr) is None for r in group):
+                continue  # no balance (a «turnover only» subconto, or the measure is not shown)
+            running = sum(flt(r.get(o_dr)) - flt(r.get(o_cr)) for r in group)
+            for r in group:
+                r[o_dr], r[o_cr] = _signed_split(running, precision)
+                running += flt(r.get(t_dr)) - flt(r.get(t_cr))
+                r[c_dr], r[c_cr] = _signed_split(running, precision)
+    drop = {
+        id(r)
+        for group in siblings.values()
+        for r in group
+        if not r.get(REGISTRAR)
+        and not any(flt(v) for k, v in r.items() if k.startswith(("opening", "turnover", "closing")) and isinstance(v, (int, float)))
+    }
+    return [r for r in rows if id(r) not in drop] if drop else rows
+
+
+def _signed_split(net, precision):
+    net = flt(net, precision)
+    return (net, 0.0) if net > 0 else (0.0, -net)
