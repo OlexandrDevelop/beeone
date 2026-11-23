@@ -35,10 +35,16 @@ hivefirm.sales.shipment_call = function (frm, method, args) {
 
 // the fields of the storekeeper and of the ТТН (workplace of the storekeeper, docs/склад/робоче-місце-працівника-складу.md)
 // have their own tab «Склад і доставка»: the head keeps its height and the goods table stays in view
-hivefirm.sales.SHIPMENT_DELIVERY = ["vehicle", "shipped", "loading_address", "unloading_address", "place_of_composition", "storekeeper_comment"];
+// two rows of the grid: vehicle, loading and unloading address; place of composition, storekeeper comment, «Відвантажив»;
+// the text fields look like one-line inputs
+hivefirm.sales.SHIPMENT_DELIVERY = [
+	"vehicle", "loading_address", "unloading_address", "place_of_composition", "storekeeper_comment", "shipped",
+];
 frappe.dom.set_style(`
-.bf-grp[data-grp="delivery"] textarea.form-control { height: 58px !important; min-height: 58px; resize: vertical; }
-.bf-grp[data-grp="delivery"] .bf-grid > .frappe-control:is([data-fieldname="loading_address"], [data-fieldname="unloading_address"]) { grid-column: span 1; }
+.bf-grp[data-grp="delivery"] .bf-grid > .frappe-control { grid-column: span 1; }
+.bf-grp[data-grp="delivery"] textarea.form-control { height: 32px !important; min-height: 32px; padding: 5px 8px;
+	line-height: 20px; resize: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bf-grp[data-grp="delivery"] textarea.form-control:focus { white-space: normal; overflow: auto; }
 `, "hf-sales-shipment-delivery");
 
 hivefirm.sales.shipment_layout = function (frm) {
