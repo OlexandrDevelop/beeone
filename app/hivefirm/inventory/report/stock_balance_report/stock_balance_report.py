@@ -628,9 +628,13 @@ def _report_message(filters):
     parts = [frappe._("Period") + f": {frm.strftime('%d.%m.%Y')} — {to.strftime('%d.%m.%Y')}"]
     if filters.get("variant"):
         parts.append(frappe._("Report Variant") + f": {filters.variant}")
-    for key, label in (("organization", "Organization"), ("warehouse", "Warehouse"), ("item", "Item")):
+    for key, label, doctype in (("organization", "Organization", "Organization"), ("warehouse", "Warehouse", "Business Unit"),
+                                ("item", "Item", "Item")):
         if filters.get(key):
-            parts.append(frappe._(label) + ": " + ", ".join(_as_list(filters.get(key))))
+            from frappe.desk.search import get_link_title
+
+            names = [get_link_title(doctype, n) or n for n in _as_list(filters.get(key))]
+            parts.append(frappe._(label) + ": " + ", ".join(names))
     for key, label in (("category", "Item Category"), ("item_variant", "Item Variant"), ("batch", "Batch")):
         if filters.get(key):
             parts.append(frappe._(label) + f": {filters.get(key)}")
