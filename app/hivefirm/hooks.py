@@ -526,3 +526,12 @@ after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_
 # ROZ-302: cashier mode — the server lets a user of «Робоче місце касира» reach only the cashier workplace
 before_request = [*globals().get("before_request", []), "hivefirm.retail.kiosk.guard"]
 app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_kiosk.js"]
+
+# «Робоче місце працівника складу»: друковані форми 1 в 1 з макетів 1С (Складська видаткова, ТТН 2026)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.inventory.storekeeper_prints.storekeeper_print",
+    ],
+}

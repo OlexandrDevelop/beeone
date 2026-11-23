@@ -1,0 +1,37 @@
+"""Друковані форми робочого місця працівника складу (docs/склад/робоче-місце-працівника-складу.md): номер на друк і
+«прописом» як у 1С, «Складська видаткова» і «ТТН 2026» з макетів 1С заповнюються з видаткової накладної."""
+
+import frappe
+
+from hivefirm.inventory import storekeeper_prints as sp
+from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.factories.sales import make_sales_shipment
+
+
+class TestStorekeeperPrints(HiveFirmTestCase):
+    def test_number_for_print_drops_the_organization_prefix_and_zeros(self):
+        org = frappe.get_doc({"doctype": "Organization"})
+        doc = frappe._dict(name="БМ000000320-26", organization=None)
+        self.assertEqual(sp.number_for_print(doc), "БМ000000320")
+        prefix = frappe.db.get_value("Organization", {}, ["name", "document_prefix"], as_dict=True)
+        if prefix and prefix.document_prefix:
+            doc = frappe._dict(name=f"{prefix.document_prefix}000000320-26", organization=prefix.name)
+            self.assertEqual(sp.number_for_print(doc), "320")
+        self.assertIsNotNone(org)
+
+    def test_numbers_in_words_as_1c(self):
+        self.assertEqual(sp.number_in_words(123456.78), "сто двадцять три тисячі чотириста п'ятдесят шість 78")
+        self.assertEqual(sp.number_in_words_whole(416), "чотириста шістнадцять")
+        self.assertEqual(sp.number_in_words_whole(0), "нуль")
+
+    def test_both_forms_render_from_a_shipment(self):
+        doc = make_sales_shipment()
+        skladska = sp.render(doc, "skladska")
+        self.assertIn("Складська видаткова №", skladska)
+        self.assertIn("ФОП Чорнобай", skladska)
+        self.assertEqual(skladska.count("Відвантажив комірник"), 2)  # two copies a page
+        ttn = sp.render(doc, "ttn")
+        self.assertIn("ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА", ttn)
+        self.assertIn("індивідуальна", ttn)
+        self.assertIn("Видаткова накладна №", ttn)
+        self.assertIn("landscape", ttn.replace("297mm 210mm", "landscape"))

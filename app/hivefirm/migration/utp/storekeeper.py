@@ -3,7 +3,8 @@
 bench --site <site> execute hivefirm.migration.utp.storekeeper.run --kwargs "{'path': '/home/frappe/utp-dump', 'dry': 1}"
 
 Переносить у вже завантажені документи (без перепроведення, `db.set_value` без зміни `modified`):
-- Реалізація: «Отгрузил» → `shipped`, «КомментарийКладовщика» → `storekeeper_comment` (Sales Shipment);
+- Реалізація: «Отгрузил» → `shipped`, «КомментарийКладовщика» → `storekeeper_comment`, «МестоСоставленияДокумента»,
+  «АдресПогрузки», «АдресРазгрузки» → `place_of_composition`, `loading_address`, `unloading_address` (Sales Shipment);
 - Замовлення покупця: «КомментарийДляСклада» → `warehouse_comment`, «Оплата» (Оплата / БезОплати) → `payment_kind`,
   час «ДатаОтгрузки» → `shipment_time` (Customer Order);
 - Надходження: «СтатусПТУ» → `receipt_status` (Purchase Receipt);
@@ -29,7 +30,7 @@ def _set(stats, doctype, name, values, dry):
     if current is None:
         stats["missing"] = stats.get("missing", 0) + 1
         return
-    changed = {k: v for k, v in values.items() if (current.get(k) or None) != (v or None)}
+    changed = {k: v for k, v in values.items() if str(current.get(k) or "") != str(v or "")}
     if not changed:
         return
     stats[doctype] = stats.get(doctype, 0) + 1
@@ -47,6 +48,11 @@ def run(path="/home/frappe/utp-dump", dry=True):
             values["shipped"] = 1
         if text(r.get("КомментарийКладовщика")):
             values["storekeeper_comment"] = text(r.get("КомментарийКладовщика"))
+        # реквізити ТТН 2026: місце складання, адреси навантаження й розвантаження
+        for source, field in (("МестоСоставленияДокумента", "place_of_composition"), ("АдресПогрузки", "loading_address"),
+                              ("АдресРазгрузки", "unloading_address")):
+            if text(r.get(source)):
+                values[field] = text(r.get(source))
         name = values and ctx.ref(r["Ссылка"], "Sales Shipment")
         if name:
             _set(stats, "Sales Shipment", name, values, dry)

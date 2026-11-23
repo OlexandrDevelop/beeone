@@ -36,6 +36,9 @@
   "vehicle",
   "shipped",
   "storekeeper_comment",
+  "place_of_composition",
+  "loading_address",
+  "unloading_address",
   "comment",
   "document_amount",
   "vat_amount",
@@ -210,6 +213,24 @@
    "fieldname": "storekeeper_comment",
    "fieldtype": "Small Text",
    "label": "Storekeeper Comment",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "place_of_composition",
+   "fieldtype": "Small Text",
+   "label": "Place Of Composition",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "loading_address",
+   "fieldtype": "Small Text",
+   "label": "Loading Address",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "unloading_address",
+   "fieldtype": "Small Text",
+   "label": "Unloading Address",
    "allow_on_submit": 1
   },
   {

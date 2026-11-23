@@ -4968,3 +4968,6 @@ goods_accepted_with_clarification,Прийнятий з уточненням
 goods_not_accepted,Не прийнятий
 Storekeeper Warehouses,Склади місця комірника
 Storekeeper Warehouse,Склад місця комірника
+Place Of Composition,Місце складання
+Loading Address,Адреса навантаження
+Unloading Address,Адреса розвантаження

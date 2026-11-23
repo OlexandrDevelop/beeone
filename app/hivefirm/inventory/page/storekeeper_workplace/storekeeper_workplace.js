@@ -5,7 +5,7 @@
 // вкладки «Реалізація» і «Поступлення», період з … по … і «Оновити», таблиця документів (колонки й ширини — як у 1С),
 // праворуч команди. Подвійний клік (або Enter) відкриває документ.
 const SKW = "hivefirm.inventory.page.storekeeper_workplace.storekeeper_workplace.";
-const SKW_PRINT = { skladska: "Складська видаткова", ttn: "ТТН 2026" };
+const SKW_PRINT = { skladska: "skladska", ttn: "ttn" };
 const SKW_STATUSES = [
 	["goods_accepted", "Прийнятий"],
 	["goods_accepted_with_clarification", "Прийнятий з уточненням"],
@@ -165,10 +165,11 @@ frappe.pages["storekeeper-workplace"].on_page_load = function (wrapper) {
 		return row;
 	}
 
-	function print_doc(format) {
+	function print_doc(form) {
 		const row = need_row();
 		if (!row) return;
-		const url = `/printview?doctype=${encodeURIComponent("Sales Shipment")}&name=${encodeURIComponent(row.name)}&format=${encodeURIComponent(format)}&no_letterhead=1&trigger_print=1`;
+		// друкована форма 1 в 1 з макетом 1С (hivefirm.inventory.storekeeper_prints): окрема сторінка з автодруком
+		const url = `/api/method/hivefirm.inventory.storekeeper_prints.print_page?name=${encodeURIComponent(row.name)}&form=${form}`;
 		window.open(url, "_blank");
 	}
 
