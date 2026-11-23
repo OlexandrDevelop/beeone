@@ -233,6 +233,8 @@ def _checks(module, filters, doc):
     """The control ratios of the generator, then the requisites of the filing (code of the authority, payer code,
     signer) as warnings."""
     out = list(module.run_controls(filters)) if hasattr(module, "run_controls") else []
+    if doc.get("report_kind") == "vat_return" and filters:
+        out += _first_event_checks(doc, filters)
     org = frappe.db.get_value("Organization", doc.organization, ["edrpou", "rnokpp"], as_dict=True) or {}
     for code, ok, text in (
         ("REQ-1", bool(org.get("edrpou") or org.get("rnokpp")), "Код ЄДРПОУ / РНОКПП організації заповнено"),
@@ -241,6 +243,28 @@ def _checks(module, filters, doc):
     ):
         out.append({"check_code": code, "check_text": _(text), "result": PASSED if ok else WARNING,
                     "message": "" if ok else _("Заповніть перед підписанням"), "row_ref": ""})
+    return out
+
+
+def _first_event_checks(doc, filters):
+    """Why a line may be empty: the first events of the period with no tax invoice yet (issued — write the invoices
+    with the «Генератор податкових накладних»; received — the incoming invoices are not registered yet)."""
+    out = []
+    for code, direction, text, hint in (
+        ("VAT-8", "issued", "Перша подія без податкових накладних (зобов'язання)",
+         "{0} док., ПДВ {1} грн: випишіть податкові накладні («Генератор податкових накладних»)"),
+        ("VAT-9", "received", "Перша подія без вхідних податкових накладних (кредит)",
+         "{0} док., ПДВ {1} грн: кредит з'явиться після реєстрації вхідних ПН постачальників"),
+    ):
+        rows = frappe.db.sql(
+            """select event_document, sum(vat_amount) from `tabVAT First Event`
+               where organization = %s and direction = %s and event_date between %s and %s
+               group by event_document_type, event_document having sum(vat_amount) > 0.004""",
+            (doc.organization, direction, filters.period_from, filters.period_to),
+        )
+        vat = flt(sum(flt(r[1]) for r in rows), 2)
+        out.append({"check_code": code, "check_text": _(text), "result": WARNING if rows else PASSED,
+                    "message": _(hint).format(len(rows), f"{vat:,.2f}".replace(",", " ").replace(".", ",")) if rows else "", "row_ref": ""})
     return out
 
 
