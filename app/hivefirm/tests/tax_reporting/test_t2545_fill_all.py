@@ -84,7 +84,7 @@ class TestFillAll(HiveFirmTestCase):
         self.assertEqual(codes["REQ-2"], "Попередження")  # no code of the tax authority yet
         self.assertIn(doc.status, ("checked", "filled"))
         html = view.render(doc)
-        self.assertIn("Розділ I. Податкові зобов'язання", html)
+        self.assertIn("Розділ I. Податкові зобов&apos;язання", html)
         self.assertIn("1 000,00", html)
 
     def test_a_line_changed_by_hand_stays_on_a_refill(self):
