@@ -329,7 +329,8 @@ class TestZvt009RegulatedReportStructure(HiveFirmTestCase):
         template = _report()
         base = {f: template.get(f) for f in HEADER if template.get(f) not in (None, "")}
         base["doctype"] = DOCTYPE
-        for name in sorted(HEADER_REQD):
+        # the period follows the year and the number, the state starts as «Чернетка» (tax_reporting.fill)
+        for name in sorted(HEADER_REQD - {"period_from", "period_to", "status"}):
             with self.subTest(missing=name):
                 values = {k: v for k, v in base.items() if k != name}
                 with self.assertRaises(frappe.MandatoryError):

@@ -18,7 +18,9 @@ from hivefirm.tests.base import HiveFirmTestCase
 def _vat_payer():
     from hivefirm.tests.factories.company import make_accounting_policy, make_organization
 
-    organization = make_organization().name
+    import random
+
+    organization = make_organization(vat_number="".join(random.choice("0123456789") for _ in range(12))).name
     for name in frappe.get_all("Accounting Policy", filters={"organization": organization}, pluck="name"):
         frappe.delete_doc("Accounting Policy", name, force=True, ignore_permissions=True)
     make_accounting_policy(organization=organization, valid_from="2026-01-01", tax_system="general", vat_payer=1,
