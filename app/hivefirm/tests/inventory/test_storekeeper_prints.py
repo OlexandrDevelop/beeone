@@ -10,14 +10,12 @@ from hivefirm.tests.factories.sales import make_sales_shipment
 
 class TestStorekeeperPrints(HiveFirmTestCase):
     def test_number_for_print_drops_the_organization_prefix_and_zeros(self):
-        org = frappe.get_doc({"doctype": "Organization"})
         doc = frappe._dict(name="БМ000000320-26", organization=None)
         self.assertEqual(sp.number_for_print(doc), "БМ000000320")
         prefix = frappe.db.get_value("Organization", {}, ["name", "document_prefix"], as_dict=True)
         if prefix and prefix.document_prefix:
             doc = frappe._dict(name=f"{prefix.document_prefix}000000320-26", organization=prefix.name)
             self.assertEqual(sp.number_for_print(doc), "320")
-        self.assertIsNotNone(org)
 
     def test_numbers_in_words_as_1c(self):
         self.assertEqual(sp.number_in_words(123456.78), "сто двадцять три тисячі чотириста п'ятдесят шість 78")
