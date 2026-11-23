@@ -125,12 +125,15 @@ def group_rows(rows, levels, sums=(), detail=None, label=None, label_field="grou
     def total(members):
         return {f: frappe.utils.flt(sum(frappe.utils.flt(m.get(f)) for m in members), precision.get(f, 2)) for f in sums}
 
-    def walk(members, depth):
+    def walk(members, depth, dims):
         if depth == len(levels):
             if show_rows:
                 for row in members:
                     row = dict(row)
                     row["indent"] = depth + (row.get("indent") or 0)
+                    # the dimension values of the row (beeone report_variants.row_dimension: the fields of the
+                    # dimensions as columns)
+                    row["bo_dims"] = {**dims, **({detail: value(row, detail)} if detail else {})}
                     if detail and not row.get(label_field):
                         row[label_field] = label(detail, value(row, detail))
                     out.append(row)
@@ -141,10 +144,12 @@ def group_rows(rows, levels, sums=(), detail=None, label=None, label_field="grou
             groups.setdefault(value(row, key), []).append(row)
         for group_value in sorted(groups, key=lambda v: _sort_key(v, label(key, v))):
             group = groups[group_value]
-            out.append({label_field: label(key, group_value), "indent": depth, "is_group": 1, "bold": 1, **total(group)})
-            walk(group, depth + 1)
+            group_dims = {**dims, key: group_value}
+            out.append({label_field: label(key, group_value), "indent": depth, "is_group": 1, "bold": 1,
+                        "bo_dims": group_dims, **total(group)})
+            walk(group, depth + 1, group_dims)
 
-    walk([r for r in rows if not (isinstance(r, dict) and r.get("is_group"))], 0)
+    walk([r for r in rows if not (isinstance(r, dict) and r.get("is_group"))], 0, {})
     return out
 
 

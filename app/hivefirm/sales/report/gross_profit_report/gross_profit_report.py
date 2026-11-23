@@ -148,6 +148,8 @@ def get_grouped_data(filters, levels):
     nodes = report_compose._sort([{**node, "values": report_compose._derive(node["values"], total_profit)} for node in groups])
     data = [
         {"group": node["label"], "indent": node["level"], "is_group": 1 if node["level"] < len(levels) - 1 else 0,
+         # the dimension values of the group (beeone report_variants.row_dimension)
+         "bo_dims": dict((node.get("drill") or {}).get("filters") or {}),
          **{f: node["values"].get(f) for f in MEASURES}}
         for node in nodes
     ]

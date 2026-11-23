@@ -225,18 +225,22 @@ def group_orders(orders, grouping=None, sum_fields=("order_amount",)) -> list:
 
     rows = []
 
-    def walk(node, level):
+    def walk(node, level, dims):
         for value in sorted((k for k in node if k not in ("__rows", "__all")), key=lambda v: (v is None, str(v))):
             child = node[value]
-            rows.append({"group": value, "dimension": grouping[level], "is_group": 1, "indent": level, **order_metrics.group_totals(child["__all"])})
+            # bo_dims: the dimension values of the row (beeone report_variants.row_dimension)
+            group_dims = {**dims, grouping[level]: value}
+            rows.append({"group": value, "dimension": grouping[level], "is_group": 1, "indent": level,
+                         "bo_dims": group_dims, **order_metrics.group_totals(child["__all"])})
             if level + 1 < len(grouping):
-                walk(child, level + 1)
+                walk(child, level + 1, group_dims)
             else:
                 for order in child["__rows"]:
                     m = shown[order.name]
-                    rows.append({"order": order.name, "indent": level + 1, "order_state": order.order_state, "state_color": m["state_color"],
+                    rows.append({"order": order.name, "group": order.name, "bo_dims": group_dims,
+                                 "indent": level + 1, "order_state": order.order_state, "state_color": m["state_color"],
                                  "shipment_date": order.shipment_date, "order_amount": order.order_amount,
                                  **{k: m[k] for k in (*order_metrics.SUM_FIELDS, "shipped_percent", "paid_percent", "overdue_days") if k != "order_amount"}})
 
-    walk(tree, 0)
+    walk(tree, 0, {})
     return rows

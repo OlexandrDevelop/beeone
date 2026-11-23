@@ -4945,3 +4945,10 @@ Choose the document type and the field of the new column,Виберіть тип
 Leave at least one resource,Залиште хоча б один ресурс
 The report has no such resource,У звіті немає такого ресурсу
 Groupings of the rows,Групування рядків
+No columns chosen yet,Колонки ще не вибрано
+"Any field of a grouping turned on, as a column: it is filled on the rows of that level and below","Будь-яке поле увімкненого виміру як колонка: вона заповнюється в рядках цього рівня і нижче"
+No grouping turned on has fields to add,"Жоден увімкнений вимір не має полів, які можна додати"
+The fields of {0} appear when the grouping is turned on in «Structure»,"Поля «{0}» з'являться, коли ви увімкнете цей вимір у «Структурі»"
+{0} is not a document type,{0} не є типом документа
+{0} has no field {1},{0} не має поля {1}
+Find a field,Знайти поле

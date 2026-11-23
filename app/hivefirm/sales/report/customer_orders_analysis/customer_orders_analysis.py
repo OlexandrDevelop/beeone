@@ -296,6 +296,16 @@ DIMENSION_LABELS = {
     "state_group": "State Group",
     "month": "Month",
     "item": "Item",
+    "order": "Customer Order",
+}
+
+
+# the DocTypes of the grouping dimensions: the title of a group row
+GROUP_DOCTYPES = {
+    "counterparty": "Counterparty",
+    "responsible": "Employee",
+    "order_state": "Customer Order State",
+    "item": "Item",
 }
 
 
@@ -332,4 +342,10 @@ def execute(filters=None):
     if not order_filters._as_list(grouping):
         grouping = report_structure.chosen_levels(structure, user_settings) or grouping
     rows = order_filters.group_orders(orders, grouping)
-    return report_structure.stack(get_columns(), rows, structure, user_settings)
+    # the first column is the group (the title of the counterparty, the state ...) or the order of the row: a group
+    # row has no order, so its title was not shown in the column "Order"
+    label = report_structure.labeller(doctypes=GROUP_DOCTYPES, labels={"state_group": {}})
+    for row in rows:
+        row["group"] = label(row["dimension"], row["group"]) if row.get("is_group") else label("order", row["order"])
+    columns = [{**report_structure.GROUP_COLUMN, "label": "Order"}] + [c for c in get_columns() if c["fieldname"] != "order"]
+    return report_structure.stack(columns, rows, structure, user_settings)

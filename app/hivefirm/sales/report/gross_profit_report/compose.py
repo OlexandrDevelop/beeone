@@ -141,7 +141,10 @@ def _label(level):
     doctype = LABEL_SOURCES.get(level)
     if not doctype:
         return None
-    return lambda key: (frappe.db.get_value(doctype, key, "title") or key) if key else ""
+    from hivefirm.administration.report.report_structure import link_title
+
+    # the title the DocType shows in links (counterparty_name, item_name ...), not a field "title" it may not have
+    return lambda key: link_title(doctype, key) if key else ""
 
 
 def _groupings(levels):

@@ -20,7 +20,7 @@ NO_SETTINGS = {"groupings": [], "resource_layout": "stacked", "hidden_resources"
 FORM_LINE = "line"
 FORM_LINE_LABEL = "Form Line"
 # fields of a row that a group row never copies from its rows
-LAYOUT_FIELDS = ("indent", "bold", "is_total", "is_group", "group_dimension")
+LAYOUT_FIELDS = ("indent", "bold", "is_total", "is_group", "group_dimension", "bo_dims")
 
 
 def declare(dimensions, default=None, resources=(), max_levels=None):
@@ -119,7 +119,7 @@ def regroup(rows, levels, dimensions, measures, label_field=None, detail=False, 
     """
     out = []
 
-    def walk(part, depth):
+    def walk(part, depth, dims):
         spec = dimensions[levels[depth]]
         value, label = spec[0], spec[1]
         order = spec[2] if len(spec) > 2 else value
@@ -136,18 +136,22 @@ def regroup(rows, levels, dimensions, measures, label_field=None, detail=False, 
                 row[label_field] = label(group[0])
             row["indent"] = indent + depth
             row["group_dimension"] = levels[depth]
+            # the dimension values of the row (beeone report_variants.row_dimension: the fields of the dimensions
+            # as columns)
+            row_dims = {**dims, levels[depth]: key}
+            row["bo_dims"] = row_dims
             if not last or detail:
                 row["bold"] = 1
                 row["is_group"] = 1
             out.append(row)
             if not last:
-                walk(group, depth + 1)
+                walk(group, depth + 1, row_dims)
             elif detail:
                 for item in group:
-                    out.append({**item, "indent": indent + depth + 1})
+                    out.append({**item, "indent": indent + depth + 1, "bo_dims": row_dims})
 
     if levels and rows:
-        walk(list(rows), 0)
+        walk(list(rows), 0, {})
     return out
 
 
