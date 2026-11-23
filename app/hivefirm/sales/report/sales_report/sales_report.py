@@ -171,6 +171,28 @@ def _level_doctypes(levels):
     return out
 
 
+def _document_labels(rows, levels):
+    """{"sales_document": {name: «Видаткова накладна БМ… від 04.11.2026»}} of the document groups (beeone presentation, as in
+    1С), the kind of every document read from the register in one query."""
+    import frappe
+    from frappe.beeone.presentation import document_titles
+
+    from hivefirm.sales.report.sales_report import compose as report_compose
+
+    if "sales_document" not in levels:
+        return {}
+    at = levels.index("sales_document")
+    names = list({row["label"] for row in rows if row["level"] == at and row["label"]})
+    if not names:
+        return {}
+    kinds = dict(frappe.get_all(
+        report_compose.REGISTER, filters={"sales_document": ["in", names]},
+        fields=["sales_document", "sales_document_type"], distinct=True, as_list=True,
+    ))
+    titles = document_titles((kinds.get(n), n) for n in names)
+    return {"sales_document": {n: titles.get((kinds.get(n), n), n) for n in names}}
+
+
 def _data_row(row, label, level, fields, depth, kind):
     """A report row: the figures plus the service keys of the drill-down (`drill`) and the formatting (`tones`,
     `cost_marker`: the «⚠» mark and the hint of an uncalculated cost)."""
@@ -221,7 +243,7 @@ def execute(filters=None):
     fields = [c["fieldname"] for c in columns]
     depth = report_tones.depth(row["level"] for row in composed["rows"])
     levels = report_compose.check_group_by(group_by)
-    label = report_structure.labeller(doctypes=_level_doctypes(levels))
+    label = report_structure.labeller(doctypes=_level_doctypes(levels), labels=_document_labels(composed["rows"], levels))
     data = []
     for row in composed["rows"]:
         key = levels[row["level"]] if row["level"] < len(levels) else None

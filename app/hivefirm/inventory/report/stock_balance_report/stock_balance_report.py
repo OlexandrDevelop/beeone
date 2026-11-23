@@ -14,6 +14,7 @@ from frappe.utils import getdate, today
 from frappe.beeone import report_tones
 from frappe.beeone import report_variants
 
+from hivefirm.administration.report import registrar_level
 from hivefirm.core.forms import on_change, on_create
 
 DOCTYPE = "Stock Balance Report"
@@ -25,7 +26,7 @@ DISPLAY_UOM_STORAGE = "Одиниця зберігання номенклату�
 DISPLAY_UOM_VALUES = (DISPLAY_UOM_BASE, DISPLAY_UOM_STORAGE)
 
 # Grouping dimensions (docs "Групування"): up to 3 levels, the order is the user's.
-GROUP_DIMENSIONS = ("organization", "warehouse", "category", "item", "item_variant", "batch")
+GROUP_DIMENSIONS = ("organization", "warehouse", "category", "item", "item_variant", "batch", "registrar")
 DEFAULT_GROUPING = ("warehouse", "item", "item_variant")
 MAX_GROUP_LEVELS = 3
 
@@ -229,6 +230,7 @@ DIMENSION_LABELS = {
     "item": "Item",
     "item_variant": "Item Variant",
     "batch": "Batch",
+    "registrar": "Документ-реєстратор",
 }
 # Resources of the layout «one under another» (docs "Структура"): the quantity and the cost of a measure.
 RESOURCES = (
@@ -333,6 +335,10 @@ def _query(filters):
         )
 
     values["receipt"], values["expense"] = "receipt", "expense"
+    # «Документ-реєстратор» among the levels: the movements of the period by their documents (registrar_level)
+    by_registrar = "registrar" in (filters.get("grouping") or [])
+    registrar_select = f", {registrar_level.select_sql()}" if by_registrar else ""
+    registrar_group = f", {registrar_level.group_sql()}" if by_registrar else ""
     reserved = "(coalesce(s.`customer_order`, '') != '' or coalesce(s.`production_order`, '') != '')"
     sql = f"""
         select s.`organization`, s.`warehouse`, s.`item`, s.`item_variant`, s.`batch`, i.`category` as category,
@@ -343,10 +349,10 @@ def _query(filters):
             {part("amount", "receipt", False)} + {part("amount", "expense", False)} as opening_cost,
             {part("amount", "receipt", True)} as receipt_cost,
             -{part("amount", "expense", True)} as expense_cost,
-            coalesce(sum(case when {reserved} then (s.`qty`) else 0 end), 0) as reserve_qty
+            coalesce(sum(case when {reserved} then (s.`qty`) else 0 end), 0) as reserve_qty{registrar_select}
         from `tabStock` s left join `tabItem` i on i.`name` = s.`item`
         where {where}
-        group by s.`organization`, s.`warehouse`, s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`
+        group by s.`organization`, s.`warehouse`, s.`item`, s.`item_variant`, s.`batch`, i.`category`, i.`item_name`{registrar_group}
     """
     return frappe.db.sql(sql, values, as_dict=True)
 
@@ -372,6 +378,12 @@ def _finish(row):
     row["closing_qty"] = row["opening_qty"] + row["receipt_qty"] - row["expense_qty"]
     row["free_qty"] = row["closing_qty"] - row["reserve_qty"]
     row["closing_cost"] = row["opening_cost"] + row["receipt_cost"] - row["expense_cost"]
+    row["avg_cost"] = row["closing_cost"] / row["closing_qty"] if row["closing_qty"] else 0
+    return row
+
+
+def _finish_avg(row):
+    row["free_qty"] = row["closing_qty"] - row["reserve_qty"]
     row["avg_cost"] = row["closing_cost"] / row["closing_qty"] if row["closing_qty"] else 0
     return row
 
@@ -417,7 +429,11 @@ def _build_tree(details, levels, names):
         buckets = {}
         for row in rows:
             buckets.setdefault(row.get(dimension) or "", []).append(row)
-        ordered = sorted(buckets, key=lambda v: (_label(dimension, v, names) or "").lower())
+        if dimension == registrar_level.KEY:
+            ordered = sorted(buckets, key=lambda v: registrar_level.moment(buckets[v]))
+        else:
+            ordered = sorted(buckets, key=lambda v: (_label(dimension, v, names) or "").lower())
+        siblings = []
         for value in ordered:
             members = buckets[value]
             node = {name: sum(m[name] for m in members) for name in BASE_MEASURES}
@@ -426,8 +442,15 @@ def _build_tree(details, levels, names):
             node["indent"] = depth
             node["path"] = {**path, dimension: value} if value else dict(path)
             node["dimension"] = dimension
+            if dimension == registrar_level.KEY:
+                node["group"] = names.get((dimension, value)) or node["group"]
+                node["bo_document"] = registrar_level.document(value, node["group"])
+                siblings.append(node)
             out.append(node)
             add(members, depth + 1, node["path"])
+        # the balances of the documents run, as in 1C: the opening of a document is the closing of the one before
+        registrar_level.run_balances(siblings, (("opening_qty", "receipt_qty", "expense_qty", "closing_qty"),
+                                                ("opening_cost", "receipt_cost", "expense_cost", "closing_cost")), _finish_avg)
 
     add(details, 0, {})
     return out
@@ -435,6 +458,9 @@ def _build_tree(details, levels, names):
 
 def _display_names(details, levels):
     names = {}
+    if registrar_level.KEY in levels:
+        found = registrar_level.titles({r.get(registrar_level.KEY) or "" for r in details})
+        names.update({(registrar_level.KEY, k): v for k, v in found.items()})
     for dimension, doctype in (("item", "Item"), ("warehouse", "Business Unit"), ("organization", "Organization"), ("category", "Item Category")):
         if dimension not in levels:
             continue
@@ -581,7 +607,7 @@ def _decorate(row, filters, depth):
         row["cost_mark"] = frappe._(NO_COST_MARK)
     path = row.pop("path")
     dimension = row.pop("dimension")
-    row.update({f"drill_{k}": v for k, v in path.items() if v})
+    row.update({f"drill_{k}": v for k, v in path.items() if v and k != registrar_level.KEY})
     row["drill_date_from"], row["drill_date_to"] = str(getdate(filters.date_from)), str(getdate(filters.date_to))
     if filters.get("organization") and "organization" not in path:
         row["drill_organization"] = ",".join(_as_list(filters.organization))

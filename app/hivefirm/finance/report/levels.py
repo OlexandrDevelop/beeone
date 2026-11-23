@@ -60,6 +60,8 @@ def link(name, doctype):
 
 
 def _sort_key(value):
+    if isinstance(value, tuple):  # an order of its own (the moment of a registrar)
+        return (False, value)
     return (value in (None, ""), value if isinstance(value, (int, float)) else str(value or "").casefold())
 
 
@@ -132,3 +134,36 @@ def regroup(columns, rows, declared, settings, dimensions, measures, detail=None
     if grouped is None:
         return columns, rows
     return [group_column(), *columns], grouped
+
+
+def registrar(rows):
+    """The dimension «Документ-реєстратор» (administration/report/registrar_level): the rows carry `registrar` (the key
+    "<type>\x1f<name>", empty for the balance before the period) and `_reg_date` / `_reg_time`; the groups go in the order
+    of the documents and show them as in 1C."""
+    from hivefirm.administration.report import registrar_level
+
+    titles = registrar_level.titles({r.get(registrar_level.KEY) or "" for r in rows})
+
+    def value(row):
+        return row.get(registrar_level.KEY) or ""
+
+    return (value, lambda row: titles.get(value(row), value(row)), lambda row: registrar_level.moment([row]))
+
+
+def finish_registrars(rows, balances, finish=None):
+    """The group rows of the registrars: the document to open (`bo_document`) and the running balances over the
+    documents of one parent group (see registrar_level.run_balances)."""
+    from hivefirm.administration.report import registrar_level
+
+    siblings: dict = {}
+    parents: list = []
+    for row in rows:
+        indent = row.get("indent") or 0
+        del parents[indent:]
+        if row.get("group_dimension") == registrar_level.KEY:
+            row["bo_document"] = registrar_level.document(row.get(registrar_level.KEY), row.get(GROUP_FIELD))
+            siblings.setdefault((indent, tuple(parents)), []).append(row)
+        parents.append(id(row))
+    for group in siblings.values():
+        registrar_level.run_balances(group, balances, finish)
+    return rows

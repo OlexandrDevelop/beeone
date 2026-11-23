@@ -21,7 +21,7 @@ CLOSED_STATE_GROUPS = ("completed", "canceled")
 
 # Grouping (docs "Групування"): rows Item → Warehouse → Order by default; no columns.
 GROUP_DIMENSIONS = (
-    "warehouse", "item", "item_variant", "batch", "customer_order", "counterparty", "responsible",
+    "warehouse", "item", "item_variant", "batch", "customer_order", "counterparty", "responsible", "registrar",
 )
 DEFAULT_GROUPING = ("item", "warehouse", "customer_order")
 SORT_ORDER = ("item", "order_date")
@@ -275,19 +275,48 @@ def _demand_balance(filters, scope):
     return [row for row in rows if flt(row.get("qty"), PRECISION)]
 
 
+def _by_registrar(register, filters, query, dims):
+    """The movements up to the date summed by `dims` and their document («Документ-реєстратор», registrar_level): the
+    documents that made the balance."""
+    from hivefirm.administration.report import registrar_level
+
+    out = {}
+    for row in frappe.get_all(
+        register, filters={**query, "posting_date": ["<=", getdate(filters.date)]},
+        fields=[*dims, "registrar_type", "registrar", "posting_date", "posting_time", "qty"], limit_page_length=0,
+    ):
+        reg = f"{row.registrar_type}{registrar_level.SEP}{row.registrar}"
+        key = (*(row.get(d) for d in dims), reg)
+        acc = out.setdefault(key, frappe._dict({**{d: row.get(d) for d in dims}, "registrar": reg, "qty": 0.0,
+                                                "_reg_date": str(row.posting_date), "_reg_time": str(row.posting_time or "")}))
+        acc.qty += flt(row.qty)
+        acc._reg_date, acc._reg_time = min((acc._reg_date, acc._reg_time), (str(row.posting_date), str(row.posting_time or "")))
+    return [r for r in out.values() if flt(r.qty, PRECISION)]
+
+
 def build_records(filters):
     """Leaf records (warehouse, item, variant, batch, order) with demand, reserved, free and the order data."""
     scope = _order_scope(filters)
     stock = _stock_balance(filters)
     demand = _demand_balance(filters, scope)
+    by_registrar = "registrar" in (filters.get("grouping") or [])
+    if by_registrar:
+        # «Документ-реєстратор»: the reserves and the demand by the documents that made them; the free balance has no document
+        query = _register_filters(filters, None, {"customer_order": ["is", "set"]})
+        if filters.get("warehouse"):
+            query["warehouse"] = _as_list(filters.warehouse)
+        stock = [r for r in stock if not r.get("customer_order")] + _by_registrar(
+            STOCK_REGISTER, filters, query, ["warehouse", "item", "item_variant", "batch", "customer_order", "production_order"])
+        demand = _by_registrar(ORDERS_REGISTER, filters, _register_filters(filters, scope), ["customer_order", "item", "item_variant"])
     if scope is not None:
         stock = [r for r in stock if not r.get("customer_order") or r.customer_order in scope]
     orders = _order_info({r.get("customer_order") for r in stock if r.get("customer_order")} | {r.customer_order for r in demand})
 
     records = {}
 
-    def record(warehouse, item, variant, batch, order):
-        key = (warehouse, item, variant or None, batch or None, order or None)
+    def record(warehouse, item, variant, batch, order, source=None):
+        reg = (source or {}).get("registrar") or ""
+        key = (warehouse, item, variant or None, batch or None, order or None, reg)
         if key not in records:
             info = orders.get(order) or {}
             records[key] = {
@@ -303,6 +332,9 @@ def build_records(filters):
                 "demand_qty": 0.0,
                 "reserved_qty": 0.0,
                 "free_qty": 0.0,
+                "registrar": reg,
+                "_reg_date": (source or {}).get("_reg_date"),
+                "_reg_time": (source or {}).get("_reg_time"),
             }
         return records[key]
 
@@ -310,7 +342,7 @@ def build_records(filters):
     for row in stock:
         qty = flt(row.get("qty"), PRECISION)
         if row.get("customer_order"):
-            record(row.warehouse, row.item, row.item_variant, row.batch, row.customer_order)["reserved_qty"] += qty
+            record(row.warehouse, row.item, row.item_variant, row.batch, row.customer_order, row)["reserved_qty"] += qty
             reserved_keys.setdefault((row.customer_order, row.item, row.item_variant or None), []).append(row.warehouse)
         elif not row.get("production_order"):
             record(row.warehouse, row.item, row.item_variant, row.batch, None)["free_qty"] += qty
@@ -325,7 +357,7 @@ def build_records(filters):
             warehouse = warehouses[0]
         if filters.get("warehouse") and warehouse not in _as_list(filters.warehouse):
             continue
-        record(warehouse, row.item, row.item_variant, None, row.customer_order)["demand_qty"] += flt(row.qty, PRECISION)
+        record(warehouse, row.item, row.item_variant, None, row.customer_order, row)["demand_qty"] += flt(row.qty, PRECISION)
 
     if scope is not None:
         items = {key[1] for key, rec in records.items() if rec["customer_order"]}
@@ -340,6 +372,10 @@ def build_records(filters):
 
 def _sort_key(dimension):
     def key(rec):
+        if dimension == "registrar":
+            from hivefirm.administration.report import registrar_level
+
+            return registrar_level.moment([rec])
         if dimension == "customer_order":
             return (rec.get("order_date") is None, str(rec.get("order_date") or ""), rec.get("customer_order") or "")
         return (rec.get(dimension) is None, str(rec.get(dimension) or ""))
@@ -382,6 +418,12 @@ def _titles():
 def prefetch_titles(records):
     """The titles of all the items and warehouses of the records at once, not a query per group."""
     titles = _titles()
+    if any(r.get("registrar") for r in records):
+        from hivefirm.administration.report import registrar_level
+
+        found = registrar_level.titles({r.get("registrar") or "" for r in records})
+        found[""] = _("Без документа")
+        titles.setdefault("registrar", {}).update(found)
     for dimension, (doctype, field) in TITLE_SOURCES.items():
         names = list({r.get(dimension) for r in records if r.get(dimension)} - set(titles[dimension]))
         if names:
@@ -391,6 +433,8 @@ def prefetch_titles(records):
 
 
 def _label(dimension, value):
+    if dimension == "registrar":
+        return _titles().get("registrar", {}).get(value or "", value) or _("Без документа")
     if value is None:
         return _(NO_ORDER) if dimension == "customer_order" else "—"
     if dimension in TITLE_SOURCES:
@@ -424,8 +468,12 @@ def build_rows(filters, records):
                 }
             )
             current = {**path, dimension: value}
+            if dimension == "registrar":
+                from hivefirm.administration.report import registrar_level
+
+                row["bo_document"] = registrar_level.document(value, row["group"])
             # drill-down parameters of the row
-            row.update({f"drill_{k}": v for k, v in current.items() if v})
+            row.update({f"drill_{k}": v for k, v in current.items() if v and k != "registrar"})
             row["drill_date"] = str(getdate(filters.date))
             if filters.get("organization"):
                 row["drill_organization"] = filters.organization
@@ -509,6 +557,7 @@ DIMENSION_LABELS = {
     "customer_order": "Customer Order",
     "counterparty": "Counterparty",
     "responsible": "Responsible",
+    "registrar": "Документ-реєстратор",
 }
 
 

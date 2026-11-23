@@ -112,7 +112,7 @@ def get_report_structure(filters=None):
 
     return structure.declare(
         [("organization", "Organization"), ("counterparty", "Counterparty"), ("contract", "Contract"),
-         ("supplier_order", "Supplier Order")],
+         ("supplier_order", "Supplier Order"), ("registrar", "Документ-реєстратор")],
         ["counterparty", "contract"],
         [
             ("opening", "Opening Balance", (("debt_opening", "Debt"), ("advance_opening", "Advance"))),
@@ -130,8 +130,13 @@ def _structured(columns, rows, declared, settings):
     dimensions = {
         **{key: levels.link(key, doctype) for key, doctype in LINK_DIMENSIONS.items()},
         "supplier_order": levels.by_field("supplier_order"),
+        "registrar": levels.registrar(rows),
     }
-    columns, rows = levels.regroup(columns, rows, declared, settings, dimensions, dict.fromkeys(MEASURES, "sum"))
+    # the signed turnovers of the debt and of the advance: the running balances of the documents (registrar_level)
+    measures = {**dict.fromkeys(MEASURES, "sum"), "_debt_turn": "sum", "_advance_turn": "sum"}
+    columns, rows = levels.regroup(columns, rows, declared, settings, dimensions, measures)
+    levels.finish_registrars(rows, (("debt_opening", "_debt_turn", "debt_closing"),
+                                    ("advance_opening", "_advance_turn", "advance_closing")))
     return structure.stack(columns, rows, declared, settings)
 
 
@@ -164,7 +169,8 @@ def execute(filters=None):
         conditions.append("settlement_type = %(f_type)s")
         values["f_type"] = filters["settlement_type"].lower()
     entries = frappe.db.sql(
-        f"""select organization, counterparty, contract, supplier_order, settlement_type, direction, posting_date, {field} as amount
+        f"""select organization, counterparty, contract, supplier_order, settlement_type, direction, posting_date, posting_time,
+                registrar_type, registrar, {field} as amount
             from `tabSupplier Settlements` where {" and ".join(conditions)}""",
         values,
         as_dict=True,
@@ -175,10 +181,14 @@ def execute(filters=None):
     chosen = structure.chosen_levels(declared, settings) or []
     by_orders = bool(filters.get("supplier_order")) or "supplier_order" in chosen
     by_organization = "organization" in chosen
+    by_registrar = "registrar" in chosen
     groups = {}
     for entry in entries:
+        in_period = getdate(entry.posting_date) >= start
+        # «Документ-реєстратор»: the movements of the period by their documents, the balance before it in one row
+        reg = f"{entry.registrar_type}\x1f{entry.registrar}" if by_registrar and in_period else ""
         key = (entry.counterparty, entry.contract, entry.supplier_order if by_orders else None,
-               entry.organization if by_organization else None)
+               entry.organization if by_organization else None, reg)
         row = groups.setdefault(
             key,
             {"counterparty": key[0], "contract": key[1], "supplier_order": key[2], "debt_opening": 0, "advance_opening": 0,
@@ -186,14 +196,21 @@ def execute(filters=None):
         )
         if by_organization:
             row["organization"] = entry.organization
+        if by_registrar:
+            row["registrar"] = reg
+            if reg:
+                moment = (str(entry.posting_date), str(entry.posting_time or ""))
+                if not row.get("_reg_date") or moment < (row["_reg_date"], row["_reg_time"]):
+                    row["_reg_date"], row["_reg_time"] = moment
         # the register writes an expense with a negative amount (docs/05-платформа.md): the direction gives the sign
         sign = 1 if entry.direction == "receipt" else -1
         amount = abs(flt(entry.amount)) * sign
         kind = "debt" if entry.settlement_type == "debt" else "advance"
-        if getdate(entry.posting_date) < start:
+        if not in_period:
             row[f"{kind}_opening"] += amount
         else:
             row["receipt" if sign > 0 else "expense"] += abs(amount)
+            row[f"_{kind}_turn"] = row.get(f"_{kind}_turn", 0) + amount
         row[f"{kind}_closing"] += amount
     rows = sorted(groups.values(), key=lambda r: (r["counterparty"] or "", r["contract"] or ""))
     for row in rows:
