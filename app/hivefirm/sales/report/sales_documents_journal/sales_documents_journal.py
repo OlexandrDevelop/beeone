@@ -14,14 +14,14 @@ COLUMNS = [
     {"fieldname": "name", "label": "Number", "fieldtype": "Dynamic Link", "options": "doctype", "width": 160},
     {"fieldname": "posting_date", "label": "Date", "fieldtype": "Datetime", "width": 150},
     {"fieldname": "counterparty", "label": "Counterparty", "fieldtype": "Link", "options": "Counterparty", "width": 180},
-    {"fieldname": "contract", "label": "Contract", "fieldtype": "Link", "options": "Contract", "width": 160},
+    {"fieldname": "contract", "label": "Contract", "fieldtype": "Link", "options": "Counterparty Contract", "width": 160},
     {"fieldname": "operation_kind", "label": "Operation Kind", "fieldtype": "Data", "width": 140},
     {"fieldname": "state", "label": "State", "fieldtype": "Data", "width": 140},
     {"fieldname": "document_amount", "label": "Amount", "fieldtype": "Currency", "options": "currency", "width": 130, "precision": 2},
     {"fieldname": "currency", "label": "Currency", "fieldtype": "Link", "options": "Currency", "width": 80},
     {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "width": 160},
     {"fieldname": "responsible", "label": "Responsible", "fieldtype": "Link", "options": "Employee", "width": 160},
-    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Department", "width": 140},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit", "width": 140},
     {"fieldname": "comment", "label": "Comment", "fieldtype": "Data", "width": 220},
 ]
 
@@ -72,7 +72,7 @@ def execute(filters=None):
         REPORT, get_report_structure(filters), get_columns(), rows, ("document_amount",), detail=DETAIL,
         label=report_structure.labeller(doctypes={
             "counterparty": "Counterparty", "organization": "Organization", "responsible": "Employee",
-            "department": "Department",
+            "department": "Business Unit",
         }),
         value=_value,
     )

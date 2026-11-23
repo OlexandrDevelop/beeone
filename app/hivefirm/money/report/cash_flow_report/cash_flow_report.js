@@ -1,14 +1,6 @@
 // GRO-317: negatives in red, bold activity subtotals, header, Excel/PDF export and the correctness check of the
 // Cash Flow Report. Filter behaviour is GRO-314, variants and drill-down GRO-316.
 const CASH_FLOW_REPORT_METHOD = "hivefirm.money.report.cash_flow_report.cash_flow_report";
-const CASH_FLOW_REPORT_TONE_STEPS = 8;
-
-function cash_flow_report_fill(step) {
-    if (!step) return null;
-    const channel = Math.floor(255 - (55 * step) / CASH_FLOW_REPORT_TONE_STEPS + 0.5);
-    return `rgb(${channel}, ${channel}, ${channel})`;
-}
-
 const cash_flow_report_prev = frappe.query_reports["Cash Flow Report"] || {};
 
 frappe.query_reports["Cash Flow Report"] = Object.assign({}, cash_flow_report_prev, {
@@ -44,10 +36,7 @@ frappe.query_reports["Cash Flow Report"] = Object.assign({}, cash_flow_report_pr
         if (tones[column.fieldname || ""] === "negative") {
             value = `<span style="color: #a50e0e">${value}</span>`;
         }
-        const fill = cash_flow_report_fill(tones._level);
-        if (fill) {
-            value = `<div style="background: ${fill}; margin: -4px; padding: 4px;">${value}</div>`;
-        }
+        // the group rows are toned by the platform (report tones, «Indigo Slate»), not by the report
         if (data.bold) {
             value = `<b>${value}</b>`;
         }

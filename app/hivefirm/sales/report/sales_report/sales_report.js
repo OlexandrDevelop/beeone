@@ -1,14 +1,6 @@
 // PRD-173: double-click drill-down, tones (negatives, group levels, «⚠» of an uncalculated cost), header,
 // Excel/PDF export and the correctness check of the Sales Report.
 const SALES_REPORT_METHOD = "hivefirm.sales.report.sales_report.drilldown";
-const SALES_REPORT_TONE_STEPS = 8;
-
-function sales_report_fill(step) {
-    if (!step) return null;
-    const channel = Math.floor(255 - (55 * step) / SALES_REPORT_TONE_STEPS + 0.5);
-    return `rgb(${channel}, ${channel}, ${channel})`;
-}
-
 frappe.query_reports["Sales Report"] = {
     onload(report) {
         // the period of a report by default: from the first day of the current month to today (PRD-14-1)
@@ -30,10 +22,7 @@ frappe.query_reports["Sales Report"] = {
             const hint = frappe.utils.escape_html(__(data.cost_marker.hint));
             value = `<span title="${hint}">${data.cost_marker.mark} ${value}</span>`;
         }
-        const fill = sales_report_fill(tones._level);
-        if (fill) {
-            value = `<div style="background: ${fill}; margin: -4px; padding: 4px;">${value}</div>`;
-        }
+        // the group rows are toned by the platform (report tones, «Indigo Slate»), not by the report
         if (data.kind === "total") {
             value = `<b>${value}</b>`;
         }

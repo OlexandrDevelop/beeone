@@ -152,6 +152,25 @@ def get_report_structure(filters=None):
     )
 
 
+def _level_doctypes(levels):
+    """{level: DocType} of the levels that are links of the Sales Register (item → Item, warehouse → Business Unit;
+    the item group is the parent Item): the text of a group row is the title of the record, not its name."""
+    import frappe
+
+    from hivefirm.sales.report.sales_report import compose as report_compose
+
+    meta = frappe.get_meta(report_compose.REGISTER)
+    out = {}
+    for level in levels:
+        if level == "item_group":
+            out[level] = "Item"
+            continue
+        df = meta.get_field(report_compose.REGISTER_DIMENSIONS.get(level) or "")
+        if df and df.fieldtype == "Link" and df.options:
+            out[level] = df.options
+    return out
+
+
 def _data_row(row, label, level, fields, depth, kind):
     """A report row: the figures plus the service keys of the drill-down (`drill`) and the formatting (`tones`,
     `cost_marker`: the «⚠» mark and the hint of an uncalculated cost)."""
@@ -201,9 +220,13 @@ def execute(filters=None):
     composed = report_compose.compose(filters, group_by, filters.get("columns_by"))
     fields = [c["fieldname"] for c in columns]
     depth = report_tones.depth(row["level"] for row in composed["rows"])
+    levels = report_compose.check_group_by(group_by)
+    label = report_structure.labeller(doctypes=_level_doctypes(levels))
     data = []
     for row in composed["rows"]:
-        data.append(_data_row(row, row["label"], row["level"], fields, depth, "group"))
+        key = levels[row["level"]] if row["level"] < len(levels) else None
+        text = label(key, row["label"]) if key else row["label"]
+        data.append(_data_row(row, text, row["level"], fields, depth, "group"))
     total = {"values": composed["total"], "drill": None, "level": 0}
     data.append(_data_row(total, frappe._("Total"), 0, fields, depth, "total"))
     group_column = {"fieldname": "group", "label": "Group", "fieldtype": "Data", "width": 260}

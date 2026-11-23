@@ -21,6 +21,8 @@ frappe.query_reports["Sales Documents Journal"] = {
         commands.forEach(([label, action]) => report.page.add_inner_button(label, action, __("Команди")));
     },
     formatter(value, row, column, data, default_formatter) {
+        // the operation kind is a Select value of the document (sale, from_customer ...): its translated name
+        if (column.fieldname === "operation_kind" && value) value = __(value);
         value = default_formatter(value, row, column, data);
         if (!data) return value;
         // the same rules as row_style() in commands.py, from the fields that every row carries
