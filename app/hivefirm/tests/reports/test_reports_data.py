@@ -801,12 +801,12 @@ class TestSalesAndPurchasesReports(ReportsDataCase):
         self.assertAmount(total["qty"], register["qty"], "«Продажі» ≠ регістр «Продажі» (qty)")
 
     def test_gross_profit_report_of_an_open_month(self):
-        """docs/продажі/звіт-валовий-прибуток.md § Оформлення and regіstр-продажі.md: the cost of a sale is 0 until the month is
-        closed (FIFO, filled at the closing), so the report gives revenue 720, cost 0, profit 720, 4 pcs, 180 per piece."""
+        """docs/продажі/звіт-валовий-прибуток.md § Оформлення and regіstр-продажі.md: the shipment writes the cost at posting
+        (FIFO, T-2542): 4 pcs at 100, so the report gives revenue 720, cost 400, profit 320, 4 pcs, 80 per piece."""
         _cols, rows, _msg = self.run_report("sales.report.gross_profit_report.gross_profit_report", **self.period())
         row = rows[0]
         self.assertEqual((d(row["revenue"]), d(row["cost"]), d(row["gross_profit"]), d(row["qty"]), d(row["profit_per_unit"])),
-                         (d(720), d(0), d(720), d(4), d(180)))
+                         (d(720), d(400), d(320), d(4), d(80)))
 
     def test_sales_documents_journal(self):
         """docs/продажі/журнал-документів-продажу.md: one document — the shipment D3 for 864 with VAT, posted."""
@@ -851,8 +851,9 @@ class TestFinanceReports(ReportsDataCase):
         total = [r for r in rows if r.get("row_label") == "Усього"]
         start = rows.index(total[0])
         block = rows[start:]
-        by_label = {r["row_label"]: d(r["amount"]) for r in block if r.get("result_group") in ("income", "direct_expense") and r.get("is_group_row")}
-        self.assertEqual(by_label, {"Доходи": d(720), "Прямі витрати": d(12700)})
+        by_group = {r["result_group"]: d(r["amount"]) for r in block if r.get("is_group_row") and r.get("result_group")}
+        self.assertEqual({k: by_group.get(k) for k in ("income", "cost_of_goods", "direct_expense")},
+                         {"income": d(720), "cost_of_goods": d(400), "direct_expense": d(12300)})
         net = [r for r in block if r.get("row_label") == "Чистий фінансовий результат"][0]
         self.assertAmount(net["amount"], -11980, "«Прибутки і збитки»: net result")
 

@@ -138,8 +138,11 @@ class TestMonthClosingPosting(HiveFirmTestCase):
         closing.reload()
         closing.cancel_step("financial_result")
         self.assertEqual(_count("Financial Result", closing.name), 0)
-        self.assertTrue(_count("Management Entry", closing.name) or _count("Stock", closing.name) or _count("Sales Register", closing.name))
         closing.reload()
+        # the earlier steps stay done (the cost step has nothing to correct: the shipment wrote the cost at posting, T-2542)
+        states = {row.step: row.step_state for row in closing.steps}
+        self.assertEqual(states["cost"], "done")
+        self.assertNotEqual(states["financial_result"], "done")
         self.assertEqual(closing.closing_state, "in_progress")
 
     def test_distribution_moves_the_overhead_to_the_business_lines(self):
