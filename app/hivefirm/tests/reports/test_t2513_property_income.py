@@ -102,7 +102,9 @@ class TestPropertyIncome(FrappeTestCase):
                                         with_vat="without_vat", show_variants=0))
         row = next(r for r in rows if r["item"] == item.name)
         self.assertEqual((row["price_1"], row["price_2"]), (50, 60))
-        self.assertIn("price_2", [c["fieldname"] for c in columns])
+        # «one under another» by default: the prices are the parts of one column
+        shown = [c["fieldname"] for c in columns] + [p["fieldname"] for c in columns for p in c.get("bo_stack") or []]
+        self.assertIn("price_2", shown)
 
     def test_fiscal_report_detects_actual_mismatch(self):
         from hivefirm.tests.factories.retail import make_pos_shift, make_pos_register

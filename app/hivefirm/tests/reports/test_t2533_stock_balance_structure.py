@@ -59,6 +59,7 @@ class TestStockBalanceStructure(HiveFirmTestCase):
 
     def test_the_header_names_both_costs_and_dates_the_balances(self):
         """AC5: «Собівартість надходження» / «Собівартість витрат», «Залишок на <дата>» at the start and at the end."""
+        report_variants.save_structure(sbr.REPORT, [], "columns")  # the default is «one under another»
         columns, _data = self.run_report()
         labels = {c["fieldname"]: c["label"] for c in columns}
         self.assertEqual(
@@ -70,6 +71,17 @@ class TestStockBalanceStructure(HiveFirmTestCase):
             ["Собівартість на 01.11.2026", "Собівартість надходження", "Собівартість витрат", "Собівартість на 22.11.2026"],
         )
         self.assertEqual(len(set(labels.values())), len(labels), "every column has a label of its own")
+
+    def test_one_under_another_by_default_and_resources_turned_off(self):
+        """User 2026-11-23: «one under another» with no settings; a resource turned off drops its columns."""
+        columns, _data = self.run_report()
+        names = [c["fieldname"] for c in columns]
+        self.assertIn("opening", names)
+        self.assertNotIn("opening_qty", names)
+        report_variants.save_structure(sbr.REPORT, [], "stacked", hidden_resources=["receipt", "expense"])
+        names = [c["fieldname"] for c in self.run_report()[0]]
+        self.assertIn("opening", names)
+        self.assertFalse({"receipt", "receipt_qty", "expense", "expense_cost"} & set(names))
 
     def test_the_report_declares_its_dimensions_and_resources(self):
         structure = report_variants.report_structure(sbr.REPORT, FILTERS)
