@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+import frappe
+
 FILTERS = [{'fieldname': 'on_date', 'label': 'Date', 'fieldtype': 'Date', 'reqd': 1, 'default': 'Today'}, {'fieldname': 'price_types', 'label': 'Price Types', 'fieldtype': 'MultiSelectList', 'options': 'Price Type', 'reqd': 1}, {'fieldname': 'item_group', 'label': 'Item Group', 'fieldtype': 'Link', 'options': 'Item'}, {'fieldname': 'category', 'label': 'Category', 'fieldtype': 'Link', 'options': 'Item Category'}, {'fieldname': 'item_kind', 'label': 'Item Type', 'fieldtype': 'Select', 'options': '\nstock\nservice\nwork\noperation\nbundle'}, {'fieldname': 'only_with_price', 'label': 'Only With Price', 'fieldtype': 'Check', 'default': 1}, {'fieldname': 'only_in_stock', 'label': 'Only In Stock', 'fieldtype': 'Check', 'default': 0}, {'fieldname': 'warehouse', 'label': 'Warehouse', 'fieldtype': 'Link', 'options': 'Business Unit'}, {'fieldname': 'show_stock', 'label': 'Show Stock', 'fieldtype': 'Check', 'default': 0}, {'fieldname': 'show_images', 'label': 'Show Images', 'fieldtype': 'Check', 'default': 0}, {'fieldname': 'show_variants', 'label': 'Show Variants', 'fieldtype': 'Check', 'default': 1}, {'fieldname': 'report_currency', 'label': 'Report Currency', 'fieldtype': 'Link', 'options': 'Currency'}, {'fieldname': 'with_vat', 'label': 'Price With VAT', 'fieldtype': 'Select', 'options': '\nas_in_price_type\nwith_vat\nwithout_vat', 'default': 'as_in_price_type'}]
 
 COLUMNS = [{'fieldname': 'item_code', 'label': 'Item Code', 'fieldtype': 'Data', 'width': 120}, {'fieldname': 'item_title', 'label': 'Item', 'fieldtype': 'Data', 'width': 250}, {'fieldname': 'sku', 'label': 'SKU', 'fieldtype': 'Data', 'width': 120}, {'fieldname': 'uom', 'label': 'UOM', 'fieldtype': 'Link', 'width': 90, 'options': 'UOM'}, {'fieldname': 'stock', 'label': 'Stock', 'fieldtype': 'Float', 'width': 110}]
@@ -45,6 +47,23 @@ def get_report_structure(filters=None):
     )
 
 
+@frappe.whitelist()
+def default_price_types():
+    """The price types the report opens with (docs/ціноутворення/прайс-лист.md «Види цін»): the sale price type of
+    the user, else the main sale price type of the settings, else the first sale price type that is not disabled."""
+    from hivefirm.company.settings import get_setting
+
+    readable = set(frappe.get_list("Price Type", filters={"disabled": 0}, pluck="name", limit_page_length=0))
+    for name in (
+        frappe.db.get_value("User Default", {"user": frappe.session.user}, "sale_price_type"),
+        get_setting("default_sales_price_type"),
+    ):
+        if name and name in readable:
+            return [name]
+    first = frappe.get_list("Price Type", filters={"disabled": 0, "for_sale": 1}, pluck="name", order_by="title asc", limit=1)
+    return first
+
+
 def execute(filters=None):
     """Dated price slices with variants, dynamic types, VAT and currency conversion.
 
@@ -69,6 +88,8 @@ def execute(filters=None):
         "amount_includes_vat", "is_dynamic", "base_price_type", "markup_percent", "rounding_method", "round_up"],
         limit_page_length=0)}
     # docs/ціноутворення/прайс-лист.md «Види цін»: the form fills the main sale price type; the run without one is refused
+    if not selected:
+        selected = default_price_types()
     if not selected:
         frappe.throw("Виберіть хоч один вид цін")
     if cint(filters.only_in_stock) and not filters.warehouse:

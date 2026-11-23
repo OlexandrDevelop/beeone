@@ -4952,3 +4952,6 @@ The fields of {0} appear when the grouping is turned on in «Structure»,"Пол
 {0} is not a document type,{0} не є типом документа
 {0} has no field {1},{0} не має поля {1}
 Find a field,Знайти поле
+as_in_price_type,Як у виді цін
+with_vat,З ПДВ
+without_vat,Без ПДВ
