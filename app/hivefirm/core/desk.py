@@ -324,6 +324,10 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Банківські рахунки", "Bank Account"),
             ("Каси", "Cash Box"),
         ]),
+        ("Користувачі", [
+            ("Користувачі", "User"),
+            ("Налаштування користувачів", "User Default"),
+        ]),
         ("Безпека та Сервіс", [
             ("Права та ролі доступу", "Access Profile"),
             ("Групове перепроведення", "batch_reposting"),

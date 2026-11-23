@@ -162,13 +162,20 @@ def ensure_user_tabs():
     from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
     meta = frappe.get_meta("User")
-    settings = [dict(fieldname=SETTINGS_PREFIX + f, label=meta_label(f), fieldtype="Link", options=opts, is_virtual=1)
-                for f, opts in _settings_links()]
+    # the fields stand one after another under their tab: without insert_after they went to the top of the form,
+    # before every tab (user 2026-11-23: «де мені виставити організацію, підрозділ … для користувача?»)
+    links = _settings_links()
+    settings, after = [], "settings_tab_kom"
+    for f, opts in links:
+        settings.append(dict(fieldname=SETTINGS_PREFIX + f, label=meta_label(f), fieldtype="Link", options=opts,
+                             is_virtual=1, insert_after=after))
+        after = SETTINGS_PREFIX + f
     create_custom_fields({"User": [
         dict(fieldname="main_tab_kom", label="Основне", fieldtype="Tab Break", insert_after="user_image" if meta.get_field("user_image") else "email"),
-        dict(fieldname="settings_tab_kom", label="Налаштування", fieldtype="Tab Break", insert_after="comment"),
+        # not «Налаштування»: the platform has a tab of that name in the user form too
+        dict(fieldname="settings_tab_kom", label="Значення за замовчуванням", fieldtype="Tab Break", insert_after="comment"),
         *settings,
-        dict(fieldname="access_tab_kom", label="Доступ", fieldtype="Tab Break", insert_after=SETTINGS_PREFIX + SETTINGS_FIELDS[-1]),
+        dict(fieldname="access_tab_kom", label="Доступ", fieldtype="Tab Break", insert_after=after),
     ]})
     frappe.clear_cache(doctype="User")
 

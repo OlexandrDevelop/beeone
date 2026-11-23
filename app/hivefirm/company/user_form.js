@@ -13,7 +13,14 @@ frappe.ui.form.on("User", {
 		frm.set_df_property("access_groups_display", "read_only", 1);
 		frm.set_df_property("roles", "read_only", 1);
 		if (frm.is_new()) return;
-		frm.add_custom_button(__("User Settings"), () => frappe.set_route("Form", "User Default", frm.doc.name));
+		// the record of the defaults may not exist yet: a new one for the user, not «not found»
+		frm.add_custom_button(__("User Settings"), () =>
+			frappe.db.exists("User Default", frm.doc.name).then((exists) =>
+				exists
+					? frappe.set_route("Form", "User Default", frm.doc.name)
+					: frappe.new_doc("User Default", { user: frm.doc.name })
+			)
+		);
 		frm.add_custom_button(__("Open Access Groups"), () => frappe.set_route("List", "Access Group", { user: frm.doc.name }));
 		load_settings_tab(frm);
 	},
