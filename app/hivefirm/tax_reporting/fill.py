@@ -205,7 +205,13 @@ def _appendix_rows(module, filters, kind, table):
     """{appendix code: [rows]}: the appendices the generator builds (VAT D1/D5), else the table of a table form."""
     out = {}
     if hasattr(module, "build_appendices"):
-        out.update(module.build_appendices(filters) or {})
+        try:
+            out.update(module.build_appendices(filters) or {})
+        except frappe.ValidationError:
+            # a row without the TIN stops the build of the appendix: the filling goes on, the check VAT-3 names it
+            frappe.local.message_log = []
+            d1, d5 = module.appendix_rows(filters)
+            out.update({code: rows for code, rows in (("D1", d1), ("D5", d5)) if rows})
     elif table:
         code = APPENDIX_CODES.get(kind.appendices[0].appendix_code, kind.appendices[0].appendix_code) \
             if kind.get("appendices") else kind.name
