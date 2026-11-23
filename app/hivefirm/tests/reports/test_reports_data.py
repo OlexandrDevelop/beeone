@@ -844,32 +844,32 @@ class TestFinanceReports(ReportsDataCase):
         return self.run_report(path, organization=self.ds.organization, period_from=rd.PERIOD_FROM, period_to=TO)
 
     def test_profit_and_loss_totals(self):
-        """docs/фінанси/звіт-прибутки-і-збитки.md + регістр-доходи-і-витрати.md: the income is the sale 720 (the cost of the goods
-        comes at the month closing); the direct expenses are the payroll 10 000 + ESC 2 200 and the depreciation 100 = 12 300;
-        the net result 720 − 12 300 = −11 580."""
+        """docs/фінанси/звіт-прибутки-і-збитки.md + регістр-доходи-і-витрати.md: the income is the sale 720; the expenses are the cost of
+        the goods 400 written by the shipment at posting (FIFO, T-2542), the payroll 10 000 + ESC 2 200 and the depreciation 100
+        = 12 700; the net result 720 − 12 700 = −11 980."""
         _cols, rows, _msg = self.management("finance.report.profit_and_loss.profit_and_loss")
         total = [r for r in rows if r.get("row_label") == "Усього"]
         start = rows.index(total[0])
         block = rows[start:]
         by_label = {r["row_label"]: d(r["amount"]) for r in block if r.get("result_group") in ("income", "direct_expense") and r.get("is_group_row")}
-        self.assertEqual(by_label, {"Доходи": d(720), "Прямі витрати": d(12300)})
+        self.assertEqual(by_label, {"Доходи": d(720), "Прямі витрати": d(12700)})
         net = [r for r in block if r.get("row_label") == "Чистий фінансовий результат"][0]
-        self.assertAmount(net["amount"], -11580, "«Прибутки і збитки»: net result")
+        self.assertAmount(net["amount"], -11980, "«Прибутки і збитки»: net result")
 
     def test_profit_and_loss_equals_the_register(self):
-        """«Прибутки і збитки» Σ = the register «Доходи і витрати»: income 720, expense 12 300."""
+        """«Прибутки і збитки» Σ = the register «Доходи і витрати»: income 720, expense 12 700 (cost of goods 400 + 12 300)."""
         register = register_turnover("Income Expense", {"organization": self.ds.organization})
         self.assertAmount(register["income"], 720, "register «Доходи і витрати»: income")
-        self.assertAmount(register["expense"], 12300, "register «Доходи і витрати»: expense")
+        self.assertAmount(register["expense"], 12700, "register «Доходи і витрати»: expense")
 
     def test_management_trial_balance(self):
         """Independent count of D1–D15 management entries (регістр-управлінський.md).
 
         Turnovers: purchase 1200 + supplier bank payment 400 + shipment 864 +
         customer bank receipt 500 + cash receipt 300 + cash payment 100 + payroll
-        payment 150 + depreciation 100 = 3614 on each side. Closing debit:
-        40:1200 + 10.1:50 + 10.2:100 + 20.1:1000 + 30.1:64 + 33:150 +
-        34:56 + 70:100 = 2720. The source documents and per-account checks below
+        payment 150 + depreciation 100 + cost of the shipment 400 (70/20.1 at
+        posting, T-2542) = 4014 on each side. Closing debit: 40:1200 + 10.1:50 +
+        10.2:100 + 20.1:600 + 30.1:64 + 33:150 + 34:56 + 70:500 = 2720. The source documents and per-account checks below
         keep this independent of the report's actual totals.
         """
         _cols, rows, _msg = self.management("finance.report.trial_balance.trial_balance")
@@ -877,7 +877,7 @@ class TestFinanceReports(ReportsDataCase):
         expected = {
             "10.1": (0, 0, 300, 250),
             "10.2": (0, 0, 500, 400),
-            "20.1": (0, 0, 1000, 0),
+            "20.1": (0, 0, 1000, 400),
             "30.1": (0, 0, 864, 800),
             "31.1": (0, 0, 500, 1200),
             "33": (0, 0, 150, 0),
@@ -885,7 +885,7 @@ class TestFinanceReports(ReportsDataCase):
             "40": (1200, 0, 0, 0),
             "41": (0, 0, 0, 100),
             "60": (0, 1200, 0, 720),
-            "70": (0, 0, 100, 0),
+            "70": (0, 0, 500, 0),
         }
         for account, (op_dr, op_cr, turn_dr, turn_cr) in expected.items():
             row = by_account[account]
@@ -895,12 +895,12 @@ class TestFinanceReports(ReportsDataCase):
         for stage in ("opening", "turnover", "closing"):
             self.assertAmount(total[f"{stage}_debit"], total[f"{stage}_credit"], f"«ОСВ (управлінська)» Разом: {stage} Дт ≠ Кт")
         self.assertEqual((d(total["opening_debit"]), d(total["turnover_debit"]), d(total["closing_debit"])),
-                         (d(1200), d(3614), d(2720)))
+                         (d(1200), d(4014), d(2720)))
 
     def test_management_balance_sheet_is_balanced(self):
-        """docs/фінанси/звіт-баланс.md: net assets 1100 + stock 1000 + cash 150 +
-        receivables 64 + VAT 56 = 2370; liabilities 700 + capital/result 1670 = 2370.
+        """docs/фінанси/звіт-баланс.md: net assets 1100 + stock 600 (1000 − the cost
+        of the shipment 400) + cash 150 + receivables 64 + VAT 56 = 1970; liabilities 700 + capital/result 1270 = 1970.
         """
         _cols, rows, _msg = self.management("finance.report.management_balance_sheet.management_balance_sheet")
         by_label = {r["label"]: d(r["balance"]) for r in rows if r.get("bold")}
-        self.assertEqual((by_label["Σ Актив"], by_label["Σ Пасив"], by_label["Актив − Пасив"]), (d(2370), d(2370), d(0)))
+        self.assertEqual((by_label["Σ Актив"], by_label["Σ Пасив"], by_label["Актив − Пасив"]), (d(1970), d(1970), d(0)))

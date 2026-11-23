@@ -5,7 +5,7 @@
 movements, the cancel deletes them, a month with a sale gives the financial result of the report «Прибутки і збитки».
 
 Scenario: stock of 10 pieces for 400 (received in June), a sale of 1 piece for 100 on 15 June; the closing of June
-corrects the cost of the shipment to 40 (average of the month).
+finds the same cost 40 that the shipment wrote at posting (FIFO, T-2542), so it adds no correction.
 """
 
 import frappe
@@ -64,17 +64,23 @@ class TestMonthClosingPosting(HiveFirmTestCase):
         self.assertEqual(states["cost"], "done")
         self.assertEqual(states["financial_result"], "done")
 
-        # the cost of the sale: 1 piece for 40, estimate of the shipment replaced by the final cost
+        # the cost of the sale: 1 piece for 40 — the shipment writes it at posting (FIFO of the batches as in 1С, T-2542);
+        # the final cost is the same, so the closing writes no correction to «Доходи і витрати» and «Продажі»
         cost_item = frappe.db.get_value("Income Expense Item", {"predefined_id": "cost_of_goods"})
-        cost = frappe.get_all(
+        posted = frappe.get_all(
+            "Income Expense", {"registrar_type": "Sales Shipment", "registrar": shipment.name, "income_expense_item": cost_item},
+            ["expense"],
+        )
+        self.assertEqual(sum(row.expense for row in posted), 40)
+        self.assertEqual(
+            frappe.db.get_value("Sales Register", {"registrar_type": "Sales Shipment", "registrar": shipment.name}, "cost"), 40
+        )
+        correction = frappe.get_all(
             "Income Expense", {"registrar_type": "Month Closing", "registrar": closing.name, "income_expense_item": cost_item},
             ["expense"],
         )
-        self.assertEqual(sum(row.expense for row in cost), 40)
-        sales = frappe.get_all(
-            "Sales Register", {"registrar_type": "Month Closing", "registrar": closing.name}, ["cost", "sales_document"]
-        )
-        self.assertEqual([(row.sales_document, row.cost) for row in sales], [(shipment.name, 40)])
+        self.assertEqual(sum(row.expense for row in correction), 0)
+        self.assertEqual(frappe.get_all("Sales Register", {"registrar_type": "Month Closing", "registrar": closing.name}), [])
         self.assertTrue(_count("Management Entry", closing.name))
 
         # the financial result: income and cost of goods of the month by the groups
@@ -132,7 +138,7 @@ class TestMonthClosingPosting(HiveFirmTestCase):
         closing.reload()
         closing.cancel_step("financial_result")
         self.assertEqual(_count("Financial Result", closing.name), 0)
-        self.assertTrue(_count("Stock", closing.name) or _count("Sales Register", closing.name))
+        self.assertTrue(_count("Management Entry", closing.name) or _count("Stock", closing.name) or _count("Sales Register", closing.name))
         closing.reload()
         self.assertEqual(closing.closing_state, "in_progress")
 
