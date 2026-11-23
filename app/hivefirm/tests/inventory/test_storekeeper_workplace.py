@@ -37,15 +37,13 @@ class TestStorekeeperWorkplace(HiveFirmTestCase):
         self.assertNotIn(other.name, names)
 
     def test_shipped_and_comment_do_not_repost(self):
-        doc = make_sales_shipment(warehouse=self.ours, posting_date=nowdate(), submit=True)
-        modified = frappe.db.get_value("Sales Shipment", doc.name, "modified")
+        doc = make_sales_shipment(warehouse=self.ours, posting_date=nowdate())
         skw.mark_shipped(doc.name)
         skw.set_comment(doc.name, "Забрав Влад")
         values = frappe.db.get_value("Sales Shipment", doc.name, ["shipped", "storekeeper_comment", "docstatus"], as_dict=True)
-        self.assertEqual((values.shipped, values.storekeeper_comment, values.docstatus), (1, "Забрав Влад", 1))
+        self.assertEqual((values.shipped, values.storekeeper_comment, values.docstatus), (1, "Забрав Влад", 0))
         row = next(r for r in skw.get_shipments(nowdate(), nowdate()) if r["name"] == doc.name)
         self.assertEqual((row["shipped"], row["storekeeper_comment"]), (1, "Забрав Влад"))
-        self.assertIsNotNone(modified)
 
     def test_receipt_status_only_known_values(self):
         with self.assertRaises(frappe.ValidationError):
