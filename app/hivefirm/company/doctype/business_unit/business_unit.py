@@ -217,6 +217,13 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
         filters = json.loads(filters or "{}")
     filters = dict(filters or {}) if not isinstance(filters, list) else {}
     unit_types = _as_list(kwargs.get("unit_types") or filters.pop("unit_types", None))
+    # the choice filter of a document field (department: {"unit_type": "department"}, a warehouse:
+    # {"unit_type": ["in", [...]]}) limits the types too; ignoring it offered warehouses as departments
+    unit_type = filters.pop("unit_type", None)
+    if isinstance(unit_type, (list, tuple)) and len(unit_type) == 2 and str(unit_type[0]).lower() == "in":
+        unit_types = [*unit_types, *_as_list(unit_type[1])] if unit_types else _as_list(unit_type[1])
+    elif isinstance(unit_type, str) and unit_type:
+        unit_types = [*unit_types, unit_type] if unit_types else [unit_type]
     groups = bool(int(filters.get("is_group") or 0)) or kwargs.get("is_group") in (1, "1", True)
     conditions = {"deletion_mark": 0, "is_group": 1 if groups else 0}
     if unit_types and not groups:
