@@ -198,7 +198,8 @@ class TestMovementsGuard(HiveFirmTestCase):
     def test_writing_doctype_has_make_movements(self):
         problems = []
         for name in _hivefirm_doctypes():
-            if not _writes_movements(name):
+            # entries only: the platform extender (posting rules) writes them, the document has no make_movements
+            if not _writes_movements(name) or set(reg_meta.movement_registers(name)) <= EXTENDER_REGISTERS:
                 continue
             cls = get_controller(name)
             own_make = cls.make_movements is not HiveFirmDocument.make_movements

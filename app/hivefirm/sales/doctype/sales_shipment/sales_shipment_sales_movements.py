@@ -22,7 +22,9 @@ from hivefirm.sales.doctype.sales_shipment.sales_shipment_stock_movements import
 
 SALES = "Sales Register"
 ORDERS = "Customer Orders Register"
-MOVEMENT_REGISTERS = [SALES, ORDERS]
+# «Управлінський»: the entries of the revenue, the VAT and the cost of the shipment (management_movements below)
+MANAGEMENT_ENTRY = "Management Entry"
+MOVEMENT_REGISTERS = [SALES, ORDERS, MANAGEMENT_ENTRY]
 
 
 def ensure_sales_registers():
@@ -156,7 +158,7 @@ def orders_movements(doc):
     return rows
 
 
-@movements("Management Entry")
+@movements(MANAGEMENT_ENTRY)
 def management_movements(doc):
     """УП-ВН-1 Дт 30.1 Кт 60 (net revenue), УП-ВН-2 Дт 30.1 Кт 34 (VAT) (docs/фінанси/регістр-управлінський.md:204)."""
     if not is_sale(doc):
