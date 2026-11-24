@@ -85,7 +85,7 @@ def execute(filters=None):
     if not isinstance(selected, list):
         selected = [selected]
     types = {r.name: r for r in frappe.get_list("Price Type", fields=["name", "title", "currency",
-        "amount_includes_vat", "is_dynamic", "base_price_type", "markup_percent", "rounding_method", "round_up"],
+        "amount_includes_vat", "is_dynamic", "base_source", "base_price_type", "markup_percent", "rounding_method", "round_up"],
         limit_page_length=0)}
     # docs/ціноутворення/прайс-лист.md «Види цін»: the form fills the main sale price type; the run without one is refused
     if not selected:
@@ -126,6 +126,11 @@ def execute(filters=None):
             exchange[currency] = rate / multiple
         return exchange[currency]
     cache = {}
+    from hivefirm.pricing import engine
+
+    # the price types counted from the last purchase price (1С «ТТВ»): the purchases of all the items in one query
+    purchases = engine.last_purchase([i.name for i in items], day) \
+        if any(types[k].is_dynamic and types[k].base_source == "last_purchase" for k in selected) else {}
     def price(item, variant, kind, vat, chain=()):
         key = (item, variant, kind)
         if key in cache:
@@ -133,7 +138,13 @@ def execute(filters=None):
         if kind in chain or kind not in types:
             frappe.throw(frappe._("Invalid price type dependency"))
         settings = types[kind]
-        if settings.is_dynamic and settings.base_price_type:
+        if settings.is_dynamic and settings.base_source == "last_purchase":
+            found = purchases.get(item)
+            value = None
+            if found:
+                base = engine.with_vat(found[0], found[1], settings.amount_includes_vat, vat)
+                value = engine.round_price(base * (1 + engine.markup(kind, item, settings.markup_percent) / 100), settings)
+        elif settings.is_dynamic and settings.base_price_type:
             base_type = settings.base_price_type
             value = price(item, variant, base_type, vat, (*chain, kind))
             if value is not None:
@@ -142,7 +153,7 @@ def execute(filters=None):
                     value = value / factor if types[base_type].amount_includes_vat else value * factor
                 if types[base_type].currency != settings.currency:
                     value *= currency_value(types[base_type].currency) / currency_value(settings.currency)
-                value *= 1 + Decimal(str(settings.markup_percent or 0)) / 100
+                value *= 1 + engine.markup(kind, item, settings.markup_percent) / 100
                 step = ROUNDING_STEPS.get(settings.rounding_method or "step_0_01", Decimal("0.01"))
                 value = (value / step).quantize(Decimal(1), rounding=ROUND_CEILING if settings.round_up else ROUND_HALF_UP) * step
         else:

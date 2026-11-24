@@ -81,12 +81,16 @@ def _slice_last(price_type, item, item_variant, date):
 
 def _register_price(price_type, item, item_variant, date, depth=0, vat_rate=None):
     """Price per base unit of the price type (None when not set); dynamic types are counted from the base one."""
-    settings = frappe.db.get_value(
-        "Price Type",
-        price_type,
-        ["is_dynamic", "base_price_type", "markup_percent", "rounding_method", "round_up", "amount_includes_vat"],
-        as_dict=True,
-    )
+    from hivefirm.pricing import engine
+
+    settings = engine.settings(price_type)
+    if settings and settings.is_dynamic and settings.base_source == "last_purchase":
+        # 1С «ТТВ»: the last purchase price of the item × (1 + the markup of its group)
+        found = engine.last_purchase([item], date, item_variant).get(item)
+        if not found:
+            return None
+        base = engine.with_vat(found[0], found[1], settings.amount_includes_vat, vat_rate)
+        return engine.round_price(base * (1 + engine.markup(price_type, item, settings.markup_percent) / 100), settings)
     if settings and settings.is_dynamic and settings.base_price_type and depth < 10:
         base = _register_price(settings.base_price_type, item, item_variant, date, depth + 1, vat_rate)
         if base is None:
@@ -96,7 +100,7 @@ def _register_price(price_type, item, item_variant, date, depth=0, vat_rate=None
         if vat_rate and base_includes_vat != bool(settings.amount_includes_vat):
             factor = 1 + _dec(vat_rate) / 100
             base = base / factor if base_includes_vat else base * factor
-        price = base * (1 + _dec(settings.markup_percent) / 100)
+        price = base * (1 + engine.markup(price_type, item, settings.markup_percent) / 100)
         step = ROUNDING_STEPS.get(settings.rounding_method or "step_0_01", CENT)
         rounding = ROUND_CEILING if settings.round_up else ROUND_HALF_UP
         return (price / step).quantize(Decimal(1), rounding=rounding) * step

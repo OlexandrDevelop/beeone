@@ -48,7 +48,10 @@ class PriceType(HiveFirmCatalog):
             self.base_price_type = None
             self.markup_percent = 0
             return
-        if not self.base_price_type:
+        if self.get("base_source") == "last_purchase":
+            # the base is the last purchase price of the item (the supplier prices), not another price type
+            self.base_price_type = None
+        elif not self.base_price_type:
             frappe.throw(_("Для динамічного виду цін вкажіть базовий вид цін"))
         try:
             markup = Decimal(str(self.markup_percent or 0))
@@ -76,3 +79,13 @@ class PriceType(HiveFirmCatalog):
         marking = (previous and self.disabled != previous.disabled) or (not previous and self.disabled)
         if marking and not {"Керівник", "Адміністратор"}.intersection(frappe.get_roles()) and frappe.session.user != "Administrator":
             frappe.throw(_("Позначати вид цін на видалення може лише керівник"), frappe.PermissionError)
+
+
+
+from hivefirm.core.choice import choice  # noqa: E402
+
+
+@choice("Price Type", "group_markups.item", allow_groups=True)
+def group_markup_item_filters(doc, row=None):
+    """«Націнки за групами номенклатури»: a group of items or an item (a group is what the 1С register held)."""
+    return {}

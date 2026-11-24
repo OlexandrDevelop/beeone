@@ -13,10 +13,12 @@
   "for_sale",
   "for_purchase",
   "is_dynamic",
+  "base_source",
   "base_price_type",
   "markup_percent",
   "rounding_method",
   "round_up",
+  "group_markups",
   "comment",
   "disabled"
  ],
@@ -73,11 +75,20 @@
    "default": "0"
   },
   {
+   "fieldname": "base_source",
+   "fieldtype": "Select",
+   "label": "База розрахунку",
+   "options": "price_type\nlast_purchase",
+   "default": "price_type",
+   "depends_on": "eval:doc.is_dynamic",
+   "description": "Інший вид цін або остання ціна закупівлі товару (ціни постачальників, які реєструє прибуткова накладна), як у 1С"
+  },
+  {
    "fieldname": "base_price_type",
    "fieldtype": "Link",
    "label": "Base Price Type",
    "options": "Price Type",
-   "depends_on": "is_dynamic"
+   "depends_on": "eval:doc.is_dynamic && doc.base_source!='last_purchase'"
   },
   {
    "fieldname": "markup_percent",
@@ -99,6 +110,14 @@
    "fieldtype": "Check",
    "label": "Round Up",
    "default": "0"
+  },
+  {
+   "fieldname": "group_markups",
+   "fieldtype": "Table",
+   "label": "Націнки за групами номенклатури",
+   "options": "Price Type Group Markup",
+   "depends_on": "eval:doc.is_dynamic",
+   "description": "Націнка товару — із рядка самого товару, інакше найближчої групи вгору по ієрархії; якщо ніде немає — «Націнка» виду цін"
   },
   {
    "fieldname": "comment",

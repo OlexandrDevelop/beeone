@@ -175,3 +175,5 @@ Item Code,Код
 SKU,Артикул
 Price type not found,Вид цін не знайдено
 Invalid price type dependency,Некоректна залежність видів цін
+price_type,Інший вид цін,Price Type
+last_purchase,Остання ціна закупівлі,Price Type
