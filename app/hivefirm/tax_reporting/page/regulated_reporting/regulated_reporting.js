@@ -251,7 +251,10 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 		const draw = (html) => {
 			$body.html(`<div class="rrw-blank">${html}</div>`);
 			const width = $body.width() - 8;
-			$body.find(".hf-blank").each(function () { if (this.offsetWidth > width) this.style.zoom = String(width / this.offsetWidth); });
+			$body.find(".hf-blank-page").each(function () {
+				const wide = Math.max(this.scrollWidth, ...[...this.querySelectorAll("table")].map((t) => t.scrollWidth));
+				if (wide > width) this.style.zoom = String(width / wide);
+			});
 		};
 		if (state.blank && state.blank.name === p.name) return draw(state.blank.html);
 		$body.html(`<div class="rrw-empty">${__("Бланк…")}</div>`);
