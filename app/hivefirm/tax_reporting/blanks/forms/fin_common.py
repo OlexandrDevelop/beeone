@@ -64,16 +64,39 @@ def _wrap_boxes(sheet):
     the screen a long one would run over the boxes beside it."""
     formats = sheet["formats"]
     wrapped = {}
-    for row in sheet["rows"].values():
+    spans = {(m[1], m[0]): m[2] - m[0] + 1 for m in sheet["merges"] if m[0] >= 0 and m[1] >= 0}
+    for r, row in sheet["rows"].items():
         for c, (text, fmt) in list(row["cells"].items()):
             f = formats.get(fmt) or {}
-            if not text.strip() or f.get("wrap") == "3" or f.get("ha") != "6" or not any(b is not None for b in f.get("b") or []):
+            if not text.strip() or f.get("wrap") == "3" or f.get("ha") != "6":
+                continue
+            boxed = any(b is not None for b in f.get("b") or [])
+            # a centered label wider than its place (about 5 px a character at 8 pt)
+            width = sum(sheet["columns"][c:c + spans.get((r, c), 1)]) * render.PX
+            if not boxed and max(len(line) for line in text.split("\n")) * 5 <= width:
                 continue
             if fmt not in wrapped:
                 new = max(formats) + 1
                 formats[new] = {**f, "wrap": "3"}
                 wrapped[fmt] = new
             row["cells"][c] = [text, wrapped[fmt]]
+    _hyphens(sheet)
+
+
+def _hyphens(sheet):
+    """A wrapped label with a word wider than its cell («Нерозподі-лений») breaks after the hyphen the form puts in it
+    (the renderer does not wrap a text whose longest word is wider than its cell)."""
+    import re
+
+    spans = {(m[1], m[0]): m[2] - m[0] + 1 for m in sheet["merges"] if m[0] >= 0 and m[1] >= 0}
+    for r, row in sheet["rows"].items():
+        for c, (text, fmt) in list(row["cells"].items()):
+            f = sheet["formats"].get(fmt) or {}
+            if f.get("wrap") != "3" or "-" not in text:
+                continue
+            width = sum(sheet["columns"][c:c + spans.get((r, c), 1)]) * render.PX
+            if max((len(w) for w in text.split()), default=0) * 6 > width:
+                row["cells"][c] = [re.sub(r"(?<=\w)-(?=\w)", "-\n", text), fmt]
 
 
 def _column_set(sheet):

@@ -54,8 +54,13 @@ def compute(organization, date_from, date_to):
         total += value
         data.append(c.line(code, title, value, STOCK))
     data.append(c.line("920", "Разом запасів", total, STOCK))
-    trade = c.thousands(max(c.balance(organization, ["36"], d2), 0))
-    other = c.thousands(max(c.balance(organization, ["37"], d2), 0))
+    # as the balance counts them: the debit balances by the debtors (lines 1125 and 1155 of Ф1)
+    from hivefirm.ledger.report.balance_sheet_f1.balance_sheet_f1 import F1_LINES
+    from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns
+
+    f1 = evaluate_columns(F1_LINES, organization, d2)
+    trade = c.thousands(f1["1125"]["closing"])
+    other = c.thousands(f1["1155"]["closing"])
     # the lines of the form: 940, 950 at the end of the year; 951 the bad debts written off (Дт 38, 944 Кт 36, 37);
     # 960 the shortages and losses of the year (Дт 947) — the form has no total of the receivables
     d1, d2 = getdate(date_from), getdate(date_to)

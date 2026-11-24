@@ -174,8 +174,13 @@ def other_sections(org, d1, d2):
         stock_total += out[f"П{row}_3"]
     out["П920_3"] = stock_total
     # IX. Дебіторська заборгованість, нестачі, податок на прибуток
-    out["П940_3"] = max(balance(org, d2, ["36"]), 0)
-    out["П950_3"] = max(balance(org, d2, ["37"]), 0)
+    # the receivables as the balance counts them (the debit balances by the debtors, lines 1125 and 1155 of Ф1)
+    from hivefirm.ledger.report.balance_sheet_f1.balance_sheet_f1 import F1_LINES
+    from hivefirm.ledger.report.balance_sheet_f1.formulas import evaluate_columns
+
+    f1 = evaluate_columns(F1_LINES, org, d2)
+    out["П940_3"] = fc.dec(f1["1125"]["closing"])
+    out["П950_3"] = fc.dec(f1["1155"]["closing"])
     out["П951"] = flow(org, d1, d2, dr=["38", "944"], cr=["36", "37"])
     out["П960_3"] = flow(org, d1, d2, dr=["947"], not_cr=["79"])
     out["П1210_3"] = flow(org, d1, d2, dr=["981"], not_cr=["79"])
