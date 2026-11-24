@@ -21,6 +21,7 @@
   "responsible",
   "comment",
   "needs_recalc",
+  "monthly_run",
   "paid_orders",
   "total_accrued",
   "total_withheld",
@@ -92,6 +93,14 @@
    "read_only": 1,
    "hidden": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "monthly_run",
+   "fieldtype": "Check",
+   "label": "Розрахунок місяця (робоче місце «Зарплата»)",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 0
   },
   {
    "fieldname": "paid_orders",

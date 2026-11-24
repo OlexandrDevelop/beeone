@@ -223,22 +223,42 @@ class HireTransferDismissal(HiveFirmDocument):
     def _post_movements(self):
         super()._post_movements()
         self.refresh_employees()
-        if not self.flags.reposting:
-            self.offer_planned_earnings()
+        self.record_planned_salary()
 
-    def offer_planned_earnings(self):
-        """ZAR-027: after posting, suggest the «Оклад» planned record when a row has a salary."""
-        if not any(flt(r.get("salary_amount")) > 0 for r in self.get("employees") or []):
+    def record_planned_salary(self):
+        """The salary of a hire / transfer row is the planned «Оклад» of the employee from its date, as 1С writes
+        «Планові нарахування» by the order (user 2026-11-24: the payroll is counted by one click — it needs the salary).
+        A record the user already has for that date and amount is kept."""
+        if self.operation_kind == "dismissal":
             return
-        link = frappe.utils.get_url_to_form(self.doctype, self.name)
-        frappe.msgprint(
-            _("Створити запис планових нарахувань?") + f' <a href="{link}">{frappe.utils.escape_html(self.name)}</a>',
-            indicator="blue",
-        )
+        for row in self.get("employees") or []:
+            amount = flt(row.get("salary_amount"))
+            if not row.get("employee") or amount <= 0:
+                continue
+            period = frappe.utils.getdate(row.get("effective_date") or self.posting_date)
+            filters = {"employee": row.employee, "earning_kind": SALARY_KIND, "period": period}
+            if frappe.db.exists(PLANNED, {**filters, "amount": amount, "is_active": 1}):
+                continue
+            existing = frappe.db.get_value(PLANNED, filters)
+            if existing:
+                frappe.db.set_value(PLANNED, existing, {"amount": amount, "is_active": 1})
+                continue
+            frappe.get_doc({"doctype": PLANNED, **filters, "is_active": 1, "amount": amount,
+                            "cost_department": row.get("department"),
+                            "comment": _("За наказом {0}").format(self.name)} if frappe.get_meta(PLANNED).has_field("comment")
+                           else {"doctype": PLANNED, **filters, "is_active": 1, "amount": amount,
+                                 "cost_department": row.get("department")}).insert(ignore_permissions=True)
 
     def _unpost_movements(self):
         super()._unpost_movements()
         self.refresh_employees()
+        if self.operation_kind != "dismissal" and not self.flags.reposting:
+            for row in self.get("employees") or []:
+                if row.get("employee") and flt(row.get("salary_amount")) > 0:
+                    for name in frappe.get_all(PLANNED, filters={
+                            "employee": row.employee, "earning_kind": SALARY_KIND, "amount": flt(row.salary_amount),
+                            "period": frappe.utils.getdate(row.get("effective_date") or self.posting_date)}, pluck="name"):
+                        frappe.delete_doc(PLANNED, name, ignore_permissions=True)
 
     def refresh_employees(self):
         """Current personnel fields of the employees follow the register after posting and unposting."""
@@ -249,6 +269,19 @@ class HireTransferDismissal(HiveFirmDocument):
 
 
 SALARY_KIND = "salary"
+PLANNED = "Planned Earnings"
+
+
+def backfill_planned_salaries(organization=None):
+    """Once for the employees loaded from 1С: the salaries of the posted hire / transfer orders become the planned
+    «Оклад» records (the posting of an order does it from now on). Returns the number of the records made."""
+    before = frappe.db.count(PLANNED)
+    filters = {"docstatus": 1, "operation_kind": ["in", ["hire", "transfer"]]}
+    if organization:
+        filters["organization"] = organization
+    for name in frappe.get_all("Hire Transfer Dismissal", filters=filters, pluck="name", order_by="posting_date, creation"):
+        frappe.get_doc("Hire Transfer Dismissal", name).record_planned_salary()
+    return frappe.db.count(PLANNED) - before
 
 
 @frappe.whitelist()

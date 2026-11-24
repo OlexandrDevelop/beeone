@@ -272,6 +272,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Табель обліку часу", "Timesheet"),
         ]),
         ("Розрахунок і виплата", [
+            ("Зарплата (розрахунок місяця)", "payroll-workplace"),
             ("Нарахування зарплати", "Payroll Accrual"),
             ("Платіжні відомості", "Payroll Statement"),
         ]),
