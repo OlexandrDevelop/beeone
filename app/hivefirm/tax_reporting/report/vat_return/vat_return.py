@@ -122,16 +122,18 @@ LINE_TITLES = {
     "15": "Credit adjustment by apportionment (art. 198/199)",
     "16": "Total tax credit",
     "17": "VAT payable",
+    "16.1": "Total tax credit with the negative value of the previous period",
     "18": "Negative value (refund / carry-forward)",
     "19": "Negative value of the previous period",
     "20": "Payable after the previous-period balance",
     "21": "Claimed for refund / carry-forward",
+    "22": "Negative value carried to the next period",
 }
 
 SECTION_LINES = (
     ("I", ("1", "2", "3", "3.7", "3.14", "4", "5", "6.1", "6.7", "6.14", "10.1")),
-    ("II", ("13", "15", "16")),
-    ("III", ("17", "18", "19", "20", "21")),
+    ("II", ("13", "15", "16", "19", "16.1")),
+    ("III", ("17", "18", "20", "21", "22")),
 )
 
 
@@ -273,7 +275,9 @@ def _manual_rows(filters):
 
 
 def _previous_negative(filters):
-    """Line 18 of the previous period's declaration, only when that declaration is «Прийнято» (art. 200.1)."""
+    """The negative value carried from the previous period's declaration (line 22; line 18 of a declaration filled
+    before the line existed), only when that declaration is «Прийнято» (art. 200.1); the declarations filed from 1С
+    are «Прийнято» too (migration.utp.vat_returns)."""
     year, number = _previous_period(filters)
     reports = frappe.get_all(
         "Regulated Report",
@@ -286,13 +290,12 @@ def _previous_negative(filters):
     )
     if not reports:
         return 0.0
-    rows = frappe.get_all(
+    rows = {r.row_code: r.value for r in frappe.get_all(
         "Regulated Report Row",
-        filters={"parent": reports[0].name, "parenttype": "Regulated Report", "row_code": "18"},
-        fields=["value"],
-        limit=1,
-    )
-    return _money(rows[0].value) if rows else 0.0
+        filters={"parent": reports[0].name, "parenttype": "Regulated Report", "row_code": ["in", ["18", "22"]]},
+        fields=["row_code", "value"],
+    )}
+    return _money(rows.get("22", rows.get("18")) or 0)
 
 
 def calculate(filters):
@@ -324,8 +327,11 @@ def calculate(filters):
     put("6.1", vat=get("6.1", "vat_amount"))
     put("6.7", vat=get("6.7", "vat_amount"))
     put("6.14", vat=get("6.14", "vat_amount"))
-    liabilities = _money(sum(v["vat_amount"] for v in totals.values()))
+    # the totals of the settlement with the budget are whole hryvnias, as the user's declarations filed from 1С
+    # (base and VAT of a rate keep the kopecks)
+    liabilities = _uah(sum(v["vat_amount"] for v in totals.values()))
     put("10.1", vat=liabilities)
+    lines["10.1"]["exact"] = _money(sum(v["vat_amount"] for v in totals.values()))  # VAT-1 compares the kopecks
 
     credit = _money(_credit(filters.organization, date_from, date_to))
     adjustment = manual.get("15", 0.0)
@@ -334,15 +340,28 @@ def calculate(filters):
     put("15", vat=adjustment)
     put("16", vat=total_credit)
 
-    payable = max(_money(liabilities - total_credit), 0.0)
-    negative = max(_money(total_credit - liabilities), 0.0)
-    previous = _previous_negative(filters)
+    # the negative value of the previous period joins the credit; what is left of it is carried further (1С: lines
+    # 16, 17, 18 / 19, 21 of the form) instead of being lost when it is larger than the tax to pay
+    previous = _uah(_previous_negative(filters))
+    credit_all = _uah(total_credit + previous)
+    payable = max(liabilities - credit_all, 0.0)
+    negative = max(credit_all - liabilities, 0.0)
+    refund = _money(manual.get("21", 0.0))
+    put("19", vat=previous)
+    put("16.1", vat=credit_all)
     put("17", vat=payable)
     put("18", vat=negative)
-    put("19", vat=previous)
-    put("20", vat=max(_money(payable - previous), 0.0))
-    put("21", vat=manual.get("21", 0.0))
+    put("20", vat=payable)
+    put("21", vat=refund)
+    put("22", vat=max(_money(negative - refund), 0.0))
     return lines
+
+
+def _uah(value):
+    """Whole hryvnias, half up."""
+    from decimal import ROUND_HALF_UP, Decimal
+
+    return float(Decimal(str(flt(value))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def get_report_structure(filters=None):
@@ -386,7 +405,7 @@ CHECK_TEXTS = {
     "VAT-5": "Turnovers of accounts 643 and 644 equal the registers for the period",
     "VAT-6": "Tax invoices of the period are registered by the deadline",
     "VAT-7": "The period does not overlap another return",
-    "IDENTITY": "Line 17 - line 18 = line 10.1 - line 16",
+    "IDENTITY": "Line 17 - line 18 = line 10.1 - line 16.1",
     "QUARTER": "The sum of three months by the register equals the quarter result",
     "MANUAL": "Manual adjustments (lines 15, 21) have a documented source",
 }
@@ -438,7 +457,7 @@ def _appendix_checks(lines, rows):
                         if r["appendix_code"] == "D1" and r.get("section") == "supply"))
     purchase = _money(sum(flt(r.get("vat")) for r in rows
                           if r["appendix_code"] == "D1" and r.get("section") == "purchase"))
-    liabilities, credit = lines["10.1"]["vat_amount"], lines["16"]["vat_amount"]
+    liabilities, credit = lines["10.1"].get("exact", lines["10.1"]["vat_amount"]), lines["16"]["vat_amount"]
     vat1 = [(_("Appendix D1 liabilities {0} differ from line 10.1 {1}").format(supply, liabilities), "10.1")] \
         if supply != liabilities else []
     vat2 = [(_("Appendix D1 credit {0} differs from line 16 {1}").format(purchase, credit), "16")] \
@@ -456,13 +475,13 @@ def _appendix_checks(lines, rows):
 
 def _identity_checks(lines):
     """VAT-4 (17 and 18 exclusive) and the identity 17 - 18 = 10.1 - 16."""
-    v = {k: lines[k]["vat_amount"] for k in ("10.1", "16", "17", "18")}
+    v = {k: lines[k]["vat_amount"] for k in ("10.1", "16.1", "17", "18")}
     vat4 = [(_("Lines 17 ({0}) and 18 ({1}) are both non-zero").format(v["17"], v["18"]), "17")] \
         if v["17"] and v["18"] else []
     identity = []
-    if _money(v["17"] - v["18"]) != _money(v["10.1"] - v["16"]):
+    if _money(v["17"] - v["18"]) != _money(v["10.1"] - v["16.1"]):
         identity = [(_("Line 17 - line 18 = {0}, line 10.1 - line 16 = {1}").format(
-            _money(v["17"] - v["18"]), _money(v["10.1"] - v["16"])), "17")]
+            _money(v["17"] - v["18"]), _money(v["10.1"] - v["16.1"])), "17")]
     return [_check("VAT-4", vat4), _check("IDENTITY", identity)]
 
 

@@ -300,3 +300,6 @@ Negative value (refund / carry-forward),Від'ємне значення (до �
 Negative value of the previous period,Від'ємне значення попереднього періоду
 Payable after the previous-period balance,До сплати з урахуванням попереднього періоду
 Claimed for refund / carry-forward,Заявлено до відшкодування / зарахування
+Total tax credit with the negative value of the previous period,Податковий кредит з урахуванням від'ємного значення попереднього періоду
+Negative value carried to the next period,"Від'ємне значення, що переноситься на наступний період"
+"Line 17 - line 18 = line 10.1 - line 16.1","Рядок 17 − рядок 18 = рядок 10.1 − рядок 16.1"
