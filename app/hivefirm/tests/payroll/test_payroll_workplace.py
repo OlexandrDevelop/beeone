@@ -18,7 +18,10 @@ def _worker(organization, hire="2026-01-01", dismissal=None):
     if dismissal:
         data["dismissal_date"] = dismissal
     employee = make_employee(**data).name
-    make_employee_history(employee=employee, period=hire, is_working=1)
+    from hivefirm.tests.factories.company import make_business_unit
+
+    make_employee_history(employee=employee, period=hire, is_working=1,
+                          department=make_business_unit(unit_type="department").name)
     if dismissal:
         make_employee_history(employee=employee, period=dismissal, is_working=0)
     return employee
