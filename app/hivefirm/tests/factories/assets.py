@@ -16,6 +16,11 @@ def make_fixed_asset(**values):
         "useful_life_months": 60,
     }
     doc_values.update(values)
+    if doc_values["asset_group"] == "intangible" and not doc_values.get("intangible_tax_group"):
+        # an intangible asset has its group of the tax code (ПКУ ст. 138.3.4) — the first one unless given
+        from hivefirm.assets import enums
+
+        doc_values["intangible_tax_group"] = enums.ids("intangible_tax_group")[0]
     return frappe.get_doc(doc_values).insert()
 
 
