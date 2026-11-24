@@ -126,13 +126,16 @@ class ReportKind(HiveFirmCatalog):
     def validate_submission_requirements(self):
         if int(self.is_submitted or 0) == 1:
             missing = []
-            if not self.form_code or not str(self.form_code).strip():
+            # the XML form codes are of the ДПС formats; a report to Держстат, to the fund or to the employment centre
+            # without an electronic form of HiveFirm is printed / filed by its site (2026-11-24: 10-ПОІ, 3-ПН, 1-послуги)
+            electronic = (self.recipient or "ДПС") == "ДПС" or bool((self.form_code or "").strip())
+            if electronic and (not self.form_code or not str(self.form_code).strip()):
                 missing.append("form_code")
-            if not self.form_sub or not str(self.form_sub).strip():
+            if electronic and (not self.form_sub or not str(self.form_sub).strip()):
                 missing.append("form_sub")
-            if not self.form_version or not str(self.form_version).strip():
+            if electronic and (not self.form_version or not str(self.form_version).strip()):
                 missing.append("form_version")
-            if not self.xsd_name or not str(self.xsd_name).strip():
+            if electronic and (not self.xsd_name or not str(self.xsd_name).strip()):
                 missing.append("xsd_name")
             if self.deadline_days is None or str(self.deadline_days).strip() == "":
                 missing.append("deadline_days")

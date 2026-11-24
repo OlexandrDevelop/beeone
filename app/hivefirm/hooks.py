@@ -521,6 +521,8 @@ app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_change_history.
 # T-2513: fill missing tax applicability rows without overwriting existing matrix choices.
 after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]
 after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate),
+                 # 2026-11-24: the report kinds of the user's 1С (tax_reporting/forms) on an existing site too
+                 "hivefirm.tax_reporting.data.report_kinds.ensure_predefined",
                  "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]
 
 # ROZ-302: cashier mode — the server lets a user of «Робоче місце касира» reach only the cashier workplace

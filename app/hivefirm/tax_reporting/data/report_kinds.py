@@ -17,6 +17,7 @@ variants of the form codes, the financial statement form sets and the tax invoic
 from hivefirm.tax_reporting.enums import DEFAULT_REPORT_RECIPIENT, RECIPIENT_FORM_PREFIXES
 
 GEN = "hivefirm.tax_reporting.report."
+FORMS = "hivefirm.tax_reporting.forms."
 
 PREDEFINED: list[dict] = [
     {
@@ -83,7 +84,7 @@ PREDEFINED: list[dict] = [
         "is_submitted": 1, "recipient": "ДПС",
         "form_code": "J09", "form_sub": "001", "form_version": "07", "xsd_name": "J0900107.xsd",
         "periodicity": "year", "deadline_days": 59, "payment_days": None,
-        "generator": "hivefirm.ledger.report.balance_sheet_f1", "signer_role": "Керівник",
+        "generator": FORMS + "fin_statement", "signer_role": "Керівник",
     },
     {
         "code": "retail_report",
@@ -122,7 +123,87 @@ PREDEFINED: list[dict] = [
         "periodicity": "quarter", "deadline_days": 8, "payment_days": None,
         "generator": "hivefirm.tax_reporting.statistics.labour", "signer_role": "Керівник",
     },
+    # the reports of the user's 1С that HiveFirm did not have (2026-11-24, tax_reporting/forms, catalog.py)
+    {
+        "code": "fin_cash_flow",
+        "title": "Звіт про рух грошових коштів (за прямим методом), форма № 3",
+        "is_submitted": 1, "recipient": "ДПС",
+        "form_code": "J09", "form_sub": "003", "form_version": "07", "xsd_name": "J0900307.xsd",
+        "periodicity": "year", "deadline_days": 59, "payment_days": None,
+        "generator": FORMS + "cash_flow", "signer_role": "Керівник",
+    },
+    {
+        "code": "fin_equity",
+        "title": "Звіт про власний капітал, форма № 4",
+        "is_submitted": 1, "recipient": "ДПС",
+        "form_code": "J09", "form_sub": "004", "form_version": "07", "xsd_name": "J0900407.xsd",
+        "periodicity": "year", "deadline_days": 59, "payment_days": None,
+        "generator": FORMS + "equity", "signer_role": "Керівник",
+    },
+    {
+        "code": "fin_notes",
+        "title": "Примітки до річної фінансової звітності, форма № 5",
+        "is_submitted": 1, "recipient": "ДПС",
+        "form_code": "J09", "form_sub": "005", "form_version": "07", "xsd_name": "J0900507.xsd",
+        "periodicity": "year", "deadline_days": 59, "payment_days": None,
+        "generator": FORMS + "notes", "signer_role": "Керівник",
+    },
+    {
+        "code": "excise_return",
+        "title": "Декларація акцизного податку",
+        "is_submitted": 1, "recipient": "ДПС",
+        "form_code": "J03", "form_sub": "001", "form_version": "10", "xsd_name": "J0300110.xsd",
+        "periodicity": "month", "deadline_days": 20, "payment_days": 10,
+        "generator": FORMS + "excise_return", "signer_role": "Керівник",
+    },
+    {
+        "code": "hire_notice",
+        "title": "Повідомлення про прийняття працівника на роботу",
+        "is_submitted": 1, "recipient": "ДПС",
+        "form_code": "J13", "form_sub": "126", "form_version": "03", "xsd_name": "J1312603.xsd",
+        # filed before the work starts (not after a period)
+        "periodicity": "custom", "deadline_days": 0, "payment_days": None,
+        "generator": FORMS + "hire_notice", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_disabled",
+        "title": "10-ПОІ — звіт про зайнятість і працевлаштування осіб з інвалідністю",
+        "is_submitted": 1, "recipient": "Фонд соцзахисту осіб з інвалідністю",
+        "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
+        "periodicity": "year", "deadline_days": 59, "payment_days": None,
+        "generator": FORMS + "disabled_10poi", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_vacancies",
+        "title": "3-ПН — інформація про попит на робочу силу (вакансії)",
+        "is_submitted": 1, "recipient": "Центр зайнятості",
+        "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
+        "periodicity": "custom", "deadline_days": 0, "payment_days": None,
+        "generator": FORMS + "vacancies_3pn", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_services",
+        "title": "1-послуги (квартальна) — обсяг реалізованих послуг (Держстат)",
+        "is_submitted": 1, "recipient": "Держстат",
+        "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
+        "periodicity": "quarter", "deadline_days": 40, "payment_days": None,
+        "generator": FORMS + "services_1", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_prices_industry",
+        "title": "1-ціни (пром) — ціни виробників промислової продукції (Держстат)",
+        "is_submitted": 1, "recipient": "Держстат",
+        "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
+        "periodicity": "month", "deadline_days": 5, "payment_days": None,
+        "generator": FORMS + "prices_industry", "signer_role": "Керівник",
+    },
 ]
+
+# a generator supplied before is replaced by the current one when the user did not change it
+SUPERSEDED_GENERATORS: dict[str, tuple[str, ...]] = {
+    # Ф1 only -> Ф1 and Ф2 in one report (2026-11-24)
+    "fin_statement": ("hivefirm.ledger.report.balance_sheet_f1",),
+}
 
 
 def _app(code, title, sub, xsd, condition=""):
@@ -253,6 +334,12 @@ def ensure_predefined():
         name = frappe.db.get_value("Report Kind", {"code": code}, "name")
         if name and frappe.db.get_value("Report Kind", name, "title") in superseded:
             frappe.db.set_value("Report Kind", name, "title", BY_CODE[code]["title"], update_modified=False)
+            changes += 1
+
+    for code, superseded in SUPERSEDED_GENERATORS.items():
+        name = frappe.db.get_value("Report Kind", {"code": code}, "name")
+        if name and frappe.db.get_value("Report Kind", name, "generator") in superseded:
+            frappe.db.set_value("Report Kind", name, "generator", BY_CODE[code]["generator"], update_modified=False)
             changes += 1
 
     for row in PREDEFINED:

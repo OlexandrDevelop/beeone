@@ -52,6 +52,17 @@ def _selection(value):
     return value if isinstance(value, list) else [value] if value else []
 
 
+# Ф3 «Рух грошових коштів», Ф4 «Власний капітал», Ф5 «Примітки» — only with the full form of the statements (НП(С)БО 1);
+# the small and the micro forms are Ф1 and Ф2 only
+FULL_FORM_ONLY = ("fin_cash_flow", "fin_equity", "fin_notes")
+
+
+def _statement_form(organization, on_date):
+    from hivefirm.ledger.policy import policy_on
+
+    return (policy_on(organization, on_date) or {}).get("statement_form")
+
+
 def _working_deadline(day):
     from datetime import timedelta
     from hivefirm.payroll.setup.work_schedules import predefined_schedule
@@ -188,6 +199,8 @@ def execute(filters=None):
                     applicable = [r for r in kind.get("conditions") or [] if r.regime == regime
                         and r.vat_payer in ("Байдуже", "Так" if policy.vat_payer else "Ні")
                         and r.has_employees in ("Байдуже", "Так" if has_staff else "Ні")]
+                    if applicable and kind.code in FULL_FORM_ONLY and _statement_form(org, period_end) != "full":
+                        applicable = []
                     frequencies = {r.periodicity for r in applicable}
                     if applicable and kind.code == "vat_return":
                         frequencies = {policy.vat_return_periodicity or "month"}

@@ -54,6 +54,23 @@ const RR_CSS = `
 .rrw-chip.muted { background: color-mix(in srgb, #64748b 14%, transparent); color: var(--bo-text-2, var(--text-muted)); }
 .rrw-empty { padding: 32px; text-align: center; color: var(--bo-text-2, var(--text-muted)); }
 .rrw-act { white-space: nowrap; text-align: right; }
+.rrw-tabs { display: inline-flex; background: var(--bo-surface-2, var(--subtle-fg)); border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: 9px; padding: 2px; align-self: flex-start; }
+.rrw-tabs button { border: 0; background: none; padding: 5px 14px; border-radius: 7px; font-size: 13px; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-tabs button.on { background: var(--bo-surface, var(--card-bg)); color: var(--bo-text, var(--text-color)); font-weight: 600;
+	box-shadow: 0 1px 2px rgb(15 23 42 / .12); }
+.rrw-cat { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; align-items: start; }
+.rrw-grp { border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px; background: var(--bo-surface, var(--card-bg)); }
+.rrw-grp h4 { margin: 0; padding: 10px 14px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--bo-border, var(--border-color)); }
+.rrw-it { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 9px 14px; border-bottom: 1px solid var(--bo-row-line, #f1f5f9); }
+.rrw-it:last-child { border-bottom: 0; }
+.rrw-it .t { font-weight: 500; }
+.rrw-it .n { grid-column: 1; font-size: 12px; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-it .a { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: flex; gap: 6px; }
+.rrw-it .l { grid-column: 1; font-size: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rrw-it .l a { cursor: pointer; }
+.rrw-it.off .t { color: var(--bo-text-2, var(--text-muted)); }
+.bo-win[data-bw~="lt720"] .rrw-cat { grid-template-columns: 1fr; }
 /* a narrow window (a phone): the figures in two columns, every report a card */
 .bo-win[data-bw~="lt720"] .rrw-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
 .bo-win[data-bw~="lt720"] .rrw-kpi { padding: 8px 10px; }
@@ -94,6 +111,7 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 	const day = (v) => (v ? frappe.datetime.str_to_user(v) : "");
 	const state = { rows: [], setup: false };
 	const $root = $(`<div class="rrw">
+		<div class="rrw-tabs"><button type="button" data-tab="calendar" class="on">${__("Календар звітності")}</button><button type="button" data-tab="all">${__("Усі звіти (як у 1С)")}</button></div>
 		<div class="rrw-bar">
 			<div class="rrw-org"><label class="rrw-l">${__("Організація")}</label><div class="rrw-org-c"></div></div>
 			<div class="rrw-date"><label class="rrw-l">${__("Строки подання з")}</label><div class="rrw-from"></div></div>
@@ -105,6 +123,7 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 		</div>
 		<div class="rrw-setup"></div>
 		<div class="rrw-kpis"></div>
+		<div class="rrw-cat" style="display:none"></div>
 		<div class="rrw-table-wrap"><table class="rrw-table"><thead><tr>
 			<th>${__("Строк подання")}</th><th>${__("Звіт")}</th><th>${__("Період")}</th><th>${__("Стан")}</th>
 			<th class="num">${__("До сплати")}</th><th class="num">${__("До повернення")}</th><th>${__("Строк сплати")}</th><th></th>
@@ -172,6 +191,7 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 	}
 
 	function load() {
+		if (state.tab === "all") return load_catalog();
 		const a = args();
 		if (!a.organization || !a.date_from || !a.date_to) return;
 		return frappe
@@ -232,6 +252,101 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 					load();
 				})
 		);
+	});
+
+
+	// «Усі звіти (як у 1С)»: the groups and the reports of 1С, every one created and filled for any period by one click
+	const PERIODS = { month: __("Місяць"), quarter: __("Квартал"), half_year: __("Півріччя"), nine_months: __("9 місяців"),
+		year: __("Рік"), custom: __("Довільний період") };
+	const MONTH_NAMES = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень",
+		"жовтень", "листопад", "грудень"];
+
+	function set_tab(tab) {
+		state.tab = tab;
+		$root.find(".rrw-tabs button").each(function () { $(this).toggleClass("on", this.dataset.tab === tab); });
+		const all = tab === "all";
+		$root.find(".rrw-date, .rrw-check, .rrw-fill-all, .rrw-kpis, .rrw-table-wrap, .rrw-setup").toggle(!all);
+		$root.find(".rrw-cat").toggle(all);
+		load();
+	}
+
+	function load_catalog() {
+		if (!org.get_value()) return Promise.resolve();
+		return frappe.xcall(RR + "catalog", { organization: org.get_value() }).then((groups) => {
+			state.catalog = groups;
+			$root.find(".rrw-cat").html(groups.map((g, gi) => `<div class="rrw-grp"><h4>${esc(g.group)}</h4>${g.items.map((it, ii) => {
+				const [label, tone] = it.last ? RR_STATUS[it.last.status] || [it.last.status, "muted"] : [];
+				const action = it.kind
+					? `<button class="btn btn-primary btn-xs" data-new="${gi}.${ii}">${__("Створити")}</button>`
+					: it.route ? `<button class="btn btn-default btn-xs" data-route="${esc(it.route)}">${__("Відкрити")}</button>` : "";
+				const last = it.last
+					? `<span>${__("Останній")}: <a data-report="${esc(it.last.name)}">${esc(it.last.period_label)}</a></span>
+					   <span class="rrw-chip ${tone}">${esc(__(label))}</span><a data-list="${esc(it.kind)}">${__("усі звіти ({0})", [it.count])}</a>`
+					: it.kind ? `<span class="text-muted">${__("Звітів ще немає")}${it.periodicity ? " · " + esc(PERIODS[it.periodicity] || "") : ""}${it.recipient ? " · " + esc(it.recipient) : ""}</span>` : "";
+				return `<div class="rrw-it${it.kind || it.route ? "" : " off"}"><div class="t">${esc(it.title)}</div>
+					${it.note ? `<div class="n">${esc(it.note)}</div>` : ""}${last ? `<div class="l">${last}</div>` : ""}<div class="a">${action}</div></div>`;
+			}).join("")}</div>`).join(""));
+		});
+	}
+
+	function last_period(periodicity) {
+		const d = frappe.datetime.str_to_obj(frappe.datetime.get_today());
+		const m = d.getMonth() + 1, y = d.getFullYear();
+		if (periodicity === "month") return m === 1 ? [y - 1, 12] : [y, m - 1];
+		if (periodicity === "quarter") { const q = Math.ceil(m / 3) - 1; return q ? [y, q] : [y - 1, 4]; }
+		return [y - 1, 1];
+	}
+
+	function new_report(item) {
+		const periodicity = item.periodicity || "year";
+		const [year, number] = last_period(periodicity);
+		const numbers = periodicity === "month" ? MONTH_NAMES.map((n, i) => ({ value: String(i + 1), label: n }))
+			: periodicity === "quarter" ? [1, 2, 3, 4].map((q) => ({ value: String(q), label: __("{0} квартал", [q]) })) : null;
+		const vat = item.kind === "vat_return";
+		const dialog = new frappe.ui.Dialog({
+			title: item.title,
+			fields: [
+				{ fieldname: "custom_from", fieldtype: "Date", label: __("Період з"), reqd: periodicity === "custom", hidden: periodicity !== "custom",
+					default: frappe.datetime.month_start() },
+				{ fieldname: "custom_to", fieldtype: "Date", label: __("по"), reqd: periodicity === "custom", hidden: periodicity !== "custom",
+					default: frappe.datetime.month_end() },
+				{ fieldname: "year", fieldtype: "Int", label: __("Рік"), default: year, hidden: periodicity === "custom" },
+				{ fieldname: "period_number", fieldtype: "Select", label: PERIODS[periodicity], options: numbers || [],
+					default: String(number), hidden: !numbers },
+				{ fieldname: "report_type", fieldtype: "Select", label: __("Тип звіту"), hidden: !vat && !/Уточню/.test(item.title),
+					options: [{ value: "original", label: __("Звітна") }, { value: "new_original", label: __("Звітна нова") },
+						{ value: "correcting", label: __("Уточнююча") }], default: /Уточню/.test(item.title) ? "correcting" : "original" },
+				{ fieldname: "hint", fieldtype: "HTML", options: `<div class="text-muted small">${esc(item.note || "")}</div>` },
+			],
+			primary_action_label: __("Створити і заповнити"),
+			primary_action(v) {
+				dialog.hide();
+				frappe.call({
+					method: RR + "create_report",
+					args: { organization: org.get_value(), report_kind: item.kind, periodicity, year: v.year, period_number: v.period_number || 1,
+						period_from: v.custom_from, period_to: v.custom_to, report_type: v.report_type || "original" },
+					freeze: true, freeze_message: __("Заповнення і перевірка: {0}", [item.title]),
+				}).then((r) => {
+					frappe.show_alert({ message: __("Звіт заповнено і перевірено"), indicator: "green" });
+					frappe.set_route("Form", "Regulated Report", r.message);
+				});
+			},
+		});
+		dialog.show();
+	}
+
+	$root.on("click", ".rrw-tabs button", function () { set_tab(this.dataset.tab); });
+	$root.on("click", "[data-new]", function () {
+		const [g, i] = this.dataset.new.split(".").map(Number);
+		new_report(state.catalog[g].items[i]);
+	});
+	$root.on("click", "[data-report]", function () { frappe.set_route("Form", "Regulated Report", this.dataset.report); });
+	$root.on("click", "[data-list]", function () {
+		frappe.set_route("List", "Regulated Report", { organization: org.get_value(), report_kind: this.dataset.list });
+	});
+	$root.on("click", "[data-route]", function () {
+		const route = this.dataset.route;
+		frappe.set_route(...(route.includes("/") ? route.split("/") : [route]));
 	});
 
 	frappe.xcall(RR + "defaults").then((d) => {

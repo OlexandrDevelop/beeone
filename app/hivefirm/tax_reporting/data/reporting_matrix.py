@@ -86,6 +86,11 @@ def ensure_tax_rows():
                        for r in ("fop_ep3", "fop_general", *legal)],
         "tax_calc_pit": [(r, "Байдуже", "Так", "quarter") for r in (*fop[1:], *legal)],
         "ssc_report": [(r, "Байдуже", "Так", "quarter") for r in (*fop[1:], *legal)],
+        # 2026-11-24: Ф3–Ф5 (the calendar keeps them for the full form of the statements only) and 10-ПОІ
+        "fin_cash_flow": [(r, "Байдуже", "Байдуже", "year") for r in legal],
+        "fin_equity": [(r, "Байдуже", "Байдуже", "year") for r in legal],
+        "fin_notes": [(r, "Байдуже", "Байдуже", "year") for r in legal],
+        "stat_disabled": [(r, "Байдуже", "Так", "year") for r in legal],
     }
     added = 0
     for code, conditions in supplied.items():

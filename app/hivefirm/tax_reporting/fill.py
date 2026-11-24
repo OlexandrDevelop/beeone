@@ -35,7 +35,8 @@ VALUE_FIELDS = ("base", "vat_amount", "amount", "value", "sum", "current", "clos
 APPENDIX_CODES = {"Д1": "D1", "Д5": "D5"}
 PASSED, WARNING, ERROR = "Пройдено", "Попередження", "Помилка"
 # the table of a table form (no appendix of the kind) — its code (at most 10 characters) and title (view.APPENDIX_TITLES)
-TABLE_CODES = {"book_income": "КД", "book_income_expense": "КДВ", "retail_report": "РРО", "ssc_report": "ЄСВ", "tax_calc_pit": "4ДФ"}
+TABLE_CODES = {"book_income": "КД", "book_income_expense": "КДВ", "retail_report": "РРО", "ssc_report": "ЄСВ", "tax_calc_pit": "4ДФ",
+               "fin_equity": "Ф4", "hire_notice": "ПП", "stat_prices_industry": "ЦП"}
 MONTHS = {"month": 1, "quarter": 3, "half_year": 6, "nine_months": 9, "year": 12}
 
 

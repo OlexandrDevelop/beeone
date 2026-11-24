@@ -17,6 +17,14 @@ SECTION_TITLES = {
     "III": "Розділ III. Розрахунки з бюджетом",
     "declaration": "Показники",
     "adjustments": "Коригування фінансового результату",
+    # tax_reporting/forms (2026-11-24)
+    "Ф1": "Ф1. Баланс (Звіт про фінансовий стан), тис. грн: на початок і на кінець періоду",
+    "Ф2": "Ф2. Звіт про фінансові результати (Звіт про сукупний дохід), тис. грн",
+    "Ф3-I": "I. Рух коштів у результаті операційної діяльності", "Ф3-II": "II. Рух коштів у результаті інвестиційної діяльності",
+    "Ф3-III": "III. Рух коштів у результаті фінансової діяльності", "Ф3-Р": "Разом",
+    "Ф4": "Власний капітал — разом за всіма видами (розподіл за видами — у таблиці нижче)",
+    "Ф5-I": "I. Нематеріальні активи", "Ф5-II": "II. Основні засоби", "Ф5-VIII": "VIII. Запаси",
+    "Ф5-IX": "IX. Дебіторська заборгованість",
 }
 STATUS = {
     "draft": ("Чернетка", "muted"), "filled": ("Заповнено", "warn"), "checked": ("Перевірено", "ok"),
@@ -33,16 +41,24 @@ DATA_LABELS = {
     "pit_accrued": "ПДФО нарах.", "pit_withheld": "ПДФО утрим.", "military_levy_accrued": "ВЗ нарах.",
     "military_levy_withheld": "ВЗ утрим.", "income_code": "Ознака доходу", "entry_date": "Дата", "amount": "Сума",
     "vat_amount": "ПДВ", "description": "Зміст", "source_document": "Документ", "line_no": "№",
+    # Ф4, the hire notice, 1-ціни (пром) (tax_reporting/forms)
+    "row": "Рядок", "title": "Показник", "registered": "Зареєстрований", "revaluation": "Дооцінки",
+    "additional": "Додатковий", "reserve": "Резервний", "retained": "Нерозподілений прибуток", "unpaid": "Неоплачений",
+    "withdrawn": "Вилучений", "total": "Разом", "order_date": "Дата наказу", "work_start": "Початок роботи",
+    "employment": "Вид зайнятості", "position": "Посада", "product": "Продукція", "uom": "Од.",
+    "price": "Ціна, грн", "price_previous": "Ціна попер. місяця", "index": "Індекс, %",
 }
 SECTION_VALUES = {"supply": "Постачання", "purchase": "Придбання"}
 # the order of the columns of an appendix (the keys not named here follow in the order of the generator)
-KEY_ORDER = ("row_no", "section", "counterparty", "full_name", "tin", "invoice_number", "invoice_date", "entry_date",
+KEY_ORDER = ("row_no", "row", "title", "section", "counterparty", "full_name", "tin", "invoice_number", "invoice_date", "entry_date",
              "description", "income_code", "base", "vat", "amount", "vat_amount", "accrued", "paid")
 APPENDIX_TITLES = {
     "D1": "Додаток Д1. Розшифровка податкових зобов'язань і податкового кредиту в розрізі контрагентів",
     "D5": "Додаток Д5. Розшифровка коригувань",
     "КД": "Книга обліку доходів", "КДВ": "Книга обліку доходів і витрат", "РРО": "Звіт РРО за Z-звітами",
     "ЄСВ": "Відомості про нарахування ЄСВ", "4ДФ": "Додаток 4ДФ. ПДФО і військовий збір за фізичними особами",
+    "Ф4": "Звіт про власний капітал (тис. грн)", "ПП": "Працівники, прийняті на роботу",
+    "ЦП": "Ціни на власну продукцію",
 }
 HIDDEN_KEYS = {"non_payer", "adjustment", "indent"}
 
@@ -153,9 +169,11 @@ def _opening(row):
 
 def _sections(doc):
     out, current = [], None
-    two = any(_opening(r) is not None for r in doc.rows)
+    # the start and the end of the period: per section (Ф1 has them, Ф2 of the same report does not)
+    two_in = {r.section or "" for r in doc.rows if _opening(r) is not None}
     for row in doc.rows:
         section = row.section or ""
+        two = section in two_in
         if section != current:
             if current is not None:
                 out.append("</tbody></table>")
@@ -163,10 +181,15 @@ def _sections(doc):
             title = SECTION_TITLES.get(section, section)
             if title:
                 out.append(f"<h4>{escape_html(title)}</h4>")
+            # the financial statements are in thousands; the staff and statistical forms have their own units in the titles
+            unit = ("Сума, тис. грн" if section.startswith("Ф") else
+                    "Значення" if (doc.report_kind or "").startswith(("stat_", "hire_")) else "Сума, грн")
             amount_head = ('<th class="num">На початок</th><th class="num">На кінець</th>' if two
-                           else '<th class="num">Сума, грн</th>')
+                           else f'<th class="num">{unit}</th>')
             out.append(f'<table><thead><tr><th>Рядок</th><th>Показник</th>{amount_head}</tr></thead><tbody>')
         value = escape_html(row.text_value) if row.text_value else _money(row.value)
+        if not row.text_value and unit == "Значення" and flt(row.value) == int(flt(row.value)):
+            value = f"{int(flt(row.value)):,}".replace(",", " ")  # persons, places
         mark = ' <span class="chip warn">змінено вручну</span>' if row.is_manual else ""
         out.append(f'<tr class="{"manual" if row.is_manual else ""}"><td class="code">{escape_html(row.row_code)}</td>'
                    f"<td>{escape_html(row.row_title or '')}{mark}</td>"
