@@ -166,21 +166,51 @@ def blanks_of(doc):
 HEADER_NAME = re.compile(r"^(H|Год|Мес|Инд|ИНН|Д\d|ЕДРПОУ|Орг|Дата|КАТОТТГ|KVED|EMAIL|email|C_)")
 
 
-def printable(doc):
-    """The HTML of the blank sheets of the report (None when the kind has no blank): the first sheet always, an appendix
-    sheet when a value of the report gets into it."""
-    blanks = [b for b in blanks_of(doc) if b and b.get("sheets")]
-    if not blanks:
+def form_module(kind):
+    """The module of the form of the kind (blanks/forms/<kind>.py), None for the generic filling."""
+    import importlib
+
+    try:
+        return importlib.import_module(f"hivefirm.tax_reporting.blanks.forms.{kind}")
+    except ModuleNotFoundError:
         return None
+
+
+def printable(doc):
+    """The HTML of the pages of the report on its blanks (None when the kind has no blank).
+
+    A form module (blanks/forms/<kind>.py) gives the pages itself — `pages(doc, head)` → [(blank sheet, values,
+    tables)] — the exact values of every line, the rows of its tables, its own pages (a title page the blank of 1С has
+    not); without it the first sheet and the sheets the lines of the report get into are printed."""
     head = header(doc)
+    module = form_module(doc.report_kind)
+    if module and hasattr(module, "pages"):
+        pages = module.pages(doc, head)
+    else:
+        blanks = [b for b in blanks_of(doc) if b and b.get("sheets")]
+        if not blanks:
+            return None
+        pages = []
+        for data in blanks:
+            for n, sheet in enumerate(data["sheets"]):
+                names = set(sheet["names"])
+                values = {**head, **lines(doc, sheet)}
+                has_data = any(v for k, v in values.items() if k in names and not HEADER_NAME.match(k))
+                if n == 0 or has_data:
+                    pages.append((sheet, values, {}))
+    if not pages:
+        return None
     out = []
-    for data in blanks:
-        for n, sheet in enumerate(data["sheets"]):
-            names = set(sheet["names"])
-            values = {**head, **lines(doc, sheet)}
-            has_data = any(v for k, v in values.items() if k in names and not HEADER_NAME.match(k))
-            if n == 0 or has_data:
-                out.append(f'<div class="hf-blank-page">{render.html(sheet, values)}</div>')
+    for page in pages:
+        if isinstance(page, str):  # a page drawn by the form module itself
+            out.append(f'<div class="hf-blank-page">{page}</div>')
+            continue
+        sheet, values, tables = page
+        if tables:
+            sheet = render.expand(sheet, tables)
+            values = {**values, **render.table_values(tables)}
+        sheet = render.fit(sheet)
+        out.append(f'<div class="hf-blank-page">{render.html(sheet, values)}</div>')
     return f"<style>{render.CSS}</style>" + "".join(out)
 
 

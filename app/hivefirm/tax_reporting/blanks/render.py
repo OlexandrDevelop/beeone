@@ -10,12 +10,13 @@ are the fields of the XML of ДПС (R11GA, HNAME…). `html(blank, values)` dra
 
 import json
 import os
+import re
 from functools import lru_cache
 
 from frappe.utils import escape_html
 
 HERE = os.path.dirname(__file__)
-PX = 0.86  # a unit of the 1С column width in pixels: the 809 units of the VAT blank are the width of A4
+PX = 1.15  # a unit of the 1С column width in pixels (as 1С draws it); the print scales the blank to the width of A4
 # the line of a border by its kind in 1С: thin lines print solid as on the approved blanks, the thick ones 2 px
 BORDER = {"0": "1px solid #000", "1": "1px solid #000", "2": "1px solid #000", "3": "2px solid #000",
           "4": "1px solid #000", "5": "2px solid #000"}
@@ -89,14 +90,19 @@ def html(blank, values=None, title=""):
         if area and area[0] >= 0 and value not in (None, ""):
             at[(area[1], area[0])] = value
     spans, covered = {}, set()
+    # 1С keeps stale merges that overlap the real ones: the first one wins, an overlapping one is dropped, and a merge
+    # never swallows the first cell of a named value area
+    anchors = {(a[1], a[0]) for n, a in blank["names"].items() if a[0] >= 0 and a[1] >= 0}
+    taken = set()
     for c1, r1, c2, r2 in blank["merges"]:
         if c1 < 0 or r1 < 0:
             continue
+        area = {(r, c) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)}
+        if area & taken or (area - {(r1, c1)}) & anchors:
+            continue
+        taken |= area
         spans[(r1, c1)] = (c2 - c1 + 1, r2 - r1 + 1)
-        for r in range(r1, r2 + 1):
-            for c in range(c1, c2 + 1):
-                if (r, c) != (r1, c1):
-                    covered.add((r, c))
+        covered |= area - {(r1, c1)}
     last_col, last = _print_area(blank)
     ncols = last_col + 1
     widths = blank["columns"][:ncols]
@@ -110,7 +116,8 @@ def html(blank, values=None, title=""):
             if (r, c) in covered:
                 continue
             text, fmt = row["cells"].get(c, ["", 0])
-            if (r, c) in at:
+            value_cell = (r, c) in at
+            if value_cell:
                 text = str(at[(r, c)])
             elif text.strip() in PLACEHOLDERS:
                 text = ""
@@ -126,7 +133,22 @@ def html(blank, values=None, title=""):
             colspan = min(colspan, ncols - c)
             rowspan = min(rowspan, last - r + 1)
             attrs = (f' colspan="{colspan}"' if colspan > 1 else "") + (f' rowspan="{rowspan}"' if rowspan > 1 else "")
-            style = _style(blank, fmt) if fmt else ""
+            # a cell without a format of its own has the default font of 1С blanks (Arial 8)
+            style = _style(blank, fmt) if fmt else "font-size:8pt;white-space:pre;overflow:visible"
+            if value_cell and text:
+                # a value stays on one line: a long one gets a smaller font to fit its cell
+                width = sum(blank["columns"][c:c + colspan]) * PX - 4
+                pt = 8.0
+                m = re.search(r"font-size:([\d.]+)pt", style)
+                if m:
+                    pt = float(m.group(1))
+                need = len(text) * pt * 0.62
+                if need > width > 0:
+                    pt = max(5.5, round(pt * width / need, 1))
+                style = re.sub(r"font-size:[\d.]+pt", "", style).replace("white-space:pre-wrap", "")
+                if re.fullmatch(r"\(?-?[\d  ]+(,\d+)?\)?", text.strip()) and len(text.strip()) > 2:
+                    style = re.sub(r"text-align:\w+", "text-align:right", style)  # a sum stands to the right
+                style += f";font-size:{pt}pt;white-space:nowrap;overflow:hidden"
             out.append(f'<td{attrs} style="{style}">{escape_html(text)}</td>')
         out.append("</tr>")
     out.append("</table>")
@@ -140,3 +162,150 @@ CSS = """
 .hf-blank-page:last-child{page-break-after:auto;break-after:auto}
 @media print{.hf-blank-page{padding:0}}
 """
+
+
+# ---------------------------------------------------------------- the multi-row tables of a blank
+
+TABLE = re.compile(r"^(T\d+)R0*1(G.*)$")
+
+
+def table_band(blank, prefix):
+    """(first row, last row) of the template rows of the table `prefix` («T1»): the rows of its «…R000001G…» cells."""
+    rows = [a[1] for n, a in blank["names"].items() if n.startswith(prefix + "R000001") and a[1] >= 0]
+    rows += [a[3] for n, a in blank["names"].items() if n.startswith(prefix + "R000001") and a[3] >= 0]
+    return (min(rows), max(rows)) if rows else None
+
+
+def expand(blank, tables):
+    """The blank with its tables grown to the rows of the data: `tables` {prefix: [{"G5": value, …} …]}; the template
+    band of a table is repeated for every row, its named cells become «T1R000002G5»…, the rows below move down."""
+    import copy
+
+    out = copy.deepcopy(blank)
+    for prefix, data in sorted(tables.items(), key=lambda kv: -(table_band(out, kv[0]) or (0, 0))[0]):
+        band = table_band(out, prefix)
+        if not band or len(data) <= 1:
+            continue
+        first, last = band
+        height = last - first + 1
+        extra = (len(data) - 1) * height
+        rows = {}
+        for r, row in out["rows"].items():
+            rows[r + extra if r > last else r] = row
+        for k in range(1, len(data)):
+            for r in range(first, last + 1):
+                if r in out["rows"]:
+                    row = copy.deepcopy(out["rows"][r])
+                    for cell in row["cells"].values():  # the number of the row («1» on the template)
+                        if cell[0].strip() == "1":
+                            cell[0] = str(k + 1)
+                    rows[r + k * height] = row
+        out["rows"] = rows
+        merges = []
+        for c1, r1, c2, r2 in out["merges"]:
+            if r1 > last:
+                merges.append([c1, r1 + extra, c2, r2 + extra])
+            else:
+                merges.append([c1, r1, c2, r2])
+                if first <= r1 <= last:
+                    for k in range(1, len(data)):
+                        merges.append([c1, r1 + k * height, c2, r2 + k * height])
+        out["merges"] = merges
+        names = {}
+        for n, (c1, r1, c2, r2) in out["names"].items():
+            shift = extra if r1 > last else 0
+            names[n] = [c1, r1 + shift if r1 >= 0 else r1, c2, r2 + shift if r2 >= 0 else r2]
+            m = TABLE.match(n)
+            if m and m.group(1) == prefix:
+                for k in range(1, len(data)):
+                    names[f"{prefix}R{k + 1:06d}{m.group(2)}"] = [c1, r1 + k * height, c2, r2 + k * height]
+        for n, a in list(names.items()):  # the print area grows with the table
+            if n.startswith("ОбластьПечати") and a[3] >= last:
+                a[3] += extra
+        out["names"] = names
+    return out
+
+
+def table_values(tables):
+    """{«T1R000002G5»: value…} of the rows of the tables."""
+    values = {}
+    for prefix, data in tables.items():
+        for n, row in enumerate(data, 1):
+            for suffix, value in row.items():
+                values[f"{prefix}R{n:06d}{suffix}"] = value
+    return values
+
+
+# ---------------------------------------------------------------- the texts of a blank fitted to the page
+
+def _text_px(text, font):
+    pt = 7 if font == 1 else 8
+    return len(text) * pt * 0.8  # a bold text of 1С blanks is wide: wrap rather than run off the page
+
+
+def fit(blank):
+    """The texts of the blank fitted as 1С prints them: a text that does not fit its cell runs over the empty cells to
+    its right — here an explicit merge up to the next text or the edge of the page, the text wrapped in it — and a text
+    whose longest word is wider than its cell does not wrap (no letter-by-letter column)."""
+    last_col, _last_row = _print_area(blank)
+    widths = blank["columns"]
+    merges = [list(m_) for m_ in blank["merges"]]
+    merged = {}
+    for c1, r1, c2, r2 in merges:
+        if c1 >= 0 and r1 >= 0:
+            merged[(r1, c1)] = c2
+            for r in range(r1, r2 + 1):
+                for col in range(c1, c2 + 1):
+                    if (r, col) != (r1, c1):
+                        merged.setdefault((r, col), -1)
+    formats = dict(blank["formats"])
+    rows = {}
+    extra = max(formats) + 1 if formats else 1
+    variants = {}
+
+    def variant(fmt, wrap):
+        nonlocal extra
+        key = (fmt, wrap)
+        if key not in variants:
+            formats[extra] = {**(formats.get(fmt) or {}), "wrap": wrap}
+            variants[key] = extra
+            extra += 1
+        return variants[key]
+
+    def px(c1, c2):
+        return sum(widths[c1:min(c2, last_col) + 1]) * PX
+
+    for r, row in blank["rows"].items():
+        cells = dict(row["cells"])
+        for col, (text, fmt) in sorted(row["cells"].items()):
+            if not text.strip() or merged.get((r, col)) == -1 or col > last_col:
+                continue
+            f = formats.get(fmt) or {}
+            longest = max((len(w) for w in text.split()), default=0)
+            if (r, col) in merged:
+                width = px(col, merged[(r, col)])
+                if f.get("wrap") != "3" and _text_px(max(text.split("\n"), key=len), f.get("font")) > width + 4:
+                    fmt = variant(fmt, "3")
+                    f = formats[fmt]
+                    cells[col] = [text, fmt]
+            else:
+                width = px(col, col)
+                need = _text_px(max(text.split("\n"), key=len), f.get("font")) if f.get("wrap") != "3" else longest * 6
+                if need > width + 4:
+                    end = col + 1
+                    while end <= last_col and not row["cells"].get(end, [""])[0].strip() and (r, end) not in merged:
+                        end += 1
+                    if end - 1 > col:
+                        merges.append([col, r, end - 1, r])
+                        for k in range(col + 1, end):
+                            merged[(r, k)] = -1
+                        merged[(r, col)] = end - 1
+                        width = px(col, end - 1)
+                        if f.get("wrap") != "3":
+                            fmt = variant(fmt, "3")
+                            f = formats[fmt]
+                            cells[col] = [text, fmt]
+            if f.get("wrap") == "3" and longest * 6 > width:
+                cells[col] = [text, variant(fmt, None)]
+        rows[r] = {"h": row["h"], "cells": cells}
+    return {**blank, "rows": rows, "formats": formats, "merges": merges}

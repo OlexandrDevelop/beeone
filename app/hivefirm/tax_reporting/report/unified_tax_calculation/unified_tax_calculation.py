@@ -94,6 +94,33 @@ def _payroll_lines(organization, start, end):
     return result
 
 
+PIT_RATE, MILITARY_LEVY_RATE = 0.18, 0.05  # a payout of a former quarter without its accrual in this one
+
+
+def paid_net(organization, start, end):
+    """{employee: the net wage paid in the quarter} — the payroll statements paid on the dates of the quarter (whatever
+    month they pay for)."""
+    return {r[0]: flt(r[1]) for r in frappe.db.sql(
+        """select e.employee, sum(coalesce(nullif(e.paid, 0), e.amount)) from `tabPayroll Statement Employee` e
+           join `tabPayroll Statement` s on s.name = e.parent
+           where s.organization = %s and s.posting_date between %s and %s and s.docstatus < 2
+             and coalesce(s.state, '') in ('paid', 'partially_paid') group by e.employee""",
+        (organization, start, end))}
+
+
+def _paid(amounts, net):
+    """(the gross income paid, PIT and military levy transferred with it) of the net paid: 4ДФ columns 3, 4, 5
+    (the tax is withheld and transferred at the payout, the gross is the net brought back by the rates of the person)."""
+    accrued, pit, levy = amounts["accrued"], amounts["pit"], amounts["military_levy"]
+    if not net:
+        return 0.0, 0.0, 0.0
+    if accrued and accrued - pit - levy > 0:
+        gross = net * accrued / (accrued - pit - levy)
+        return round(gross, 2), round(gross * pit / accrued, 2), round(gross * levy / accrued, 2)
+    gross = net / (1 - PIT_RATE - MILITARY_LEVY_RATE)
+    return round(gross, 2), round(gross * PIT_RATE, 2), round(gross * MILITARY_LEVY_RATE, 2)
+
+
 def salary_rows(organization, start, end, report_kind):
     """Rows by individual (income code 101) of the accruals of the quarter: accrued, PIT and military levy of Appendix 4ДФ, or
     the SSC base and amount of Appendix 1 (Д1) per month (docs/звітність/звіт-пдфо-вз-есв.md). Sorted by the full name."""
@@ -110,6 +137,9 @@ def salary_rows(organization, start, end, report_kind):
         elif table == "contributions" and row.calc_method == "ssc":
             entry["ssc_base"] += flt(row.base_amount)
             entry["ssc"] += flt(row.amount)
+    paid = paid_net(organization, start, end) if report_kind != "ssc_report" else {}
+    for employee in paid:  # paid in the quarter for a former one, nothing accrued now
+        groups.setdefault((employee, None), {"accrued": 0.0, "pit": 0.0, "military_levy": 0.0, "ssc_base": 0.0, "ssc": 0.0})
     rows = []
     for (employee, month), amounts in groups.items():
         individual = frappe.db.get_value("Employee", employee, "individual")
@@ -126,12 +156,13 @@ def salary_rows(organization, start, end, report_kind):
                 "ssc_accrued": round(amounts["ssc"], 2), "ssc_withheld": 0,
             })
         else:
-            if not (amounts["accrued"] or amounts["pit"] or amounts["military_levy"]):
+            if not (amounts["accrued"] or amounts["pit"] or amounts["military_levy"] or paid.get(employee)):
                 continue
+            gross, pit_paid, levy_paid = _paid(amounts, paid.get(employee))
             row.update({
-                "income_code": SALARY_INCOME_CODE, "accrued": round(amounts["accrued"], 2), "paid": 0,
-                "pit_accrued": round(amounts["pit"], 2), "pit_withheld": round(amounts["pit"], 2),
-                "military_levy_accrued": round(amounts["military_levy"], 2), "military_levy_withheld": round(amounts["military_levy"], 2),
+                "income_code": SALARY_INCOME_CODE, "accrued": round(amounts["accrued"], 2), "paid": gross,
+                "pit_accrued": round(amounts["pit"], 2), "pit_withheld": pit_paid,
+                "military_levy_accrued": round(amounts["military_levy"], 2), "military_levy_withheld": levy_paid,
             })
         rows.append(row)
     return sorted(rows, key=lambda r: (r["full_name"] or "", r.get("earning_type") or ""))

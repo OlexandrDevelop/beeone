@@ -56,9 +56,15 @@ def compute(organization, date_from, date_to):
     data.append(c.line("920", "Разом запасів", total, STOCK))
     trade = c.thousands(max(c.balance(organization, ["36"], d2), 0))
     other = c.thousands(max(c.balance(organization, ["37"], d2), 0))
+    # the lines of the form: 940, 950 at the end of the year; 951 the bad debts written off (Дт 38, 944 Кт 36, 37);
+    # 960 the shortages and losses of the year (Дт 947) — the form has no total of the receivables
+    d1, d2 = getdate(date_from), getdate(date_to)
+    written_off = c.thousands(c.turnover(organization, d1, d2, dr=["38", "944"], cr=["36", "37"]))
+    shortages = c.thousands(c.turnover(organization, d1, d2, dr=["947"]) - c.turnover(organization, d1, d2, dr=["947"], cr=["79"]))
     data += [c.line("940", "Дебіторська заборгованість за товари, роботи, послуги", trade, RECEIVABLES),
              c.line("950", "Інша поточна дебіторська заборгованість", other, RECEIVABLES),
-             c.line("960", "Разом дебіторської заборгованості", trade + other, RECEIVABLES)]
+             c.line("951", "Списано у звітному році безнадійної дебіторської заборгованості", written_off, RECEIVABLES),
+             c.line("960", "Виявлено (списано) за рік нестач і втрат", shortages, RECEIVABLES)]
     return data
 
 

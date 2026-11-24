@@ -116,8 +116,23 @@ def blank(m):
     for r, row in rows.items():
         h = formats[row["f"] - 1].get(6) if 0 < row["f"] <= len(formats) else None
         out_rows[r] = {"h": int(h) if h and h.lstrip("-").isdigit() else 0, "cells": row["cells"]}
+    # the other column sets of the sheet (1С: a row may have its own grid of columns) and the rows that use them:
+    # «N columns, 0, uuid, pairs (column, format)…» × count, then «count, (row, set)…»
+    column_sets, row_sets = [], {}
+    try:
+        count = int(tail[2])
+        for k in range(count):
+            spec = tail[3 + k]
+            fmts = {int(spec[4 + 2 * j]): int(spec[5 + 2 * j]) for j in range(int(spec[3]))}
+            column_sets.append([int(formats[fmts[c] - 1].get(7) or default_width) if fmts.get(c) and fmts[c] <= len(formats)
+                                else default_width for c in range(int(spec[0]))])
+        pairs = int(tail[3 + count])
+        for j in range(pairs):
+            row_sets[int(tail[4 + count + 2 * j])] = int(tail[5 + count + 2 * j])
+    except (ValueError, IndexError, TypeError):
+        column_sets, row_sets = [], {}
     return {"columns": [width(c) for c in range(used + 1)], "rows": out_rows, "merges": merges, "names": names,
-            "formats": norm, "fonts": fonts}
+            "formats": norm, "fonts": fonts, "column_sets": column_sets, "row_sets": row_sets}
 
 
 def _main():
@@ -183,8 +198,10 @@ def page_titles(text):
     return re.findall(r'\{4,\s*\{1,2,\s*\{"ru","[^"]*"\},\s*\{"uk","([^"]*)"\}\s*\},\s*\{8,0,', text)
 
 
-def extract_all(out_dir, dest):
+def extract_all(out_dir, dest, only=None):
     for kind, (report, form) in SOURCES.items():
+        if only and kind not in only:
+            continue
         path = _form_file(out_dir, report, form)
         if not path:
             print("NOT FOUND", kind, report, form)
@@ -212,6 +229,6 @@ def extract_all(out_dir, dest):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--all":  # python3 dev/tools/onec_blank.py --all <unpacked configuration out> <blanks dir>
-        extract_all(sys.argv[2], sys.argv[3])
+        extract_all(sys.argv[2], sys.argv[3], sys.argv[4].split(",") if len(sys.argv) > 4 else None)
     else:
         _main()

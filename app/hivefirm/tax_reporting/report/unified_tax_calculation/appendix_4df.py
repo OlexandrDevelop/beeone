@@ -50,12 +50,31 @@ def employment_dates(individual, organization, start, end) -> dict:
     for row in frappe.get_all(
         "Employee",
         filters={"individual": individual, "organization": organization},
-        fields=["hire_date", "dismissal_date"],
+        fields=["name", "hire_date", "dismissal_date"],
         order_by="hire_date",
     ):
-        hired = hired or _in_quarter(row.hire_date, start, end)
-        dismissed = _in_quarter(row.dismissal_date, start, end) or dismissed
+        orders = order_dates(row.name)
+        hired = hired or _in_quarter(row.hire_date or orders.get("hire"), start, end)
+        dismissed = _in_quarter(row.dismissal_date or orders.get("dismissal"), start, end) or dismissed
     return {"hire_date": hired, "dismissal_date": dismissed}
+
+
+def order_dates(employee) -> dict:
+    """{"hire": the first hire, "dismissal": the last dismissal} of the orders «Прийом, переведення, звільнення» of the
+    employee — the dates of an employee whose card has none (the employees loaded from 1С)."""
+    out = {}
+    for kind, date in frappe.db.sql(
+        """select h.operation_kind, coalesce(e.effective_date, h.posting_date)
+           from `tabHire Transfer Dismissal Employee` e join `tabHire Transfer Dismissal` h on h.name = e.parent
+           where e.employee = %s and h.docstatus < 2 and h.operation_kind in ('hire', 'dismissal')
+           order by 2""",
+        (employee,),
+    ):
+        if kind == "hire":
+            out.setdefault("hire", date)
+        else:
+            out["dismissal"] = date
+    return out
 
 
 def _person(counterparty) -> tuple[str | None, str | None]:

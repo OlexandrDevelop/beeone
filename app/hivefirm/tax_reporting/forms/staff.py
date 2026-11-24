@@ -82,9 +82,17 @@ def norm_places(staff):
     return 1 if staff >= 8 else 0
 
 
+def _is_disabled(person):
+    text = ((person or {}).get("benefit_category") or "").lower()
+    return any(w in text for w in DISABILITY_WORDS)
+
+
 def disabled_values(organization, date_from, date_to):
+    from hivefirm.tax_reporting.blanks.forms import _staff_common as sc
+
     staff = c.average_headcount(organization, date_from, date_to)
-    disabled = _disabled(organization, date_to)
+    # line 02 is the average number of the staff with a disability (not the number at the end of the year)
+    disabled = sc.average(organization, date_from, date_to, where=_is_disabled)
     fund = _wage_fund(organization, date_from, date_to)
     norm = norm_places(staff)
     # the lines of the form 10-ПОІ (наказ Мінсоцполітики № 591 від 27.08.2020): 03 — the norm of the work places,

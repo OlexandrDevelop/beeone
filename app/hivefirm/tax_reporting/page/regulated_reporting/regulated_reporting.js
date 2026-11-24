@@ -78,6 +78,11 @@ const RR_CSS = `
 .rrw-pane-head .rrw-back { display: none; }
 .rrw-pane-body { overflow: auto; padding: 12px 16px; min-width: 0; }
 .rrw-main > * { min-width: 0; }
+.rrw-view-tabs { display: inline-flex; margin-left: auto; border: 1px solid var(--bo-border, var(--border-color)); border-radius: 8px; overflow: hidden; }
+.rrw-view-tabs button { border: 0; background: none; padding: 3px 10px; font-size: 12px; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-view-tabs button.on { background: color-mix(in srgb, var(--bf-accent, #2563eb) 12%, transparent); color: var(--bf-accent, #2563eb); font-weight: 600; }
+.rrw-blank { background: #fff; color: #000; padding: 4px; }
+.rrw-blank .hf-blank-page { padding: 6px 0 18px; border-bottom: 1px dashed #cbd5e1; margin-bottom: 10px; }
 .rrw-act-note { font-size: 12px; color: var(--bo-text-2, var(--text-muted)); width: 100%; }
 .rrw-cat-g h5 { margin: 12px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--bo-text-2, var(--text-muted)); }
 .rrw-cat-i { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
@@ -231,8 +236,28 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 				${p.can_accept ? b("rrw-accept", __("Прийнято…"), true) : ""}
 				${p.can_correct ? b("rrw-correct", __("Уточнюючий")) : ""}
 				<div class="rrw-act-note">${p.filed_on ? __("Подано {0}", [day(p.filed_on)]) + (p.dps_reg_number ? ", " + __("квитанція № {0}", [esc(p.dps_reg_number)]) : "") : p.can_file ? __("Подайте звіт в Електронному кабінеті ДПС (або на сайті органу) і позначте «Подано» з номером квитанції") : ""}</div>
-				</div><div class="rrw-pane-body">${p.html}</div>`);
+				<div class="rrw-view-tabs"><button type="button" data-v="blank" class="${state.view !== "data" ? "on" : ""}">${__("Бланк")}</button><button type="button" data-v="data" class="${state.view === "data" ? "on" : ""}">${__("Дані й перевірки")}</button></div>
+				</div><div class="rrw-pane-body"></div>`);
+			show_view(p);
 			$pane().find(".rrw-pane-body").scrollTop(body);
+		});
+	}
+
+	// the report as it is filed (its approved blank, scaled to the pane) or the data with the checks
+	function show_view(p) {
+		const $body = $pane().find(".rrw-pane-body");
+		$pane().find(".rrw-view-tabs button").each(function () { $(this).toggleClass("on", this.dataset.v === (state.view || "blank")); });
+		if (state.view === "data") { $body.html(p.html); return; }
+		const draw = (html) => {
+			$body.html(`<div class="rrw-blank">${html}</div>`);
+			const width = $body.width() - 8;
+			$body.find(".hf-blank").each(function () { if (this.offsetWidth > width) this.style.zoom = String(width / this.offsetWidth); });
+		};
+		if (state.blank && state.blank.name === p.name) return draw(state.blank.html);
+		$body.html(`<div class="rrw-empty">${__("Бланк…")}</div>`);
+		frappe.xcall(RR + "print_html", { report: p.name }).then((r) => {
+			state.blank = { name: p.name, html: r.html };
+			if (state.preview && state.preview.name === p.name && state.view !== "data") draw(r.html);
 		});
 	}
 
@@ -256,13 +281,21 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 		doc.open();
 		doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.title)} ${esc(p.name)}</title>
 			<style>@page{size:A4;margin:${p.blank ? "8mm" : "12mm"}} body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0f172a;font-size:12px}
-			.hf-blank-page{padding:0!important}
+			.hf-blank-page{padding:0!important} @page land{size:A4 landscape;margin:8mm} .hf-land{page:land}
 			.rr-view .rr-scroll{max-height:none!important;overflow:visible!important} tr{page-break-inside:avoid}</style></head><body>${p.html}</body></html>`);
 		doc.close();
 		setTimeout(() => {
-			// a blank wider than A4 (1С measures its columns in its own units) is scaled to the page width
-			const page = 733;  // A4 − 2 × 8 mm at 96 dpi
-			doc.querySelectorAll(".hf-blank").forEach((t) => { if (t.offsetWidth > page) t.style.zoom = String(page / t.offsetWidth); });
+			// a blank wider than A4 (1С measures its columns in its own units) is scaled to the page width; a wide one
+			// (Д1 of the Податковий розрахунок, the register of tax invoices) prints on a landscape page
+			const portrait = 733, landscape = 1062;  // A4 − 2 × 8 mm at 96 dpi
+			doc.querySelectorAll(".hf-blank-page").forEach((page) => {
+				const t = page.querySelector("table") || page;
+				const width = Math.max(t.scrollWidth, t.offsetWidth);
+				const land = width > portrait * 1.25;
+				if (land) page.classList.add("hf-land");
+				const room = land ? landscape : portrait;
+				if (width > room) page.style.zoom = String(room / width);
+			});
 			frame.contentWindow.focus();
 			frame.contentWindow.print();
 			setTimeout(() => frame.remove(), 1000);
@@ -377,10 +410,11 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 	$root.on("click", ".rrw-new", () => new_report());
 	$root.on("click", ".rrw-back", () => $root.find(".rrw-main").removeClass("show-pane"));
 	$root.on("click", ".rrw-setup-btn", () => frappe.new_doc("Reporting Setting", { organization: org.get_value() }));
-	$root.on("click", ".rrw-fill", () => frappe.call({ method: RR + "fill_report", args: { report: state.preview.name }, freeze: true,
+	$root.on("click", ".rrw-fill", () => (state.blank = null) || frappe.call({ method: RR + "fill_report", args: { report: state.preview.name }, freeze: true,
 		freeze_message: __("Заповнення і перевірка…") }).then(() => { frappe.show_alert({ message: __("Звіт заповнено і перевірено"), indicator: "green" }); load(state.preview.name); }));
 	$root.on("click", ".rrw-form", () => frappe.set_route("Form", "Regulated Report", state.preview.name));
 	$root.on("click", ".rrw-print", () => print_report());
+	$root.on("click", ".rrw-view-tabs button", function () { state.view = this.dataset.v; show_view(state.preview); });
 	$root.on("click", ".rrw-file", () => file_report(false));
 	$root.on("click", ".rrw-accept", () => file_report(true));
 	$root.on("click", ".rrw-correct", () => frappe.confirm(__("Створити уточнюючий звіт за цей період?"), () =>

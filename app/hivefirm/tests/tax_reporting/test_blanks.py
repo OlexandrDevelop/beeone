@@ -47,3 +47,30 @@ class TestBlanks(HiveFirmTestCase):
         name = rr.create_report(org, "stat_vacancies", "custom", period_from="2026-03-01", period_to="2026-03-31")
         self.assertTrue(rr.print_html(name)["blank"])
         self.assertIsNone(values.BLANKS.get("tax_calc_pit"))
+
+
+class TestVatBlank(HiveFirmTestCase):
+    def test_appendix_1_has_every_invoice_with_numbers_and_totals(self):
+        import json
+
+        import frappe
+
+        from hivefirm.tax_reporting.blanks.forms import vat_return
+
+        rows = [{"section": "supply", "tin": "123456789012", "invoice_date": "2026-10-0%d" % (n + 1),
+                 "invoice_number": str(n + 1), "base": 1000, "vat": 200} for n in range(3)]
+        rows.append({"section": "purchase", "tin": "210987654321", "invoice_date": "2026-09-30", "invoice_number": "7",
+                     "base": 500, "vat": 100})
+        doc = frappe._dict(report_kind="vat_return", rows=[], organization=None,
+                           appendix_rows=[frappe._dict(appendix_code="D1", data=json.dumps(r)) for r in rows])
+        pages = vat_return.pages(doc, {})
+        self.assertEqual(len(pages), 2)
+        sheet, values_, tables = pages[1]
+        self.assertEqual(len(tables["T111"]), 3)
+        self.assertEqual(values_["R0111G6"], "3 000,00")
+        self.assertEqual(values_["R0111G7"], "600,00")
+        self.assertEqual(values_["R021G10"], "100,00")
+        self.assertEqual(tables["T21"][0]["G31"], "09")
+        html = render.html(render.expand(sheet, tables), {**values_, **render.table_values(tables)})
+        self.assertIn("03.10.2026", html)
+        self.assertIn(">3<", html)  # the rows are numbered

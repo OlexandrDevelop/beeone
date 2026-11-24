@@ -62,26 +62,24 @@ def check(code, text, ok, message="", warning=False):
 
 
 def employees_on(organization, on_date):
-    """The employees of the organization working on the date (hired on or before, not dismissed before)."""
+    """The staff employees of the organization working on the date: the latest «Employee History» record up to it (the
+    employees migrated from 1С have no hire date on the card), the civil-law contractors are not staff."""
     on = getdate(on_date)
-    return [e for e in frappe.get_all(
-        "Employee", filters={"organization": organization, "hire_date": ["<=", on]},
-        fields=["name", "individual", "employment_type", "dismissal_date", "position"])
-        if not e.dismissal_date or getdate(e.dismissal_date) >= on]
+    rows = frappe.db.sql(
+        """select h.employee, h.is_working, h.employment_type, e.individual, e.position
+           from `tabEmployee History` h join `tabEmployee` e on e.name = h.employee
+           where e.organization = %s and h.period <= %s order by h.employee, h.period, h.creation""",
+        (organization, on), as_dict=True)
+    last = {}
+    for r in rows:
+        last[r.employee] = r
+    return [frappe._dict(name=r.employee, individual=r.individual, employment_type=r.employment_type,
+                         position=r.position) for r in last.values()
+            if r.is_working and r.employment_type != "civil_contract"]
 
 
 def average_headcount(organization, date_from, date_to, main_only=True) -> float:
-    """The average number of the staff employees: the sum of the headcounts of every day / the days (наказ № 286, simplified:
-    every employee of the main place of work counts 1 for every calendar day he is employed)."""
-    start, end = getdate(date_from), getdate(date_to)
-    days = (end - start).days + 1
-    total = 0
-    filters = {"organization": organization, "hire_date": ["<=", end]}
-    for e in frappe.get_all("Employee", filters=filters, fields=["hire_date", "dismissal_date", "employment_type"]):
-        if main_only and e.employment_type not in (None, "", "main"):
-            continue
-        first = max(start, getdate(e.hire_date))
-        last = min(end, getdate(e.dismissal_date)) if e.dismissal_date else end
-        if last >= first:
-            total += (last - first).days + 1
-    return round(total / days, 0) if days else 0
+    """The average number of the staff employees (наказ Держстату № 286) — the same count as 1-ПВ (statistics)."""
+    from hivefirm.tax_reporting.statistics import average_headcount as by_history
+
+    return float(by_history(organization, date_from, date_to))

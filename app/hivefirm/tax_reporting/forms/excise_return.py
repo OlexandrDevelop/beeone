@@ -4,17 +4,19 @@
 """Декларація акцизного податку (1С: РегламентированныйОтчетДекларацияАкцизногоНалога).
 
 HiveFirm keeps no excise goods records: the lines of the declaration are entered by hand (a manual value stays on
-refill); the tax to pay is the line 4 the user gives. For the payers of the excise tax only.
+refill); the tax to pay is the sum of Д1 and Д2. For the payers of the excise tax only.
 """
 
 import frappe
 
 from hivefirm.tax_reporting.forms import common as c
 
-LINES = [("1", "Обсяг реалізованих підакцизних товарів (продукції), грн / одиниць"),
-         ("2", "Сума податкових зобов'язань з акцизного податку, нарахованих за звітний період"),
-         ("3", "Сума акцизного податку, що підлягає зменшенню (зарахуванню)"),
-         ("4", "Сума податкового зобов'язання, що підлягає сплаті до бюджету")]
+# the lines of «Розділ Д» of the declaration (retail sellers of excise goods and producers / importers of tobacco) —
+# the codes of the form, so the blank (blanks/forms/excise_return.py) prints them on their lines
+LINES = [("Д1", "Податкові зобов'язання з реалізації суб'єктами господарювання роздрібної торгівлі (за кодами територій)"),
+         ("Д2", "Податкові зобов'язання з реалізації тютюнових виробів, тютюну, рідин для електронних сигарет"),
+         ("Д2.1", "у тому числі з реалізації виробниками"),
+         ("Д2.2", "у тому числі з реалізації імпортерами")]
 
 
 def execute(filters=None):
