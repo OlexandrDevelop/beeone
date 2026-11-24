@@ -15,7 +15,7 @@ SECTION_TITLES = {
     "I": "Розділ I. Податкові зобов'язання",
     "II": "Розділ II. Податковий кредит",
     "III": "Розділ III. Розрахунки з бюджетом",
-    "declaration": "Показники декларації",
+    "declaration": "Показники",
     "adjustments": "Коригування фінансового результату",
 }
 STATUS = {
@@ -41,6 +41,8 @@ KEY_ORDER = ("row_no", "section", "counterparty", "full_name", "tin", "invoice_n
 APPENDIX_TITLES = {
     "D1": "Додаток Д1. Розшифровка податкових зобов'язань і податкового кредиту в розрізі контрагентів",
     "D5": "Додаток Д5. Розшифровка коригувань",
+    "КД": "Книга обліку доходів", "КДВ": "Книга обліку доходів і витрат", "РРО": "Звіт РРО за Z-звітами",
+    "ЄСВ": "Відомості про нарахування ЄСВ", "4ДФ": "Додаток 4ДФ. ПДФО і військовий збір за фізичними особами",
 }
 HIDDEN_KEYS = {"non_payer", "adjustment", "indent"}
 
@@ -144,8 +146,14 @@ def _head(doc, kind):
     return "".join(out)
 
 
+def _opening(row):
+    formula = row.formula or ""
+    return flt(formula.split("=", 1)[1]) if formula.startswith("opening=") else None
+
+
 def _sections(doc):
     out, current = [], None
+    two = any(_opening(r) is not None for r in doc.rows)
     for row in doc.rows:
         section = row.section or ""
         if section != current:
@@ -155,11 +163,15 @@ def _sections(doc):
             title = SECTION_TITLES.get(section, section)
             if title:
                 out.append(f"<h4>{escape_html(title)}</h4>")
-            out.append('<table><thead><tr><th>Рядок</th><th>Показник</th><th class="num">Сума, грн</th></tr></thead><tbody>')
+            amount_head = ('<th class="num">На початок</th><th class="num">На кінець</th>' if two
+                           else '<th class="num">Сума, грн</th>')
+            out.append(f'<table><thead><tr><th>Рядок</th><th>Показник</th>{amount_head}</tr></thead><tbody>')
         value = escape_html(row.text_value) if row.text_value else _money(row.value)
         mark = ' <span class="chip warn">змінено вручну</span>' if row.is_manual else ""
         out.append(f'<tr class="{"manual" if row.is_manual else ""}"><td class="code">{escape_html(row.row_code)}</td>'
-                   f"<td>{escape_html(row.row_title or '')}{mark}</td><td class=\"num\">{value}</td></tr>")
+                   f"<td>{escape_html(row.row_title or '')}{mark}</td>"
+                   + (f'<td class="num">{_money(_opening(row) or 0)}</td>' if two else "")
+                   + f'<td class="num">{value}</td></tr>')
     if current is not None:
         out.append("</tbody></table>")
     return "".join(out)

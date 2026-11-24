@@ -29,11 +29,13 @@ PAY_LINES = {
     "property_income_return": (("10", "11"), ()),
 }
 LINE_FIELDS = ("line", "row_code", "code", "line_code")
-TITLE_FIELDS = ("indicator", "row_title", "title", "label", "description")
+TITLE_FIELDS = ("indicator", "row_title", "line_name", "title", "label", "description")
 VALUE_FIELDS = ("base", "vat_amount", "amount", "value", "sum", "current", "closing")
 # appendix codes of the kind (cyrillic, docs «Коди форм XML») -> of the generator and its checks (latin)
 APPENDIX_CODES = {"Д1": "D1", "Д5": "D5"}
 PASSED, WARNING, ERROR = "Пройдено", "Попередження", "Помилка"
+# the table of a table form (no appendix of the kind) — its code (at most 10 characters) and title (view.APPENDIX_TITLES)
+TABLE_CODES = {"book_income": "КД", "book_income_expense": "КДВ", "retail_report": "РРО", "ssc_report": "ЄСВ"}
 MONTHS = {"month": 1, "quarter": 3, "half_year": 6, "nine_months": 9, "year": 12}
 
 
@@ -170,13 +172,18 @@ def _rows_of(data):
         _f, code = _first(row, LINE_FIELDS)
         if code:
             field, value = _first(row, VALUE_FIELDS)
+            # a balance form (Ф1): the end of the period is the value, the start goes beside it
+            opening = row.get("opening") if isinstance(row.get("closing"), (int, float)) else None
+            if opening is not None:
+                field, value = "closing", row["closing"]
             lines.append({
-                "section": str(row.get("section") or row.get("group") or ""),
+                # «Розділ» and «Показник» are mandatory columns: a form without sections is one section «Показники»
+                "section": str(row.get("section") or row.get("group") or "declaration")[:140],
                 "row_code": str(code),
-                "row_title": str(_first(row, TITLE_FIELDS)[1] or "")[:140],
+                "row_title": str(_first(row, TITLE_FIELDS)[1] or f"Рядок {code}")[:140],
                 "value": flt(value) if isinstance(value, (int, float)) else 0,
                 "text_value": "" if value is None or isinstance(value, (int, float)) else str(value)[:140],
-                "formula": field or "",
+                "formula": f"opening={flt(opening)}" if opening is not None else (field or ""),
                 "source": str(row.get("source") or "")[:140],
             })
         else:
@@ -214,7 +221,7 @@ def _appendix_rows(module, filters, kind, table):
             out.update({code: rows for code, rows in (("D1", d1), ("D5", d5)) if rows})
     elif table:
         code = APPENDIX_CODES.get(kind.appendices[0].appendix_code, kind.appendices[0].appendix_code) \
-            if kind.get("appendices") else kind.name
+            if kind.get("appendices") else TABLE_CODES.get(kind.name, kind.name[:10])
         out[code] = table
     return out
 
