@@ -109,10 +109,12 @@ PREDEFINED: list[dict] = [
     },
     {
         "code": "stat_enterprise_short",
-        "title": "1-підприємництво (коротка) — звіт про основні показники діяльності підприємства (Держстат)",
+        # the «коротка» form is not approved any more: № 1-підприємництво (річна), наказ Держстату від 20.06.2025 № 96
+        # (шаблон електронної форми S0400123 зі звіту за 2024 рік), не пізніше 28 лютого
+        "title": "1-підприємництво (річна) — структурне обстеження підприємства (Держстат)",
         "is_submitted": 1, "recipient": "Держстат",
         "form_code": "S01", "form_sub": "002", "form_version": "03", "xsd_name": "S0100203.xsd",
-        "periodicity": "year", "deadline_days": 120, "payment_days": None,
+        "periodicity": "year", "deadline_days": 59, "payment_days": None,
         "generator": "hivefirm.tax_reporting.statistics.enterprise_short", "signer_role": "Керівник",
     },
     {
@@ -194,7 +196,8 @@ PREDEFINED: list[dict] = [
         "title": "1-ціни (пром) — ціни виробників промислової продукції (Держстат)",
         "is_submitted": 1, "recipient": "Держстат",
         "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
-        "periodicity": "month", "deadline_days": 5, "payment_days": None,
+        # не пізніше 4-го числа місяця, наступного за звітним (наказ Держстату від 28.03.2024 № 66)
+        "periodicity": "month", "deadline_days": 4, "payment_days": None,
         "generator": FORMS + "prices_industry", "signer_role": "Керівник",
     },
 ]
@@ -257,6 +260,7 @@ BY_CODE: dict[str, dict] = {row["code"]: row for row in PREDEFINED}
 
 # titles supplied before T-2284: an unchanged one is replaced by the current title, an edited one is kept
 SUPERSEDED_TITLES: dict[str, tuple[str, ...]] = {
+    "stat_enterprise_short": ("1-підприємництво (коротка) — звіт про основні показники діяльності підприємства (Держстат)",),
     "ssc_report": (
         "Звіт щодо сум нарахованого єдиного внеску на загальнообов'язкове державне соціальне страхування "
         "(Додаток 4)",

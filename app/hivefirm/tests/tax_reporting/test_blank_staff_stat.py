@@ -75,18 +75,38 @@ class TestStaffStatBlanks(HiveFirmTestCase):
         self.assertIn("40,0", html)
 
     def test_forms_without_a_1c_blank(self):
-        doc = _doc(self.org, "property_income_return", rows=[("1", "Дохід від підприємницької діяльності", 850000)])
-        self.assertIn("850 000,00", _html_forms.property_income(doc))
+        """The forms drawn after the verified approved texts (_official_forms, 2026-11-24)."""
+        doc = _doc(self.org, "property_income_return", rows=[("1", "Дохід від підприємницької діяльності", 850000),
+                                                              ("4", "Чистий оподатковуваний дохід", 600000),
+                                                              ("6", "Сума ПДФО", 108000), ("8", "Сума ВЗ", 30000),
+                                                              ("9", "Сплачено", 8000), ("11", "ВЗ до доплати", 30000)])
+        html = _html_forms.property_income(doc)
+        self.assertIn("ПОДАТКОВА ДЕКЛАРАЦІЯ", html)
+        self.assertIn("№ 119", html)
+        self.assertIn("850 000,00", html)  # Ф2 graph 4
+        self.assertIn("100 000,00", html)  # 1.4 = 108 000 − 8 000 → line 10.11 graph 6 and line 20.1
+        self.assertIn("10.15", html)
         doc = _doc(self.org, "book_income", "custom", appendix=[("КД", 1, {"line_no": 1, "entry_date": "2025-03-05",
                                                                          "amount": 1500, "description": "Оплата"})])
         html = _html_forms.income_book(doc)
-        self.assertIn("КНИГА ОБЛІКУ ДОХОДІВ", html)
+        self.assertIn("довільній формі", html)
         self.assertIn("05.03.2025", html)
+        doc = _doc(self.org, "book_income_expense", appendix=[
+            ("КДВ", 1, {"section": "Доходи", "line_no": 1, "entry_date": "2025-03-05", "amount": 1500}),
+            ("КДВ", 2, {"section": "Витрати", "line_no": 1, "entry_date": "2025-03-05", "amount": 500, "proof_document": "ПН 7"})])
+        html = _html_forms.income_expense_book(doc)
+        self.assertIn("№ 261", html)
+        self.assertIn("1 000,00", html)  # graph 11 = 1 500 − 500
         doc = _doc(self.org, "stat_enterprise_short", rows=[("revenue", "Чистий дохід", 28119)])
-        self.assertIn("1-підприємництво", _html_forms.enterprise_short(doc))
+        html = _html_forms.enterprise_short(doc)
+        self.assertIn("№ 1-підприємництво", html)
+        self.assertIn("№ 96", html)
+        self.assertIn("Розділ 8", html)
         doc = _doc(self.org, "stat_prices_industry", "month", appendix=[("ЦП", 1, {"row_no": 1, "product": "Цегла",
                                                                                  "uom": "шт", "price": 12.5})])
-        self.assertIn("Цегла", _html_forms.prices_industry(doc))
+        html = _html_forms.prices_industry(doc)
+        self.assertIn("Цегла", html)
+        self.assertIn("№ 66", html)
         self.assertIn("ЗВІТ ПРО ОПЕРАЦІЇ", _html_forms.retail_report(_doc(self.org, "retail_report", "custom")))
 
     def test_report_prints_on_its_form(self):

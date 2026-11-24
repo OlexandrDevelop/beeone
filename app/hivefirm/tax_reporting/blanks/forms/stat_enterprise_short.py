@@ -1,7 +1,7 @@
-"""«1-підприємництво (коротка)» — the form HiveFirm draws itself (1С has no blank of it): _html_forms.enterprise_short."""
+"""№ 1-підприємництво (річна) «Структурне обстеження підприємства» (наказ Держстату від 20.06.2025 № 96) — the form HiveFirm draws after the approved text (_official_forms.enterprise_annual)."""
 
-from hivefirm.tax_reporting.blanks.forms import _html_forms
+from hivefirm.tax_reporting.blanks.forms import _official_forms
 
 
 def pages(doc, head):
-    return [_html_forms.enterprise_short(doc)]
+    return [_official_forms.enterprise_annual(doc)]

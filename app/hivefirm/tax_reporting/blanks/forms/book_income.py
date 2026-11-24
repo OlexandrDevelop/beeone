@@ -1,7 +1,7 @@
-"""«Книга обліку доходів» — the form HiveFirm draws itself (1С has no blank of it): _html_forms.income_book."""
+"""облік доходів платника єдиного податку в довільній формі (форма книги скасована з 01.01.2021) — the form HiveFirm draws after the approved text (_official_forms.income_book)."""
 
-from hivefirm.tax_reporting.blanks.forms import _html_forms
+from hivefirm.tax_reporting.blanks.forms import _official_forms
 
 
 def pages(doc, head):
-    return [_html_forms.income_book(doc)]
+    return [_official_forms.income_book(doc)]

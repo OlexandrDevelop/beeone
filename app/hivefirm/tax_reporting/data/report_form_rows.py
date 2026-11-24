@@ -15,7 +15,7 @@ SECTION = "A1"
 
 # form name for the messages -> kind code
 FORM_NAMES: dict[str, str] = {
-    "stat_enterprise_short": "1-підприємництво (коротка)",
+    "stat_enterprise_short": "1-підприємництво (річна)",
     "stat_labour": "1-ПВ (квартальна)",
 }
 

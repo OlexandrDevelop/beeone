@@ -1,7 +1,7 @@
-"""«Податкова декларація про майновий стан і доходи» — the form HiveFirm draws itself (1С has no blank of it): _html_forms.property_income."""
+"""податкова декларація про майновий стан і доходи з додатком Ф2 (наказ Мінфіну від 02.10.2015 № 859 у редакції від 19.08.2025) — the form HiveFirm draws after the approved text (_official_forms.property_income)."""
 
-from hivefirm.tax_reporting.blanks.forms import _html_forms
+from hivefirm.tax_reporting.blanks.forms import _official_forms
 
 
 def pages(doc, head):
-    return [_html_forms.property_income(doc)]
+    return [_official_forms.property_income(doc)]

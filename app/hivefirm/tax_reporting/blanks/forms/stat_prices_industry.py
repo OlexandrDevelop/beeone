@@ -1,7 +1,7 @@
-"""«1-ціни (пром)» — the form HiveFirm draws itself (1С has no blank of it): _html_forms.prices_industry."""
+"""№ 1-ціни (пром) (місячна) (наказ Держстату від 28.03.2024 № 66) — the form HiveFirm draws after the approved text (_official_forms.prices_industry)."""
 
-from hivefirm.tax_reporting.blanks.forms import _html_forms
+from hivefirm.tax_reporting.blanks.forms import _official_forms
 
 
 def pages(doc, head):
-    return [_html_forms.prices_industry(doc)]
+    return [_official_forms.prices_industry(doc)]

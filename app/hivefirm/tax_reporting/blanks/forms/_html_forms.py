@@ -4,12 +4,9 @@
 """The forms 1С has no blank of, drawn by HiveFirm in the style of the blanks (A4, Arial 7–9 pt, bordered tables): the
 head of the form as approved, the requisites of the payer, the lines / the table of the report, the signatures.
 
-- 1-підприємництво (коротка) (річна) — Держстат;
-- 1-ціни (пром) (місячна) — Держстат;
-- податкова декларація про майновий стан і доходи (ФОП на загальній системі) with the calculation of the tax
-  liabilities from the business activity (додаток Ф3 / розділ IV);
-- книга обліку доходів; книга обліку доходів і витрат;
-- звіт РРО (internal, not filed).
+- звіт РРО (internal, not filed);
+- the official forms without a 1С blank (1-підприємництво (річна), 1-ціни (пром), декларація про майновий стан і
+  доходи, the typical form of the income and expenses, the free-form income record): _official_forms.
 """
 
 import json
@@ -73,135 +70,15 @@ def _footer(doc, info):
             + f'<p>телефон: {s.e(info.phone)} &nbsp; електронна пошта: {s.e(info.email)}</p>')
 
 
-# ---------------------------------------------------------------- 1-підприємництво (коротка)
-
-ENTERPRISE_LINES = {  # the code of the line of the form, the unit
-    "revenue": ("01", "тис. грн"), "cost_of_sales": ("02", "тис. грн"), "employees_avg": ("03", "осіб"),
-    "payroll_fund": ("04", "тис. грн"),
-}
-
-
-def enterprise_short(doc):
-    info = s.org_info(doc.organization)
-    rows = []
-    for r in _lines(doc):
-        code, unit = ENTERPRISE_LINES.get(r.row_code, (r.row_code, ""))
-        rows.append([s.e(r.row_title), f'<span class="c">{code}</span>', s.e(unit),
-                     s.e(r.text_value) or s.num(r.value, 0)])
-    body = _stat_head(doc, info, "ЗВІТ ПРО ОСНОВНІ ПОКАЗНИКИ ДІЯЛЬНОСТІ ПІДПРИЄМСТВА",
-                      "Форма № 1-підприємництво (коротка) (річна)",
-                      "ЗАТВЕРДЖЕНО<br>Наказ Державної служби статистики України", "не пізніше 1 травня")
-    body += "<h2>Розділ 1. Основні економічні показники</h2>"
-    body += s.grid([["Найменування показника", "Код рядка", "Одиниця виміру", "Значення"],
-                    ["А", "Б", "В", "1"]], rows, widths=["58%", "10%", "14%", "18%"], numeric_from=3)
-    return s.page(body + _footer(doc, info))
-
-
-# ---------------------------------------------------------------- 1-ціни (пром)
-
-def prices_industry(doc):
-    info = s.org_info(doc.organization)
-    table = _table(doc, "ЦП")
-    rows = [[s.e(r.get("row_no")), s.e(r.get("product")), s.e(r.get("uom")), s.money(r.get("price_previous")),
-             s.money(r.get("price")), s.num(r.get("index"), 1)] for r in table]
-    if not rows:
-        rows = [["", "Продажів власної продукції у звітному місяці немає", "", "", "", ""]]
-    body = _stat_head(doc, info, "ЗВІТ ПРО ЦІНИ ВИРОБНИКІВ ПРОМИСЛОВОЇ ПРОДУКЦІЇ", "Форма № 1-ціни (пром) (місячна)",
-                      "ЗАТВЕРДЖЕНО<br>Наказ Державної служби статистики України", "не пізніше 5-го числа після звітного місяця")
-    body += "<h2>Ціни виробників на представники промислової продукції (без ПДВ, акцизного податку)</h2>"
-    body += s.grid([["№ з/п", "Найменування продукції-представника", "Одиниця виміру",
-                     "Ціна за попередній місяць, грн", "Ціна за звітний місяць, грн", "Індекс цін, %"],
-                    ["А", "Б", "В", "1", "2", "3"]], rows, widths=["6%", "44%", "10%", "14%", "14%", "12%"],
-                   numeric_from=3)
-    return s.page(body + _footer(doc, info))
-
-
-# ---------------------------------------------------------------- the FOP tax forms
-
-def _fop_head(doc, info, title, approved):
-    return (
-        _approved(approved)
-        + f'<h1>{title}</h1>'
-        + f'<p class="c">{_type_boxes(doc)}</p>'
-        + '<table>'
-        + f'<tr><td style="width:40%">Звітний (податковий) період</td><td>{s.e(_period(doc))}</td></tr>'
-        + f'<tr><td>Прізвище, ім\'я, по батькові (за наявності) платника податку</td><td>{s.e(info.name)}</td></tr>'
-        + f'<tr><td>Реєстраційний номер облікової картки платника податків (РНОКПП)</td><td>{s.e(info.code)}</td></tr>'
-        + f'<tr><td>Податкова адреса (місце проживання)</td><td>{s.e(info.address)}</td></tr>'
-        + f'<tr><td>Контролюючий орган</td><td>{s.e(doc.get("tax_office_code") or "")}</td></tr>'
-        + f'<tr><td>Телефон, e-mail</td><td>{s.e(info.phone)} {s.e(info.email)}</td></tr></table>'
-    )
-
-
-def property_income(doc):
-    info = s.org_info(doc.organization)
-    rows = [[f'<span class="c">{s.e(r.row_code)}</span>', s.e(r.row_title),
-             s.e(r.text_value) or s.money(r.value)] for r in _lines(doc)]
-    body = _fop_head(doc, info, "ПОДАТКОВА ДЕКЛАРАЦІЯ<br>ПРО МАЙНОВИЙ СТАН І ДОХОДИ",
-                     "ЗАТВЕРДЖЕНО<br>Наказ Міністерства фінансів України<br>02.10.2015 № 859<br>"
-                     "(у редакції наказу Міністерства фінансів України чинної на звітний період)")
-    body += ("<h2>Розрахунок податкових зобов'язань з податку на доходи фізичних осіб та військового збору "
-             "від провадження господарської діяльності (додаток Ф3)</h2>")
-    body += s.grid([["№ рядка", "Показник", "Сума, грн"]], rows, widths=["10%", "68%", "22%"], numeric_from=2)
-    body += ('<p>Інформація, наведена в декларації, є достовірною.</p>'
-             + s.signatures(doc.organization, (("head", "Платник податку"),)))
-    return s.page(body)
-
-
-def _book(doc, title, sections):
-    info = s.org_info(doc.organization)
-    body = (_approved("ЗАТВЕРДЖЕНО<br>Наказ Міністерства фінансів України")
-            + f'<h1>{title}</h1>'
-            + '<table>'
-            + f'<tr><td style="width:40%">Прізвище, ім\'я, по батькові (найменування) платника</td><td>{s.e(info.name)}</td></tr>'
-            + f'<tr><td>РНОКПП / код ЄДРПОУ</td><td>{s.e(info.code)}</td></tr>'
-            + f'<tr><td>Податкова адреса</td><td>{s.e(info.address)}</td></tr>'
-            + f'<tr><td>Період</td><td>{s.e(_period(doc))}</td></tr></table>')
-    for heading, head, rows, widths, numeric in sections:
-        if heading:
-            body += f"<h2>{heading}</h2>"
-        body += s.grid(head, rows or [[""] * len(head[0])], widths=widths, numeric_from=numeric)
-    body += s.signatures(doc.organization, (("head", "Платник податку (керівник)"),))
-    return s.page(body)
-
-
-def income_book(doc):
-    table = _table(doc, "КД")
-    rows = []
-    for r in table:
-        if r.get("line_no") in (None, "") and not r.get("entry_date"):
-            rows.append(["", f'<span class="b">{s.e(r.get("description") or "Разом")}</span>', "",
-                         f'<span class="b">{s.money(r.get("period_total") or r.get("amount"))}</span>', "", ""])
-            continue
-        rows.append([s.e(r.get("line_no")), s.day(r.get("entry_date")), s.e(r.get("description") or ""),
-                     s.money(r.get("amount")), s.money(r.get("vat_amount")), s.money(r.get("cumulative"))])
-    head = [["№ з/п", "Дата (число, місяць, рік)", "Зміст операції / документ", "Сума доходу, грн",
-             "у т. ч. ПДВ, грн", "Дохід наростаючим підсумком з початку року, грн"], ["1", "2", "3", "4", "5", "6"]]
-    return _book(doc, "КНИГА ОБЛІКУ ДОХОДІВ", [("", head, rows, ["6%", "13%", "39%", "14%", "12%", "16%"], 3)])
-
-
-def income_expense_book(doc):
-    table = _table(doc, "КДВ")
-    sections, current, rows = [], None, []
-    for r in table:
-        section = r.get("section") or ""
-        if section != current and rows:
-            sections.append((current, rows))
-            rows = []
-        current = section
-        total = not r.get("entry_date")
-        rows.append([s.e(r.get("line_no") or ""), s.day(r.get("entry_date")),
-                     (f'<span class="b">{s.e(r.get("description") or "")}</span>' if total else
-                      s.e(" / ".join(x for x in (r.get("description"), r.get("source_document")) if x))),
-                     s.e(r.get("proof_document") or ""),
-                     f'<span class="b">{s.money(r.get("amount"))}</span>' if total else s.money(r.get("amount"))])
-    if rows:
-        sections.append((current, rows))
-    head = [["№ з/п", "Дата", "Зміст операції", "Документ, що підтверджує", "Сума, грн"], ["1", "2", "3", "4", "5"]]
-    widths = ["6%", "12%", "44%", "22%", "16%"]
-    return _book(doc, "КНИГА ОБЛІКУ ДОХОДІВ І ВИТРАТ",
-                 [(f"Розділ: {s.e(name)}", head, r, widths, 4) for name, r in sections]
-                 or [("", head, [], widths, 4)])
+# 1-підприємництво, 1-ціни (пром), the declaration of the property and income and the books are drawn after their
+# verified approved texts in _official_forms (2026-11-24); the old names stay for the callers
+from hivefirm.tax_reporting.blanks.forms._official_forms import (  # noqa: E402,F401
+    enterprise_annual as enterprise_short,
+    income_book,
+    income_expense_book,
+    prices_industry,
+    property_income,
+)
 
 
 # ---------------------------------------------------------------- the RRO report (internal)
