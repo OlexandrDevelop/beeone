@@ -133,24 +133,9 @@ hivefirm.sales.shipment_prices_dialog = function (frm) {
 	dialog.show();
 };
 
-// «Підбір»: items of the catalogue are added; the same position gets quantity + 1
+// «Підбір»: the shared picker (public/js/hivefirm_picker.js, docs/склад/підбір-запасів.md)
 hivefirm.sales.shipment_pick = function (frm) {
-	new frappe.ui.form.MultiSelectDialog({
-		doctype: "Item",
-		target: frm,
-		add_filters_group: 1,
-		get_query() {
-			return { filters: { item_type: ["in", ["stock", "bundle"]] } };
-		},
-		action(selections) {
-			cur_dialog && cur_dialog.hide();
-			const next = (items) => {
-				if (!items.length) return Promise.resolve();
-				return hivefirm.sales.shipment_call(frm, `${hivefirm.sales.SHIPMENT_API}.add_item_command`, { item: items[0] }).then(() => next(items.slice(1)));
-			};
-			next(selections || []);
-		},
-	});
+	hivefirm.picker.open(frm);
 };
 
 // «Сканер штрихкодів»: a barcode is scanned into the dialog, the position is added by the server

@@ -361,8 +361,12 @@ def _candidate_items(params):
         "disabled": 0,
         "item_type": ["in", list(allowed_item_types(params["caller_doctype"]))],
     }
+    if params.get("only_items"):
+        filters["name"] = ["in", list(params["only_items"])]
     group_names = item_names_in_group(params.get("item_group"))
     if group_names is not None:
+        if "name" in filters:
+            group_names = [n for n in group_names if n in filters["name"][1]]
         filters["name"] = ["in", group_names or [""]]
     found = search_items(params.get("search"))
     if found is not None:
@@ -624,7 +628,9 @@ def convert_unit(item, row, new_uom):
 
 def _free_qty(params, row):
     """Free balance of the position in its unit, from the list of the dialog."""
-    for listed in picker_rows({**params, "uom": row.get("uom")}):
+    # only this item, without prices: the whole group of the dialog took seconds per row (picker_api, 2026-11-24)
+    only = {**params, "uom": row.get("uom"), "only_items": [row["item"]], "item_group": None, "search": "", "show_price": 0}
+    for listed in picker_rows(only):
         if (
             listed["item"] == row["item"]
             and (listed["item_variant"] or "") == (row.get("item_variant") or "")
