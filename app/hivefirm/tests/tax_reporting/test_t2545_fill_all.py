@@ -115,3 +115,21 @@ class TestFillAll(HiveFirmTestCase):
         self.assertEqual(frappe.db.get_value("Regulated Report", name, "period_from").isoformat(), "2026-06-01")
         rows = workplace.obligations(organization, "2026-07-01", "2026-07-31")["rows"]
         self.assertEqual([r["report"] for r in rows if r["period_label"] == "червень 2026"], [name])
+
+
+class TestVatCarry(HiveFirmTestCase):
+    """The negative value of the previous accepted declaration joins the credit; its rest is carried on (as 1С)."""
+
+    def test_the_carried_negative_value_is_not_lost(self):
+        filler = TestFillAll()
+        doc = filler._vat_return()  # June: liabilities 200, credit 100
+        frappe.get_doc({"doctype": "Regulated Report", "organization": doc.organization, "report_kind": "vat_return",
+                        "periodicity": "month", "period_from": "2026-05-01", "report_type": "original",
+                        "posting_date": "2026-06-10", "status": "accepted",
+                        "rows": [{"section": "III", "row_code": "22", "row_title": "carry", "value": 300}]}).insert()
+        doc.fill_all()
+        doc.reload()
+        lines = {r.row_code: r.value for r in doc.rows}
+        self.assertEqual((lines["10.1"], lines["16"], lines["19"], lines["16.1"], lines["17"], lines["18"], lines["22"]),
+                         (200, 100, 300, 400, 0, 200, 200))
+        self.assertEqual(doc.amount_to_pay, 0)
