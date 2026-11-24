@@ -140,3 +140,47 @@ def make_special_wear_issue(**values):
     if not doc_values.get("business_line"):
         doc_values["business_line"] = make_business_line().name
     return frappe.get_doc(doc_values).insert(ignore_permissions=True)
+
+
+def make_lease_agreement(**values):
+    """Create a Lease Agreement (MAI-014) of the organization as the lessee.
+
+    `lease_kind` is «operating» by default (off-balance value 12 000, rent 1 000 a month, a new expense item);
+    «finance» gets a new not accepted Fixed Asset and a fair value of 10 000. A missing organization, lessor and its
+    contract of the kind «Інше» (the only kind a lease takes) in UAH get new records.
+    """
+    from hivefirm.tests.factories.company import make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+    from hivefirm.tests.factories.finance import make_income_expense_item
+    from hivefirm.tests.factories.products import make_vat_rate
+
+    kind = values.get("lease_kind") or "operating"
+    organization = values.get("organization") or make_organization().name
+    counterparty = values.get("counterparty") or make_counterparty(is_supplier=1).name
+    data = {
+        "doctype": "Lease Agreement",
+        "title": f"Оренда {make_tag(8)}",
+        "organization": organization,
+        "lease_kind": kind,
+        "counterparty": counterparty,
+        "object_name": f"Об'єкт {make_tag(6)}",
+        "start_date": "2026-01-01",
+        "end_date": "2028-12-31",
+    }
+    if kind == "operating":
+        data.update(off_balance_value=12000, monthly_rent=1000)
+    else:
+        data.update(fair_value=10000, discount_rate=0)
+    data.update(values)
+    if not data.get("contract"):
+        data["contract"] = make_counterparty_contract(
+            counterparty=counterparty, organization=organization, contract_kind="other",
+            settlement_currency=make_currency("UAH").name,
+        ).name
+    if not data.get("vat_rate"):
+        data["vat_rate"] = make_vat_rate(vat_kind="taxable").name
+    if kind == "operating" and not data.get("income_expense_item"):
+        data["income_expense_item"] = make_income_expense_item().name
+    if kind == "finance" and not data.get("asset"):
+        data["asset"] = make_fixed_asset().name
+    return frappe.get_doc(data).insert(ignore_permissions=True)

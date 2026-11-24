@@ -126,7 +126,11 @@ def posting_case_class():
 
         def setUp(self):
             super().setUp()
+            from hivefirm.ledger.resolver import clear_account_cache
             from hivefirm.tests.factories.company import make_business_unit
+
+            # the names of the records come again after the rollback of a test: an account found for them before is stale
+            clear_account_cache()
             from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
             from hivefirm.tests.factories.products import make_item, make_vat_rate
 
@@ -166,6 +170,21 @@ def posting_case_class():
             self.assertEqual(entries(doc, registers), [])
 
     return PostingCase
+
+
+def put_entry(organization, posting_date, registrar_type="Ledger Operation", dr=None, cr=None, amount=0, dr_subconto=(), cr_subconto=()):
+    """One Ledger Entry of a fictitious registrar; ``*_subconto`` — [(kind, value)] in the order of the account."""
+    from frappe.beeone.registers.record_set import register_write
+
+    from hivefirm.tests.factories import make_tag
+
+    row = {"organization": organization, "account_dr": dr, "account_cr": cr, "amount": amount, "posting_date": posting_date}
+    for side, values in (("dr", dr_subconto), ("cr", cr_subconto)):
+        for slot, (kind, value) in enumerate(values, 1):
+            row[f"subconto_{side}_{slot}"] = value
+            row[f"subconto_{side}_kind_{slot}"] = kind
+    with register_write():
+        RecordSet("Ledger Entry", registrar_type, f"T2532-{make_tag(8)}").replace([row])
 
 
 def make_real(doctype, organization, **values):
