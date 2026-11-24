@@ -7,7 +7,8 @@ import frappe
 
 from hivefirm.inventory import picker_api
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories.company import make_business_unit, make_organization
+from hivefirm.tests.factories import make_tag
+from hivefirm.tests.factories.company import make_business_unit, make_currency, make_organization
 from hivefirm.tests.factories.inventory import put_bin_stock, put_stock
 from hivefirm.tests.factories.pricing import make_counterparty_item_price, make_price_type
 from hivefirm.tests.factories.products import make_item
@@ -18,11 +19,12 @@ class TestPickerApi(HiveFirmTestCase):
         super().setUp()
         self.org = make_organization().name
         self.wh = make_business_unit(unit_type="warehouse").name
-        self.group = make_item(is_group=1, item_name="Picker group").name
-        self.item = make_item(parent_item=self.group, item_name="Picker plaster MP-75").name
-        self.other = make_item(parent_item=self.group, item_name="Picker putty").name
+        self.tag = make_tag(8)
+        self.group = make_item(is_group=1, item_name=f"Picker group {self.tag}").name
+        self.item = make_item(parent_item=self.group, item_name=f"Picker plaster {self.tag} MP-75").name
+        self.other = make_item(parent_item=self.group, item_name=f"Picker putty {self.tag}").name
         make_counterparty_item_price(item=self.item, price=200, period="2026-06-01 10:00:00")
-        self.vip = make_price_type(is_dynamic=1, base_source="last_purchase", rounding_method="step_0_01",
+        self.vip = make_price_type(is_dynamic=1, base_source="last_purchase", rounding_method="step_0_01", amount_includes_vat=0,
                                    group_markups=[{"item": self.group, "markup_percent": 10}]).name
         put_bin_stock(self.org, self.wh, self.item, 7)
         put_stock(self.org, self.wh, self.item, 7, amount=1260)
@@ -44,7 +46,7 @@ class TestPickerApi(HiveFirmTestCase):
         self.assertIsNone(rows[self.other]["price"])
 
     def test_search_every_word_and_stock_filter(self):
-        self.assertEqual(set(self.rows(search="plaster 75")), {self.item})
+        self.assertEqual(set(self.rows(search=f"plaster {self.tag} 75")), {self.item})
         self.assertEqual(set(self.rows(item_group=self.group, filter="stock")), {self.item})
 
     def test_context_and_detail(self):
@@ -58,12 +60,11 @@ class TestPickerApi(HiveFirmTestCase):
         self.assertIn(220, [p["price"] for p in detail["prices"]])
 
     def test_transfer_adds_rows_with_the_price(self):
-        from hivefirm.tests.factories.sales import make_customer_order
-
-        order = make_customer_order(organization=self.org)
-        order.inventory = []
+        order = {"doctype": "Customer Order", "operation_kind": "sale", "organization": self.org, "posting_date": "2026-06-15",
+                 "currency": make_currency("UAH").name, "exchange_rate": 1, "exchange_multiplicity": 1,
+                 "price_type": self.vip, "vat_taxation": "taxable", "inventory": []}
         result = picker_api.transfer(
-            "Customer Order", json.dumps(order.as_dict(), default=str),
+            "Customer Order", json.dumps(order),
             json.dumps([{"item": self.item, "qty": 3, "price": 220}]), json.dumps(self.params),
         )
         self.assertEqual(result["errors"], [])
