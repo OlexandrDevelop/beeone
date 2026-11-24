@@ -117,13 +117,17 @@ def contract_values(contract) -> dict:
     )
 
 
-def settlements(doc, contract, counterparty, document=None, *, advance=False) -> tuple[str, dict, str | None]:
+def settlements(doc, contract, counterparty, document=None, *, advance=False, sign=None) -> tuple[str, dict, str | None]:
     """РО(розрахунки / аванси, Д) with its subconto (К; Д; ДР) and the currency of the contract when it is a foreign one.
 
     ``document`` is the settlement document (DocType, name) or a document object; the document itself by default.
+    ``sign`` («debit» / «credit») is the side of the balance the entry makes: a contract «Інше» has 377 for a debit
+    balance and 685 for a credit one (docs/бухоблік/рахунки-обліку.md).
     """
     currency = foreign_contract_currency(contract)
-    account = account_for("advances" if advance else "settlements", doc.organization, contract=contract, currency=bool(currency)).account
+    account = account_for(
+        "advances" if advance else "settlements", doc.organization, contract=contract, currency=bool(currency), sign=sign
+    ).account
     if document is None:
         document = (doc.doctype, doc.name)
     return account, build(account, counterparty=counterparty, contract=contract, settlement_document=document), currency

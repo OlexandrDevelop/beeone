@@ -8,7 +8,6 @@ docs/взаєморозрахунки/повернення-тари.md. The retu
 «для тари 204 або 284»); the deposit has no VAT.
 """
 
-import unittest
 
 from hivefirm.tests.ledger.t2267_harness import by_code, codes, entries, make_doc, posting_case_class
 
@@ -86,9 +85,8 @@ class TestPackagingReturnPostings(PackagingCase):
 
     # docs/бухоблік/проводки-документів.md, ТР-3: «РО(розрахунки, Д) (К; Д; ДР) | РО(запаси, Н, С) (Н; С) | `amount` рядка | так (Кт)»;
     # ТР-4: «РО(запаси, Н, С) (Н; С) | РО(розрахунки, Д) (К; Д; ДР) | `amount` рядка | так (Дт)».
-    # Actual: ValidationError «Document «Packaging Return» cannot be the subconto «Документи розрахунків з контрагентами»» —
+    # Was before T-2532: ValidationError «Document «Packaging Return» cannot be the subconto «Документи розрахунків з контрагентами»» —
     # Packaging Return is not in SETTLEMENT_DOCTYPES (hivefirm/ledger/data/subconto_kinds.py), the return is not posted.
-    @unittest.expectedFailure
     def test_tr_3_returned_to_the_supplier(self):
         result = entries(self._doc("to_supplier"))
         self.assertEqual(codes(result), ["ТР-3"])
@@ -98,7 +96,6 @@ class TestPackagingReturnPostings(PackagingCase):
         )
         self.assertEqual(result[0]["qty_cr"], 10, "ТР-3 quantity")
 
-    @unittest.expectedFailure
     def test_tr_4_returned_by_the_customer(self):
         result = entries(self._doc("from_customer"))
         self.assertEqual(codes(result), ["ТР-4"])

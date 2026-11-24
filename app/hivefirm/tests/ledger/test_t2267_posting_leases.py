@@ -8,7 +8,6 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 docs/майно/повернення-з-оренди.md, docs/майно/нарахування-оренди.md, docs/майно/нарахування-за-фінансовою-орендою.md.
 """
 
-import unittest
 
 from hivefirm.tests.ledger.t2267_harness import by_code, codes, entries, make_doc, posting_case_class
 
@@ -44,9 +43,8 @@ class TestFinanceLeaseReceiptPostings(LeaseCase):
         )
 
     # docs/бухоблік/проводки-документів.md, ФЛ-2: «644 (К; ДР = цей документ) … | 685 (К; Д) | `vat_amount`».
-    # Actual: ValidationError «Document «Leased Asset Receipt» cannot be the subconto «Документи розрахунків з контрагентами»»
+    # Was before T-2532: ValidationError «Document «Leased Asset Receipt» cannot be the subconto «Документи розрахунків з контрагентами»»
     # (the Subconto Kind settlement_document does not allow the DocType), so a payer cannot post a finance lease with VAT.
-    @unittest.expectedFailure
     def test_fl_2_vat_of_the_lessor_to_644_for_a_payer(self):
         entry = by_code(entries(self._doc()))["ФЛ-2"]
         self.assertEntry(
@@ -96,9 +94,8 @@ class TestOperatingLeasePostings(LeaseCase):
         self.operating = self.lease()
 
     # docs/бухоблік/проводки-документів.md, ОР-1: «01 (К = орендодавець) | — (позабалансова, одностороння) | `amount`».
-    # Actual: ValidationError «contract: subconto is not defined on the account 01» — the rule gives 01 the contract of the
+    # Was before T-2532: ValidationError «contract: subconto is not defined on the account 01» — the rule gives 01 the contract of the
     # lease too, the chart gives 01 only «Контрагенти»; the receipt of an operating lease cannot be posted.
-    @unittest.expectedFailure
     def test_or_1_receipt_one_sided_debit_01(self):
         doc = make_doc("Leased Asset Receipt", self.payer, operation_kind="operating", lease=self.operating.name, amount=12000)
         result = entries(doc)
@@ -106,8 +103,7 @@ class TestOperatingLeasePostings(LeaseCase):
         self.assertEntry(result[0], "01", None, 12000, dr__counterparty=self.supplier)
 
     # docs/бухоблік/проводки-документів.md, ОР-2: «— (позабалансова, одностороння) | 01 (К = орендодавець) | `amount`».
-    # Actual: ValidationError «contract: subconto is not defined on the account 01» (as ОР-1).
-    @unittest.expectedFailure
+    # Was before T-2532: ValidationError «contract: subconto is not defined on the account 01» (as ОР-1).
     def test_or_2_return_one_sided_credit_01(self):
         doc = make_doc("Leased Asset Return", self.payer, lease=self.operating.name, amount=12000)
         result = entries(doc)
@@ -134,9 +130,8 @@ class TestRentAccrualPostings(LeaseCase):
     # docs/бухоблік/проводки-документів.md, ОР-3: «витрати статті `income_expense_item` договору (СДВ; П = `department` договору) |
     # РО(розрахунки, Д) (К; Д; ДР = цей документ) | `amount_net` (неплатник ПДВ — `amount`)»; ОР-4: «644 (К; ДР = цей документ) |
     # РО(розрахунки, Д) (К; Д) | `vat_amount`».
-    # Actual: ValueError «No default account for settlements, contract kind 'other', sign None» — the rules ask
+    # Was before T-2532: ValueError «No default account for settlements, contract kind 'other', sign None» — the rules ask
     # РО(розрахунки) without the sign of the balance, so a Rent Accrual cannot be posted.
-    @unittest.expectedFailure
     def test_or_3_rent_net_of_vat_of_a_payer(self):
         entry = by_code(entries(self._doc()))["ОР-3"]
         self.assertEntry(
@@ -145,13 +140,11 @@ class TestRentAccrualPostings(LeaseCase):
             cr__counterparty=self.supplier, cr__contract=self.operating.contract,
         )
 
-    @unittest.expectedFailure
     def test_or_4_vat_of_the_lessor_of_a_payer(self):
         entry = by_code(entries(self._doc()))["ОР-4"]
         self.assertEntry(entry, "644", "685", 200, dr__counterparty=self.supplier, cr__counterparty=self.supplier, cr__contract=self.operating.contract)
         self.assertEqual(entry["subconto_dr"]["settlement_document"], ("Rent Accrual", "REN-T2267-1"), "ОР-4")
 
-    @unittest.expectedFailure
     def test_or_3_whole_amount_and_no_or_4_for_a_non_payer(self):
         lease = self.lease(self.non_payer)
         result = by_code(entries(self._doc(self.non_payer, lease)))

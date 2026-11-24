@@ -112,7 +112,8 @@ def rule_or_1(ctx: PostingContext) -> list[dict]:
     return [
         {
             "dr": OFF_BALANCE,
-            "dr_subconto": _lessor_subconto(OFF_BALANCE, _lease(doc)),
+            # 01 has only «Контрагенти» in the chart: the lessor, without the contract
+            "dr_subconto": build(OFF_BALANCE, counterparty=_lease(doc).get("counterparty")),
             "amount": c.base(doc, amount),
             "content": "Отримано майно в операційну оренду",
         }
@@ -128,7 +129,8 @@ def rule_or_2(ctx: PostingContext) -> list[dict]:
     return [
         {
             "cr": OFF_BALANCE,
-            "cr_subconto": _lessor_subconto(OFF_BALANCE, _lease(doc)),
+            # 01 has only «Контрагенти» in the chart: the lessor, without the contract
+            "cr_subconto": build(OFF_BALANCE, counterparty=_lease(doc).get("counterparty")),
             "amount": c.base(doc, amount),
             "content": "Повернено орендоване майно",
         }
@@ -157,8 +159,9 @@ def rule_or_3(ctx: PostingContext) -> list[dict]:
     lease = _rent_lease(row)
     item = lease.get("income_expense_item")
     expense = account_for("income_expense", doc.organization, obj=item).account
+    # the rent owed to the lessor: a credit balance (685 for the contract «Інше» of a lease)
     credit, credit_subconto, currency = c.settlements(
-        doc, lease.get("contract"), lease.get("counterparty") or c.field(row, "counterparty")
+        doc, lease.get("contract"), lease.get("counterparty") or c.field(row, "counterparty"), sign="credit"
     )
     entry = {
         "dr": expense,
@@ -177,7 +180,7 @@ def rule_or_4(ctx: PostingContext) -> list[dict]:
     vat = c.d(c.field(row, "vat_amount"))
     lease = _rent_lease(row)
     counterparty = lease.get("counterparty") or c.field(row, "counterparty")
-    credit, credit_subconto, currency = c.settlements(doc, lease.get("contract"), counterparty)
+    credit, credit_subconto, currency = c.settlements(doc, lease.get("contract"), counterparty, sign="credit")
     entry = {
         "dr": c.VAT_CREDIT,
         "dr_subconto": build(c.VAT_CREDIT, counterparty=counterparty, settlement_document=(doc.doctype, doc.name)),

@@ -20,7 +20,9 @@ CUSTOMS = "Customs Import Declaration"
 
 
 def _settlements_credit(doc, amount, entry: dict, content: str) -> dict:
-    account, subconto, currency = c.settlements(doc, doc.get("customs_contract"), doc.get("customs"))
+    # the settlements with the customs are on 377 (docs/закупівлі/митна-декларація-імпорт.md): the payments in advance
+    # are its debit, the declaration takes them
+    account, subconto, currency = c.settlements(doc, doc.get("customs_contract"), doc.get("customs"), sign="debit")
     entry.update(cr=account, cr_subconto=subconto, amount=c.base(doc, amount), content=content)
     return c.add_currency(entry, "cr", currency, amount)
 

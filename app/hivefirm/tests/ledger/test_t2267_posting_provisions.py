@@ -9,7 +9,6 @@ docs/зарплата/нарахування-зарплати.md, docs/зарп�
 The balances the rules read (38, 471, 473 before the document) are written as Ledger Entry rows of other registrars.
 """
 
-import unittest
 
 import frappe
 
@@ -147,9 +146,8 @@ class TestVacationPayFromTheReservePostings(VacationReserveCase):
 
     # docs/бухоблік/проводки-документів.md, РЕЗ-6: «вид «Відпустка» (і ЄСВ з нього) … 471 | 661 (Пр); для ЄСВ — 651 (ПЗ = `ssc`)»;
     # docs/зарплата/нарахування-зарплати.md: «Відпускні … і ЄСВ з них … Дт 471 Кт 661 / Кт 651 (РЕЗ-6)».
-    # Actual: the ЄСВ row of the document has the kind «ssc» (the contribution of the employer), and the rule takes only the
+    # Was before T-2532: the ЄСВ row of the document has the kind «ssc» (the contribution of the employer), and the rule takes only the
     # rows of the kind «vacation_pay» in «Внески» too, so the ЄСВ of the vacation pay is never covered by 471 (ЗП-5 posts it).
-    @unittest.expectedFailure
     def test_rez_6_ssc_of_the_vacation_pay_within_the_balance_of_471(self):
         self.reserve(10000)
         result = [e for e in entries(self._doc(ssc=660)) if e["rule_code"] == "РЕЗ-6"]

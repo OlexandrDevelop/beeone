@@ -29,6 +29,14 @@ SETTLEMENT_DOCTYPES = [
     "Tax Invoice",
     "Tax Invoice Adjustment",
     "Incoming Tax Invoice",
+    # T-2532: the leases, the tolling, the returnable packaging and the customs are settlement documents too (ФЛ-2, ОР-3/4,
+    # ПЕР-2/3, ДЗ-2/3, ТР-3/4, МДІ-2)
+    "Leased Asset Receipt",
+    "Rent Accrual",
+    "Processor Report",
+    "Toller Report",
+    "Packaging Return",
+    "Customs Import Declaration",
 ]
 
 CASH_BOX_DOCTYPES = ["Cash Box", "POS Register"]

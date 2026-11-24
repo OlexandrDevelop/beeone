@@ -8,7 +8,6 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 docs/виробництво/звіт-давальцю.md, docs/закупівлі/митна-декларація-імпорт.md.
 """
 
-import unittest
 
 import frappe
 
@@ -59,9 +58,8 @@ class TestProcessorReportPostings(TollingCase):
 
     # docs/бухоблік/проводки-документів.md, ПЕР-2: «23 (те саме) | РО(розрахунки, Д) (К; Д; ДР = цей документ) | `processing_fee`»;
     # ПЕР-3: «644 (К; ДР = цей документ) | РО(розрахунки, Д) (К; Д; ДР) | `vat_amount`».
-    # Actual: ValidationError «Document «Processor Report» cannot be the subconto «Документи розрахунків з контрагентами»» —
+    # Was before T-2532: ValidationError «Document «Processor Report» cannot be the subconto «Документи розрахунків з контрагентами»» —
     # Processor Report is not in SETTLEMENT_DOCTYPES (hivefirm/ledger/data/subconto_kinds.py), a report with a fee is not posted.
-    @unittest.expectedFailure
     def test_per_2_fee_and_per_3_vat_of_a_payer(self):
         result = by_code(entries(self._doc()))
         self.assertEntry(result["ПЕР-2"], "23", "631", 400, cr__counterparty=self.supplier, cr__contract=self.supplier_contract)
@@ -70,7 +68,6 @@ class TestProcessorReportPostings(TollingCase):
         self.assertEntry(result["ПЕР-3"], "644", "631", 80, dr__counterparty=self.supplier, cr__counterparty=self.supplier)
         self.assertEqual(result["ПЕР-3"]["subconto_dr"]["settlement_document"], ("Processor Report", "PRO-T2267-1"), "ПЕР-3")
 
-    @unittest.expectedFailure
     def test_per_2_with_vat_and_no_per_3_for_a_non_payer(self):
         result = by_code(entries(self._doc(self.non_payer, self.contract(self.non_payer, self.supplier))))
         self.assertEntry(result["ПЕР-2"], "23", "631", 480)
@@ -116,9 +113,8 @@ class TestTollerReportPostings(TollingCase):
 
     # docs/бухоблік/проводки-документів.md, ДЗ-2: «РО(розрахунки, Д) (К; Д; ДР = цей документ) | РО(дохід, `service_item`) (НГ) |
     # `processing_fee + vat_amount`»; ДЗ-3: «РО(дохід, `service_item`) (НГ) | 643 (К; ДР = цей документ) | `vat_amount`».
-    # Actual: ValidationError «Document «Toller Report» cannot be the subconto «Документи розрахунків з контрагентами»» —
+    # Was before T-2532: ValidationError «Document «Toller Report» cannot be the subconto «Документи розрахунків з контрагентами»» —
     # Toller Report is not in SETTLEMENT_DOCTYPES, a report with a fee is not posted.
-    @unittest.expectedFailure
     def test_dz_2_revenue_with_vat_and_dz_3_vat_of_a_payer(self):
         result = by_code(entries(self._doc()))
         self.assertEntry(
@@ -129,7 +125,6 @@ class TestTollerReportPostings(TollingCase):
         self.assertEntry(result["ДЗ-3"], "703", "643", 100, dr__item_category=self.service_category, cr__counterparty=self.customer)
         self.assertEqual(result["ДЗ-3"]["subconto_cr"]["settlement_document"], ("Toller Report", "TOL-T2267-1"), "ДЗ-3")
 
-    @unittest.expectedFailure
     def test_no_dz_3_for_a_non_payer(self):
         result = by_code(entries(self._doc(self.non_payer, self.contract(self.non_payer, self.customer, "with_customer"))))
         self.assertEntry(result["ДЗ-2"], "361", "703", 600)
@@ -162,9 +157,8 @@ class TestCustomsImportDeclarationPostings(PostingCase):
 
     # docs/бухоблік/проводки-документів.md, МДІ-1: «РО(запаси, Н, С) (Н; С) … | 377 (К = митниця; Д) | `duty_amount` рядка»;
     # docs/закупівлі/митна-декларація-імпорт.md: «розрахунки з митницею ведуться на 377».
-    # Actual: ValueError «No default account for settlements, contract kind 'other', sign None» — the rule asks
+    # Was before T-2532: ValueError «No default account for settlements, contract kind 'other', sign None» — the rule asks
     # РО(розрахунки) of the contract «Інше» without the sign, so the declaration cannot be posted.
-    @unittest.expectedFailure
     def test_mdi_1_duty_to_the_cost_of_the_stock(self):
         entry = by_code(entries(self._doc()))["МДІ-1"]
         self.assertEntry(
@@ -173,8 +167,7 @@ class TestCustomsImportDeclarationPostings(PostingCase):
         )
 
     # docs/бухоблік/проводки-документів.md, МДІ-2: «644 (К = митниця; ДР = цей документ) | 377 (К; Д) | `vat_total`».
-    # Actual: the same ValueError as МДІ-1.
-    @unittest.expectedFailure
+    # Was before T-2532: the same ValueError as МДІ-1.
     def test_mdi_2_import_vat_to_644(self):
         entry = by_code(entries(self._doc()))["МДІ-2"]
         self.assertEntry(entry, "644", "377", 210, dr__counterparty=self.customs, cr__counterparty=self.customs, cr__contract=self.customs_contract)
