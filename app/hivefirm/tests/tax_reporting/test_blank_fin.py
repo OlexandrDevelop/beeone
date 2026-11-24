@@ -13,9 +13,9 @@ from hivefirm.tests.factories.ledger import make_ledger_entry, make_ledger_polic
 
 
 def _doc(org, kind, **values):
-    return frappe._dict(doctype="Regulated Report", organization=org, report_kind=kind, periodicity="year", year=2026,
-                        period_number=1, period_from="2026-01-01", period_to="2026-12-31", rows=[],
-                        appendix_rows=[], **values)
+    base = dict(doctype="Regulated Report", organization=org, report_kind=kind, periodicity="year", year=2026,
+                period_number=1, period_from="2026-01-01", period_to="2026-12-31", rows=[], appendix_rows=[])
+    return frappe._dict({**base, **values})
 
 
 class TestFinSheets(HiveFirmTestCase):
