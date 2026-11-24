@@ -295,5 +295,6 @@
    "print": 1,
    "email": 1
   }
- ]
+ ],
+ "default_print_format": "regulated_report_blank"
 }

@@ -87,28 +87,31 @@ def disabled_values(organization, date_from, date_to):
     disabled = _disabled(organization, date_to)
     fund = _wage_fund(organization, date_from, date_to)
     norm = norm_places(staff)
-    return {"01": staff, "02": disabled, "03": c.thousands(fund), "04": round(fund / staff, 2) if staff else 0,
-            "05": norm, "06": max(norm - disabled, 0)}
+    # the lines of the form 10-ПОІ (наказ Мінсоцполітики № 591 від 27.08.2020): 03 — the norm of the work places,
+    # 04 — the wage fund (thousands), 05 — the average yearly wage, 06 — the sanction for the places not filled
+    average = round(fund / staff, 2) if staff else 0
+    return {"01": staff, "02": disabled, "03": norm, "04": round(fund / 1000, 1), "05": average,
+            "06": round(average * max(norm - disabled, 0), 2)}
 
 
 def disabled_10poi(filters=None):
     f = frappe._dict(filters or {})
     v = disabled_values(f.organization, f.date_from, f.date_to)
-    titles = {"01": "Середньооблікова кількість штатних працівників, осіб",
-              "02": "з них осіб з інвалідністю, яким встановлено інвалідність, осіб",
-              "03": "Фонд оплати праці штатних працівників, тис. грн",
-              "04": "Середньорічна заробітна плата штатного працівника, грн",
-              "05": "Норматив робочих місць для працевлаштування осіб з інвалідністю, місць",
-              "06": "Не вистачає до нормативу, місць (адміністративно-господарська санкція — за кожне)"}
+    titles = {"01": "Середньооблікова кількість штатних працівників облікового складу, осіб",
+              "02": "з них: середньооблікова кількість штатних працівників з інвалідністю, осіб",
+              "03": "Кількість осіб з інвалідністю, які повинні працювати на робочих місцях (норматив), осіб",
+              "04": "Фонд оплати праці штатних працівників, тис. грн",
+              "05": "Середньорічна заробітна плата штатного працівника, грн",
+              "06": "Сума адміністративно-господарських санкцій за невиконання нормативу, грн"}
     return c.COLUMNS, [c.line(code, titles[code], value) for code, value in v.items()]
 
 
 def disabled_controls(filters):
     f = frappe._dict(filters or {})
     v = disabled_values(f.organization, f.date_from, f.date_to)
-    return [c.check("ПОІ-1", "Норматив робочих місць для осіб з інвалідністю виконано", v["06"] == 0,
-                    f"Не вистачає {v['06']} місць: сплатіть санкцію (середньорічна зарплата × місця) до 15 квітня",
-                    warning=True)]
+    short = max(v["03"] - v["02"], 0)
+    return [c.check("ПОІ-1", "Норматив робочих місць для осіб з інвалідністю виконано", short == 0,
+                    f"Не вистачає {short} місць: санкція {v['06']} грн (середньорічна зарплата × місця)", warning=True)]
 
 
 def vacancies_3pn(filters=None):

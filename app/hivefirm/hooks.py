@@ -537,3 +537,9 @@ jinja = {
         "hivefirm.inventory.storekeeper_prints.storekeeper_print",
     ],
 }
+
+# 2026-11-24: a regulated report prints on its approved blank (the forms of 1С, tax_reporting/blanks)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [*globals().get("jinja", {}).get("methods", []), "hivefirm.tax_reporting.blanks.values.print_html"],
+}

@@ -243,18 +243,30 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 			.then((r) => { frappe.show_alert({ message: __("Звіт заповнено і перевірено"), indicator: "green" }); load(r.message); });
 	}
 
+	// «Друк»: the report on its approved blank (the forms of 1С), the form of the screen for a kind without a blank
 	function print_report() {
-		const p = state.preview;
+		frappe.xcall(RR + "print_html", { report: state.preview.name }).then((p) => print_html(p));
+	}
+
+	function print_html(p) {
 		const frame = document.createElement("iframe");
 		frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
 		document.body.appendChild(frame);
 		const doc = frame.contentWindow.document;
 		doc.open();
 		doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.title)} ${esc(p.name)}</title>
-			<style>@page{size:A4;margin:12mm} body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0f172a;font-size:12px}
+			<style>@page{size:A4;margin:${p.blank ? "8mm" : "12mm"}} body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0f172a;font-size:12px}
+			.hf-blank-page{padding:0!important}
 			.rr-view .rr-scroll{max-height:none!important;overflow:visible!important} tr{page-break-inside:avoid}</style></head><body>${p.html}</body></html>`);
 		doc.close();
-		setTimeout(() => { frame.contentWindow.focus(); frame.contentWindow.print(); setTimeout(() => frame.remove(), 1000); }, 300);
+		setTimeout(() => {
+			// a blank wider than A4 (1С measures its columns in its own units) is scaled to the page width
+			const page = 733;  // A4 − 2 × 8 mm at 96 dpi
+			doc.querySelectorAll(".hf-blank").forEach((t) => { if (t.offsetWidth > page) t.style.zoom = String(page / t.offsetWidth); });
+			frame.contentWindow.focus();
+			frame.contentWindow.print();
+			setTimeout(() => frame.remove(), 1000);
+		}, 300);
 	}
 
 	function file_report(accepted) {

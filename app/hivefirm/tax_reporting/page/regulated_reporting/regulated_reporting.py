@@ -295,3 +295,16 @@ def fill_report(report):
     doc = frappe.get_doc("Regulated Report", report)
     doc.fill_all()
     return preview(doc.name)
+
+
+@frappe.whitelist()
+def print_html(report):
+    """«Друк»: the report on its approved blank (the forms of 1С, tax_reporting/blanks), else the form of the screen."""
+    from hivefirm.tax_reporting import view
+    from hivefirm.tax_reporting.blanks import values
+
+    doc = frappe.get_doc("Regulated Report", report)
+    doc.check_permission("read")
+    html = values.printable(doc)
+    return {"html": html or view.render(doc), "blank": bool(html),
+            "title": frappe.db.get_value("Report Kind", doc.report_kind, "title"), "name": doc.name}
