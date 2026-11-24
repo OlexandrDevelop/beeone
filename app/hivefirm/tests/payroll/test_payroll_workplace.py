@@ -28,11 +28,9 @@ class TestPayrollWorkplace(HiveFirmTestCase):
         from hivefirm.tests.factories.company import make_currency, make_hivefirm_settings, make_organization
         from hivefirm.tests.factories.payroll import make_earning_deduction_kind, make_planned_earnings
 
-        values = {"accounting_start_date": "2026-01-01"}
-        if not get_setting("accounting_currency"):
-            values["accounting_currency"] = make_currency("UAH").name
-        make_hivefirm_settings(**values)
-        clear_settings_cache()
+        if not (get_setting("accounting_start_date") and get_setting("accounting_currency")):
+            make_hivefirm_settings(accounting_start_date="2026-01-01", accounting_currency=make_currency("UAH").name)
+            clear_settings_cache()
         self.org = make_organization().name
         self.kind = make_earning_deduction_kind(calc_method="fixed", calc_order=10).name
         self.a = _worker(self.org)
