@@ -28,6 +28,8 @@
   "amount_refund",
   "filing_deadline",
   "payment_deadline",
+  "filed_on",
+  "dps_reg_number",
   "signer",
   "responsible",
   "comment",
@@ -192,6 +194,22 @@
    "fieldname": "payment_deadline",
    "fieldtype": "Date",
    "label": "Граничний строк сплати"
+  },
+  {
+   "fieldname": "filed_on",
+   "fieldtype": "Date",
+   "label": "Дата подання",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "dps_reg_number",
+   "fieldtype": "Data",
+   "label": "Реєстраційний номер квитанції",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "signer",

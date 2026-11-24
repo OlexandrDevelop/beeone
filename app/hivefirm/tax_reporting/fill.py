@@ -181,7 +181,7 @@ def _rows_of(data):
                 # «Розділ» and «Показник» are mandatory columns: a form without sections is one section «Показники»
                 "section": str(row.get("section") or row.get("group") or "declaration")[:140],
                 "row_code": str(code),
-                "row_title": str(_first(row, TITLE_FIELDS)[1] or f"Рядок {code}")[:140],
+                "row_title": _(str(_first(row, TITLE_FIELDS)[1] or f"Рядок {code}"))[:140],
                 "value": flt(value) if isinstance(value, (int, float)) else 0,
                 "text_value": "" if value is None or isinstance(value, (int, float)) else str(value)[:140],
                 "formula": f"opening={flt(opening)}" if opening is not None else (field or ""),

@@ -189,3 +189,109 @@ def create_report(organization, report_kind, periodicity=None, year=None, period
     doc.insert()
     doc.fill_all()
     return doc.name
+
+
+# ---------------------------------------------------------------- one window (user 2026-11-24: «все в одному вікні»)
+
+
+@frappe.whitelist()
+def overview(organization, year):
+    """Everything of the year in one list: what has to be filed with the deadlines of the year (the calendar, the reports
+    already created among them) and every other report of the organization of the year (any kind, any period)."""
+    from datetime import date
+
+    year = cint(year)
+    rows = obligations(organization, str(date(year, 1, 1)), str(date(year, 12, 31)))
+    out, seen = [], set()
+    for r in rows["rows"]:
+        r["source"] = "calendar"
+        out.append(r)
+        if r.get("report"):
+            seen.add(r["report"])
+    reports = frappe.get_list(
+        "Regulated Report",
+        filters={"organization": organization, "docstatus": ["!=", 2]},
+        or_filters={"year": year, "filing_deadline": ["between", [date(year, 1, 1), date(year, 12, 31)]]},
+        fields=["name", "report_kind", "periodicity", "year", "period_number", "period_from", "period_to", "status",
+                "amount_to_pay", "amount_refund", "filing_deadline", "payment_deadline", "report_type", "filed_on"],
+        order_by="filing_deadline desc, creation desc", limit_page_length=0)
+    titles = dict(frappe.get_all("Report Kind", fields=["name", "title"], as_list=True))
+    today = getdate()
+    for r in reports:
+        if r.name in seen:
+            continue
+        deadline = r.filing_deadline or r.period_to
+        out.append({
+            "source": "report", "deadline": str(deadline or ""), "days_left": (getdate(deadline) - today).days if deadline else None,
+            "item": titles.get(r.report_kind, r.report_kind), "report_kind": r.report_kind, "periodicity": r.periodicity,
+            "year": r.year, "period_number": r.period_number,
+            "period_label": _period_label(r) if r.periodicity != "custom" else
+            f"{frappe.utils.formatdate(r.period_from, 'dd.MM.yyyy')} — {frappe.utils.formatdate(r.period_to, 'dd.MM.yyyy')}",
+            "report": r.name, "status": r.status or "draft", "amount_to_pay": flt(r.amount_to_pay),
+            "amount_refund": flt(r.amount_refund), "payment_deadline": str(r.payment_deadline or ""),
+            "report_type": r.report_type, "before_hivefirm": 0,
+        })
+    for r in out:
+        if r.get("report"):
+            r["filed_on"], r["dps_reg_number"], r["report_type"] = frappe.db.get_value(
+                "Regulated Report", r["report"], ["filed_on", "dps_reg_number", "report_type"]) or (None, None, None)
+    out.sort(key=lambda r: r.get("deadline") or "")
+    return {"rows": out, "setup_missing": rows["setup_missing"]}
+
+
+@frappe.whitelist()
+def preview(report):
+    """The form of the report on the screen (the same as the tab «Декларація» of the document) and what can be done."""
+    from hivefirm.tax_reporting import view
+
+    doc = frappe.get_doc("Regulated Report", report)
+    doc.check_permission("read")
+    filed = doc.status in FILED
+    return {
+        "name": doc.name, "html": view.render(doc), "status": doc.status, "docstatus": doc.docstatus,
+        "title": frappe.db.get_value("Report Kind", doc.report_kind, "title"), "report_type": doc.report_type,
+        "filed_on": str(doc.filed_on or ""), "dps_reg_number": doc.dps_reg_number,
+        "can_fill": doc.docstatus == 0 and not filed, "can_file": not filed, "can_accept": doc.status in ("signed", "sent"),
+        "can_correct": filed or doc.docstatus == 1,
+    }
+
+
+@frappe.whitelist()
+def mark_filed(report, filed_on=None, dps_reg_number=None, accepted=0):
+    """«Подано»: the report filed outside HiveFirm (the Electronic cabinet of ДПС, the site of the recipient, on paper) —
+    the document is posted (the budget settlements) and gets the state «Надіслано» or «Прийнято», the date and the number
+    of the receipt."""
+    doc = frappe.get_doc("Regulated Report", report)
+    doc.check_permission("write")
+    errors = [c for c in doc.get("checks") or [] if c.result == "Помилка"]
+    if errors and doc.status not in FILED:
+        frappe.throw(_("Звіт має помилки перевірки: виправте їх перед поданням ({0})").format(
+            "; ".join(f"{c.check_code}: {c.message or c.check_text}" for c in errors[:5])))
+    if doc.docstatus == 0:
+        doc.submit()
+    doc.db_set({"status": "accepted" if cint(accepted) else "sent", "filed_on": getdate(filed_on) if filed_on else getdate(),
+                "dps_reg_number": dps_reg_number or doc.get("dps_reg_number")})
+    return preview(doc.name)
+
+
+@frappe.whitelist()
+def make_correcting(report):
+    """«Уточнюючий»: a correcting report of the same kind and period, filled and checked."""
+    doc = frappe.get_doc("Regulated Report", report)
+    new = frappe.get_doc({
+        "doctype": "Regulated Report", "organization": doc.organization, "report_kind": doc.report_kind,
+        "periodicity": doc.periodicity, "year": doc.year, "period_number": doc.period_number,
+        "period_from": doc.period_from if doc.periodicity == "custom" else None,
+        "period_to": doc.period_to if doc.periodicity == "custom" else None,
+        "report_type": "correcting", "original_report": doc.name, "posting_date": getdate(),
+    })
+    new.insert()
+    new.fill_all()
+    return new.name
+
+
+@frappe.whitelist()
+def fill_report(report):
+    doc = frappe.get_doc("Regulated Report", report)
+    doc.fill_all()
+    return preview(doc.name)

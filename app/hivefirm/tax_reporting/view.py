@@ -192,7 +192,7 @@ def _sections(doc):
             value = f"{int(flt(row.value)):,}".replace(",", " ")  # persons, places
         mark = ' <span class="chip warn">змінено вручну</span>' if row.is_manual else ""
         out.append(f'<tr class="{"manual" if row.is_manual else ""}"><td class="code">{escape_html(row.row_code)}</td>'
-                   f"<td>{escape_html(row.row_title or '')}{mark}</td>"
+                   f"<td>{escape_html(_(row.row_title or ''))}{mark}</td>"
                    + (f'<td class="num">{_money(_opening(row) or 0)}</td>' if two else "")
                    + f'<td class="num">{value}</td></tr>')
     if current is not None:

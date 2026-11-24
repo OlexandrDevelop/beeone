@@ -1,106 +1,104 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// «Регламентована звітність» (user 2026-11-24): the reports the organization files in the period with their deadlines
-// and states, one action a row and «Заповнити все за період». The obligations come from the reporting calendar; a
-// report is filled by the document command «Заповнити все» (tax_reporting.fill).
+// «Регламентована звітність» — one window for all the regulated reporting (user 2026-11-24: «все в одному вікні, щоб
+// бухгалтер розумів які звіти йому потрібно і коли здавати, які вже здані і перегляд їх, і сформувати та відправити чи
+// роздрукувати довільний звіт»): the reports of the year by deadline (what has to be filed — the reporting calendar —
+// and every report created), the chosen report on the right as it is filed, with all its actions (create and fill, fill
+// again, the form, print, «Подано» with the receipt, «Прийнято», a correcting one), «Створити звіт» — any report of the
+// user's 1С for any period. docs/звітність/робоче-місце-регламентованої-звітності.md
 const RR = "hivefirm.tax_reporting.page.regulated_reporting.regulated_reporting.";
 const RR_STATUS = {
 	not_created: ["Не створено", "muted"], draft: ["Чернетка", "muted"], filled: ["Заповнено", "warn"],
-	checked: ["Перевірено", "ok"], signed: ["Підписано", "info"], sent: ["Надіслано", "info"],
+	checked: ["Перевірено", "ok"], signed: ["Підписано", "info"], sent: ["Подано", "info"],
 	accepted: ["Прийнято", "ok"], rejected: ["Відхилено", "err"], outdated: ["Застарілий", "warn"],
 	filed_elsewhere: ["Подано в попередній програмі", "info"],
 };
 const RR_FILED = ["signed", "sent", "accepted", "filed_elsewhere"];
+const RR_PERIODS = { month: "Місяць", quarter: "Квартал", half_year: "Півріччя", nine_months: "9 місяців", year: "Рік",
+	custom: "Довільний період" };
+const RR_MONTHS = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень",
+	"жовтень", "листопад", "грудень"];
 
 const RR_CSS = `
-.rrw { display: flex; flex-direction: column; gap: 14px; }
+.rrw { display: flex; flex-direction: column; gap: 12px; }
 .rrw-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-.rrw-bar .frappe-control { margin: 0; }
+.rrw-bar .frappe-control, .rrw-bar .form-group { margin: 0; }
 .rrw-bar .control-label, .rrw-bar .help-box { display: none !important; }
-.rrw-bar .form-group { margin: 0; }
-.rrw-bar .rrw-org { width: 280px; } .rrw-bar .rrw-date { width: 140px; }
+.rrw-bar .rrw-org { width: 280px; }
 .rrw-bar label.rrw-l { display: block; font-size: 11px; color: var(--bo-text-2, var(--text-muted)); margin: 0 0 3px; }
 .rrw-bar input.form-control { height: 32px; }
-.rrw-bar .rrw-sp { flex: 1; }
-.rrw-check { display: inline-flex; align-items: center; gap: 6px; height: 32px; color: var(--bo-text-2, var(--text-muted)); }
-.rrw-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-.rrw-kpi { border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px; padding: 10px 14px;
-	background: var(--bo-surface, var(--card-bg)); }
-.rrw-kpi span { display: block; font-size: 11px; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-year { display: inline-flex; align-items: center; height: 32px; border: 1px solid var(--bo-border, var(--border-color));
+	border-radius: 8px; overflow: hidden; background: var(--bo-surface, var(--card-bg)); }
+.rrw-year button { border: 0; background: none; width: 30px; height: 30px; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-year button:hover { background: var(--bo-surface-2, var(--subtle-fg)); }
+.rrw-year b { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+.rrw-sp { flex: 1; }
+.rrw-search { width: 220px; height: 32px; }
+.rrw-note { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 10px;
+	border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent); background: color-mix(in srgb, #f59e0b 10%, transparent); }
+.rrw-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.rrw-kpi { min-width: 0; border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px; padding: 9px 14px;
+	background: var(--bo-surface, var(--card-bg)); cursor: pointer; }
+.rrw-kpi span { display: block; font-size: 11px; color: var(--bo-text-2, var(--text-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rrw-kpi b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .rrw-kpi.err b { color: #dc2626; }
-.rrw-note { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px;
-	border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent); background: color-mix(in srgb, #f59e0b 10%, transparent); }
-.rrw-note .rrw-sp { flex: 1; }
-.rrw-table-wrap { border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px; overflow: auto;
+.rrw-tabs { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.rrw-tabs button { border: 1px solid var(--bo-border, var(--border-color)); background: var(--bo-surface, var(--card-bg));
+	border-radius: 999px; padding: 4px 12px; font-size: 12px; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-tabs button.on { border-color: var(--bf-accent, #2563eb); color: var(--bf-accent, #2563eb); font-weight: 600;
+	background: color-mix(in srgb, var(--bf-accent, #2563eb) 10%, transparent); }
+.rrw-main { display: grid; grid-template-columns: minmax(380px, 44%) minmax(0, 1fr); gap: 12px; align-items: start; }
+.rrw-list, .rrw-pane { border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px;
 	background: var(--bo-surface, var(--card-bg)); }
-.rrw-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.rrw-table th { position: sticky; top: 0; background: var(--bo-th-band, var(--subtle-fg)); font-weight: 500; text-align: left;
-	padding: 7px 10px; color: var(--bo-text-2, var(--text-muted)); border-bottom: 1px solid var(--bo-border, var(--border-color)); white-space: nowrap; }
-.rrw-table td { padding: 7px 10px; border-bottom: 1px solid var(--bo-row-line, #f1f5f9); vertical-align: middle; }
-.rrw-table td.num, .rrw-table th.num { text-align: right; white-space: nowrap; }
-.rrw-table tr.is-open { cursor: pointer; }
-.rrw-table tr.is-open:hover td { background: var(--bo-surface-2, #f4f6fa); }
-.rrw-table tr.late td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
-.rrw-table tr.soon td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
-.rrw-days { font-size: 11px; color: var(--bo-text-2, var(--text-muted)); }
-.rrw-days.late { color: #dc2626; } .rrw-days.soon { color: #b45309; }
-.rrw-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; }
+.rrw-list { max-height: calc(100vh - 330px); min-height: 300px; overflow: auto; }
+.rrw-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 2px 10px; padding: 9px 12px;
+	border-bottom: 1px solid var(--bo-row-line, #f1f5f9); cursor: pointer; }
+.rrw-row:hover { background: var(--bo-surface-2, #f4f6fa); }
+.rrw-row.on { background: color-mix(in srgb, var(--bf-accent, #2563eb) 9%, transparent); box-shadow: inset 3px 0 0 var(--bf-accent, #2563eb); }
+.rrw-row.late { box-shadow: inset 3px 0 0 #dc2626; } .rrw-row.soon { box-shadow: inset 3px 0 0 #f59e0b; }
+.rrw-row .d { font-variant-numeric: tabular-nums; }
+.rrw-row .dd { font-size: 11px; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-row .dd.late { color: #dc2626; } .rrw-row .dd.soon { color: #b45309; }
+.rrw-row .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rrw-row .p { font-size: 12px; color: var(--bo-text-2, var(--text-muted)); grid-column: 2; }
+.rrw-row .s { grid-column: 3; grid-row: 1 / span 2; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.rrw-row .m { font-size: 12px; font-variant-numeric: tabular-nums; }
+.rrw-month { padding: 6px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--bo-text-2, var(--text-muted));
+	background: var(--bo-th-band, var(--subtle-fg)); position: sticky; top: 0; z-index: 1; }
+.rrw-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; }
 .rrw-chip.ok { background: color-mix(in srgb, #16a34a 15%, transparent); color: #15803d; }
 .rrw-chip.warn { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #b45309; }
 .rrw-chip.err { background: color-mix(in srgb, #dc2626 15%, transparent); color: #dc2626; }
 .rrw-chip.info { background: color-mix(in srgb, #2563eb 15%, transparent); color: #2563eb; }
 .rrw-chip.muted { background: color-mix(in srgb, #64748b 14%, transparent); color: var(--bo-text-2, var(--text-muted)); }
-.rrw-empty { padding: 32px; text-align: center; color: var(--bo-text-2, var(--text-muted)); }
-.rrw-act { white-space: nowrap; text-align: right; }
-.rrw-tabs { display: inline-flex; background: var(--bo-surface-2, var(--subtle-fg)); border: 1px solid var(--bo-border, var(--border-color));
-	border-radius: 9px; padding: 2px; align-self: flex-start; }
-.rrw-tabs button { border: 0; background: none; padding: 5px 14px; border-radius: 7px; font-size: 13px; color: var(--bo-text-2, var(--text-muted)); }
-.rrw-tabs button.on { background: var(--bo-surface, var(--card-bg)); color: var(--bo-text, var(--text-color)); font-weight: 600;
-	box-shadow: 0 1px 2px rgb(15 23 42 / .12); }
-.rrw-cat { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; align-items: start; }
-.rrw-grp { border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px; background: var(--bo-surface, var(--card-bg)); }
-.rrw-grp h4 { margin: 0; padding: 10px 14px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--bo-border, var(--border-color)); }
-.rrw-it { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 9px 14px; border-bottom: 1px solid var(--bo-row-line, #f1f5f9); }
-.rrw-it:last-child { border-bottom: 0; }
-.rrw-it .t { font-weight: 500; }
-.rrw-it .n { grid-column: 1; font-size: 12px; color: var(--bo-text-2, var(--text-muted)); }
-.rrw-it .a { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: flex; gap: 6px; }
-.rrw-it .l { grid-column: 1; font-size: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.rrw-it .l a { cursor: pointer; }
-.rrw-it.off .t { color: var(--bo-text-2, var(--text-muted)); }
-.bo-win[data-bw~="lt720"] .rrw-cat { grid-template-columns: 1fr; }
-/* a narrow window (a phone): the figures in two columns, every report a card */
-.bo-win[data-bw~="lt720"] .rrw-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
-.bo-win[data-bw~="lt720"] .rrw-kpi { padding: 8px 10px; }
-.bo-win[data-bw~="lt720"] .rrw-kpi b { font-size: 16px; }
-.bo-win[data-bw~="lt720"] .rrw-kpi span + span { display: none; }
-.bo-win[data-bw~="lt720"] .rrw-bar .rrw-org { width: 100%; }
-.bo-win[data-bw~="lt720"] .rrw-bar .rrw-date { width: calc(50% - 5px); }
+.rrw-empty { padding: 40px 20px; text-align: center; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-pane { position: sticky; top: 8px; max-height: calc(100vh - 230px); display: flex; flex-direction: column; }
+.rrw-pane-head { padding: 10px 14px; border-bottom: 1px solid var(--bo-border, var(--border-color)); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rrw-pane-head .rrw-back { display: none; }
+.rrw-pane-body { overflow: auto; padding: 12px 16px; min-width: 0; }
+.rrw-main > * { min-width: 0; }
+.rrw-act-note { font-size: 12px; color: var(--bo-text-2, var(--text-muted)); width: 100%; }
+.rrw-cat-g h5 { margin: 12px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-cat-i { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.rrw-cat-i:hover { background: var(--bo-surface-2, #f4f6fa); }
+.rrw-cat-i.off { cursor: default; opacity: .65; }
+.rrw-cat-i .t { flex: 1; } .rrw-cat-i .n { display: block; font-size: 12px; color: var(--bo-text-2, var(--text-muted)); }
+.rrw-cat-list { max-height: 60vh; overflow: auto; }
+/* a narrow window: the list, then the chosen report instead of it */
+.bo-win[data-bw~="lt1024"] .rrw-main { grid-template-columns: minmax(0, 1fr); }
+.bo-win[data-bw~="lt1024"] .rrw-main.show-pane .rrw-list { display: none; }
+.bo-win[data-bw~="lt1024"] .rrw-main:not(.show-pane) .rrw-pane { display: none; }
+.bo-win[data-bw~="lt1024"] .rrw-pane { position: static; max-height: none; }
+.bo-win[data-bw~="lt1024"] .rrw-pane-head .rrw-back { display: inline-block; }
+.bo-win[data-bw~="lt1024"] .rrw-list { max-height: none; }
+.bo-win[data-bw~="lt720"] .rrw-kpis { grid-template-columns: 1fr 1fr; }
+.bo-win[data-bw~="lt720"] .rrw-bar .rrw-org, .bo-win[data-bw~="lt720"] .rrw-search { width: 100%; }
 .bo-win[data-bw~="lt720"] .rrw-bar .rrw-sp { display: none; }
-.bo-win[data-bw~="lt720"] .rrw-fill-all { width: 100%; }
-.bo-win[data-bw~="lt720"] .rrw-table-wrap { border: 0; background: none; overflow: visible; }
-.bo-win[data-bw~="lt720"] .rrw-table thead { display: none; }
-.bo-win[data-bw~="lt720"] .rrw-table, .bo-win[data-bw~="lt720"] .rrw-table tbody { display: block; }
-.bo-win[data-bw~="lt720"] .rrw-table tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px;
-	margin-bottom: 8px; border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px;
-	background: var(--bo-surface, var(--card-bg)); }
-.bo-win[data-bw~="lt720"] .rrw-table td { display: block; padding: 0; border: 0; text-align: left; }
-.bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-deadline { grid-column: 1; }
-.bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-state { grid-column: 2; grid-row: 1; text-align: right; }
-.bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-item { grid-column: 1 / -1; font-weight: 500; margin-top: 4px; }
-.bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-period { grid-column: 1 / -1; color: var(--bo-text-2, var(--text-muted)); }
-.bo-win[data-bw~="lt720"] .rrw-table td.num:empty, .bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-pay:empty { display: none; }
-.bo-win[data-bw~="lt720"] .rrw-table td.num::before, .bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-pay::before {
-	content: attr(data-label) ": "; color: var(--bo-text-2, var(--text-muted)); }
-.bo-win[data-bw~="lt720"] .rrw-table td.num, .bo-win[data-bw~="lt720"] .rrw-table td.rrw-c-pay { grid-column: 1 / -1; }
-.bo-win[data-bw~="lt720"] .rrw-table td.rrw-act { grid-column: 1 / -1; margin-top: 8px; display: flex; gap: 6px; }
-.bo-win[data-bw~="lt720"] .rrw-table td.rrw-act .btn { flex: 1; padding: 6px 8px; }
-.bo-win[data-bw~="lt720"] .rrw-table tr.late, .bo-win[data-bw~="lt720"] .rrw-table tr.soon { box-shadow: none; }
-.bo-win[data-bw~="lt720"] .rrw-table tr.late { border-left: 3px solid #dc2626; }
-.bo-win[data-bw~="lt720"] .rrw-table tr.soon { border-left: 3px solid #f59e0b; }
-.bo-win[data-bw~="lt720"] .rrw-table tr td:first-child { box-shadow: none; }
+.bo-win[data-bw~="lt720"] .rrw-bar .btn { flex: 1; white-space: nowrap; }
+.bo-win[data-bw~="lt720"] .rrw-bar .rrw-refresh { flex: 0 0 40px; }
+.bo-win[data-bw~="lt720"] .rrw-pane-body { padding: 10px; }
+.bo-win[data-bw~="lt720"] .rrw-bar > div:nth-child(2), .bo-win[data-bw~="lt720"] .rrw-bar > div:nth-child(3) { flex: 1; }
 `;
 
 frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
@@ -109,250 +107,286 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 	const esc = frappe.utils.escape_html;
 	const money = (v) => format_number(v || 0, null, 2);
 	const day = (v) => (v ? frappe.datetime.str_to_user(v) : "");
-	const state = { rows: [], setup: false };
+	const state = { rows: [], setup: false, filter: "todo", year: new Date().getFullYear(), selected: null, search: "" };
 	const $root = $(`<div class="rrw">
-		<div class="rrw-tabs"><button type="button" data-tab="calendar" class="on">${__("Календар звітності")}</button><button type="button" data-tab="all">${__("Усі звіти (як у 1С)")}</button></div>
 		<div class="rrw-bar">
 			<div class="rrw-org"><label class="rrw-l">${__("Організація")}</label><div class="rrw-org-c"></div></div>
-			<div class="rrw-date"><label class="rrw-l">${__("Строки подання з")}</label><div class="rrw-from"></div></div>
-			<div class="rrw-date"><label class="rrw-l">${__("по")}</label><div class="rrw-to"></div></div>
-			<label class="rrw-check"><input type="checkbox" class="rrw-pending"> ${__("Лише неподані")}</label>
+			<div><label class="rrw-l">${__("Рік (строки подання)")}</label><div class="rrw-year"><button type="button" data-y="-1">‹</button><b></b><button type="button" data-y="1">›</button></div></div>
+			<div><label class="rrw-l">${__("Пошук")}</label><input class="form-control rrw-search" placeholder="${__("Звіт або період")}"></div>
 			<div class="rrw-sp"></div>
-			<button type="button" class="btn btn-default btn-sm rrw-refresh">${frappe.utils.icon("refresh-cw", "sm")} ${__("Оновити")}</button>
-			<button type="button" class="btn btn-primary btn-sm rrw-fill-all">${__("Заповнити все за період")}</button>
+			<button type="button" class="btn btn-default btn-sm rrw-refresh" title="${__("Оновити")}">${frappe.utils.icon("refresh-cw", "sm")}</button>
+			<button type="button" class="btn btn-default btn-sm rrw-fill-all">${__("Заповнити неподане")}</button>
+			<button type="button" class="btn btn-primary btn-sm rrw-new">${__("+ Створити звіт")}</button>
 		</div>
 		<div class="rrw-setup"></div>
 		<div class="rrw-kpis"></div>
-		<div class="rrw-cat" style="display:none"></div>
-		<div class="rrw-table-wrap"><table class="rrw-table"><thead><tr>
-			<th>${__("Строк подання")}</th><th>${__("Звіт")}</th><th>${__("Період")}</th><th>${__("Стан")}</th>
-			<th class="num">${__("До сплати")}</th><th class="num">${__("До повернення")}</th><th>${__("Строк сплати")}</th><th></th>
-		</tr></thead><tbody></tbody></table></div>
+		<div class="rrw-tabs"></div>
+		<div class="rrw-main"><div class="rrw-list"></div><div class="rrw-pane"><div class="rrw-empty">${__("Виберіть звіт у списку")}</div></div></div>
 	</div>`).appendTo(page.body);
 
-	const control = (parent, df) =>
-		frappe.ui.form.make_control({ parent: $root.find(parent), df, render_input: true });
-	const org = control(".rrw-org-c", { fieldtype: "Link", options: "Organization", fieldname: "organization", change: () => load() });
-	const from = control(".rrw-from", { fieldtype: "Date", fieldname: "date_from", change: () => load() });
-	const to = control(".rrw-to", { fieldtype: "Date", fieldname: "date_to", change: () => load() });
+	const org = frappe.ui.form.make_control({ parent: $root.find(".rrw-org-c"), render_input: true,
+		df: { fieldtype: "Link", options: "Organization", fieldname: "organization", change: () => load() } });
 
-	const args = () => ({ organization: org.get_value(), date_from: from.get_value(), date_to: to.get_value() });
+	// ------------------------------------------------------------ the list
+
+	const filed = (r) => RR_FILED.includes(r.status) || !!r.before_hivefirm;
+	const FILTERS = {
+		todo: [__("До подання"), (r) => !filed(r) && r.source === "calendar"],
+		late: [__("Прострочені"), (r) => !filed(r) && r.source === "calendar" && r.days_left < 0],
+		filed: [__("Подані"), (r) => filed(r)],
+		created: [__("Створені звіти"), (r) => !!r.report],
+		all: [__("Усі"), () => true],
+	};
+	const key = (r) => r.report || `${r.report_kind}|${r.periodicity}|${r.year}|${r.period_number}`;
+
+	function visible() {
+		const q = state.search.toLowerCase();
+		return state.rows.filter(FILTERS[state.filter][1])
+			.filter((r) => !q || `${r.item} ${r.period_label}`.toLowerCase().includes(q));
+	}
 
 	function draw() {
-		const today = frappe.datetime.get_today();
 		const rows = state.rows;
-		const open = (r) => !RR_FILED.includes(r.status) && !r.before_hivefirm;
-		const late = rows.filter((r) => r.days_left < 0 && open(r));
-		const next = rows.find((r) => r.days_left >= 0 && open(r));
-		const pay = rows.reduce((s, r) => s + (open(r) ? r.amount_to_pay || 0 : 0), 0);
+		const todo = rows.filter(FILTERS.todo[1]);
+		const late = rows.filter(FILTERS.late[1]);
+		const next = todo.find((r) => r.days_left >= 0);
+		const pay = todo.reduce((s, r) => s + (r.amount_to_pay || 0), 0);
+		const done = rows.filter(filed).length;
+		$root.find(".rrw-year b").text(state.year);
 		$root.find(".rrw-kpis").html(`
-			<div class="rrw-kpi${late.length ? " err" : ""}"><span>${__("Прострочено")}</span><b>${late.length}</b></div>
-			<div class="rrw-kpi"><span>${__("Найближчий строк")}</span><b>${next ? day(next.deadline) : "—"}</b>
-				${next ? `<span>${esc(next.item)}, ${esc(next.period_label)}</span>` : ""}</div>
-			<div class="rrw-kpi"><span>${__("До сплати за неподаними")}</span><b>${money(pay)}</b></div>
-			<div class="rrw-kpi"><span>${__("Звітів у періоді")}</span><b>${rows.length}</b></div>`);
-		$root.find(".rrw-setup").html(
-			state.setup
-				? `<div class="rrw-note"><div><b>${__("Налаштуйте подання звітності")}</b><br><span class="text-muted">${__(
-						"Код органу ДПС, підписант і ключ КЕП — без них звіт не підписати й не надіслати"
-				  )}</span></div><div class="rrw-sp"></div><button type="button" class="btn btn-default btn-sm rrw-setup-btn">${__("Налаштувати")}</button></div>`
-				: ""
-		);
-		const $body = $root.find("tbody");
-		if (!rows.length) {
-			$body.html(`<tr><td colspan="8" class="rrw-empty">${__("За цей період звітів немає")}</td></tr>`);
+			<div class="rrw-kpi${late.length ? " err" : ""}" data-f="late"><span>${__("Прострочено")}</span><b>${late.length}</b></div>
+			<div class="rrw-kpi" data-f="todo"><span>${__("Найближчий строк")}${next ? " · " + esc(next.item) : ""}</span><b>${next ? day(next.deadline) : "—"}</b></div>
+			<div class="rrw-kpi" data-f="todo"><span>${__("Подати ще")} · ${__("до сплати")} ${money(pay)}</span><b>${todo.length}</b></div>
+			<div class="rrw-kpi" data-f="filed"><span>${__("Подано за рік")}</span><b>${done}</b></div>`);
+		$root.find(".rrw-tabs").html(Object.entries(FILTERS).map(([k, [label, fn]]) =>
+			`<button type="button" data-f="${k}" class="${k === state.filter ? "on" : ""}">${esc(label)} ${rows.filter(fn).length}</button>`).join(""));
+		$root.find(".rrw-setup").html(state.setup
+			? `<div class="rrw-note"><div><b>${__("Налаштуйте подання звітності")}</b> — <span class="text-muted">${__("код органу ДПС і підписант потрапляють у звіти автоматично")}</span></div><div class="rrw-sp"></div><button type="button" class="btn btn-default btn-xs rrw-setup-btn">${__("Налаштувати")}</button></div>` : "");
+		const list = visible();
+		if (!list.length) {
+			$root.find(".rrw-list").html(`<div class="rrw-empty">${state.filter === "todo" ? __("Усе подано — звітів до подання в цьому році немає") : __("Немає звітів")}</div>`);
 			return;
 		}
-		$body.html(
-			rows
-				.map((r, i) => {
-					const [label, tone] = RR_STATUS[r.status] || [r.status, "muted"];
-					const filed = RR_FILED.includes(r.status) || !!r.before_hivefirm;
-					const cls = !filed && r.days_left < 0 ? "late" : !filed && r.days_left <= 7 ? "soon" : "";
-					const days = filed ? "" : r.days_left < 0 ? __("прострочено на {0} дн.", [-r.days_left]) : r.days_left === 0 ? __("сьогодні") : __("через {0} дн.", [r.days_left]);
-					const action = r.status === "filed_elsewhere"
-						? `<button class="btn btn-default btn-xs" data-fill="${i}">${__("Заповнити для звірки")}</button>`
-						: filed
-						? `<button class="btn btn-default btn-xs" data-open="${i}">${__("Відкрити")}</button>`
-						: r.report
-						? `<button class="btn btn-default btn-xs" data-fill="${i}">${__("Заповнити все")}</button> <button class="btn btn-default btn-xs" data-open="${i}">${__("Відкрити")}</button>`
-						: `<button class="btn btn-primary btn-xs" data-fill="${i}">${__("Створити і заповнити")}</button>`;
-					return `<tr class="${cls}${r.report ? " is-open" : ""}" data-i="${i}">
-						<td class="rrw-c-deadline">${day(r.deadline)}<div class="rrw-days ${cls}">${esc(days)}</div></td>
-						<td class="rrw-c-item">${esc(r.item)}</td><td class="rrw-c-period">${esc(r.period_label)}</td>
-						<td class="rrw-c-state"><span class="rrw-chip ${tone}">${esc(__(label))}</span></td>
-						<td class="num" data-label="${__("До сплати")}">${r.report ? money(r.amount_to_pay) : ""}</td>
-						<td class="num" data-label="${__("До повернення")}">${r.report && r.amount_refund ? money(r.amount_refund) : ""}</td>
-						<td class="rrw-c-pay" data-label="${__("Строк сплати")}">${r.report ? day(r.payment_deadline) : ""}</td>
-						<td class="rrw-act">${action}</td></tr>`;
-				})
-				.join("")
-		);
+		let month = "";
+		$root.find(".rrw-list").html(list.map((r) => {
+			const [label, tone] = RR_STATUS[r.status] || [r.status, "muted"];
+			const done = filed(r);
+			const cls = !done && r.source === "calendar" && r.days_left < 0 ? "late" : !done && r.source === "calendar" && r.days_left <= 7 ? "soon" : "";
+			const days = done || r.source !== "calendar" ? "" : r.days_left < 0 ? __("прострочено {0} дн.", [-r.days_left])
+				: r.days_left === 0 ? __("сьогодні") : __("через {0} дн.", [r.days_left]);
+			const m = (r.deadline || "").slice(0, 7);
+			const head = m !== month ? `<div class="rrw-month">${m ? esc(RR_MONTHS[+m.slice(5, 7) - 1] + " " + m.slice(0, 4)) : ""}</div>` : "";
+			month = m;
+			const sum = r.report && (r.amount_to_pay || r.amount_refund)
+				? `<span class="m">${r.amount_to_pay ? __("сплатити") + " " + money(r.amount_to_pay) : __("повернення") + " " + money(r.amount_refund)}</span>` : "";
+			return `${head}<div class="rrw-row ${cls}${key(r) === state.selected ? " on" : ""}" data-k="${esc(key(r))}">
+				<div><div class="d">${day(r.deadline)}</div><div class="dd ${cls}">${esc(days)}</div></div>
+				<div><div class="t">${esc(r.item)}</div><div class="p">${esc(r.period_label)}${r.report_type === "correcting" ? " · " + __("уточнюючий") : ""}${r.filed_on ? " · " + __("подано") + " " + day(r.filed_on) : ""}</div></div>
+				<div class="s"><span class="rrw-chip ${tone}">${esc(__(label))}</span>${sum}</div></div>`;
+		}).join(""));
 	}
 
-	function load() {
-		if (state.tab === "all") return load_catalog();
-		const a = args();
-		if (!a.organization || !a.date_from || !a.date_to) return;
-		return frappe
-			.xcall(RR + "obligations", { ...a, pending_only: $root.find(".rrw-pending").is(":checked") ? 1 : 0 })
-			.then((r) => {
-				state.rows = r.rows || [];
-				state.setup = !!r.setup_missing;
-				draw();
-			});
-	}
-
-	function fill(row) {
-		return frappe
-			.call({
-				method: RR + "create_and_fill",
-				args: { organization: org.get_value(), report_kind: row.report_kind, periodicity: row.periodicity, year: row.year,
-					period_number: row.period_number, report: row.report || null },
-				freeze: true,
-				freeze_message: __("Заповнення і перевірка: {0}, {1}", [row.item, row.period_label]),
-			})
-			.then((r) => {
-				frappe.show_alert({ message: __("Звіт заповнено і перевірено"), indicator: "green" });
-				return load().then(() => frappe.set_route("Form", "Regulated Report", r.message));
-			});
-	}
-
-	$root.on("click", "[data-fill]", function (e) {
-		e.stopPropagation();
-		fill(state.rows[+this.dataset.fill]);
-	});
-	$root.on("click", "[data-open]", function (e) {
-		e.stopPropagation();
-		frappe.set_route("Form", "Regulated Report", state.rows[+this.dataset.open].report);
-	});
-	$root.on("click", "tr.is-open", function () {
-		frappe.set_route("Form", "Regulated Report", state.rows[+this.dataset.i].report);
-	});
-	$root.on("click", ".rrw-refresh", () => load());
-	$root.on("change", ".rrw-pending", () => load());
-	$root.on("click", ".rrw-setup-btn", () => frappe.new_doc("Reporting Setting", { organization: org.get_value() }));
-	$root.on("click", ".rrw-fill-all", () => {
-		const open = state.rows.filter((r) => !RR_FILED.includes(r.status));
-		if (!open.length) return frappe.show_alert({ message: __("Усі звіти періоду подано"), indicator: "green" });
-		frappe.confirm(__("Створити й заповнити {0} звітів за період?", [open.length]), () =>
-			frappe
-				.call({ method: RR + "fill_period", args: args(), freeze: true, freeze_message: __("Заповнення звітів періоду…") })
-				.then((r) => {
-					const res = r.message || {};
-					if ((res.failed || []).length) {
-						frappe.msgprint({
-							title: __("Заповнено {0}, не вдалося {1}", [res.done.length, res.failed.length]),
-							message: res.failed.map((f) => `<b>${esc(f.item)}, ${esc(f.period)}</b>: ${esc(f.error)}`).join("<br>"),
-							indicator: "orange",
-						});
-					} else {
-						frappe.show_alert({ message: __("Заповнено звітів: {0}", [res.done.length]), indicator: "green" });
-					}
-					load();
-				})
-		);
-	});
-
-
-	// «Усі звіти (як у 1С)»: the groups and the reports of 1С, every one created and filled for any period by one click
-	const PERIODS = { month: __("Місяць"), quarter: __("Квартал"), half_year: __("Півріччя"), nine_months: __("9 місяців"),
-		year: __("Рік"), custom: __("Довільний період") };
-	const MONTH_NAMES = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень",
-		"жовтень", "листопад", "грудень"];
-
-	function set_tab(tab) {
-		state.tab = tab;
-		$root.find(".rrw-tabs button").each(function () { $(this).toggleClass("on", this.dataset.tab === tab); });
-		const all = tab === "all";
-		$root.find(".rrw-date, .rrw-check, .rrw-fill-all, .rrw-kpis, .rrw-table-wrap, .rrw-setup").toggle(!all);
-		$root.find(".rrw-cat").toggle(all);
-		load();
-	}
-
-	function load_catalog() {
+	function load(select) {
 		if (!org.get_value()) return Promise.resolve();
-		return frappe.xcall(RR + "catalog", { organization: org.get_value() }).then((groups) => {
-			state.catalog = groups;
-			$root.find(".rrw-cat").html(groups.map((g, gi) => `<div class="rrw-grp"><h4>${esc(g.group)}</h4>${g.items.map((it, ii) => {
-				const [label, tone] = it.last ? RR_STATUS[it.last.status] || [it.last.status, "muted"] : [];
-				const action = it.kind
-					? `<button class="btn btn-primary btn-xs" data-new="${gi}.${ii}">${__("Створити")}</button>`
-					: it.route ? `<button class="btn btn-default btn-xs" data-route="${esc(it.route)}">${__("Відкрити")}</button>` : "";
-				const last = it.last
-					? `<span>${__("Останній")}: <a data-report="${esc(it.last.name)}">${esc(it.last.period_label)}</a></span>
-					   <span class="rrw-chip ${tone}">${esc(__(label))}</span><a data-list="${esc(it.kind)}">${__("усі звіти ({0})", [it.count])}</a>`
-					: it.kind ? `<span class="text-muted">${__("Звітів ще немає")}${it.periodicity ? " · " + esc(PERIODS[it.periodicity] || "") : ""}${it.recipient ? " · " + esc(it.recipient) : ""}</span>` : "";
-				return `<div class="rrw-it${it.kind || it.route ? "" : " off"}"><div class="t">${esc(it.title)}</div>
-					${it.note ? `<div class="n">${esc(it.note)}</div>` : ""}${last ? `<div class="l">${last}</div>` : ""}<div class="a">${action}</div></div>`;
-			}).join("")}</div>`).join(""));
+		return frappe.xcall(RR + "overview", { organization: org.get_value(), year: state.year }).then((r) => {
+			state.rows = r.rows || [];
+			state.setup = !!r.setup_missing;
+			if (select) state.selected = select;
+			draw();
+			const row = state.rows.find((x) => key(x) === state.selected);
+			if (row) show(row, true);
+			else if (!select) pane_empty();
+		});
+	}
+
+	// ------------------------------------------------------------ the chosen report
+
+	const $pane = () => $root.find(".rrw-pane");
+	const pane_empty = () => $pane().html(`<div class="rrw-empty">${__("Виберіть звіт у списку, щоб переглянути, заповнити, роздрукувати чи подати")}</div>`);
+	const back = `<button type="button" class="btn btn-default btn-xs rrw-back">← ${__("До списку")}</button>`;
+
+	function show(row, keep_scroll) {
+		state.selected = key(row);
+		$root.find(".rrw-row").removeClass("on").filter(`[data-k="${CSS.escape(state.selected)}"]`).addClass("on");
+		$root.find(".rrw-main").addClass("show-pane");
+		if (!row.report) {
+			const before = row.status === "filed_elsewhere";
+			$pane().html(`<div class="rrw-pane-head">${back}<b style="flex:1">${esc(row.item)}</b></div>
+				<div class="rrw-pane-body"><p><b>${esc(row.period_label)}</b> · ${__("строк подання")} ${day(row.deadline)}${row.payment_deadline ? " · " + __("строк сплати") + " " + day(row.payment_deadline) : ""}</p>
+				<p class="text-muted">${before ? __("Звіт за цей період подано в попередній програмі (1С). Можна заповнити його в HiveFirm, щоб звірити дані.") : __("Звіт ще не створено. HiveFirm заповнить його з даних обліку й перевірить.")}</p>
+				<button type="button" class="btn btn-primary btn-sm rrw-create">${before ? __("Заповнити для звірки") : __("Створити і заповнити")}</button></div>`);
+			$pane().find(".rrw-create").on("click", () => create_row(row));
+			return;
+		}
+		const body = keep_scroll ? $pane().find(".rrw-pane-body").scrollTop() : 0;
+		frappe.xcall(RR + "preview", { report: row.report }).then((p) => {
+			if (state.selected !== key(row)) return;
+			state.preview = p;
+			const b = (cls, label, primary) => `<button type="button" class="btn ${primary ? "btn-primary" : "btn-default"} btn-xs ${cls}">${label}</button>`;
+			$pane().html(`<div class="rrw-pane-head">${back}
+				${p.can_fill ? b("rrw-fill", __("Заповнити все")) : ""}
+				${b("rrw-form", __("Відкрити форму"))}
+				${b("rrw-print", __("Друк"))}
+				${p.can_file ? b("rrw-file", __("Подано…"), true) : ""}
+				${p.can_accept ? b("rrw-accept", __("Прийнято…"), true) : ""}
+				${p.can_correct ? b("rrw-correct", __("Уточнюючий")) : ""}
+				<div class="rrw-act-note">${p.filed_on ? __("Подано {0}", [day(p.filed_on)]) + (p.dps_reg_number ? ", " + __("квитанція № {0}", [esc(p.dps_reg_number)]) : "") : p.can_file ? __("Подайте звіт в Електронному кабінеті ДПС (або на сайті органу) і позначте «Подано» з номером квитанції") : ""}</div>
+				</div><div class="rrw-pane-body">${p.html}</div>`);
+			$pane().find(".rrw-pane-body").scrollTop(body);
+		});
+	}
+
+	function create_row(row) {
+		frappe.call({ method: RR + "create_and_fill", freeze: true, freeze_message: __("Заповнення і перевірка: {0}", [row.item]),
+			args: { organization: org.get_value(), report_kind: row.report_kind, periodicity: row.periodicity, year: row.year,
+				period_number: row.period_number, report: row.report || null } })
+			.then((r) => { frappe.show_alert({ message: __("Звіт заповнено і перевірено"), indicator: "green" }); load(r.message); });
+	}
+
+	function print_report() {
+		const p = state.preview;
+		const frame = document.createElement("iframe");
+		frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+		document.body.appendChild(frame);
+		const doc = frame.contentWindow.document;
+		doc.open();
+		doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.title)} ${esc(p.name)}</title>
+			<style>@page{size:A4;margin:12mm} body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0f172a;font-size:12px}
+			.rr-view .rr-scroll{max-height:none!important;overflow:visible!important} tr{page-break-inside:avoid}</style></head><body>${p.html}</body></html>`);
+		doc.close();
+		setTimeout(() => { frame.contentWindow.focus(); frame.contentWindow.print(); setTimeout(() => frame.remove(), 1000); }, 300);
+	}
+
+	function file_report(accepted) {
+		const p = state.preview;
+		const d = new frappe.ui.Dialog({
+			title: accepted ? __("Звіт прийнято") : __("Звіт подано"),
+			fields: [
+				{ fieldname: "filed_on", fieldtype: "Date", label: __("Дата подання"), reqd: 1, default: p.filed_on || frappe.datetime.get_today() },
+				{ fieldname: "dps_reg_number", fieldtype: "Data", label: __("Реєстраційний номер квитанції"), default: p.dps_reg_number || "" },
+				{ fieldname: "accepted", fieldtype: "Check", label: __("Квитанція № 2: звіт прийнято"), default: accepted ? 1 : 0 },
+				{ fieldname: "hint", fieldtype: "HTML", options: `<div class="text-muted small">${__("Звіт буде проведено (розрахунки з бюджетом) і закрито для змін; виправлення — уточнюючим звітом.")}</div>` },
+			],
+			primary_action_label: __("Зберегти"),
+			primary_action(v) {
+				d.hide();
+				frappe.xcall(RR + "mark_filed", { report: p.name, ...v }).then(() => {
+					frappe.show_alert({ message: v.accepted ? __("Позначено: прийнято") : __("Позначено: подано"), indicator: "green" });
+					load(p.name);
+				});
+			},
+		});
+		d.show();
+	}
+
+	// ------------------------------------------------------------ «Створити звіт»: every report of the user's 1С
+
+	function new_report() {
+		frappe.xcall(RR + "catalog", { organization: org.get_value() }).then((groups) => {
+			const d = new frappe.ui.Dialog({ title: __("Створити звіт"), size: "large",
+				fields: [{ fieldname: "q", fieldtype: "Data", placeholder: __("Пошук: ПДВ, баланс, 4ДФ, 1-ПВ…") }, { fieldname: "list", fieldtype: "HTML" }] });
+			const items = [];
+			const render = (q) => {
+				q = (q || "").toLowerCase();
+				d.fields_dict.list.$wrapper.html(`<div class="rrw-cat-list">${groups.map((g) => {
+					const its = g.items.filter((i) => !q || `${i.title} ${i.note}`.toLowerCase().includes(q));
+					if (!its.length) return "";
+					return `<div class="rrw-cat-g"><h5>${esc(g.group)}</h5>${its.map((i) => {
+						items.push(i);
+						const n = items.length - 1;
+						const off = !i.kind && !i.route;
+						const tail = i.kind ? (i.last ? `<span class="rrw-chip muted">${esc(i.last.period_label)}</span>` : "")
+							: i.route ? `<span class="rrw-chip info">${__("відкрити")}</span>` : `<span class="rrw-chip muted">${__("не подається")}</span>`;
+						return `<div class="rrw-cat-i${off ? " off" : ""}" data-i="${n}"><div class="t">${esc(i.title)}<span class="n">${esc(i.note || (i.periodicity ? __(RR_PERIODS[i.periodicity]) + (i.recipient ? " · " + i.recipient : "") : ""))}</span></div>${tail}</div>`;
+					}).join("")}</div>`;
+				}).join("") || `<div class="rrw-empty">${__("Нічого не знайдено")}</div>`}</div>`);
+			};
+			render("");
+			d.fields_dict.q.$input.on("input", function () { items.length = 0; render(this.value); });
+			d.fields_dict.list.$wrapper.on("click", ".rrw-cat-i:not(.off)", function () {
+				const it = items[+this.dataset.i];
+				d.hide();
+				if (it.kind) period_dialog(it);
+				else frappe.set_route(...(it.route.includes("/") ? it.route.split("/") : [it.route]));
+			});
+			d.show();
+			setTimeout(() => d.fields_dict.q.$input.trigger("focus"), 200);
 		});
 	}
 
 	function last_period(periodicity) {
-		const d = frappe.datetime.str_to_obj(frappe.datetime.get_today());
-		const m = d.getMonth() + 1, y = d.getFullYear();
+		const t = frappe.datetime.str_to_obj(frappe.datetime.get_today());
+		const m = t.getMonth() + 1, y = t.getFullYear();
 		if (periodicity === "month") return m === 1 ? [y - 1, 12] : [y, m - 1];
 		if (periodicity === "quarter") { const q = Math.ceil(m / 3) - 1; return q ? [y, q] : [y - 1, 4]; }
 		return [y - 1, 1];
 	}
 
-	function new_report(item) {
+	function period_dialog(item) {
 		const periodicity = item.periodicity || "year";
 		const [year, number] = last_period(periodicity);
-		const numbers = periodicity === "month" ? MONTH_NAMES.map((n, i) => ({ value: String(i + 1), label: n }))
+		const numbers = periodicity === "month" ? RR_MONTHS.map((n, i) => ({ value: String(i + 1), label: n }))
 			: periodicity === "quarter" ? [1, 2, 3, 4].map((q) => ({ value: String(q), label: __("{0} квартал", [q]) })) : null;
-		const vat = item.kind === "vat_return";
-		const dialog = new frappe.ui.Dialog({
-			title: item.title,
-			fields: [
-				{ fieldname: "custom_from", fieldtype: "Date", label: __("Період з"), reqd: periodicity === "custom", hidden: periodicity !== "custom",
-					default: frappe.datetime.month_start() },
-				{ fieldname: "custom_to", fieldtype: "Date", label: __("по"), reqd: periodicity === "custom", hidden: periodicity !== "custom",
-					default: frappe.datetime.month_end() },
-				{ fieldname: "year", fieldtype: "Int", label: __("Рік"), default: year, hidden: periodicity === "custom" },
-				{ fieldname: "period_number", fieldtype: "Select", label: PERIODS[periodicity], options: numbers || [],
-					default: String(number), hidden: !numbers },
-				{ fieldname: "report_type", fieldtype: "Select", label: __("Тип звіту"), hidden: !vat && !/Уточню/.test(item.title),
-					options: [{ value: "original", label: __("Звітна") }, { value: "new_original", label: __("Звітна нова") },
-						{ value: "correcting", label: __("Уточнююча") }], default: /Уточню/.test(item.title) ? "correcting" : "original" },
-				{ fieldname: "hint", fieldtype: "HTML", options: `<div class="text-muted small">${esc(item.note || "")}</div>` },
-			],
-			primary_action_label: __("Створити і заповнити"),
-			primary_action(v) {
-				dialog.hide();
-				frappe.call({
-					method: RR + "create_report",
-					args: { organization: org.get_value(), report_kind: item.kind, periodicity, year: v.year, period_number: v.period_number || 1,
-						period_from: v.custom_from, period_to: v.custom_to, report_type: v.report_type || "original" },
-					freeze: true, freeze_message: __("Заповнення і перевірка: {0}", [item.title]),
-				}).then((r) => {
+		const correcting = /Уточню/.test(item.title);
+		const d = new frappe.ui.Dialog({ title: item.title, fields: [
+			{ fieldname: "custom_from", fieldtype: "Date", label: __("Період з"), reqd: periodicity === "custom", hidden: periodicity !== "custom", default: frappe.datetime.month_start() },
+			{ fieldname: "custom_to", fieldtype: "Date", label: __("по"), reqd: periodicity === "custom", hidden: periodicity !== "custom", default: frappe.datetime.month_end() },
+			{ fieldname: "year", fieldtype: "Int", label: __("Рік"), default: year, hidden: periodicity === "custom" },
+			{ fieldname: "period_number", fieldtype: "Select", label: __(RR_PERIODS[periodicity]), options: numbers || [], default: String(number), hidden: !numbers },
+			{ fieldname: "report_type", fieldtype: "Select", label: __("Тип звіту"), default: correcting ? "correcting" : "original",
+				options: [{ value: "original", label: __("Звітний") }, { value: "new_original", label: __("Звітний новий") }, { value: "correcting", label: __("Уточнюючий") }] },
+			{ fieldname: "hint", fieldtype: "HTML", options: `<div class="text-muted small">${esc(item.note || "")}</div>` },
+		], primary_action_label: __("Створити і заповнити"), primary_action(v) {
+			d.hide();
+			frappe.call({ method: RR + "create_report", freeze: true, freeze_message: __("Заповнення і перевірка: {0}", [item.title]),
+				args: { organization: org.get_value(), report_kind: item.kind, periodicity, year: v.year, period_number: v.period_number || 1,
+					period_from: v.custom_from, period_to: v.custom_to, report_type: v.report_type || "original" } })
+				.then((r) => {
 					frappe.show_alert({ message: __("Звіт заповнено і перевірено"), indicator: "green" });
-					frappe.set_route("Form", "Regulated Report", r.message);
+					const y = periodicity === "custom" ? +String(v.custom_from).slice(0, 4) : +v.year;
+					if (y && y !== state.year && y + 1 !== state.year) state.year = y;
+					state.filter = "created";
+					load(r.message);
 				});
-			},
-		});
-		dialog.show();
+		} });
+		d.show();
 	}
 
-	$root.on("click", ".rrw-tabs button", function () { set_tab(this.dataset.tab); });
-	$root.on("click", "[data-new]", function () {
-		const [g, i] = this.dataset.new.split(".").map(Number);
-		new_report(state.catalog[g].items[i]);
+	// ------------------------------------------------------------ events
+
+	$root.on("click", ".rrw-row", function () {
+		const row = state.rows.find((r) => key(r) === this.dataset.k);
+		if (row) show(row);
 	});
-	$root.on("click", "[data-report]", function () { frappe.set_route("Form", "Regulated Report", this.dataset.report); });
-	$root.on("click", "[data-list]", function () {
-		frappe.set_route("List", "Regulated Report", { organization: org.get_value(), report_kind: this.dataset.list });
-	});
-	$root.on("click", "[data-route]", function () {
-		const route = this.dataset.route;
-		frappe.set_route(...(route.includes("/") ? route.split("/") : [route]));
+	$root.on("click", ".rrw-tabs button, .rrw-kpi", function () { state.filter = this.dataset.f; draw(); });
+	$root.on("click", ".rrw-year button", function () { state.year += +this.dataset.y; state.selected = null; load(); });
+	$root.on("input", ".rrw-search", frappe.utils.debounce(function () { state.search = this.value || ""; draw(); }, 150));
+	$root.on("click", ".rrw-refresh", () => load(state.selected));
+	$root.on("click", ".rrw-new", () => new_report());
+	$root.on("click", ".rrw-back", () => $root.find(".rrw-main").removeClass("show-pane"));
+	$root.on("click", ".rrw-setup-btn", () => frappe.new_doc("Reporting Setting", { organization: org.get_value() }));
+	$root.on("click", ".rrw-fill", () => frappe.call({ method: RR + "fill_report", args: { report: state.preview.name }, freeze: true,
+		freeze_message: __("Заповнення і перевірка…") }).then(() => { frappe.show_alert({ message: __("Звіт заповнено і перевірено"), indicator: "green" }); load(state.preview.name); }));
+	$root.on("click", ".rrw-form", () => frappe.set_route("Form", "Regulated Report", state.preview.name));
+	$root.on("click", ".rrw-print", () => print_report());
+	$root.on("click", ".rrw-file", () => file_report(false));
+	$root.on("click", ".rrw-accept", () => file_report(true));
+	$root.on("click", ".rrw-correct", () => frappe.confirm(__("Створити уточнюючий звіт за цей період?"), () =>
+		frappe.call({ method: RR + "make_correcting", args: { report: state.preview.name }, freeze: true }).then((r) => { state.filter = "created"; load(r.message); })));
+	$root.on("click", ".rrw-fill-all", () => {
+		const todo = state.rows.filter(FILTERS.todo[1]);
+		if (!todo.length) return frappe.show_alert({ message: __("Усі звіти року подано"), indicator: "green" });
+		frappe.confirm(__("Створити й заповнити {0} неподаних звітів {1} року?", [todo.length, state.year]), () =>
+			frappe.call({ method: RR + "fill_period", args: { organization: org.get_value(), date_from: `${state.year}-01-01`, date_to: `${state.year}-12-31` },
+				freeze: true, freeze_message: __("Заповнення звітів…") }).then((r) => {
+				const res = r.message || {};
+				if ((res.failed || []).length) {
+					frappe.msgprint({ title: __("Заповнено {0}, не вдалося {1}", [res.done.length, res.failed.length]), indicator: "orange",
+						message: res.failed.map((f) => `<b>${esc(f.item)}, ${esc(f.period)}</b>: ${esc(f.error)}`).join("<br>") });
+				} else frappe.show_alert({ message: __("Заповнено звітів: {0}", [res.done.length]), indicator: "green" });
+				load(state.selected);
+			}));
 	});
 
-	frappe.xcall(RR + "defaults").then((d) => {
-		org.set_value(d.organization);
-		from.set_value(d.date_from);
-		to.set_value(d.date_to);
-		setTimeout(load, 50);
-	});
+	frappe.xcall(RR + "defaults").then((d) => { org.set_value(d.organization); setTimeout(() => load(), 50); });
 };

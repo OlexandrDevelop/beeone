@@ -292,10 +292,9 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Необоротні активи (ОЗ)", "Fixed Asset"),
             ("Закриття періоду", "Month Closing"),
         ]),
+        # one window for all the regulated reporting (user 2026-11-24: «все в одному вікні»)
         ("Звітність та ДПС", [
             ("Регламентована звітність", "regulated-reporting"),
-            ("Подання звітності", "reporting_submission"),
-            ("Регламентовані звіти", "Regulated Report"),
         ]),
         ("Регістри та форми", [
             ("ОСВ", "Ledger Trial Balance"),
