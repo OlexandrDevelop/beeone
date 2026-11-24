@@ -130,7 +130,9 @@ def settlements(doc, contract, counterparty, document=None, *, advance=False, si
     ).account
     if document is None:
         document = (doc.doctype, doc.name)
-    return account, build(account, counterparty=counterparty, contract=contract, settlement_document=document), currency
+    # 377 / 685 of a contract «Інше» may have no slot «Документи розрахунків» in the chart: it is dropped there
+    make = lenient if sign else build
+    return account, make(account, counterparty=counterparty, contract=contract, settlement_document=document), currency
 
 
 def add_currency(entry: dict, side: str, currency, amount) -> dict:
