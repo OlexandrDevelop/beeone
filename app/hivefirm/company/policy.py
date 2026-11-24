@@ -69,7 +69,9 @@ def ensure_first_policy(organization):
         {
             "doctype": "Accounting Policy",
             "organization": organization,
-            "valid_from": getdate(nowdate()).replace(day=1),
+            # the first record covers the whole history: a record the user (or the transfer from 1С) adds for any
+            # date overrides it; from the current month it hid every earlier record (2026-11: «not a VAT payer»)
+            "valid_from": MIN_VALID_FROM,
             **initial_values(organization),
         }
     )
