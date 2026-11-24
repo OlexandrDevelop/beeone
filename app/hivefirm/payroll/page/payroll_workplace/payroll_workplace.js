@@ -46,7 +46,7 @@ const PW_CSS = `
 .pw-f.info { background: color-mix(in srgb, #3b82f6 14%, transparent); color: #1d4ed8; } .pw-f.warn { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #b45309; }
 .pw-f.err { background: color-mix(in srgb, #dc2626 14%, transparent); color: #dc2626; }
 .pw-side { display: flex; flex-direction: column; gap: 12px; }
-.pw-list { padding: 4px 12px 10px; font-size: 12.5px; } .pw-list div { padding: 5px 0; border-bottom: 1px dashed var(--bo-row-line, #e2e8f0); display: flex; gap: 8px; justify-content: space-between; }
+.pw-list { padding: 4px 12px 10px; font-size: 12.5px; } .pw-list div { align-items: flex-start; padding: 5px 0; border-bottom: 1px dashed var(--bo-row-line, #e2e8f0); display: flex; gap: 8px; justify-content: space-between; }
 .pw-list div:last-child { border: 0; } .pw-list a { cursor: pointer; }
 .pw-ok { padding: 14px 12px; color: #15803d; font-size: 13px; }
 .pw-x { padding: 10px 12px; font-size: 12.5px; } .pw-x .ln { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 0; border-bottom: 1px dashed var(--bo-row-line, #e2e8f0); }
@@ -104,10 +104,14 @@ frappe.pages["payroll-workplace"].on_page_load = function (wrapper) {
 	function draw() {
 		const d = state.data, t = d.totals;
 		const main = d.main, posted = d.posted;
-		const paid = t.net > 0 && t.debt <= 0.01 && t.paid > 0;
+		// a step is done for the whole team only: an employee without the accrual keeps the month at «Розраховано»
+		const missing = d.rows.filter((r) => !r.accrued).length;
+		const calculated = d.docs.length > 0 && !missing;
+		const allPosted = calculated && d.docs.every((x) => x.docstatus === 1);
+		const paid = allPosted && t.net > 0 && t.debt <= 0.01 && t.paid >= t.net - 0.01;
 		const steps = [
-			[__("Розраховано"), !!main || d.docs.length > 0], [__("Проведено"), posted || (d.docs.length && d.docs.every((x) => x.docstatus === 1))],
-			[__("Відомості"), d.statements.length > 0], [__("Виплачено"), paid],
+			[missing && d.docs.length ? __("Розраховано: не всім ({0})", [missing]) : __("Розраховано"), calculated], [__("Проведено"), allPosted],
+			[__("Відомості"), allPosted && d.statements.length > 0], [__("Виплачено"), paid],
 		];
 		const now = steps.findIndex((s) => !s[1]);
 		let actions = "";
@@ -148,8 +152,8 @@ frappe.pages["payroll-workplace"].on_page_load = function (wrapper) {
 					</tbody></table></div></div>
 				<div class="pw-side">
 					<div class="pw-card pw-explain" style="${state.selected ? "" : "display:none"}"></div>
-					<div class="pw-card"><h4>${__("Перевірте перед проведенням")} ${d.checks.length ? `<span class="pw-f warn">${d.checks.length}</span>` : ""}</h4>
-						${d.checks.length ? `<div class="pw-list">${d.checks.map((c) => `<div><a data-e="${esc(c.employee)}">${esc(c.title.replace(/\s*\(\d+\)$/, ""))}</a><span class="pw-f ${c.level}">${esc(c.text)}</span></div>`).join("")}</div>`
+					<div class="pw-card"><h4>${__("Перевірте перед проведенням")} ${d.checks.length ? `<span class="pw-f warn">${group_checks(d.checks).length}</span>` : ""}</h4>
+						${d.checks.length ? `<div class="pw-list">${group_checks(d.checks).map((c) => `<div><a data-e="${esc(c.employee)}">${esc(c.title.replace(/\s*\(\d+\)$/, ""))}</a><span>${c.items.map((i) => `<span class="pw-f ${i.level}">${esc(i.text)}</span>`).join("")}</span></div>`).join("")}</div>`
 							: `<div class="pw-ok">✓ ${__("Усе гаразд")}</div>`}</div>
 					<div class="pw-card"><h4>${__("Строки сплати й звітності")}</h4><div class="pw-list">${d.dates.map((x) => `<div><span>${esc(x.what)}</span><b>${esc(x.when)}</b></div>`).join("")}</div></div>
 					<div class="pw-card"><h4>${__("Документи місяця")}</h4><div class="pw-list">
@@ -158,6 +162,12 @@ frappe.pages["payroll-workplace"].on_page_load = function (wrapper) {
 						${!d.docs.length && !d.statements.length ? `<div><span class="pw-z">${__("Документів ще немає")}</span></div>` : ""}</div></div>
 				</div>
 			</div>`);
+	}
+
+	function group_checks(checks) {
+		const by = {};
+		checks.forEach((c) => { (by[c.employee] = by[c.employee] || { employee: c.employee, title: c.title, items: [] }).items.push(c); });
+		return Object.values(by);
 	}
 
 	function explain(employee) {
