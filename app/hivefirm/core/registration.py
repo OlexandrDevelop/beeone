@@ -60,6 +60,8 @@ REGISTERS = [
     "hivefirm.pricing.doctype.item_price.item_price.ensure_register",
     "hivefirm.pricing.doctype.counterparty_item_price.counterparty_item_price.ensure_register",
     "hivefirm.budgeting.doctype.budget_register.budget_register.ensure_register",
+    "hivefirm.assets.doctype.special_wear_in_use.special_wear_in_use.ensure_register",
+    "hivefirm.settlements.doctype.returnable_packaging.returnable_packaging.ensure_register",
 ]
 
 DOCUMENTS = [
@@ -125,6 +127,22 @@ DOCUMENTS = [
     "hivefirm.sales.doctype.service_act.service_act_vat_movements.ensure_movement_registers",
     "hivefirm.retail.doctype.pos_return.pos_return_movements.ensure_movement_registers",
     "hivefirm.retail.doctype.pos_cash_movement.pos_cash_movement_movements.ensure_movement_registers",
+    "hivefirm.assets.doctype.asset_modernization.asset_modernization.ensure_movement_registers",
+    "hivefirm.assets.doctype.asset_revaluation.asset_revaluation.ensure_movement_registers",
+    "hivefirm.assets.doctype.lease_interest_accrual.lease_interest_accrual.ensure_movement_registers",
+    "hivefirm.assets.doctype.leased_asset_receipt.leased_asset_receipt.ensure_movement_registers",
+    "hivefirm.assets.doctype.rent_accrual.rent_accrual.ensure_movement_registers",
+    "hivefirm.assets.doctype.special_wear_issue.special_wear_issue.ensure_movement_registers",
+    "hivefirm.assets.doctype.special_wear_monthly_writeoff.special_wear_monthly_writeoff.ensure_movement_registers",
+    "hivefirm.assets.doctype.special_wear_return.special_wear_return.ensure_movement_registers",
+    "hivefirm.assets.doctype.special_wear_writeoff.special_wear_writeoff.ensure_movement_registers",
+    "hivefirm.ledger.doctype.dividend_accrual.dividend_accrual.ensure_movement_registers",
+    "hivefirm.manufacturing.doctype.processor_report.processor_report.ensure_movement_registers",
+    "hivefirm.manufacturing.doctype.toller_report.toller_report.ensure_movement_registers",
+    "hivefirm.money.doctype.loan_interest_accrual.loan_interest_accrual.ensure_movement_registers",
+    "hivefirm.purchases.doctype.customs_import_declaration.customs_import_declaration.ensure_movement_registers",
+    "hivefirm.settlements.doctype.packaging_return.packaging_return.ensure_movement_registers",
+    "hivefirm.ledger.postings.engine.ensure_movement_registers",
 ]
 
 

@@ -70,6 +70,19 @@ def _ensure_movements(doctype: str) -> None:
     ensure_document_movements(doctype, [*registers, LEDGER_ENTRY])
 
 
+def ensure_movement_registers() -> None:
+    """On migrate: every document with posting rules declares «Бухгалтерський» (Ledger Entry) among its registers, so a
+    fresh site shows it in «Рухи документа» before the first posting (a document whose only movements are entries — the
+    provisions, the vacation reserve, the return from lease — would otherwise look like one without movements)."""
+    if not frappe.db.exists("DocType", "Document Movements") or not frappe.db.exists("Register", LEDGER_ENTRY):
+        return
+    from hivefirm.ledger import postings
+
+    for doctype in sorted({r.doctype for r in postings._RULES}):
+        if frappe.db.exists("DocType", doctype) and frappe.get_meta(doctype).is_submittable:
+            _ensure_movements(doctype)
+
+
 def extend_movements(doc, unpost: bool = False) -> None:
     """Movement extender: write the entries of the document in the transaction of its posting, or delete them."""
     if not _has_any_rules(doc.doctype):
