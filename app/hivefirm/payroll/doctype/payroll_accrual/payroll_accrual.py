@@ -102,12 +102,13 @@ class PayrollAccrual(HiveFirmDocument):
         self._check_tax_ids()
         self._check_social_benefit()
         # the deductions are calculated automatically before posting when the accruals changed (ZAR-065)
-        if self.needs_recalc:
+        if self.needs_recalc and not _history():
             from hivefirm.payroll.accrual_calc import recalc_deductions
 
             recalc_deductions(self)
         calc_payroll_accrual_totals(self)
-        self._check_matches_calculation()
+        if not _history():
+            self._check_matches_calculation()
         self._check_net_pay()
         self._warn_duplicate_kinds()
 
@@ -639,6 +640,13 @@ class PayrollAccrual(HiveFirmDocument):
                         }
                     )
         return expenses, wip
+
+
+def _history():
+    """The accruals of the 1С history (migration hivefirm.migration.utp.payroll): PIT, military levy and SSC were
+    calculated by 1С (the tax on vacation pay in the month-end document, the rates of 2025), so they are taken as they
+    are and not compared with the calculation of HiveFirm."""
+    return bool(frappe.flags.get("in_migration_utp"))
 
 
 def check_consistency(document):

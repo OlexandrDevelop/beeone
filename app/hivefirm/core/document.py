@@ -176,7 +176,15 @@ class HiveFirmDocument(Document):
                     has_nonzero = False
                     for rf in res_fields:
                         val = row.get(rf)
-                        if val is not None and float(val) != 0.0:
+                        if val is None or val == "":
+                            continue
+                        try:
+                            nonzero = float(val) != 0.0
+                        except (TypeError, ValueError):
+                            # a non-numeric resource (a link of an information register, e.g. the department of
+                            # Employee History on a dismissal with «is_working» = 0) is a value, not a zero
+                            nonzero = True
+                        if nonzero:
                             has_nonzero = True
                             break
                     if not has_nonzero:
