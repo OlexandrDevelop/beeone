@@ -8,9 +8,13 @@ from hivefirm.tests.base import HiveFirmTestCase
 
 
 def _worker(organization, hire="2026-01-01", dismissal=None):
-    from hivefirm.tests.factories.payroll import make_employee, make_employee_history
+    import random
 
-    data = {"organization": organization, "hire_date": hire}
+    from hivefirm.tests.factories.payroll import (make_employee, make_employee_history, make_individual,
+                                                  make_individual_document)
+
+    person = make_individual(documents=[make_individual_document(number=str(random.randint(100000, 999999)))]).name
+    data = {"organization": organization, "hire_date": hire, "individual": person}
     if dismissal:
         data["dismissal_date"] = dismissal
     employee = make_employee(**data).name
