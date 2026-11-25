@@ -374,7 +374,7 @@ def validate_days(doc):
             shown = formatdate(date, "dd.mm.yyyy")
             if month_start(date) != month:
                 frappe.throw(_(MESSAGE_OUTSIDE_MONTH).format(shown), frappe.ValidationError)
-            if employee and not employment_state(doc, employee, date):
+            if employee and not employment_state(doc, employee, date) and not frappe.flags.get("in_migration_utp"):
                 frappe.throw(_(MESSAGE_OUTSIDE_EMPLOYMENT).format(shown, title), frappe.ValidationError)
             if (employee, date) in seen:
                 frappe.throw(_(MESSAGE_DUPLICATE_DATE).format(shown, title), frappe.ValidationError)

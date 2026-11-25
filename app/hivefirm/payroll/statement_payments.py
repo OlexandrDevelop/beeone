@@ -37,7 +37,7 @@ def eligible_statements(organization, payout_method=None, doctype=None):
     with the payout method of the document and a remainder to pay above zero («проведена» = «затверджена»)."""
     method = METHOD_BY_DOCTYPE.get(doctype) if doctype else None
     method = method or payout_method
-    filters = {"organization": organization, "state": ["in", list(ELIGIBLE_STATES)]}
+    filters = {"organization": organization, "state": ["in", list(ELIGIBLE_STATES)], "statement_kind": ["!=", "contributions"]}
     if method:
         filters["payout_method"] = method
     rows = frappe.get_all(

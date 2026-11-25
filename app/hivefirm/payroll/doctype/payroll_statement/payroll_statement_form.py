@@ -335,6 +335,11 @@ def recalculate_state(doc):
 
 @totals(DOCTYPE)
 def calc_payroll_statement_totals(doc):
+    if doc.get("statement_kind") == "contributions":
+        # «Перерахування внесків (ЄСВ)»: one amount, no employees; the transfer is a payment to the budget
+        doc.total_amount = round(float(doc.get("contributions_amount") or 0), 2)
+        recalculate_state(doc)
+        return
     rows = _rows(doc)
     doc.total_amount = round(sum(float(r.get("amount") or 0) for r in rows), 2)
     doc.paid_amount = round(sum(float(r.get("paid") or 0) for r in rows), 2)

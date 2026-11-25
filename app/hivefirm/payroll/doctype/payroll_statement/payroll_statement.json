@@ -17,6 +17,8 @@
   "posting_time",
   "organization",
   "pay_period",
+  "statement_kind",
+  "contributions_amount",
   "payout_method",
   "cash_account_type",
   "cash_account",
@@ -34,6 +36,8 @@
   {"fieldname": "posting_time", "fieldtype": "Time", "label": "Posting Time", "default": "Now", "reqd": 1},
   {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_standard_filter": 1},
   {"fieldname": "pay_period", "fieldtype": "Date", "label": "Pay Period", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "statement_kind", "fieldtype": "Select", "label": "Statement Kind", "options": "wages\ncontributions", "default": "wages", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "contributions_amount", "fieldtype": "Currency", "label": "Contributions Amount", "depends_on": "eval:doc.statement_kind=='contributions'", "description": "The contributions (ЄСВ) of the month to transfer, without the list of employees"},
   {"fieldname": "payout_method", "fieldtype": "Select", "label": "Payout Method", "options": "cash\ncard", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "cash_account_type", "fieldtype": "Select", "label": "Cash Account Type", "options": "Cash Box\nBank Account", "reqd": 1},
   {"fieldname": "cash_account", "fieldtype": "Dynamic Link", "label": "Cash Account", "options": "cash_account_type", "reqd": 1},
@@ -43,7 +47,7 @@
   {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"},
   {"fieldname": "total_amount", "fieldtype": "Currency", "label": "Total Amount", "read_only": 1, "permlevel": 1, "in_list_view": 1},
   {"fieldname": "paid_amount", "fieldtype": "Currency", "label": "Paid Amount", "read_only": 1, "permlevel": 1, "in_list_view": 1},
-  {"fieldname": "employees_tab", "fieldtype": "Tab Break", "label": "Employees"},
+  {"fieldname": "employees_tab", "fieldtype": "Tab Break", "label": "Employees", "depends_on": "eval:doc.statement_kind!='contributions'"},
   {"fieldname": "employees", "fieldtype": "Table", "label": "Employees", "options": "Payroll Statement Employee"}
  ],
  "permissions": [

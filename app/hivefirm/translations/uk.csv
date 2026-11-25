@@ -4982,3 +4982,8 @@ Total Change,Разом зміна
 Cost Before,Вартість до
 Cost After,Вартість після
 For «Counter claims»: the creditor when the supplier debts are kept on another counterparty (another card of the same company),"Для зустрічних вимог: кредитор, якщо борг постачальнику ведеться на іншому контрагенті (інша картка тієї ж компанії)"
+Statement Kind,Вид відомості
+Contributions Amount,Сума внесків
+"The contributions (ЄСВ) of the month to transfer, without the list of employees","Внески (ЄСВ) місяця до перерахування, без списку працівників"
+wages,Виплата зарплати
+contributions,Перерахування внесків (ЄСВ)

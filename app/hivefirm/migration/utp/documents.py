@@ -263,7 +263,7 @@ def save(ctx, r, doctype, values, submit):
 		name = unique_name(doctype, name)
 	doc.flags.ignore_permissions = True
 	doc.insert(set_name=name)
-	if submit:
+	if submit and doc.meta.is_submittable:
 		doc.submit()
 	if after:
 		frappe.db.set_value(doctype, doc.name, after, update_modified=False)

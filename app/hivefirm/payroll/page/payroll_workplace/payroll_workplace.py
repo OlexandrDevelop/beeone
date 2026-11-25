@@ -219,7 +219,8 @@ def month(organization, period):
                                                              "paid", "debt")}
     totals["cost"] = flt(totals["accrued"] + totals["ssc"], 2)
     totals["prev_accrued"] = flt(sum(r["prev_accrued"] for r in rows), 2)
-    statements = frappe.get_all(STATEMENT, filters={"organization": organization, "pay_period": period},
+    statements = frappe.get_all(STATEMENT, filters={"organization": organization, "pay_period": period,
+                                                    "statement_kind": ["!=", "contributions"]},
                                 fields=["name", "state", "payout_method", "total_amount", "paid_amount"], order_by="creation")
     foreign = [d for d in docs if not d.monthly_run and d.docstatus == 1]
     done = _accrued_elsewhere(organization, period)

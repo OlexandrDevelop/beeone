@@ -183,6 +183,8 @@ class Timesheet(HiveFirmDocument):
         from .timesheet_form import MESSAGE_OUTSIDE_EMPLOYMENT as MESSAGE_ROW_OUTSIDE
         from .timesheet_form import _employee_title, employment_state
 
+        if frappe.flags.get("in_migration_utp"):
+            return  # the 1С history: the day of the dismissal is the last working day in 1С (КЗпП), not in Employee History
         for row in self.get("days") or []:
             if row.employee and row.work_date and not employment_state(self, row.employee, row.work_date):
                 frappe.throw(

@@ -101,6 +101,12 @@ class PayrollStatement(HiveFirmDocument):
         from frappe.beeone.registers import posting
 
         rows = self.get("employees") or []
+        if self.get("statement_kind") == "contributions":
+            if float(self.get("contributions_amount") or 0) <= 0:
+                frappe.throw(_("Не заповнено суму внесків"), frappe.ValidationError)
+            if posting.period_locked(self):
+                frappe.throw(_("Дата документа в закритому періоді"), frappe.ValidationError)
+            return
         if not rows:
             frappe.throw(_("Не заповнено список „Працівники“"), frappe.ValidationError)
         for row in rows:
@@ -184,6 +190,8 @@ class PayrollStatement(HiveFirmDocument):
             frappe.throw(_("Організація й місяць відомості мають збігатися з нарахуванням"), frappe.ValidationError)
 
     def check_row_methods(self):
+        if frappe.flags.get("in_migration_utp"):
+            return  # the 1С history: the way of payment of the employee could change after the statement
         for row in self.get("employees") or []:
             employee = frappe.db.get_value("Employee", row.employee, ["payout_method", "title"], as_dict=True)
             if employee and employee.payout_method != self.payout_method:
