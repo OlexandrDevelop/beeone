@@ -42,13 +42,21 @@ def customer_order(ctx, r):
 		"price_type": sale_price_type(ctx, r.get("ТипЦен")),
 		"reserve_warehouse": ctx.ref(r.get("СкладГруппа"), "Business Unit"),
 		"shipment_date": date(r.get("ДатаОтгрузки")),
-		"contact_person": ctx.ref(r.get("КонтактноеЛицоКонтрагента"), "Contact Person"),
+		"contact_person": own_contact(ctx, r, vals.get("counterparty")),
 		"approved_by_manager": int(bool(r.get("ЗамовленняПогодженоКерівником"))),
 		"inventory": [item_row(ctx, row, includes_vat=bool(r.get("СуммаВключаетНДС")), with_discount=True) for row in (r.get("Товары") or []) + (r.get("Услуги") or [])],
 	})
 	if not vals["inventory"]:
 		return []
 	return [("Customer Order", vals)]
+
+
+def own_contact(ctx, r, counterparty):
+	"""Контактна особа 1С лише свого контрагента: 1С дозволяла контакт іншої картки (пов'язаної компанії)."""
+	contact = ctx.ref(r.get("КонтактноеЛицоКонтрагента"), "Contact Person")
+	if contact and frappe.db.get_value("Contact Person", contact, "counterparty") != counterparty:
+		return None
+	return contact
 
 
 @mapper("Документ.РеализацияТоваровУслуг")

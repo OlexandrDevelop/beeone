@@ -171,9 +171,13 @@ class TestVzr004DebtOffsetStructure(HiveFirmTestCase):
                 self.assertEqual(
                     _norm(fields[fieldname].get("mandatory_depends_on")), "eval:doc.operation_kind=='inter_organization'"
                 )
-                self.assertEqual(
-                    _norm(fields[fieldname].get("depends_on")), "eval:doc.operation_kind=='inter_organization'"
+                # the second counterparty is also the creditor card of «Зустрічні вимоги» (user 2026-11-25)
+                expected = (
+                    "eval:['inter_organization','counter_claims'].includes(doc.operation_kind)"
+                    if fieldname == "second_counterparty"
+                    else "eval:doc.operation_kind=='inter_organization'"
                 )
+                self.assertEqual(_norm(fields[fieldname].get("depends_on")), expected)
         for fieldname in ("basis", "responsible", "comment"):
             self.assertFalse(fields[fieldname].get("mandatory_depends_on"), fieldname)
 

@@ -104,6 +104,7 @@ DOCUMENTS = [
     "hivefirm.inventory.doctype.warehouse_issue_order.warehouse_issue_order.ensure_movement_registers",
     "hivefirm.inventory.doctype.stock_write_off.stock_write_off.ensure_movement_registers",
     "hivefirm.inventory.doctype.stock_transfer.stock_transfer.ensure_movement_registers",
+    "hivefirm.inventory.doctype.stock_cost_adjustment.stock_cost_adjustment.ensure_movement_registers",
     "hivefirm.inventory.doctype.stock_reservation.stock_reservation.ensure_movement_registers",
     "hivefirm.inventory.doctype.warehouse_receipt_order.warehouse_receipt_order.ensure_movement_registers",
     "hivefirm.pricing.doctype.price_setting.price_setting.ensure_movement_registers",

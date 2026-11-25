@@ -57,7 +57,7 @@ def _check_row_choice(row, no):
     if row.batch:
         _check_batch(row, item, no)
     uom = _check_uom(row, item, no) if row.uom else None
-    if uom and frappe.db.get_value("UOM", uom, "is_integer") and pricing._dec(row.qty) != pricing._dec(row.qty).to_integral_value():
+    if uom and frappe.db.get_value("UOM", uom, "is_integer") and pricing._dec(row.qty) != pricing._dec(row.qty).to_integral_value() and not frappe.flags.get("in_migration_utp"):
         frappe.throw(f"Кількість у рядку {no} має бути цілою")
 
 
