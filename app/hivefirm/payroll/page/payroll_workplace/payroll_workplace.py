@@ -220,7 +220,8 @@ def month(organization, period):
     totals["cost"] = flt(totals["accrued"] + totals["ssc"], 2)
     totals["prev_accrued"] = flt(sum(r["prev_accrued"] for r in rows), 2)
     statements = frappe.get_all(STATEMENT, filters={"organization": organization, "pay_period": period,
-                                                    "statement_kind": ["!=", "contributions"]},
+                                                    "statement_kind": ["!=", "contributions"],
+                                                    "payroll_advance": ["is", "not set"]},
                                 fields=["name", "state", "payout_method", "total_amount", "paid_amount"], order_by="creation")
     foreign = [d for d in docs if not d.monthly_run and d.docstatus == 1]
     done = _accrued_elsewhere(organization, period)
@@ -235,6 +236,7 @@ def month(organization, period):
         "posted": bool(main and main.docstatus == 1),
         "dates": _dates(period),
         "min_wage": min_wage,
+        "advance": _advance_info(organization, period),
     }
 
 
@@ -398,3 +400,52 @@ def post(organization, period):
             statement.insert()
             made.append(statement.name)
     return {"accrual": doc.name, "statements": made}
+
+
+ADVANCE = "Payroll Advance"
+
+
+@frappe.whitelist()
+def advance(organization, period):
+    """«Розрахувати аванс»: the advance of the first half of the month (up to the 15th) for everyone who worked in it —
+    the draft of the month is counted again (a posted one with no paid statements is unposted and counted again), posted,
+    and draft payment statements are made by payout method. The salary of the month is then accrued by «Розрахувати
+    зарплату» in full: the paid advance lowers the debt, it is not accrued twice."""
+    frappe.has_permission(ADVANCE, "create", throw=True)
+    from hivefirm.payroll.doctype.payroll_advance.payroll_advance import make_statements
+
+    period = _period(period)
+    name = frappe.db.get_value(ADVANCE, {"organization": organization, "pay_period": period, "docstatus": ["<", 2]},
+                               "name", order_by="docstatus desc, creation desc")
+    doc = frappe.get_doc(ADVANCE, name) if name else None
+    if doc and doc.docstatus == 1:
+        statements = frappe.get_all(STATEMENT, filters={"payroll_advance": doc.name}, fields=["name", "state"])
+        if any(s.state != "draft" for s in statements):
+            frappe.throw(_("Відомість авансу вже затверджена або виплачена: розрахунок не змінюється"))
+        for s in statements:
+            frappe.delete_doc(STATEMENT, s.name)
+        doc.cancel()
+        doc = frappe.copy_doc(doc)
+        doc.amended_from = name
+    if not doc:
+        doc = frappe.new_doc(ADVANCE)
+        doc.organization = organization
+        doc.pay_period = period
+        doc.posting_date = min(max(getdate(), period.replace(day=15)), get_last_day(period))
+        doc.posting_time = frappe.utils.nowtime()
+        doc.comment = _("Аванс місяця (робоче місце «Зарплата»)")
+    doc.fill()
+    if not doc.employees:
+        frappe.throw(_("Немає кому нараховувати аванс: ніхто не працював у першій половині місяця або немає окладів"))
+    doc.save()
+    doc.submit()
+    return {"name": doc.name, "total": doc.total_net, "statements": make_statements(doc.name)}
+
+
+def _advance_info(organization, period):
+    row = frappe.db.get_value(ADVANCE, {"organization": organization, "pay_period": period, "docstatus": 1},
+                              ["name", "total_net"], as_dict=True)
+    if not row:
+        return None
+    statements = frappe.get_all(STATEMENT, filters={"payroll_advance": row.name}, fields=["name", "state", "total_amount"])
+    return {"name": row.name, "total": flt(row.total_net), "statements": statements}

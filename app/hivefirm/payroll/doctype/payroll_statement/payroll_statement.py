@@ -112,9 +112,11 @@ class PayrollStatement(HiveFirmDocument):
         for row in rows:
             if float(row.get("amount") or 0) <= 0:
                 frappe.throw(_("Нульова сума в рядку {0}").format(row.idx), frappe.ValidationError)
+        advance = self._advance_net() if self.get("payroll_advance") else None
         for row in rows:
             title = frappe.db.get_value("Employee", row.employee, "title") or row.employee
-            balance = _balance(self, row.employee)
+            # an advance is paid before the month is accrued: the limit is the advance of the employee, not the debt
+            balance = advance.get(row.employee, 0) if advance is not None else _balance(self, row.employee)
             if float(row.amount) > float(balance or 0):
                 frappe.throw(
                     _("Сума до виплати „{0}“ перевищує борг ({1})").format(title, _format_amount(balance)),
@@ -127,6 +129,21 @@ class PayrollStatement(HiveFirmDocument):
                     frappe.throw(_("Невірний формат IBAN (рядок {0})").format(row.idx), frappe.ValidationError)
         if posting.period_locked(self):
             frappe.throw(_("Дата документа в закритому періоді"), frappe.ValidationError)
+
+    def _advance_net(self):
+        """{employee: net pay of the advance not yet in other statements of the advance}."""
+        if frappe.db.get_value("Payroll Advance", self.payroll_advance, "docstatus") != 1:
+            frappe.throw(_("Розрахунок авансу „{0}“ не проведено").format(self.payroll_advance), frappe.ValidationError)
+        net = {}
+        for row in frappe.get_all("Payroll Advance Employee", filters={"parent": self.payroll_advance, "parenttype": "Payroll Advance"},
+                                  fields=["employee", "net_pay"]):
+            net[row.employee] = net.get(row.employee, 0) + float(row.net_pay or 0)
+        others = frappe.get_all("Payroll Statement", filters={"payroll_advance": self.payroll_advance, "name": ["!=", self.name],
+                                                              "state": ["!=", "draft"]}, pluck="name")
+        if others:
+            for row in frappe.get_all("Payroll Statement Employee", filters={"parent": ["in", others]}, fields=["employee", "amount"]):
+                net[row.employee] = net.get(row.employee, 0) - float(row.amount or 0)
+        return net
 
     @frappe.whitelist()
     def back_to_draft(self):

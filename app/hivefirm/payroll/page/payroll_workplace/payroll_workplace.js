@@ -27,7 +27,7 @@ const PW_CSS = `
 .pw-hero h2 { margin: 0; font-size: 20px; text-transform: capitalize; } .pw-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .pw-step { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, #64748b 12%, transparent); color: var(--bo-text-2, var(--text-muted)); }
 .pw-step.done { background: color-mix(in srgb, #16a34a 15%, transparent); color: #15803d; } .pw-step.now { background: color-mix(in srgb, var(--bf-accent, #2563eb) 15%, transparent); color: var(--bf-accent, #2563eb); font-weight: 600; }
-.pw-act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } .pw-act .btn-lg { font-size: 15px; padding: 9px 18px; }
+.pw-act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } .pw-act .btn-lg { font-size: 15px; padding: 9px 18px; } .pw-adv { align-self: center; color: #475569; font-size: 13px; margin-right: 6px; }
 .pw-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .pw-kpi { border: 1px solid var(--bo-border, var(--border-color)); border-radius: 10px; padding: 9px 12px; background: var(--bo-surface, var(--card-bg)); min-width: 0; }
 .pw-kpi span { display: block; font-size: 11px; color: var(--bo-text-2, var(--text-muted)); } .pw-kpi b { font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -119,6 +119,15 @@ frappe.pages["payroll-workplace"].on_page_load = function (wrapper) {
 		else if (!main) actions = `<button class="btn btn-primary btn-lg pw-calc">${__("Розрахувати зарплату")}</button>`;
 		else if (!posted) actions = `<button class="btn btn-default pw-calc">${__("Перерахувати")}</button><button class="btn btn-primary btn-lg pw-post">${__("Провести і створити відомості")}</button>`;
 		else actions = `<button class="btn btn-default pw-calc">${__("Перерахувати")}</button>` + (d.statements.length ? `<button class="btn btn-primary pw-st">${__("Відомості на виплату")}</button>` : `<button class="btn btn-primary btn-lg pw-post">${__("Створити відомості")}</button>`);
+		// the advance of the first half of the month: its own document and statements, before the salary of the month
+		const adv = d.advance;
+		const advDone = adv && adv.statements.some((x) => x.state !== "draft");
+		const advance = d.blocked ? "" : adv
+			? `<div class="pw-adv">${__("Аванс")}: <a data-doc="Payroll Advance|${esc(adv.name)}">${money(adv.total)}</a>`
+				+ adv.statements.map((x) => ` · <a data-doc="Payroll Statement|${esc(x.name)}">${esc(x.name)}</a>`).join("")
+				+ (advDone ? "" : ` <button class="btn btn-xs btn-default pw-adv-calc">${__("Перерахувати аванс")}</button>`) + `</div>`
+			: (!posted ? `<button class="btn btn-default pw-adv-calc">${__("Розрахувати аванс")}</button>` : "");
+		actions = advance + actions;
 		const change = t.prev_accrued ? (t.accrued / t.prev_accrued - 1) * 100 : null;
 		const cls = (r) => (r.flags.some((f) => f.level === "err") ? "err" : r.flags.some((f) => f.level === "warn") ? "warn" : "");
 		$root.find(".pw-body").html(`
@@ -209,6 +218,11 @@ frappe.pages["payroll-workplace"].on_page_load = function (wrapper) {
 		});
 		if (state.data.posted) frappe.confirm(__("Нарахування місяця проведено. Скасувати проведення і перерахувати?"), go);
 		else go();
+	});
+	$root.on("click", ".pw-adv-calc", () => {
+		frappe.confirm(__("Розрахувати аванс за першу половину місяця (до 15-го) і створити відомості на виплату?"), () =>
+			run("advance", __("Розрахунок авансу…")).then((r) => frappe.show_alert({
+				message: __("Аванс {0}: до виплати {1}; відомостей: {2}", [r.name, format_currency(r.total), r.statements.length]), indicator: "green" })));
 	});
 	$root.on("click", ".pw-post", () => {
 		const errors = state.data.checks.filter((c) => c.level === "err").length;

@@ -4987,3 +4987,10 @@ Contributions Amount,Сума внесків
 "The contributions (ЄСВ) of the month to transfer, without the list of employees","Внески (ЄСВ) місяця до перерахування, без списку працівників"
 wages,Виплата зарплати
 contributions,Перерахування внесків (ЄСВ)
+Payroll Advance,Розрахунок авансу
+Payroll Advance Employee,Рядок розрахунку авансу
+Advance Period End,Кінець періоду авансу
+The advance is counted for the days of the month up to this date (the 15th by default),Аванс рахується за дні місяця до цієї дати (за замовчуванням — 15-те)
+Total To Pay,Разом до виплати
+Worked Hours,Відпрацьовано годин
+Salary,Оклад

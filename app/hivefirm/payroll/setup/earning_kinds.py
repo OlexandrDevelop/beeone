@@ -1,7 +1,8 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""Predefined Earning Deduction Kinds and the 2026 rates (ZAR-033)."""
+"""Predefined Earning Deduction Kinds and their rates (ZAR-033); the rates of the earlier years are there for the history
+of 1С (the advances and accruals of 2025, T-2546)."""
 
 from unittest import mock
 
@@ -19,7 +20,8 @@ PREDEFINED = (
     ("bonus", "Премія", "accrual", "manual", 10, "payroll", None, ()),
     ("vacation_pay", "Відпускні", "accrual", "manual", 10, "payroll", None, ()),
     ("sick_pay", "Лікарняні", "accrual", "manual", 10, "payroll", None, ()),
-    ("pit", "ПДФО", "deduction", "pit", 80, None, "pit", ({"valid_from": "2026-01-01", "rate_percent": 18},)),
+    ("pit", "ПДФО", "deduction", "pit", 80, None, "pit",
+     ({"valid_from": "2015-01-01", "rate_percent": 18}, {"valid_from": "2026-01-01", "rate_percent": 18})),
     (
         "military_levy",
         "Військовий збір",
@@ -28,7 +30,11 @@ PREDEFINED = (
         80,
         None,
         "military_levy",
-        ({"valid_from": "2026-01-01", "rate_percent": 5},),
+        (
+            {"valid_from": "2014-08-03", "rate_percent": 1.5},
+            {"valid_from": "2024-12-01", "rate_percent": 5},
+            {"valid_from": "2026-01-01", "rate_percent": 5},
+        ),
     ),
     (
         "ssc",
@@ -38,7 +44,10 @@ PREDEFINED = (
         100,
         "social_contributions",
         "ssc",
-        ({"valid_from": "2026-01-01", "rate_percent": 22, "min_base": 8647, "max_base": 129705},),
+        (
+            {"valid_from": "2025-01-01", "rate_percent": 22, "min_base": 8000, "max_base": 120000},
+            {"valid_from": "2026-01-01", "rate_percent": 22, "min_base": 8647, "max_base": 129705},
+        ),
     ),
 )
 
@@ -83,3 +92,24 @@ def ensure_predefined_kinds():
         # hourly / piecework kinds must exist whatever the options are
         with mock.patch(f"{CONTROLLER}.is_enabled", return_value=True):
             doc.insert(ignore_permissions=True)
+
+
+def add_missing_rates():
+    """Add to the existing predefined kinds the rate rows of PREDEFINED they do not have (by `valid_from`); the existing
+    rows are never changed."""
+    for code, _title, _class, _method, _order, _item_id, _tax, rates in PREDEFINED:
+        if not rates or not frappe.db.exists(DOCTYPE, code):
+            continue
+        doc = frappe.get_doc(DOCTYPE, code)
+        have = {str(row.valid_from) for row in doc.get("rates") or []}
+        missing = [row for row in rates if row["valid_from"] not in have]
+        if not missing:
+            continue
+        for row in missing:
+            doc.append("rates", dict(row))
+        doc.rates.sort(key=lambda row: str(row.valid_from))
+        for index, row in enumerate(doc.rates, 1):
+            row.idx = index
+        doc.flags.ignore_permissions = True
+        with mock.patch(f"{CONTROLLER}.is_enabled", return_value=True):
+            doc.save()

@@ -599,3 +599,91 @@ def reconcile(ctx, src, org, before):
         f"Payroll Accrual entries: {frappe.db.count('Ledger Entry', {'registrar_type': 'Payroll Accrual'})}")
     print(f"mismatching cells: {bad}", flush=True)
     return report
+
+
+# ---------------------------------------------------------------- аванс (попередній розрахунок)
+
+ADVANCE_PAYOUT_KIND = "Аванс (по предварительному расчету)"
+
+
+def advances(path="/home/frappe/utp-dump", dry=True):
+    """«ПредварительныйРасчет» 1С (НачислениеЗарплаты першої половини місяця, без рухів) → «Розрахунок авансу» (T-2546):
+    рядки — «Начисления» по співробітнику (Результат, відпрацьовані й нормативні години), ПДФО й ВЗ за ставками місяця.
+    Відомості 1С виду «Аванс (по предварительному расчету)» того ж місяця (перенесені «Відомостями на виплату») отримують
+    посилання на розрахунок авансу."""
+    from hivefirm.migration.utp.documents import doc_name
+    from hivefirm.payroll.doctype.payroll_advance.payroll_advance import _money, _rate
+
+    frappe.flags.in_migration_utp = True
+    ctx = Context(path)
+    made, linked, errors = [], 0, []
+    for r in ctx.pkg.records(ACCRUAL):
+        if not (r.get("Проведен") and r.get("ПредварительныйРасчет")) or r.get("ПометкаУдаления"):
+            continue
+        src = {"type": ACCRUAL, "ref": r["Ссылка"]["ref"]}
+        if ctx.map.get(src):
+            continue
+        frappe.db.savepoint("utp_advance")
+        try:
+            org = ctx.ref(r.get("Организация"), "Organization")
+            period = (r.get("ПериодРегистрации") or r["Дата"])[:8] + "01"
+            per = {}
+            for x in r.get("Начисления") or []:
+                emp = _employee(ctx, x.get("Сотрудник"))
+                if not emp:
+                    raise ValueError("працівника не перенесено")
+                row = per.setdefault(emp, {"accrued": 0.0, "worked": 0.0, "norm": 0.0})
+                row["accrued"] += num(x.get("Результат"))
+                row["worked"] += num(x.get("ОтработаноЧасов"))
+                row["norm"] = max(row["norm"], num(x.get("НормаЧасовЗаМесяц")))
+            from frappe.utils import getdate
+
+            start = getdate(period)
+            pit_rate, levy_rate = _rate("pit", start), _rate("military_levy", start)
+            from decimal import Decimal
+
+            rows = []
+            for emp, v in per.items():
+                accrued = Decimal(str(_money(v["accrued"])))
+                pit = Decimal(str(_money(accrued * pit_rate / 100)))
+                levy = Decimal(str(_money(accrued * levy_rate / 100)))
+                rows.append({"employee": emp, "worked_hours": v["worked"], "norm_hours": v["norm"], "accrued": float(accrued),
+                             "pit": float(pit), "military_levy": float(levy), "net_pay": float(accrued - pit - levy)})
+            doc = frappe.get_doc({"doctype": "Payroll Advance", "organization": org, "pay_period": period,
+                                  "period_end": date(r["Дата"]) if date(r["Дата"])[:7] == period[:7] else None,
+                                  "posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "comment": _note(r),
+                                  "employees": rows})
+            doc.flags.ignore_permissions = True
+            name = doc_name(r)
+            if frappe.db.exists("Payroll Advance", name):
+                from hivefirm.migration.utp.base import unique_name
+
+                name = unique_name("Payroll Advance", name)
+            doc.insert(set_name=name)
+            doc.submit()
+            ctx.map.set(src, "Payroll Advance", doc.name)
+            made.append(doc.name)
+        except Exception as e:
+            frappe.db.rollback(save_point="utp_advance")
+            errors.append(f"{r.get('Номер')} {r['Дата']}: {type(e).__name__}: {cstr(e)[:200]}")
+    # the advance statements of 1С → the advance of the same month
+    kinds = {k["Ссылка"]["ref"] for k in ctx.pkg.all("Справочник.ВидыВыплат") if text(k.get("Наименование")) == ADVANCE_PAYOUT_KIND}
+    for r in ctx.pkg.records("Документ.ЗарплатаКВыплатеОрганизаций"):
+        if (r.get("ВидВыплаты") or {}).get("ref") not in kinds:
+            continue
+        statement = ctx.map.get({"type": r["_type"], "ref": r["Ссылка"]["ref"]}, "Payroll Statement")
+        if not statement:
+            continue
+        org = ctx.ref(r.get("Организация"), "Organization")
+        period = (r.get("ПериодРегистрации") or r["Дата"])[:8] + "01"
+        advance = frappe.db.get_value("Payroll Advance", {"organization": org, "pay_period": period, "docstatus": 1}, "name")
+        if advance and frappe.db.get_value("Payroll Statement", statement, "payroll_advance") != advance:
+            frappe.db.set_value("Payroll Statement", statement, "payroll_advance", advance, update_modified=False)
+            linked += 1
+    if dry:
+        frappe.db.rollback()
+    else:
+        frappe.db.commit()
+    result = {"advances": len(made), "statements_linked": linked, "errors": errors, "dry": bool(dry)}
+    print(result)
+    return result
