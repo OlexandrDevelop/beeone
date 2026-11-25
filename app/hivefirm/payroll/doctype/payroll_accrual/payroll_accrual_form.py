@@ -107,7 +107,7 @@ def on_change_department(doc, row=None):
 # ---------------------------------------------------------------- table «Нарахування» (ZAR-049)
 TABLE = "accruals"
 KIND = "Earning Deduction Kind"
-BASE_METHODS = ("fixed", "salary", "sales_percent", "percent_of_base", "manual")
+BASE_METHODS = ("fixed", "salary", "sales_percent", "percent_of_base", "manual", "indexation")
 QTY_METHODS = ("salary", "hourly", "piecework")
 RATE_METHODS = ("salary", "hourly", "piecework", "fixed", "sales_percent", "percent_of_base")
 

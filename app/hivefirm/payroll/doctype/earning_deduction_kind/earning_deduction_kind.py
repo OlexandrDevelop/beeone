@@ -14,7 +14,7 @@ from hivefirm.core.catalog import HiveFirmCatalog
 
 CODE_PATTERN = re.compile(r"^[a-z0-9_]+$")
 METHODS_BY_CLASS = {
-    "accrual": ("fixed", "salary", "hourly", "piecework", "sales_percent", "percent_of_base", "manual"),
+    "accrual": ("fixed", "salary", "hourly", "piecework", "sales_percent", "percent_of_base", "manual", "indexation"),
     "deduction": ("fixed", "percent_of_base", "manual", "pit", "military_levy"),
     "employer_contribution": ("ssc",),
 }

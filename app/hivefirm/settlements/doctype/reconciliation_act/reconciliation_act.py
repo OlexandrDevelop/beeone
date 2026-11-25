@@ -39,7 +39,8 @@ class ReconciliationAct(HiveFirmDocument):
 
     def recalculate(self):
         """`our_opening` by the registers, `our_closing` and `difference` by the rows."""
-        if self.get("counterparty") and self.get("period_from"):
+        if self.get("counterparty") and self.get("period_from") and not frappe.flags.get("in_migration_utp"):
+            # the acts of the 1С history keep the opening balance of 1С
             self.our_opening = opening_balance(self)
         debit = sum(flt(r.get("our_debit")) for r in self.get("our_records") or [])
         credit = sum(flt(r.get("our_credit")) for r in self.get("our_records") or [])

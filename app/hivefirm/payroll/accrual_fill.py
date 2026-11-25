@@ -120,11 +120,41 @@ def _calculate(doc, rows):
         holder = frappe._dict(row)
         apply_salary(doc, holder)
         row.update({f: holder.get(f) for f in ("qty", "amount")})
-    return rows
+    return rows + _indexation_rows(doc, rows)
+
+
+def _indexation_rows(doc, rows):
+    """Індексація (docs/зарплата/індексація.md): a row of the kind with the method «Індексація» for every employee with an
+    «Оклад» row, when the indexation of the month is above zero and the employee has no row of the kind yet."""
+    kind = frappe.db.get_value(KIND, {"calc_method": "indexation", "earning_class": "accrual"}, "name")
+    if not kind or not doc.get("pay_period"):
+        return []
+    from hivefirm.payroll.calc.indexation import calc_indexation
+    from hivefirm.payroll.calc.salary import calc_salary
+
+    salary_kinds = set(frappe.get_all(KIND, filters={"calc_method": "salary"}, pluck="name"))
+    have = {r["employee"] for r in rows if r.get("earning_kind") == kind}
+    added = []
+    for employee in sorted({r["employee"] for r in rows if r.get("earning_kind") in salary_kinds} - have):
+        salary_rows = [r for r in rows if r["employee"] == employee and r.get("earning_kind") in salary_kinds]
+        amount = sum(flt(r.get("amount")) for r in salary_rows)
+        if amount <= 0:
+            continue
+        time = calc_salary(employee, salary_rows[0].get("rate"), doc.pay_period, doc.get("organization"))
+        result = calc_indexation(employee, doc.pay_period, doc.get("organization"), amount, time["worked"], time["norm"])
+        if result["amount"] <= 0:
+            continue
+        first = salary_rows[0]
+        added.append({"employee": employee, "earning_kind": kind, "qty": 0, "rate": result["percent"],
+                      "amount": result["amount"], "department": first.get("department"),
+                      "business_line": first.get("business_line"),
+                      "income_expense_item": frappe.db.get_value(KIND, kind, "income_expense_item") or first.get("income_expense_item"),
+                      "is_manual": 0})
+    return added
 
 
 def _store(doc, rows):
-    _calculate(doc, rows)
+    rows = _calculate(doc, rows)
     titles = {e: frappe.db.get_value("Employee", e, "title") for e in {r["employee"] for r in rows}}
     orders = {k: frappe.db.get_value(KIND, k, "calc_order") for k in {r["earning_kind"] for r in rows}}
     rows = sorted(rows, key=_sort_key(titles, orders))

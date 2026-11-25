@@ -65,6 +65,7 @@ CALC_METHOD: list[tuple[str, str]] = [
     ("sales_percent", "Sales percent"),
     ("percent_of_base", "Percent of base"),
     ("manual", "Manual"),
+    ("indexation", "Indexation"),
     ("pit", "Personal income tax"),
     ("military_levy", "Military levy"),
     ("ssc", "Unified social contribution"),

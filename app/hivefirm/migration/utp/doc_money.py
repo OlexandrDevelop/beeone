@@ -363,3 +363,68 @@ def expense_report(ctx, r):
 		"comment": text(r.get("Комментарий")) or f"З 1С: Авансовый отчет № {text(r.get('Номер'))}",
 		"expenses": expenses, "inventory": inventory}
 	return [("Expense Report", vals)]
+
+
+@mapper("Документ.АктСверкиВзаиморасчетов")
+def reconciliation_act(ctx, r):
+	"""Акт звірки взаєморозрахунків 1С → «Акт звірки»: рядки за даними організації й контрагента як у 1С, залишок на
+	початок і розбіжність — з 1С (стан «Узгоджено», якщо розбіжності немає, інакше «Є розбіжності»)."""
+	org = ctx.ref(r.get("Организация"), "Organization")
+	cp = ctx.ref(r.get("Контрагент"), "Counterparty")
+	if not cp:
+		raise ValueError("контрагента не перенесено")
+	ours, unlinked = [], []
+	for row in r.get("ПоДаннымОрганизации") or []:
+		hit = ctx.map.target(row.get("Документ")) if not empty(row.get("Документ")) else None
+		if not hit:
+			# a document of 1С that is not in HiveFirm (not posted in 1С): the row keeps its text, the act names it
+			unlinked.append(text(row.get("Представление")))
+			continue
+		ours.append({"operation_date": date(row.get("Дата")) or date(r["Дата"]),
+			"document_type": hit[0], "document": hit[1],
+			"description": (text(row.get("Представление")) or "—")[:140],
+			"our_debit": num(row.get("Дебет")), "our_credit": num(row.get("Кредит"))})
+	theirs = [{"operation_date": date(row.get("Дата")) or date(r["Дата"]), "description": (text(row.get("Представление")) or "—")[:140],
+		"their_debit": num(row.get("Дебет")), "their_credit": num(row.get("Кредит"))} for row in r.get("ПоДаннымКонтрагента") or []]
+	opening = num(r.get("ОстатокНаНачало"))
+	our_closing = round(opening + sum(x["our_debit"] for x in ours) - sum(x["our_credit"] for x in ours), 2)
+	difference = num(r.get("Расхождение"))
+	return [("Reconciliation Act", {
+		"posting_date": date(r["Дата"]), "organization": org, "counterparty": cp,
+		"contract": ctx.ref(r.get("ДоговорКонтрагента"), "Counterparty Contract"),
+		"period_from": date(r.get("ДатаНачала")) or date(r["Дата"]), "period_to": date(r.get("ДатаОкончания")) or date(r["Дата"]),
+		"currency": ctx.ref(r.get("ВалютаДокумента"), "Currency") or "UAH",
+		"state": ("agreed" if abs(difference) < 0.005 else "disputed") if r.get("Проведен") else "draft",
+		"our_opening": opening, "their_closing": round(difference - our_closing, 2),
+		"comment": "\n".join(filter(None, [text(r.get("Комментарий")) or f"З 1С: Акт сверки № {text(r.get('Номер'))}",
+			("Рядки з документами, яких немає в HiveFirm: " + "; ".join(unlinked)) if unlinked else ""])),
+		"our_records": ours, "their_records": theirs})]
+
+
+@mapper("Документ.ЗаявкаНаРасходованиеСредств")
+def payment_request(ctx, r):
+	"""Заявка на витрачання коштів 1С → «Заявка на витрачання коштів» (стан 1С «Подготовлен» → «На погодженні»,
+	«Утвержден» → «Погоджено», «Отклонен» → «Відхилено»)."""
+	org = ctx.ref(r.get("Организация"), "Organization")
+	rows = r.get("РасшифровкаПлатежа") or [{}]
+	cash = enum(r.get("ФормаОплаты")) == "Наличные"
+	user = ctx.ref(r.get("Ответственный"), "User")
+	requester = (frappe.db.get_value("Employee", {"user": user, "organization": org}, "name") if user else None) or \
+		frappe.db.get_value("Employee", {"organization": org, "state": "working"}, "name", order_by="creation")
+	cp = ctx.ref(r.get("Контрагент"), "Counterparty")
+	contract = ctx.ref(rows[0].get("ДоговорКонтрагента"), "Counterparty Contract")
+	if not contract and cp:
+		contract = service_contract(ctx, cp, org, "with_customer")
+	state = {"Подготовлен": "pending", "Утвержден": "approved", "Отклонен": "rejected"}.get(enum(r.get("Состояние")), "pending")
+	return [("Payment Request", {
+		"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19], "organization": org, "requester": requester,
+		"counterparty": cp, "contract": contract, "cash_kind": "cash" if cash else "bank",
+		"cash_box": ctx.ref(r.get("БанковскийСчетКасса"), "Cash Box") if cash else None,
+		"bank_account": None if cash else ctx.ref(r.get("БанковскийСчетКасса"), "Bank Account"),
+		"currency": ctx.ref(r.get("ВалютаДокумента"), "Currency") or "UAH", "exchange_rate": num(r.get("КурсДокумента")) or 1,
+		"exchange_multiplicity": int(num(r.get("КратностьДокумента")) or 1),
+		"cash_flow_item": ctx.ref(rows[0].get("СтатьяДвиженияДенежныхСредств"), "Cash Flow Item"),
+		"document_amount": num(r.get("СуммаДокумента")), "payment_date": date(r.get("ДатаРасхода")) or date(r["Дата"]),
+		"payment_purpose": text(r.get("НазначениеПлатежа"))[:140] or None,
+		"comment": text(r.get("Комментарий")) or f"З 1С: Заявка на расходование средств № {text(r.get('Номер'))} ({enum(r.get('ВидОперации'))})",
+		"__after": {"approval_state": state}})]

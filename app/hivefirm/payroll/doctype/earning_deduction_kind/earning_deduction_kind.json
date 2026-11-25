@@ -55,7 +55,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Calculation Method",
-   "options": "\nfixed\nsalary\nhourly\npiecework\nsales_percent\npercent_of_base\nmanual\npit\nmilitary_levy\nssc",
+   "options": "\nfixed\nsalary\nhourly\npiecework\nsales_percent\npercent_of_base\nmanual\nindexation\npit\nmilitary_levy\nssc",
    "reqd": 1
   },
   {

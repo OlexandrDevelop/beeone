@@ -1,0 +1,39 @@
+{
+ "doctype": "DocType",
+ "name": "Indexation Base Change Row",
+ "module": "Payroll",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "change_date",
+  "department",
+  "position"
+ ],
+ "fields": [
+  {
+   "fieldname": "change_date",
+   "fieldtype": "Date",
+   "label": "Base Month From",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The month of the raise of the salary: the index is counted from the next month"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Business Unit",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "position",
+   "fieldtype": "Link",
+   "label": "Position",
+   "options": "Position",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

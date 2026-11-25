@@ -225,3 +225,42 @@ def timesheet(ctx, r):
 		"department": ctx.ref(r.get("ПодразделениеОрганизации"), "Business Unit") or docs.default_department(ctx),
 		"period_month": period, "comment": text(r.get("Комментарий")) or f"З 1С: Табель № {text(r.get('Номер'))}",
 		"days": days})]
+
+
+@_documents().mapper("Документ.ИзменениеПараметровРасчетаИндексацииПоДолжностям")
+def indexation_base_change(ctx, r):
+	"""Зміна параметрів розрахунку індексації по посадах 1С → «Зміна базового місяця індексації»."""
+	rows = []
+	for row in r.get("ШтатныеЕдиницы") or []:
+		position = ctx.ref(row.get("Должность"), "Position")
+		if not position:
+			raise ValueError(f"рядок {row.get('НомерСтроки')}: посаду не перенесено")
+		rows.append({"change_date": date(row.get("ДатаИзменения")) or date(r["Дата"]), "position": position,
+			"department": ctx.ref(row.get("ПодразделениеОрганизации"), "Business Unit")})
+	if not rows:
+		return []
+	return [("Indexation Base Change", {"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19],
+		"organization": ctx.ref(r.get("Организация"), "Organization"),
+		"comment": text(r.get("Комментарий")) or f"З 1С: Изменение параметров расчета индексации № {text(r.get('Номер'))}",
+		"positions": rows})]
+
+
+def consumer_price_indices(path="/home/frappe/utp-dump", dry=True):
+	"""Індекси інфляції 1С (РегистрСведений.ИндексИнфляции) → «Індекси споживчих цін» (наявні місяці не змінюються)."""
+	from hivefirm.migration.utp.base import Context
+
+	ctx = Context(path)
+	made = 0
+	for r in ctx.pkg.records("РегистрСведений.ИндексИнфляции"):
+		month = (r.get("Период") or "")[:7]
+		if not month or frappe.db.exists("Consumer Price Index", month) or not r.get("Индекс"):
+			continue
+		frappe.get_doc({"doctype": "Consumer Price Index", "month": month + "-01", "index_value": r["Индекс"],
+			"comment": "З 1С (ИндексИнфляции)"}).insert(ignore_permissions=True)
+		made += 1
+	if dry:
+		frappe.db.rollback()
+	else:
+		frappe.db.commit()
+	print({"indices": made, "dry": bool(dry)})
+	return made

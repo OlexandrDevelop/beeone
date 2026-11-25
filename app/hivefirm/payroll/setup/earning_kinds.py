@@ -20,6 +20,7 @@ PREDEFINED = (
     ("bonus", "Премія", "accrual", "manual", 10, "payroll", None, ()),
     ("vacation_pay", "Відпускні", "accrual", "manual", 10, "payroll", None, ()),
     ("sick_pay", "Лікарняні", "accrual", "manual", 10, "payroll", None, ()),
+    ("indexation", "Індексація зарплати", "accrual", "indexation", 20, "payroll", None, ()),
     ("pit", "ПДФО", "deduction", "pit", 80, None, "pit",
      ({"valid_from": "2015-01-01", "rate_percent": 18}, {"valid_from": "2026-01-01", "rate_percent": 18})),
     (

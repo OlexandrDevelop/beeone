@@ -4994,3 +4994,12 @@ The advance is counted for the days of the month up to this date (the 15th by de
 Total To Pay,Разом до виплати
 Worked Hours,Відпрацьовано годин
 Salary,Оклад
+Indexation,Індексація
+Consumer Price Index,Індекс споживчих цін
+Indexation Base Change,Зміна базового місяця індексації
+Indexation Base Change Row,Рядок зміни базового місяця індексації
+Base Month From,Базовий місяць
+Positions,Посади
+Month Key,Ключ місяця
+"The index of the month to the previous month as a ratio (1.012 = 101.2 %), published by Держстат","Індекс місяця до попереднього відношенням (1,012 = 101,2 %), за даними Держстату"
+"The month of the raise of the salary: the index is counted from the next month","Місяць підвищення окладу: індекс рахується з наступного місяця"

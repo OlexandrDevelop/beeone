@@ -52,6 +52,7 @@ NO_MOVEMENTS = {
     "Stock Count": "docs/склад/інвентаризація-запасів.md",
     "Timesheet": "docs/зарплата/табель.md",
     "Payroll Advance": "docs/зарплата/розрахунок-авансу.md",
+    "Indexation Base Change": "docs/зарплата/індексація.md",
 }
 
 KNOWN_GAPS: dict = {}
