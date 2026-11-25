@@ -243,13 +243,14 @@ def _replay(doc, layers, rows, by_warehouse, options) -> tuple[list, list, list]
         for row in rows:
             if row["registrar_type"] == TRANSFER and d(row["qty"]) > 0:
                 transfer_receipts[(row["registrar"], row["line_no"])] = row
+    paired = set(transfer_receipts)
     costs, layer_rows, shortages = [], [], []
     last_price, known = {}, {}
     for row in rows:
         key, qty = _fifo_key(row, by_warehouse), d(row["qty"])
         is_transfer = row["registrar_type"] == TRANSFER
         if qty > 0:
-            if is_transfer and (row["registrar"], row["line_no"]) in transfer_receipts:
+            if is_transfer and (row["registrar"], row["line_no"]) in paired:
                 continue
             moment = _moment(row["posting_date"], row["posting_time"])
             layers[key].append([moment, row["registrar_type"], row["registrar"], qty, d(row["amount"])])

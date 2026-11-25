@@ -50,6 +50,8 @@ class TestFifoByWarehouse(HiveFirmTestCase):
         self.assertEqual(by_doc[("ST-1", B)], Decimal(50))
         # 5 × 10 from the moved layer + 1 × 30 from PR-2
         self.assertEqual(by_doc[("SS-1", B)], Decimal(80))
+        # the receipt side of the transfer is not a layer of its own
+        self.assertNotIn("ST-1", [row["receipt_document"] for row in layers])
         moved = [row for row in layers if row["warehouse"] == B and row["receipt_document"] == "PR-1"]
         self.assertEqual([(row["direction"], row["qty"]) for row in moved], [("receipt", 5.0), ("expense", -5.0)])
 
