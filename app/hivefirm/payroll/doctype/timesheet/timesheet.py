@@ -161,7 +161,8 @@ class Timesheet(HiveFirmDocument):
             },
             "name",
         )
-        if other:
+        if other and not frappe.flags.get("in_migration_utp"):
+            # the 1С history may have two timesheets of a month (e.g. one for a dismissed employee)
             title = frappe.db.get_value("Business Unit", self.department, "title") or self.department
             frappe.throw(
                 _(MESSAGE_DUPLICATE).format(month.strftime("%m.%Y"), title, other), frappe.ValidationError
