@@ -48,7 +48,7 @@ def _month_rows(doc, transfers=False, before=False) -> list[dict]:
             "posting_date": period,
             "registrar_type": ["not in", neutral],
         },
-        fields=[*DIMENSIONS, "qty", "amount", "registrar_type", "registrar", "line_no", "posting_date", "posting_time"],
+        fields=[*DIMENSIONS, "qty", "amount", "registrar_type", "registrar", "line_no", "posting_date", "posting_time", "name"],
         order_by="posting_date asc, posting_time asc, creation asc, name asc",
         limit=0,
     )
