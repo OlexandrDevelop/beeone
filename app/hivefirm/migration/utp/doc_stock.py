@@ -138,3 +138,29 @@ def landed_cost(ctx, r):
 		"distribution_method": "by_amount", "allocation": allocation})
 	vals.pop("warehouse", None)
 	return [("Landed Cost", vals)]
+
+
+@mapper("Документ.ПередачаМалоценкиВЭксплуатацию")
+def low_value_issue(ctx, r):
+	"""Передача малоцінки (МШП) в експлуатацію 1С → «Передача спецодягу (МШП) в експлуатацію»: товар списується зі складу,
+	вартість — одразу у витрати (1С: Дт 93 Кт 22 при передачі), кількість — на позабалансовий облік у працівника."""
+	org = ctx.ref(r.get("Организация"), "Organization")
+	person = ctx.ref((r.get("МалоценныеАктивы") or [{}])[0].get("ФизЛицо"), "Individual")
+	employee = frappe.db.get_value("Employee", {"individual": person, "organization": org}, "name") if person else None
+	rows = []
+	for row in r.get("МалоценныеАктивы") or []:
+		x = qty_row(ctx, row)
+		rows.append({"item": x["item"], "quantity": x["qty"] * (x.get("conversion_factor") or 1),
+			"uom": frappe.db.get_value("Item", x["item"], "stock_uom")})
+	if not rows:
+		return []
+	department = ctx.ref(r.get("Подразделение"), "Business Unit") or default_department(ctx)
+	vals = {"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19], "organization": org,
+		"reflect_in_ledger": 0 if r.get("ОтражатьВБухгалтерскомУчете") is False else 1,
+		"reflect_in_management": 0 if r.get("ОтражатьВУправленческомУчете") is False else 1,
+		"warehouse": ctx.ref(r.get("Склад"), "Business Unit"),
+		"recipient_type": "employee" if employee else "department", "employee": employee, "department": department,
+		"writeoff_method": "at_once", "income_expense_item": predefined("Income Expense Item", "other_expenses"),
+		"business_line": business_line(ctx), "comment": text(r.get("Комментарий")) or f"З 1С: Передача малоцінки № {text(r.get('Номер'))}",
+		"items": rows}
+	return [("Special Wear Issue", vals)]

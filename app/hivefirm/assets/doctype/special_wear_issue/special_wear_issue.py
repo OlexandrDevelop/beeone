@@ -151,7 +151,8 @@ class SpecialWearIssue(HiveFirmDocument):
                 if is_group or item_type != "stock":
                     frappe.throw(_("Рядок {0}: {1} не є запасом").format(row.idx, title or row.item), frappe.ValidationError)
                 account = account_for("stock", self.organization, row.item, warehouse=self.warehouse).account
-                if not str(account).startswith(ITEM_ACCOUNT):
+                # the 1С history: the item was on 22 by the account settings of 1С, the entries are the ones of 1С
+                if not str(account).startswith(ITEM_ACCOUNT) and not frappe.flags.get("in_migration_utp"):
                     frappe.throw(
                         _("Рядок {0}: {1} не обліковується на рахунку 22").format(row.idx, title or row.item),
                         frappe.ValidationError,

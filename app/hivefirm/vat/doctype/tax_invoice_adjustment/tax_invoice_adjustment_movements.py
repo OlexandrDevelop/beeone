@@ -52,6 +52,11 @@ def recalculate(doc):
 def check_before_posting(doc):
     """Checks at posting, in the order of the docs table; the first failed one is thrown."""
     rows = doc.get("items") or []
+    if frappe.flags.get("in_migration_utp"):
+        # the adjustments of the 1С history were filed as they are: rows of both signs, a zero total
+        if not any(flt(row.get("delta_base")) or flt(row.get("delta_vat")) for row in rows):
+            frappe.throw(_("Розрахунок коригування не змінює суми"))
+        return
     if not rows or not (flt(doc.delta_base) or flt(doc.delta_vat)):
         frappe.throw(_("Розрахунок коригування не змінює суми"))
     sign = SIGNS.get(doc.get("operation_kind"))

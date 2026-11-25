@@ -66,6 +66,15 @@ def sales_shipment(ctx, r):
 		rows.append(x)
 	if not rows:
 		return []
+	if not any(frappe.db.get_value("Item", x["item"], "item_type") in ("stock", "bundle") for x in rows):
+		# реалізація лише послуг (1С вела їх у тій самій реалізації) — у HiveFirm це «Акт виконаних робіт»
+		for x in rows:
+			for k in ("stock_owner", "batch", "bin"):
+				x.pop(k, None)
+		vals.pop("warehouse", None)
+		vals.update({"customer_order": order, "business_line": business_line(ctx),
+			"price_type": sale_price_type(ctx, r.get("ТипЦен")), "services": rows})
+		return [("Service Act", vals)]
 	vals.update({
 		"operation_kind": "sale", "customer_order": order, "business_line": business_line(ctx),
 		"price_type": sale_price_type(ctx, r.get("ТипЦен")),

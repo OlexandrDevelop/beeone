@@ -51,12 +51,20 @@ def event_by_order(ctx, r):
 		"""select name, posting_date from "tabSales Shipment" where customer_order = %s and docstatus = 1 and posting_date <= %s""",
 		(order, day)):
 		found.append((posting, ("Sales Shipment", "goods_shipment", "shipment"), name))
+	for name, posting in frappe.db.sql(
+		"""select name, posting_date from "tabService Act" where customer_order = %s and docstatus = 1 and posting_date <= %s""",
+		(order, day)):
+		found.append((posting, ("Service Act", "service_document", "shipment"), name))
 	if not found:
 		# в 1С ПН могли виписати раніше за подію, перенесену в HiveFirm (оплата іншим документом): перша подія
 		# замовлення будь-якої дати
 		for name, posting in frappe.db.sql(
 			"""select name, posting_date from "tabSales Shipment" where customer_order = %s and docstatus = 1""", (order,)):
 			found.append((posting, ("Sales Shipment", "goods_shipment", "shipment"), name))
+	for name, posting in frappe.db.sql(
+		"""select name, posting_date from "tabService Act" where customer_order = %s and docstatus = 1 and posting_date <= %s""",
+		(order, day)):
+		found.append((posting, ("Service Act", "service_document", "shipment"), name))
 	if not found:
 		# оплата без прив'язки до замовлення: найближча до дати ПН оплата того самого покупця
 		counterparty = frappe.db.get_value("Customer Order", order, "counterparty")
@@ -95,6 +103,10 @@ def tax_invoice(ctx, r):
 		v = r.get(field) or {}
 		if v.get("type") in BASIS and ctx.ref(v, BASIS[v["type"]][0]):
 			basis = (BASIS[v["type"]], ctx.ref(v, BASIS[v["type"]][0]))
+			break
+		if v.get("type") == "Документ.РеализацияТоваровУслуг" and ctx.ref(v, "Service Act"):
+			# реалізація лише послуг перенесена «Актом виконаних робіт»
+			basis = (("Service Act", "service_document", "shipment"), ctx.ref(v, "Service Act"))
 			break
 	if not basis:
 		basis = event_by_order(ctx, r)
@@ -165,3 +177,53 @@ def incoming_tax_invoice(ctx, r):
 		"comment": "\n".join(filter(None, [text(r.get("Комментарий")),
 			f"Дата включення в ЄРПН за 1С: {erpn_day or '—'}; податковий кредит — у періоді 1С"]))})
 	return [("Incoming Tax Invoice", vals)]
+
+
+@mapper("Документ.Приложение2КНалоговойНакладной")
+def tax_invoice_adjustment(ctx, r):
+	"""«Додаток 2» (розрахунок коригування) 1С → «Розрахунок коригування ПН». Рядки 1С мають зміни обох знаків в одному
+	документі: переносяться як є (перевірки знаків нового РК для історії 1С не діють)."""
+	from hivefirm.migration.utp.catalogs import vat_rate
+
+	invoice = ctx.ref(r.get("НалоговаяНакладная"), "Tax Invoice")
+	if not invoice:
+		raise ValueError("податкову накладну, яку коригують, не перенесено")
+	org = ctx.ref(r.get("Организация"), "Organization")
+	vals = {"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19], "organization": org}
+	party(ctx, r, vals, "with_customer")
+	invoice_rows = {row.idx: row for row in frappe.get_doc("Tax Invoice", invoice).items}
+	includes = bool(r.get("СуммаВключаетНДС", True))
+	items, reasons = [], set()
+	for row in (r.get("Товары") or []) + (r.get("Услуги") or []):
+		change_qty, change_price = num(row.get("ИзменениеКоличества")), num(row.get("ИзменениеЦены"))
+		change, vat = num(row.get("ИзменениеСуммы")), num(row.get("ИзменениеСуммыНДС"))
+		if not (change or vat):
+			continue
+		source = invoice_rows.get(int(num(row.get("НомерСтрокиНН")) or 0))
+		qty_before = source.qty if source else num(row.get("Количество"))
+		price = num(row.get("Цена"))
+		item = ctx.ref(row.get("Номенклатура"), "Item")
+		items.append({
+			"invoice_row": int(num(row.get("НомерСтрокиНН")) or 1),
+			"item_description": (source.item_description if source else None)
+				or text(frappe.db.get_value("Item", item, "item_name")) or "—",
+			"uktzed_code": uktzed(ctx, row.get("КодУКТВЭД")),
+			"qty_before": qty_before, "qty_after": qty_before + change_qty,
+			"price_before": price, "price_after": price + change_price,
+			"vat_rate": vat_rate(ctx, row.get("СтавкаНДС") if not empty(row.get("СтавкаНДС")) else "НДС20"),
+			"delta_base": change - vat if includes else change, "delta_vat": vat,
+		})
+		reasons.add("price_change" if change_price else ("return" if text(row.get("Причина")).startswith("Поверн") else "qty_change"))
+	if not items:
+		return []
+	total = sum(x["delta_base"] + x["delta_vat"] for x in items)
+	registered = bool(r.get("ВключенаВЕдиныйРеестрНалоговыхНакладных"))
+	vals.update({
+		"operation_kind": "increase" if total > 0 else "decrease", "tax_invoice": invoice,
+		"adjustment_number": official_number(r.get("Номер")), "adjustment_date": date(r["Дата"]),
+		"adjustment_reason": reasons.pop() if len(reasons) == 1 else "qty_change",
+		"erpn_status": "not_registered", "currency": "UAH", "exchange_rate": 1,
+		"__after": {"erpn_status": "registered", "erpn_reg_number": "н/д (з 1С)",
+			"erpn_reg_date": date(r.get("ДатаВключенияВЕдиныйРеестрНалоговыхНакладных")) or date(r["Дата"])} if registered else None,
+		"comment": text(r.get("Комментарий")) or f"З 1С: Додаток 2 № {text(r.get('Номер'))}", "items": items})
+	return [("Tax Invoice Adjustment", vals)]

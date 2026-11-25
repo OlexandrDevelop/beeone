@@ -93,6 +93,8 @@ class TaxInvoiceAdjustment(HiveFirmDocument):
     def check_conditional_mandatory(self):
         """The platform does not enforce `mandatory_depends_on` on the server, so the conditions are checked here."""
         required = ()
+        if frappe.flags.get("in_migration_utp"):
+            return  # 1С kept no base document on «Додаток 2»
         if self.adjustment_reason in ("return", "price_change"):
             required = ("base_document",)
         elif self.adjustment_reason == "other":

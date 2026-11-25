@@ -408,7 +408,7 @@ class TaxInvoice(HiveFirmDocument):
             if row.get("item") or kind == "exempt" or zero_rate:
                 frappe.throw(_("У рядку {0}: не заповнено код УКТЗЕД").format(n))
         elif is_service:
-            if not DKPP_RE.match(code):
+            if not DKPP_RE.match(code) and not _history():
                 frappe.throw(_("Код ДКПП має формат NN.NN.NN"))
         elif row.get("item") and not re.match(r"^(\d{4}|\d{10})$", code) and not _history():
             frappe.throw(_("Код УКТЗЕД у ПН має містити 4 цифри (10 для експорту/імпорту)"))

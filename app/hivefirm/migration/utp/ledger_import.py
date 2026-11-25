@@ -104,6 +104,85 @@ def _container(ctx, registrar, org, day, entries):
     return doc
 
 
+def _entries(ctx, codes, rows):
+    entries = []
+    for r in rows:
+        dr, cr = _account(codes, r.get("СчетДт")), _account(codes, r.get("СчетКт"))
+        if not dr and not cr:
+            continue
+        entries.append({"account_dr": dr, "account_cr": cr, "amount": num(r.get("Сумма")),
+            "qty_dr": num(r.get("КоличествоДт")) if dr else 0, "qty_cr": num(r.get("КоличествоКт")) if cr else 0,
+            "subconto_dr": _subconto(ctx, dr, r, "Дт") if dr else None,
+            "subconto_cr": _subconto(ctx, cr, r, "Кт") if cr else None,
+            "content": text(r.get("Содержание"), 140), "rule_code": "1С", "is_manual": 1})
+    return entries
+
+
+def drop_container(ctx, rtype, rref):
+    """Remove the operation «Проводки з 1С» of a document of 1С and its entries (they moved to the document)."""
+    from frappe.beeone.registers.record_set import RecordSet, register_write
+
+    src = {"type": rtype + ":ledger", "ref": rref}
+    name = ctx.map.get(src, "Ledger Operation")
+    if not name or not frappe.db.exists("Ledger Operation", name):
+        return
+    with register_write():
+        RecordSet("Ledger Entry", "Ledger Operation", name).delete()
+    frappe.db.set_value("Ledger Operation", name, "docstatus", 2, update_modified=False)
+    frappe.delete_doc("Ledger Operation", name, force=True, ignore_permissions=True)
+    frappe.db.sql("delete from utp_map where onec_type = %s and onec_ref = %s", (src["type"], rref))
+    ctx.map.data.pop((src["type"], rref), None)
+
+
+def rehome(path="/home/frappe/utp-dump", dry=True, types=None):
+    """User 2026-11-25: what 1С did by a document is a document in HiveFirm, not a manual operation. The entries of 1С
+    kept in an operation «Проводки з 1С» go to the HiveFirm document of the same 1С document once it exists (it was loaded
+    after the ledger); the operation is removed. «Відображати в бухобліку» of the document is set: it has the entries now."""
+    frappe.flags.in_import = True
+    ctx = Context(path)
+    codes = {r["Ссылка"]["ref"]: r["Код"].strip() for r in ctx.pkg.all("ПланСчетов.Хозрасчетный")}
+    wanted = {}
+    for (t, ref), (doctype, name) in list(ctx.map.data.items()):
+        if not t.endswith(":ledger"):
+            continue
+        base = t[: -len(":ledger")]
+        if types and base.split(".", 1)[1] not in types:
+            continue
+        hit = ctx.map.data.get((base, ref))
+        if hit and frappe.db.exists(*hit):
+            wanted[(base, ref)] = hit
+    rows_of = {}
+    for r in ctx.pkg.records("РегистрБухгалтерии.Хозрасчетный"):
+        k = (r["Регистратор"]["type"], r["Регистратор"]["ref"])
+        if k in wanted and r.get("Активность", True):
+            rows_of.setdefault(k, []).append(r)
+    from hivefirm.ledger.entry_writer import write_entries
+
+    moved, errors, by_type = 0, [], {}
+    for (rtype, rref), (doctype, name) in wanted.items():
+        frappe.db.savepoint("utp_rehome")
+        try:
+            doc = frappe.get_doc(doctype, name)
+            entries = _entries(ctx, codes, rows_of.get((rtype, rref), []))
+            if doc.meta.has_field("reflect_in_ledger") and not doc.get("reflect_in_ledger"):
+                frappe.db.set_value(doctype, name, "reflect_in_ledger", 1, update_modified=False)
+                doc.reflect_in_ledger = 1
+            drop_container(ctx, rtype, rref)
+            write_entries(doc, entries)
+            moved += 1
+            by_type[doctype] = by_type.get(doctype, 0) + 1
+        except Exception as e:
+            frappe.db.rollback(save_point="utp_rehome")
+            errors.append(f"{rtype} {rref} → {doctype} {name}: {type(e).__name__}: {str(e)[:300]}")
+    if dry:
+        frappe.db.rollback()
+    else:
+        frappe.db.commit()
+    result = {"moved": moved, "by_type": by_type, "errors": errors, "dry": bool(dry)}
+    print(result)
+    return result
+
+
 def run(path="/home/frappe/utp-dump"):
     frappe.flags.in_import = True
     ctx = Context(path)
@@ -119,16 +198,7 @@ def run(path="/home/frappe/utp-dump"):
         n += 1
         frappe.db.savepoint("utp_ledger")
         try:
-            entries = []
-            for r in rows:
-                dr, cr = _account(codes, r.get("СчетДт")), _account(codes, r.get("СчетКт"))
-                if not dr and not cr:
-                    continue
-                entries.append({"account_dr": dr, "account_cr": cr, "amount": num(r.get("Сумма")),
-                    "qty_dr": num(r.get("КоличествоДт")) if dr else 0, "qty_cr": num(r.get("КоличествоКт")) if cr else 0,
-                    "subconto_dr": _subconto(ctx, dr, r, "Дт") if dr else None,
-                    "subconto_cr": _subconto(ctx, cr, r, "Кт") if cr else None,
-                    "content": text(r.get("Содержание"), 140), "rule_code": "1С", "is_manual": 1})
+            entries = _entries(ctx, codes, rows)
             if not entries:
                 continue
             hit = ctx.map.data.get((rtype, rref))
@@ -150,3 +220,72 @@ def run(path="/home/frappe/utp-dump"):
             print(f"{n}/{len(by_registrar)}, {time.time() - t0:.0f}s, errors {len(errors)}", flush=True)
     frappe.db.commit()
     print(f"done {n}, errors {len(errors)}, {time.time() - t0:.0f}s", flush=True)
+
+
+CLOSING_TYPES = ("Документ.ЗакрытиеМесяца", "Документ.ОпределениеФинансовыхРезультатов", "Документ.РасчетыПоНалогуНаПрибыль")
+
+
+def period_closings(path="/home/frappe/utp-dump", dry=True):
+    """User 2026-11-25: the closings of 1С (закриття місяця, визначення фінрезультатів, розрахунок податку на прибуток) are
+    documents «Закриття періоду (бухоблік)» of HiveFirm, one per organization and month, with the entries of 1С of all
+    of them. The steps of HiveFirm are not run (the month was closed by 1С): they are marked done with the documents of
+    1С; the operations «Проводки з 1С» of these documents are removed."""
+    from frappe.utils import get_first_day
+
+    from hivefirm.ledger.closing import STEPS as CLOSING_STEPS
+    from hivefirm.ledger.entry_writer import write_entries
+
+    frappe.flags.in_import = True
+    ctx = Context(path)
+    codes = {r["Ссылка"]["ref"]: r["Код"].strip() for r in ctx.pkg.all("ПланСчетов.Хозрасчетный")}
+    heads = {}
+    for t in CLOSING_TYPES:
+        for r in ctx.pkg.records(t):
+            if r.get("Проведен") and not r.get("ПометкаУдаления"):
+                heads[(t, r["Ссылка"]["ref"])] = r
+    rows_of = {}
+    for r in ctx.pkg.records("РегистрБухгалтерии.Хозрасчетный"):
+        k = (r["Регистратор"]["type"], r["Регистратор"]["ref"])
+        if k in heads and r.get("Активность", True):
+            rows_of.setdefault(k, []).append(r)
+    months = {}
+    for k, rows in rows_of.items():
+        org = ctx.ref(heads[k].get("Организация"), "Organization") or ctx.ref(rows[0].get("Организация"), "Organization")
+        months.setdefault((org, str(get_first_day(date(heads[k]["Дата"])))), []).append(k)
+    made, errors = [], []
+    for (org, month), keys in sorted(months.items()):
+        frappe.db.savepoint("utp_closing")
+        try:
+            existing = {ctx.map.get({"type": t, "ref": ref}, "Ledger Period Closing") for t, ref in keys} - {None}
+            if existing:
+                doc = frappe.get_doc("Ledger Period Closing", existing.pop())
+            else:
+                titles = ", ".join(f"{t.split('.', 1)[1]} {text(heads[(t, ref)].get('Номер'))}" for t, ref in keys)
+                doc = frappe.get_doc({
+                    "doctype": "Ledger Period Closing", "organization": org, "period": month,
+                    "comment": f"Закрито в 1С: {titles}"[:1000],
+                    "steps": [{"step": step, "state": "done", "message": "Виконано в 1С"} for step in CLOSING_STEPS],
+                })
+                doc.flags.ignore_permissions = True
+                doc.insert()
+                # the month was closed by 1С: the document is posted without running the steps of HiveFirm
+                frappe.db.set_value("Ledger Period Closing", doc.name, "docstatus", 1, update_modified=False)
+                frappe.db.sql("update `tabLedger Period Closing Step` set docstatus = 1 where parent = %s", doc.name)
+                doc.reload()
+            entries = []
+            for t, ref in sorted(keys, key=lambda k: CLOSING_TYPES.index(k[0])):
+                entries += _entries(ctx, codes, rows_of[(t, ref)])
+                drop_container(ctx, t, ref)
+                ctx.map.set({"type": t, "ref": ref}, "Ledger Period Closing", doc.name)
+            write_entries(doc, entries)
+            made.append(doc.name)
+        except Exception as e:
+            frappe.db.rollback(save_point="utp_closing")
+            errors.append(f"{org} {month}: {type(e).__name__}: {str(e)[:300]}")
+    if dry:
+        frappe.db.rollback()
+    else:
+        frappe.db.commit()
+    result = {"closings": len(made), "errors": errors, "dry": bool(dry)}
+    print(result)
+    return result
