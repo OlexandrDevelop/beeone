@@ -36,14 +36,16 @@ def _key(row):
     return (row["organization"], row["item"], row.get("item_variant") or "", row.get("batch") or "")
 
 
-def _month_rows(doc, transfers=False) -> list[dict]:
-    """The movements of the month; the transfers only when the cost is counted by warehouse (FIFO by warehouse)."""
+def _month_rows(doc, transfers=False, before=False) -> list[dict]:
+    """The movements of the month (`before`: all the movements before it); the transfers only when the cost is counted by
+    warehouse (FIFO by warehouse)."""
     neutral = [name for name in NEUTRAL if not (transfers and name == "Stock Transfer")]
+    period = ["<", doc.period_month] if before else ["between", [doc.period_month, get_last_day(doc.period_month)]]
     return frappe.get_all(
         STOCK,
         filters={
             "organization": doc.organization,
-            "posting_date": ["between", [doc.period_month, get_last_day(doc.period_month)]],
+            "posting_date": period,
             "registrar_type": ["not in", neutral],
         },
         fields=[*DIMENSIONS, "qty", "amount", "registrar_type", "registrar", "line_no", "posting_date", "posting_time"],
@@ -200,17 +202,50 @@ def fifo_costs(doc, options=None) -> tuple[list, list]:
     """
     options = options or fifo_options(doc)
     by_warehouse = options.get("by_warehouse")
-    layers = _layer_opening(doc, by_warehouse)
-    month_rows = _month_rows(doc, transfers=by_warehouse)
+    layers, opening_rows = _layer_opening(doc, by_warehouse), []
+    if not _has_layers_before(doc):
+        # the first FIFO closing (the history came from 1С or was posted under the average): the layers of the start of the
+        # month are counted again from all the movements before it and written as receipts of the closing
+        history = _month_rows(doc, transfers=by_warehouse, before=True)
+        if history:
+            layers = defaultdict(list)
+            _replay(doc, layers, history, by_warehouse, {})
+            opening_rows = [_opening_layer_row(doc, key, layer) for key, queue in layers.items() for layer in queue if layer[3] > 0]
+    costs, layer_rows, shortages = _replay(doc, layers, _month_rows(doc, transfers=by_warehouse), by_warehouse, options)
+    if shortages and options.get("stop_on_shortage"):
+        frappe.throw(_shortage_message(shortages), title=_("Нестача партій"))
+    return costs, opening_rows + layer_rows
+
+
+def _has_layers_before(doc) -> bool:
+    if not frappe.db.exists("Register", STOCK_COST_LAYER):
+        return True
+    return bool(frappe.db.sql(
+        "select 1 from `tabStock Cost Layer` where organization = %(organization)s and posting_date < %(start)s limit 1",
+        {"organization": doc.organization, "start": doc.period_month},
+    ))
+
+
+def _opening_layer_row(doc, key, layer):
+    organization, warehouse, item, variant, batch = key
+    return {
+        "organization": organization, "warehouse": warehouse or None, "item": item, "item_variant": variant or None,
+        "batch": batch or None, "receipt_document_type": layer[1], "receipt_document": layer[2], "receipt_moment": layer[0],
+        "qty": float(layer[3]), "amount": money(layer[4]), "direction": "receipt",
+    }
+
+
+def _replay(doc, layers, rows, by_warehouse, options) -> tuple[list, list, list]:
+    """FIFO over the movements in their order: (costs, layer rows, shortages); `layers` is changed in place."""
     # the receipt side of a transfer follows its expense side (the same line of the document)
     transfer_receipts = {}
     if by_warehouse:
-        for row in month_rows:
+        for row in rows:
             if row["registrar_type"] == TRANSFER and d(row["qty"]) > 0:
                 transfer_receipts[(row["registrar"], row["line_no"])] = row
     costs, layer_rows, shortages = [], [], []
-    last_price = {}
-    for row in month_rows:
+    last_price, known = {}, {}
+    for row in rows:
         key, qty = _fifo_key(row, by_warehouse), d(row["qty"])
         is_transfer = row["registrar_type"] == TRANSFER
         if qty > 0:
@@ -231,7 +266,11 @@ def fifo_costs(doc, options=None) -> tuple[list, list]:
             last_price[key] = part / take
         if need > 0:
             # no layer left: the last known price of the key (a transfer without any price moves the quantity at zero)
-            price = last_price.get(key) or _last_price(doc, key[:1] + key[2:])
+            price = last_price.get(key)
+            if price is None:
+                if key not in known:
+                    known[key] = _last_price(doc, key[:1] + key[2:])
+                price = known[key]
             if options.get("stop_on_shortage") or price is None:
                 shortages.append((row, need))
             if price is None and not is_transfer:
@@ -248,9 +287,7 @@ def fifo_costs(doc, options=None) -> tuple[list, list]:
                 _push(target, [layer[0], layer[1], layer[2], take, part])
                 layer_rows.append(_layer_row(receipt, "receipt", layer[0], take, part, layer))
             costs.append((receipt, amount))
-    if shortages and options.get("stop_on_shortage"):
-        frappe.throw(_shortage_message(shortages), title=_("Нестача партій"))
-    return costs, layer_rows
+    return costs, layer_rows, shortages
 
 
 def _shortage_message(shortages) -> str:
