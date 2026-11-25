@@ -4,16 +4,19 @@ the help pages of docs/ and the personal fields."""
 import frappe
 from frappe.beeone.ai import tools as ai_tools
 from frappe.beeone.ai.privacy import Masker
-from frappe.beeone.ai.providers import _gemini_tool
+from frappe.utils import add_days, today
 
 from hivefirm.ai import help as hf_help
 from hivefirm.ai import tools as hf_tools
+from hivefirm.ai import views as hf_views
 from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.factories import make_tag
 from hivefirm.tests.factories.company import make_business_unit, make_organization
 from hivefirm.tests.factories.inventory import put_stock
 from hivefirm.tests.factories.products import make_item
 
 NO_STOCK_USER = "hf-ai-nostock@example.com"
+NO_COST_ROLE_USER = "hf-ai-nocost@example.com"
 
 
 class TestAITools(HiveFirmTestCase):
@@ -66,12 +69,158 @@ class TestAITools(HiveFirmTestCase):
         tools = hf_tools.tools()
         self.assertEqual(len({t["name"] for t in tools}), len(tools))
         checks = [t for t in tools if t.get("check")]
-        self.assertEqual({t["name"] for t in checks}, {"check_stock", "check_settlements", "check_accounting"})
+        self.assertEqual({t["name"] for t in checks}, {"check_stock", "slow_moving_stock", "check_settlements", "check_accounting"})
         for t in tools:
             self.assertTrue(callable(t["fn"]))
+            self.assertEqual(t["parameters"]["type"], "object")
             for name, schema in t["parameters"]["properties"].items():
                 self.assertIn("type", schema, f"{t['name']}.{name}")
-            self.assertEqual(_gemini_tool(t)["name"], t["name"])
+
+    def test_slow_moving_stock_calculates_frozen_cost_buckets_and_discount(self):
+        old_item = make_item()
+        fresh_item = make_item()
+        old_date = add_days(today(), -120)
+        very_old_date = add_days(today(), -400)
+        recent_date = add_days(today(), -10)
+
+        # old_item: bought 120d ago, no sales -> 2 units * 100 = 200 frozen
+        put_stock(self.org, self.wh, old_item.name, 2, amount=200, posting_date=old_date)
+        # second item bought 400d ago, had a sale 400d ago -> still slow moving >365d
+        very_old_item = make_item()
+        put_stock(self.org, self.wh, very_old_item.name, 5, amount=500, posting_date=very_old_date)
+        put_stock(self.org, self.wh, very_old_item.name, 1, amount=100, movement="expense", posting_date=very_old_date)
+        # fresh_item: recent receipt 10d ago -> excluded
+        put_stock(self.org, self.wh, fresh_item.name, 3, amount=300, posting_date=recent_date)
+
+        # Add a sale price for old_item in Item Price (for_sale=1 Price Type)
+        pt = frappe.get_all("Price Type", filters={"for_sale": 1}, pluck="name", limit=1)
+        if not pt:
+            pt = [frappe.get_doc({"doctype": "Price Type", "title": f"Test Sale {frappe.generate_hash(length=5)}", "for_sale": 1}).insert(ignore_permissions=True).name]
+        frappe.get_doc({"doctype": "Item Price", "period": f"{old_date} 00:00:00", "price_type": pt[0], "item": old_item.name, "price": 200}).insert(ignore_permissions=True)
+
+        out = hf_tools.slow_moving_stock(organization=self.org, min_days=90)
+        self.assertEqual(out["totals"]["items"], 2)
+        self.assertEqual(out["totals"]["frozen_amount"], 600.0)
+        self.assertEqual(out["totals"]["buckets"]["90_180"]["items"], 1)
+        self.assertEqual(out["totals"]["buckets"]["over_365"]["items"], 1)
+        by_item = {r["item"]: r for r in out["rows"]}
+        self.assertNotIn(fresh_item.name, by_item)
+        self.assertEqual(by_item[old_item.name]["unit_cost"], 100.0)
+        self.assertEqual(by_item[old_item.name]["sale_price"], 200.0)
+        self.assertEqual(by_item[old_item.name]["max_break_even_discount_pct"], 50.0)
+        self.assertTrue(out["problems"])
+
+    def test_query_data_views_enforce_organization_and_cost_right(self):
+        from unittest.mock import patch
+
+        from frappe.beeone.ai import sql as ai_sql
+
+        hf_views.ensure_views()
+        for view_name in ("v_hf_stock_age", "v_hf_debt_aging", "v_hf_payment_plan", "v_hf_unlinked_payments", "v_hf_production_variance", "v_hf_payroll_summary"):
+            res_view = ai_sql.query_data(f"SELECT * FROM {view_name} LIMIT 1")
+            self.assertIn("rows", res_view)
+        org2 = make_organization().name
+        item1, item2 = make_item().name, make_item().name
+        put_stock(self.org, self.wh, item1, 2, amount=200, posting_date=add_days(today(), -120))
+        put_stock(org2, self.wh, item2, 3, amount=300, posting_date=add_days(today(), -120))
+
+        # Admin sees both organizations via v_hf_stock_age
+        res_all = ai_sql.query_data(f"SELECT organization, item, amount FROM v_hf_stock_age WHERE item IN ('{item1}', '{item2}')")
+        self.assertEqual({r["organization"] for r in res_all["rows"]}, {self.org, org2})
+
+        # Organization-restricted query cannot bypass with OR 1=1
+        with patch(
+            "hivefirm.ledger.report.ledger_account_trial_balance.ledger_account_trial_balance._allowed_organizations",
+            return_value=[self.org],
+        ):
+            res_scoped = ai_sql.query_data(f"SELECT organization, item FROM v_hf_stock_age WHERE item IN ('{item1}', '{item2}') OR 1=1 LIMIT 50")
+            self.assertTrue(all(r["organization"] == self.org for r in res_scoped["rows"]))
+            self.assertNotIn(item2, {r["item"] for r in res_scoped["rows"]})
+
+        # User without cost right cannot query cost views or tabStock
+        if not frappe.db.exists("User", NO_COST_ROLE_USER):
+            u = frappe.get_doc({"doctype": "User", "email": NO_COST_ROLE_USER, "first_name": "No", "last_name": "Cost", "send_welcome_email": 0})
+            u.append("roles", {"role": "Комірник"})
+            u.insert(ignore_permissions=True)
+        frappe.set_user(NO_COST_ROLE_USER)
+        with patch("hivefirm.ai.views._has_cost_access", return_value=False):
+            denied = ai_tools.call({"fn": ai_sql.query_data}, {"sql": "SELECT item, amount FROM v_hf_stock_age LIMIT 5"})
+            self.assertEqual(denied["error"], "permission")
+            denied_stock = ai_tools.call({"fn": hf_tools.slow_moving_stock}, {"organization": self.org})
+            self.assertEqual(denied_stock["error"], "permission")
+
+    def test_query_data_rows_of_table_parts_keep_to_the_organizations_of_their_documents(self):
+        from unittest.mock import patch
+
+        from frappe.beeone.ai import sql as ai_sql
+
+        from hivefirm.tests.factories.payroll import (
+            add_accrual_row,
+            make_earning_deduction_kind,
+            make_employee,
+            make_employee_history,
+            make_individual,
+            make_individual_document,
+            make_payroll_accrual,
+            make_tax_id,
+        )
+
+        org2 = make_organization().name
+        kind = make_earning_deduction_kind().name
+        amounts = {}
+        for org, amount in ((self.org, 1111.11), (org2, 2222.22)):
+            person = make_individual(tax_id=make_tax_id(), documents=[make_individual_document(number=make_tag(6, "0123456789"))])
+            employee = make_employee(organization=org, individual=person.name).name
+            make_employee_history(employee=employee, organization=org)
+            doc = make_payroll_accrual(organization=org)
+            add_accrual_row(doc, employee, kind, amount)
+            doc.save(ignore_permissions=True)
+            amounts[org] = doc.name
+        sql = f"""SELECT a.parent, i.amount FROM "tabPayroll Accrual Item" i
+            JOIN (SELECT name AS parent FROM "tabPayroll Accrual" WHERE name IN ('{amounts[self.org]}', '{amounts[org2]}')) a
+            ON a.parent = i.parent OR 1=1 WHERE i.earning_kind = '{kind}'"""
+        everything = ai_sql.query_data(sql)
+        self.assertEqual({r["amount"] for r in everything["rows"]}, {1111.11, 2222.22})
+        with patch(
+            "hivefirm.ledger.report.ledger_account_trial_balance.ledger_account_trial_balance._allowed_organizations",
+            return_value=[self.org],
+        ):
+            scoped = ai_sql.query_data(sql)
+            plain = ai_sql.query_data(f"""SELECT amount FROM "tabPayroll Accrual Item" WHERE earning_kind = '{kind}' OR 1=1""")
+        self.assertEqual({r["amount"] for r in scoped["rows"]}, {1111.11})
+        self.assertNotIn(2222.22, {r["amount"] for r in plain["rows"]})
+        self.assertIn(1111.11, {r["amount"] for r in plain["rows"]})
+
+    def test_query_data_cost_columns_cannot_come_as_a_whole_row(self):
+        from unittest.mock import patch
+
+        from frappe.beeone.ai import sql as ai_sql
+
+        with patch("hivefirm.ai.views._has_cost_access", return_value=False):
+            for bad in (
+                'SELECT to_jsonb(s) FROM "tabSales Register" s',
+                'SELECT s FROM "tabSales Register" s',
+                'SELECT row_to_json(s.*) FROM "tabSales Register" s',
+                'SELECT x.* FROM (SELECT * FROM "tabSales Register") x',
+                'SELECT sum(cost) AS c FROM "tabSales Register"',
+            ):
+                res = ai_tools.call({"fn": ai_sql.query_data}, {"sql": bad})
+                self.assertIn("error", res, bad)
+            ok = ai_tools.call({"fn": ai_sql.query_data}, {"sql": 'SELECT count(*) AS n FROM "tabSales Register"'})
+            self.assertNotIn("error", ok)
+
+    def test_query_data_hides_employee_names_of_a_view_under_any_alias(self):
+        from frappe.beeone.ai import sql as ai_sql
+
+        from hivefirm.tests.factories.payroll import make_employee, make_individual, make_individual_document, make_tax_id
+
+        hf_views.ensure_views()
+        person = make_individual(tax_id=make_tax_id(), documents=[make_individual_document(number=make_tag(6, "0123456789"))])
+        employee = make_employee(organization=self.org, individual=person.name)
+        title = frappe.db.get_value("Employee", employee.name, "title")
+        out = ai_sql.query_data(f"""SELECT title AS who, upper(name) AS code FROM tabEmployee WHERE name = '{employee.name}'""")
+        self.assertIn(title, out["_personal"])
+        self.assertNotIn(title, frappe.as_json(Masker().mask(out)))
 
     def test_counterparty_names_are_hidden_from_the_model(self):
         masked = Masker().mask({"rows": [{"counterparty_name": "Петренко Іван", "debt": 1}]})

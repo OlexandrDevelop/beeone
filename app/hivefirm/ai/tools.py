@@ -255,6 +255,145 @@ def stock_balance(item=None, warehouse=None, on_date=None, organization=None, li
     return {"organization": organization, "on_date": str(on_date), "rows": rows, "note": "amount is the cost in the organization's currency"}
 
 
+def slow_moving_stock(organization=None, warehouse=None, min_days=90, on_date=None, limit=25):
+    """Items lying in warehouses without sales for at least `min_days` days, with frozen cost and break-even discount."""
+    from hivefirm.sales.sales_register_queries import COST_RIGHT, _can_see_cost
+
+    _need_read("Stock")
+    if not _can_see_cost() and "System Manager" not in frappe.get_roles():
+        raise frappe.PermissionError(_("Немає права «{0}»").format(COST_RIGHT))
+    organization = _organization(organization)
+    on_date = getdate(on_date or today())
+    min_days = max(1, int(min_days or 90))
+    limit = max(1, min(int(limit or 25), 50))
+    if warehouse and not frappe.db.exists("Business Unit", warehouse):
+        found = frappe.get_all("Business Unit", filters={"title": ("like", f"%{warehouse}%")}, pluck="name", limit=1)
+        warehouse = found[0] if found else None
+
+    wh_cond = "AND warehouse = %(warehouse)s" if warehouse else ""
+    all_rows = frappe.db.sql(
+        f"""
+        WITH stock_bal AS (
+            SELECT
+                warehouse,
+                item,
+                sum(qty) AS qty,
+                sum(amount) AS amount,
+                max(CASE WHEN qty < -{EPS_QTY} THEN posting_date END) AS last_out_date,
+                max(CASE WHEN qty > {EPS_QTY} THEN posting_date END) AS last_receipt_date
+            FROM `tabStock`
+            WHERE organization = %(organization)s AND posting_date <= %(on_date)s {wh_cond}
+            GROUP BY warehouse, item
+            HAVING sum(qty) > {EPS_QTY}
+        ),
+        last_sale AS (
+            SELECT DISTINCT ON (item)
+                item,
+                posting_date AS last_sale_date,
+                CASE WHEN qty > {EPS_QTY} THEN amount / qty END AS last_sale_price
+            FROM `tabSales Register`
+            WHERE organization = %(organization)s AND posting_date <= %(on_date)s AND qty > {EPS_QTY}
+            ORDER BY item, posting_date DESC, posting_time DESC
+        ),
+        list_price AS (
+            SELECT DISTINCT ON (ip.item)
+                ip.item,
+                ip.price AS list_price
+            FROM `tabItem Price` ip
+            JOIN `tabPrice Type` pt ON pt.name = ip.price_type
+            WHERE coalesce(pt.for_sale, 0) = 1 AND ip.period <= %(on_date)s
+            ORDER BY ip.item, ip.period DESC
+        ),
+        aged AS (
+            SELECT
+                sb.warehouse,
+                coalesce(bu.title, sb.warehouse) AS warehouse_name,
+                sb.item,
+                coalesce(it.item_name, sb.item) AS item_name,
+                sb.qty,
+                sb.amount,
+                sb.amount / nullif(sb.qty, 0) AS unit_cost,
+                coalesce(ls.last_sale_date, sb.last_out_date) AS last_sale_date,
+                sb.last_receipt_date,
+                (%(on_date)s::date - coalesce(ls.last_sale_date, sb.last_out_date, sb.last_receipt_date))::integer AS days_since_sale,
+                lp.list_price,
+                ls.last_sale_price
+            FROM stock_bal sb
+            LEFT JOIN `tabItem` it ON it.name = sb.item
+            LEFT JOIN `tabBusiness Unit` bu ON bu.name = sb.warehouse
+            LEFT JOIN last_sale ls ON ls.item = sb.item
+            LEFT JOIN list_price lp ON lp.item = sb.item
+        )
+        SELECT * FROM aged
+        WHERE days_since_sale >= %(min_days)s
+        ORDER BY amount DESC, days_since_sale DESC
+        """,
+        {"organization": organization, "on_date": on_date, "warehouse": warehouse, "min_days": min_days},
+        as_dict=True,
+    )
+
+    buckets = {"90_180": {"items": 0, "amount": 0.0}, "181_365": {"items": 0, "amount": 0.0}, "over_365": {"items": 0, "amount": 0.0}}
+    total_frozen = 0.0
+    problems = []
+    for r in all_rows:
+        amt = flt(r.amount, 2)
+        qty = flt(r.qty, 3)
+        unit_cost = flt(r.unit_cost, 2)
+        days = int(r.days_since_sale or 0)
+        total_frozen += amt
+        bkey = "over_365" if days > 365 else "181_365" if days > 180 else "90_180"
+        buckets[bkey]["items"] += 1
+        buckets[bkey]["amount"] = flt(buckets[bkey]["amount"] + amt, 2)
+
+        sale_price = r.list_price if r.list_price is not None else r.last_sale_price
+        price_source = "price_list" if r.list_price is not None else ("last_sale" if r.last_sale_price is not None else None)
+        sale_price = flt(sale_price, 2) if sale_price is not None else None
+        max_disc = flt((sale_price - unit_cost) / sale_price * 100, 1) if sale_price and sale_price > 0 else None
+
+        r.update(
+            qty=qty,
+            amount=amt,
+            unit_cost=unit_cost,
+            sale_price=sale_price,
+            price_source=price_source,
+            max_break_even_discount_pct=max_disc,
+            last_sale_date=str(r.last_sale_date) if r.last_sale_date else None,
+            last_receipt_date=str(r.last_receipt_date) if r.last_receipt_date else None,
+            _link=link_of("Item", r.item),
+        )
+        r.pop("list_price", None)
+        r.pop("last_sale_price", None)
+        if amt >= EPS_AMOUNT:
+            disc_note = _(", макс. знижка без збитку {0}%").format(max_disc) if max_disc is not None else ""
+            problems.append(
+                _problem(
+                    "warning",
+                    _("{0} («{1}»): {2} дн. без продажу, залишок {3}, заморожено {4} грн{5}").format(
+                        r.item_name, r.warehouse_name, days, qty, amt, disc_note
+                    ),
+                    "Item",
+                    r.item,
+                )
+            )
+
+    problems, counts = _cut(problems)
+    total_frozen = flt(total_frozen, 2)
+    return {
+        "organization": organization,
+        "on_date": str(on_date),
+        "min_days": min_days,
+        "checked": [_("неліквідні запаси без продажів {0}+ днів, заморожені кошти, націнка для знижки").format(min_days)],
+        "summary": (
+            _("Знайдено {0} неліквідних позицій на суму {1} грн").format(len(all_rows), total_frozen)
+            if all_rows
+            else _("Неліквідних товарів понад {0} днів не знайдено").format(min_days)
+        ),
+        "totals": {"items": len(all_rows), "frozen_amount": total_frozen, "buckets": buckets},
+        "rows": all_rows[:limit],
+        "problems": problems,
+    }
+
+
 # ------------------------------------------------------------------ settlements
 
 
@@ -430,6 +569,22 @@ def tools():
             "fn": stock_balance,
             "data": True,
             "label": _("Прочитав залишки товарів"),
+        },
+        {
+            "name": "slow_moving_stock",
+            "description": "Slow-moving / dead stock lying without sales for at least min_days (default 90): frozen cost total and by age buckets, unit cost, sale price and max break-even discount %, largest frozen amount first.",
+            "parameters": _schema(
+                {
+                    "organization": ORG,
+                    "warehouse": {"type": "string", "description": "Warehouse code or name; empty = all"},
+                    "min_days": {"type": "integer", "description": "Minimum days without sales (default 90)"},
+                    "on_date": DATE,
+                    "limit": {"type": "integer", "description": "Max rows returned (default 25, max 50)"},
+                }
+            ),
+            "fn": slow_moving_stock,
+            "data": True,
+            "check": {"label": _("Неліквідні запаси (90+ днів)"), "words": "неліквіди неліквідні лежать 90 днів оборотність заморожені кошти знижки розпродаж", "hint": _("Товари без продажів понад 90 днів, заморожені кошти й запас для знижки")},
         },
         {
             "name": "counterparty_balances",

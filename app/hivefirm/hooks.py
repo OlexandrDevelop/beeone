@@ -523,7 +523,8 @@ after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.e
 after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate),
                  # 2026-11-24: the report kinds of the user's 1С (tax_reporting/forms) on an existing site too
                  "hivefirm.tax_reporting.data.report_kinds.ensure_predefined",
-                 "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]
+                 "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows",
+                 "hivefirm.ai.views.ensure_views"]
 
 # ROZ-302: cashier mode — the server lets a user of «Робоче місце касира» reach only the cashier workplace
 before_request = [*globals().get("before_request", []), "hivefirm.retail.kiosk.guard"]
@@ -548,6 +549,8 @@ jinja = {
 beeone_ai_help = ["hivefirm.ai.help.pages"]
 beeone_ai_tools = ["hivefirm.ai.tools.tools"]
 beeone_ai_context = ["hivefirm.ai.context.context"]
+beeone_ai_views = ["hivefirm.ai.views.views"]
+beeone_ai_sql_guard = ["hivefirm.ai.views.sql_guard"]
 beeone_ai_personal_fields = {
     # many counterparties are people (ФОП, private customers): their names never reach the model
     "*": ["counterparty_name"],
