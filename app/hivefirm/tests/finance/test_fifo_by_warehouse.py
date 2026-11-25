@@ -27,11 +27,12 @@ def _row(registrar_type, registrar, warehouse, qty, amount, day, time="10:00:00"
 class TestFifoByWarehouse(HiveFirmTestCase):
     doc = frappe._dict(organization=ORG, period_month="2026-03-01", cost_method="fifo")
 
-    def _costs(self, rows, by_warehouse=True, stop=False, opening=None, history=None):
+    def _costs(self, rows, by_warehouse=True, stop=False, opening=None, history=None, landed=None):
         options = {"by_warehouse": by_warehouse, "stop_on_shortage": stop}
         with patch.object(step_cost, "_month_rows", lambda doc, transfers=False, before=False: [
             r for r in (history if before else rows) if transfers or r.registrar_type != "Stock Transfer"
-        ]), patch.object(step_cost, "_has_layers_before", lambda doc: not history), patch.object(step_cost, "_layer_opening", lambda doc, by_warehouse=False: defaultdict(list, opening or {})), \
+        ]), patch.object(step_cost, "_has_layers_before", lambda doc: not history), \
+                patch.object(step_cost, "_landed_per_unit", lambda doc, since=None: landed or {}), patch.object(step_cost, "_layer_opening", lambda doc, by_warehouse=False: defaultdict(list, opening or {})), \
                 patch.object(step_cost, "_last_price", lambda doc, key: None):
             return step_cost.fifo_costs(self.doc, options)
 
@@ -105,6 +106,15 @@ class TestFifoByWarehouse(HiveFirmTestCase):
         self.assertEqual(costs[0][1], Decimal(20))
         opening = [(row["warehouse"], row["receipt_document"], row["qty"]) for row in layers if row["direction"] == "receipt"]
         self.assertEqual(sorted(opening), [(A, "PR-0", 1.0), (B, "PR-0", 3.0)])
+
+    def test_the_delivery_of_a_receipt_is_in_the_cost_of_its_layer(self):
+        rows = [
+            _row("Purchase Receipt", "PR-1", A, 10, 100, 1),
+            _row("Landed Cost", "LC-1", A, 0, 20, 2),
+            _row("Sales Shipment", "SS-1", A, -5, -50, 3),
+        ]
+        costs, _layers = self._costs(rows, landed={("PR-1", ITEM, "", ""): Decimal(2)})
+        self.assertEqual(costs[0][1], Decimal(60))
 
     def test_layer_moments_sort_with_a_short_hour(self):
         self.assertEqual(step_cost._moment("2026-03-01", "9:05:00.123"), "2026-03-01 09:05:00")

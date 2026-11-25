@@ -118,6 +118,7 @@ def average_costs(doc) -> tuple[list, list]:
 # ---------------------------------------------------------------- FIFO (А3)
 
 TRANSFER = "Stock Transfer"
+RECEIPT = "Purchase Receipt"
 
 
 def fifo_options(doc) -> dict:
@@ -202,6 +203,7 @@ def fifo_costs(doc, options=None) -> tuple[list, list]:
     """
     options = options or fifo_options(doc)
     by_warehouse = options.get("by_warehouse")
+    landed = _landed_per_unit(doc)
     layers, opening_rows = _layer_opening(doc, by_warehouse), []
     if not _has_layers_before(doc):
         # the first FIFO closing (the history came from 1С or was posted under the average): the layers of the start of the
@@ -209,9 +211,12 @@ def fifo_costs(doc, options=None) -> tuple[list, list]:
         history = _month_rows(doc, transfers=by_warehouse, before=True)
         if history:
             layers = defaultdict(list)
-            _replay(doc, layers, history, by_warehouse, {})
+            _replay(doc, layers, history, by_warehouse, {}, landed)
             opening_rows = [_opening_layer_row(doc, key, layer) for key, queue in layers.items() for layer in queue if layer[3] > 0]
-    costs, layer_rows, shortages = _replay(doc, layers, _month_rows(doc, transfers=by_warehouse), by_warehouse, options)
+    else:
+        # «Додаткові витрати» of the month for the receipts of the earlier months go to what is left of their layers
+        opening_rows = _add_late_landed(doc, layers, _landed_per_unit(doc, since=doc.period_month))
+    costs, layer_rows, shortages = _replay(doc, layers, _month_rows(doc, transfers=by_warehouse), by_warehouse, options, landed)
     if shortages and options.get("stop_on_shortage"):
         frappe.throw(_shortage_message(shortages), title=_("Нестача партій"))
     return costs, opening_rows + layer_rows
@@ -235,8 +240,54 @@ def _opening_layer_row(doc, key, layer):
     }
 
 
-def _replay(doc, layers, rows, by_warehouse, options) -> tuple[list, list, list]:
+def _landed_per_unit(doc, since=None) -> dict:
+    """{(purchase receipt, item, variant, batch): additional cost per base unit}: the posted «Додаткові витрати» up to the end
+    of the month (`since`: only those dated from it) spread over the received quantity, as the shipment does at posting
+    (the batch cost of 1С includes the delivery). Their own rows of «Запаси» have no quantity: FIFO would lose them."""
+    if not frappe.db.exists("DocType", "Landed Cost"):
+        return {}
+    allocated = frappe.db.sql(
+        f"""select lcr.receipt, lcr.item, coalesce(lcr.item_variant, ''), coalesce(lcr.batch, ''), sum(lcr.allocated_amount)
+        from `tabLanded Cost Receipt` lcr join `tabLanded Cost` lc on lc.name = lcr.parent
+        where lc.docstatus = 1 and lc.organization = %(organization)s and lc.posting_date <= %(end)s
+        {"and lc.posting_date >= %(since)s" if since else ""}
+        group by lcr.receipt, lcr.item, coalesce(lcr.item_variant, ''), coalesce(lcr.batch, '')""",
+        {"organization": doc.organization, "end": get_last_day(doc.period_month), "since": since},
+    )
+    if not allocated:
+        return {}
+    received = {
+        (registrar, item, variant, batch): d(qty)
+        for registrar, item, variant, batch, qty in frappe.db.sql(
+            """select registrar, item, coalesce(item_variant, ''), coalesce(batch, ''), sum(qty) from `tabStock`
+            where organization = %(organization)s and registrar_type = %(receipt)s and qty > 0 and registrar in %(receipts)s
+            group by registrar, item, coalesce(item_variant, ''), coalesce(batch, '')""",
+            {"organization": doc.organization, "receipt": RECEIPT, "receipts": tuple({row[0] for row in allocated})},
+        )
+    }
+    return {
+        (receipt, item, variant, batch): d(amount) / received[(receipt, item, variant, batch)]
+        for receipt, item, variant, batch, amount in allocated
+        if received.get((receipt, item, variant, batch))
+    }
+
+
+def _add_late_landed(doc, layers, landed) -> list:
+    """Add the additional costs of the month to the open layers of earlier receipts; the layer rows (quantity 0)."""
+    rows = []
+    for key, queue in layers.items():
+        for layer in queue:
+            extra = landed.get((layer[2], key[2], key[3], key[4])) if layer[1] == RECEIPT else None
+            if extra and layer[3] > 0:
+                amount = d(money(extra * layer[3]))
+                layer[4] += amount
+                rows.append({**_opening_layer_row(doc, key, layer), "qty": 0, "amount": money(amount)})
+    return rows
+
+
+def _replay(doc, layers, rows, by_warehouse, options, landed=None) -> tuple[list, list, list]:
     """FIFO over the movements in their order: (costs, layer rows, shortages); `layers` is changed in place."""
+    landed = landed or {}
     # the receipt side of a transfer follows its expense side (the same line of the document)
     transfer_receipts = {}
     if by_warehouse:
@@ -252,10 +303,14 @@ def _replay(doc, layers, rows, by_warehouse, options) -> tuple[list, list, list]
         if qty > 0:
             if is_transfer and (row["registrar"], row["line_no"]) in paired:
                 continue
-            moment = _moment(row["posting_date"], row["posting_time"])
-            layers[key].append([moment, row["registrar_type"], row["registrar"], qty, d(row["amount"])])
-            last_price[key] = d(row["amount"]) / qty
-            layer_rows.append(_layer_row(row, "receipt", moment, qty, d(row["amount"])))
+            moment, amount = _moment(row["posting_date"], row["posting_time"]), d(row["amount"])
+            if row["registrar_type"] == RECEIPT:
+                extra = landed.get((row["registrar"], row["item"], row.get("item_variant") or "", row.get("batch") or ""))
+                if extra:
+                    amount += d(money(extra * qty))
+            layers[key].append([moment, row["registrar_type"], row["registrar"], qty, amount])
+            last_price[key] = amount / qty
+            layer_rows.append(_layer_row(row, "receipt", moment, qty, amount))
             continue
         if qty == 0:
             continue
