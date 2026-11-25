@@ -24,7 +24,7 @@ class TestPayrollAdvance(HiveFirmTestCase):
         self.org = make_organization().name
         schedule = make_work_schedule().name
         department = make_business_unit(unit_type="department").name
-        person = make_individual(documents=[make_individual_document(number=str(frappe.generate_hash(length=6)))]).name
+        person = make_individual(documents=[make_individual_document(number=str(__import__("random").randint(100000, 999999)))]).name
         self.employee = make_employee(organization=self.org, hire_date="2026-01-01", individual=person).name
         make_employee_history(employee=self.employee, period="2026-01-01", is_working=1, department=department,
                               work_schedule=schedule)
