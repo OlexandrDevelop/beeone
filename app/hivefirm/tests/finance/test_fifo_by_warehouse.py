@@ -4,6 +4,7 @@ As «Партии товаров на складах» of 1С (ВестиПар�
 stops on a shortage of batches.
 """
 
+from collections import defaultdict
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -30,7 +31,7 @@ class TestFifoByWarehouse(HiveFirmTestCase):
         options = {"by_warehouse": by_warehouse, "stop_on_shortage": stop}
         with patch.object(step_cost, "_month_rows", lambda doc, transfers=False: [
             r for r in rows if transfers or r.registrar_type != "Stock Transfer"
-        ]), patch.object(step_cost, "_layer_opening", lambda doc, by_warehouse=False: opening or {}), \
+        ]), patch.object(step_cost, "_layer_opening", lambda doc, by_warehouse=False: defaultdict(list, opening or {})), \
                 patch.object(step_cost, "_last_price", lambda doc, key: None):
             return step_cost.fifo_costs(self.doc, options)
 
