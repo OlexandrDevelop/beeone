@@ -4971,3 +4971,7 @@ Storekeeper Warehouse,Склад місця комірника
 Place Of Composition,Місце складання
 Loading Address,Адреса навантаження
 Unloading Address,Адреса розвантаження
+Cost Batches by Warehouse,Собівартість (партії) по складах
+Stop on Batch Shortage,Зупиняти при нестачі партій
+FIFO is counted per warehouse: a transfer carries the batches with their receipt document and cost,"FIFO рахується по кожному складу: переміщення переносить партії з їхнім документом надходження і вартістю"
+The month closing stops with the list of the expenses that found no batch instead of taking the last known price,"Закриття місяця зупиняється зі списком документів, яким бракує партій, замість оцінки за останньою відомою ціною"
