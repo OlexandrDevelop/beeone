@@ -43,7 +43,7 @@ def check_row_balance(doc, register, key, amount, number):
 def _debt_key(doc, row, register):
     key = {
         "organization": doc.get("organization"),
-        "counterparty": doc.get("counterparty"),
+        "counterparty": side_party(doc, "supplier_debts" if register == REGISTERS["supplier"] else "customer_debts"),
         "contract": row.get("contract"),
         "settlement_type": row.get("settlement_type") or "debt",
         ORDER_FIELDS[register]: row.get(ORDER_FIELDS[register]),
@@ -54,8 +54,18 @@ def _debt_key(doc, row, register):
     return key
 
 
+def side_party(doc, table):
+    from hivefirm.settlements.doctype.debt_offset.debt_offset_debts_form import side_party as party
+
+    return party(doc, table)
+
+
 @post_check
 def check_amounts_vs_balance(doc):
+    from hivefirm.core.document import reflects_in_management
+
+    if not reflects_in_management(doc):
+        return  # the document writes no settlement movements: the balances of the settlement registers do not limit it
     kind = doc.get("operation_kind")
     if kind in SUMMED_KINDS:
         for table, register in (("customer_debts", REGISTERS["customer"]), ("supplier_debts", REGISTERS["supplier"])):

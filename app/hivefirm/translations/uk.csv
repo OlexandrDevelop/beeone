@@ -4975,3 +4975,10 @@ Cost Batches by Warehouse,Собівартість (партії) по скла�
 Stop on Batch Shortage,Зупиняти при нестачі партій
 FIFO is counted per warehouse: a transfer carries the batches with their receipt document and cost,"FIFO рахується по кожному складу: переміщення переносить партії з їхнім документом надходження і вартістю"
 The month closing stops with the list of the expenses that found no batch instead of taking the last known price,"Закриття місяця зупиняється зі списком документів, яким бракує партій, замість оцінки за останньою відомою ціною"
+Stock Cost Adjustment,Коригування вартості партій
+Stock Cost Adjustment Item,Рядок коригування вартості партій
+Batches,Партії
+Total Change,Разом зміна
+Cost Before,Вартість до
+Cost After,Вартість після
+For «Counter claims»: the creditor when the supplier debts are kept on another counterparty (another card of the same company),"Для зустрічних вимог: кредитор, якщо борг постачальнику ведеться на іншому контрагенті (інша картка тієї ж компанії)"

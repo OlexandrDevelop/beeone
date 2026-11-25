@@ -84,6 +84,9 @@ def second_organization_choice(doc, row=None):
 
 @choice(DOCTYPE, "second_counterparty", message="Контрагент не представляє першу організацію")
 def second_counterparty_choice(doc, row=None):
+    if _get(doc, "operation_kind") == "counter_claims":
+        # the creditor of «Зустрічні вимоги» (another card of the company): any supplier
+        return {"deletion_mark": 0, "is_group": 0, "is_supplier": 1}
     return {"deletion_mark": 0, "is_group": 0, "own_organization": _get(doc, "organization") or ["is", "set"]}
 
 

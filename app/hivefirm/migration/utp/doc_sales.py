@@ -66,15 +66,23 @@ def sales_shipment(ctx, r):
 		rows.append(x)
 	if not rows:
 		return []
-	if not any(frappe.db.get_value("Item", x["item"], "item_type") in ("stock", "bundle") for x in rows):
-		# реалізація лише послуг (1С вела їх у тій самій реалізації) — у HiveFirm це «Акт виконаних робіт»
-		for x in rows:
+	goods = [x for x in rows if frappe.db.get_value("Item", x["item"], "item_type") in ("stock", "bundle")]
+	services = [x for x in rows if x not in goods]
+	act = None
+	if services:
+		# послуги реалізації (1С вела їх у тій самій реалізації) — у HiveFirm це «Акт виконаних робіт»
+		for x in services:
 			for k in ("stock_owner", "batch", "bin"):
 				x.pop(k, None)
-		vals.pop("warehouse", None)
-		vals.update({"customer_order": order, "business_line": business_line(ctx),
-			"price_type": sale_price_type(ctx, r.get("ТипЦен")), "services": rows})
-		return [("Service Act", vals)]
+		act = {k: v for k, v in vals.items() if k != "warehouse"}
+		act.update({"customer_order": order, "business_line": business_line(ctx),
+			"price_type": sale_price_type(ctx, r.get("ТипЦен")), "services": services})
+		if goods:
+			# той самий документ 1С дає два документи HiveFirm: акт — з окремим ключем відповідності
+			act.update({"__suffix": ":services", "__name": f"{text(r.get('Номер'))}-{r['Дата'][2:4]}-П"})
+	if not goods:
+		return [("Service Act", act)]
+	rows = goods
 	vals.update({
 		"operation_kind": "sale", "customer_order": order, "business_line": business_line(ctx),
 		"price_type": sale_price_type(ctx, r.get("ТипЦен")),
@@ -82,4 +90,4 @@ def sales_shipment(ctx, r):
 		"inventory": rows,
 	})
 	vals["vehicle"] = ctx.ref(r.get("Автомобиль"), "Vehicle")
-	return [("Sales Shipment", vals)]
+	return [("Sales Shipment", vals)] + ([("Service Act", act)] if act else [])

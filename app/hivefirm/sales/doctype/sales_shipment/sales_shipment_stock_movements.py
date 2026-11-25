@@ -190,12 +190,18 @@ def _landed_per_unit(doc, item, variant, rows):
     if variant:
         conditions.append("lcr.item_variant = %(variant)s")
         values["variant"] = variant
-    allocated = frappe.db.sql(
+    allocated = dict(frappe.db.sql(
         f"""select lcr.receipt, sum(lcr.allocated_amount) from `tabLanded Cost Receipt` lcr
         join `tabLanded Cost` lc on lc.name = lcr.parent where {' and '.join(conditions)} group by lcr.receipt""",
         values,
-    )
-    return {receipt: Decimal(str(amount or 0)) / received[receipt] for receipt, amount in allocated if received.get(receipt)}
+    ))
+    # «Коригування вартості партій» changes the cost of the batch of its receipt the same way
+    from hivefirm.inventory.doctype.stock_cost_adjustment.stock_cost_adjustment import adjustments
+
+    for (receipt, adj_item, adj_variant, _batch), delta in adjustments(doc.get("organization"), receipts=list(received)).items():
+        if adj_item == item and adj_variant == (variant or ""):
+            allocated[receipt] = Decimal(str(allocated.get(receipt) or 0)) + delta
+    return {receipt: Decimal(str(amount or 0)) / received[receipt] for receipt, amount in allocated.items() if received.get(receipt)}
 
 
 def _unit_cost(doc, fifo, item, variant, batch, qty=None):

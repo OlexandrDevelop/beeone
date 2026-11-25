@@ -64,6 +64,13 @@ def _check_operation_kind(doc):
 def _check_counterparty(doc):
     if doc.get("operation_kind") != "counter_claims" or not doc.get("counterparty"):
         return
+    if doc.get("second_counterparty"):
+        # the creditor is another counterparty (e.g. the supplier card of the same company): a buyer and a supplier
+        buyer = frappe.db.get_value("Counterparty", doc.counterparty, "is_customer")
+        supplier = frappe.db.get_value("Counterparty", doc.second_counterparty, "is_supplier")
+        if not (buyer and supplier):
+            frappe.throw(_("Контрагент не має зустрічних вимог"), frappe.ValidationError)
+        return
     flags = frappe.db.get_value("Counterparty", doc.counterparty, ["is_customer", "is_supplier"], as_dict=True)
     if not flags or not (flags.is_customer and flags.is_supplier):
         frappe.throw(_("Контрагент не має зустрічних вимог"), frappe.ValidationError)

@@ -83,7 +83,8 @@
    "fieldtype": "Link",
    "label": "Second Counterparty",
    "options": "Counterparty",
-   "depends_on": "eval:doc.operation_kind=='inter_organization'",
+   "description": "For «Counter claims»: the creditor when the supplier debts are kept on another counterparty (another card of the same company)",
+   "depends_on": "eval:['inter_organization','counter_claims'].includes(doc.operation_kind)",
    "mandatory_depends_on": "eval:doc.operation_kind=='inter_organization'"
   },
   {

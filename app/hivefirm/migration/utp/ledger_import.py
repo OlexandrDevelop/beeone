@@ -134,7 +134,7 @@ def drop_container(ctx, rtype, rref):
     ctx.map.data.pop((src["type"], rref), None)
 
 
-def rehome(path="/home/frappe/utp-dump", dry=True, types=None):
+def rehome(path="/home/frappe/utp-dump", dry=True, types=None, attach=False):
     """User 2026-11-25: what 1С did by a document is a document in HiveFirm, not a manual operation. The entries of 1С
     kept in an operation «Проводки з 1С» go to the HiveFirm document of the same 1С document once it exists (it was loaded
     after the ledger); the operation is removed. «Відображати в бухобліку» of the document is set: it has the entries now."""
@@ -151,6 +151,11 @@ def rehome(path="/home/frappe/utp-dump", dry=True, types=None):
         hit = ctx.map.data.get((base, ref))
         if hit and frappe.db.exists(*hit):
             wanted[(base, ref)] = hit
+    if attach and types:
+        # documents loaded after the ledger whose entries of 1С got no operation «Проводки з 1С» either
+        for (t, ref), hit in list(ctx.map.data.items()):
+            if t.startswith("Документ.") and t.split(".", 1)[1] in types and frappe.db.exists(*hit):
+                wanted.setdefault((t, ref), hit)
     rows_of = {}
     for r in ctx.pkg.records("РегистрБухгалтерии.Хозрасчетный"):
         k = (r["Регистратор"]["type"], r["Регистратор"]["ref"])

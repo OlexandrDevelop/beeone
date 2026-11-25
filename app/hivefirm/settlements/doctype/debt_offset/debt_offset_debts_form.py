@@ -86,11 +86,24 @@ def _mode(row):
     return _contract_info(_get(row, "contract")).get("settlement_mode")
 
 
+def side_party(doc, table):
+    """The counterparty whose contracts a table settles: in «Зустрічні вимоги» the supplier side may be another
+    counterparty (`second_counterparty`, e.g. the supplier card of the same company — 1С «Корректировка долга» between a
+    debtor and a creditor); otherwise the header counterparty."""
+    if (
+        table == "supplier_debts"
+        and _get(doc, "operation_kind") == "counter_claims"
+        and _get(doc, "second_counterparty")
+    ):
+        return _get(doc, "second_counterparty")
+    return _get(doc, "counterparty")
+
+
 def _key(doc, table, row, with_document=True, with_order=True, with_contract=True):
     side = SIDES[table]
     key = {
         "organization": _get(doc, "organization"),
-        "counterparty": _get(doc, "counterparty"),
+        "counterparty": side_party(doc, table),
         "settlement_type": _get(row, "settlement_type") or DEFAULT_TYPE,
     }
     if with_contract:
@@ -135,8 +148,8 @@ def init_row(doc, row, table=None):
     side = SIDES[table]
     if not _get(row, "settlement_type"):
         _set(row, "settlement_type", DEFAULT_TYPE)
-    if not _get(row, "contract") and _get(doc, "counterparty"):
-        contract = _single_contract(doc, table, _get(doc, "counterparty"), _get(doc, "organization"), side["kind"])
+    if not _get(row, "contract") and side_party(doc, table):
+        contract = _single_contract(doc, table, side_party(doc, table), _get(doc, "organization"), side["kind"])
         if contract:
             _set(row, "contract", contract)
             _set_amount(doc, table, row, _balance(doc, table, _key(doc, table, row, False, False)))
@@ -201,7 +214,7 @@ def _register_row_of(doc, table, row):
         "settlement_document": _get(row, "settlement_document"),
         "settlement_type": _get(row, "settlement_type") or DEFAULT_TYPE,
         "organization": _get(doc, "organization"),
-        "counterparty": _get(doc, "counterparty"),
+        "counterparty": side_party(doc, table),
     }
     if _get(row, "settlement_document_type"):
         filters["settlement_document_type"] = _get(row, "settlement_document_type")
@@ -280,7 +293,7 @@ def _contract_filters(doc, table, counterparty, organization, kind):
 def contract_choice(table):
     def fn(doc, row=None):
         return _contract_filters(
-            doc, table, _get(doc, "counterparty"), _get(doc, "organization"), SIDES[table]["kind"]
+            doc, table, side_party(doc, table), _get(doc, "organization"), SIDES[table]["kind"]
         )
 
     return fn
@@ -301,7 +314,7 @@ def _orders_with_balance(doc, table, row):
     order = side["order"]
     conditions = ["`organization` = %(organization)s", "`counterparty` = %(counterparty)s", f"`{order}` is not null",
                   f"`{order}` != ''"]
-    values = {"organization": _get(doc, "organization"), "counterparty": _get(doc, "counterparty")}
+    values = {"organization": _get(doc, "organization"), "counterparty": side_party(doc, table)}
     if row is not None and _get(row, "contract"):
         conditions.append("`contract` = %(contract)s")
         values["contract"] = _get(row, "contract")
@@ -321,8 +334,8 @@ def order_choice(table):
 
     def fn(doc, row=None):
         filters = {"docstatus": 1}
-        if _get(doc, "counterparty"):
-            filters["counterparty"] = _get(doc, "counterparty")
+        if side_party(doc, table):
+            filters["counterparty"] = side_party(doc, table)
         if row is not None and _get(row, "contract"):
             filters["contract"] = _get(row, "contract")
         filters["name"] = ["in", _orders_with_balance(doc, table, row) or [""]]
@@ -369,7 +382,7 @@ def settlement_documents(doc, table, row=None, contract=None, settlement_type=No
     moment = moment_of(doc)
     values = {
         "organization": _get(doc, "organization"),
-        "counterparty": _get(doc, "counterparty"),
+        "counterparty": side_party(doc, table),
         "settlement_type": settlement_type,
         "day": moment.date(),
         "time": moment.time().strftime("%H:%M:%S"),
@@ -414,7 +427,7 @@ def pick_documents(doc, ledger_kind):
 
 def _debt_contracts(doc, table):
     filters = {
-        "counterparty": _get(doc, "counterparty"),
+        "counterparty": side_party(doc, table),
         "contract_kind": SIDES[table]["kind"],
         "deletion_mark": 0,
     }
@@ -461,7 +474,7 @@ def fill_debts(doc):
             else:
                 key = {
                     "organization": _get(doc, "organization"),
-                    "counterparty": _get(doc, "counterparty"),
+                    "counterparty": side_party(doc, table),
                     "contract": contract["name"],
                     "settlement_type": DEFAULT_TYPE,
                 }

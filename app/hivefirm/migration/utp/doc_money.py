@@ -295,4 +295,71 @@ def debt_correction(ctx, r):
 			vals["__suffix"] = f":{n}"
 			vals["__name"] = f"{text(r.get('Номер'))}-{r['Дата'][2:4]}-{n + 1}"
 		out.append(("Debt Offset", vals))
+	if not out and r.get("ОтражатьВУправленческомУчете") is False:
+		out = _ledger_only_offset(ctx, r, org)
 	return out
+
+
+def _ledger_only_offset(ctx, r, org):
+	"""Взаємозалік 1С лише в бухобліку (без рухів управлінських розрахунків): рядки — з «СуммыДолга»; дебітор і кредитор
+	можуть бути різними картками (зустрічні вимоги з другим контрагентом-кредитором); документ без управлінського обліку."""
+	customer_rows, supplier_rows = [], []
+	for row in r.get("СуммыДолга") or []:
+		contract = ctx.ref(row.get("ДоговорКонтрагента"), "Counterparty Contract")
+		amount = num(row.get("СуммаВзаиморасчетов")) or num(row.get("Сумма"))
+		if not (contract and amount):
+			continue
+		target = customer_rows if enum(row.get("ТипКонтрагента")) == "Покупатель" else supplier_rows
+		target.append({"contract": contract, "settlement_type": "debt", "settlement_amount": amount, "amount": amount})
+	if not (customer_rows and supplier_rows):
+		return []
+	debtor = ctx.ref(r.get("КонтрагентДебитор"), "Counterparty")
+	creditor = ctx.ref(r.get("КонтрагентКредитор"), "Counterparty")
+	vals = {"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19], "organization": org,
+		"operation_kind": "counter_claims", "counterparty": debtor,
+		"second_counterparty": creditor if creditor and creditor != debtor else None,
+		"reflect_in_management": 0, "reflect_in_ledger": 1,
+		"basis": f"1С: {enum(r.get('ВидОперации'))} {text(r.get('Номер'))} від {date(r['Дата'])}",
+		"comment": text(r.get("Комментарий")), "customer_debts": customer_rows, "supplier_debts": supplier_rows}
+	return [("Debt Offset", vals)]
+
+
+@mapper("Документ.АвансовыйОтчет")
+def expense_report(ctx, r):
+	"""Авансовий звіт 1С → «Авансовий звіт»: витрати («Прочее») статтями витрат 1С, товари («Товары») на склад."""
+	from hivefirm.migration.utp.catalogs import vat_rate
+	from hivefirm.migration.utp.documents import business_line, default_department, item_row
+
+	org = ctx.ref(r.get("Организация"), "Organization")
+	person = ctx.ref(r.get("ФизЛицо"), "Individual")
+	holder = frappe.db.get_value("Employee", {"individual": person, "organization": org}, "name") if person else None
+	if not holder:
+		raise ValueError("підзвітну особу (працівника) не перенесено")
+	includes = bool(r.get("СуммаВключаетНДС"))
+	expenses = []
+	for row in r.get("Прочее") or []:
+		amount, vat = num(row.get("Сумма")), num(row.get("СуммаНДС"))
+		expenses.append({"description": text(row.get("Содержание")) or "—",
+			"income_expense_item": ctx.ref(row.get("СтатьяЗатрат"), "Income Expense Item")
+				or frappe.db.get_value("Income Expense Item", {"predefined_id": "other_expenses"}, "name"),
+			"business_line": business_line(ctx), "amount": amount - vat if includes else amount,
+			"vat_rate": vat_rate(ctx, row.get("СтавкаНДС") if not empty(row.get("СтавкаНДС")) else "БезНДС"),
+			"vat_amount": vat, "total": amount if includes else amount + vat,
+			"supplier": ctx.ref(row.get("Контрагент"), "Counterparty"),
+			"supplier_document": " ".join(filter(None, [text(row.get("ВидДокВходящий")), text(row.get("НомерВходящегоДокумента")),
+				date(row.get("ДатаВходящегоДокумента")) or ""]))[:140] or None})
+	inventory = [item_row(ctx, row, includes_vat=includes) for row in r.get("Товары") or []]
+	for x in inventory:
+		x.pop("uom_doctype", None)
+		x.pop("conversion_factor", None)
+	if not (expenses or inventory):
+		return []
+	vals = {"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19], "organization": org,
+		"reflect_in_ledger": 0 if r.get("ОтражатьВБухгалтерскомУчете") is False else 1,
+		"advance_holder": holder, "department": default_department(ctx),
+		"warehouse": ctx.ref(r.get("СкладОрдер"), "Business Unit") if inventory else None,
+		"currency": ctx.ref(r.get("ВалютаДокумента"), "Currency") or "UAH", "exchange_rate": num(r.get("КурсДокумента")) or 1,
+		"exchange_multiplicity": int(num(r.get("КратностьДокумента")) or 1), "amount_includes_vat": int(includes),
+		"comment": text(r.get("Комментарий")) or f"З 1С: Авансовый отчет № {text(r.get('Номер'))}",
+		"expenses": expenses, "inventory": inventory}
+	return [("Expense Report", vals)]

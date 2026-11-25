@@ -215,6 +215,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Інвентаризація", "Stock Count"),
             ("Списання запасів", "Stock Write-off"),
             ("Оприбуткування надлишків", "Stock Surplus"),
+            ("Коригування вартості партій", "Stock Cost Adjustment"),
             ("Резервування товарів", "Stock Reservation"),
         ]),
         ("Каталог та комірки", [

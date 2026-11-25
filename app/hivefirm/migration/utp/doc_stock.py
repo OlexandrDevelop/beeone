@@ -86,6 +86,11 @@ def customer_return(ctx, r):
 		shipment = shipment or ctx.ref(row.get("ДокументПартии"), "Sales Shipment")
 	if not rows:
 		return []
+	if shipment and frappe.db.get_value("Sales Shipment", shipment, ["vat_taxation", "amount_includes_vat"]) != \
+			(vals["vat_taxation"], vals["amount_includes_vat"]):
+		# 1С дозволяла повернення з іншими ознаками ПДВ, ніж у реалізації; HiveFirm бере їх з підстави — повернення
+		# переноситься без підстави, з сумами 1С
+		shipment = None
 	vals.update({"operation_kind": "from_customer", "base_shipment": shipment, "business_line": business_line(ctx),
 		"inventory": rows})
 	return [("Customer Return", vals)]
@@ -164,3 +169,25 @@ def low_value_issue(ctx, r):
 		"business_line": business_line(ctx), "comment": text(r.get("Комментарий")) or f"З 1С: Передача малоцінки № {text(r.get('Номер'))}",
 		"items": rows}
 	return [("Special Wear Issue", vals)]
+
+
+@mapper("Документ.КорректировкаСтоимостиТоваров")
+def stock_cost_adjustment(ctx, r):
+	"""Коригування вартості товарів 1С (вартість партії надходження «Стоимость» → «СтоимостьНовое») → «Коригування
+	вартості партій»."""
+	rows = []
+	for row in r.get("Товары") or []:
+		receipt = ctx.ref(row.get("ДокументОприходования"), "Purchase Receipt")
+		item = ctx.ref(row.get("Номенклатура"), "Item")
+		if not (receipt and item):
+			raise ValueError(f"рядок {row.get('НомерСтроки')}: документ надходження або номенклатуру не перенесено")
+		rows.append({"receipt_document_type": "Purchase Receipt", "receipt_document": receipt, "item": item,
+			"item_variant": ctx.ref(row.get("ХарактеристикаНоменклатуры"), "Item Variant"),
+			"warehouse": frappe.db.get_value("Purchase Receipt", receipt, "warehouse"), "qty": num(row.get("Количество")),
+			"cost_before": num(row.get("Стоимость")), "cost_after": num(row.get("СтоимостьНовое"))})
+	if not rows:
+		return []
+	return [("Stock Cost Adjustment", {"posting_date": date(r["Дата"]), "posting_time": r["Дата"][11:19],
+		"organization": ctx.ref(r.get("Организация"), "Organization"),
+		"comment": text(r.get("Комментарий")) or f"З 1С: Корректировка стоимости товаров № {text(r.get('Номер'))}",
+		"items": rows})]

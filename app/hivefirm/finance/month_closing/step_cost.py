@@ -241,19 +241,26 @@ def _opening_layer_row(doc, key, layer):
 
 
 def _landed_per_unit(doc, since=None) -> dict:
-    """{(purchase receipt, item, variant, batch): additional cost per base unit}: the posted «Додаткові витрати» up to the end
-    of the month (`since`: only those dated from it) spread over the received quantity, as the shipment does at posting
-    (the batch cost of 1С includes the delivery). Their own rows of «Запаси» have no quantity: FIFO would lose them."""
-    if not frappe.db.exists("DocType", "Landed Cost"):
-        return {}
-    allocated = frappe.db.sql(
-        f"""select lcr.receipt, lcr.item, coalesce(lcr.item_variant, ''), coalesce(lcr.batch, ''), sum(lcr.allocated_amount)
-        from `tabLanded Cost Receipt` lcr join `tabLanded Cost` lc on lc.name = lcr.parent
-        where lc.docstatus = 1 and lc.organization = %(organization)s and lc.posting_date <= %(end)s
-        {"and lc.posting_date >= %(since)s" if since else ""}
-        group by lcr.receipt, lcr.item, coalesce(lcr.item_variant, ''), coalesce(lcr.batch, '')""",
-        {"organization": doc.organization, "end": get_last_day(doc.period_month), "since": since},
-    )
+    """{(purchase receipt, item, variant, batch): additional cost per base unit}: the posted «Додаткові витрати» and
+    «Коригування вартості партій» up to the end of the month (`since`: only those dated from it) spread over the received
+    quantity, as the shipment does at posting (the batch cost of 1С includes the delivery and the corrections of the cost).
+    Their own rows of «Запаси» have no quantity: FIFO would lose them."""
+    from hivefirm.inventory.doctype.stock_cost_adjustment.stock_cost_adjustment import adjustments
+
+    end = get_last_day(doc.period_month)
+    allocated = defaultdict(Decimal)
+    if frappe.db.exists("DocType", "Landed Cost"):
+        for receipt, item, variant, batch, amount in frappe.db.sql(
+            f"""select lcr.receipt, lcr.item, coalesce(lcr.item_variant, ''), coalesce(lcr.batch, ''), sum(lcr.allocated_amount)
+            from `tabLanded Cost Receipt` lcr join `tabLanded Cost` lc on lc.name = lcr.parent
+            where lc.docstatus = 1 and lc.organization = %(organization)s and lc.posting_date <= %(end)s
+            {"and lc.posting_date >= %(since)s" if since else ""}
+            group by lcr.receipt, lcr.item, coalesce(lcr.item_variant, ''), coalesce(lcr.batch, '')""",
+            {"organization": doc.organization, "end": end, "since": since},
+        ):
+            allocated[(receipt, item, variant, batch)] += d(amount)
+    for key, delta in adjustments(doc.organization, end=end, since=since).items():
+        allocated[key] += delta
     if not allocated:
         return {}
     received = {
@@ -262,14 +269,10 @@ def _landed_per_unit(doc, since=None) -> dict:
             """select registrar, item, coalesce(item_variant, ''), coalesce(batch, ''), sum(qty) from `tabStock`
             where organization = %(organization)s and registrar_type = %(receipt)s and qty > 0 and registrar in %(receipts)s
             group by registrar, item, coalesce(item_variant, ''), coalesce(batch, '')""",
-            {"organization": doc.organization, "receipt": RECEIPT, "receipts": tuple({row[0] for row in allocated})},
+            {"organization": doc.organization, "receipt": RECEIPT, "receipts": tuple({key[0] for key in allocated})},
         )
     }
-    return {
-        (receipt, item, variant, batch): d(amount) / received[(receipt, item, variant, batch)]
-        for receipt, item, variant, batch, amount in allocated
-        if received.get((receipt, item, variant, batch))
-    }
+    return {key: amount / received[key] for key, amount in allocated.items() if amount and received.get(key)}
 
 
 def _add_late_landed(doc, layers, landed) -> list:
