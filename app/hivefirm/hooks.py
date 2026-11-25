@@ -543,3 +543,15 @@ jinja = {
     **globals().get("jinja", {}),
     "methods": [*globals().get("jinja", {}).get("methods", []), "hivefirm.tax_reporting.blanks.values.print_html"],
 }
+
+# 2026-11-25: the AI assistant of BeeOne (frappe.beeone.ai): help pages from docs/, checks and data tools
+beeone_ai_help = ["hivefirm.ai.help.pages"]
+beeone_ai_tools = ["hivefirm.ai.tools.tools"]
+beeone_ai_context = ["hivefirm.ai.context.context"]
+beeone_ai_personal_fields = {
+    # many counterparties are people (ФОП, private customers): their names never reach the model
+    "*": ["counterparty_name"],
+    "Counterparty": ["title", "full_name", "counterparty_name"],
+    "Employee": ["title", "iban", "user"],
+    "Individual": ["title", "full_name", "last_name", "first_name", "middle_name", "tax_id", "birth_date"],
+}

@@ -306,6 +306,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Картка рахунку", "Ledger Account Card"),
             ("Баланс (Форма №1)", "Balance Sheet F1"),
             ("Звіт про фінрезультати (Форма №2)", "Income Statement F2"),
+            ("Експрес-перевірка ведення обліку", "Accounting Express Check"),
         ]),
     ]),
     ("analytics", "Аналітика та Фінанси", "analytics", [
@@ -343,6 +344,10 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Заміна дублів контрагентів", "duplicate_resolver"),
             ("Журнал заміни дублів", "Duplicate Merge Log"),
             ("Завантаження даних з файлу", "data_import_tool"),
+        ]),
+        ("Помічник", [
+            ("Налаштування помічника", "AI Assistant Settings"),
+            ("Журнал помічника", "AI Assistant Log"),
         ]),
     ]),
 ]
