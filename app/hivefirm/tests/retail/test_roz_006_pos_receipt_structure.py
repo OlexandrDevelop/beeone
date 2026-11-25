@@ -364,7 +364,7 @@ class TestRoz006PosReceiptStructure(HiveFirmTestCase):
             self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "docstatus"), 1)
             doc.reload()
             doc.cancel()
-            self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "docstatus"), 2)
+            self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "docstatus"), 0)  # the 1C model: cancel ends in a draft
 
     def test_cashier_rls_by_register(self):
         self._ensure_role(CASHIER)

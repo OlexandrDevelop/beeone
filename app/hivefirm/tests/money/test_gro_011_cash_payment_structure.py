@@ -553,7 +553,7 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
             own.submit()
             self.assertEqual(frappe.db.get_value(DOCTYPE, own.name, "docstatus"), 1)
             own.cancel()
-            self.assertEqual(frappe.db.get_value(DOCTYPE, own.name, "docstatus"), 2)
+            self.assertEqual(frappe.db.get_value(DOCTYPE, own.name, "docstatus"), 0)  # the 1C model: cancel ends in a draft
 
         with self.as_user([HEAD]):
             self.assertTrue(frappe.has_permission(DOCTYPE, "read", doc=foreign.name))

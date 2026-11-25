@@ -337,9 +337,9 @@ def calculate(organization, period):
     main = info["main"]
     if main and main.docstatus == 1:
         old = frappe.get_doc(ACCRUAL, main.name)
+        # the posting is undone and the same document is counted again (no cancelled copy, as in 1C)
         old.cancel()
-        doc = frappe.copy_doc(old)
-        doc.amended_from = old.name
+        doc = frappe.get_doc(ACCRUAL, main.name)
     elif main:
         doc = frappe.get_doc(ACCRUAL, main.name)
     else:
@@ -425,8 +425,7 @@ def advance(organization, period):
         for s in statements:
             frappe.delete_doc(STATEMENT, s.name)
         doc.cancel()
-        doc = frappe.copy_doc(doc)
-        doc.amended_from = name
+        doc = frappe.get_doc(ADVANCE, name)
     if not doc:
         doc = frappe.new_doc(ADVANCE)
         doc.organization = organization

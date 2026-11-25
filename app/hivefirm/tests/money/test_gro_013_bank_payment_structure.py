@@ -614,7 +614,7 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
             own.submit()
             self.assertEqual(frappe.db.get_value(DOCTYPE, own.name, "docstatus"), 1)
             own.cancel()
-            self.assertEqual(frappe.db.get_value(DOCTYPE, own.name, "docstatus"), 2)
+            self.assertEqual(frappe.db.get_value(DOCTYPE, own.name, "docstatus"), 0)  # the 1C model: cancel ends in a draft
 
     def test_permissions_head(self):
         foreign = make_bank_payment()

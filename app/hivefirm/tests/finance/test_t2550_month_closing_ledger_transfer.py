@@ -82,7 +82,8 @@ class TestMonthClosingLedgerTransfer(HiveFirmTestCase):
 
         closing.reload()
         closing.cancel()
-        self.assertEqual(frappe.db.get_value(LEDGER_CLOSING, ledger.name, "docstatus"), 2)
+        # the 1C model: the cancel ends in a draft
+        self.assertEqual(frappe.db.get_value(LEDGER_CLOSING, ledger.name, "docstatus"), 0)
 
     def test_without_the_flag_nothing_is_passed(self):
         organization = make_june_sale(ledger=True).organization

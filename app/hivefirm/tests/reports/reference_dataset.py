@@ -31,6 +31,7 @@ Everything of the period is expressed in ``Dataset`` (names of the documents, or
 from decimal import Decimal
 
 import frappe
+from frappe.utils import getdate, today
 
 PERIOD_FROM = "2026-11-01"
 PERIOD_TO = "2026-11-30"
@@ -342,7 +343,8 @@ def _payroll(ds):
     ds.documents["D10"] = make_cash_payment(
         organization=ds.organization, cash_box=ds.cash_box, operation_kind="payroll", payroll_sheet=statement.name,
         cash_flow_item=make_cash_flow_item(title="Зарплата " + make_tag(), direction="payment").name,
-        posting_date="2026-11-30", document_amount=150)
+        # an operational document is not posted with a future date: the last day of November or today
+        posting_date=min(getdate("2026-11-30"), getdate(today())), document_amount=150)
     ds.documents["D10"].submit()
 
 

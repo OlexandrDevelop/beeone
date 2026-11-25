@@ -401,7 +401,8 @@ class TestPrd031CustomerOrderMovementsOrdersReserve(HiveFirmTestCase):
         self._ship(order, item, 3)
         frappe.local.message_log = []
         order.cancel()
-        self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "docstatus"), 2)
+        # the 1C model: the unposting ends in a draft
+        self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "docstatus"), 0)
         self.assertIn(SHIPMENT_WARNING, _messages())
         self.assertEqual(self._rows(order, ORDERS), [])
 
@@ -410,7 +411,8 @@ class TestPrd031CustomerOrderMovementsOrdersReserve(HiveFirmTestCase):
         order = self._posted([_row(item, qty=5)])
         frappe.local.message_log = []
         order.cancel()
-        self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "docstatus"), 2)
+        # the 1C model: the unposting ends in a draft
+        self.assertEqual(frappe.db.get_value(DOCTYPE, order.name, "docstatus"), 0)
         self.assertNotIn(SHIPMENT_WARNING, _messages())
 
     def _edit_qty(self, order, qty, reserve=None):

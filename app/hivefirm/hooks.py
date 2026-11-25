@@ -180,6 +180,8 @@ app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/
 
 # BeeOne hooks mapped through hivefirm.core.platform
 beeone_posted_editable = _hf_platform.get_posted_editable()
+# the 1C model: a cancel (unposting) of a document returns it to a draft, there is no cancelled state
+beeone_cancel_to_draft = ["*"]
 beeone_status_machines = "hivefirm.core.platform.get_status_machines"
 # the item of the document lines is searched (where it is ordered, shipped, received): its links get an index
 beeone_indexed_link_doctypes = ["Item"]
@@ -195,6 +197,19 @@ amount_in_words = _hf_platform.get_amount_in_words_hooks()
 basis_map = _hf_platform.get_basis_map()
 
 doc_events = _hf_platform.get_doc_events()
+# operational / non-operational posting as in 1C:УНФ: the balances at the moment of the document and after it
+for _event, _handler in (
+    ("before_cancel", "hivefirm.core.posting_control.remember_keys"),
+    ("before_repost", "hivefirm.core.posting_control.remember_keys"),
+    ("on_submit", "hivefirm.core.posting_control.check_in_time"),
+    ("on_cancel", "hivefirm.core.posting_control.check_in_time"),
+    ("on_repost", "hivefirm.core.posting_control.check_in_time"),
+):
+    _handlers = doc_events.setdefault("*", {}).setdefault(_event, [])
+    if isinstance(_handlers, str):
+        _handlers = doc_events["*"][_event] = [_handlers]
+    _handlers.append(_handler)
+beeone_operational_posting = ["hivefirm.core.posting_control.operational_doctypes"]
 extend_doctype_class = _hf_platform.get_extend_classes()
 
 has_permission = {

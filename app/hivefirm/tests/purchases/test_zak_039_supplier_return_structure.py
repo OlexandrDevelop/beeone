@@ -322,6 +322,17 @@ class TestZak039SupplierReturnStructure(HiveFirmTestCase):
     def test_permissions_roles(self):
         template = make_supplier_return()
         foreign = make_supplier_return()
+        # the goods returned are on the warehouse before the date of the return (balance control in time)
+        from datetime import date, timedelta
+
+        from frappe.beeone.registers.posting import Moment
+        from hivefirm.tests.factories.inventory import put_bin_stock, put_stock
+
+        early = Moment(date(2026, 1, 1), timedelta(0), frappe.utils.now_datetime(), "zak039")
+        for doc in (template, foreign):
+            for row in doc.inventory:
+                put_stock(doc.organization, doc.warehouse, row.item, 10, amount=100, moment=early)
+                put_bin_stock(doc.organization, doc.warehouse, row.item, 10, moment=early)
 
         for role in ("Закупівельник", "Комірник"):
             with self.as_user([role]):

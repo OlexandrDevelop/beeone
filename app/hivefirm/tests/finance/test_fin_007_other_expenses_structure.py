@@ -288,7 +288,7 @@ class TestFin007OtherExpensesStructure(HiveFirmTestCase):
             doc.submit()
             self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "docstatus"), 1)
             doc.cancel()
-            self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "docstatus"), 2)
+            self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "docstatus"), 0)  # the 1C model: cancel ends in a draft
 
     def test_head_and_admin_work_with_documents(self):
         foreign = make_other_expenses()
