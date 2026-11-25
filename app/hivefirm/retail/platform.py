@@ -11,7 +11,7 @@ DESK = {
     "retail": [
         "Fiscal Device Setting",
         "POS Register",
-        {"doctype": "POS Workplace", "type": "page", "target": "pos-workplace", "subsection": "Робоче місце касира"},
+        {"doctype": "POS Workplace", "type": "page", "target": "pos-workplace", "subsection": "Робоче місце касира", "functional_option": "use_retail"},
         {"doctype": "POS Shift", "subsection": "Робоче місце касира"},
         {"doctype": "POS Receipt", "subsection": "Чеки"},
         {"doctype": "POS Return", "subsection": "Чеки"},

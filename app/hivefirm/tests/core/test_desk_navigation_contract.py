@@ -187,6 +187,13 @@ class TestDeskNavigationContract(IntegrationTestCase):
 
     @staticmethod
     def _exists(target):
+        """The object is on the site and its functional option (core/desk.py TARGET_OPTIONS) is on."""
+        option = hf_desk.TARGET_OPTIONS.get(target)
+        if option:
+            from hivefirm.company.settings import is_enabled
+
+            if not is_enabled(option):
+                return False
         return any(frappe.db.exists(kind, target) for kind in ("DocType", "Report", "Page"))
 
     def test_every_listed_object_that_exists_is_in_its_hub_group_with_its_label(self):
@@ -364,9 +371,12 @@ class TestDeskNavigationContract(IntegrationTestCase):
                 continue
             for command in section["commands"]:
                 kind, target, column = command["type"], command["target"], command["column"]
-                if kind in ("report", "page"):
+                if kind == "page":
+                    # a page (a workplace, a tool) stands in the column of its group (core/desk.py _hub_commands)
+                    continue
+                if kind == "report":
                     if column != "reps":
-                        bad.append((section["id"], target, "report/page must be reps", column))
+                        bad.append((section["id"], target, "report must be reps", column))
                     continue
                 if kind not in ("doctype", "tree", "single"):
                     continue

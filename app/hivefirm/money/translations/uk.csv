@@ -581,3 +581,4 @@ payment_register,Реєстр оплат
 payment_order_register,Реєстр платіжних доручень
 payment_order_print,Платіжне доручення
 Net Flow,Чистий рух
+Cash Limit,Ліміти готівкових розрахунків

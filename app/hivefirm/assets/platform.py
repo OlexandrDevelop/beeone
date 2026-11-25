@@ -479,3 +479,23 @@ BASIS += [
         ("Asset Transfer", "Переміщення майна", "make_transfer_from_count"),
     )
 ]
+
+# T-2548: the operations with fixed assets and their reports were reachable only through «Ввести на підставі»
+for _doctype, _sub, _col in (
+    ("Asset Acquisition", "Необоротні активи", None),
+    ("Asset Transfer", "Необоротні активи", None),
+    ("Asset Modernization", "Необоротні активи", None),
+    ("Asset Revaluation", "Необоротні активи", None),
+    ("Depreciation", "Амортизація", None),
+    ("Asset Disposal", "Необоротні активи", None),
+    ("Asset Count", "Необоротні активи", None),
+    ("Leased Asset Receipt", "Оренда", None),
+    ("Leased Asset Return", "Оренда", None),
+    ("Asset Register Report", "Необоротні активи", "reps"),
+    ("Fixed Asset Card", "Необоротні активи", "reps"),
+    ("Lease Obligations Report", "Оренда", "reps"),
+    ("Special Wear In Use Report", "Спецодяг", "reps"),
+):
+    DESK["assets"].append(
+        {"doctype": _doctype, "subsection": _sub, "functional_option": "use_fixed_assets", **({"column": _col} if _col else {})}
+    )

@@ -269,7 +269,7 @@ Payment Purpose Default,Призначення за замовчуванням
 Payment Limit,Ліміт платежу
 Owner Doctype,Тип документа власника
 Cash Box,Каса
-Cash Limit,Ліміт залишку каси
+Cash Limit,Ліміт залишку каси,Cash Box
 Cashier,Матеріально відповідальна особа (касир),Cash Box
 Not permitted to change Deletion Mark,Змінювати позначку на видалення не дозволено
 User Default,Налаштування користувачів

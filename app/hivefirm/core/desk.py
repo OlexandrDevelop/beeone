@@ -224,7 +224,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Серійні номери та партії", "Serial Number"),
         ]),
         ("Звіти", [
-            ("Залишки та доступність", "Stock Balance Report"),
+            ("Залишки запасів", "Stock Balance Report"),
             ("Аналіз закупівель", "Purchases Report"),
         ]),
     ]),
@@ -295,7 +295,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
         ("Бухгалтерські операції", [
             ("Ручні операції", "Ledger Operation"),
             ("Необоротні активи (ОЗ)", "Fixed Asset"),
-            ("Закриття періоду", "Month Closing"),
+            ("Закриття місяця", "Month Closing"),
         ]),
         # one window for all the regulated reporting (user 2026-11-24: «все в одному вікні»)
         ("Звітність та ДПС", [

@@ -175,3 +175,6 @@ ERPN Reg Date,Дата реєстрації в ЄРПН
 ERPN Reg Number,Реєстраційний номер у ЄРПН
 Register Deadline,Граничний строк реєстрації
 Tax Invoice No,Номер ПН
+decrease,Зменшення,Tax Invoice Adjustment
+increase,Збільшення,Tax Invoice Adjustment
+cancellation,Скасування операції,Tax Invoice Adjustment

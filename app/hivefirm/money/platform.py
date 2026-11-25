@@ -239,3 +239,8 @@ BASIS = BASIS + [
         "args": {"source_name": "{name}"},
     }
 ]
+
+# T-2548: «Переміщення грошей» and the reports without a menu command
+DESK["money"].append({"doctype": "Cash Transfer", "subsection": "Каса"})
+DESK["money"].append({"doctype": "Payment Calendar Report", "subsection": "Платіжний календар", "column": "reps"})
+DESK["money"].append({"doctype": "Advance Holders Report", "subsection": "Підзвітні особи", "column": "reps", "functional_option": "use_advance_holders"})

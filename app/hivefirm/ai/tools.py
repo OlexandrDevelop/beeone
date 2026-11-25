@@ -263,7 +263,7 @@ SETTLEMENTS = {"customer": "Customer Settlements", "supplier": "Supplier Settlem
 
 def counterparty_balances(kind="customer", counterparty=None, on_date=None, organization=None, limit=20):
     """Debts and advances by counterparties: for customers a debt is what they owe us, for suppliers what we owe."""
-    doctype = SETTLEMENTS.get(kind) or frappe.throw(_("kind: customer або supplier"))
+    doctype = SETTLEMENTS.get(kind) or frappe.throw(_("Невідомий вид розрахунків"))
     _need_read(doctype)
     organization = _organization(organization)
     on_date = getdate(on_date or today())

@@ -15,3 +15,6 @@ POSTED_EDITABLE = ["Tax Invoice", "Incoming Tax Invoice"]
 from hivefirm.vat.doctype.tax_invoice.tax_invoice_basis import basis_entries  # noqa: E402
 
 BASIS = basis_entries()
+
+# T-2548: the register of tax invoices had no menu command
+DESK["vat"].append({"doctype": "Tax Invoice Register", "subsection": "Реєстр і звіти з ПДВ", "column": "reps"})

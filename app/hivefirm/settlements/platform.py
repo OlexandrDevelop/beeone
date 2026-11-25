@@ -80,3 +80,10 @@ BASIS = [
     }
     for source, (_kind, method) in _RETURN_BASIS.items()
 ]
+
+# T-2548: «Коригування боргу» and the settlements reports without a menu command
+DESK["settlements"].append({"doctype": "Debt Adjustment", "subsection": "Взаємозалік і коригування боргу"})
+DESK["settlements"].append({"doctype": "Returnable Packaging", "subsection": "Зворотна тара"})
+DESK["settlements"].append({"doctype": "Settlements By Documents", "subsection": "Розрахунки з покупцями і постачальниками", "column": "reps"})
+DESK["settlements"].append({"doctype": "Receivables Aging", "subsection": "Розрахунки з покупцями і постачальниками", "column": "reps"})
+DESK["settlements"].append({"doctype": "Returnable Packaging Report", "subsection": "Зворотна тара", "column": "reps"})

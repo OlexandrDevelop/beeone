@@ -194,8 +194,9 @@ def missing_uk() -> list[str]:
     # Read all translations from hivefirm modules uk.csv
     app_dir = _get_app_dir()
     modules = _get_all_modules()
-    for mod in modules:
-        csv_path = app_dir / mod / "translations" / "uk.csv"
+    # the module files and the app file hivefirm/translations/uk.csv (the one Frappe itself reads)
+    paths = [app_dir / mod / "translations" / "uk.csv" for mod in modules] + [app_dir / "translations" / "uk.csv"]
+    for csv_path in paths:
         if not csv_path.is_file():
             continue
         with open(csv_path, "r", encoding="utf-8") as f:
@@ -212,9 +213,12 @@ def missing_uk() -> list[str]:
                 if source and translation:
                     all_translations[source] = translation
 
-    if frappe and hasattr(frappe, "translate"):
+    if frappe:
         try:
-            frappe_trans = frappe.translate.get_all_translations("uk") or {}
+            # the platform translations too (frappe.translate is not imported by `import frappe`)
+            from frappe.translate import get_all_translations
+
+            frappe_trans = get_all_translations("uk") or {}
             all_translations.update(frappe_trans)
         except Exception:
             pass

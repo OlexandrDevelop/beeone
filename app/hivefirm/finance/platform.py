@@ -39,3 +39,6 @@ BASIS = [
         ("Payment Order", "Платіжне доручення"),
     )
 ]
+
+# T-2548: the management trial balance had no menu command
+DESK["finance"].append({"doctype": "Trial Balance", "subsection": "Фінансові звіти", "column": "reps"})
