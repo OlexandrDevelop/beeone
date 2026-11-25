@@ -394,6 +394,7 @@ def cost_layer_rows(doc) -> list[dict]:
     return [
         {
             "organization": doc.organization,
+            "warehouse": doc.get("business_unit"),
             "item": row.item,
             "item_variant": row.get("item_variant") or None,
             "batch": row.get("batch") or None,

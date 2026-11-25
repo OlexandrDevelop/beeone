@@ -37,6 +37,8 @@ ADJUSTED_RULES = frozenset(
         "ВР-1", "ВР-3", "ПОМ-1",
         # the output of production: Дт stock (product) Кт 23
         "ВР-2", "ВР-4",
+        # the transfers, when the cost is counted by warehouse (FIFO by warehouse): the receiving warehouse or the department
+        "ПЗ-1", "ПЗ-2",
     )
 )
 # the amount of these rules is the difference of values, not the cost of the row: the rule gets the final cost in
@@ -179,6 +181,9 @@ def build_entries(doc) -> tuple[list[dict], list[str]]:
             messages.append(
                 f"Не знайдено документ для коригування собівартості: {adjustment.item}, {adjustment.warehouse}"
             )
+            continue
+        if movement["registrar_type"] == "Stock Transfer" and _d(movement["qty"]) > 0:
+            # the receipt side of a transfer: ПЗ-1 of its expense side already debits the receiving warehouse
             continue
         # an expense stores a negative amount: the cost grows when the adjustment is negative
         direction = 1 if _d(movement["qty"]) > 0 else -1

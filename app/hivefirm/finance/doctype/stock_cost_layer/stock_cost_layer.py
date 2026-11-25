@@ -33,6 +33,7 @@ def ensure_register():
     }
     fields = [
         dimension("organization", 1),
+        dimension("warehouse"),
         dimension("item"),
         dimension("item_variant"),
         dimension("batch"),
@@ -63,7 +64,7 @@ def ensure_register():
         table = "tab" + REGISTER
         if db.table_exists(table):
             db.ensure_columns_index(
-                table, "fifo_key", ["organization", "item", "item_variant", "batch", "receipt_moment"]
+                table, "fifo_key", ["organization", "item", "item_variant", "batch", "warehouse", "receipt_moment"]
             )
     except Exception:
         frappe.log_error(f"{REGISTER}: indexes were not created")

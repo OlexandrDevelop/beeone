@@ -3,9 +3,12 @@
 
 """Month closing step «Собівартість» (А2 average by month, А3 FIFO).
 
-The key of the calculation is (organization, item, variant, batch): the warehouse is not in it. The final cost of every
+The key of the calculation is (organization, item, variant, batch): the warehouse is not in it, except FIFO with the
+policy flag «Собівартість (партії) по складах» — then the warehouse is in the key and a transfer moves the layers of the
+sending warehouse to the receiving one (as «Партии товаров на складах» of 1С); the flag «Зупиняти при нестачі партій» stops
+the step when an expense finds no layer. The final cost of every
 expense of the month replaces the estimate of the document: the difference goes to «Запаси» (expense, quantity 0,
-registrar the closing). The cost of the expenses of the sale documents goes to «Доходи і витрати» (item «Собівартість
+registrar the closing; for the receipt side of a transfer the difference is a receipt). The cost of the expenses of the sale documents goes to «Доходи і витрати» (item «Собівартість
 реалізації») and to «Продажі» (the resource `cost`); the difference of a write-off goes to «Доходи і витрати» by the item of
 the document. Transfers and reservations are neutral. The entries УП-ЗМ-1 and УП-ЗМ-2 of «Управлінський» are written.
 """
@@ -33,13 +36,15 @@ def _key(row):
     return (row["organization"], row["item"], row.get("item_variant") or "", row.get("batch") or "")
 
 
-def _month_rows(doc) -> list[dict]:
+def _month_rows(doc, transfers=False) -> list[dict]:
+    """The movements of the month; the transfers only when the cost is counted by warehouse (FIFO by warehouse)."""
+    neutral = [name for name in NEUTRAL if not (transfers and name == "Stock Transfer")]
     return frappe.get_all(
         STOCK,
         filters={
             "organization": doc.organization,
             "posting_date": ["between", [doc.period_month, get_last_day(doc.period_month)]],
-            "registrar_type": ["not in", list(NEUTRAL)],
+            "registrar_type": ["not in", neutral],
         },
         fields=[*DIMENSIONS, "qty", "amount", "registrar_type", "registrar", "line_no", "posting_date", "posting_time"],
         order_by="posting_date asc, posting_time asc, creation asc, name asc",
@@ -110,71 +115,166 @@ def average_costs(doc) -> tuple[list, list]:
 
 # ---------------------------------------------------------------- FIFO (А3)
 
+TRANSFER = "Stock Transfer"
 
-def _layer_opening(doc) -> dict:
+
+def fifo_options(doc) -> dict:
+    """The FIFO flags of the accounting policy on the month: batches by warehouse, stop on a shortage of batches."""
+    from hivefirm.company.policy import last_values
+
+    values = last_values(doc.organization, get_last_day(doc.period_month)) or {}
+    return {
+        "by_warehouse": bool(values.get("cost_by_warehouse")),
+        "stop_on_shortage": bool(values.get("stop_on_batch_shortage")),
+    }
+
+
+def _fifo_key(row, by_warehouse):
+    warehouse = (row.get("warehouse") or "") if by_warehouse else ""
+    return (row["organization"], warehouse, row["item"], row.get("item_variant") or "", row.get("batch") or "")
+
+
+def _moment(posting_date, posting_time) -> str:
+    """`YYYY-MM-DD HH:MM:SS`: the layers are ordered by this string (a time of 9:00 sorts before 10:00)."""
+    text = str(posting_time or "00:00:00").split(".")[0]
+    parts = (text.split(":") + ["0", "0"])[:3]
+    return f"{posting_date} {int(parts[0]):02d}:{int(parts[1]):02d}:{int(float(parts[2])):02d}"
+
+
+def _layer_opening(doc, by_warehouse=False) -> dict:
     """The layers of the end of the previous month: key -> [[receipt moment, document type, document, qty, amount]]."""
     layers = defaultdict(list)
     if not frappe.db.exists("Register", STOCK_COST_LAYER):
         return layers
+    warehouse = "coalesce(warehouse, '')" if by_warehouse else "''"
     rows = frappe.db.sql(
-        """select item, coalesce(item_variant, ''), coalesce(batch, ''), receipt_document_type, receipt_document,
-        receipt_moment, sum(qty), sum(amount) from `tabStock Cost Layer`
+        f"""select {warehouse}, item, coalesce(item_variant, ''), coalesce(batch, ''), receipt_document_type,
+        receipt_document, receipt_moment, sum(qty), sum(amount) from `tabStock Cost Layer`
         where organization = %(organization)s and posting_date < %(start)s
-        group by item, coalesce(item_variant, ''), coalesce(batch, ''), receipt_document_type, receipt_document, receipt_moment
+        group by {warehouse}, item, coalesce(item_variant, ''), coalesce(batch, ''), receipt_document_type,
+        receipt_document, receipt_moment
         having sum(qty) > 0""",
         {"organization": doc.organization, "start": doc.period_month},
     )
-    for item, variant, batch, doc_type, document, moment, qty, amount in rows:
-        layers[(doc.organization, item, variant, batch)].append([moment, doc_type, document, d(qty), d(amount)])
+    for store, item, variant, batch, doc_type, document, moment, qty, amount in rows:
+        moment = str(moment).split(".")[0]
+        layers[(doc.organization, store, item, variant, batch)].append([moment, doc_type, document, d(qty), d(amount)])
     for rows_ in layers.values():
         rows_.sort(key=lambda layer: (str(layer[0]), str(layer[2])))
     return layers
 
 
-def fifo_costs(doc) -> tuple[list, list]:
-    """Final amounts by the oldest layers first; returns (costs, layer rows of the month)."""
-    layers = _layer_opening(doc)
-    month_rows = _month_rows(doc)
-    costs, layer_rows = [], []
+def _push(queue, layer):
+    """Put a layer into the queue by its receipt moment (a transfer brings old layers into a warehouse)."""
+    order = (str(layer[0]), str(layer[2]))
+    index = len(queue)
+    while index > 0 and (str(queue[index - 1][0]), str(queue[index - 1][2])) > order:
+        index -= 1
+    queue.insert(index, layer)
+
+
+def _consume(queue, need):
+    """Take `need` from the oldest layers: [(layer, qty, amount)] and the quantity left uncovered."""
+    parts = []
+    while need > 0 and queue:
+        layer = queue[0]
+        take = min(need, layer[3])
+        part = layer[4] if take == layer[3] else d(money(take * layer[4] / layer[3]))
+        parts.append((layer, take, part))
+        layer[3] -= take
+        layer[4] -= part
+        need -= take
+        if layer[3] <= 0:
+            queue.pop(0)
+    return parts, need
+
+
+def fifo_costs(doc, options=None) -> tuple[list, list]:
+    """Final amounts by the oldest layers first; returns (costs, layer rows of the month).
+
+    `costs` is [(row, final amount)]: the expenses of the month and, with the batches by warehouse, also the receipt side of
+    the transfers (its final amount is the cost of the layers taken from the sending warehouse). Without the batches by
+    warehouse the transfers are neutral (the key has no warehouse). With `stop_on_shortage` an expense that finds no
+    layer stops the step with the list (as the ТТВ change of «Проведение по партиям» in 1С); otherwise the shortage is
+    valued at the last known price of the key.
+    """
+    options = options or fifo_options(doc)
+    by_warehouse = options.get("by_warehouse")
+    layers = _layer_opening(doc, by_warehouse)
+    month_rows = _month_rows(doc, transfers=by_warehouse)
+    # the receipt side of a transfer follows its expense side (the same line of the document)
+    transfer_receipts = {}
+    if by_warehouse:
+        for row in month_rows:
+            if row["registrar_type"] == TRANSFER and d(row["qty"]) > 0:
+                transfer_receipts[(row["registrar"], row["line_no"])] = row
+    costs, layer_rows, shortages = [], [], []
     last_price = {}
     for row in month_rows:
-        key, qty = _key(row), d(row["qty"])
+        key, qty = _fifo_key(row, by_warehouse), d(row["qty"])
+        is_transfer = row["registrar_type"] == TRANSFER
         if qty > 0:
-            moment = f"{row['posting_date']} {row['posting_time'] or '00:00:00'}"
+            if is_transfer and (row["registrar"], row["line_no"]) in transfer_receipts:
+                continue
+            moment = _moment(row["posting_date"], row["posting_time"])
             layers[key].append([moment, row["registrar_type"], row["registrar"], qty, d(row["amount"])])
             last_price[key] = d(row["amount"]) / qty
             layer_rows.append(_layer_row(row, "receipt", moment, qty, d(row["amount"])))
             continue
         if qty == 0:
             continue
-        need, amount = -qty, Decimal(0)
-        queue = layers[key]
-        while need > 0 and queue:
-            layer = queue[0]
-            take = min(need, layer[3])
-            part = layer[4] if take == layer[3] else d(money(take * layer[4] / layer[3]))
+        parts, need = _consume(layers[key], -qty)
+        amount = Decimal(0)
+        for layer, take, part in parts:
             amount += part
             layer_rows.append(_layer_row(row, "expense", layer[0], take, part, layer))
-            last_price[key] = layer[4] / layer[3]
-            layer[3] -= take
-            layer[4] -= part
-            need -= take
-            if layer[3] <= 0:
-                queue.pop(0)
+            last_price[key] = part / take
         if need > 0:
-            # no layer left: the last known price of the key
-            price = last_price.get(key) or _last_price(doc, key)
-            if price is None:
+            # no layer left: the last known price of the key (a transfer without any price moves the quantity at zero)
+            price = last_price.get(key) or _last_price(doc, key[:1] + key[2:])
+            if options.get("stop_on_shortage") or price is None:
+                shortages.append((row, need))
+            if price is None and not is_transfer:
                 continue
-            amount += d(money(need * price))
+            part = d(money(need * price)) if price is not None else Decimal(0)
+            amount += part
+            parts.append(([_moment(row["posting_date"], row["posting_time"]), row["registrar_type"], row["registrar"]], need, part))
         costs.append((row, amount))
+        receipt = transfer_receipts.pop((row["registrar"], row["line_no"]), None) if is_transfer else None
+        if receipt is not None:
+            # the layers move to the receiving warehouse with their receipt document, moment and cost
+            target = layers[_fifo_key(receipt, by_warehouse)]
+            for layer, take, part in parts:
+                _push(target, [layer[0], layer[1], layer[2], take, part])
+                layer_rows.append(_layer_row(receipt, "receipt", layer[0], take, part, layer))
+            costs.append((receipt, amount))
+    if shortages and options.get("stop_on_shortage"):
+        frappe.throw(_shortage_message(shortages), title=_("Нестача партій"))
     return costs, layer_rows
+
+
+def _shortage_message(shortages) -> str:
+    lines = []
+    for row, need in shortages[:50]:
+        item = frappe.db.get_value("Item", row["item"], "item_name") or row["item"]
+        warehouse = frappe.db.get_value("Business Unit", row.get("warehouse"), "title") if row.get("warehouse") else ""
+        lines.append(
+            _("{0} {1} від {2}: „{3}“{4} — бракує {5}").format(
+                _(row["registrar_type"]), row["registrar"], frappe.utils.formatdate(row["posting_date"]), item,
+                f", {warehouse}" if warehouse else "", f"{float(need):g}",
+            )
+        )
+    more = len(shortages) - len(lines)
+    if more > 0:
+        lines.append(_("… ще {0}").format(more))
+    return _("Не вистачає партій для списання (облікова політика: «Зупиняти при нестачі партій»):") + "<br>" + "<br>".join(lines)
 
 
 def _layer_row(row, direction, moment, qty, amount, layer=None):
     sign = 1 if direction == "receipt" else -1
     return {
         "organization": row["organization"],
+        "warehouse": row.get("warehouse"),
         "item": row["item"],
         "item_variant": row.get("item_variant"),
         "batch": row.get("batch"),
@@ -202,7 +302,15 @@ def adjusted_expenses(doc) -> list[dict]:
     (the n-th adjustment row corrects the n-th movement). The cost is counted again from the same movements of the month:
     the closing itself is not among them (NEUTRAL), so the result is the one the step wrote."""
     costs, _layer_rows = fifo_costs(doc) if doc.cost_method == "fifo" else average_costs(doc)
-    return [row for row, amount in costs if -d(row["amount"]) - amount]
+    return [row for row, amount in costs if _delta(row, amount)]
+
+
+def _delta(row, amount) -> Decimal:
+    """The adjustment of the stock value of a movement: the estimate minus the final cost of an expense (written as a
+    negative expense), the final cost minus the estimate of the receipt side of a transfer."""
+    if d(row["qty"]) > 0:
+        return amount - d(row["amount"])
+    return -d(row["amount"]) - amount
 
 
 # the registrars whose posting already writes the cost of sales (the closing adds only the correction)
@@ -215,6 +323,12 @@ def run_cost(doc) -> StepResult:
     stock, income, sales, entries = [], [], [], []
     documents = {}
     for row, amount in costs:
+        if d(row["qty"]) > 0:
+            # the receipt side of a transfer: the layers brought from the sending warehouse
+            delta = _delta(row, amount)
+            if delta:
+                stock.append({**{field: row.get(field) for field in DIMENSIONS}, "qty": 0, "amount": money(delta), "direction": "receipt"})
+            continue
         old = -d(row["amount"])
         delta = old - amount
         if delta:
