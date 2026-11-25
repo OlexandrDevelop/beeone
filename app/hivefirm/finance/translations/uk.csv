@@ -223,3 +223,4 @@ Trial Balance,Оборотно-сальдова відомість (управл
 Management Balance Sheet,Управлінський баланс
 manual_operation_note,Бухгалтерська довідка
 Amount at Compare Date,Сума на дату порівняння
+On posting the closing creates and posts «Закриття періоду (бухоблік)» of the same month,Проведення закриття створює і проводить «Закриття періоду (бухоблік)» за той самий місяць

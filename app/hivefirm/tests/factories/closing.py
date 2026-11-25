@@ -83,7 +83,8 @@ def make_june_sale(ledger=False, late_receipt=False):
 
 
 def make_month_closing_doc(organization, **values):
-    """A draft Month Closing of June 2026."""
+    """A draft Month Closing of June 2026; it does not pass to the ledger unless the test asks (`transfer_to_ledger=1`)."""
+    values.setdefault("transfer_to_ledger", 0)
     return frappe.get_doc(
         {"doctype": "Month Closing", "organization": organization, "period_month": MONTH, **values}
     ).insert(ignore_permissions=True)

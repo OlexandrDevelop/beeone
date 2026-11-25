@@ -38,6 +38,9 @@ class MonthClosing(HiveFirmDocument):
                 self.cost_method = cost_method_on_date(self.organization, self.period_month)
         if not self.closing_state:
             self.closing_state = "not_started"
+        from hivefirm.finance.month_closing import ledger_transfer
+
+        ledger_transfer.validate(self)
         if self.docstatus == 0 and self.organization:
             from hivefirm.finance.month_closing import runner
 
@@ -54,15 +57,19 @@ class MonthClosing(HiveFirmDocument):
             super()._check_before_unpost()
 
     def _post_movements(self):
-        """Posting = «Виконати закриття»: all the enabled steps in order (reposting runs them all again)."""
-        from hivefirm.finance.month_closing import runner
+        """Posting = «Виконати закриття»: all the enabled steps in order (reposting runs them all again), then
+        «Передати в бухоблік»: the ledger closing of the month is posted."""
+        from hivefirm.finance.month_closing import ledger_transfer, runner
 
         runner.run(self)
+        ledger_transfer.transfer(self)
 
     def _unpost_movements(self):
-        """Cancel = «Скасувати закриття»: the movements of all the steps are deleted, the lock date is returned."""
-        from hivefirm.finance.month_closing import runner
+        """Cancel = «Скасувати закриття»: the ledger closing it passed is cancelled, the movements of all the steps are
+        deleted, the lock date is returned."""
+        from hivefirm.finance.month_closing import ledger_transfer, runner
 
+        ledger_transfer.cancel(self)
         runner.cancel(self)
 
     @frappe.whitelist()
