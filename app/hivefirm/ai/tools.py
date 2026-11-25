@@ -281,18 +281,23 @@ def counterparty_balances(kind="customer", counterparty=None, on_date=None, orga
         group by s.counterparty, c.counterparty_name
         having abs(sum(case when s.settlement_type = 'debt' then s.amount else 0 end)) >= {EPS_AMOUNT}
             or abs(sum(case when s.settlement_type = 'advance' then s.amount else 0 end)) >= {EPS_AMOUNT}
-        order by sum(case when s.settlement_type = 'debt' then s.amount else 0 end) desc
+        order by sum(case when s.settlement_type = 'debt' then s.amount else 0 end)
+            - sum(case when s.settlement_type = 'advance' then s.amount else 0 end) desc
         limit {max(1, min(int(limit or 20), 100))}""",
         values,
         as_dict=True,
     )
     for r in rows:
         r["debt"], r["advance"] = flt(r.debt, 2), flt(r.advance, 2)
+        # what is really owed: a debt and an advance of one counterparty that are not offset yet cancel each other
+        r["net_debt"] = flt(r.debt - r.advance, 2)
         r["_link"] = link_of("Counterparty", r.counterparty)
     meaning = (
-        "debt = the customer owes us; advance = the customer prepaid us"
+        "net_debt = what the customer really owes us (debt minus the advance not offset yet; below zero: we owe the customer); "
+        "rank and judge by net_debt, mention debt and advance only to explain that an offset is missing"
         if kind == "customer"
-        else "debt = we owe the supplier; advance = we prepaid the supplier"
+        else "net_debt = what we really owe the supplier (debt minus our advance not offset yet; below zero: the supplier owes us); "
+        "rank and judge by net_debt"
     )
     return {"organization": organization, "on_date": str(on_date), "kind": kind, "meaning": meaning, "rows": rows}
 
@@ -428,7 +433,7 @@ def tools():
         },
         {
             "name": "counterparty_balances",
-            "description": "Debts and advances by customers (kind=customer: who owes us) or suppliers (kind=supplier: whom we owe), largest debt first.",
+            "description": "What customers really owe us (kind=customer) or what we owe suppliers (kind=supplier): net_debt = debt minus the advance not offset yet, largest first; also the debt and the advance apart.",
             "parameters": _schema(
                 {
                     "kind": {"type": "string", "enum": ["customer", "supplier"]},
