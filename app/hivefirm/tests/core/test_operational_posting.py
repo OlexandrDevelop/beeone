@@ -80,6 +80,22 @@ class TestOperationalPosting(HiveFirmTestCase):
         self.assertRaises(frappe.ValidationError, unpost_document, receipt.doctype, receipt.name)
         self.assertEqual(frappe.db.get_value(receipt.doctype, receipt.name, "docstatus"), 1)
 
+    def test_old_negative_history_blocks_only_a_worsening(self):
+        from datetime import date, timedelta
+
+        from frappe.beeone.registers.posting import Moment
+        from hivefirm.tests.factories.inventory import put_bin_stock, put_stock
+
+        # old data (as from 1C): the item went to -5 on 1 March
+        old = Moment(date(2026, 3, 1), timedelta(hours=9), frappe.utils.now_datetime(), "old")
+        put_stock(self.org, self.wh, self.item.name, 5, movement="expense", moment=old)
+        put_bin_stock(self.org, self.wh, self.item.name, 5, movement="expense", moment=old)
+        receipt = self.receipt("2026-04-01", 3)  # makes it better: passes
+        self.assertEqual(receipt.docstatus, 1)
+        shipment = self.ship("2026-04-02", 1, submit=False)  # makes it worse: refused
+        self.assertRaisesRegex(frappe.ValidationError, "Недостатньо залишку", shipment.submit)
+        self.assertRaises(frappe.ValidationError, unpost_document, receipt.doctype, receipt.name)
+
     def test_unposting_ends_in_a_draft_by_every_way(self):
         first = self.receipt("2026-06-01", 3)
         unpost_document(first.doctype, first.name)

@@ -99,11 +99,32 @@ def _stored_keys(doc):
     return keys
 
 
+def _moment(doc):
+    """The earlier of the moment before the change and the moment now."""
+    moment = document_moment(doc)
+    before = doc.get_doc_before_save() if doc._action == "repost" else None
+    if before is not None:
+        moment = min(moment, document_moment(before))
+    return moment
+
+
+def _lowest(register, key, moment, exclude=None):
+    resource = CONTROLLED[register][0]
+    dims = dimensions(get_register(register))
+    return lowest_balance_from(register, moment, dict(zip(dims, key, strict=True)), resource, exclude=exclude)
+
+
 def remember_keys(doc, method=None):
-    """before_cancel / before_repost: the keys and the moment of the movements that will be taken away."""
-    if doc.doctype in OPERATIONAL:
-        doc.flags.hf_keys_before = _stored_keys(doc)
-        doc.flags.hf_moment_before = document_moment(doc.get_doc_before_save() or doc)
+    """before_cancel / before_repost: the keys of the movements that will change and their lowest balance before."""
+    if doc.doctype not in OPERATIONAL:
+        return
+    moment = _moment(doc)
+    keys = _stored_keys(doc)
+    doc.flags.hf_moment_before = moment
+    doc.flags.hf_keys_before = keys
+    doc.flags.hf_lowest_before = {
+        (register, key): _lowest(register, key, moment) for register, found in keys.items() for key in found
+    }
 
 
 def _message(register, key, dims, moment, balance):
@@ -123,7 +144,9 @@ def _message(register, key, dims, moment, balance):
 
 
 def check_in_time(doc, method=None):
-    """on_submit / on_cancel / on_repost: no controlled balance below 0 at the moment of the document or later.
+    """on_submit / on_cancel / on_repost: the document must not make a controlled balance negative at its moment
+    or later. As in 1C, only a worsening is refused: a key that was negative before (old data) and is not lower
+    now passes.
 
     A posting of today (operational) is controlled by the checks of each document; here — a posting in the past,
     an edit of a posted document and an unposting."""
@@ -134,16 +157,19 @@ def check_in_time(doc, method=None):
     keys = _stored_keys(doc)
     for register, old in (doc.flags.get("hf_keys_before") or {}).items():
         keys.setdefault(register, set()).update(old)
-    moment = document_moment(doc)
-    before = doc.flags.get("hf_moment_before")
-    if before and before < moment:
-        moment = before
+    moment = doc.flags.get("hf_moment_before") or _moment(doc)
+    before = doc.flags.get("hf_lowest_before") or {}
     for register, found in keys.items():
-        resource, allow = CONTROLLED[register]
-        if not found or allow():
+        if not found or CONTROLLED[register][1]():
             continue
         dims = dimensions(get_register(register))
         for key in sorted(found, key=lambda k: tuple(str(v or "") for v in k)):
-            balance = lowest_balance_from(register, moment, dict(zip(dims, key, strict=True)), resource)
-            if flt(balance, 6) < 0:
+            balance = _lowest(register, key, moment)
+            if flt(balance, 6) >= 0:
+                continue
+            # the balance without this change: before the unposting / the edit, or without the posted rows
+            was = before.get((register, key))
+            if was is None:
+                was = _lowest(register, key, moment, exclude=(doc.doctype, doc.name))
+            if flt(balance, 6) < flt(was, 6):
                 frappe.throw(_message(register, key, dims, moment, balance), title=_("Недостатньо залишку"))

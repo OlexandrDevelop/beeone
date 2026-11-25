@@ -66,6 +66,9 @@ def check_stock(doc, movements):
                 expenses[key] += -qty
 
     for values, expense in expenses.items():
+        if expense <= 0 and getattr(doc, "_action", None) == "submit":
+            # a first posting that only receives cannot lower a balance (old negative data does not block it)
+            continue
         key = dict(zip(KEY_DIMENSIONS, values, strict=True))
         item = frappe.db.get_value("Item", key["item"], "item_name") or key["item"]
         warehouse = frappe.db.get_value("Business Unit", key["warehouse"], "title") or key["warehouse"]
@@ -117,6 +120,9 @@ def check_bin_stock(doc, movements):
                 expenses[key] += -qty
 
     for values, expense in expenses.items():
+        if expense <= 0 and getattr(doc, "_action", None) == "submit":
+            # a first posting that only receives cannot lower a balance (old negative data does not block it)
+            continue
         if not expense:
             continue
         key = dict(zip(BIN_KEY_DIMENSIONS, values, strict=True))
@@ -175,6 +181,9 @@ def _check_order_register(doc, movements, register, template):
                 expenses[key] += -qty
 
     for values, expense in expenses.items():
+        if expense <= 0 and getattr(doc, "_action", None) == "submit":
+            # a first posting that only receives cannot lower a balance (old negative data does not block it)
+            continue
         key = dict(zip(ORDER_REGISTER_DIMENSIONS, values, strict=True))
         filters = {d: v for d, v in key.items() if v}
         balance = core_balances.current_balance(register, filters=filters, lock=True, resources=["qty"])
@@ -303,6 +312,9 @@ def check_consignment(doc, movements):
                 expenses[key] += -qty
 
     for values, expense in expenses.items():
+        if expense <= 0 and getattr(doc, "_action", None) == "submit":
+            # a first posting that only receives cannot lower a balance (old negative data does not block it)
+            continue
         key = dict(zip(CONSIGNMENT_KEY_DIMENSIONS, values, strict=True))
         filters = {d: v for d, v in key.items() if v}
         balance = core_balances.current_balance(
