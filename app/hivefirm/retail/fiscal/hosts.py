@@ -9,6 +9,6 @@ The values are an assumption to be checked against the providers' documentation.
 
 ALLOWED_HOSTS = {
     "checkbox": ("api.checkbox.in.ua", "dev-api.checkbox.in.ua"),
-    "vchasno_kasa": ("kasa.vchasno.ua", "kasa-test.vchasno.ua"),
+    "vchasno_kasa": ("kasa.vchasno.ua",),  # the Cloud API; a test register is a register of the same host
     "dps_prro": ("cabinet.tax.gov.ua", "test-cabinet.tax.gov.ua"),
 }
