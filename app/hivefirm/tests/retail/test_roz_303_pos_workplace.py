@@ -18,7 +18,7 @@ from hivefirm.retail.page.pos_workplace import pos_workplace as w
 from hivefirm.tests.base import HiveFirmTestCase
 from hivefirm.tests.factories.company import make_user
 from hivefirm.tests.factories.inventory import put_bin_stock, put_stock
-from hivefirm.tests.factories.pricing import make_item_price
+from hivefirm.tests.factories.pricing import make_discount_card, make_item_price
 from hivefirm.tests.factories.products import make_item, make_vat_rate
 from hivefirm.tests.factories.retail import make_pos_register
 
@@ -31,7 +31,7 @@ class TestRoz303PosWorkplace(HiveFirmTestCase):
         clear_settings_cache()
         reset_emulators()
         self.cashier = make_user(roles=["Касир"]).name
-        self.register = make_pos_register(cashiers=[{"user": self.cashier, "can_close_shift": 1}])
+        self.register = make_pos_register(cashiers=[{"user": self.cashier, "can_close_shift": 1, "can_refund": 1}])
         no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or make_vat_rate(vat_kind="not_object", rate=0).name
         self.item = make_item(vat_rate=no_vat)
         make_item_price(price_type=self.register.price_type, item=self.item.name, uom=self.item.stock_uom, price=25)
@@ -107,3 +107,57 @@ class TestRoz303PosWorkplace(HiveFirmTestCase):
         stranger = make_user(roles=["Касир"]).name
         frappe.set_user(stranger)
         self.assertRaises(Exception, w.set_qty, receipt["name"], 1, 5)
+
+    def test_discount_within_the_limit_and_over_it_with_a_manager(self):
+        self.open()
+        receipt = w.scan(self.register.name, self.item.item_code, qty=4)["receipt"]
+        receipt = w.set_discount(receipt["name"], idx=receipt["rows"][0]["idx"], percent=10)["receipt"]
+        self.assertEqual(receipt["total"], 90)
+        self.assertRaisesRegex(frappe.ValidationError, "перевищує", w.set_discount, receipt["name"], percent=50)
+        frappe.set_user("Administrator")
+        manager = make_user(roles=["Керівник"])
+        manager.new_password = "Manager-Pass-303"
+        manager.save()
+        frappe.set_user(self.cashier)
+        self.assertRaises(frappe.ValidationError, w.set_discount, receipt["name"], percent=50, manager_user=manager.name, manager_password="wrong")
+        receipt = w.set_discount(receipt["name"], percent=50, manager_user=manager.name, manager_password="Manager-Pass-303")["receipt"]
+        self.assertEqual(receipt["total"], 50)
+        self.assertEqual(w.clear_discount(receipt["name"])["receipt"]["total"], 100)
+
+    def test_a_scanned_discount_card_gives_its_percent(self):
+        frappe.set_user("Administrator")
+        card = make_discount_card(card_code="CARD303" + frappe.generate_hash(length=5))
+        frappe.set_user(self.cashier)
+        self.open()
+        w.scan(self.register.name, self.item.item_code, qty=4)
+        receipt = w.scan(self.register.name, card.card_code)["receipt"]
+        self.assertEqual((receipt["card"], receipt["total"]), (card.name, 95))
+        self.assertTrue(any(x["kind"] == "card" for x in w.find_client(card.card_code)))
+        receipt = w.set_client(self.register.name, "client", None, receipt["name"])["receipt"]
+        self.assertEqual((receipt["card"], receipt["total"]), (None, 100))
+
+    def test_return_by_the_receipt_and_service_cash(self):
+        state = self.open()
+        receipt = w.scan(self.register.name, self.item.item_code, qty=4)["receipt"]
+        sale = w.pay(receipt["name"], cash=100, card=0, cash_received=100)
+        found = w.find_sale(sale["fiscal_code"])
+        self.assertEqual(found["rows"][0]["qty"], 4)
+        self.assertRaises(frappe.ValidationError, w.make_return, self.register.name, found["receipt"], [{"idx": 1, "qty": 5}], "брак")
+        done = w.make_return(self.register.name, found["receipt"], [{"idx": 1, "qty": 1}], "брак")
+        self.assertEqual(done["amount"], 25)
+        self.assertEqual(frappe.db.get_value("POS Return", done["name"], ["docstatus", "receipt_status"]), (1, "fiscalized"))
+        self.assertEqual(w.find_sale(sale["fiscal_code"])["rows"][0]["qty"], 3)
+        w.make_return(self.register.name, found["receipt"], [{"idx": 1, "qty": 3}], "брак")
+        self.assertEqual(frappe.db.get_value("POS Receipt", found["receipt"], "receipt_status"), "returned")
+        self.assertRaisesRegex(frappe.ValidationError, "повернено повністю", w.find_sale, sale["fiscal_code"])
+        # the service cash-in comes from the cash box of the organization
+        from hivefirm.tests.factories.money import post_cash_balance
+
+        frappe.set_user("Administrator")
+        post_cash_balance(self.register.organization, "cash", self.register.cash_box, self.register.currency, 1000, date="2026-01-01")
+        frappe.set_user(self.cashier)
+        moved = w.cash_movement(self.register.name, "service_in", 500, "розмін")
+        self.assertEqual(frappe.db.get_value("POS Cash Movement", moved["name"], ["docstatus", "receipt_status"]), (1, "fiscalized"))
+        w.cash_movement(self.register.name, "service_out", 200, "інкасація")
+        x = w.x_report(state["shift"])
+        self.assertEqual((float(x["return_cash"]), float(x["service_in"]), float(x["service_out"])), (100, 500, 200))

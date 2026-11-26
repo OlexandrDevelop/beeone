@@ -198,6 +198,8 @@ def _view(doc):
         "discount": flt(doc.discount_amount),
         "status": doc.receipt_status,
         "provider_message": doc.provider_message,
+        "client": _view_client(doc),
+        "card": doc.discount_card,
     }
 
 
@@ -244,6 +246,9 @@ def scan(pos_register, code, qty=1):
         return {"receipt": None}
     state = _open_shift_of(pos_register)
     doc = _current(state["shift"]) or _new_receipt(pos_register)
+    card = frappe.db.get_value("Discount Card", {"card_code": code, "disabled": 0})
+    if card:
+        return set_client(pos_register, "card", card, doc.name if not doc.is_new() else None)
     qty = flt(qty) or 1
     try:
         frappe.db.savepoint("pos_scan")
@@ -435,3 +440,284 @@ def expected_cash(shift):
     from hivefirm.retail import shift_service
 
     return {"expected_cash": flt(shift_service.x_report(shift).get("expected_cash"))}
+
+
+# ---------------------------------------------------------------- discount, client, card (ROZ-304)
+
+MANAGER_ROLES = ("Керівник", "Адміністратор")
+BAD_MANAGER = "Невірний логін або пароль керівника"
+NOT_A_MANAGER = "Користувач {0} не є керівником"
+
+
+def _manager_override(manager_user=None, manager_password=None) -> bool:
+    """The PIN of the manager: the login and the password of a user with a manager role lift the limit once."""
+    if not manager_user:
+        return False
+    from frappe.utils.password import check_password
+
+    try:
+        user = check_password(manager_user, manager_password or "")
+    except frappe.AuthenticationError:
+        frappe.throw(_(BAD_MANAGER))
+    if not set(MANAGER_ROLES) & set(frappe.get_roles(user)):
+        frappe.throw(_(NOT_A_MANAGER).format(user))
+    frappe.clear_messages()
+    return True
+
+
+@frappe.whitelist()
+def set_discount(receipt, idx=None, percent=None, amount=None, manager_user=None, manager_password=None):
+    """«Знижка»: of the selected row or of the whole receipt, in percent or as an amount; over the limit of the role
+    the login and the password of a manager are asked."""
+    from hivefirm.retail import discounts
+
+    doc = _own(receipt)
+    override = _manager_override(manager_user, manager_password)
+    percent = None if percent in (None, "") else flt(percent)
+    amount = None if amount in (None, "") else flt(amount)
+    if percent is None and amount is None:
+        frappe.throw(_("Вкажіть відсоток або суму знижки"))
+    if idx not in (None, "", 0, "0"):
+        discounts.set_manual_row_discount(doc, _row(doc, idx), percent=percent, amount=amount, manager_override=override)
+        discounts._recalc_totals(doc)
+    else:
+        discounts.apply_document_discount(doc, percent=percent, amount=amount, manager_override=override)
+    return {"receipt": _save(doc)}
+
+
+@frappe.whitelist()
+def clear_discount(receipt):
+    """The manual discounts go; the automatic and card ones come back."""
+    from hivefirm.retail import discounts
+
+    doc = _own(receipt)
+    for row in doc.get("inventory") or []:
+        discounts.mark_manual(row, False)
+    discounts.recalc_discounts(doc)
+    return {"receipt": _save(doc)}
+
+
+@frappe.whitelist()
+def find_client(text):
+    """Discount cards by the code / number, customers by the name, the phone or the code."""
+    text = cstr(text).strip()
+    if not text:
+        return []
+    like = f"%{text}%"
+    out = []
+    for card in frappe.get_all(
+        "Discount Card",
+        filters={"disabled": 0},
+        or_filters={"card_code": text, "code": text, "title": ["like", like]},
+        fields=["name", "title", "card_code", "owner_counterparty", "current_percent"],
+        limit=10,
+        ignore_permissions=True,
+    ):
+        owner = card.owner_counterparty and frappe.db.get_value("Counterparty", card.owner_counterparty, "counterparty_name")
+        out.append({"kind": "card", "name": card.name, "title": card.title or card.card_code,
+                    "detail": " · ".join(x for x in (owner, f"{flt(card.current_percent):g} %") if x)})
+    meta = frappe.get_meta("Counterparty")
+    or_filters = {f: ["like", like] for f in ("counterparty_name", "edrpou", "itn", "phone") if meta.has_field(f)}
+    for c in frappe.get_all("Counterparty", or_filters=or_filters, fields=["name", "counterparty_name"], limit=10, ignore_permissions=True):
+        out.append({"kind": "client", "name": c.name, "title": c.counterparty_name or c.name, "detail": ""})
+    return out
+
+
+def _receipt_for(pos_register, receipt=None):
+    if receipt:
+        return _own(receipt)
+    state = _open_shift_of(pos_register)
+    return _current(state["shift"]) or _new_receipt(pos_register)
+
+
+@frappe.whitelist()
+def set_client(pos_register, kind, name=None, receipt=None):
+    """«Клієнт»: a discount card (its owner becomes the customer, its percent the discount) or a customer;
+    an empty name returns the retail customer of the register."""
+    from hivefirm.retail.doctype.pos_receipt import pos_receipt_form as form
+
+    doc = _receipt_for(pos_register, receipt)
+    if kind == "card":
+        doc.discount_card = name or None
+        form.on_change_discount_card(doc)
+    else:
+        doc.discount_card = None
+        if name:
+            doc.counterparty = name
+            form.on_change_counterparty(doc)
+        else:
+            form.on_change_discount_card(doc)
+    return {"receipt": _save(doc)}
+
+
+def _view_client(doc):
+    if doc.discount_card:
+        return frappe.db.get_value("Discount Card", doc.discount_card, "title") or doc.discount_card
+    retail = frappe.db.get_value("POS Register", doc.pos_register, "retail_customer")
+    if doc.counterparty and doc.counterparty != retail:
+        return frappe.db.get_value("Counterparty", doc.counterparty, "counterparty_name") or doc.counterparty
+    return None
+
+
+# ---------------------------------------------------------------- return by receipt (ROZ-305, docs «Повернення по чеку»)
+
+RETURN = "POS Return"
+NO_REFUND_RIGHT = "Немає права оформлювати повернення на цій касі"
+NOT_FISCALIZED = "Чек не фіскалізовано"
+ALL_RETURNED = "Чек уже повернено повністю"
+
+
+def _returned(receipt) -> dict:
+    """{receipt row: quantity already returned} by the posted returns of the receipt."""
+    rows = frappe.db.sql(
+        """select i.receipt_row, sum(i.qty) from "tabPOS Return Item" i join "tabPOS Return" r on r.name = i.parent
+        where r.receipt = %s and r.docstatus = 1 group by i.receipt_row""",
+        receipt,
+    )
+    return {cint(k): flt(v) for k, v in rows}
+
+
+@frappe.whitelist()
+def find_sale(text):
+    """A fiscalized receipt by its fiscal number or its number, with the quantities that can still be returned."""
+    text = cstr(text).strip()
+    name = frappe.db.get_value(RECEIPT, {"fiscal_code": text}) or frappe.db.get_value(RECEIPT, {"name": text})
+    if not name:
+        frappe.throw(_("Чек {0} не знайдено").format(text))
+    doc = frappe.get_doc(RECEIPT, name)
+    if doc.receipt_status not in ("fiscalized", "offline_pending", "returned") or doc.docstatus != 1:
+        frappe.throw(_(NOT_FISCALIZED))
+    returned = _returned(doc.name)
+    rows = []
+    for row in doc.inventory:
+        left = flt(row.qty) - returned.get(row.idx, 0)
+        if left > 0:
+            rows.append({"idx": row.idx, "item_name": frappe.db.get_value("Item", row.item, "item_name") or row.item,
+                         "qty": left, "sold": flt(row.qty), "price": flt(row.total) / flt(row.qty) if flt(row.qty) else 0})
+    if not rows:
+        frappe.throw(_(ALL_RETURNED))
+    kinds = {p.payment_kind for p in doc.payments}
+    return {"receipt": doc.name, "fiscal_code": doc.fiscal_code, "date": frappe.utils.formatdate(doc.posting_date),
+            "total": flt(doc.document_amount), "rows": rows, "payment_kind": "card" if kinds == {"card"} else "cash"}
+
+
+@frappe.whitelist()
+def make_return(pos_register, receipt, rows, reason, payment_kind="cash"):
+    """«Повернення»: the chosen rows of a fiscalized receipt back to the customer, the money in cash or to the card,
+    the refund of the fiscal device (related to the sale), then the posting."""
+    from hivefirm.retail.fiscal.mapping import to_minor, to_thousandths
+    from hivefirm.retail.fiscal.registry import resolve_device
+    from hivefirm.retail.fiscal.secrets import strip_secrets
+    from hivefirm.retail.fiscalization import _vat_group
+    from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
+
+    state = _open_shift_of(pos_register)
+    if not (
+        frappe.db.get_value("POS Register Cashier", {"parent": pos_register, "user": frappe.session.user}, "can_refund")
+        or set(MANAGER_ROLES) & set(frappe.get_roles())
+    ):
+        frappe.throw(_(NO_REFUND_RIGHT))
+    if not cstr(reason).strip():
+        frappe.throw(_("Вкажіть причину повернення"))
+    sale = frappe.get_doc(RECEIPT, receipt)
+    rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
+    returned = _returned(sale.name)
+    by_idx = {r.idx: r for r in sale.inventory}
+    ret = frappe.new_doc(RETURN)
+    ret.update({
+        "posting_date": frappe.utils.nowdate(), "posting_time": frappe.utils.nowtime(), "receipt": sale.name,
+        "organization": sale.organization, "pos_register": pos_register, "shift": state["shift"],
+        "warehouse": frappe.db.get_value("POS Register", pos_register, "warehouse") or sale.warehouse,
+        "cashier": frappe.session.user, "reason": cstr(reason).strip(), "receipt_status": "draft",
+        "counterparty": sale.counterparty, "contract": sale.contract, "currency": sale.currency, "fiscal_mode": "online",
+    })
+    for want in rows or []:
+        src = by_idx.get(cint(want.get("idx")))
+        qty = flt(want.get("qty"))
+        if not src or qty <= 0:
+            continue
+        if qty > flt(src.qty) - returned.get(src.idx, 0) + 1e-9:
+            frappe.throw(_("Рядок {0}: повернути можна не більше {1}").format(src.idx, flt(src.qty) - returned.get(src.idx, 0)))
+        part = qty / flt(src.qty)
+        ret.append("inventory", {
+            "receipt_row": src.idx, "item": src.item, "item_variant": src.item_variant, "batch": src.batch, "qty": qty,
+            "uom": src.uom, "conversion_factor": src.conversion_factor, "price": src.price,
+            "amount": flt(flt(src.amount) * part, 2), "vat_rate": src.vat_rate,
+            "vat_amount": flt(flt(src.vat_amount) * part, 2), "total": flt(flt(src.total) * part, 2), "restock": 1,
+        })
+    if not ret.get("inventory"):
+        frappe.throw(_("Виберіть товари для повернення"))
+    ret.document_amount = flt(sum(flt(r.total) for r in ret.inventory), 2)
+    ret.vat_amount = flt(sum(flt(r.vat_amount) for r in ret.inventory), 2)
+    ret.append("payments", {"payment_kind": "card" if payment_kind == "card" else "cash", "amount": ret.document_amount})
+    ret.insert()
+
+    goods = []
+    for row in ret.inventory:
+        quantity, amount = to_thousandths(row.qty), to_minor(row.total)
+        price = to_minor(flt(row.total) / flt(row.qty))
+        gross = round(price * quantity / 1000)
+        goods.append({"code": frappe.db.get_value("Item", row.item, "item_code") or row.item, "name": frappe.db.get_value("Item", row.item, "item_name"),
+                      "quantity": quantity, "price": price, "discount": gross - amount, "vat_group": _vat_group(row.vat_rate)})
+    paid = to_minor(ret.document_amount)
+    payload = {"id": ret.receipt_uid, "goods": goods, "payments": {"cash": paid if payment_kind != "card" else 0, "card": paid if payment_kind == "card" else 0},
+               "total": paid, "related_id": sale.fiscal_code, "created_at": frappe.utils.now_datetime().isoformat()}
+    device_name = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
+    try:
+        answer = resolve_device(device_name).refund(payload) or {}
+    except (FiscalError, FiscalOffline) as exc:
+        message = strip_secrets(str(exc), device_name)
+        frappe.db.set_value(RETURN, ret.name, {"receipt_status": "fiscal_error", "provider_message": message})
+        frappe.db.commit()
+        frappe.throw(message)
+    ret.reload()
+    ret.fiscal_code = answer.get("fiscal_code")
+    ret.fiscal_datetime = frappe.utils.get_datetime(answer.get("fiscal_datetime")) if answer.get("fiscal_datetime") else frappe.utils.now_datetime()
+    ret.fiscal_qr = answer.get("qr")
+    ret.receipt_status = "fiscalized"
+    ret.flags.receipt_status_command = True
+    ret.save()
+    ret.submit()
+    if all(flt(r.qty) <= _returned(sale.name).get(r.idx, 0) + 1e-9 for r in sale.inventory):
+        frappe.db.set_value(RECEIPT, sale.name, "receipt_status", "returned", update_modified=False)
+    return {"name": ret.name, "fiscal_code": ret.fiscal_code, "amount": ret.document_amount}
+
+
+# ---------------------------------------------------------------- service cash in / out (docs «Службове внесення / видача»)
+
+
+@frappe.whitelist()
+def cash_movement(pos_register, kind, amount, purpose=None):
+    """«Внесення» / «Видача»: the document, the service receipt of the fiscal device, then the posting."""
+    from hivefirm.retail.fiscal.mapping import to_minor
+    from hivefirm.retail.fiscal.registry import resolve_device
+    from hivefirm.retail.fiscal.secrets import strip_secrets
+    from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
+
+    state = _open_shift_of(pos_register)
+    kind = "service_out" if kind == "service_out" else "service_in"
+    amount = flt(amount, 2)
+    if amount <= 0:
+        frappe.throw(_("Вкажіть суму"))
+    register = frappe.db.get_value("POS Register", pos_register, ["organization", "cash_box", "currency", "fiscal_device"], as_dict=True)
+    doc = frappe.get_doc({
+        "doctype": "POS Cash Movement", "posting_date": frappe.utils.nowdate(), "posting_time": frappe.utils.nowtime(),
+        "operation_kind": kind, "organization": register.organization, "pos_register": pos_register, "shift": state["shift"],
+        "cash_box": register.cash_box, "counterparty_kind": "cash_box", "amount": amount, "currency": register.currency,
+        "purpose": cstr(purpose).strip() or None, "cashier": frappe.session.user, "receipt_status": "draft",
+    })
+    doc.insert()
+    device = resolve_device(register.fiscal_device)
+    try:
+        answer = (device.service_in if kind == "service_in" else device.service_out)(to_minor(amount)) or {}
+    except (FiscalError, FiscalOffline) as exc:
+        message = strip_secrets(str(exc), register.fiscal_device)
+        frappe.db.set_value("POS Cash Movement", doc.name, {"receipt_status": "fiscal_error", "provider_message": message})
+        frappe.db.commit()
+        frappe.throw(message)
+    doc.reload()
+    doc.fiscal_code = answer.get("fiscal_code")
+    doc.receipt_status = "fiscalized"
+    doc.save()
+    doc.submit()
+    return {"name": doc.name, "fiscal_code": doc.fiscal_code}

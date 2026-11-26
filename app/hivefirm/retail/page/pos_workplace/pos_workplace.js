@@ -113,6 +113,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		main.html(`<div class="hf-pos-left">
 				<div class="hf-pos-scanrow"><span class="hf-pos-qty">${next_qty ? "× " + qty_text(next_qty) : ""}</span>
 					<input class="form-control hf-pos-scan" placeholder="${__("Скануйте штрихкод або введіть назву / артикул і Enter")}" autocomplete="off"></div>
+				${r && (r.client || r.discount) ? `<div class="hf-pos-client">${r.client ? `👤 ${esc(r.client)}` : ""}${r.discount ? ` · ${__("знижка")} ${money(r.discount)} ₴` : ""}</div>` : ""}
 				${r && r.status === "fiscal_error" ? `<div class="hf-pos-err">${esc(r.provider_message || __("Помилка фіскалізації"))} — ${__("натисніть «Оплата», щоб повторити")}</div>` : ""}
 				<div class="hf-pos-cart"><table><thead><tr><th>№</th><th>${__("Товар")}</th><th class="num">${__("Кількість")}</th>
 					<th class="num">${__("Ціна")}</th><th class="num">${__("Знижка")}</th><th class="num">${__("Сума")}</th><th></th></tr></thead>
@@ -128,8 +129,11 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 				<div class="hf-pos-grid">
 					<button class="btn btn-default hf-pos-btn" data-cmd="cash">${__("Готівка без решти")} <small>F3</small></button>
 					<button class="btn btn-default hf-pos-btn" data-cmd="card">${__("Картка")} <small>F4</small></button>
+					<button class="btn btn-default hf-pos-btn" data-cmd="discount">${__("Знижка")} <small>F5</small></button>
+					<button class="btn btn-default hf-pos-btn" data-cmd="client">${__("Клієнт / картка")} <small>F6</small></button>
 					<button class="btn btn-default hf-pos-btn" data-cmd="postpone">${__("Відкласти")} <small>F7</small></button>
 					<button class="btn btn-default hf-pos-btn" data-cmd="resume">${__("Відкладені")}${state.postponed && state.postponed.length ? ` (${state.postponed.length})` : ""} <small>F8</small></button>
+					<button class="btn btn-default hf-pos-btn" data-cmd="refund">${__("Повернення")} <small>F9</small></button>
 					<button class="btn btn-default hf-pos-btn" data-cmd="cancel">${__("Скасувати чек")}</button>
 					<button class="btn btn-default hf-pos-btn" data-cmd="more">${__("Ще…")} <small>F10</small></button>
 				</div>
@@ -306,6 +310,153 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 			);
 		}
 		if (cmd === "more") return more_dialog();
+		if (cmd === "discount") return has_lines() && discount_dialog();
+		if (cmd === "client") return client_dialog();
+		if (cmd === "refund") return refund_dialog();
+	}
+
+	// «Знижка»: the selected row or the whole receipt; over the limit of the role — the login and password of a manager
+	function discount_dialog(manager) {
+		const row = row_of(selected);
+		const d = new frappe.ui.Dialog({
+			title: manager ? __("Підтвердження керівника") : __("Знижка"),
+			fields: [
+				{ fieldname: "scope", fieldtype: "Select", label: __("На що"), reqd: 1,
+					options: [row ? __("Рядок: {0}", [row.item_name]) : null, __("Весь чек")].filter(Boolean).join("\n"),
+					default: row ? __("Рядок: {0}", [row.item_name]) : __("Весь чек") },
+				{ fieldname: "percent", fieldtype: "Float", label: __("Знижка, %") },
+				{ fieldname: "amount", fieldtype: "Currency", label: __("або сума знижки, ₴") },
+				{ fieldtype: "Section Break", hidden: manager ? 0 : 1 },
+				{ fieldname: "manager_user", fieldtype: "Data", label: __("Логін керівника"), hidden: manager ? 0 : 1 },
+				{ fieldname: "manager_password", fieldtype: "Password", label: __("Пароль керівника"), hidden: manager ? 0 : 1 },
+			],
+			primary_action_label: __("Застосувати"),
+			primary_action: (v) => {
+				d.hide();
+				const args = { receipt: state.receipt.name, idx: v.scope === __("Весь чек") ? null : selected,
+					percent: v.percent || null, amount: v.amount || null, manager_user: v.manager_user, manager_password: v.manager_password };
+				api("set_discount", args)
+					.then((res) => {
+						state.receipt = res.receipt;
+						render();
+					})
+					.catch((r) => {
+						if (!manager && JSON.stringify(r || {}).includes("перевищує")) discount_dialog(true);
+					});
+			},
+			secondary_action_label: __("Прибрати ручні знижки"),
+			secondary_action: () => {
+				d.hide();
+				api("clear_discount", { receipt: state.receipt.name }).then((res) => {
+					state.receipt = res.receipt;
+					render();
+				});
+			},
+		});
+		if (manager) d.set_message(__("Знижка понад ліміт вашої ролі: потрібен логін і пароль керівника"));
+		show(d);
+	}
+
+	// «Клієнт / картка»: a discount card or a customer by the number, the name, the phone or the code
+	function client_dialog() {
+		const d = new frappe.ui.Dialog({
+			title: __("Клієнт або дисконтна картка"),
+			fields: [
+				{ fieldname: "q", fieldtype: "Data", label: __("Номер картки, назва, телефон або ЄДРПОУ") },
+				{ fieldtype: "HTML", fieldname: "list" },
+			],
+			secondary_action_label: __("Роздрібний покупець"),
+			secondary_action: () => {
+				d.hide();
+				set_client("client", null);
+			},
+		});
+		const list = d.fields_dict.list.$wrapper;
+		const search = frappe.utils.debounce(() => {
+			const q = d.get_value("q");
+			if (!q || q.length < 2) return list.empty();
+			frappe.call({ method: API + "find_client", args: { text: q }, silent: true }).then((r) => {
+				list.html((r.message || []).map((x) => `<button class="btn btn-default btn-block hf-pos-pick" data-kind="${x.kind}" data-name="${esc(x.name)}" style="text-align:left;margin-bottom:6px">
+					${x.kind === "card" ? "💳" : "👤"} <b>${esc(x.title)}</b> <span class="text-muted">${esc(x.detail)}</span></button>`).join("") ||
+					`<div class="text-muted">${__("Нічого не знайдено")}</div>`);
+				list.find(".hf-pos-pick").on("click", (e) => {
+					d.hide();
+					set_client(e.currentTarget.dataset.kind, e.currentTarget.dataset.name);
+				});
+			});
+		}, 300);
+		d.fields_dict.q.$input.on("input", search);
+		show(d);
+		setTimeout(() => d.fields_dict.q.$input.trigger("focus"), 200);
+	}
+
+	function set_client(kind, name) {
+		api("set_client", { pos_register: state.pos_register, kind, name, receipt: state.receipt ? state.receipt.name : null }).then((res) => {
+			state.receipt = res.receipt;
+			render();
+		});
+	}
+
+	// «Повернення»: the receipt of the sale, the rows and quantities, the reason, the money in cash or to the card
+	function refund_dialog() {
+		const d = new frappe.ui.Dialog({
+			title: __("Повернення по чеку"),
+			fields: [{ fieldname: "q", fieldtype: "Data", label: __("Фіскальний номер або номер чека"), reqd: 1 }],
+			primary_action_label: __("Знайти чек"),
+			primary_action: (v) => {
+				api("find_sale", { text: v.q }).then((sale) => {
+					d.hide();
+					refund_rows(sale);
+				});
+			},
+		});
+		show(d);
+	}
+
+	function refund_rows(sale) {
+		const fields = [{ fieldtype: "HTML", options: `<p>${__("Чек")} <b>${esc(sale.fiscal_code || sale.receipt)}</b> ${__("від")} ${esc(sale.date)}, ${money(sale.total)} ₴</p>` }];
+		sale.rows.forEach((x) => fields.push({ fieldname: "q" + x.idx, fieldtype: "Float", label: `${x.item_name} (${__("можна")} ${qty_text(x.qty)}, ${money(x.price)} ₴)`, default: 0 }));
+		fields.push(
+			{ fieldname: "reason", fieldtype: "Data", label: __("Причина повернення"), reqd: 1 },
+			{ fieldname: "kind", fieldtype: "Select", label: __("Повернути гроші"), options: [__("Готівкою"), __("На картку")].join("\n"),
+				default: sale.payment_kind === "card" ? __("На картку") : __("Готівкою") }
+		);
+		const d = new frappe.ui.Dialog({
+			title: __("Що повертаємо"),
+			fields,
+			primary_action_label: __("Повернути"),
+			primary_action: (v) => {
+				const rows = sale.rows.map((x) => ({ idx: x.idx, qty: v["q" + x.idx] || 0 })).filter((x) => x.qty > 0);
+				if (!rows.length) return frappe.show_alert({ message: __("Вкажіть кількість хоча б одного товару"), indicator: "red" });
+				d.hide();
+				api("make_return", { pos_register: state.pos_register, receipt: sale.receipt, rows, reason: v.reason,
+					payment_kind: v.kind === __("На картку") ? "card" : "cash" }).then((res) => {
+					banner(__("Повернення {0} пробито: {1} ₴", [res.fiscal_code || res.name, money(res.amount)]), "ok");
+					load();
+				});
+			},
+		});
+		show(d);
+	}
+
+	// «Внесення» / «Видача»
+	function cash_dialog(kind) {
+		const d = new frappe.ui.Dialog({
+			title: kind === "service_in" ? __("Службове внесення") : __("Службова видача"),
+			fields: [
+				{ fieldname: "amount", fieldtype: "Currency", label: __("Сума"), reqd: 1 },
+				{ fieldname: "purpose", fieldtype: "Data", label: __("Призначення") },
+			],
+			primary_action_label: kind === "service_in" ? __("Внести") : __("Видати"),
+			primary_action: (v) => {
+				d.hide();
+				api("cash_movement", { pos_register: state.pos_register, kind, amount: v.amount, purpose: v.purpose }).then((res) => {
+					banner((kind === "service_in" ? __("Внесено") : __("Видано")) + ` ${money(v.amount)} ₴ · ${res.fiscal_code || res.name}`, "ok");
+					load();
+				});
+			},
+		});
+		show(d);
 	}
 
 	function pay_dialog(kind) {
@@ -400,14 +551,17 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 
 	function more_dialog() {
 		const d = new frappe.ui.Dialog({ title: __("Ще…"), fields: [{ fieldtype: "HTML", fieldname: "list" }] });
-		const items = [["x", __("X-звіт")]];
+		const items = [["in", __("Службове внесення")], ["out", __("Службова видача")], ["x", __("X-звіт")]];
 		if (state.can_close_shift) items.push(["close", __("Закрити зміну")]);
 		d.fields_dict.list.$wrapper.html(
 			items.map(([k, t]) => `<button class="btn btn-default btn-block hf-pos-btn" data-k="${k}">${t}</button>`).join("")
 		);
 		d.fields_dict.list.$wrapper.find("[data-k]").on("click", (e) => {
 			d.hide();
-			if (e.currentTarget.dataset.k === "x") x_report();
+			const k = e.currentTarget.dataset.k;
+			if (k === "x") x_report();
+			else if (k === "in") cash_dialog("service_in");
+			else if (k === "out") cash_dialog("service_out");
 			else close_shift();
 		});
 		show(d);
@@ -497,7 +651,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 			if (e.key === "Escape") focus_scan();
 			return;
 		}
-		const map = { F2: "pay", F3: "cash", F4: "card", F7: "postpone", F8: "resume", F10: "more" };
+		const map = { F2: "pay", F3: "cash", F4: "card", F5: "discount", F6: "client", F7: "postpone", F8: "resume", F9: "refund", F10: "more" };
 		if (map[e.key]) {
 			e.preventDefault();
 			return command(map[e.key]);
@@ -559,14 +713,15 @@ const CSS = `
 .hf-pos-cart tr.sel td { background: #e8f0fe; }
 .hf-pos-cart tr[data-idx] { cursor: pointer; }
 .hf-pos-empty { text-align: center; color: #999; padding: 40px !important; }
+.hf-pos-client { font-size: 16px; color: #1f5fbf; padding: 2px 4px; }
 .hf-pos-err { background: #fde2df; color: #a3271a; padding: 8px 12px; border-radius: 8px; }
 .hf-pos-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; padding: 6px 4px; }
 .hf-pos-total b { font-size: 40px; }
 .hf-pos-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.hf-pos-key { height: 56px; font-size: 22px; font-weight: 600; }
-.hf-pos-btn { min-height: 52px; font-size: 17px; white-space: normal; }
+.hf-pos-key { height: 48px; font-size: 22px; font-weight: 600; }
+.hf-pos-btn { min-height: 46px; font-size: 17px; white-space: normal; }
 .hf-pos-btn small { opacity: .6; font-size: 12px; margin-left: 4px; }
-.hf-pos-pay { background: #2e9e48 !important; color: #fff !important; border: none; min-height: 72px; font-size: 26px; font-weight: 700; width: 100%; }
+.hf-pos-pay { background: #2e9e48 !important; color: #fff !important; border: none; min-height: 64px; font-size: 26px; font-weight: 700; width: 100%; }
 .hf-pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hf-pos-noshift { margin: auto; text-align: center; display: flex; flex-direction: column; gap: 20px; min-width: 360px; }
 .hf-pos-big { font-size: 28px; font-weight: 600; }
