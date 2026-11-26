@@ -11,6 +11,7 @@ from frappe.beeone.registers.record_set import RecordSet, register_write
 
 from hivefirm.ledger.chart import LEDGER_ENTRY
 from hivefirm.ledger.policy import ledger_enabled_on
+from hivefirm.ledger.subaccounts import resolve_entry
 
 _SUMS = ("amount", "qty_dr", "qty_cr", "currency_amount_dr", "currency_amount_cr")
 _SIDES = (("debit", "dr"), ("credit", "cr"))
@@ -66,6 +67,7 @@ def _collapse(entries: list[dict]) -> list[dict]:
 
 
 def _row(doc, chart, entry: dict, line_no: int) -> dict:
+    entry = resolve_entry(entry)  # a group with subaccounts (641, 643, 372, …) → its subaccount, as in 1C
     try:
         normalized = normalize_accounting_entry(
             chart,

@@ -126,7 +126,7 @@ class TestReflectInManagement(HiveFirmTestCase):
         self.assertEqual(self._management(doc), {}, rows)
         ledger = self._ledger(doc)
         self.assertEqual(ledger[("ПН-1", "281", "631")], Decimal("1000"))
-        self.assertEqual(ledger[("ПН-3", "644", "631")], Decimal("200"))
+        self.assertEqual(ledger[("ПН-3", "6442", "631")], Decimal("200"))
         vat = [register for register in rows if register.startswith("VAT ")]
         self.assertTrue(vat, f"no VAT register rows: {rows}")
         before = rows

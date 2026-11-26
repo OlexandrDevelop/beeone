@@ -35,6 +35,8 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
 
     def _account_641(self):
         self._require_doctype()
+        if frappe.db.exists("Ledger Account", "6415"):  # 641 is a group with the subaccounts of 1C (T-2557)
+            return frappe.get_doc("Ledger Account", "6415")
         if frappe.db.exists("Ledger Account", "641"):
             return frappe.get_doc("Ledger Account", "641")
         return self._factories().make_ledger_account(code="641")
@@ -90,7 +92,7 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
     def test_name_is_code(self):
         self._account_641()
         doc = frappe.get_doc({
-            "doctype": "Tax Kind", "code": "excise", "tax_name": "Акцизний податок", "account": "641",
+            "doctype": "Tax Kind", "code": "excise", "tax_name": "Акцизний податок", "account": self._account_641().name,
         }).insert(ignore_permissions=True)
         self.assertEqual(doc.name, "excise")
         self.assertEqual(frappe.get_doc("Tax Kind", "excise").tax_name, "Акцизний податок")
@@ -98,14 +100,14 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
     def test_name_is_code_requires_code_and_unique_tax_name(self):
         self._account_641()
         with self.assertRaises(frappe.exceptions.ValidationError):
-            frappe.get_doc({"doctype": "Tax Kind", "tax_name": "Без коду", "account": "641"}).insert(
+            frappe.get_doc({"doctype": "Tax Kind", "tax_name": "Без коду", "account": self._account_641().name}).insert(
                 ignore_permissions=True)
         frappe.get_doc({
-            "doctype": "Tax Kind", "code": "dup_a", "tax_name": "Однакова назва", "account": "641",
+            "doctype": "Tax Kind", "code": "dup_a", "tax_name": "Однакова назва", "account": self._account_641().name,
         }).insert(ignore_permissions=True)
         with self.assertRaises(frappe.exceptions.DuplicateEntryError):
             frappe.get_doc({
-                "doctype": "Tax Kind", "code": "dup_b", "tax_name": "Однакова назва", "account": "641",
+                "doctype": "Tax Kind", "code": "dup_b", "tax_name": "Однакова назва", "account": self._account_641().name,
             }).insert(ignore_permissions=True)
 
     def test_title_and_search(self):
@@ -114,7 +116,7 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
         self.assertEqual(data.get("search_fields"), "code,tax_name")
         self._account_641()
         frappe.get_doc({
-            "doctype": "Tax Kind", "code": "eco_tax", "tax_name": "Екологічний податок", "account": "641",
+            "doctype": "Tax Kind", "code": "eco_tax", "tax_name": "Екологічний податок", "account": self._account_641().name,
         }).insert(ignore_permissions=True)
         self.assertEqual(frappe.get_doc("Tax Kind", "eco_tax").get_title(), "Екологічний податок")
         meta = frappe.get_meta("Tax Kind")
@@ -139,7 +141,7 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
         try:
             frappe.set_user(accountant.name)
             doc = frappe.get_doc({
-                "doctype": "Tax Kind", "code": "role_tax", "tax_name": "Роль податок", "account": "641",
+                "doctype": "Tax Kind", "code": "role_tax", "tax_name": "Роль податок", "account": self._account_641().name,
             })
             doc.insert()
             self.assertTrue(frappe.db.exists("Tax Kind", "role_tax"))
@@ -150,7 +152,7 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
             frappe.set_user(outsider.name)
             with self.assertRaises(frappe.PermissionError):
                 frappe.get_doc({
-                    "doctype": "Tax Kind", "code": "out_tax", "tax_name": "Чужий податок", "account": "641",
+                    "doctype": "Tax Kind", "code": "out_tax", "tax_name": "Чужий податок", "account": self._account_641().name,
                 }).insert()
             with self.assertRaises(frappe.PermissionError):
                 frappe.get_doc("Tax Kind", "role_tax").save()
@@ -169,7 +171,7 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
         self.assertTrue(callable(make_tax_kind), "make_tax_kind factory is missing")
         first = make_tax_kind()
         self.assertTrue(first.name)
-        self.assertEqual(first.account, "641")
+        self.assertEqual(first.account, self._account_641().name)
         self.assertTrue(frappe.db.exists("Tax Kind", first.name))
         second = make_tax_kind()
         self.assertNotEqual(first.name, second.name)

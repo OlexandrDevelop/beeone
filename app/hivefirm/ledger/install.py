@@ -202,7 +202,7 @@ def install_accounts_class56():
     for code, account_name, kind, flags, subconto in ACCOUNTS_CLASS56:
         if frappe.db.exists("Ledger Account", code):
             continue
-        parent = next((p for p in codes if p != code and code.startswith(p) and len(p) < len(code)), None)
+        parent = max((p for p in codes if p != code and code.startswith(p)), key=len, default=None)
         doc = frappe.get_doc(
             {
                 "doctype": "Ledger Account",
@@ -221,6 +221,51 @@ def install_accounts_class56():
         )
         doc.flags.ignore_links = True
         doc.insert(ignore_permissions=True)
+    install_subaccounts()
+
+
+def install_subaccounts():
+    """Create the subaccounts of the second order as in 1C (T-2557); the parent account becomes a group.
+
+    A subaccount takes the subconto and the quantity accounting of its parent. The entries the parent already has are
+    moved by `hivefirm.ledger.subaccounts.move_entries` (the patch t2557); new entries go to the subaccounts.
+    """
+    from hivefirm.ledger.data.accounts_subaccounts import SUBACCOUNTS, parent_of
+
+    for code, account_name, kind, currency in SUBACCOUNTS:
+        parent = parent_of(code)
+        if frappe.db.exists("Ledger Account", code) or not frappe.db.exists("Ledger Account", parent):
+            continue
+        source = frappe.get_doc("Ledger Account", parent)
+        doc = frappe.get_doc(
+            {
+                "doctype": "Ledger Account",
+                "code": code,
+                "account_name": account_name,
+                "account_kind": kind,
+                "parent_account": parent,
+                "currency_accounting": currency,
+                "quantity_accounting": source.quantity_accounting,
+                "off_balance": source.off_balance,
+                "is_predefined": 1,
+                "description": account_name,
+                "subconto": [{"subconto_kind": r.subconto_kind, "turnover_only": r.turnover_only} for r in source.subconto],
+            }
+        )
+        doc.flags.ignore_links = True
+        doc.flags.split_parent = True
+        doc.insert(ignore_permissions=True)
+    install_tax_subaccounts()
+
+
+def install_tax_subaccounts():
+    """The account of a predefined tax kind on 641 is its subaccount (ПДФО 6411, ПДВ 6412, …)."""
+    from hivefirm.ledger.data.accounts_subaccounts import TAX_SUBACCOUNTS
+
+    for code, account in TAX_SUBACCOUNTS.items():
+        if frappe.db.exists("Tax Kind", code) and frappe.db.exists("Ledger Account", account):
+            if frappe.db.get_value("Tax Kind", code, "account") == "641":
+                frappe.db.set_value("Tax Kind", code, "account", account, update_modified=False)
 
 
 def install_tax_kinds():
@@ -243,6 +288,7 @@ def install_tax_kinds():
         doc.flags.ignore_links = True
         doc.flags.ignore_mandatory = True
         doc.insert(ignore_permissions=True)
+    install_tax_subaccounts()
 
 
 def install_default_mappings():

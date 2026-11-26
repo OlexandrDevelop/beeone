@@ -5,8 +5,8 @@
 відповідника в HiveFirm (закриття місяця, фінрезультат, нарахування зарплати, бухоперації, розрахунок податку
 на прибуток, введення ОЗ…) отримують бухгалтерську операцію-контейнер «Проводки з 1С: …».
 
-Субрахунки 1С, яких у плані HiveFirm немає, зводяться до батьківського рахунку HiveFirm (на нього пишуть правила
-проводок HiveFirm); рахунки без аналога створюються (313, 483, позабалансові 09 і 029 — «МЦ» 1С: код HiveFirm лише з цифр).
+Субрахунки 1С пишуться на ті самі субрахунки HiveFirm (T-2557, `split_subaccounts` розклав уже перенесені); лише
+рахунки, яких у плані HiveFirm немає, зводяться до батьківського; рахунки без аналога створюються (313, 483, позабалансові 09 і 029 — «МЦ» 1С: код HiveFirm лише з цифр).
 
 Запускати після перепроведення документів і створення параметрів бухобліку (Ledger Policy) організації.
 """
@@ -14,6 +14,7 @@
 import time
 
 import frappe
+from frappe.utils import flt
 
 from hivefirm.migration.utp.base import Context, date, num, text
 from hivefirm.migration.utp.package import empty
@@ -44,7 +45,8 @@ def _account(codes, v):
     code = codes.get((v or {}).get("ref"))
     if not code:
         return None
-    code = TO_PARENT.get(code, code)
+    if not frappe.db.exists("Ledger Account", code):  # the subaccounts of 1С exist since T-2557
+        code = TO_PARENT.get(code, code)
     return code if frappe.db.exists("Ledger Account", code) else None
 
 
@@ -185,6 +187,68 @@ def rehome(path="/home/frappe/utp-dump", dry=True, types=None, attach=False):
         frappe.db.commit()
     result = {"moved": moved, "by_type": by_type, "errors": errors, "dry": bool(dry)}
     print(result)
+    return result
+
+
+def split_subaccounts(path="/home/frappe/utp-dump", dry=True):
+    """T-2557: the entries of 1С that the load put on the parent account (112, 641, 643, …) go to the subaccount of 1С.
+
+    An entry of a HiveFirm document is matched with the rows of its 1С documents (`utp_map`) by the parent accounts, the
+    amount and the content; a collapsed row (several rows of 1С added up) by the parent accounts and the content. Only the
+    account changes, in place: the documents keep their entries (FIFO, VAT corrections made after the load stay).
+    """
+    from hivefirm.ledger.subaccounts import rebuild
+
+    ctx = Context(path)
+    codes = {r["Ссылка"]["ref"]: r["Код"].strip() for r in ctx.pkg.all("ПланСчетов.Хозрасчетный")}
+    parent = lambda code: TO_PARENT.get(code, code)  # where the load put the entry of 1С
+    groups = tuple({p for c, p in TO_PARENT.items() if frappe.db.exists("Ledger Account", c)})
+    entries = frappe.db.sql("""select name, organization, registrar_type, registrar, account_dr, account_cr, amount, content
+        from `tabLedger Entry` where rule_code = '1С' and (account_dr in %(g)s or account_cr in %(g)s)""",
+        {"g": groups or ("",)}, as_dict=True)
+    by_doc = {}
+    for e in entries:
+        by_doc.setdefault((e.registrar_type, e.registrar), []).append(e)
+    sources = {}
+    for (onec_type, ref), hit in ctx.map.data.items():
+        if tuple(hit) in by_doc:
+            sources[(onec_type.split(":")[0], ref)] = tuple(hit)
+    pool = {}
+    for r in ctx.pkg.records("РегистрБухгалтерии.Хозрасчетный"):
+        k = (r["Регистратор"]["type"], r["Регистратор"]["ref"])
+        if k in sources and r.get("Активность", True):
+            dr, cr = codes.get((r.get("СчетДт") or {}).get("ref")), codes.get((r.get("СчетКт") or {}).get("ref"))
+            pool.setdefault(sources[k], []).append((dr, cr, flt(num(r.get("Сумма")), 2), text(r.get("Содержание"), 140) or ""))
+    moved, unmatched, organizations = 0, [], {}
+    for doc, rows in by_doc.items():
+        for e in rows:
+            same = [x for x in pool.get(doc, []) if parent(x[0]) == e.account_dr and parent(x[1]) == e.account_cr]
+            for narrow in (
+                lambda x: abs(x[2] - flt(e.amount)) < 0.005 and x[3] == (e.content or ""),
+                lambda x: abs(x[2] - flt(e.amount)) < 0.005,
+                lambda x: x[3] == (e.content or ""),
+            ):
+                pairs = {(x[0], x[1]) for x in same if narrow(x)}
+                if len(pairs) == 1:
+                    break
+            if len(pairs) != 1:
+                pairs = {(x[0], x[1]) for x in same}
+            if len(pairs) != 1:
+                unmatched.append(f"{doc[0]} {doc[1]} {e.account_dr}–{e.account_cr} {e.amount}")
+                continue
+            dr, cr = pairs.pop()
+            values = {f"account_{side}": code for side, code, now in (("dr", dr, e.account_dr), ("cr", cr, e.account_cr))
+                if code and code != now and frappe.db.exists("Ledger Account", code)}
+            if values:
+                moved += 1
+                organizations[e.organization] = 1
+                if not dry:
+                    frappe.db.set_value("Ledger Entry", e.name, values, update_modified=False)
+    if not dry:
+        rebuild(organizations)
+        frappe.db.commit()
+    result = {"entries": len(entries), "moved": moved, "unmatched": unmatched, "dry": bool(dry)}
+    print({**result, "unmatched": unmatched[:20], "unmatched_count": len(unmatched)})
     return result
 
 

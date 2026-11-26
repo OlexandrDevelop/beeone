@@ -105,15 +105,20 @@ def _subs(row, side):
     return tuple(row.get(f"subconto_{side}_{slot}") for slot in SLOTS if row.get(f"subconto_{side}_{slot}"))
 
 
+def _revalued(account):
+    """An account of К2 or its subaccount (3722, 6852 …, T-2557)."""
+    return bool(account) and (account in K2_ACCOUNTS or account[:-1] in K2_ACCOUNTS)
+
+
 def _k2_details(doc, rows):
     """Currency, the balance in the currency, the rate and the difference of every revaluation entry of К2."""
     last_day = getdate(get_last_day(getdate(doc.period)))
-    accounts = sorted({r.account_dr for r in rows if r.account_dr in K2_ACCOUNTS} | {r.account_cr for r in rows if r.account_cr in K2_ACCOUNTS})
+    accounts = sorted({r.account_dr for r in rows if _revalued(r.account_dr)} | {r.account_cr for r in rows if _revalued(r.account_cr)})
     balances = entry_balances(doc.organization, accounts, last_day) if accounts else []
     details = []
     for row in rows:
         # the revalued account is on the debit side for a gain and on the credit side for a loss
-        side = "dr" if row.account_dr in K2_ACCOUNTS else "cr"
+        side = "dr" if _revalued(row.account_dr) else "cr"
         account = row.get(f"account_{side}")
         currency = row.get(f"currency_{side}")
         difference = flt(row.amount) if side == "dr" else -flt(row.amount)

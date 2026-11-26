@@ -45,12 +45,16 @@ def _last_day(doc):
 
 
 def _currency_accounts() -> list[str]:
-    """Accounts of the step that keep the currency accounting in the chart (377 is not one in the standard chart)."""
-    return frappe.get_all(
+    """Accounts of the step that keep the currency accounting in the chart (377 is not one in the standard chart).
+
+    A subaccount of an account of the step is one too (3722, 6852 …, T-2557); a group has no entries of its own.
+    """
+    rows = frappe.get_all(
         "Ledger Account",
-        filters={"name": ["in", list(ACCOUNTS)], "currency_accounting": 1},
-        pluck="name",
+        filters={"currency_accounting": 1, "is_group": 0},
+        fields=["name", "parent_account"],
     )
+    return sorted(r.name for r in rows if r.name in ACCOUNTS or r.parent_account in ACCOUNTS)
 
 
 def _format_rate(rate) -> str:

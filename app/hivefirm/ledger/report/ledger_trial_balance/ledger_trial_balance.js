@@ -107,7 +107,8 @@ frappe.query_reports["Ledger Trial Balance"] = {
         }
         if (data.bold && !data.is_total) html = `<b>${html}</b>`;
         if (data.indent && name === "account") {
-            html = `<span style="padding-left: ${data.indent * 16}px">${html}</span>`;
+            // inline-block: a group row of the second level (it has subaccounts of the third) wraps its text in a block
+            html = `<span style="display: inline-block; padding-left: ${data.indent * 16}px">${html}</span>`;
         }
         if (red) {
             const hint = frappe.utils.escape_html(data.hint || "");

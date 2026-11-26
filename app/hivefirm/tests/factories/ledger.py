@@ -147,13 +147,15 @@ def make_tax_kind(**values):
 
     if not frappe.db.exists("Ledger Account", "641"):
         make_ledger_account(code="641")
+    # 641 with the subaccounts of 1C is a group (T-2557): a tax kind posts to «Розрахунки з інших податків»
+    account = "6415" if frappe.db.exists("Ledger Account", "6415") else "641"
 
     tag = make_tag(6, alphabet=string.ascii_lowercase + string.digits)
     defaults = {
         "doctype": "Tax Kind",
         "code": f"tax_{tag}",
         "tax_name": f"Tax {tag}",
-        "account": "641",
+        "account": account,
     }
     defaults.update(values)
     doc = frappe.get_doc(defaults)

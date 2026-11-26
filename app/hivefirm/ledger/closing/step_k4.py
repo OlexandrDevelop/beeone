@@ -29,7 +29,8 @@ TARGETS = {
     **dict.fromkeys(("901", "902", "903", "943"), OPERATING),
     **dict.fromkeys(("92", "93", "942", "944", "945", "947", "948", "949"), OPERATING),
     **dict.fromkeys(("711", "712", "714", "715", "716", "719"), OPERATING),
-    "73": FINANCIAL,
+    # 73 with its subaccounts (T-2557): asked together, every subaccount is closed by its own entry
+    **dict.fromkeys(("73", "731", "732", "733"), FINANCIAL),
     **dict.fromkeys(("951", "952"), FINANCIAL),
     **dict.fromkeys(("742", "744", "746"), OTHER),
     **dict.fromkeys(("972", "974", "976", "977"), OTHER),

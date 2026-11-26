@@ -234,7 +234,7 @@ def vat_unmatched(organization, date_from, date_to):
     """The balance of 643 / 644 by a settlement document older than 30 days: there is no tax invoice."""
     from frappe.utils import date_diff
 
-    accounts = _leaf_accounts(lambda code: code in VAT_ACCOUNTS)
+    accounts = _leaf_accounts(lambda code: code[:3] in VAT_ACCOUNTS)  # 643/644 or their subaccounts 6431… (T-2557)
     if not accounts:
         return []
     end = getdate(date_to)

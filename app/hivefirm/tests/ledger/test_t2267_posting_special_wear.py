@@ -19,7 +19,7 @@ class SpecialWearCase(PostingCase):
         from hivefirm.tests.factories.finance import make_income_expense_item
         from hivefirm.tests.factories.ledger import make_ledger_account_mapping
 
-        make_ledger_account_mapping(account_purpose="stock", organization=self.payer, object_type="Item", object=self.item, account="22")
+        make_ledger_account_mapping(account_purpose="stock", organization=self.payer, object_type="Item", object=self.item, account="221")  # 22 is a group with 221 as in 1C (T-2557)
         self.expense_item = make_income_expense_item().name
 
     def allocation(self, cost, unexpensed, **values):
@@ -53,23 +53,23 @@ class TestSpecialWearIssuePostings(SpecialWearCase):
         result = entries(self._doc("at_once", 1000))
         self.assertEqual(codes(result), ["СО-1"])
         self.assertEntry(
-            result[0], "92", "22", 1000,
+            result[0], "92", "221", 1000,
             dr__income_expense_item=self.expense_item, dr__department=self.department, cr__item=self.item, cr__warehouse=self.warehouse,
         )
         self.assertEqual(result[0]["qty_cr"], 2, "СО-1 quantity")
 
     def test_so_1_and_so_2_half_and_half(self):
         result = by_code(entries(self._doc("half", 500)))
-        self.assertEntry(result["СО-1"], "92", "22", 500, cr__item=self.item)
+        self.assertEntry(result["СО-1"], "92", "221", 500, cr__item=self.item)
         self.assertEqual(result["СО-1"]["qty_cr"], 2, "СО-1 quantity")
-        self.assertEntry(result["СО-2"], "39", "22", 500, dr__income_expense_item=self.expense_item, cr__item=self.item, cr__warehouse=self.warehouse)
+        self.assertEntry(result["СО-2"], "39", "221", 500, dr__income_expense_item=self.expense_item, cr__item=self.item, cr__warehouse=self.warehouse)
         # «так (Кт) — лише для „Рівномірно“»
         self.assertFalse(result["СО-2"].get("qty_cr"), "СО-2: no quantity for «50 % + 50 %»")
 
     def test_so_2_even_whole_cost_to_39_with_the_quantity(self):
         result = entries(self._doc("even", 0))
         self.assertEqual(codes(result), ["СО-2"])
-        self.assertEntry(result[0], "39", "22", 1000, dr__income_expense_item=self.expense_item, cr__item=self.item)
+        self.assertEntry(result[0], "39", "221", 1000, dr__income_expense_item=self.expense_item, cr__item=self.item)
         self.assertEqual(result[0]["qty_cr"], 2, "СО-2 quantity for «Рівномірно»")
 
     def test_reflect_off_no_entries(self):
@@ -118,18 +118,18 @@ class TestSpecialWearReturnPostings(SpecialWearCase):
     def test_so_4_restored_expense_and_so_5_unexpensed_value(self):
         result = by_code(entries(self._doc(self.allocation(1000, 600))))
         self.assertEntry(
-            result["СО-4"], "22", "92", 400,
+            result["СО-4"], "221", "92", 400,
             dr__item=self.item, dr__warehouse=self.warehouse, cr__income_expense_item=self.expense_item, cr__department=self.department,
         )
         self.assertEqual(result["СО-4"]["qty_dr"], 2, "СО-4 quantity")
-        self.assertEntry(result["СО-5"], "22", "39", 600, dr__item=self.item, cr__income_expense_item=self.expense_item)
+        self.assertEntry(result["СО-5"], "221", "39", 600, dr__item=self.item, cr__income_expense_item=self.expense_item)
         # «так (Дт), якщо СО-4 рядка = 0»
         self.assertFalse(result["СО-5"].get("qty_dr"), "СО-5: the quantity is in СО-4")
 
     def test_so_5_alone_carries_the_quantity(self):
         result = entries(self._doc(self.allocation(1000, 1000)))
         self.assertEqual(codes(result), ["СО-5"])
-        self.assertEntry(result[0], "22", "39", 1000)
+        self.assertEntry(result[0], "221", "39", 1000)
         self.assertEqual(result[0]["qty_dr"], 2, "СО-5 quantity when СО-4 = 0")
 
     def test_so_4_alone_when_fully_expensed(self):

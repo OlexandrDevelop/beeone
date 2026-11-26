@@ -155,7 +155,8 @@ class LedgerAccount(Document):
             frappe.throw(_("Subaccount code must start with the account code {0}").format(parent))
         if before and before.parent_account == parent:
             return
-        if chart.has_entries(parent):
+        if chart.has_entries(parent) and not self.flags.split_parent:
+            # split_parent: the installer of the subaccounts moves the entries of the parent itself (T-2557)
             frappe.throw(
                 _("Account {0} has entries; first move them to subaccounts (by an accounting operation)").format(
                     parent

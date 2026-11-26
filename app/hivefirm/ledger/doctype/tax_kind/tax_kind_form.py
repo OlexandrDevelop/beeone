@@ -10,7 +10,7 @@ from hivefirm.core.choice import choice
 from hivefirm.core.forms import on_copy, on_create
 
 DOCTYPE = "Tax Kind"
-DEFAULT_ACCOUNT = "641"
+DEFAULT_ACCOUNT = "6415"  # «Розрахунки з інших податків» (T-2557); 641 is a group
 TAX_ACCOUNT_ROOTS = ("641", "642", "651")
 
 

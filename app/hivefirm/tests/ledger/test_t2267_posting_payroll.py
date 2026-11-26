@@ -51,7 +51,7 @@ class TestPayrollAccrualPostings(PostingCase):
 
     def test_zp_2_pit_and_zp_3_military_levy(self):
         result = by_code(entries(self._doc()))
-        self.assertEntry(result["ЗП-2"], "661", "641", 1800, dr__employee="Пр-5", cr__tax_kind=self.pit)
+        self.assertEntry(result["ЗП-2"], "661", "6411", 1800, dr__employee="Пр-5", cr__tax_kind=self.pit)
         self.assertEntry(result["ЗП-3"], "661", "642", 150, dr__employee="Пр-5", cr__tax_kind=self.levy)
 
     def test_zp_4_other_withholdings_to_the_payee(self):

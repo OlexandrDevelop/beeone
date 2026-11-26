@@ -13,12 +13,12 @@ from hivefirm.tests.base import HiveFirmTestCase
 # Поведінка полів › Код бюджетної класифікації.
 # код: (найменування, рахунок, КБК)
 EXPECTED = {
-    "vat": ("Податок на додану вартість", "641", "14010100"),
-    "income_tax": ("Податок на прибуток", "641", "11021000"),
-    "pit": ("Податок на доходи фізичних осіб", "641", ""),
+    "vat": ("Податок на додану вартість", "6412", "14010100"),  # субрахунки 641 (T-2557)
+    "income_tax": ("Податок на прибуток", "6413", "11021000"),
+    "pit": ("Податок на доходи фізичних осіб", "6411", ""),
     "military_levy": ("Військовий збір", "642", ""),
     "ssc": ("Єдиний соціальний внесок", "651", ""),
-    "single_tax": ("Єдиний податок", "641", "18050400"),
+    "single_tax": ("Єдиний податок", "6414", "18050400"),
 }
 
 
@@ -70,10 +70,10 @@ class TestBuh023TaxKindData(HiveFirmTestCase):
     def test_accounts(self):
         for code, (_name, account, _kbk) in EXPECTED.items():
             self.assertEqual(self._row(code).account, account, code)
-        self.assertEqual(self._row("vat").account, "641")
+        self.assertEqual(self._row("vat").account, "6412")
         self.assertEqual(self._row("military_levy").account, "642")
         self.assertEqual(self._row("ssc").account, "651")
-        self.assertEqual(self._row("single_tax").account, "641")
+        self.assertEqual(self._row("single_tax").account, "6414")
 
     def test_budget_codes(self):
         self.assertEqual(self._row("vat").budget_code, "14010100")
@@ -99,7 +99,7 @@ class TestBuh023TaxKindData(HiveFirmTestCase):
         doc.account = "642"
         with self.assertRaises(frappe.ValidationError):
             doc.save(ignore_permissions=True)
-        self.assertEqual(frappe.db.get_value("Tax Kind", "vat", "account"), "641")
+        self.assertEqual(frappe.db.get_value("Tax Kind", "vat", "account"), "6412")
 
     def test_idempotent(self):
         _install()

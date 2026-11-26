@@ -24,10 +24,10 @@ EXPECTED = {
     "631": ("Розрахунки з вітчизняними постачальниками", "active_passive", "", [CP, CT, SD]),
     "632": ("Розрахунки з іноземними постачальниками", "active_passive", "В", [CP, CT, SD]),
     "64": ("Розрахунки за податками й платежами", "active_passive", "Г", []),
-    "641": ("Розрахунки за податками", "active_passive", "", [TX]),
+    "641": ("Розрахунки за податками", "active_passive", "Г", [TX]),  # субрахунки 6411… (T-2557)
     "642": ("Розрахунки за обов'язковими платежами", "active_passive", "", [TX]),
-    "643": ("Податкові зобов'язання", "active", "", [CP, SD]),
-    "644": ("Податковий кредит", "passive", "", [CP, SD]),
+    "643": ("Податкові зобов'язання", "active", "Г", [CP, SD]),
+    "644": ("Податковий кредит", "passive", "Г", [CP, SD]),
     "65": ("Розрахунки за страхуванням", "passive", "Г", []),
     "651": ("За розрахунками із загальнообов'язкового державного соціального страхування", "passive", "", [TX]),
     "66": ("Розрахунки за виплатами працівникам", "passive", "Г", []),
@@ -35,7 +35,7 @@ EXPECTED = {
     "663": ("Розрахунки за іншими виплатами", "passive", "", [EM]),
     "68": ("Розрахунки за іншими операціями", "active_passive", "Г", []),
     "681": ("Розрахунки за авансами одержаними", "passive", "В", [CP, CT, SD]),
-    "685": ("Розрахунки з іншими кредиторами", "active_passive", "В", [CP, CT]),
+    "685": ("Розрахунки з іншими кредиторами", "active_passive", "ВГ", [CP, CT]),
     "69": ("Доходи майбутніх періодів", "passive", "", ["income_expense_item"]),
 }
 PARENTS = {
@@ -88,7 +88,7 @@ class TestBuh033AccountsClass56(HiveFirmTestCase):
     def test_groups_flags(self):
         rows = self._group()
         self.assertEqual({r.name for r in rows if int(r.is_group)}, {c for c, v in EXPECTED.items() if "Г" in v[2]})
-        self.assertEqual(sum(1 for r in rows if int(r.is_group)), 7)
+        self.assertEqual(sum(1 for r in rows if int(r.is_group)), 11)
         self.assertEqual(sum(1 for r in rows if int(r.quantity_accounting)), 0)
         self.assertEqual(sum(1 for r in rows if int(r.currency_accounting)), 5)
         self.assertEqual(sum(1 for r in rows if int(r.off_balance)), 0)

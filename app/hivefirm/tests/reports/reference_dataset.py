@@ -215,7 +215,7 @@ def build() -> Dataset:
     docs["D8"] = make_ledger_operation(
         organization=ds.organization, posting_date="2026-10-10",
         entries=[{
-            "account_dr": "152", "subconto_dr_kind_1": "fixed_asset", "subconto_dr_doctype_1": "Fixed Asset",
+            "account_dr": "1521", "subconto_dr_kind_1": "fixed_asset", "subconto_dr_doctype_1": "Fixed Asset",
             "subconto_dr_1": ds.asset, "account_cr": "401", "amount": 1200,
         }],
     )

@@ -50,6 +50,8 @@ def cash_flow_item_id(code):
     code = str(code or "").strip()
     if code in CASH_FLOW_ITEM_EXACT:
         return CASH_FLOW_ITEM_EXACT[code]
+    if code[:-1] in CASH_FLOW_ITEM_EXACT and len(code) == 4:
+        return CASH_FLOW_ITEM_EXACT[code[:-1]]  # a subaccount of the second order (6851 of 685, T-2557)
     for prefix, predefined_id in CASH_FLOW_ITEM_PREFIXES.items():
         if code.startswith(prefix):
             return predefined_id
