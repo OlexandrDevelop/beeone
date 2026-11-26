@@ -268,8 +268,8 @@ function makeServer(token = process.env.SIGN_TOKEN || "") {
 
 if (require.main === module) {
   if (!process.env.SIGN_TOKEN) {
-    console.error("SIGN_TOKEN is not set");
-    process.exit(1);
+    // every call but /health is refused until the token is set
+    console.error("SIGN_TOKEN is not set: the service refuses every call");
   }
   const port = Number(process.env.PORT || 8790);
   makeServer().listen(port, () => console.log(`hivefirm-sign ${VERSION} on :${port}`));
