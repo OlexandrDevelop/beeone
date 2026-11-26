@@ -35,6 +35,8 @@ def ensure_register():
         "time_field": "posting_time",
         "direction_field": "movement",
         "totals": "Monthly turnovers",
+        # no balance control: the totals are written at the commit, parallel postings of one key do not queue (beeone)
+        "defer_totals": 1,
     }
     fields = [field("organization", "Dimension", 1)]
     fields += [
