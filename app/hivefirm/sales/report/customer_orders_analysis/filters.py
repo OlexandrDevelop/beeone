@@ -212,16 +212,17 @@ def group_orders(orders, grouping=None, sum_fields=("order_amount",)) -> list:
 
     tree = {}
     shown = {}
-    for order in orders:
-        order.order_amount = order.document_amount
-        # indicators of the order (ordered, shipped, remainder, %, paid, overdue): docs/продажі/звіт-аналіз-замовлень.md:42-52
-        shown[order.name] = order_metrics.metrics(order.name)
-        for path in paths(order):
-            node = tree
-            for value in path:
-                node = node.setdefault(value, {"__rows": [], "__all": []})
-                node["__all"].append(shown[order.name])
-            node["__rows"].append(order)
+    with order_metrics.prefetched([o.name for o in orders]):
+        for order in orders:
+            order.order_amount = order.document_amount
+            # indicators of the order (ordered, shipped, remainder, %, paid, overdue): docs/продажі/звіт-аналіз-замовлень.md:42-52
+            shown[order.name] = order_metrics.metrics(order.name)
+            for path in paths(order):
+                node = tree
+                for value in path:
+                    node = node.setdefault(value, {"__rows": [], "__all": []})
+                    node["__all"].append(shown[order.name])
+                node["__rows"].append(order)
 
     rows = []
 

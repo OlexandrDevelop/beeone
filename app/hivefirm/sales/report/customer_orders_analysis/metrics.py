@@ -29,8 +29,71 @@ def percent(part, whole):
     return flt(flt(part) / flt(whole) * 100, 1)
 
 
+# ---- prefetch: the indicators of all the orders of a report by a few grouped queries (not five per order)
+
+def prefetch(names):
+    """Read the registers, the orders and the states of `names` at once for the request; metrics() uses them."""
+    names = [n for n in dict.fromkeys(names) if n]
+    cache = {"docs": {}, "quantities": {}, "shipped": {}, "paid": {}, "states": {}}
+    if names:
+        for doc in frappe.get_all(ORDER, filters={"name": ["in", names]},
+                                  fields=["name", "document_amount", "order_state", "shipment_date", "currency"],
+                                  limit_page_length=0):
+            cache["docs"][doc.name] = doc
+        quantities = {n: [0.0, 0.0] for n in names}
+        for row in frappe.get_all(ORDERS_REGISTER, filters={"customer_order": ["in", names]},
+                                  fields=["customer_order", "qty", "registrar_type"], limit_page_length=0):
+            qty = flt(row.qty)
+            if qty > 0:
+                quantities[row.customer_order][0] += qty
+            elif row.registrar_type != ORDER:
+                quantities[row.customer_order][1] -= qty
+        cache["quantities"] = {n: (flt(o, QTY_PRECISION), flt(sh, QTY_PRECISION)) for n, (o, sh) in quantities.items()}
+        shipped = dict.fromkeys(names, 0.0)
+        for row in frappe.get_all(SALES_REGISTER, filters={"customer_order": ["in", names]},
+                                  fields=["customer_order", "amount", "vat_amount"], limit_page_length=0):
+            shipped[row.customer_order] += flt(row.amount) + flt(row.vat_amount)
+        cache["shipped"] = {n: flt(v, MONEY_PRECISION) for n, v in shipped.items()}
+        paid = dict.fromkeys(names, 0.0)
+        for row in frappe.get_all(SETTLEMENTS, filters={
+            "customer_order": ["in", names],
+            "settlement_type": ["in", ["advance", "debt"]],
+            "registrar_type": ["in", [*RECEIPT_DOCUMENTS, *REFUND_DOCUMENTS]],
+        }, fields=["customer_order", "amount", "direction", "settlement_type"], limit_page_length=0):
+            credit = (row.settlement_type == "advance") == (row.direction == "receipt")
+            paid[row.customer_order] += abs(flt(row.amount)) * (1 if credit else -1)
+        cache["paid"] = {n: flt(v, MONEY_PRECISION) for n, v in paid.items()}
+    for state in frappe.get_all(STATE, fields=["name", "state_group", "color"], limit_page_length=0):
+        cache["states"][state.name] = (state.state_group, state.color)
+    frappe.local.hf_order_metrics = cache
+    return cache
+
+
+class prefetched:
+    """`with prefetched(names):` — the indicators of the orders by grouped queries inside the block only."""
+
+    def __init__(self, names):
+        self.names = names
+
+    def __enter__(self):
+        return prefetch(self.names)
+
+    def __exit__(self, *exc):
+        frappe.local.hf_order_metrics = None
+
+
+def _cached(part, key):
+    cache = getattr(frappe.local, "hf_order_metrics", None)
+    if cache and key in cache[part]:
+        return True, cache[part][key]
+    return False, None
+
+
 def _order_doc(order):
     if isinstance(order, str):
+        hit, doc = _cached("docs", order)
+        if hit:
+            return doc
         return frappe.db.get_value(
             ORDER, order, ["name", "document_amount", "order_state", "shipment_date", "currency"], as_dict=True
         ) or frappe._dict(name=order)
@@ -39,6 +102,9 @@ def _order_doc(order):
 
 def order_quantities(order_name) -> tuple:
     """(ordered, shipped): receipts and expenses of the register by the order; the closing expense of the order itself is not a shipment."""
+    hit, value = _cached("quantities", order_name)
+    if hit:
+        return value
     rows = frappe.get_all(
         ORDERS_REGISTER,
         filters={"customer_order": order_name},
@@ -57,6 +123,9 @@ def order_quantities(order_name) -> tuple:
 
 def shipped_amount(order_name) -> float:
     """Σ (amount + vat_amount) of the Sales Register by the order, returns (negative) included."""
+    hit, value = _cached("shipped", order_name)
+    if hit:
+        return value
     rows = frappe.get_all(
         SALES_REGISTER, filters={"customer_order": order_name}, fields=["amount", "vat_amount"], limit_page_length=0
     )
@@ -68,6 +137,9 @@ def paid_amount(order_name) -> float:
 
     Refunds to the customer (the opposite side) reduce the paid amount.
     """
+    hit, value = _cached("paid", order_name)
+    if hit:
+        return value
     rows = frappe.get_all(
         SETTLEMENTS,
         filters={
@@ -90,6 +162,9 @@ def state_info(state):
     """(state_group, color) of the order state."""
     if not state:
         return None, None
+    hit, value = _cached("states", state)
+    if hit:
+        return value
     value = frappe.db.get_value(STATE, state, ["state_group", "color"])
     return tuple(value) if value else (None, None)
 

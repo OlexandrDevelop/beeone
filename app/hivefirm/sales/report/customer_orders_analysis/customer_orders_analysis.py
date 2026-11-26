@@ -234,15 +234,16 @@ def selfcheck(filters=None) -> dict:
 
     result = {"unshipped": [], "paid": [], "completed": []}
     paid_by_counterparty = {}
-    for order in orders:
-        row = order_metrics.metrics(order)
-        group = order_metrics.state_info(order.order_state)[0]
-        balance = frappe.utils.flt(balances.get(order.name), 3)
-        if frappe.utils.flt(row["unshipped_qty"], 3) != balance:
-            result["unshipped"].append(order.name)
-        if group == "completed" and row["unshipped_qty"] != 0:
-            result["completed"].append(order.name)
-        paid_by_counterparty[order.counterparty] = paid_by_counterparty.get(order.counterparty, 0) + row["paid_amount"]
+    with order_metrics.prefetched(names):
+        for order in orders:
+            row = order_metrics.metrics(order)
+            group = order_metrics.state_info(order.order_state)[0]
+            balance = frappe.utils.flt(balances.get(order.name), 3)
+            if frappe.utils.flt(row["unshipped_qty"], 3) != balance:
+                result["unshipped"].append(order.name)
+            if group == "completed" and row["unshipped_qty"] != 0:
+                result["completed"].append(order.name)
+            paid_by_counterparty[order.counterparty] = paid_by_counterparty.get(order.counterparty, 0) + row["paid_amount"]
 
     payments = {}
     for order in orders:

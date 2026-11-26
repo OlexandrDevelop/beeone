@@ -519,7 +519,9 @@ def execute(filters=None):
     settings = current(REPORT) if current else {"groupings": [], "resource_layout": "stacked", "hidden_resources": []}
     filters = apply_structure(filters, settings)
     message = _report_message(filters)
-    violations = self_check(filters)
+    # the control relations of the docs («Перевірка правильності») run on demand (filter self_check, or site config
+    # hivefirm_report_self_check), not on every opening of the report by every user
+    violations = self_check(filters) if (filters.get("self_check") or frappe.conf.get("hivefirm_report_self_check")) else []
     if violations:
         message += "<br>" + "<br>".join(violations)
     columns, data = get_columns(filters), get_data(filters)

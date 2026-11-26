@@ -422,10 +422,16 @@ def build_records(filters):
         for name in MEASURES:
             totals[name] += rec[name]
     result = []
+    stock_uoms = dict(
+        frappe.get_all(
+            "Item", filters={"name": ["in", list({r["item"] for r in records.values()}) or [""]]},
+            fields=["name", "stock_uom"], as_list=True, limit_page_length=0,
+        )
+    )  # one query, not one per row
     for key, rec in records.items():
         factor, uom = units.get(rec["item"], (1.0, None))
         if filters.display_uom != DISPLAY_UOM_STORAGE or not uom:
-            factor, uom = 1.0, frappe.db.get_value("Item", rec["item"], "stock_uom")
+            factor, uom = 1.0, stock_uoms.get(rec["item"])
         for name in MEASURES:
             rec[name] = flt(rec[name] / factor, PRECISION)
         rec["uom"] = uom
@@ -685,7 +691,10 @@ def execute(filters=None):
         filters.grouping = levels
     records = build_records(filters)
     rows = build_rows(filters, records)
-    violations = self_check(filters)
+    # the control relations of the docs («Перевірка правильності») build the report a second time and «Залишки
+    # запасів» besides: they run on demand (filter self_check, or site config hivefirm_report_self_check), not on
+    # every opening of the report by every user
+    violations = self_check(filters) if (filters.get("self_check") or frappe.conf.get("hivefirm_report_self_check")) else []
     message = _report_message(filters)
     if violations:
         message += "<br>" + "<br>".join(violations)
