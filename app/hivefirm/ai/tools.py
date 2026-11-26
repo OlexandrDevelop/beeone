@@ -227,6 +227,29 @@ def check_stock(organization=None, on_date=None, warehouse=None):
     }
 
 
+def find_items(text, limit=20):
+    """Item names (the internal ids) of what a user calls an item: the code with or without its leading zeros
+    («1165» is 000001165), the article, a barcode, the id, or a part of the name. [] when nothing matches."""
+    text = (text or "").strip()
+    if not text:
+        return []
+    if frappe.db.exists("Item", text):
+        return [text]
+    found = frappe.db.sql(
+        """select name from `tabItem`
+        where item_code = %(t)s or sku = %(t)s
+           or (%(digits)s and trim(leading '0' from item_code) = trim(leading '0' from %(t)s) and trim(leading '0' from %(t)s) <> '')
+        limit %(limit)s""",
+        {"t": text, "digits": text.isdigit(), "limit": limit},
+        pluck=True,
+    )
+    if not found and frappe.db.exists("DocType", "Item Barcode"):
+        found = frappe.get_all("Item Barcode", filters={"barcode": text}, pluck="item", limit=limit)
+    if not found:
+        found = frappe.get_all("Item", filters={"item_name": ("like", f"%{text}%"), "is_group": 0}, pluck="name", limit=limit)
+    return list(dict.fromkeys(found))
+
+
 def stock_balance(item=None, warehouse=None, on_date=None, organization=None, limit=30):
     """Quantity and cost of the goods on the warehouses."""
     _need_read("Stock")
@@ -235,8 +258,13 @@ def stock_balance(item=None, warehouse=None, on_date=None, organization=None, li
     conditions = ["s.organization = %(organization)s", "s.posting_date <= %(on_date)s"]
     values = {"organization": organization, "on_date": on_date}
     if item:
-        conditions.append("(s.item = %(item)s or i.item_name ilike %(like)s)")
-        values.update(item=item, like=f"%{item}%")
+        names = find_items(item)
+        if names:
+            conditions.append("s.item in %(items)s")
+            values["items"] = tuple(names)
+        else:
+            conditions.append("(s.item = %(item)s or i.item_name ilike %(like)s)")
+            values.update(item=item, like=f"%{item}%")
     if warehouse:
         conditions.append("(s.warehouse = %(warehouse)s or b.title ilike %(wlike)s)")
         values.update(warehouse=warehouse, wlike=f"%{warehouse}%")
@@ -253,6 +281,82 @@ def stock_balance(item=None, warehouse=None, on_date=None, organization=None, li
         r["qty"], r["amount"] = flt(r.qty, 3), flt(r.amount, 2)
         r["_link"] = link_of("Item", r.item)
     return {"organization": organization, "on_date": str(on_date), "rows": rows, "note": "amount is the cost in the organization's currency"}
+
+
+MOVES_SHOWN = 15
+
+
+def stock_movements(item, warehouse=None, organization=None, on_date=None):
+    """The movements of one item by warehouse with the running balance: where it went below zero and by which document.
+
+    For «why is the balance negative»: the register «Запаси на складах» in the order of the moments, the balance after
+    every movement, the first movement after which it became negative (the document, how much it took, how much there
+    was before) and the last movements; the document types in Ukrainian with links."""
+    _need_read("Stock In Warehouses")
+    organization = _organization(organization)
+    on_date = getdate(on_date or today())
+    names = find_items(item)
+    if not names:
+        return {"error": "not_found", "message": _("Товар «{0}» не знайдено").format(item)}
+    if len(names) > 1:
+        return {
+            "error": "ambiguous",
+            "message": _("Знайдено кілька товарів, уточніть код"),
+            "items": [{"item": n, "title": frappe.db.get_value("Item", n, "item_name"), "_link": link_of("Item", n)} for n in names[:10]],
+        }
+    name = names[0]
+    meta = frappe.db.get_value("Item", name, ["item_name", "item_code", "stock_uom"], as_dict=True)
+    conditions = ["item = %(item)s", "organization = %(organization)s", "posting_date <= %(on_date)s"]
+    values = {"item": name, "organization": organization, "on_date": on_date}
+    if warehouse:
+        conditions.append("warehouse = %(warehouse)s")
+        values["warehouse"] = warehouse
+    rows = frappe.db.sql(
+        f"""select warehouse, posting_date, posting_time, registrar_type, registrar, sum(qty) as qty, min(creation) as written
+        from `tabStock In Warehouses` where {' and '.join(conditions)}
+        group by warehouse, posting_date, posting_time, registrar_type, registrar
+        order by warehouse, posting_date, posting_time, written""",
+        values,
+        as_dict=True,
+    )
+    titles = dict(frappe.get_all("Business Unit", fields=["name", "title"], as_list=True))
+    result = []
+    by_wh = {}
+    for r in rows:
+        by_wh.setdefault(r.warehouse, []).append(r)
+    for wh, moves in by_wh.items():
+        balance, first_negative, shown = 0.0, None, []
+        for r in moves:
+            before = balance
+            balance = flt(balance + flt(r.qty), 3)
+            entry = {
+                "date": str(r.posting_date),
+                "document": f"{_(r.registrar_type)} {r.registrar}",
+                "qty": flt(r.qty, 3),
+                "balance_before": flt(before, 3),
+                "balance_after": balance,
+                "_link": link_of(r.registrar_type, r.registrar),
+            }
+            if first_negative is None and balance < -EPS_QTY and before >= -EPS_QTY:
+                first_negative = entry
+            shown.append(entry)
+        result.append({
+            "warehouse": titles.get(wh) or wh,
+            "balance": balance,
+            "went_negative": first_negative,
+            "movements": len(moves),
+            "last_movements": shown[-MOVES_SHOWN:],
+        })
+    return {
+        "item": meta.item_name,
+        "code": meta.item_code,
+        "unit": meta.stock_uom,
+        "organization": organization,
+        "on_date": str(on_date),
+        "_link": link_of("Item", name),
+        "warehouses": result,
+        "note": "qty and balances are in the unit of the item; went_negative is the first movement after which the balance became negative (the expense took more than balance_before)",
+    }
 
 
 def slow_moving_stock(organization=None, warehouse=None, min_days=90, on_date=None, limit=25):
@@ -559,7 +663,7 @@ def tools():
             "description": "Quantity and cost of goods on the warehouses (by item and warehouse), largest cost first.",
             "parameters": _schema(
                 {
-                    "item": {"type": "string", "description": "Item code or part of its name"},
+                    "item": {"type": "string", "description": "What the user calls the item: its code as typed (with or without the leading zeros), article, barcode or a part of the name"},
                     "warehouse": {"type": "string", "description": "Warehouse code or part of its name"},
                     "on_date": DATE,
                     "organization": ORG,
@@ -569,6 +673,22 @@ def tools():
             "fn": stock_balance,
             "data": True,
             "label": _("Прочитав залишки товарів"),
+        },
+        {
+            "name": "stock_movements",
+            "description": "The movements of ONE item by warehouse with the running balance: the first document after which the balance became negative (how much it took, how much there was), the last movements, links. Use it for «why is the balance negative / where did the stock go».",
+            "parameters": _schema(
+                {
+                    "item": {"type": "string", "description": "What the user calls the item: its code as typed (with or without the leading zeros), article, barcode or a part of the name"},
+                    "warehouse": {"type": "string", "description": "Warehouse id, optional"},
+                    "organization": ORG,
+                    "on_date": DATE,
+                },
+                required=("item",),
+            ),
+            "fn": stock_movements,
+            "data": True,
+            "label": _("Переглянув рух товару"),
         },
         {
             "name": "slow_moving_stock",

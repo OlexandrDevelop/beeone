@@ -247,3 +247,35 @@ class TestAIHelpPages(HiveFirmTestCase):
         page = next(p for p in hf_help.pages() if p["id"] == "склад/підбір-запасів.md")
         self.assertEqual(page["kind"], "reference")
         self.assertNotIn("audits", {p["id"].split("/")[0] for p in hf_help.pages()})
+
+
+class TestAIStockMovements(HiveFirmTestCase):
+    """«Чому по товару з кодом 1165 від'ємний залишок?»: the item is found by its code without the leading zeros and
+    stock_movements names the document after which the balance became negative."""
+
+    def setUp(self):
+        super().setUp()
+        frappe.set_user("Administrator")
+        from hivefirm.tests.factories.inventory import put_record
+
+        self.org = make_organization().name
+        self.wh = make_business_unit(unit_type="warehouse").name
+        self.item = make_item()
+        dims = {"organization": self.org, "warehouse": self.wh, "item": self.item.name, "bin": ""}
+        put_record("Stock In Warehouses", "receipt", qty=5, **dims)
+        self.shipment = put_record("Stock In Warehouses", "expense", qty=8, **dims)
+
+    def test_find_items_by_the_code_without_zeros_the_article_and_the_name(self):
+        code = self.item.item_code
+        self.assertEqual(hf_tools.find_items(code), [self.item.name])
+        self.assertEqual(hf_tools.find_items(code.lstrip("0")), [self.item.name])
+        self.assertEqual(hf_tools.find_items(self.item.name), [self.item.name])
+        self.assertIn(self.item.name, hf_tools.find_items(self.item.item_name))
+
+    def test_stock_movements_names_the_first_negative_document(self):
+        out = hf_tools.stock_movements(self.item.item_code.lstrip("0"), organization=self.org)
+        wh = out["warehouses"][0]
+        self.assertEqual(wh["balance"], -3)
+        neg = wh["went_negative"]
+        self.assertEqual((neg["qty"], neg["balance_before"], neg["balance_after"]), (-8, 5, -3))
+        self.assertIn(self.shipment.name, neg["document"])
