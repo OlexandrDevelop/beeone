@@ -16,4 +16,4 @@ RUN ./env/bin/pip install -e apps/hivefirm && \
     ./env/bin/python -c "import shutil; shutil.copytree('sites/assets', '/home/frappe/image-assets', ignore=shutil.ignore_patterns('node_modules'))"
 COPY --chown=frappe:frappe deploy/bootstrap.sh /home/frappe/bootstrap.sh
 EXPOSE 8000 9000
-CMD ["/home/frappe/frappe-bench/env/bin/gunicorn", "--chdir=/home/frappe/frappe-bench/sites", "--bind=0.0.0.0:8000", "--workers=2", "--threads=4", "--worker-class=gthread", "--timeout=120", "frappe.app:application"]
+CMD ["/home/frappe/frappe-bench/env/bin/gunicorn", "--chdir=/home/frappe/frappe-bench/sites", "--bind=0.0.0.0:8000", "--workers=8", "--threads=4", "--worker-class=gthread", "--timeout=120", "frappe.app:application"]
