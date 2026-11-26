@@ -115,21 +115,19 @@ frappe.query_reports["Ledger Trial Balance"] = {
         }
         return html;
     },
+    // a double click on an account row: ОСВ по рахунку, картка, аналіз, обороти по місяцях і по днях
+    drill_menu(report, row) {
+        return row && row.account_code && !row.is_total ? drill_items(report, row.account_code) : null;
+    },
     onload(report) {
         report.page.add_inner_button(__("Excel"), () => export_file(report, "xlsx"), __("Export"));
         report.page.add_inner_button(__("PDF"), () => export_file(report, "pdf"), __("Export"));
+        // a click on a sum opens the same menu as a double click on the row (as in 1C)
         report.page.main.off("click", "a.ltb-drill").on("click", "a.ltb-drill", (e) => {
+            e.preventDefault();
             const account = $(e.currentTarget).attr("data-account");
-            const balance = $(e.currentTarget).attr("data-kind") === "balance";
-            frappe
-                .call({
-                    method: LTB + (balance ? "drill_balance" : "drill_turnover"),
-                    args: { filters: report.get_values(), account },
-                })
-                .then((r) => {
-                    frappe.route_options = r.message;
-                    frappe.set_route("query-report", balance ? "Ledger Account Trial Balance" : "Ledger Account Card");
-                });
+            const [x, y] = [e.clientX, e.clientY];
+            drill_items(report, account).then((items) => beeone.drill.menu(x, y, __("Drill down"), items));
         });
         show_header_now = () =>
             frappe.call({ method: LTB + "get_header", args: { filters: report.get_values() } }).then((r) => {
@@ -152,6 +150,21 @@ frappe.query_reports["Ledger Trial Balance"] = {
         report.page.add_inner_button(__("Year to Date"), () => set("year_to_date"), group);
     },
 };
+
+function drill_items(report, account) {
+    return frappe
+        .call({ method: LTB + "drill_menu", args: { filters: report.get_values(), account } })
+        .then((r) =>
+            (r.message || []).map((item) => ({
+                icon: "file-text",
+                label: item.label,
+                run: () => {
+                    frappe.route_options = item.filters;
+                    frappe.set_route("query-report", item.report);
+                },
+            }))
+        );
+}
 
 function export_file(report, file_type) {
     open_url_post(frappe.request.url, { cmd: LTB + "export_file", filters: JSON.stringify(report.get_values()), file_type });

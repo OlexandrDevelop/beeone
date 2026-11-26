@@ -235,9 +235,15 @@ def header_lines(filters):
     """Lines above the report: the title with the period, the organizations, the date of generation."""
     return [
         header_text(filters),
-        _(ORGANIZATIONS_LINE).format(", ".join(filters.organizations)),
+        _(ORGANIZATIONS_LINE).format(", ".join(_organization_titles(filters.organizations))),
         _(GENERATED_LINE).format(formatdate(today(), "dd.mm.yyyy")),
     ]
+
+
+def _organization_titles(organizations):
+    """Names of the organizations as 1C shows them («ВІМАКС ПРО»), not their codes."""
+    titles = dict(frappe.get_all("Organization", filters={"name": ["in", list(organizations)]}, fields=["name", "title"], as_list=True))
+    return [titles.get(name) or name for name in organizations]
 
 
 @frappe.whitelist()
@@ -272,6 +278,24 @@ def drill_turnover(filters, account, subconto_kind=None, subconto_value=None):
     if subconto_kind and subconto_value:
         result["subconto_filters"] = json.dumps({subconto_kind: subconto_value})
     return result
+
+
+@frappe.whitelist()
+def drill_menu(filters, account):
+    """The menu of an account cell as in 1C: [{report, label, filters}] — ОСВ по рахунку, картка, аналіз, обороти по місяцях і по днях."""
+    base = drill_balance(filters, account)
+    period = {"date_from": base["date_from"], "date_to": base["date_to"]}
+    many = {**period, "organizations": base["organizations"], "account": account}
+    return [
+        {"report": "Ledger Account Trial Balance", "label": _("ОСВ по рахунку {0}").format(account), "filters": many},
+        {"report": "Ledger Account Card", "label": _("Картка рахунку {0}").format(account),
+            "filters": {**period, "organization": base["organizations"][0], "account": account, "side": "both"}},
+        {"report": "Ledger Account Analysis", "label": _("Аналіз рахунку {0}").format(account), "filters": many},
+        {"report": "Ledger Account Turnover", "label": _("Обороти рахунку {0} по місяцях").format(account),
+            "filters": {**many, "period_step": "Місяць"}},
+        {"report": "Ledger Account Turnover", "label": _("Обороти рахунку {0} по днях").format(account),
+            "filters": {**many, "period_step": "День"}},
+    ]
 
 
 def table_model(filters):

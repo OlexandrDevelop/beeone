@@ -23,11 +23,13 @@ frappe.query_reports["Ledger Account Card"] = {
         return red ? `<span style="${RED}">${text}</span>` : text;
     },
     onload(report) {
+        // the defaults only where empty: a drill-down from another report has already set its period
         const today = frappe.datetime.get_today();
-        report.set_filter_value("date_from", frappe.datetime.month_start(today));
-        report.set_filter_value("date_to", frappe.datetime.month_end(today));
-        report.set_filter_value("side", "both");
-        report.set_filter_value("limit", 5000);
+        const empty = (name) => !report.get_filter_value(name);
+        if (empty("date_from")) report.set_filter_value("date_from", frappe.datetime.month_start(today));
+        if (empty("date_to")) report.set_filter_value("date_to", frappe.datetime.month_end(today));
+        if (empty("side")) report.set_filter_value("side", "both");
+        if (empty("limit")) report.set_filter_value("limit", 5000);
 
         if (!report.get_filter("variant")) {
             const field = report.page.add_field({
