@@ -29,6 +29,7 @@ from hivefirm.ledger.closing import (
 )
 
 DOCTYPE = "Ledger Period Closing"
+MONTH_CLOSING = "Month Closing"
 STEP_DOCTYPE = "Ledger Period Closing Step"
 SEQUENCE = "Ledger Period Closing"
 RESTORE_METHOD = "hivefirm.ledger.closing.runner.restore_outdated"
@@ -332,4 +333,12 @@ def restore_outdated(sequence, key, after, until, trigger) -> None:
         # the closing that is being posted is not outdated by itself
         if trigger is not None and trigger.doctype == DOCTYPE and trigger.name == row.name:
             continue
+        # nor by the management closing of its month: that one posts it (`transfer_to_ledger`) and its К1 reads its result
+        if trigger is not None and trigger.doctype == MONTH_CLOSING and _same_month(trigger, row):
+            continue
         mark_outdated(row.name)
+
+
+def _same_month(trigger, row) -> bool:
+    month = frappe.db.get_value(MONTH_CLOSING, trigger.name, "period_month")
+    return bool(month) and get_first_day(getdate(month)) == get_first_day(getdate(row.posting_date))

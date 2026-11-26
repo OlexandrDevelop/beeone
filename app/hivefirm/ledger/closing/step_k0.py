@@ -18,6 +18,8 @@ MONTH_CLOSING = "Month Closing"
 LEDGER_ENTRY = "Ledger Entry"
 AUXILIARY_ACCOUNT = "000"
 OPPOSITE = {"active": "credit", "passive": "debit"}
+# income and expense accounts: closed every month, their balance is checked by the account total
+RESULT_CLASSES = ("7", "8", "9")
 MONTHS_UK = (
     "січень", "лютий", "березень", "квітень", "травень", "червень",
     "липень", "серпень", "вересень", "жовтень", "листопад", "грудень",
@@ -88,16 +90,21 @@ def _auxiliary_balance_check(organization, last_day):
 
 
 def _posted_documents(doctype, organization, first_day, last_day):
+    """The posted documents of the month that reflect in the ledger: a document with «Відображати в бухобліку» off (the
+    management only documents of 1С, series «УО») writes no entries by design."""
     meta = frappe.get_meta(doctype)
     if not (meta.has_field("organization") and meta.has_field("posting_date")):
         return []
+    filters = {
+        "organization": organization,
+        "docstatus": 1,
+        "posting_date": ["between", [first_day, last_day]],
+    }
+    if meta.has_field("reflect_in_ledger"):
+        filters["reflect_in_ledger"] = 1
     return frappe.get_all(
         doctype,
-        filters={
-            "organization": organization,
-            "docstatus": 1,
-            "posting_date": ["between", [first_day, last_day]],
-        },
+        filters=filters,
         pluck="name",
         order_by=None,
         ignore_permissions=True,
@@ -163,7 +170,9 @@ def _subconto_text(kind, value) -> str:
 def opposite_balances(organization, last_day) -> list:
     """(5) [(account, subconto text, amount)] of the active accounts with a credit and passive with a debit balance.
 
-    The balance is taken by the first subconto; «active-passive» accounts are never checked.
+    The balance is taken by the first subconto; «active-passive» accounts are never checked. The accounts of the classes
+    7–9 (income, expenses, closed into 79 every month) are checked by their total: a closing of 1С wrote 702 / 902 → 791
+    without the subconto, so their subconto keep opposite sums that net to zero.
     """
     from hivefirm.ledger.queries import entry_balances
 
@@ -179,7 +188,8 @@ def opposite_balances(organization, last_day) -> list:
         return []
     totals = {}
     for row in entry_balances(organization, list(kinds), last_day):
-        key = (row["account"], row["types"][0] or "", row["subs"][0] or "")
+        by_total = str(kinds[row["account"]].code or "").startswith(RESULT_CLASSES)
+        key = (row["account"], "", "") if by_total else (row["account"], row["types"][0] or "", row["subs"][0] or "")
         totals[key] = totals.get(key, 0) + row["amount"]
     result = []
     for (account, kind, value), amount in sorted(totals.items(), key=lambda item: (kinds[item[0][0]].code, item[0][2])):

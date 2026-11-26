@@ -40,19 +40,41 @@ ACCOUNTS = [
 ]
 
 
+def _subconto_rows(subconto) -> list[dict]:
+    return [
+        {"reference_doctype": dt, "is_dynamic": int(dt is None), "turnover_only": 0}
+        for dt in subconto
+        if dt is None or frappe.db.exists("DocType", dt)
+    ]
+
+
+def fill_missing_subconto(name, subconto) -> bool:
+    """An existing account of the code with no subconto at all gets the predefined ones (an account made before the chart,
+    e.g. by the 1С migration, could not take the item and the business line of an entry). Returns True when filled."""
+    if not subconto or frappe.db.exists("Management Account Subconto", {"parent": name, "parenttype": "Management Account"}):
+        return False
+    doc = frappe.get_doc("Management Account", name)
+    doc.set("subconto", _subconto_rows(subconto))
+    doc.flags.ignore_permissions = True
+    doc.save()
+    return True
+
+
 def ensure_management_accounts():
-    """Create the missing predefined accounts; existing ones (by code) are left as they are. Idempotent."""
+    """Create the missing predefined accounts; existing ones (by code) are left as they are, except that an account with no
+    subconto gets the predefined subconto. Idempotent."""
     if not frappe.db.table_exists("Management Account"):
         return
     for code, title, parent, kind, qty, cur, off, subconto in ACCOUNTS:
-        if frappe.db.exists("Management Account", {"code": code}):
+        existing = frappe.db.get_value("Management Account", {"code": code}, "name")
+        if existing:
+            fill_missing_subconto(existing, subconto)
             continue
         doc = frappe.get_doc({
             "doctype": "Management Account", "code": code, "title": title, "is_group": int(kind is None),
             "parent_account": parent, "account_type": kind or "active_passive", "quantity_accounting": qty,
             "currency_accounting": cur, "off_balance": off, "predefined_id": "acc_" + code.replace(".", "_"),
-            "subconto": [{"reference_doctype": dt, "is_dynamic": int(dt is None), "turnover_only": 0} for dt in subconto
-                if dt is None or frappe.db.exists("DocType", dt)],
+            "subconto": _subconto_rows(subconto),
         })
         doc.flags.ignore_permissions = True
         doc.insert()

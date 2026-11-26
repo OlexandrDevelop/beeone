@@ -307,6 +307,10 @@ class Depreciation(HiveFirmDocument):
     # ------------------------------------------------------------ checks on posting
 
     def _check_rows_on_post(self):
+        # the depreciation of 1С is taken as it was (migration/utp/assets_depreciation.py): the 100 % of a low-value asset
+        # falls in the month of its commissioning, before the register has its cost at the beginning of the month
+        if frappe.flags.in_migration_utp:
+            return
         for row in self.get(TABLE) or []:
             self._check_row_on_post(row)
 

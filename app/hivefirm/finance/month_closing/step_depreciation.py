@@ -5,10 +5,12 @@
 
 import frappe
 from frappe import _
+from frappe.utils import get_last_day
 
 from hivefirm.finance.month_closing import StepResult
 
 DOCTYPE = "Depreciation"
+POSTING_TIME = "23:59:00"
 
 
 def _existing(doc):
@@ -28,8 +30,12 @@ def run_depreciation(doc) -> StepResult:
         return StepResult("failed", [_("Нарахування амортизації {0} не проведено").format(found.name)])
     from hivefirm.assets.doctype.depreciation.depreciation_form import fill_assets
 
+    # the accrual of the month is dated by its last day, before the closing of the month reads the expenses
     depreciation = frappe.get_doc(
-        {"doctype": DOCTYPE, "organization": doc.organization, "period_month": doc.period_month, "created_by_closing": 1}
+        {
+            "doctype": DOCTYPE, "organization": doc.organization, "period_month": doc.period_month,
+            "posting_date": get_last_day(doc.period_month), "posting_time": POSTING_TIME, "created_by_closing": 1,
+        }
     )
     fill_assets(depreciation)
     depreciation.insert(ignore_permissions=True)

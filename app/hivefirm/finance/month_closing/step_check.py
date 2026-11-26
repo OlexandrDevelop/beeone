@@ -3,7 +3,7 @@
 
 """Month closing step «Перевірка перед закриттям» (А1): fills the table of the remarks, writes no movements.
 
-`error` blocks the next steps, `warning` only informs.
+`error` blocks the next steps, `warning` only informs; the unposted documents of the month are warnings.
 """
 
 import frappe
@@ -77,8 +77,10 @@ def collect(doc) -> list[dict]:
     from hivefirm.company import policy
 
     issues = []
+    # an unposted document is a remark, as in 1С: an order not agreed, a payment order not yet paid by the bank and a draft
+    # shipment do not touch the books and do not stop the closing
     for draft in _drafts(doc):
-        issues.append({"severity": "error", **draft, "message": _("Документ не проведено")})
+        issues.append({"severity": "warning", **draft, "message": _("Документ не проведено")})
     for currency in _missing_rates(doc):
         issues.append({"severity": "error", "message": _("Немає курсу валюти {0} на кінець місяця").format(currency)})
     if not policy.policy_on_date(doc.organization, doc.period_month):
