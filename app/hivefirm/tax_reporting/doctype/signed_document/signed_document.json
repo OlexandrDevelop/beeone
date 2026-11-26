@@ -21,6 +21,7 @@
     "signer_code",
     "issuer",
     "sent_at",
+    "dps_id",
     "dps_reg_number",
     "comment",
     "receipts"
@@ -101,10 +102,11 @@
     },
     {
       "fieldname": "xml_content",
-      "fieldtype": "Long Text",
+      "fieldtype": "Code",
       "label": "Вміст XML",
       "reqd": 1,
-      "read_only": 1
+      "read_only": 1,
+      "options": "XML"
     },
     {
       "fieldname": "xml_hash",
@@ -133,7 +135,7 @@
       "fieldname": "provider",
       "fieldtype": "Select",
       "label": "Провайдер",
-      "options": "\niit_eusign\ntest\nother",
+      "options": "\niit_eusign\ntest\nother\ndstu_server",
       "reqd": 1,
       "read_only": 1
     },
@@ -166,6 +168,14 @@
       "fieldtype": "Datetime",
       "label": "Надіслано",
       "read_only": 1
+    },
+    {
+      "fieldname": "dps_id",
+      "fieldtype": "Data",
+      "label": "Ідентифікатор у ДПС",
+      "read_only": 1,
+      "no_copy": 1,
+      "length": 40
     },
     {
       "fieldname": "dps_reg_number",

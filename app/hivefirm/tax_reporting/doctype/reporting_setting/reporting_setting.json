@@ -26,11 +26,15 @@
     "key_file_name",
     "key_data",
     "key_password",
+    "key_file",
+    "sign_certificate_file",
+    "encrypt_certificate_file",
     "dps_section",
     "dps_environment",
     "api_url",
     "dps_encrypt",
     "dps_certificate",
+    "dps_certificate_file",
     "api_key",
     "contact_section",
     "contact_email",
@@ -106,9 +110,10 @@
       "fieldname": "provider",
       "fieldtype": "Select",
       "label": "Провайдер КЕП і подання",
-      "options": "iit_eusign\ntest\nother",
+      "options": "iit_eusign\ntest\nother\ndstu_server",
       "default": "iit_eusign",
-      "reqd": 1
+      "reqd": 1,
+      "description": "dstu_server — КЕП на сервері (ДСТУ 4145, сервіс підпису HiveFirm)"
     },
     {
       "fieldname": "sign_level",
@@ -192,6 +197,28 @@
       "no_copy": 1
     },
     {
+      "fieldname": "key_file",
+      "fieldtype": "Attach",
+      "label": "Файл ключа (Key-6.dat, .jks, .pfx)",
+      "permlevel": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "sign_certificate_file",
+      "fieldtype": "Attach",
+      "label": "Сертифікат підпису",
+      "permlevel": 1,
+      "no_copy": 1,
+      "description": "Для Key-6.dat; у .jks і .pfx сертифікати вже є"
+    },
+    {
+      "fieldname": "encrypt_certificate_file",
+      "fieldtype": "Attach",
+      "label": "Сертифікат шифрування",
+      "permlevel": 1,
+      "no_copy": 1
+    },
+    {
       "fieldname": "dps_section",
       "fieldtype": "Section Break",
       "label": "Подання до ДПС"
@@ -222,6 +249,12 @@
       "fieldtype": "Text",
       "label": "Сертифікат ДПС для шифрування",
       "depends_on": "dps_encrypt"
+    },
+    {
+      "fieldname": "dps_certificate_file",
+      "fieldtype": "Attach",
+      "label": "Файл сертифіката ДПС для шифрування",
+      "description": "Сертифікат шифрування ДПС (Електронний кабінет → «Сертифікати ДПС»)"
     },
     {
       "fieldname": "api_key",

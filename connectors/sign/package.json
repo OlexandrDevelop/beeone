@@ -1,0 +1,15 @@
+{
+  "name": "hivefirm-sign",
+  "version": "1.0.0",
+  "private": true,
+  "description": "КЕП (ДСТУ 4145) signing service of HiveFirm: CAdES, the transport container of ДПС, receipts",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node --test test/*.test.js" },
+  "license": "MIT",
+  "dependencies": {
+    "encoding": "^0.1.13",
+    "gost89": "^0.1.12",
+    "jkurwa": "1.23.2"
+  }
+}

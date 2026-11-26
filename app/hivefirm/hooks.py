@@ -182,6 +182,8 @@ app_include_js = ["/assets/hivefirm/js/hivefirm_forms.js", "/assets/hivefirm/js/
 beeone_posted_editable = _hf_platform.get_posted_editable()
 # the 1C model: a cancel (unposting) of a document returns it to a draft, there is no cancelled state
 beeone_cancel_to_draft = ["*"]
+# КЕП ДСТУ 4145 through the signing service services/sign (docs/інтеграції/підпис-кеп.md)
+beeone_signature_providers = {"dstu_server": "hivefirm.tax_reporting.integrations.sign_service.DstuServerSignature"}
 beeone_status_machines = "hivefirm.core.platform.get_status_machines"
 # the item of the document lines is searched (where it is ordered, shipped, received): its links get an index
 beeone_indexed_link_doctypes = ["Item"]
@@ -347,6 +349,10 @@ scheduler_events = {
     },
     "daily": [
         "hivefirm.payroll.employee_history.refresh_all_current_fields",
+    ],
+    # the receipts of ДПС of the sent reports and tax invoices (docs/звітність/подання-звітності.md)
+    "hourly": [
+        "hivefirm.tax_reporting.e_filing.refresh_pending",
     ],
 }
 
@@ -538,6 +544,7 @@ beeone_empty_user_permissions = ["hivefirm.administration.doctype.access_group.a
 
 # ADM/NF assets extend the shared hook without replacing its existing entries.
 app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_change_history.js", "/assets/hivefirm/js/hivefirm_report_defaults.js"]
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_e_filing.js"]
 
 # T-2513: fill missing tax applicability rows without overwriting existing matrix choices.
 after_install = [*after_install, "hivefirm.tax_reporting.data.reporting_matrix.ensure_tax_rows"]
