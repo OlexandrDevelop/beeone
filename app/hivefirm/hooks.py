@@ -583,3 +583,7 @@ beeone_ai_personal_fields = {
 # каталоги «Номенклатура» / «Контрагенти» і огляд у їхніх формах
 app_include_css = [*app_include_css, "/assets/hivefirm/css/hivefirm_catalog.css", "/assets/hivefirm/css/hivefirm_overview.css"]
 app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_overview.js"]
+
+# the numbers of the tax invoices and their adjustments have no gaps: their counter stays in the transaction of the
+# document (beeone numbering); every other document type takes its number in a short transaction of its own
+beeone_numbering_in_transaction = ["Tax Invoice", "Tax Invoice Adjustment"]

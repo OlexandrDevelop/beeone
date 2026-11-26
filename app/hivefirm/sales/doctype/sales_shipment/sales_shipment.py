@@ -18,6 +18,7 @@ from frappe.utils import flt
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.forms import recalculate_totals
 from hivefirm.core.numbering import name_for
+from hivefirm.sales.doctype.sales_shipment.sales_shipment_balance_checks import check_balances_after_movements
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_post_checks import check_unpost
 from hivefirm.inventory.balances import _allow_negative, _number
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_registry import (
@@ -201,6 +202,11 @@ class SalesShipment(HiveFirmDocument):
 
     def before_cancel(self):
         check_unpost(self)
+
+    def check_balances(self):
+        """After the movements are written (HiveFirmDocument.post_movements / repost): the balance checks of a posting."""
+        if self.docstatus == 1:
+            check_balances_after_movements(self)
 
     def make_movements(self):
         result = collect_movements(self)

@@ -21,7 +21,6 @@ from hivefirm.inventory.balances import _allow_negative, _number
 from hivefirm.sales.doctype.customer_order import pricing
 from hivefirm.sales.doctype.sales_shipment import sales_shipment_bundles as bundles
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_items_form import CONSIGNED, SALE, TABLE
-from hivefirm.sales.doctype.sales_shipment.sales_shipment_registry import post_check, save_check
 from hivefirm.sales.doctype.sales_shipment.sales_shipment_serials_form import SERIALS
 from hivefirm.sales.platform import CREDIT_LIMIT_OVERRIDE_ROLE
 
@@ -31,7 +30,37 @@ ORDER_WAREHOUSE_MESSAGE = "Склад ордерний: накладна офо�
 
 
 def _balance(doc, register, filters):
-    """Sum of `qty` of the register by the dimensions, without the rows of this document, with the row lock."""
+    """Sum of `qty` of the register by the dimensions, without the rows of this document, with the row lock.
+
+    As 1C: the rows of the current balance of the key are locked (SELECT … FOR UPDATE on the totals of the register,
+    in key order) and the balance is read from them, not from all the movements of the key since the start of the
+    books. A second posting of the same key waits for the first and then reads what it wrote (READ COMMITTED); the
+    callers go through their keys in sorted order, so two documents never lock each other's keys crosswise.
+    """
+    from frappe.beeone.registers import totals
+    from frappe.beeone.registers.meta import get_register
+
+    from hivefirm.core.balances import current_balance
+
+    reg = get_register(register)
+    if not (totals.has_current(reg) and set(filters) <= set(totals.dimensions(reg))):
+        return _balance_of_movements(doc, register, filters)
+    key = {k: ("" if v in (None, "") else v) for k, v in filters.items()}
+    total = sum(flt(r.get("qty")) for r in current_balance(register, filters=key, lock=True, resources=["qty"]))
+    if doc.get("name"):
+        # a posted document edited in place: the balance «before the document» is without its own rows
+        conditions, values = _conditions(filters)
+        values.update(own=doc.name, own_type=doc.doctype)
+        own = frappe.db.sql(
+            f"select coalesce(sum(`qty`), 0) from `tab{register}` where {' and '.join(conditions)} "
+            "and `registrar` = %(own)s and `registrar_type` = %(own_type)s",
+            values,
+        )
+        total -= flt(own[0][0]) if own else 0.0
+    return total
+
+
+def _conditions(filters):
     conditions, values = ["1 = 1"], {}
     for key, value in filters.items():
         if value in (None, ""):
@@ -39,6 +68,12 @@ def _balance(doc, register, filters):
         else:
             conditions.append(f"`{key}` = %({key})s")
             values[key] = value
+    return conditions, values
+
+
+def _balance_of_movements(doc, register, filters):
+    """The sum of the movements under a row lock: a register without current totals or a filter beyond its dimensions."""
+    conditions, values = _conditions(filters)
     if doc.get("name"):
         conditions.append("(`registrar` IS NULL OR `registrar` != %(own)s OR `registrar_type` != %(own_type)s)")
         values.update(own=doc.name, own_type=doc.doctype)
@@ -48,6 +83,11 @@ def _balance(doc, register, filters):
         values,
     )
     return flt(rows[0][0]) if rows else 0.0
+
+
+def _key_order(entry):
+    """Sort key of a (key, value) pair of the needs: the keys are locked in this order by every document."""
+    return tuple("" if part is None else str(part) for part in entry[0])
 
 
 def _title(doctype, name, field="title"):
@@ -90,7 +130,7 @@ def _check_stock(doc, rows, errors):
         parts = needs.setdefault(key, {"name": item.item_name, "orders": {}})["orders"]
         order = row.get("row_order") or None
         parts[order] = parts.get(order, 0.0) + _base_qty(row)
-    for (item, variant, batch), found in needs.items():
+    for (item, variant, batch), found in sorted(needs.items(), key=_key_order):
         base = {
             "organization": doc.get("organization"),
             "warehouse": doc.get("warehouse"),
@@ -101,7 +141,7 @@ def _check_stock(doc, rows, errors):
             base["batch"] = batch
         need = sum(found["orders"].values())
         from_reserve = 0.0
-        for order, qty in found["orders"].items():
+        for order, qty in sorted(found["orders"].items(), key=lambda e: str(e[0] or "")):
             if order:
                 reserve = max(_balance(doc, "Stock", {**base, "customer_order": order}), 0.0)
                 from_reserve += min(qty, reserve)
@@ -124,7 +164,7 @@ def _check_bins(doc, rows, errors):
         key = (row.item, row.get("item_variant") or None, row.get("batch") or None, row.get("bin") or None)
         need, _name = needs.get(key, (0.0, item.item_name))
         needs[key] = (need + _base_qty(row), item.item_name)
-    for (item, variant, batch, bin_), (need, name) in needs.items():
+    for (item, variant, batch, bin_), (need, name) in sorted(needs.items(), key=_key_order):
         filters = {"warehouse": doc.get("warehouse"), "bin": bin_, "item": item, "item_variant": variant}
         if batch:
             filters["batch"] = batch
@@ -145,7 +185,7 @@ def _check_consigned(doc, rows, errors):
         key = (row.item, row.get("item_variant") or None, row.get("batch") or None, row.get("consignor_contract") or None)
         need, _name = needs.get(key, (0.0, item.item_name))
         needs[key] = (need + _base_qty(row), item.item_name)
-    for (item, variant, batch, contract), (need, name) in needs.items():
+    for (item, variant, batch, contract), (need, name) in sorted(needs.items(), key=_key_order):
         filters = {
             "organization": doc.get("organization"),
             "kind": "accepted",
@@ -324,14 +364,9 @@ def _run(doc):
         frappe.throw(errors, as_list=True)
 
 
-@post_check
-def check_balances_on_post(doc):
+def check_balances_after_movements(doc):
+    """The balance checks of a posting (and of a posted document edited in place), run after the movements are written
+    (SalesShipment.check_balances), as 1C controls the balances: the keys are locked by the write of the movements
+    (in key order) and only until the commit, not from the start of the posting. Every check reads the balance
+    «before the document» (without its own rows), so the texts and the numbers are the ones of a check before writing."""
     _run(doc)
-
-
-@save_check
-def check_balances_on_posted_edit(doc):
-    """Editing a posted document in place: the same checks with the same texts."""
-    before = doc.get_doc_before_save() if hasattr(doc, "get_doc_before_save") else None
-    if before is not None and before.docstatus == 1 and doc.docstatus == 1:
-        _run(doc)
