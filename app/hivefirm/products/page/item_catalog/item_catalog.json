@@ -1,0 +1,34 @@
+{
+ "doctype": "Page",
+ "module": "Products",
+ "name": "item-catalog",
+ "page_name": "item-catalog",
+ "roles": [
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Менеджер з продажу"
+  },
+  {
+   "role": "Закупівельник"
+  },
+  {
+   "role": "Комірник"
+  },
+  {
+   "role": "Касир"
+  },
+  {
+   "role": "Бухгалтер"
+  },
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Номенклатура"
+}

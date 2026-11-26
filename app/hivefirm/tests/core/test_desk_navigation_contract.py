@@ -214,6 +214,8 @@ class TestDeskNavigationContract(IntegrationTestCase):
 
     def test_no_working_object_of_the_modules_disappears_from_the_menu(self):
         shown = {(c["type"], c["target"]) for s in self.sections() if s["id"] in HUB_IDS for c in s["commands"]}
+        # an object opened by its page («Номенклатура» → the catalog) is shown when the page is
+        shown |= {key for key, page in hf_desk.REPLACED_BY_PAGE.items() if ("page", page) in shown}
         lost = []
         for sec_id, items in hf_desk.get_desk_sections(user="Administrator").items():
             for item in items:
@@ -348,7 +350,7 @@ class TestDeskNavigationContract(IntegrationTestCase):
         by_id = _by_id(self.sections())
         expected = {
             "sales": ("Counterparty", "Price Type"),
-            "supply_chain": ("Item",),
+            "supply_chain": ("item-catalog",),
         }
         for sid, targets in expected.items():
             refs = {c["target"] for c in by_id[sid]["commands"] if c["column"] == "refs"}

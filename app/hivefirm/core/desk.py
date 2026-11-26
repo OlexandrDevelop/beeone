@@ -219,7 +219,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Резервування товарів", "Stock Reservation"),
         ]),
         ("Каталог та комірки", [
-            ("Номенклатура", "Item"),
+            ("Номенклатура", "item-catalog"),
             ("Склади та комірки", "Storage Bin"),
             ("Серійні номери та партії", "Serial Number"),
         ]),
@@ -638,9 +638,13 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
     return commands
 
 
+# об'єкти, які в меню відкриває сторінка: «Номенклатура» — каталог із залишками і цінами замість списку Item
+REPLACED_BY_PAGE = {("doctype", "Item"): "item-catalog"}
+
+
 def _listed_targets() -> set[tuple[str, str]]:
     """Явні пункти всіх хабів як (тип, ціль): такий об'єкт показується тільки там, де його назвали."""
-    out = set()
+    out = set(REPLACED_BY_PAGE)
     for _hub_id, _label, _icon, groups in HUBS:
         for _group, entries in groups:
             for _label_, target in entries:
