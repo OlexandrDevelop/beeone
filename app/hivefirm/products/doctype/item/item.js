@@ -9,94 +9,7 @@
 frappe.provide("beeone.form");
 
 const IT_API = "hivefirm.products.page.item_catalog.item_catalog.";
-const IT_MONTHS = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
 
-const IT_CSS = `
-.it-hero { display: grid; grid-template-columns: 168px minmax(0, 1fr) minmax(0, 560px); gap: 18px; padding: 14px; align-items: start; }
-.it-photo { width: 168px; }
-.it-ph { width: 168px; height: 168px; border-radius: 10px; background: var(--bf-surface-2, #f1f4f8); display: flex; align-items: center;
-	justify-content: center; overflow: hidden; position: relative; }
-.it-ph img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.it-ph .ini { font-size: 44px; font-weight: 600; color: var(--bf-line-hover, #94a3b8); letter-spacing: -1px; }
-.it-ph .up { position: absolute; right: 6px; bottom: 6px; opacity: 0; transition: opacity .15s; }
-.it-ph:hover .up, .it-ph.empty .up { opacity: 1; }
-.it-thumbs { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
-.it-thumbs img { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; border: 2px solid transparent; cursor: pointer;
-	background: var(--bf-surface-2, #f1f4f8); }
-.it-thumbs img.on { border-color: var(--bf-accent, #2563eb); }
-.it-id { min-width: 0; }
-.it-path { font-size: 12px; color: var(--bf-label, #64748b); margin-bottom: 4px; }
-.it-path a { color: inherit; cursor: pointer; }
-.it-path a:hover { color: var(--bf-accent, #2563eb); }
-.it-name { font-size: 19px; font-weight: 650; line-height: 1.25; color: var(--bf-text, #0f172a); word-break: break-word; }
-.it-full { font-size: 12.5px; color: var(--bf-label, #64748b); margin-top: 3px; }
-.it-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
-.it-chip { font-size: 11.5px; padding: 2px 8px; border-radius: 10px; background: var(--bf-surface-2, #f1f4f8); color: var(--bf-text, #0f172a);
-	white-space: nowrap; }
-.it-chip b { font-weight: 500; color: var(--bf-label, #64748b); margin-right: 3px; }
-.it-chip.off { background: var(--bf-err-weak, #fdecec); color: var(--bf-err, #b42318); }
-.it-chip.copy { cursor: copy; }
-.it-acts { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
-.it-btn { height: 28px; border: 1px solid var(--bf-line-ctl, #cbd5e1); background: var(--bf-surface, #fff); border-radius: 7px; padding: 0 10px;
-	font: inherit; font-size: 12.5px; color: var(--bf-text, #0f172a); cursor: pointer; white-space: nowrap; }
-.it-btn:hover { border-color: var(--bf-accent, #2563eb); color: var(--bf-accent, #2563eb); }
-.it-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.it-kpi { border: 1px solid var(--bf-line, #e4e7ec); border-radius: 9px; padding: 8px 10px; min-width: 0; }
-.it-kpi .l { font-size: 11px; color: var(--bf-label, #64748b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.it-kpi .v { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; overflow: hidden;
-	text-overflow: ellipsis; color: var(--bf-text, #0f172a); }
-.it-kpi .s { font-size: 11px; color: var(--bf-label, #64748b); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.it-kpi.warn .v { color: var(--bf-warn, #8a5300); }
-.it-kpi.bad .v { color: var(--bf-err, #b42318); }
-.it-kpi.acc .v { color: var(--bf-accent, #2563eb); }
-.it-kpi .z { color: var(--bf-line-hover, #94a3b8); }
-.it-cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 10px; align-items: start; }
-.it-left, .it-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.it-sec { padding: 11px 14px; }
-.it-sec + .it-sec { border-top: 1px solid var(--bf-line, #e4e7ec); }
-.it-sec h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--bf-label, #64748b); font-weight: 600;
-	display: flex; align-items: center; gap: 6px; }
-.it-sec h4 a { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--bf-accent, #2563eb); cursor: pointer; }
-.it-t { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.it-t th { white-space: nowrap; font-weight: 500; font-size: 11px; color: var(--bf-label, #64748b); text-align: left; padding: 0 0 4px; }
-.it-t td + td, .it-t th + th { padding-left: 10px; }
-.it-t td { padding: 3px 0; border-top: 1px solid var(--bf-row-line, #f1f5f9); white-space: nowrap; }
-.it-t .r { text-align: right; padding-left: 10px; }
-.it-t td.el { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.it-t a { cursor: pointer; color: var(--bf-text, #0f172a); }
-.it-t a:hover { color: var(--bf-accent, #2563eb); }
-.it .free { font-weight: 600; }
-.it .rs { color: var(--bf-warn, #8a5300); }
-.it .inc { color: var(--bf-accent, #2563eb); }
-.it .neg { color: var(--bf-err, #b42318); font-weight: 600; }
-.it .pos { color: var(--bf-ok, #0f766e); }
-.it .z { color: var(--bf-line-hover, #94a3b8); }
-.it-bar { height: 6px; border-radius: 3px; background: var(--bf-surface-2, #edf0f4); overflow: hidden; display: flex; gap: 2px; margin: 8px 0 4px; }
-.it-bar i { display: block; height: 100%; border-radius: 3px; }
-.it-legend { display: flex; gap: 12px; font-size: 11px; color: var(--bf-label, #64748b); flex-wrap: wrap; }
-.it-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; background: var(--c); }
-.it-alert { background: var(--bf-err-weak, #fdecec); color: var(--bf-err, #b42318); border-radius: 7px; padding: 6px 9px; font-size: 12px; margin-top: 8px; }
-.it-ok { background: var(--bf-ok-weak, #dcf5ef); color: var(--bf-ok, #0f766e); border-radius: 7px; padding: 6px 9px; font-size: 12px; margin-top: 8px; }
-.it-empty { color: var(--bf-line-hover, #94a3b8); font-size: 12.5px; }
-.it-chart { position: relative; }
-.it-chart svg { display: block; height: 150px; overflow: visible; }
-.it-chart .lbl { font-size: 10.5px; fill: var(--bf-label, #64748b); }
-.it-chart .val { font-size: 10.5px; fill: var(--bf-text, #0f172a); font-weight: 600; }
-.it-chart .hit { fill: transparent; cursor: default; }
-.it-chart .hit:hover + .bar, .it-chart .bar.hov { opacity: .8; }
-.it-tip { position: absolute; pointer-events: none; background: var(--bf-text, #0f172a); color: var(--bf-surface, #fff); font-size: 11.5px;
-	padding: 5px 8px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -100%); z-index: 3; font-variant-numeric: tabular-nums; }
-.it-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0; }
-.it-two > .it-sec + .it-sec { border-top: 0; border-left: 1px solid var(--bf-line, #e4e7ec); }
-.bf-form--catalog [data-fieldname="full_name"] textarea { height: 58px !important; min-height: 58px; }
-.bf-form--catalog [data-fieldname="description"] textarea, .bf-form--catalog [data-fieldname="comment"] textarea { height: 110px !important; }
-@media (max-width: 1280px) {
-	.it-hero { grid-template-columns: 140px minmax(0, 1fr); }
-	.it-photo, .it-ph { width: 140px; } .it-ph { height: 140px; }
-	.it-kpis { grid-column: 1 / -1; }
-	.it-cols { grid-template-columns: minmax(0, 1fr); }
-}
-`;
 
 beeone.form.COMMANDS = beeone.form.COMMANDS || {};
 beeone.form.COMMANDS.Item = [
@@ -113,7 +26,6 @@ beeone.form.COMMANDS.Item = [
 
 frappe.ui.form.on("Item", {
 	setup(frm) {
-		frappe.dom.set_style(IT_CSS, "item-form");
 		beeone.form.LAYOUTS[frm.doctype] = {
 			kind: "catalog",
 			head: ["item_name"],
@@ -439,57 +351,16 @@ class ItemView {
 			<div class="it-sec"><h4>${__("Останній рух")}<a data-act="report">${__("усі ›")}</a></h4>${mv}</div>`;
 	}
 
-	chart_svg(months, W) {
-		// один ряд — кількість по місяцях: тонкі стовпчики з заокругленим верхом, підпис лише найбільшого і поточного
-		const H = 150, top = 16, bottom = 20, gap = Math.max(4, Math.round(W / months.length / 3));
-		const n = months.length;
-		const bw = W / n;
-		const max = Math.max(...months.map((m) => m.qty), 0) || 1;
-		const ih = H - top - bottom;
-		const imax = months.findIndex((m) => m.qty === max);
-		const parts = [`<line x1="0" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--bf-line,#e4e7ec)" stroke-width="1"/>`];
-		months.forEach((m, i) => {
-			const x = i * bw + gap / 2;
-			const w = Math.max(2, bw - gap);
-			const h = m.qty > 0 ? Math.max(2, (m.qty / max) * ih) : 0;
-			const y = H - bottom - h;
-			const r = Math.min(4, w / 2, h);
-			const [yy, mm] = m.month.split("-");
-			parts.push(`<rect class="hit" x="${i * bw}" y="${top}" width="${bw}" height="${ih}" data-i="${i}"/>`);
-			if (h)
-				parts.push(
-					`<path class="bar" data-i="${i}" fill="${i === n - 1 ? "var(--bf-accent,#2563eb)" : "var(--bf-accent-line,#b6cbfa)"}" d="M${x},${H - bottom} V${y + r} Q${x},${y} ${x + r},${y} H${
-						x + w - r
-					} Q${x + w},${y} ${x + w},${y + r} V${H - bottom} Z"/>`
-				);
-			if (h && (i === imax || i === n - 1)) parts.push(`<text class="val" x="${x + w / 2}" y="${y - 4}" text-anchor="middle">${this.n(m.qty)}</text>`);
-			parts.push(`<text class="lbl" x="${x + w / 2}" y="${H - 5}" text-anchor="middle">${IT_MONTHS[+mm - 1]}${+mm === 1 ? " " + yy.slice(2) : ""}</text>`);
-		});
-		this.months = months;
-		return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${__("Продажі за 12 місяців")}">${parts.join("")}</svg>`;
-	}
-
 	wire_chart() {
+		const O = hivefirm.overview;
+		const u = this.esc(this.uom(this.data.uom));
+		const months = this.data.monthly.map((m) => ({
+			month: m.month,
+			value: m.qty,
+			tip: `<b>${O.month_label(m.month)}</b> · ${this.n(m.qty)} ${u} · ${this.m(m.amount)}`,
+		}));
 		const $c = this.$charts.find(".it-chart");
-		if (!this.data.monthly.some((m) => m.qty)) return;
-		$c.html(this.chart_svg(this.data.monthly, Math.max(240, Math.round($c.width()))));
-		const $tip = $(`<div class="it-tip" hidden></div>`).appendTo($c);
-		$c.on("mouseenter", ".hit", (e) => {
-			const i = +e.currentTarget.dataset.i;
-			const m = this.months[i];
-			const [yy, mm] = m.month.split("-");
-			const box = $c[0].getBoundingClientRect();
-			const r = e.currentTarget.getBoundingClientRect();
-			$c.find(".bar").removeClass("hov");
-			$c.find(`.bar[data-i="${i}"]`).addClass("hov");
-			$tip.html(`<b>${IT_MONTHS[+mm - 1]} ${yy}</b> · ${this.n(m.qty)} ${this.esc(this.uom(this.data.uom))} · ${this.m(m.amount)}`)
-				.css({ left: r.left - box.left + r.width / 2, top: 8 })
-				.prop("hidden", false);
-		});
-		$c.on("mouseleave", () => {
-			$tip.prop("hidden", true);
-			$c.find(".bar").removeClass("hov");
-		});
+		if (!O.bars($c, months, (v) => this.n(v), __("Продажі за 12 місяців"))) $c.html(`<div class="it-empty">${__("Продажів за рік не було")}</div>`);
 	}
 
 	// ---------------------------------------------------------------- actions

@@ -573,3 +573,7 @@ beeone_ai_personal_fields = {
     "Employee": ["title", "iban", "user"],
     "Individual": ["title", "full_name", "last_name", "first_name", "middle_name", "tax_id", "birth_date"],
 }
+
+# каталоги «Номенклатура» / «Контрагенти» і огляд у їхніх формах
+app_include_css = [*app_include_css, "/assets/hivefirm/css/hivefirm_catalog.css", "/assets/hivefirm/css/hivefirm_overview.css"]
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_overview.js"]

@@ -180,7 +180,7 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
         ]),
         ("Клієнти та CRM", [
             ("Ліди та воронка", "Lead"),
-            ("Клієнти (Контрагенти)", "Counterparty"),
+            ("Клієнти (Контрагенти)", "counterparty-catalog"),
             ("Події та комунікації", "CRM Event"),
         ]),
         ("Документи продажу", [
@@ -638,8 +638,8 @@ def _hub_commands(hub_id: str, groups, desk: dict[str, list[dict[str, Any]]], li
     return commands
 
 
-# об'єкти, які в меню відкриває сторінка: «Номенклатура» — каталог із залишками і цінами замість списку Item
-REPLACED_BY_PAGE = {("doctype", "Item"): "item-catalog"}
+# об'єкти, які в меню відкриває сторінка: «Номенклатура» і «Контрагенти» — каталоги замість списків Item і Counterparty
+REPLACED_BY_PAGE = {("doctype", "Item"): "item-catalog", ("doctype", "Counterparty"): "counterparty-catalog"}
 
 
 def _listed_targets() -> set[tuple[str, str]]:

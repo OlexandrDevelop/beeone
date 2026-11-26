@@ -349,7 +349,7 @@ class TestDeskNavigationContract(IntegrationTestCase):
     def test_shared_catalogs_are_shown_inside_sections_as_references(self):
         by_id = _by_id(self.sections())
         expected = {
-            "sales": ("Counterparty", "Price Type"),
+            "sales": ("counterparty-catalog", "Price Type"),
             "supply_chain": ("item-catalog",),
         }
         for sid, targets in expected.items():

@@ -1,0 +1,31 @@
+{
+ "doctype": "Page",
+ "module": "Counterparties",
+ "name": "counterparty-catalog",
+ "page_name": "counterparty-catalog",
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Керівник"
+  },
+  {
+   "role": "Менеджер з продажу"
+  },
+  {
+   "role": "Закупівельник"
+  },
+  {
+   "role": "Комірник"
+  },
+  {
+   "role": "Бухгалтер"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Контрагенти"
+}
