@@ -21,6 +21,7 @@ from hivefirm.ledger.report.ledger_account_trial_balance.ledger_account_trial_ba
     _main_organization,
     organization_choices,
 )
+from hivefirm.ledger.report.presentation import organization_titles
 
 REPORT = "Ledger Account Analysis"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Керівник", "Адміністратор")
@@ -167,7 +168,7 @@ def get_header(filters):
         _(HEADER).format(
             filters.get("account"), formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy")
         ),
-        "{0}: {1}".format(_("Organizations"), ", ".join(_as_list(filters.organizations))),
+        "{0}: {1}".format(_("Organizations"), ", ".join(organization_titles(_as_list(filters.organizations)))),
     ]
     selected = _subconto_filters(filters.get("subconto_filters"))
     if selected:

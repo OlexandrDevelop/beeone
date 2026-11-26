@@ -10,11 +10,10 @@ The parameter behaviour belongs to BUH-132; BUH-131 adds the variants, the drill
 import frappe
 from frappe import _
 from frappe.beeone import accounting_query as aq
-from frappe.desk.search import get_link_title
 from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, getdate, today
 
 from hivefirm.ledger.policy import organizations_with_ledger
-from hivefirm.ledger.report import structure
+from hivefirm.ledger.report import presentation, structure
 
 REPORT = "Ledger Journal"
 ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
@@ -164,17 +163,6 @@ def _with_subaccounts(accounts):
                     result.append(child)
                     queue.append(child)
     return list(dict.fromkeys(result))
-
-
-def _subconto_text(row, side):
-    parts = []
-    for i in SLOTS:
-        value = row.get(f"subconto_{side}_{i}")
-        if not value:
-            continue
-        doctype = row.get(f"subconto_{side}_doctype_{i}")
-        parts.append((get_link_title(doctype, value) if doctype else None) or value)
-    return "; ".join(parts)
 
 
 def _organizations(filters):
@@ -341,10 +329,11 @@ def get_data(filters, organizations):
         filters.manual_only = 1
     rows, truncated = read_entries(filters, organizations, int(filters.limit))
     entries = []
+    subconto_text = presentation.entry_texts(rows)  # documents «… від …», catalogs by their title
     for row in rows:
         out = frappe._dict(row)
-        out.subconto_dr = _subconto_text(row, "dr")
-        out.subconto_cr = _subconto_text(row, "cr")
+        out.subconto_dr = subconto_text(row, "dr")
+        out.subconto_cr = subconto_text(row, "cr")
         out.tone = _row_tone(out)
         entries.append(out)
     if filters.get("_levels"):

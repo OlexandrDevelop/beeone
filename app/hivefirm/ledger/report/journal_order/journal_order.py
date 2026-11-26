@@ -13,12 +13,11 @@ import json
 import frappe
 from frappe import _
 from frappe.beeone import accounting_query as aq
-from frappe.desk.search import get_link_title
 from frappe.utils import add_days, add_months, flt, formatdate, get_first_day, getdate, today
 
 from hivefirm.ledger import queries
 from hivefirm.ledger.policy import organizations_with_ledger
-from hivefirm.ledger.report import structure
+from hivefirm.ledger.report import presentation, structure
 
 REPORT = "Journal Order"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Адміністратор")
@@ -247,7 +246,7 @@ def _group_label(key, filters):
     sub, doctype, day = key
     parts = []
     if filters.by_subconto:
-        parts.append((get_link_title(doctype, sub) if doctype and sub else None) or sub or _("Without subconto"))
+        parts.append((presentation.title(doctype, sub) if doctype and sub else None) or sub or _("Without subconto"))
     if filters.by_day:
         parts.insert(0 if filters.get("_day_first") else len(parts), formatdate(day, "dd.mm.yyyy"))
     return ", ".join(parts)

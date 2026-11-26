@@ -254,15 +254,9 @@ def get_data(filters):
 
 
 def _value_title(kind, value):
-    doctype = frappe.db.get_value("Subconto Kind", kind, "reference_doctype")
-    if doctype:
-        from frappe.desk.search import get_link_title
+    from hivefirm.ledger.report.presentation import Presenter
 
-        try:
-            return get_link_title(doctype, value) or value
-        except Exception:
-            return value
-    return value
+    return Presenter()(kind, value)
 
 
 def get_header(filters):

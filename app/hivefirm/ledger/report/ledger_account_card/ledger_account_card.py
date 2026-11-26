@@ -8,10 +8,9 @@ import json
 import frappe
 from frappe import _
 from frappe.beeone import accounting_query as aq
-from frappe.desk.search import get_link_title
 from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day, getdate, nowdate
 
-from hivefirm.ledger.report import structure
+from hivefirm.ledger.report import presentation, structure
 
 REPORT = "Ledger Account Card"
 SIDES = ("debit", "credit", "both")
@@ -268,17 +267,6 @@ def _opening_balance(filters, organization, accounts):
     return [d - c for d, c in zip(debit, credit)]
 
 
-def _subconto_text(row, side):
-    parts = []
-    for i in SLOTS:
-        value = row.get(f"subconto_{side}_{i}")
-        if not value:
-            continue
-        doctype = row.get(f"subconto_{side}_doctype_{i}")
-        parts.append((get_link_title(doctype, value) if doctype else None) or value)
-    return "; ".join(parts)
-
-
 def _registrar_text(row):
     if not row.get("registrar"):
         return ""
@@ -294,7 +282,7 @@ def format_balance(value, precision=2):
     return f"{abs(value):.{precision}f}".replace(".", ",") + mark
 
 
-def _line(row, side):
+def _line(row, side, subconto_text):
     own, other = SIDE_COLUMNS[side]
     amount = flt(row.amount)
     return frappe._dict(
@@ -303,9 +291,9 @@ def _line(row, side):
         registrar_type=row.registrar_type,
         registrar_name=row.registrar,
         content=row.content,
-        own_subconto=_subconto_text(row, own),
+        own_subconto=subconto_text(row, own),
         corr_account=row.get(f"account_{other}"),
-        corr_subconto=_subconto_text(row, other),
+        corr_subconto=subconto_text(row, other),
         debit=amount if side == "debit" else 0.0,
         credit=amount if side == "credit" else 0.0,
         qty_dr=flt(row.qty_dr) if side == "debit" else 0.0,
@@ -327,7 +315,9 @@ def get_data(filters):
 
     lines = []
     for side in sides:
-        lines.extend(_line(row, side) for row in _read_side(filters, organization, accounts, side, limit))
+        rows = _read_side(filters, organization, accounts, side, limit)
+        subconto_text = presentation.entry_texts(rows)  # documents «… від …», catalogs by their title
+        lines.extend(_line(row, side, subconto_text) for row in rows)
     lines.sort(key=lambda line: line._key)
     truncated = len(lines) > limit
     lines = lines[:limit]

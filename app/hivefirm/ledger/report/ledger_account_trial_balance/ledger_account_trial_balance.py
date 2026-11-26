@@ -20,6 +20,7 @@ from frappe.utils import add_days, flt, formatdate, get_first_day, get_last_day,
 from hivefirm.ledger.policy import organizations_with_ledger
 from hivefirm.ledger.queries import MAX_LEVELS, REGISTER
 from hivefirm.ledger.report import structure
+from hivefirm.ledger.report.presentation import organization_titles
 
 REPORT = "Ledger Account Trial Balance"
 ROLES = ("Бухгалтер", "Керівник", "Адміністратор")
@@ -218,7 +219,7 @@ def get_header(filters):
             filters[key] = value
     return [
         _(HEADER).format(filters.get("account"), formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy")),
-        "{0}: {1}".format(_("Organizations"), ", ".join(_as_list(filters.organizations))),
+        "{0}: {1}".format(_("Organizations"), ", ".join(organization_titles(_as_list(filters.organizations)))),
     ]
 
 
@@ -337,23 +338,10 @@ def _groups(account, levels, kind_filters):
 
 
 def _presenter():
-    cache = {}
+    """present(kind, value): a document «… від …», a catalog by its title (`hivefirm.ledger.report.presentation`)."""
+    from hivefirm.ledger.report.presentation import Presenter
 
-    def present(kind, value):
-        if not value:
-            return ""
-        key = (kind, value)
-        if key not in cache:
-            doctype = frappe.db.get_value("Subconto Kind", kind, "reference_doctype") if kind else None
-            title = None
-            if doctype and frappe.db.exists("DocType", doctype):
-                title_field = frappe.get_meta(doctype).title_field
-                if title_field:
-                    title = frappe.db.get_value(doctype, value, title_field)
-            cache[key] = title or value
-        return cache[key]
-
-    return present
+    return Presenter()
 
 
 def _split(net, precision=2):
@@ -433,6 +421,9 @@ def get_data(filters):
 
     present = _presenter()
     kinds_of_levels = [None if level in NOT_SUBCONTO else level for level in levels]
+    for depth, kind in enumerate(kinds_of_levels):
+        if kind:  # the titles of a level in one batch
+            present.prefetch(kind, {key[depth] for key in cells if len(key) > depth})
     reg_titles = structure.registrar_titles({key[-1] for key in cells}) if by_registrar else {}
     reg_order = structure.registrar_order(moments)
 

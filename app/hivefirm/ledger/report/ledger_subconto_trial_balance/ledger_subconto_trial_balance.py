@@ -17,6 +17,7 @@ from hivefirm.ledger.policy import organizations_with_ledger
 from hivefirm.ledger.queries import MAX_LEVELS as MAX_SLOTS, REGISTER
 from hivefirm.ledger.report import structure
 from hivefirm.ledger.report.ledger_account_trial_balance import ledger_account_trial_balance as osv
+from hivefirm.ledger.report.presentation import organization_titles
 
 REPORT = "Ledger Subconto Trial Balance"
 ROLES = ("Бухгалтер", "Головний бухгалтер", "Керівник", "Адміністратор")
@@ -211,7 +212,7 @@ def get_header(filters):
     )
     return [
         _(HEADER).format(kinds, formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy")),
-        "{0}: {1}".format(_("Organizations"), ", ".join(as_list(filters.organizations))),
+        "{0}: {1}".format(_("Organizations"), ", ".join(organization_titles(as_list(filters.organizations)))),
     ]
 
 
