@@ -209,6 +209,12 @@ for _event, _handler in (
     if isinstance(_handlers, str):
         _handlers = doc_events["*"][_event] = [_handlers]
     _handlers.append(_handler)
+# the shared copies of the catalogs «Номенклатура» / «Контрагенти» are renewed by a posting and by a change of their elements
+for _event in ("on_submit", "on_cancel", "on_repost", "on_update", "on_trash", "after_rename"):
+    _handlers = doc_events.setdefault("*", {}).setdefault(_event, [])
+    if isinstance(_handlers, str):
+        _handlers = doc_events["*"][_event] = [_handlers]
+    _handlers.append("hivefirm.core.catalog_cache.on_change")
 beeone_operational_posting = ["hivefirm.core.posting_control.operational_doctypes"]
 extend_doctype_class = _hf_platform.get_extend_classes()
 

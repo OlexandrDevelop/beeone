@@ -132,25 +132,6 @@ def tree():
 # ---------------------------------------------------------------- rows
 
 
-def _items(params):
-    filters = {"is_group": 0}
-    if not params.get("show_disabled"):
-        filters["disabled"] = 0
-    names = picker.item_names_in_group(params.get("group"))
-    found = picker.search_items((params.get("search") or "")[:SEARCH_LENGTH])
-    if found is not None:
-        names = [n for n in found if names is None or n in set(names)]
-    if names is not None:
-        filters["name"] = ["in", list(names) or [""]]
-    return frappe.get_all(
-        "Item",
-        filters=filters,
-        fields=["name", "item_name", "item_code", "sku", "stock_uom", "image", "disabled", "min_stock", "item_type"],
-        order_by="item_name, name",
-        limit_page_length=0,
-    )
-
-
 def _sum_by(register, items, fields, filters, date):
     """{tuple(fields): qty} of a register up to the date; RLS of the register by get_list."""
     if not items:
@@ -320,32 +301,31 @@ def _sort_key(sort):
     return lambda r: (r[sort] is None, r[sort] if r[sort] is not None else 0)
 
 
-@frappe.whitelist()
-def get_rows(params=None):
-    """Rows of the catalog and their totals: {"rows": [...], "totals": {...}}."""
-    _check_read()
-    params = _parse(params, {})
-    date = getdate(params.get("date") or today())
-    warehouse = params.get("warehouse") or None
-    flags = {f for f in (params.get("flags") or []) if f in FLAGS}
+def _base_rows(date, warehouse, price):
+    """Every item (not a group, the disabled too) with its figures; {"rows": {name: row}, "parents": {name: parent}}."""
     r = rights()
-    items = _items(params)
+    items = frappe.get_all(
+        "Item",
+        fields=["name", "item_name", "item_code", "sku", "stock_uom", "image", "disabled", "min_stock", "item_type", "parent_item", "is_group"],
+        limit_page_length=0,
+    )
+    parents = {i.name: i.parent_item for i in items}
+    items = [i for i in items if not i.is_group]
     names = [i.name for i in items]
     balances = stock(names, date, warehouse) if r["stock"] else {}
     accounting = ledger(names, date, warehouse) if r["ledger"] else {}
-    price_of = prices(names, params.get("price") or PRICE_LAST_SALE, date, warehouse)
+    price_of = prices(names, price, date, warehouse)
     sales = sold(names, date, warehouse) if frappe.has_permission(SALES_REGISTER, "read") else {}
-
-    rows = []
+    rows = {}
     for item in items:
         bal = balances.get((item.name,), {"total": 0.0, "reserve": 0.0, "expected": 0.0})
         acc = accounting.get(item.name)
-        price = price_of.get(item.name)
+        value = price_of.get(item.name)
         cost = _unit_cost(acc)
         sale = sales.get(item.name) or {}
         free = bal["total"] - bal["reserve"]
         daily = flt(sale.get("qty")) / SALES_DAYS
-        row = {
+        rows[item.name] = {
             "name": item.name,
             "title": item.item_name or item.name,
             "code": item.item_code,
@@ -360,17 +340,53 @@ def get_rows(params=None):
             "expected": bal["expected"],
             "min_stock": flt(item.min_stock),
             "below_min": bool(flt(item.min_stock) and free < flt(item.min_stock)) or free < -QTY_EPS,
-            "price": price,
-            "markup": round((price / cost - 1) * 100) if r["cost"] and price and cost else None,
+            "price": value,
+            "markup": round((value / cost - 1) * 100) if r["cost"] and value and cost else None,
             "acc_qty": acc["qty"] if acc else (0.0 if r["ledger"] else None),
             "acc_amount": acc["amount"] if acc else (0.0 if r["ledger"] else None),
             "ledger_diff": bool(r["ledger"] and r["stock"] and abs((acc["qty"] if acc else 0.0) - bal["total"]) > QTY_EPS),
             "sold": flt(sale.get("qty")),
             "cover_days": round(free / daily) if daily > 0 and free > 0 else None,
         }
-        if _passes(row, flags):
-            rows.append(row)
+    return {"rows": rows, "parents": parents}
 
+
+def _in_group(name, group, parents):
+    seen = set()
+    parent = parents.get(name)
+    while parent and parent not in seen:
+        if parent == group:
+            return True
+        seen.add(parent)
+        parent = parents.get(parent)
+    return False
+
+
+@frappe.whitelist()
+def get_rows(params=None):
+    """Rows of the catalog and their totals: {"rows": [...], "totals": {...}}.
+
+    The figures of all the items come from a shared copy of a minute (core/catalog_cache.py); «Оновити» rebuilds it.
+    """
+    from hivefirm.core.catalog_cache import cached
+
+    _check_read()
+    params = _parse(params, {})
+    date = getdate(params.get("date") or today())
+    warehouse = params.get("warehouse") or None
+    price = params.get("price") or PRICE_LAST_SALE
+    flags = {f for f in (params.get("flags") or []) if f in FLAGS}
+    base = cached("items", [str(date), warehouse, price], lambda: _base_rows(date, warehouse, price), refresh=bool(params.get("refresh")))
+    group = params.get("group")
+    found = picker.search_items((params.get("search") or "")[:SEARCH_LENGTH])
+    rows = [
+        row
+        for row in base["rows"].values()
+        if (params.get("show_disabled") or not row["disabled"])
+        and (found is None or row["name"] in found)
+        and (not group or _in_group(row["name"], group, base["parents"]))
+        and _passes(row, flags)
+    ]
     sort = params.get("sort") if params.get("sort") in SORTS else "title"
     rows.sort(key=_sort_key(sort), reverse=bool(params.get("desc")))
     totals = {
@@ -379,7 +395,7 @@ def get_rows(params=None):
     }
     totals["count"] = len(rows)
     totals["ledger_diff"] = sum(1 for x in rows if x["ledger_diff"])
-    return {"rows": rows, "totals": totals, "rights": r}
+    return {"rows": rows, "totals": totals, "rights": rights()}
 
 
 # ---------------------------------------------------------------- card

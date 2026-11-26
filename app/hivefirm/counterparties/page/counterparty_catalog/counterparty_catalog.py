@@ -101,16 +101,6 @@ def tree():
 # ---------------------------------------------------------------- rows
 
 
-def group_members(group):
-    names, frontier = [group], [group]
-    while frontier:
-        children = frappe.get_all("Counterparty", filters={"parent_counterparty": ["in", frontier]}, pluck="name")
-        children = [c for c in children if c not in names]
-        names.extend(children)
-        frontier = children
-    return [n for n in names if n != group]
-
-
 def search(text):
     words = [w for w in (text or "")[:SEARCH_LENGTH].split() if w]
     if not words:
@@ -123,24 +113,13 @@ def search(text):
     return found or set()
 
 
-def _counterparties(params):
-    filters = {"is_group": 0}
-    if not params.get("show_marked"):
-        filters["deletion_mark"] = 0
-    names = group_members(params["group"]) if params.get("group") else None
-    found = search(params.get("search"))
-    if found is not None:
-        names = [n for n in found if names is None or n in set(names)]
-    if names is not None:
-        filters["name"] = ["in", list(names) or [""]]
+def _all_counterparties():
     return frappe.get_all(
         "Counterparty",
-        filters=filters,
         fields=[
             "name", "counterparty_name", "code", "counterparty_kind", "edrpou", "itn", "is_customer", "is_supplier",
-            "is_other_party", "main_phone", "main_email", "responsible", "deletion_mark", "parent_counterparty",
+            "is_other_party", "main_phone", "main_email", "responsible", "deletion_mark", "parent_counterparty", "is_group",
         ],
-        order_by="counterparty_name, name",
         limit_page_length=0,
     )
 
@@ -267,14 +246,12 @@ def _sort_key(sort):
     return lambda r: (r[sort] is None, r[sort] if r[sort] is not None else 0)
 
 
-@frappe.whitelist()
-def get_rows(params=None):
-    _check_read()
-    params = _parse(params, {})
-    date = getdate(params.get("date") or today())
-    flags = [f for f in (params.get("flags") or []) if f in FLAGS]
+def _base_rows(date):
+    """Every counterparty (not a group, the marked too) with its figures; {"rows": {name: row}, "parents": {...}}."""
     r = rights()
-    cps = _counterparties(params)
+    every = _all_counterparties()
+    parents = {c.name: c.parent_counterparty for c in every}
+    cps = [c for c in every if not c.is_group]
     names = [c.name for c in cps]
     cust = settlements(CUSTOMER_REGISTER, names, date) if r["customers"] else {}
     supp = settlements(SUPPLIER_REGISTER, names, date) if r["suppliers"] else {}
@@ -287,15 +264,14 @@ def get_rows(params=None):
         frappe.get_all("Employee", filters={"name": ["in", [c.responsible for c in cps if c.responsible] or [""]]}, fields=["name", "title"], as_list=True)
     )
     active_from = add_days(date, -ACTIVE_DAYS)
-
-    rows = []
+    rows = {}
     for c in cps:
         cs = cust.get(c.name, {"debt": 0.0, "advance": 0.0})
         ss = supp.get(c.name, {"debt": 0.0, "advance": 0.0})
         receivable, payable, balance = _position(cs, ss)
         acc_balance = acc.get(c.name, 0.0) if r["ledger"] else None
         last = deals.get(c.name)
-        row = {
+        rows[c.name] = {
             "name": c.name,
             "title": c.counterparty_name or c.name,
             "code": c.code,
@@ -319,15 +295,46 @@ def get_rows(params=None):
             "last_deal": last,
             "active": bool(last and getdate(last) >= active_from),
         }
-        if _passes(row, flags):
-            rows.append(row)
+    return {"rows": rows, "parents": parents}
 
+
+def _in_group(name, group, parents):
+    seen = set()
+    parent = parents.get(name)
+    while parent and parent not in seen:
+        if parent == group:
+            return True
+        seen.add(parent)
+        parent = parents.get(parent)
+    return False
+
+
+@frappe.whitelist()
+def get_rows(params=None):
+    """Rows and totals; the figures come from a shared copy of a minute (core/catalog_cache.py), «Оновити» rebuilds it."""
+    from hivefirm.core.catalog_cache import cached
+
+    _check_read()
+    params = _parse(params, {})
+    date = getdate(params.get("date") or today())
+    flags = [f for f in (params.get("flags") or []) if f in FLAGS]
+    base = cached("counterparties", [str(date)], lambda: _base_rows(date), refresh=bool(params.get("refresh")))
+    group = params.get("group")
+    found = search(params.get("search"))
+    rows = [
+        row
+        for row in base["rows"].values()
+        if (params.get("show_marked") or not row["marked"])
+        and (found is None or row["name"] in found)
+        and (not group or _in_group(row["name"], group, base["parents"]))
+        and _passes(row, flags)
+    ]
     sort = params.get("sort") if params.get("sort") in SORTS else "title"
     rows.sort(key=_sort_key(sort), reverse=bool(params.get("desc")))
     totals = {f: sum(flt(x[f]) for x in rows) for f in ("receivable", "payable", "balance", "acc_balance", "sales_30", "sales_year", "purchases_year")}
     totals["count"] = len(rows)
     totals["ledger_diff"] = sum(1 for x in rows if x["ledger_diff"])
-    return {"rows": rows, "totals": totals, "rights": r}
+    return {"rows": rows, "totals": totals, "rights": rights()}
 
 
 # ---------------------------------------------------------------- card

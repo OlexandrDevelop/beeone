@@ -301,7 +301,10 @@ class ItemCatalog {
 		const seq = (this.seq = (this.seq || 0) + 1);
 		this.$root.find(".ic-chip").each((_i, el) => $(el).toggleClass("on", this.state.flags.includes(el.dataset.f)));
 		this.$root.find(".ic-count").text(__("Завантаження…"));
-		frappe.call({ method: IC + "get_rows", args: { params: this.params() } }).then((r) => {
+		const params = this.params();
+		if (this.refresh_next) params.refresh = 1;
+		this.refresh_next = false;
+		frappe.call({ method: IC + "get_rows", args: { params } }).then((r) => {
 			if (seq !== this.seq) return;
 			this.rows = r.message.rows;
 			this.totals = r.message.totals;
@@ -313,6 +316,8 @@ class ItemCatalog {
 	}
 
 	reload() {
+		// «Оновити» перераховує спільну копію показників (інакше список бере копію не старшу за хвилину)
+		this.refresh_next = true;
 		frappe.call(IC + "get_context").then((r) => {
 			this.ctx.tree = r.message.tree;
 			this.init(Object.assign(r.message, { today: this.state.date || r.message.today }));

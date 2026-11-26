@@ -241,7 +241,10 @@ class CounterpartyCatalog {
 		const seq = (this.seq = (this.seq || 0) + 1);
 		this.$root.find(".ic-chip").each((_i, el) => $(el).toggleClass("on", this.state.flags.includes(el.dataset.f)));
 		this.$root.find(".ic-count").text(__("Завантаження…"));
-		frappe.call({ method: CC + "get_rows", args: { params: this.params() } }).then((r) => {
+		const params = this.params();
+		if (this.refresh_next) params.refresh = 1;
+		this.refresh_next = false;
+		frappe.call({ method: CC + "get_rows", args: { params } }).then((r) => {
 			if (seq !== this.seq) return;
 			this.rows = r.message.rows;
 			this.totals = r.message.totals;
@@ -253,6 +256,8 @@ class CounterpartyCatalog {
 	}
 
 	reload() {
+		// «Оновити» перераховує спільну копію показників (інакше список бере копію не старшу за хвилину)
+		this.refresh_next = true;
 		frappe.call(CC + "get_context").then((r) => this.init(r.message));
 	}
 

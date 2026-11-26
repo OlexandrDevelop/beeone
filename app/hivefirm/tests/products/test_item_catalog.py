@@ -72,3 +72,14 @@ class TestItemCatalog(HiveFirmTestCase):
         self.assertEqual([(w["warehouse"], w["total"]) for w in card["warehouses"]], [(self.warehouse, 5)])
         self.assertEqual([(x["account"], x["qty"], x["amount"]) for x in card["accounting"]], [("281", 4, 400)])
         self.assertEqual(card["cost"], 100)
+
+    def test_the_shared_copy_is_renewed_by_a_new_item_and_a_posting(self):
+        """The figures are kept for a minute (core/catalog_cache.py), but a new item and a posting show at once."""
+        self.assertEqual(self.rows()[self.a]["total"], 5)
+        new = make_item(parent_item=self.group).name
+        self.assertIn(new, self.rows())
+        put_record(
+            "Stock In Warehouses", "receipt",
+            organization=self.organization, warehouse=self.warehouse, item=self.a, qty=2, bin="",
+        )
+        self.assertEqual(self.rows()[self.a]["total"], 7)
