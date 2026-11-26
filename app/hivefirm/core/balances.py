@@ -9,7 +9,15 @@ import frappe
 from frappe import _
 from frappe.beeone.registers import meta as reg_meta
 from frappe.beeone.registers import totals
-from frappe.beeone.registers.query import current_balance
+from frappe.beeone.registers.query import current_balance as _platform_current_balance
+
+
+def current_balance(register, filters=None, lock=False, resources=None, ignore_permissions=True):
+    """The current balance for the checks of a posting: a check of the system, not a reading of the user — a cashier
+    posts a sale without a right to read the stock register (platform: `ignore_permissions`)."""
+    return _platform_current_balance(
+        register, filters=filters, lock=lock, resources=resources, ignore_permissions=ignore_permissions
+    )
 
 
 def _infer_calling_document():

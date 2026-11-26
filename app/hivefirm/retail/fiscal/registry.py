@@ -29,6 +29,51 @@ EMULATOR = "emulator"
 _emulators: dict[str, FiscalEmulator] = {}
 
 
+class SharedEmulator(FiscalEmulator):
+    """The emulator of a working site: its shift and totals live in the cache of the site, so every process (and a
+    restart) sees the same shift; a sale without an open shift opens it, as a test device should not stop the cash desk."""
+
+    STATE = ("shift_no", "shift_open", "seq", "totals")
+
+    def __init__(self, setting_name, **kwargs):
+        super().__init__(**kwargs)
+        self._key = f"hivefirm:fiscal_emulator:{setting_name}"
+        for field, value in (frappe.cache.get_value(self._key) or {}).items():
+            if field in self.STATE:
+                setattr(self, field, value)
+
+    def _store(self):
+        frappe.cache.set_value(self._key, {field: getattr(self, field) for field in self.STATE})
+
+    def _need_shift(self):
+        if not self.shift_open:
+            self.open_shift()
+
+    def _stored(name):
+        def call(self, *args, **kwargs):
+            try:
+                return getattr(FiscalEmulator, name)(self, *args, **kwargs)
+            finally:
+                self._store()
+
+        return call
+
+    def open_shift(self):
+        # a shift left open in the cache (a lost Z of a test device) does not block a new one
+        self.shift_open = False
+        try:
+            return FiscalEmulator.open_shift(self)
+        finally:
+            self._store()
+
+    sell = _stored("sell")
+    refund = _stored("refund")
+    service_in = _stored("service_in")
+    service_out = _stored("service_out")
+    x_report = _stored("x_report")
+    close_shift = _stored("close_shift")
+
+
 def reset_emulators():
     _emulators.clear()
 
@@ -44,6 +89,9 @@ def resolve_device(setting_name, transport=None):
         frappe.throw(_("Фіскальний пристрій {0} не знайдено").format(setting_name), frappe.DoesNotExistError)
     provider = setting.provider
     if provider == EMULATOR:
+        if not frappe.flags.in_test:
+            # a site has many processes: the state of the shift of the emulator is kept in the cache of the site
+            return SharedEmulator(setting_name, number=setting.fiscal_number)
         if setting_name not in _emulators:
             _emulators[setting_name] = FiscalEmulator(number=setting.fiscal_number, mode=frappe.flags.get("fiscal_emulator_mode", "ok"))
         return _emulators[setting_name]

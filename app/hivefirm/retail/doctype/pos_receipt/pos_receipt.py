@@ -85,12 +85,17 @@ def _own_registers_only(user) -> bool:
 
 
 def _own_registers(user) -> list[str]:
-    return frappe.get_all(
+    """The registers of the cashier: those whose table «Касири» has the user, and those given by a User Permission."""
+    cashier_of = frappe.get_all(
+        "POS Register Cashier", filters={"user": user, "parenttype": "POS Register"}, pluck="parent", ignore_permissions=True
+    )
+    permitted = frappe.get_all(
         "User Permission",
         filters={"user": user, "allow": "POS Register"},
         pluck="for_value",
         ignore_permissions=True,
     )
+    return sorted(set(cashier_of) | set(permitted))
 
 
 def has_permission(doc, ptype=None, user=None, **kwargs):

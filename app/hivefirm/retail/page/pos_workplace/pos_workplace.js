@@ -1,40 +1,579 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// Skeleton: the page takes the initial state from the server and shows the register and the shift.
-// Scanning, basket, payment and commands are ROZ-300…ROZ-307.
+// The cashier workplace «як у супермаркеті» (docs/роздріб/робоче-місце-касира.md, ROZ-303…ROZ-305).
+// The page keeps no data: every action calls hivefirm.retail.page.pos_workplace.pos_workplace and redraws the state.
 frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
-	const page = frappe.ui.make_app_page({
-		parent: wrapper,
-		title: __("Робоче місце касира"),
-		single_column: true,
-	});
-	const body = $('<div class="pos-workplace"></div>').appendTo($(page.body));
-	const method = "hivefirm.retail.page.pos_workplace.pos_workplace.get_state";
+	const API = "hivefirm.retail.page.pos_workplace.pos_workplace.";
+	const page = frappe.ui.make_app_page({ parent: wrapper, title: __("Робоче місце касира"), single_column: true });
+	$(wrapper).find(".page-head").hide();
+	const root = $('<div class="hf-pos"></div>').appendTo($(page.body));
+	$("<style>").text(CSS).appendTo(root);
 
-	function refresh(pos_register) {
-		frappe.call(method, { pos_register: pos_register }).then((r) => {
-			const state = r.message || {};
-			body.empty();
-			body.attr("data-pos-register", state.pos_register || "");
-			body.attr("data-shift", state.shift || "");
-			body.attr("data-shift-state", state.shift_state || "");
+	let state = {};
+	let selected = null; // idx of the selected row
+	let next_qty = null; // «×» / «*3»: the quantity of the next item
+	let busy = false;
+	let dialog_open = false;
+
+	const money = (v) => (Number(v) || 0).toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+	const qty_text = (v) => String(Number(v) || 0).replace(".", ",");
+	const esc = (s) => frappe.utils.escape_html(String(s == null ? "" : s));
+
+	// ------------------------------------------------------------ server
+
+	function messages_of(r) {
+		const out = [];
+		try {
+			for (const m of JSON.parse((r && r._server_messages) || "[]")) {
+				const msg = typeof m === "string" ? JSON.parse(m) : m;
+				out.push(frappe.utils.strip_html(String(msg.message || msg)));
+			}
+		} catch (e) {
+			/* not a list of messages */
+		}
+		if (!out.length && r && r.exc_type) out.push(__("Не вдалося виконати дію. Повторіть ще раз."));
+		return out;
+	}
+
+	function api(method, args) {
+		busy = true;
+		return new Promise((resolve, reject) => {
+			frappe.call({
+				method: API + method,
+				args: args || {},
+				silent: true,
+				callback: (r) => {
+					busy = false;
+					const notes = messages_of(r);
+					if (notes.length) banner(notes.join(" "), "info");
+					resolve(r.message);
+				},
+				error: (r) => {
+					busy = false;
+					banner(messages_of(r).join(" "), "error");
+					reject(r);
+				},
+			});
 		});
 	}
 
-	const field = page.add_field({
-		fieldname: "pos_register",
-		label: __("Каса РРО"),
-		fieldtype: "Link",
-		options: "POS Register",
-		reqd: 1,
-		change: () => refresh(field.get_value()),
+	function load(register) {
+		return api("get_state", { pos_register: register || state.pos_register || null }).then((s) => {
+			state = s || {};
+			render();
+		});
+	}
+
+	// ------------------------------------------------------------ drawing
+
+	function render() {
+		const r = state.receipt;
+		const rows = (r && r.rows) || [];
+		if (selected && !rows.some((x) => x.idx === selected)) selected = null;
+		if (!selected && rows.length) selected = rows[rows.length - 1].idx;
+		root.find(".hf-pos-screen").remove();
+		const screen = $(`<div class="hf-pos-screen">
+			<div class="hf-pos-top">
+				<div><b>${esc(state.register_title || "—")}</b> · ${esc(state.cashier || "")}</div>
+				<div>${state.shift ? `${__("Зміна")} ${esc(state.shift)} ${__("з")} ${esc(state.shift_opened_at || "")}` : `<span class="hf-pos-warn">${__("Зміну не відкрито")}</span>`}</div>
+				<div><span class="hf-pos-dot ${state.online === false ? "off" : "on"}"></span>${state.online === false ? __("Офлайн") : __("Зв'язок є")}
+					${state.pending_offline_count ? ` · ${__("Очікують відправки")}: ${state.pending_offline_count}` : ""}</div>
+				<div class="hf-pos-clock"></div>
+				<button class="btn btn-default hf-pos-exit">${__("Вийти")}</button>
+			</div>
+			<div class="hf-pos-banner" style="display:none"></div>
+			<div class="hf-pos-main"></div>
+		</div>`).appendTo(root);
+		tick();
+		screen.find(".hf-pos-exit").on("click", () => frappe.app.logout());
+		const main = screen.find(".hf-pos-main");
+		if (!state.shift) {
+			main.html(`<div class="hf-pos-noshift">
+				<div class="hf-pos-big">${__("Зміну не відкрито")}</div>
+				<button class="btn btn-primary hf-pos-btn hf-pos-pay hf-pos-open">${__("Відкрити зміну")}</button></div>`);
+			main.find(".hf-pos-open").on("click", open_shift);
+			return;
+		}
+		if (state.shift_state && state.shift_state !== "open") {
+			main.html(`<div class="hf-pos-noshift"><div class="hf-pos-big">${__("Зміна закривається або з помилкою закриття")}</div>
+				<button class="btn btn-primary hf-pos-btn hf-pos-close">${__("Закрити зміну")}</button></div>`);
+			main.find(".hf-pos-close").on("click", close_shift);
+			return;
+		}
+		const lines = rows
+			.map(
+				(x, i) => `<tr data-idx="${x.idx}" class="${x.idx === selected ? "sel" : ""}">
+				<td>${i + 1}</td><td class="name">${esc(x.item_name)}</td>
+				<td class="num"><button class="btn btn-xs hf-pos-minus">−</button> ${qty_text(x.qty)} ${esc(x.uom || "")} <button class="btn btn-xs hf-pos-plus">+</button></td>
+				<td class="num">${money(x.price)}</td><td class="num">${x.discount ? money(x.discount) : ""}</td>
+				<td class="num"><b>${money(x.amount)}</b></td><td><button class="btn btn-xs hf-pos-del" title="${__("Видалити")}">✕</button></td></tr>`
+			)
+			.join("");
+		main.html(`<div class="hf-pos-left">
+				<div class="hf-pos-scanrow"><span class="hf-pos-qty">${next_qty ? "× " + qty_text(next_qty) : ""}</span>
+					<input class="form-control hf-pos-scan" placeholder="${__("Скануйте штрихкод або введіть назву / артикул і Enter")}" autocomplete="off"></div>
+				${r && r.status === "fiscal_error" ? `<div class="hf-pos-err">${esc(r.provider_message || __("Помилка фіскалізації"))} — ${__("натисніть «Оплата», щоб повторити")}</div>` : ""}
+				<div class="hf-pos-cart"><table><thead><tr><th>№</th><th>${__("Товар")}</th><th class="num">${__("Кількість")}</th>
+					<th class="num">${__("Ціна")}</th><th class="num">${__("Знижка")}</th><th class="num">${__("Сума")}</th><th></th></tr></thead>
+					<tbody>${lines || `<tr><td colspan="7" class="hf-pos-empty">${__("Кошик порожній — скануйте товар")}</td></tr>`}</tbody></table></div>
+				<div class="hf-pos-total"><span>${__("Позицій")}: ${rows.length}</span>
+					<span>${__("До сплати")}: <b>${money(r ? r.total : 0)}</b> ₴</span></div>
+			</div>
+			<div class="hf-pos-right">
+				<div class="hf-pos-keys">${["7", "8", "9", "4", "5", "6", "1", "2", "3", ",", "0", "⌫", "C", "×"]
+					.map((k) => `<button class="btn btn-default hf-pos-key" data-k="${k}">${k}</button>`)
+					.join("")}</div>
+				<button class="btn hf-pos-btn hf-pos-pay" data-cmd="pay">${__("Оплата")} <small>F2</small></button>
+				<div class="hf-pos-grid">
+					<button class="btn btn-default hf-pos-btn" data-cmd="cash">${__("Готівка без решти")} <small>F3</small></button>
+					<button class="btn btn-default hf-pos-btn" data-cmd="card">${__("Картка")} <small>F4</small></button>
+					<button class="btn btn-default hf-pos-btn" data-cmd="postpone">${__("Відкласти")} <small>F7</small></button>
+					<button class="btn btn-default hf-pos-btn" data-cmd="resume">${__("Відкладені")}${state.postponed && state.postponed.length ? ` (${state.postponed.length})` : ""} <small>F8</small></button>
+					<button class="btn btn-default hf-pos-btn" data-cmd="cancel">${__("Скасувати чек")}</button>
+					<button class="btn btn-default hf-pos-btn" data-cmd="more">${__("Ще…")} <small>F10</small></button>
+				</div>
+			</div>`);
+		main.find("tr[data-idx]").on("click", function () {
+			selected = Number(this.dataset.idx);
+			main.find("tr[data-idx]").removeClass("sel");
+			$(this).addClass("sel");
+			focus_scan();
+		});
+		main.find(".hf-pos-plus").on("click", (e) => change_qty(Number($(e.target).closest("tr").data("idx")), +1));
+		main.find(".hf-pos-minus").on("click", (e) => change_qty(Number($(e.target).closest("tr").data("idx")), -1));
+		main.find(".hf-pos-del").on("click", (e) => remove(Number($(e.target).closest("tr").data("idx"))));
+		main.find(".hf-pos-key").on("click", (e) => key(e.currentTarget.dataset.k));
+		main.find("[data-cmd]").on("click", (e) => command(e.currentTarget.dataset.cmd));
+		main.find(".hf-pos-scan").on("keydown", (e) => {
+			if (e.key === "Enter") {
+				e.preventDefault();
+				scan(e.target.value);
+			}
+		});
+		const sel = main.find("tr.sel")[0];
+		if (sel) sel.scrollIntoView({ block: "nearest" });
+		focus_scan();
+	}
+
+	function tick() {
+		root.find(".hf-pos-clock").text(new Date().toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }));
+	}
+	setInterval(tick, 15000);
+
+	function focus_scan() {
+		if (!dialog_open) setTimeout(() => root.find(".hf-pos-scan").trigger("focus"), 0);
+	}
+
+	let banner_timer = null;
+	function banner(text, kind) {
+		if (!text) return;
+		const el = root.find(".hf-pos-banner");
+		el.removeClass("error info ok").addClass(kind || "error").text(text).show();
+		clearTimeout(banner_timer);
+		banner_timer = setTimeout(() => el.fadeOut(), kind === "error" ? 8000 : 4000);
+	}
+
+	// ------------------------------------------------------------ basket
+
+	function scan(text) {
+		text = (text || "").trim();
+		if (!text || busy) return;
+		const star = text.match(/^\*\s*(\d+(?:[.,]\d+)?)$/);
+		if (star) {
+			next_qty = Number(star[1].replace(",", "."));
+			return render();
+		}
+		const qty = next_qty || 1;
+		api("scan", { pos_register: state.pos_register, code: text, qty })
+			.then((res) => {
+				if (res.choose) return choose(res.choose, qty);
+				next_qty = null;
+				state.receipt = res.receipt;
+				selected = null;
+				render();
+			})
+			.catch(() => focus_scan());
+	}
+
+	function choose(items, qty) {
+		const d = new frappe.ui.Dialog({
+			title: __("Виберіть товар"),
+			fields: [{ fieldtype: "HTML", fieldname: "list" }],
+		});
+		d.fields_dict.list.$wrapper.html(
+			items
+				.map((x) => `<button class="btn btn-default btn-block hf-pos-pick" data-item="${esc(x.item)}" style="text-align:left;margin-bottom:6px">
+					<b>${esc(x.item_name)}</b> <span class="text-muted">${esc(x.item_code || "")}</span>
+					<span style="float:right">${x.price == null ? `<span class="text-danger">${__("немає ціни")}</span>` : `<b>${money(x.price)} ₴</b>`}
+					${x.stock == null ? "" : ` · ${__("залишок")} ${qty_text(x.stock)} ${esc(x.uom || "")}`}</span></button>`)
+				.join("")
+		);
+		d.fields_dict.list.$wrapper.find(".hf-pos-pick").on("click", (e) => {
+			d.hide();
+			api("add_item", { pos_register: state.pos_register, item: e.currentTarget.dataset.item, qty }).then((res) => {
+				next_qty = null;
+				state.receipt = res.receipt;
+				selected = null;
+				render();
+			});
+		});
+		show(d);
+	}
+
+	function row_of(idx) {
+		return ((state.receipt && state.receipt.rows) || []).find((x) => x.idx === idx);
+	}
+
+	function change_qty(idx, delta) {
+		const row = row_of(idx);
+		if (!row || busy) return;
+		set_qty(idx, Math.max(0, Number(row.qty) + delta));
+	}
+
+	function set_qty(idx, qty) {
+		api("set_qty", { receipt: state.receipt.name, idx, qty }).then((res) => {
+			state.receipt = res.receipt;
+			render();
+		});
+	}
+
+	function remove(idx) {
+		const row = row_of(idx);
+		if (!row) return;
+		confirm_box(__("Видалити «{0}» з чека?", [row.item_name]), () =>
+			api("remove_row", { receipt: state.receipt.name, idx }).then((res) => {
+				state.receipt = res.receipt;
+				render();
+			})
+		);
+	}
+
+	function key(k) {
+		const input = root.find(".hf-pos-scan");
+		const v = input.val() || "";
+		if (k === "⌫") input.val(v.slice(0, -1));
+		else if (k === "C") {
+			input.val("");
+			next_qty = null;
+			root.find(".hf-pos-qty").text("");
+		} else if (k === "×") {
+			const n = Number(v.replace(",", "."));
+			if (n > 0 && selected && !v.includes("×")) {
+				// a number then «×» with a selected row: the quantity of that row
+				input.val("");
+				return set_qty(selected, n);
+			}
+			if (n > 0) {
+				next_qty = n;
+				input.val("");
+				root.find(".hf-pos-qty").text("× " + qty_text(n));
+			}
+		} else input.val(v + k);
+		focus_scan();
+	}
+
+	// ------------------------------------------------------------ commands
+
+	function has_lines() {
+		if (!state.receipt || !(state.receipt.rows || []).length) {
+			banner(__("Кошик порожній — скануйте товар"), "info");
+			return false;
+		}
+		return true;
+	}
+
+	function command(cmd) {
+		if (busy) return;
+		if (cmd === "pay") return has_lines() && pay_dialog("cash");
+		if (cmd === "cash") return has_lines() && pay({ cash: state.receipt.total, card: 0, received: state.receipt.total });
+		if (cmd === "card") return has_lines() && pay_dialog("card");
+		if (cmd === "postpone") {
+			if (!has_lines()) return;
+			return api("postpone", { receipt: state.receipt.name }).then(() => {
+				banner(__("Чек відкладено"), "ok");
+				load();
+			});
+		}
+		if (cmd === "resume") return resume_dialog();
+		if (cmd === "cancel") {
+			if (!state.receipt) return;
+			return confirm_box(__("Скасувати чек?"), () =>
+				api("cancel_receipt", { receipt: state.receipt.name }).then(() => {
+					banner(__("Чек скасовано"), "info");
+					load();
+				})
+			);
+		}
+		if (cmd === "more") return more_dialog();
+	}
+
+	function pay_dialog(kind) {
+		const total = Number(state.receipt.total) || 0;
+		const d = new frappe.ui.Dialog({
+			title: __("Оплата"),
+			size: "large",
+			fields: [{ fieldtype: "HTML", fieldname: "body" }],
+		});
+		const quick = [total, 50, 100, 200, 500, 1000].filter((v, i) => i === 0 || v > total);
+		d.fields_dict.body.$wrapper.html(`<div class="hf-pos-paybox">
+			<div class="hf-pos-paytotal">${__("До сплати")}: <b>${money(total)}</b> ₴</div>
+			<div class="btn-group hf-pos-kinds"><button class="btn btn-default" data-kind="cash">${__("Готівка")}</button>
+				<button class="btn btn-default" data-kind="card">${__("Картка")}</button></div>
+			<div class="hf-pos-cashpart"><label>${__("Отримано")}</label>
+				<input type="number" step="0.01" min="0" class="form-control input-lg hf-pos-received" value="${total.toFixed(2)}">
+				<div class="hf-pos-quick">${quick
+					.map((v, i) => `<button class="btn btn-default" data-v="${v}">${i === 0 ? __("Без решти") : v}</button>`)
+					.join("")}</div>
+				<div class="hf-pos-change">${__("Решта")}: <b>0,00</b> ₴</div></div>
+			<button class="btn btn-primary hf-pos-btn hf-pos-pay hf-pos-go">${__("Пробити")} <small>Enter</small></button></div>`);
+		const box = d.fields_dict.body.$wrapper;
+		let mode = kind;
+		const received = box.find(".hf-pos-received");
+		const update = () => {
+			box.find("[data-kind]").removeClass("btn-primary").filter(`[data-kind=${mode}]`).addClass("btn-primary");
+			box.find(".hf-pos-cashpart").toggle(mode === "cash");
+			const change = Math.max(0, (Number(received.val()) || 0) - total);
+			box.find(".hf-pos-change b").text(money(change));
+		};
+		box.find("[data-kind]").on("click", (e) => {
+			mode = e.currentTarget.dataset.kind;
+			update();
+		});
+		box.find("[data-v]").on("click", (e) => {
+			received.val(Number(e.currentTarget.dataset.v).toFixed(2));
+			update();
+		});
+		received.on("input", update);
+		const go = () => {
+			if (mode === "cash" && (Number(received.val()) || 0) < total - 0.001) {
+				return frappe.show_alert({ message: __("Отримано менше, ніж до сплати"), indicator: "red" });
+			}
+			d.hide();
+			pay(mode === "cash" ? { cash: total, card: 0, received: Number(received.val()) } : { cash: 0, card: total });
+		};
+		box.find(".hf-pos-go").on("click", go);
+		box.on("keydown", (e) => {
+			if (e.key === "Enter") {
+				e.preventDefault();
+				go();
+			}
+		});
+		show(d);
+		update();
+		setTimeout(() => received.trigger("focus").trigger("select"), 200);
+	}
+
+	function pay(p) {
+		api("pay", { receipt: state.receipt.name, cash: p.cash, card: p.card, cash_received: p.received })
+			.then((res) => {
+				if (res.status === "fiscalized" || res.status === "offline_pending") {
+					const change = res.change ? `, ${__("решта")} ${money(res.change)} ₴` : "";
+					const what = res.status === "offline_pending" ? __("Чек збережено офлайн") : __("Чек № {0} пробито", [res.fiscal_code || ""]);
+					banner(what + change, "ok");
+				} else {
+					banner(res.message || __("Помилка фіскалізації"), "error");
+				}
+				load();
+			})
+			.catch(() => load());
+	}
+
+	function resume_dialog() {
+		const list = state.postponed || [];
+		if (!list.length) return banner(__("Відкладених чеків немає"), "info");
+		const d = new frappe.ui.Dialog({ title: __("Відкладені чеки"), fields: [{ fieldtype: "HTML", fieldname: "list" }] });
+		d.fields_dict.list.$wrapper.html(
+			list
+				.map((x) => `<button class="btn btn-default btn-block hf-pos-pick" data-name="${esc(x.name)}" style="text-align:left;margin-bottom:6px">
+					${esc(x.time)} — <b>${money(x.amount)} ₴</b> <span class="text-muted">${esc(x.name)}</span></button>`)
+				.join("")
+		);
+		d.fields_dict.list.$wrapper.find(".hf-pos-pick").on("click", (e) => {
+			d.hide();
+			const go = () => api("resume", { receipt: e.currentTarget.dataset.name }).then(() => load());
+			if (state.receipt && (state.receipt.rows || []).length) api("postpone", { receipt: state.receipt.name }).then(go);
+			else go();
+		});
+		show(d);
+	}
+
+	function more_dialog() {
+		const d = new frappe.ui.Dialog({ title: __("Ще…"), fields: [{ fieldtype: "HTML", fieldname: "list" }] });
+		const items = [["x", __("X-звіт")]];
+		if (state.can_close_shift) items.push(["close", __("Закрити зміну")]);
+		d.fields_dict.list.$wrapper.html(
+			items.map(([k, t]) => `<button class="btn btn-default btn-block hf-pos-btn" data-k="${k}">${t}</button>`).join("")
+		);
+		d.fields_dict.list.$wrapper.find("[data-k]").on("click", (e) => {
+			d.hide();
+			if (e.currentTarget.dataset.k === "x") x_report();
+			else close_shift();
+		});
+		show(d);
+	}
+
+	function x_report() {
+		api("x_report", { shift: state.shift }).then((x) => {
+			const rows = [
+				[__("Продаж готівкою"), x.sell_cash],
+				[__("Продаж карткою"), x.sell_card],
+				[__("Повернення готівкою"), x.return_cash],
+				[__("Повернення карткою"), x.return_card],
+				[__("Внесення"), x.service_in],
+				[__("Видача"), x.service_out],
+				[__("Готівки в касі"), x.expected_cash],
+			];
+			frappe.msgprint({
+				title: __("X-звіт"),
+				message: `<table class="table table-bordered">${rows.map(([t, v]) => `<tr><td>${t}</td><td class="text-right">${money(v)}</td></tr>`).join("")}
+					<tr><td>${__("Чеків продажу / повернення")}</td><td class="text-right">${x.receipts_count || 0} / ${x.returns_count || 0}</td></tr></table>`,
+			});
+		});
+	}
+
+	function close_shift() {
+		api("expected_cash", { shift: state.shift }).then((r) => {
+			const d = new frappe.ui.Dialog({
+				title: __("Закрити зміну"),
+				fields: [
+					{ fieldtype: "HTML", options: `<p>${__("Має бути готівки в касі")}: <b>${money(r.expected_cash)} ₴</b></p>` },
+					{ fieldname: "counted", fieldtype: "Currency", label: __("Фактично готівки в касі"), default: r.expected_cash, reqd: 1 },
+				],
+				primary_action_label: __("Закрити зміну (Z-звіт)"),
+				primary_action: (v) => {
+					d.hide();
+					api("close_shift", { shift: state.shift, counted_cash: v.counted }).then((res) => {
+						const diff = Number(res.cash_difference) || 0;
+						banner(
+							__("Зміну закрито, Z-звіт № {0}", [res.z_report_no || ""]) +
+								(diff ? ` · ${__("розбіжність готівки")} ${money(diff)} ₴` : ""),
+							diff ? "info" : "ok"
+						);
+						load();
+					});
+				},
+			});
+			show(d);
+		});
+	}
+
+	function open_shift() {
+		api("open_shift", { pos_register: state.pos_register }).then(() => {
+			banner(__("Зміну відкрито"), "ok");
+			load();
+		});
+	}
+
+	function confirm_box(text, yes) {
+		dialog_open = true;
+		frappe.confirm(
+			text,
+			() => {
+				dialog_open = false;
+				yes();
+			},
+			() => {
+				dialog_open = false;
+				focus_scan();
+			}
+		);
+	}
+
+	function show(d) {
+		dialog_open = true;
+		d.onhide = () => {
+			dialog_open = false;
+			focus_scan();
+		};
+		d.show();
+	}
+
+	// ------------------------------------------------------------ keys and scanner
+
+	$(document).on("keydown.hfpos", (e) => {
+		if (frappe.get_route_str() !== "pos-workplace" || !state.shift) return;
+		if (dialog_open || $(".modal.show").length) {
+			if (e.key === "Escape") focus_scan();
+			return;
+		}
+		const map = { F2: "pay", F3: "cash", F4: "card", F7: "postpone", F8: "resume", F10: "more" };
+		if (map[e.key]) {
+			e.preventDefault();
+			return command(map[e.key]);
+		}
+		const input = root.find(".hf-pos-scan");
+		const in_scan = document.activeElement === input[0];
+		const rows = (state.receipt && state.receipt.rows) || [];
+		if ((e.key === "+" || e.key === "-") && !(in_scan && input.val())) {
+			e.preventDefault();
+			if (selected) change_qty(selected, e.key === "+" ? 1 : -1);
+		} else if (e.key === "Delete" && !(in_scan && input.val())) {
+			e.preventDefault();
+			if (selected) remove(selected);
+		} else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+			e.preventDefault();
+			const i = rows.findIndex((x) => x.idx === selected);
+			const next = rows[Math.min(rows.length - 1, Math.max(0, i + (e.key === "ArrowUp" ? -1 : 1)))];
+			if (next) {
+				selected = next.idx;
+				render();
+			}
+		} else if (e.key === "Escape") {
+			input.val("");
+			focus_scan();
+		} else if (!in_scan && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+			// a scanner works as a keyboard: whatever has the focus, the code goes to the scan field
+			input.trigger("focus");
+		}
 	});
+
 	const wanted = (frappe.route_options || {}).pos_register;
 	frappe.route_options = null;
-	frappe.call(method, { pos_register: wanted }).then((r) => {
-		const state = r.message || {};
-		if (state.pos_register) field.set_value(state.pos_register);
-		else refresh();
-	});
+	load(wanted);
 };
+
+const CSS = `
+.hf-pos { font-size: 16px; }
+.hf-pos-screen { display: flex; flex-direction: column; height: calc(100vh - 20px); padding: 10px 14px; gap: 10px; }
+.hf-pos-top { display: flex; align-items: center; gap: 22px; padding: 8px 14px; background: var(--subtle-fg, #f3f3f3); border-radius: 10px; flex-wrap: wrap; }
+.hf-pos-top .hf-pos-exit { margin-left: auto; }
+.hf-pos-clock { font-weight: 600; font-size: 18px; }
+.hf-pos-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.hf-pos-dot.on { background: #2e9e48; } .hf-pos-dot.off { background: #d6452f; }
+.hf-pos-warn { color: #c0392b; font-weight: 600; }
+.hf-pos-banner { padding: 10px 16px; border-radius: 8px; font-size: 18px; font-weight: 600; }
+.hf-pos-banner.error { background: #fde2df; color: #a3271a; } .hf-pos-banner.ok { background: #dff5e3; color: #1d6b31; }
+.hf-pos-banner.info { background: #fff4d6; color: #7a5a00; }
+.hf-pos-main { display: flex; gap: 14px; flex: 1; min-height: 0; }
+.hf-pos-left { flex: 3; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hf-pos-right { flex: 2; display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.hf-pos-scanrow { display: flex; align-items: center; gap: 8px; }
+.hf-pos-scan { height: 52px; font-size: 20px; }
+.hf-pos-qty { font-size: 20px; font-weight: 700; color: #1f5fbf; min-width: 0; }
+.hf-pos-cart { flex: 1; overflow: auto; border: 1px solid var(--border-color, #ddd); border-radius: 10px; }
+.hf-pos-cart table { width: 100%; border-collapse: collapse; font-size: 18px; }
+.hf-pos-cart th { position: sticky; top: 0; background: var(--fg-color, #fff); font-size: 14px; color: #777; padding: 8px; text-align: left; }
+.hf-pos-cart td { padding: 10px 8px; border-top: 1px solid var(--border-color, #eee); }
+.hf-pos-cart .num { text-align: right; white-space: nowrap; }
+.hf-pos-cart tr.sel td { background: #e8f0fe; }
+.hf-pos-cart tr[data-idx] { cursor: pointer; }
+.hf-pos-empty { text-align: center; color: #999; padding: 40px !important; }
+.hf-pos-err { background: #fde2df; color: #a3271a; padding: 8px 12px; border-radius: 8px; }
+.hf-pos-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; padding: 6px 4px; }
+.hf-pos-total b { font-size: 40px; }
+.hf-pos-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hf-pos-key { height: 56px; font-size: 22px; font-weight: 600; }
+.hf-pos-btn { min-height: 52px; font-size: 17px; white-space: normal; }
+.hf-pos-btn small { opacity: .6; font-size: 12px; margin-left: 4px; }
+.hf-pos-pay { background: #2e9e48 !important; color: #fff !important; border: none; min-height: 72px; font-size: 26px; font-weight: 700; width: 100%; }
+.hf-pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hf-pos-noshift { margin: auto; text-align: center; display: flex; flex-direction: column; gap: 20px; min-width: 360px; }
+.hf-pos-big { font-size: 28px; font-weight: 600; }
+.hf-pos-paybox { display: flex; flex-direction: column; gap: 14px; font-size: 18px; }
+.hf-pos-paytotal b, .hf-pos-change b { font-size: 34px; }
+.hf-pos-kinds .btn { min-width: 140px; min-height: 48px; font-size: 18px; }
+.hf-pos-received { font-size: 28px !important; height: 56px !important; }
+.hf-pos-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.hf-pos-quick .btn { min-height: 48px; min-width: 80px; font-size: 18px; }
+`;
