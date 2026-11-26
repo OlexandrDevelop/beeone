@@ -30,3 +30,12 @@ docker compose -f docker-compose.yml -f compose.ports.yaml up -d --build
 (змінні задайте у `.env`); сайт — `http://127.0.0.1:8080`.
 
 Видалити все разом з даними: `docker compose down -v`.
+
+## КЕП на сервері (сервіс підпису)
+
+Сервіс `sign` (`services/sign`) підписує звіти, ПН / РК і чеки ПРРО ключем КЕП організації. Задайте в `.env` стеку
+`HIVEFIRM_SIGN_TOKEN` (довгий випадковий рядок, наприклад `openssl rand -hex 24`) і той самий токен у конфігурації сайту:
+
+    bench --site <site> set-config hivefirm_sign_token <token>
+
+Сервіс доступний лише у внутрішній мережі стеку (`http://hivefirm-sign:8790`). Без токена він відмовляє на всі виклики.
