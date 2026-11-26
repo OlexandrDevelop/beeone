@@ -98,6 +98,15 @@ class SchemaRegistry:
         )
 
 
+def _today():
+    """Today in the time zone of the site (the server clock is UTC: «today» of Kyiv began 2–3 hours earlier)."""
+    if frappe is not None:
+        from frappe.utils import getdate, nowdate
+
+        return getdate(nowdate())
+    return datetime.date.today()
+
+
 def _as_date(value):
     if isinstance(value, datetime.datetime):
         return value.date()
@@ -286,7 +295,7 @@ def export_document(registry, document, schema_set):
     Returns (file_name, bytes). Raises TaxXmlError; then no file is produced.
     """
     params = document["params"]
-    if _as_date(params["fill_date"]) > datetime.date.today():
+    if _as_date(params["fill_date"]) > _today():
         raise TaxXmlError(_("Дата заповнення не може бути в майбутньому"))
     profile = registry.resolve(
         document["c_doc"], document["c_doc_sub"], document["c_doc_ver"], params["fill_date"]
@@ -302,7 +311,7 @@ def export_package(registry, main, appendices, schema_set):
     Returns [(file_name, bytes), ...] with the main file first; all-or-nothing.
     """
     main_params = main["params"]
-    if _as_date(main_params["fill_date"]) > datetime.date.today():
+    if _as_date(main_params["fill_date"]) > _today():
         raise TaxXmlError(_("Дата заповнення не може бути в майбутньому"))
     built, linked = [], []
     for appendix in appendices:

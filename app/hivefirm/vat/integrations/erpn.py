@@ -57,74 +57,36 @@ STATE_BY_JOURNAL = {
 # ---------------------------------------------------------------------- XML (xml-формати.md)
 
 
-def invoice_values(invoice, reason_code=None, benefit_codes=None):
-    """The plain values of the invoice a DECLARBODY is built from, keyed by the document fields.
+def invoice_xml(name, fill_date=None):
+    """(file_name, bytes) of the tax invoice: J1201016 / F1201016, windows-1251, validated against the XSD.
 
-    Which XSD element takes which value is data of the confirmed schema release (`body_map`), not code here.
-    `reason_code` is the DPS code of `no_invoice_reason` (Tax Reason Code) and `benefit_codes` maps the
-    `exemption_code` of a row to the DPS code (Tax Benefit Code); both are resolved by the caller on the invoice date.
+    The mapping of the fields to the elements of the schema and the confirmed releases are in `erpn_body`.
     """
-    benefit_codes = benefit_codes or {}
-    values = {
-        "invoice_number": invoice.get("invoice_number"),
-        "invoice_date": invoice.get("invoice_date"),
-        "tax_invoice_kind": invoice.get("tax_invoice_kind"),
-        "operation_kind": invoice.get("operation_kind"),
-        "buyer_tin": invoice.get("buyer_tin"),
-        "buyer_name": invoice.get("buyer_name"),
-        "buyer_branch": invoice.get("buyer_branch"),
-        "no_invoice_reason": reason_code,
-        "total_base": invoice.get("total_base"),
-        "total_vat": invoice.get("total_vat"),
-        "total_amount": invoice.get("total_amount"),
-    }
-    for row in invoice.get("items") or []:
-        code = row.get("exemption_code")
-        values.setdefault("rows", []).append({
-            "item_description": row.get("item_description"),
-            "uktzed_code": row.get("uktzed_code"),
-            "qty": row.get("qty"),
-            "price": row.get("price"),
-            "vat_rate": row.get("vat_rate"),
-            "base": row.get("base"),
-            "vat_amount": row.get("vat_amount"),
-            "exemption_code": benefit_codes.get(code, code) if code else None,
-        })
-    return values
+    from hivefirm.vat.integrations import erpn_body
+
+    return erpn_body.invoice_document(name, fill_date)
 
 
-def body_values(values, body_map):
-    """DECLARBODY pairs in the order of `body_map` = [(xsd_element, value_key | (row_index, row_key)), ...]."""
-    if not body_map:
-        raise tax_xml.TaxXmlError(_("Відповідність полів ПН елементам схеми ДПС не підтверджена реєстром схем"))
-    result = []
-    for element, key in body_map:
-        if isinstance(key, (tuple, list)):
-            index, name = key
-            rows = values.get("rows") or []
-            result.append((element, rows[index].get(name) if index < len(rows) else None))
-        else:
-            result.append((element, values.get(key)))
-    return result
+def adjustment_xml(name, fill_date=None):
+    """(file_name, bytes) of the adjustment calculation: J1201216 / F1201216, windows-1251, validated against the XSD."""
+    from hivefirm.vat.integrations import erpn_body
+
+    return erpn_body.adjustment_document(name, fill_date)
 
 
-def build_xml(invoice, registry, c_doc_ver, schema_set, params, body_map, reason_code=None, benefit_codes=None):
-    """A versioned XML of the invoice: the schema is chosen by the registry for `c_doc_ver` and the fill date.
+XML_BUILDERS = {DOCTYPE: invoice_xml, "Tax Invoice Adjustment": adjustment_xml}
 
-    Returns (file_name, bytes). A summary invoice without the DPS code of its reason is blocked
-    (xml-формати.md: «без відповідного запису вивантаження блокується»).
-    """
-    if invoice.get("tax_invoice_kind") == "summary" and not reason_code:
-        raise tax_xml.TaxXmlError(_("Немає коду ДПС для типу причини: вивантаження заблоковано"))
-    values = invoice_values(invoice, reason_code, benefit_codes)
-    document = {
-        "c_doc": C_DOC,
-        "c_doc_sub": C_DOC_SUB,
-        "c_doc_ver": c_doc_ver,
-        "params": params,
-        "body": body_values(values, body_map),
-    }
-    return tax_xml.export_document(registry, document, schema_set)
+
+@frappe.whitelist()
+def download_xml(doctype, name):
+    """«Сформувати XML»: the file of a posted invoice or adjustment for signing and sending to ЄРПН."""
+    if doctype not in XML_BUILDERS:
+        frappe.throw(_("Документ {0} не подається в ЄРПН").format(_(doctype)))
+    frappe.get_doc(doctype, name).check_permission("submit")
+    file_name, data = XML_BUILDERS[doctype](name)
+    frappe.local.response.filename = file_name
+    frappe.local.response.filecontent = data
+    frappe.local.response.type = "download"
 
 
 # ---------------------------------------------------------------------- the source adapter of the pipeline

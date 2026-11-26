@@ -168,6 +168,12 @@ def submit(doctype, name) -> str:
         frappe.throw(_("Документ уже зареєстровано в ЄРПН"), title=_("Подання в ДПС"))
     setting = setting_of(doc.organization)
     file_name, xml = source_xml(doctype, name)
+    if doctype == ADJUSTMENT and b"<HERPN>1</HERPN>" in xml:
+        # ПКУ п. 192.1: a decrease of the VAT of a ПН given to the buyer is registered in ЄРПН by the buyer
+        frappe.throw(
+            _("Цей РК на зменшення реєструє в ЄРПН покупець: надішліть йому підписаний РК (XML — «Сформувати XML»)"),
+            title=_("Подання в ДПС"),
+        )
     key = sign_service.kep_key(setting)
     code = _organization_code(doc.organization)
     cert = signing_certificate(sign_service.key_info(key), code)

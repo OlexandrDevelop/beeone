@@ -2,10 +2,14 @@
 // License: MIT. See LICENSE
 
 // Tax Invoice form (PDV-06): a registered invoice is read-only (docs/пдв/податкова-накладна.md, «Статуси»: «для зареєстрованої
-// ПН редагування заборонене»); the command «Зареєструвати вручну» for the receipt that came outside the program.
+// ПН редагування заборонене»); the command «Зареєструвати вручну» for the receipt that came outside the program;
+// «Сформувати XML» downloads the J1201016 file for ЄРПН (vat/integrations/erpn.py).
 frappe.ui.form.on("Tax Invoice", {
 	refresh(frm) {
 		if (frm.is_new()) return;
+		if (frm.doc.docstatus === 1) {
+			frm.add_custom_button(__("Сформувати XML"), () => download_erpn_xml(frm));
+		}
 		if (frm.doc.erpn_status === "registered") {
 			frm.fields.forEach((field) => {
 				if (field.df.fieldtype !== "Section Break" && field.df.fieldtype !== "Column Break" && field.df.fieldtype !== "Tab Break") {
@@ -37,4 +41,9 @@ function register_manually(frm) {
 		__("Зареєструвати вручну"),
 		__("Зареєструвати")
 	);
+}
+
+function download_erpn_xml(frm) {
+	const args = new URLSearchParams({ doctype: frm.doctype, name: frm.doc.name });
+	window.open(`/api/method/hivefirm.vat.integrations.erpn.download_xml?${args}`);
 }
