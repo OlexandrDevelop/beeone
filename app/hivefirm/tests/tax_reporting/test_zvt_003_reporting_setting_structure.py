@@ -63,7 +63,7 @@ READONLY = [
 ]
 
 ENUM_OPTIONS = {
-    "provider": ["iit_eusign", "test", "other"],
+    "provider": ["iit_eusign", "test", "other", "dstu_server"],
     "sign_level": ["cades_bes", "cades_t"],
     "ca_mode": ["online", "offline"],
     "dps_environment": ["production", "staging", "sandbox"],

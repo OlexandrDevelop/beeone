@@ -21,6 +21,8 @@ class HttpResponse:
     status: int
     json: dict | None = None
     text: str = ""
+    # the body as bytes: a signed answer (the TICKET of the ПРРО of ДПС) is binary
+    content: bytes = b""
 
 
 class HttpTransport:
@@ -33,4 +35,7 @@ class HttpTransport:
             body = response.json()
         except ValueError:
             body = None
-        return HttpResponse(status=response.status_code, json=body if isinstance(body, dict) else None, text=response.text)
+        return HttpResponse(
+            status=response.status_code, json=body if isinstance(body, dict) else None, text=response.text,
+            content=response.content,
+        )

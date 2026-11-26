@@ -3181,6 +3181,7 @@ id_card,ID-картка
 id_document_kind,Вид документа що посвідчує особу
 idle,Простій
 iit_eusign,ІІТ (EUSign)
+dstu_server,КЕП на сервері (ДСТУ 4145)
 import,Імпорт
 import_mode,Режим завантаження
 import_statement,Завантаження виписки

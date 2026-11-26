@@ -48,6 +48,7 @@ outdated,Застарілий,Signed Document
 receipt_1,Квитанція №1
 receipt_2,Квитанція №2
 iit_eusign,ІІТ (EUSign)
+dstu_server,КЕП на сервері (ДСТУ 4145)
 test,Тестовий провайдер
 other,Інший API,Reporting Setting
 other,Інший API,Signed Document

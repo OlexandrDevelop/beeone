@@ -105,6 +105,7 @@ ENUMS: dict[str, list[tuple[str, str]]] = {
         ("iit_eusign", "ІІТ (EUSign)"),
         ("test", "Тестовий провайдер"),
         ("other", "Інший API"),
+        ("dstu_server", "КЕП на сервері (ДСТУ 4145)"),
     ],
     # 11. Середовище ДПС
     "dps_environment": [
