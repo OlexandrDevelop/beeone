@@ -483,11 +483,11 @@ def get_card(item, params=None):
             price_rows.append({"label": p.title, "value": value})
     last_sale = _last_prices(SALES_REGISTER, [item], date).get(item)
     if last_sale:
-        price_rows.append({"label": "Остання продажу", "value": last_sale[0], "date": last_sale[1]})
+        price_rows.append({"label": "Остання ціна продажу", "value": last_sale[0], "date": last_sale[1]})
     if r["purchase"]:
         last_purchase = _last_prices(PURCHASES_REGISTER, [item], date).get(item)
         if last_purchase:
-            price_rows.append({"label": "Остання закупівлі", "value": last_purchase[0], "date": last_purchase[1]})
+            price_rows.append({"label": "Остання ціна закупівлі", "value": last_purchase[0], "date": last_purchase[1]})
 
     accounting = []
     acc_total = None
@@ -546,3 +546,120 @@ def set_image(item, file_url):
     doc.image = file_url
     doc.save()
     return doc.image
+
+
+# ---------------------------------------------------------------- the form of the item
+
+MOVEMENTS = 15
+MONTHS = 12
+TOP_DAYS = 90
+
+
+def _movements(item, limit=MOVEMENTS):
+    rows = frappe.get_list(
+        BALANCE_REGISTER,
+        filters={"item": item},
+        fields=["posting_date", "registrar_type", "registrar", "warehouse", "qty"],
+        order_by="posting_date desc, posting_time desc, creation desc",
+        limit_page_length=limit,
+    )
+    titles = _titles("Business Unit", [r.warehouse for r in rows], "title")
+    return [
+        {
+            "date": r.posting_date,
+            "doctype": r.registrar_type,
+            "name": r.registrar,
+            "warehouse": titles.get(r.warehouse) or r.warehouse,
+            "qty": flt(r.qty),
+        }
+        for r in rows
+    ]
+
+
+def _monthly_sales(item, date, months=MONTHS):
+    """[{"month": "2026-01", "qty", "amount"}] of the last months, the current one last; empty months too."""
+    first = getdate(date).replace(day=1)
+    keys = []
+    y, m = first.year, first.month
+    for _i in range(months):
+        keys.append(f"{y:04d}-{m:02d}")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    keys.reverse()
+    start = getdate(keys[0] + "-01")
+    rows = frappe.get_list(
+        SALES_REGISTER,
+        filters={"item": item, "posting_date": ["between", [start, date]]},
+        fields=["posting_date", "qty", "amount"],
+        order_by="",
+        limit_page_length=0,
+    )
+    out = {k: {"month": k, "qty": 0.0, "amount": 0.0} for k in keys}
+    for r in rows:
+        k = str(r.posting_date)[:7]
+        if k in out:
+            out[k]["qty"] += flt(r.qty)
+            out[k]["amount"] += flt(r.amount)
+    return list(out.values())
+
+
+def _top_customers(item, date, days=TOP_DAYS, limit=5):
+    rows = frappe.get_list(
+        SALES_REGISTER,
+        filters={"item": item, "posting_date": ["between", [add_days(date, -days + 1), date]], "counterparty": ["is", "set"]},
+        fields=["counterparty", {"SUM": "qty", "as": "qty"}, {"SUM": "amount", "as": "amount"}],
+        group_by="counterparty",
+        order_by="",
+        limit_page_length=0,
+    )
+    rows = sorted((r for r in rows if flt(r.qty) > QTY_EPS), key=lambda r: -flt(r.amount))[:limit]
+    names = _titles("Counterparty", [r.counterparty for r in rows], "counterparty_name")
+    return [{"counterparty": r.counterparty, "title": names.get(r.counterparty) or r.counterparty, "qty": flt(r.qty), "amount": flt(r.amount)} for r in rows]
+
+
+def _last_purchases(item, limit=5):
+    rows = frappe.get_list(
+        PURCHASES_REGISTER,
+        filters={"item": item, "qty": [">", 0]},
+        fields=["posting_date", "counterparty", "registrar_type", "registrar", "qty", "amount"],
+        order_by="posting_date desc, posting_time desc, creation desc",
+        limit_page_length=limit,
+    )
+    names = _titles("Counterparty", [r.counterparty for r in rows], "counterparty_name")
+    return [
+        {
+            "date": r.posting_date,
+            "counterparty": names.get(r.counterparty) or r.counterparty,
+            "doctype": r.registrar_type,
+            "name": r.registrar,
+            "qty": flt(r.qty),
+            "price": flt(r.amount) / flt(r.qty) if flt(r.qty) else None,
+        }
+        for r in rows
+    ]
+
+
+def _group_path(parent):
+    path, seen = [], set()
+    while parent and parent not in seen:
+        seen.add(parent)
+        row = frappe.db.get_value("Item", parent, ["item_name", "parent_item"], as_dict=True)
+        if not row:
+            break
+        path.insert(0, {"name": parent, "title": row.item_name or parent})
+        parent = row.parent_item
+    return path
+
+
+@frappe.whitelist()
+def get_overview(item):
+    """The card of the catalog and the history for the form of the item: movements, monthly sales, customers, purchases."""
+    card = get_card(item)
+    date = getdate(today())
+    can_sales = frappe.has_permission(SALES_REGISTER, "read")
+    card["group_path"] = _group_path(frappe.db.get_value("Item", item, "parent_item"))
+    card["movements"] = _movements(item) if card["rights"]["stock"] else []
+    card["monthly"] = _monthly_sales(item, date) if can_sales else []
+    card["customers"] = _top_customers(item, date) if can_sales else []
+    card["purchases"] = _last_purchases(item) if card["rights"]["purchase"] and frappe.has_permission(PURCHASES_REGISTER, "read") else []
+    card["top_days"] = TOP_DAYS
+    return card
