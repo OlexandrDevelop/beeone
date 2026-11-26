@@ -161,7 +161,7 @@ def _previous_value(doc, fieldname, row):
     return _get(before, fieldname) if before else None
 
 
-def _validate_link(doc, fieldname, value, row=None):
+def _validate_link(doc, fieldname, value, row=None, memo=None):
     if not value:
         return
     doctype = _get(doc, "doctype")
@@ -178,26 +178,39 @@ def _validate_link(doc, fieldname, value, row=None):
         if not frappe.db.exists(target, filters):
             _throw(_render(spec["message"], value, row_name))
 
-    if frappe.db.exists(target, {"name": value}):
+    found = _element(target, value, memo)
+    if found:
         unchanged = _previous_value(doc, fieldname, row) == value
-        if _supports(target, "deletion_mark") and not unchanged and frappe.db.get_value(target, value, "deletion_mark"):
+        if found.get("deletion_mark") and not unchanged:
             _throw(_render('Елемент „{значення}“ позначено на видалення', value, row_name))
-        if (_supports(target, "is_group") and not _allows_groups(fieldname, field, spec)
-                and frappe.db.get_value(target, value, "is_group")):
+        if found.get("is_group") and not _allows_groups(fieldname, field, spec):
             _throw(_render('Не можна вибрати групу „{значення}“', value, row_name))
+
+
+def _element(target, value, memo):
+    """{"deletion_mark", "is_group"} of the linked element (one query for both, once per document), or None."""
+    key = (target, value)
+    if memo is not None and key in memo:
+        return memo[key]
+    fields = ["name"] + [f for f in ("deletion_mark", "is_group") if _supports(target, f)]
+    found = frappe.db.get_value(target, value, fields, as_dict=True)
+    if memo is not None:
+        memo[key] = found
+    return found
 
 
 def validate_choices(doc, method=None):
     """Validate registered choices and universal Link deletion/group rules."""
     doctype = _get(doc, "doctype")
     meta = frappe.get_meta(doctype)
+    memo = {}  # the same warehouse, unit or rate of many rows is read once
     for field in meta.fields:
         if field.fieldtype == "Link":
-            _validate_link(doc, field.fieldname, _get(doc, field.fieldname))
+            _validate_link(doc, field.fieldname, _get(doc, field.fieldname), memo=memo)
         elif field.fieldtype == "Table":
             for row in _get(doc, field.fieldname, []) or []:
                 child_meta = frappe.get_meta(field.options)
                 for child_field in child_meta.fields:
                     if child_field.fieldtype == "Link":
                         qualified = f"{field.fieldname}.{child_field.fieldname}"
-                        _validate_link(doc, qualified, _get(row, child_field.fieldname), row)
+                        _validate_link(doc, qualified, _get(row, child_field.fieldname), row, memo=memo)

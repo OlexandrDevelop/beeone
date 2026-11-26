@@ -121,6 +121,7 @@ def sync_user_permissions(user):
 
 def sync_users(users):
     """Roles and restrictions for each user; an error on one user does not stop the others."""
+    _forget_empty()
     from hivefirm.administration.doctype.access_profile.access_profile import sync_user_roles
 
     for user in sorted(set(users)):
@@ -135,7 +136,23 @@ def sync_users(users):
 
 
 def empty_user_permissions(user):
-    """Docs групи-доступу.md:43: applicable empty unions deny nonempty values."""
+    """Docs групи-доступу.md:43: applicable empty unions deny nonempty values.
+
+    Asked by every permission check (tens of times in a posting), so kept for the request; a change of a group or of
+    the users of a group in the request drops it (_forget_empty)."""
+    memo = getattr(frappe.local, "hf_empty_user_permissions", None)
+    if memo is None:
+        memo = frappe.local.hf_empty_user_permissions = {}
+    if user not in memo:
+        memo[user] = _empty_user_permissions(user)
+    return list(memo[user])
+
+
+def _forget_empty():
+    frappe.local.hf_empty_user_permissions = None
+
+
+def _empty_user_permissions(user):
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return []
     groups = [frappe.get_doc("Access Group", name) for name in _active_groups(user)]

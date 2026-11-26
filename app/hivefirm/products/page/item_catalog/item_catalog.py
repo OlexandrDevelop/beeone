@@ -39,6 +39,14 @@ QTY_EPS = 0.0005
 SEARCH_LENGTH = 100
 
 
+def _read(register, **kwargs):
+    """Rows of a register by get_list (its row level security); none when the user may not read the register —
+    the catalog shows the rest instead of failing (a cashier has no right to the purchases, a storekeeper to the sales)."""
+    if not frappe.has_permission(register, "read"):
+        return []
+    return frappe.get_list(register, **kwargs)
+
+
 def _parse(value, default):
     if value in (None, ""):
         return default
@@ -137,7 +145,7 @@ def _sum_by(register, items, fields, filters, date):
     if not items:
         return {}
     filters = {"posting_date": ["<=", date], "item": ["in", items], **filters}
-    rows = frappe.get_list(
+    rows = _read(
         register,
         filters=filters,
         fields=[*fields, {"SUM": "qty", "as": "qty"}],
@@ -146,6 +154,27 @@ def _sum_by(register, items, fields, filters, date):
         limit_page_length=0,
     )
     return {tuple(r[f] for f in fields): flt(r.qty) for r in rows}
+
+
+ITEM_FILTER_LIMIT = 200
+
+
+def _balance(register, items, group_by, filters, date):
+    """{tuple(group_by): {resource: value}} of a register at the end of the date by the platform balance (its totals
+    tables, as 1C; the row level rights of the register); none when the user may not read the register."""
+    from frappe.beeone.registers import query as register_query
+
+    if not items or not frappe.has_permission(register, "read"):
+        return {}
+    filters = dict(filters)
+    if len(items) <= ITEM_FILTER_LIMIT:
+        filters["item"] = list(items)
+    wanted = set(items)
+    out = {}
+    for row in register_query.balance(register, at=date, filters=filters, group_by=group_by, resources=["qty"]):
+        if row.get("item") in wanted:
+            out[tuple(row.get(g) for g in group_by)] = flt(row.get("qty"))
+    return out
 
 
 def stock(items, date, warehouse=None, by_warehouse=False):
@@ -157,12 +186,12 @@ def stock(items, date, warehouse=None, by_warehouse=False):
     def put(key, field, qty):
         out.setdefault(key, {"total": 0.0, "reserve": 0.0, "expected": 0.0})[field] += qty
 
-    for key, qty in _sum_by(BALANCE_REGISTER, items, keys, wh, date).items():
+    for key, qty in _balance(BALANCE_REGISTER, items, keys, wh, date).items():
         put(key, "total", qty)
-    for key, qty in _sum_by(RESERVE_REGISTER, items, keys, {**wh, "customer_order": ["is", "set"]}, date).items():
+    for key, qty in _balance(RESERVE_REGISTER, items, keys, {**wh, "customer_order": ["is", "set"]}, date).items():
         put(key, "reserve", qty)
     if not by_warehouse:
-        for key, qty in _sum_by(EXPECTED_REGISTER, items, ["item"], {}, date).items():
+        for key, qty in _balance(EXPECTED_REGISTER, items, ["item"], {}, date).items():
             put(key, "expected", qty)
     return out
 
@@ -202,28 +231,41 @@ def ledger(items, date, warehouse=None, by_account=False):
     return out
 
 
+LAST_PRICE_WINDOWS = (60, LAST_PRICE_DAYS)
+
+
 def _last_prices(register, items, date, warehouse=None):
-    """{item: (unit price, date)} of the last positive row of the sales / purchases register within a year."""
+    """{item: (unit price, date)} of the last positive row of the sales / purchases register within a year.
+
+    The recent window first and the year only for the items it did not find: the rows of a year of sales are read
+    once for the rare items, not for all of them."""
     if not items:
         return {}
-    filters = {
-        "item": ["in", items],
-        "qty": [">", 0],
-        "posting_date": ["between", [add_days(date, -LAST_PRICE_DAYS), date]],
-    }
-    if warehouse:
-        filters["warehouse"] = warehouse
-    rows = frappe.get_list(
-        register,
-        filters=filters,
-        fields=["item", "qty", "amount", "posting_date"],
-        order_by="posting_date desc, posting_time desc, creation desc",
-        limit_page_length=0,
-    )
     out = {}
-    for r in rows:
-        if r.item not in out and flt(r.qty):
-            out[r.item] = (flt(r.amount) / flt(r.qty), r.posting_date)
+    pending = list(items)
+    since = date
+    for days in LAST_PRICE_WINDOWS:
+        if not pending:
+            break
+        start = add_days(date, -days)
+        filters = {"qty": [">", 0], "posting_date": ["between", [start, since]]}
+        if len(pending) <= ITEM_FILTER_LIMIT:
+            filters["item"] = ["in", pending]
+        if warehouse:
+            filters["warehouse"] = warehouse
+        rows = _read(
+            register,
+            filters=filters,
+            fields=["item", "qty", "amount", "posting_date"],
+            order_by="posting_date desc, posting_time desc, creation desc",
+            limit_page_length=0,
+        )
+        wanted = set(pending)
+        for r in rows:
+            if r.item in wanted and r.item not in out and flt(r.qty):
+                out[r.item] = (flt(r.amount) / flt(r.qty), r.posting_date)
+        pending = [i for i in pending if i not in out]
+        since = add_days(start, -1)
     return out
 
 
@@ -261,7 +303,7 @@ def sold(items, date, warehouse=None, days=SALES_DAYS):
     filters = {"item": ["in", items], "posting_date": ["between", [add_days(date, -days + 1), date]]}
     if warehouse:
         filters["warehouse"] = warehouse
-    rows = frappe.get_list(
+    rows = _read(
         SALES_REGISTER,
         filters=filters,
         fields=["item", {"SUM": "qty", "as": "qty"}, {"SUM": "amount", "as": "amount"}],
@@ -453,7 +495,7 @@ def _reserve_orders(item, date, warehouse=None):
 
 
 def _expected_orders(item, date):
-    rows = frappe.get_list(
+    rows = _read(
         EXPECTED_REGISTER,
         filters={"item": item, "posting_date": ["<=", date]},
         fields=["supplier_order", {"SUM": "qty", "as": "qty"}, {"MAX": "expected_date", "as": "expected_date"}],
@@ -572,7 +614,7 @@ TOP_DAYS = 90
 
 
 def _movements(item, limit=MOVEMENTS):
-    rows = frappe.get_list(
+    rows = _read(
         BALANCE_REGISTER,
         filters={"item": item},
         fields=["posting_date", "registrar_type", "registrar", "warehouse", "qty"],
@@ -602,7 +644,7 @@ def _monthly_sales(item, date, months=MONTHS):
         y, m = (y, m - 1) if m > 1 else (y - 1, 12)
     keys.reverse()
     start = getdate(keys[0] + "-01")
-    rows = frappe.get_list(
+    rows = _read(
         SALES_REGISTER,
         filters={"item": item, "posting_date": ["between", [start, date]]},
         fields=["posting_date", "qty", "amount"],
@@ -619,7 +661,7 @@ def _monthly_sales(item, date, months=MONTHS):
 
 
 def _top_customers(item, date, days=TOP_DAYS, limit=5):
-    rows = frappe.get_list(
+    rows = _read(
         SALES_REGISTER,
         filters={"item": item, "posting_date": ["between", [add_days(date, -days + 1), date]], "counterparty": ["is", "set"]},
         fields=["counterparty", {"SUM": "qty", "as": "qty"}, {"SUM": "amount", "as": "amount"}],
@@ -633,7 +675,7 @@ def _top_customers(item, date, days=TOP_DAYS, limit=5):
 
 
 def _last_purchases(item, limit=5):
-    rows = frappe.get_list(
+    rows = _read(
         PURCHASES_REGISTER,
         filters={"item": item, "qty": [">", 0]},
         fields=["posting_date", "counterparty", "registrar_type", "registrar", "qty", "amount"],

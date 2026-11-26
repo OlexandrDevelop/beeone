@@ -70,6 +70,9 @@ class AccessProfile(HiveFirmCatalog):
             frappe.throw(_("Профіль „Адміністратор“ не можна позначити на видалення"))
 
     def on_update(self):
+        from hivefirm.administration.doctype.access_group.access_group import _forget_empty
+
+        _forget_empty()  # the access kinds of the profile decide the empty restrictions of the request
         self._sync_role_profile()
         previous = self.get_doc_before_save()
         if previous and _role_names(previous) != _role_names(self):

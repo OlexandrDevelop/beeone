@@ -300,7 +300,45 @@ def _by_registrar(filters):
     return registrar_level.KEY in (filters.get("grouping") or [])
 
 
+def _balance_rows(filters, register, bin_level, with_basis):
+    """The balances on the date by the platform (the totals tables of the register, as 1C; its row level rights),
+    in the shape of the SQL below; None when the user may not read the register (the SQL keeps its old rights)."""
+    from frappe.beeone.registers import query as register_query
+
+    if not frappe.has_permission(register, "read"):
+        return None
+    keys = ["organization", "warehouse", "item"] + (["bin"] if bin_level else [])
+    flt_ = {key: _as_list(filters.get(key)) for key in keys if _as_list(filters.get(key))}
+    if filters.get("batch"):
+        flt_["batch"] = filters.batch
+    group_by = ["organization", "warehouse"] + (["bin"] if bin_level else []) + (
+        ["basis_document_type", "basis_document"] if with_basis else []) + ["item", "item_variant", "batch"]
+    rows = register_query.balance(register, at=getdate(filters.date), filters=flt_, group_by=group_by, resources=["qty"])
+    items = {
+        i.name: i
+        for i in frappe.get_all(
+            "Item", filters={"name": ["in", list({r["item"] for r in rows if r.get("item")}) or [""]]},
+            fields=["name", "category", "item_name"], limit_page_length=0,
+        )
+    }
+    out = []
+    for r in rows:
+        item = items.get(r.get("item"))
+        if filters.get("category") and (not item or item.category != filters.category):
+            continue
+        row = frappe._dict(r)
+        row.bin = r.get("bin") if bin_level else None
+        row.category = item.category if item else None
+        row.item_name = item.item_name if item else None
+        out.append(row)
+    return out
+
+
 def _query(filters, register, bin_level, with_basis=False):
+    if not _by_registrar(filters):
+        rows = _balance_rows(filters, register, bin_level, with_basis)
+        if rows is not None:
+            return rows
     values = {"receipt": "receipt"}
     where = _scope(filters, register, "s", values, bin_level)
     bin_field = "s.`bin`" if bin_level else "null"

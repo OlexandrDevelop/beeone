@@ -33,6 +33,14 @@ SEARCH_LENGTH = 100
 SEARCH_FIELDS = ("counterparty_name", "full_name", "code", "edrpou", "itn", "main_phone", "main_email")
 
 
+def _read(register, **kwargs):
+    """Rows of a register by get_list (its row level security); none when the user may not read the register —
+    the catalog shows the rest instead of failing (a cashier has no right to the purchases, a storekeeper to the sales)."""
+    if not frappe.has_permission(register, "read"):
+        return []
+    return frappe.get_list(register, **kwargs)
+
+
 def _parse(value, default):
     if value in (None, ""):
         return default
@@ -124,22 +132,31 @@ def _all_counterparties():
     )
 
 
+NAME_FILTER_LIMIT = 200
+
+
+def _query(fn, register, **kwargs):
+    """A platform balance / turnover of a register (its totals tables, as 1C; the row level rights); none when the
+    user may not read the register."""
+    from frappe.beeone.registers import query as register_query
+
+    if not frappe.has_permission(register, "read"):
+        return []
+    return getattr(register_query, fn)(register, **kwargs)
+
+
 def settlements(register, names, date):
-    """{counterparty: {"debt", "advance"}} of a settlements register at the end of the date."""
+    """{counterparty: {"debt", "advance"}} of a settlements register at the end of the date (the platform balance:
+    the register keeps the amount with the sign of its movement)."""
     if not names:
         return {}
-    rows = frappe.get_list(
-        register,
-        filters={"counterparty": ["in", names], "posting_date": ["<=", date]},
-        fields=["counterparty", "settlement_type", "direction", {"SUM": "amount", "as": "amount"}],
-        group_by="counterparty, settlement_type, direction",
-        order_by="",
-        limit_page_length=0,
-    )
+    filters = {"counterparty": list(names)} if len(names) <= NAME_FILTER_LIMIT else {}
+    wanted = set(names)
     out = {}
-    for r in rows:
-        kind = "debt" if r.settlement_type == "debt" else "advance"
-        out.setdefault(r.counterparty, {"debt": 0.0, "advance": 0.0})[kind] += _signed(r)
+    for r in _query("balance", register, at=date, filters=filters, group_by=["counterparty", "settlement_type"], resources=["amount"]):
+        if r["counterparty"] in wanted:
+            kind = "debt" if r["settlement_type"] == "debt" else "advance"
+            out.setdefault(r["counterparty"], {"debt": 0.0, "advance": 0.0})[kind] += flt(r["amount"])
     return out
 
 
@@ -156,36 +173,75 @@ def _signed(row):
 
 
 def turnover(register, names, date_from, date_to):
-    """{counterparty: amount} of the sales / purchases register within the dates."""
+    """{counterparty: amount} of the sales / purchases register within the dates (the platform turnover)."""
     if not names:
         return {}
-    rows = frappe.get_list(
-        register,
-        filters={"counterparty": ["in", names], "posting_date": ["between", [date_from, date_to]]},
-        fields=["counterparty", {"SUM": "amount", "as": "amount"}],
-        group_by="counterparty",
-        order_by="",
-        limit_page_length=0,
-    )
-    return {r.counterparty: flt(r.amount) for r in rows}
+    filters = {"counterparty": list(names)} if len(names) <= NAME_FILTER_LIMIT else {}
+    wanted = set(names)
+    return {
+        r["counterparty"]: flt(r["amount"], 2)
+        for r in _query("turnover", register, start=date_from, end=date_to, filters=filters, group_by=["counterparty"], resources=["amount"])
+        if r["counterparty"] in wanted
+    }
+
+
+LAST_DEAL_DAYS = 400
 
 
 def last_deal(names, date):
+    """{counterparty: the date of the last sale or purchase}: the movements of the recent days; the month of an older
+    one from the monthly totals and its date from the movements of that month only."""
+    from frappe.beeone import db
+    from frappe.beeone.registers import totals
+    from frappe.beeone.registers.meta import get_register
+
     out = {}
+    wanted = set(names)
+
+    def keep(cp, value):
+        if cp in wanted and value and (cp not in out or getdate(value) > getdate(out[cp])):
+            out[cp] = getdate(value)
+
+    recent = add_days(date, -LAST_DEAL_DAYS)
     for register in (SALES_REGISTER, PURCHASES_REGISTER):
         if not names or not frappe.has_permission(register, "read"):
             continue
-        rows = frappe.get_list(
+        for r in _read(
             register,
-            filters={"counterparty": ["in", names], "posting_date": ["<=", date]},
+            filters={"posting_date": ["between", [recent, date]]},
             fields=["counterparty", {"MAX": "posting_date", "as": "last"}],
             group_by="counterparty",
             order_by="",
             limit_page_length=0,
+        ):
+            keep(r.counterparty, r.last)
+    older = [n for n in names if n not in out]
+    for register in (SALES_REGISTER, PURCHASES_REGISTER):
+        if not older or not frappe.has_permission(register, "read"):
+            continue
+        reg = get_register(register)
+        if not totals.has_totals(reg):
+            continue
+        q = db.quote
+        months = frappe.db.sql(
+            f"SELECT {q('counterparty')}, MAX({q('period')}) FROM {q(totals.totals_table(register))} "
+            f"WHERE {q('period')} < %s GROUP BY {q('counterparty')}",
+            [recent],
         )
-        for r in rows:
-            if r.last and (r.counterparty not in out or getdate(r.last) > getdate(out[r.counterparty])):
-                out[r.counterparty] = r.last
+        by_month = {}
+        for cp, month in months:
+            if cp in older and month:
+                by_month.setdefault(getdate(month), []).append(cp)
+        for month, cps in by_month.items():
+            for r in _read(
+                register,
+                filters={"counterparty": ["in", cps], "posting_date": ["between", [month, add_days(add_months(month, 1), -1)]]},
+                fields=["counterparty", {"MAX": "posting_date", "as": "last"}],
+                group_by="counterparty",
+                order_by="",
+                limit_page_length=0,
+            ):
+                keep(r.counterparty, r.last)
     return out
 
 
@@ -348,18 +404,10 @@ def _titles(doctype, names, field):
 
 
 def _by_contract(register, cp, date):
-    rows = frappe.get_list(
-        register,
-        filters={"counterparty": cp, "posting_date": ["<=", date]},
-        fields=["contract", "settlement_type", "direction", {"SUM": "amount", "as": "amount"}],
-        group_by="contract, settlement_type, direction",
-        order_by="",
-        limit_page_length=0,
-    )
     out = {}
-    for r in rows:
-        kind = "debt" if r.settlement_type == "debt" else "advance"
-        out.setdefault(r.contract or "", {"debt": 0.0, "advance": 0.0})[kind] += _signed(r)
+    for r in _query("balance", register, at=date, filters={"counterparty": cp}, group_by=["contract", "settlement_type"], resources=["amount"]):
+        kind = "debt" if r["settlement_type"] == "debt" else "advance"
+        out.setdefault(r["contract"] or "", {"debt": 0.0, "advance": 0.0})[kind] += flt(r["amount"])
     return out
 
 
@@ -388,7 +436,7 @@ def _monthly(register, cp, date, months=MONTHS):
         keys.append(f"{y:04d}-{m:02d}")
         y, m = (y, m - 1) if m > 1 else (y - 1, 12)
     keys.reverse()
-    rows = frappe.get_list(
+    rows = _read(
         register,
         filters={"counterparty": cp, "posting_date": ["between", [getdate(keys[0] + "-01"), date]]},
         fields=["posting_date", "amount"],
@@ -404,7 +452,7 @@ def _monthly(register, cp, date, months=MONTHS):
 
 
 def _top_items(register, cp, date, days=365, limit=8):
-    rows = frappe.get_list(
+    rows = _read(
         register,
         filters={"counterparty": cp, "posting_date": ["between", [add_days(date, -days + 1), date]]},
         fields=["item", {"SUM": "qty", "as": "qty"}, {"SUM": "amount", "as": "amount"}],
@@ -426,7 +474,7 @@ def _documents(cp, r, limit=12):
     for register, on in ((CUSTOMER_REGISTER, r["customers"]), (SUPPLIER_REGISTER, r["suppliers"])):
         if not on:
             continue
-        rows = frappe.get_list(
+        rows = _read(
             register,
             filters={"counterparty": cp},
             fields=["registrar_type", "registrar", "posting_date", "settlement_type", "direction", {"SUM": "amount", "as": "amount"}],
