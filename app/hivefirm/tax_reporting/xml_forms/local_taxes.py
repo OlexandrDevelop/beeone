@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from hivefirm.tax_reporting.forms.local_taxes import amount, appendix_rows, objects
+from hivefirm.tax_reporting.forms.local_taxes import amount, months_in_year, objects
 from hivefirm.tax_reporting.xml_export import Document
 from hivefirm.tax_reporting.xml_forms import profit_return as common
 
@@ -15,10 +15,13 @@ def _groups(doc, kind):
 
 
 def _head(doc, katottg, include_katottg=True):
-    body = {common.type_mark(doc): 1, "HZY": getdate(doc.period_to).year, **common.legal_head(doc, with_kved=False)}
+    mark = common.type_mark(doc)
+    body = {"HNY": 1, **({"HPZ": 1} if doc.report_kind == "land_tax" else {}), mark: 1, "HZY": getdate(doc.period_to).year, **common.legal_head(doc, with_kved=False)}
+    if doc.report_kind == "transport_tax":
+        body.update({"HJ": 1})
     if include_katottg:
         body["HKATOTTG"] = katottg
-    body.update(common.signers(doc, head_required=False), {"HFILL": common.fill_date(doc)})
+    body.update({**common.signers(doc, head_required=False), "HFILL": common.fill_date(doc)})
     return body
 
 
@@ -44,7 +47,7 @@ def land_documents(doc):
         own, rent = [r for r in _rows(doc, "land", katottg) if r.land_right != "rent"], [r for r in _rows(doc, "land", katottg) if r.land_right == "rent"]
         body = _head(doc, katottg)
         for i, row in enumerate(own, 1):
-            body.update({f"T1RXXXXG2S@{i}": str(i), f"T1RXXXXG4S@{i}": row.title, f"T1RXXXXG6S@{i}": row.cadastral_number, f"T1RXXXXG7@{i}": row.area_ha, f"T1RXXXXG8@{i}": row.normative_value, f"T1RXXXXG9S@{i}": row.land_right, f"T1RXXXXG12@{i}": row.rate_percent, f"T1RXXXXG17@{i}": amount(row, getdate(doc.period_to).year)})
+            body.update({f"T1RXXXXG2S@{i}": f"{i:02d}.00", f"T1RXXXXG4S@{i}": row.title, f"T1RXXXXG6S@{i}": row.cadastral_number, f"T1RXXXXG7@{i}": row.area_ha, f"T1RXXXXG8@{i}": months_in_year(row, getdate(doc.period_to).year), f"T1RXXXXG9S@{i}": row.cadastral_number, f"T1RXXXXG12@{i}": row.rate_percent, f"T1RXXXXG17@{i}": amount(row, getdate(doc.period_to).year)})
         body.update({"R01G12": sum(amount(r, getdate(doc.period_to).year) for r in own)})
         if rent:
             for i, row in enumerate(rent, 1):
@@ -60,9 +63,10 @@ def real_estate_documents(doc):
         rows = _rows(doc, "real_estate", katottg)
         year = getdate(doc.period_to).year
         main = Document("J03", "021", "08", _normalize({**_head(doc, katottg, False), "R07G1": sum(amount(r, year) for r in rows)}), title=_("Декларація з податку на нерухоме майно"))
-        appendix = {"HNY": 1, "HZY": year, "HKATOTTG": katottg, **common.legal_head(doc, with_kved=False)}
+        org = common.organization(doc)
+        appendix = {"HNY": 1, "HNUM": 1, "HZY": year, "HKATOTTG": katottg, "HTIN": org.edrpou or org.rnokpp, "R03G2": year}
         for i, row in enumerate(rows, 1):
-            appendix.update({f"T1RXXXXG2@{i}": i, f"T1RXXXXG3S@{i}": row.title, f"T1RXXXXG9@{i}": row.area_m2, f"T1RXXXXG10@{i}": row.rate_min_wage_percent, f"T1RXXXXG26@{i}": amount(row, year)})
+            appendix.update({f"T1RXXXXG2@{i}": 1000 + i, f"T1RXXXXG3S@{i}": katottg, f"T1RXXXXG4S@{i}": row.title, f"T1RXXXXG9@{i}": row.area_m2, f"T1RXXXXG10@{i}": row.rate_min_wage_percent, f"T1RXXXXG26@{i}": amount(row, year)})
         out.extend([main, Document("J03", "122", "08", _normalize(appendix), title=_("Додаток Д2 (нежитлова нерухомість)"))])
     return out
 
@@ -74,7 +78,7 @@ def transport_documents(doc):
         body = _head(doc, katottg)
         year = getdate(doc.period_to).year
         for i, row in enumerate(rows, 1):
-            body.update({f"T1RXXXXG2S@{i}": str(i), f"T1RXXXXG3S@{i}": row.title, f"T1RXXXXG4S@{i}": row.vehicle_model, f"T1RXXXXG6@{i}": row.made_year, f"T1RXXXXG7@{i}": row.first_registration_year, f"T1RXXXXG10@{i}": 25000, f"T1RXXXXG14@{i}": amount(row, year)})
+            body.update({f"T1RXXXXG2S@{i}": str(i), f"T1RXXXXG3S@{i}": row.title, f"T1RXXXXG4S@{i}": row.vehicle_model, f"T1RXXXXG6@{i}": 1, f"T1RXXXXG7@{i}": 1, f"T1RXXXXG10@{i}": 25000, f"T1RXXXXG14@{i}": amount(row, year)})
         body["R002G14"] = sum(amount(r, year) for r in rows)
         out.append(Document("J03", "036", "04", _normalize(body), title=_("Декларація з транспортного податку")))
     return out

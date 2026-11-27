@@ -371,7 +371,14 @@ def report_files(name, fill_date=None) -> list[tuple[str, bytes]]:
     doc = frappe.get_doc("Regulated Report", name) if isinstance(name, str) else name
     # the fill date of the head (D_FILL) for the forms that repeat it in the body (HFILL)
     doc.flags.xml_fill_date = getdate(fill_date) if fill_date else getdate(frappe.utils.nowdate())
+    module = frappe.get_module(f"hivefirm.tax_reporting.xml_forms.{doc.report_kind}")
     main, *appendices = documents_of(doc)
+    if getattr(module, "separate_katottg", False) and len(appendices) > 0:
+        # Local-tax documents are independent declarations by KАТОТТГ. Real-estate pairs are
+        # emitted as main + D2 packages; land/transport have one main per territory.
+        if doc.report_kind in ("land_tax", "transport_tax"):
+            return [(file_name(doc, item), build(item.xsd, head_values(doc, item, fill_date), item.body, item.title or item.xsd))
+                    for item in [main, *appendices]]
     built, linked = [], []
     for number, appendix in enumerate(appendices, start=1):
         appendix_name = file_name(doc, appendix)
