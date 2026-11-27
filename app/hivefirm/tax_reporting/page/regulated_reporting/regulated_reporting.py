@@ -177,8 +177,10 @@ def create_report(organization, report_kind, periodicity=None, year=None, period
                   period_to=None, report_type="original"):
     """A report of any kind for any period, filled and checked at once (the dialog «Створити звіт» of «Усі звіти»)."""
     frappe.has_permission("Regulated Report", "create", throw=True)
+    from hivefirm.tax_reporting.data.report_kinds import periodicity_for
+
     kind = frappe.get_doc("Report Kind", report_kind)
-    periodicity = periodicity or kind.periodicity
+    periodicity = periodicity or periodicity_for(kind.code or report_kind, organization)[0]
     values = {"doctype": "Regulated Report", "organization": organization, "report_kind": report_kind,
               "periodicity": periodicity, "report_type": report_type or "original", "posting_date": getdate()}
     if periodicity == "custom":

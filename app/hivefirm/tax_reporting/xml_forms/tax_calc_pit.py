@@ -89,7 +89,9 @@ def month_doc(doc, month):
 
 
 def month_packages(doc, fill_date=None) -> list[list[tuple[str, bytes]]]:
-    """A package (main, Д1, 4ДФ, Д5) per month of the report that has data: each is filed on its own."""
+    """A package per period: one quarterly package for FOP (F05 v11), else one package per month with data."""
+    if _is_fop(doc.organization) and (doc.get("periodicity") or "quarter") == "quarter":
+        return [xml_export.report_files(doc, fill_date)]
     packages = []
     for month in months_of(doc):
         one = month_doc(doc, month)
@@ -207,18 +209,26 @@ def _money(value):
     return f"{flt(value, 2):.2f}"
 
 
+def _is_fop(organization_) -> bool:
+    kind = frappe.db.get_value("Organization", organization_, "legal_entity_kind")
+    return kind not in (None, "", "legal_entity")
+
+
 def organization(doc) -> dict:
     org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou", "rnokpp",
-                                                                  "legal_address", "phone", "email", "main_kved",
-                                                                  "legal_entity_kind"], as_dict=True) or {}
-    if org.get("legal_entity_kind") not in (None, "", "legal_entity"):
-        raise XmlExportError(_("Податковий розрахунок фізичної особи — підприємця (F05) ще не формується в XML"))
+                                                                  "proprietor_name", "legal_address", "phone",
+                                                                  "email", "main_kved", "legal_entity_kind"],
+                              as_dict=True) or {}
+    is_fop = org.get("legal_entity_kind") not in (None, "", "legal_entity")
     setting = frappe.db.get_value("Reporting Setting", {"organization": doc.organization, "disabled": 0},
                                   ["tax_office_name", "tax_office_code"], as_dict=True) or {}
     address = org.get("legal_address") or ""
     zip_code = re.search(r"\b\d{5}\b", address)
-    return {"HNAME": org.get("full_name") or org.get("title") or doc.organization,
-            "HTIN": org.get("edrpou") or org.get("rnokpp"), "HLOC": address,
+    tin = org.get("rnokpp") if is_fop else (org.get("edrpou") or org.get("rnokpp"))
+    return {"is_fop": is_fop,
+            "proprietor_name": org.get("proprietor_name"),
+            "HNAME": org.get("full_name") or org.get("title") or doc.organization,
+            "HTIN": tin, "HLOC": address,
             "HZIP": zip_code.group(0) if zip_code else None, "HTEL": org.get("phone"), "HEMAIL": org.get("email"),
             "HSTI": setting.get("tax_office_name") or setting.get("tax_office_code") or doc.get("tax_office_code"),
             "HKVED": org.get("main_kved") if re.fullmatch(r"\d{2}\.\d{2}", org.get("main_kved") or "") else None}
@@ -242,9 +252,12 @@ def katottg(doc) -> str:
     return found.group(0)
 
 
-def signers(organization_) -> dict:
+def signers(organization_, org_info=None) -> dict:
     head, head_tin = staff.person(organization_, "head")
     buh, buh_tin = staff.person(organization_, "chief_accountant")
+    if not (head and head_tin) and org_info and org_info.get("is_fop") and org_info.get("HTIN"):
+        head = org_info.get("proprietor_name") or org_info.get("HNAME")
+        head_tin = org_info.get("HTIN")
     if not (head and head_tin):
         raise XmlExportError(_("Не вказано керівника організації з РНОКПП (відповідальні особи): він підписує "
                                "Податковий розрахунок"))
@@ -456,12 +469,95 @@ def _section_1(d1, income_rows) -> dict:
             "R0107G3": amount(ssc)}
 
 
+def _back_link(doc, c_doc, version):
+    return {"LINKED_DOCS": {"DOC": [{
+        "NUM": 1, "TYPE": 2, "C_DOC": c_doc, "C_DOC_SUB": MAIN, "C_DOC_VER": version,
+        "C_DOC_TYPE": xml_export.DOC_TYPES.get(doc.get("report_type") or "original", 0), "C_DOC_CNT": 1,
+        "C_DOC_STAN": 1, "FILENAME": xml_export.file_name(doc, Document(c_doc, MAIN, version, {}))}]}}
+
+
+def documents_quarter(doc) -> list[Document]:
+    """The quarterly package of FOP (F05 v11): main form with 3 month columns, plus Д1 and 4ДФ per month with rows."""
+    months = months_of(doc)
+    if len(months) != 3:
+        year = int(doc.get("year") or getdate(doc.period_to).year)
+        q = int(doc.get("period_number") or (getdate(doc.period_to).month - 1) // 3 + 1)
+        months = [date(year, 3 * q - 2 + k, 1) for k in range(3)]
+    version = version_of(months[0])
+    if version == "10":
+        raise XmlExportError(_("Квартальний XML ФОП (F05) формується з III кварталу 2026 року (форма v11)"))
+    org = organization(doc)
+    if not org["HZIP"]:
+        raise XmlExportError(_("У юридичній адресі організації немає поштового індексу (5 цифр)"))
+    sign = signers(doc.organization, org)
+    fill = fill_date(doc)
+    c_doc = "F05"
+    year = int(doc.get("year") or months[0].year)
+    quarter = int(doc.get("period_number") or (months[0].month - 1) // 3 + 1)
+    common = {**_type(doc), "HZY": year, "HZKV": quarter, "HNAME": org["HNAME"], "HTIN": org["HTIN"]}
+    footer = {"HFILL": fill, **sign}
+    place_katottg = katottg(doc)
+
+    body = {**common, "HNUM": _number(doc), "HKATOTTG": place_katottg, "HLOC": org["HLOC"], "HZIP": org["HZIP"],
+            "HTEL": org["HTEL"], "HEMAIL": org["HEMAIL"], "HSTI": org["HSTI"], "HKVED": org["HKVED"],
+            "R081G3": True}
+    appendices = []
+    d1_cnt, d4_cnt, d1_sheets, d4_sheets = 0, 0, 0, 0
+    has_any = False
+
+    for idx, month in enumerate(months, 1):
+        col = idx + 2  # G3, G4, G5
+        ssc, pit = ssc_rows(doc, month), pit_rows(doc, month)
+        if ssc or pit:
+            has_any = True
+        accrued = accrued_income(doc.organization, month)
+        d1 = appendix_1(doc, month, ssc, accrued)
+        d4 = appendix_4(doc, pit)
+        if d1:
+            d1_cnt += 1
+            d1_sheets += _sheets(ssc) or 0
+            appendices.append((D1, d1_cnt, {**common, "HNM": idx, "HNUM1": d1_cnt, **d1, **footer},
+                               _("Додаток Д1")))
+        if d4:
+            d4_cnt += 1
+            d4_sheets += _sheets(pit) or 0
+            appendices.append((D4, d4_cnt, {**common, "HNM": idx, "HNUM": _number(doc), "HKATOTTG": place_katottg,
+                                            **d4, **footer}, _("Додаток 4ДФ")))
+        _on_end, average, _listed = blank._staff(doc.organization, month)
+        insured = {r.get("tin") for r in ssc if r.get("tin")}
+        if average:
+            body[f"R091G{col}"] = average
+        if insured:
+            body[f"R092G{col}"] = len(insured)
+        income = [(flt((accrued.get(r.get("tin")) or (0.0, None))[0]) or flt(r.get("ssc_base")),
+                   (accrued.get(r.get("tin")) or (None, None))[1]) for r in ssc]
+        for key, value in _section_1(d1, income).items():
+            if value not in (None, ""):
+                body[f"{key[:-2]}G{col}"] = value
+
+    if not has_any:
+        raise XmlExportError(_("За {0} квартал {1} немає нарахувань для Податкового розрахунку").format(quarter, year))
+    if d1_cnt:
+        body.update({"R061G3": d1_cnt, "R061G4": d1_sheets})
+    if d4_cnt:
+        body.update({"R064G3": d4_cnt, "R064G4": d4_sheets})
+    body.update(footer)
+
+    main = Document(c_doc, MAIN, version, body, title=_("Податковий розрахунок"))
+    back = _back_link(doc, c_doc, version)
+    return [main] + [Document(c_doc, sub, version, data, title=title, c_doc_cnt=cnt, head=back)
+                     for sub, cnt, data, title in appendices]
+
+
 def documents(doc) -> list[Document]:
-    """The package of the month: the main form, then Д1, 4ДФ, Д5 when they have rows (LINKED_DOCS both ways)."""
+    """The package of the month (or quarter for FOP): the main form, then Д1, 4ДФ, Д5 when they have rows."""
+    org = organization(doc)
+    if org["is_fop"] and (doc.get("periodicity") or "quarter") == "quarter":
+        return documents_quarter(doc)
     month = _month(doc)
     version = version_of(month)
-    org = organization(doc)
-    sign = signers(doc.organization)
+    c_doc = "F05" if org["is_fop"] else C_DOC
+    sign = signers(doc.organization, org)
     fill = fill_date(doc)
     ssc, pit, moves = ssc_rows(doc, month), pit_rows(doc, month), labour_moves(doc.organization, month)
     if not (ssc or pit):
@@ -495,13 +591,9 @@ def documents(doc) -> list[Document]:
     body.update(_section_1(d1, income))
     body.update(footer)
 
-    main = Document(C_DOC, MAIN, version, body, title=_("Податковий розрахунок"))
-    main_name = xml_export.file_name(doc, main)
-    back = {"LINKED_DOCS": {"DOC": [{
-        "NUM": 1, "TYPE": 2, "C_DOC": C_DOC, "C_DOC_SUB": MAIN, "C_DOC_VER": version,
-        "C_DOC_TYPE": xml_export.DOC_TYPES.get(doc.get("report_type") or "original", 0), "C_DOC_CNT": 1,
-        "C_DOC_STAN": 1, "FILENAME": main_name}]}}
+    main = Document(c_doc, MAIN, version, body, title=_("Податковий розрахунок"))
+    back = _back_link(doc, c_doc, version)
     out = [main]
     # Д5 v11 (J0510511) is not published yet: xml_export stops at the missing schema
-    out += [Document(C_DOC, sub, version, data, title=title, head=back) for sub, data, title, _r, _l in appendices]
+    out += [Document(c_doc, sub, version, data, title=title, head=back) for sub, data, title, _r, _l in appendices]
     return out
