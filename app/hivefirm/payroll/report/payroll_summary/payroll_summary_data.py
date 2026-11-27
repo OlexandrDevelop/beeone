@@ -146,10 +146,13 @@ def planned_facts(filters):
     history = defaultdict(list)
     for record in records:
         history[(record.employee, record.earning_kind)].append(record)
+    from hivefirm.payroll.planned import plan_day
+
     facts = []
     for month in months_of(filters):
-        month_end = get_last_day(getdate(month))
-        for items in history.values():
+        for (employee, _kind), items in history.items():
+            # the plan of a month of dismissal is the one of the dismissal date (it stops from the next day)
+            month_end = plan_day(employee, getdate(month))
             current = [item for item in items if getdate(item.period) <= month_end]
             if not current or not current[-1].is_active:
                 continue

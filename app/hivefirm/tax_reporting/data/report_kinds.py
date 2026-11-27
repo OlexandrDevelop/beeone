@@ -66,7 +66,7 @@ PREDEFINED: list[dict] = [
         "та сум утриманого з них податку (ПДФО, військовий збір)",
         "is_submitted": 1, "recipient": "ДПС",
         "form_code": "J05", "form_sub": "001", "form_version": "10", "xsd_name": "J0500110.xsd",
-        "periodicity": "quarter", "deadline_days": 40, "payment_days": 0,
+        "periodicity": "month", "deadline_days": 20, "payment_days": 0,
         "generator": GEN + "unified_tax_calculation", "signer_role": "Керівник",
     },
     {
@@ -75,7 +75,7 @@ PREDEFINED: list[dict] = [
         "(Додаток 1 (Д1) до податкового розрахунку)",
         "is_submitted": 1, "recipient": "ДПС",
         "form_code": "J05", "form_sub": "101", "form_version": "10", "xsd_name": "J0510110.xsd",
-        "periodicity": "quarter", "deadline_days": 40, "payment_days": None,
+        "periodicity": "month", "deadline_days": 20, "payment_days": None,
         "generator": GEN + "unified_tax_calculation", "signer_role": "Керівник",
     },
     {
@@ -218,6 +218,12 @@ SUPERSEDED_GENERATORS: dict[str, tuple[str, ...]] = {
     "fin_statement": ("hivefirm.ledger.report.balance_sheet_f1",),
 }
 
+# a periodicity supplied before (e.g. quarterly tax_calc_pit/ssc_report -> monthly for legal entities)
+SUPERSEDED_PERIODICITY: dict[str, str] = {
+    "tax_calc_pit": "quarter",
+    "ssc_report": "quarter",
+}
+
 
 def _app(code, title, sub, xsd, condition=""):
     return {"appendix_code": code, "appendix_title": title, "appendix_sub": sub, "appendix_xsd": xsd,
@@ -278,6 +284,33 @@ SUPERSEDED_TITLES: dict[str, tuple[str, ...]] = {
         "(Додаток 4)",
     ),
 }
+
+
+def periodicity_for(kind_code, organization=None):
+    """(periodicity, deadline_days) of `kind_code` for `organization` (FOP files tax_calc_pit / ssc_report quarterly)."""
+    row = BY_CODE.get(kind_code) or {}
+    code = kind_code
+    periodicity, deadline_days = row.get("periodicity"), row.get("deadline_days")
+    try:
+        import frappe
+
+        saved = frappe.db.get_value(
+            "Report Kind", {"code": kind_code}, ["code", "periodicity", "deadline_days"], as_dict=True
+        ) or frappe.db.get_value(
+            "Report Kind", kind_code, ["code", "periodicity", "deadline_days"], as_dict=True
+        )
+        if saved:
+            code = saved.get("code") or code
+            periodicity = saved.get("periodicity") or periodicity
+            if saved.get("deadline_days") is not None:
+                deadline_days = saved.get("deadline_days")
+        if organization and code in PERSON_VARIANT_KINDS:
+            legal = frappe.db.get_value("Organization", organization, "legal_entity_kind")
+            if legal and legal != "legal_entity":
+                return "quarter", 40
+    except Exception:
+        pass
+    return periodicity or "month", deadline_days
 
 
 def form_variant(value, is_individual):
@@ -356,6 +389,16 @@ def ensure_predefined():
         name = frappe.db.get_value("Report Kind", {"code": code}, "name")
         if name and frappe.db.get_value("Report Kind", name, "generator") in superseded:
             frappe.db.set_value("Report Kind", name, "generator", BY_CODE[code]["generator"], update_modified=False)
+            changes += 1
+
+    for code, superseded in SUPERSEDED_PERIODICITY.items():
+        name = frappe.db.get_value("Report Kind", {"code": code}, "name")
+        old = (superseded,) if isinstance(superseded, str) else superseded
+        if name and frappe.db.get_value("Report Kind", name, "periodicity") in old:
+            frappe.db.set_value("Report Kind", name, {
+                "periodicity": BY_CODE[code]["periodicity"],
+                "deadline_days": BY_CODE[code]["deadline_days"],
+            }, update_modified=False)
             changes += 1
 
     for row in PREDEFINED:

@@ -68,11 +68,9 @@ def _default_business_line():
 
 
 def _plan_date(doc, employee):
-    end = month_end(doc.pay_period)
-    dismissal = frappe.db.get_value("Employee", employee, "dismissal_date")
-    if dismissal and month_start(doc.pay_period) <= getdate(dismissal) <= end:
-        return getdate(dismissal)
-    return end
+    from hivefirm.payroll.planned import plan_day
+
+    return plan_day(employee, doc.pay_period)
 
 
 def _employee_rows(doc, employee, business_line):
@@ -180,12 +178,36 @@ def fill_accruals(doc):
     rows, missing = list(manual), []
     for employee in candidates(doc):
         planned = _employee_rows(doc, employee, business_line)
-        if planned is None:
+        absent = _absence_rows(doc, employee, business_line)
+        if planned is None and not absent:
             missing.append(employee)
             continue
-        rows.extend(r for r in planned if (r["employee"], r["earning_kind"]) not in taken)
+        rows.extend(r for r in (planned or []) + absent if (r["employee"], r["earning_kind"]) not in taken)
     _store(doc, rows)
     return _warnings(missing)
+
+
+def _absence_rows(doc, employee, business_line):
+    """Rows of the posted vacations and sick leaves of the employee for the month (відпустка.md, лікарняний.md)."""
+    from hivefirm.payroll.absences import accrual_rows
+
+    department = hr_department(employee, doc.pay_period) or frappe.db.get_value("Employee", employee, "department")
+    rows = []
+    for row in accrual_rows(doc.organization, employee, doc.pay_period):
+        rows.append(
+            {
+                "employee": employee,
+                "earning_kind": row["earning_kind"],
+                "qty": row["qty"],
+                "rate": 0,
+                "amount": row["amount"],
+                "department": department,
+                "business_line": business_line,
+                "income_expense_item": frappe.db.get_value(KIND, row["earning_kind"], "income_expense_item"),
+                "is_manual": 0,
+            }
+        )
+    return rows
 
 
 def add_employees(doc, employees):
@@ -199,10 +221,11 @@ def add_employees(doc, employees):
         if employee not in allowed or employee in present:
             continue
         planned = _employee_rows(doc, employee, business_line)
-        if planned is None:
+        absent = _absence_rows(doc, employee, business_line)
+        if planned is None and not absent:
             missing.append(employee)
             continue
-        rows.extend(planned)
+        rows.extend((planned or []) + absent)
     _store(doc, rows)
     return _warnings(missing)
 

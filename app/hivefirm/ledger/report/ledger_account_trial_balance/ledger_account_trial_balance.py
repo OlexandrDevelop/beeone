@@ -333,8 +333,20 @@ def _groups(account, levels, kind_filters):
         slots = [kinds.index(kind) if kind in kinds else None for kind in subconto_levels]
         flt_slots = [(kinds.index(kind), values) for kind, values in kind_filters.items()]
         slow = bool(only & (set(subconto_levels) | set(kind_filters)))
-        groups.append((aq.Group([code], level_slots=slots, filters=flt_slots, slow=slow), slow))
+        # a dynamic subconto (a settlement document) is grouped with its DocType: documents of different kinds with
+        # the same number are separate rows (T-2563)
+        typed = [slot for slot, kind in zip(slots, subconto_levels) if slot is not None and _is_dynamic(kind)]
+        groups.append((aq.Group([code], level_slots=slots, filters=flt_slots, slow=slow, typed=typed), slow))
     return groups
+
+
+def _is_dynamic(kind):
+    return bool(frappe.get_cached_value("Subconto Kind", kind, "is_dynamic")) if kind else False
+
+
+def _plain(value):
+    """The name of a level value (without the DocType of a typed one)."""
+    return aq.split_typed(value)[1] if value else value
 
 
 def _presenter():
@@ -350,6 +362,9 @@ def _split(net, precision=2):
 
 
 MEASURES = (("", 2), ("_qty", 3), ("_cur", 2))  # column suffix, precision; in the order of the vectors
+# the subconto kinds of a settlement document: an empty value is «<без документа>»
+DOCUMENT_KINDS = ("settlement_document",)
+
 # the levels that are not a subconto kind
 NOT_SUBCONTO = (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY, structure.REGISTRAR)
 
@@ -463,9 +478,20 @@ def get_data(filters):
             (k for k in nodes if len(k) == len(prefix) + 1 and k[: len(prefix)] == prefix),
             key=lambda k: order(len(prefix), k[-1]),
         )
+        lowest = len(prefix) + 1 == len(levels)
+        if prefix and lowest and len(children) == 1 and not children[0][-1] and kinds_of_levels[len(prefix)]:
+            # the only value of the lowest subconto is empty (a contract settled as a whole has no settlement
+            # document): no row of its own, the row of the group is the lowest one (as in 1C)
+            child, parent = children[0], data[-1]  # walk(prefix) runs right after the row of the prefix
+            own = {key: parent.get(key) for key in ("object_kind", "object_value")}
+            _annotate(parent, child)
+            parent.update(own)
+            if by_corr and not by_registrar:
+                data.extend(corr_rows(child, len(prefix)))
+            return
         for child in children:
             node = nodes[child]
-            row = {"group_value": shown(len(child) - 1, child[-1]), "indent": len(child) - 1}
+            row = {"group_value": shown(len(child) - 1, child[-1]) or _empty_title(len(child) - 1), "indent": len(child) - 1}
             if levels[len(child) - 1] == structure.REGISTRAR:
                 row.update(group_dimension=structure.REGISTRAR, registrar=child[-1])
             for m, (suffix, precision) in enumerate(MEASURES):
@@ -490,6 +516,13 @@ def get_data(filters):
             elif by_corr and not by_registrar:  # the correspondence is of the groups, not of the documents
                 data.extend(corr_rows(child, len(child)))
 
+    def _empty_title(depth):
+        """The row of an empty subconto value among filled ones: «<без документа>», «<не заповнено>»."""
+        kind = kinds_of_levels[depth]
+        if not kind:
+            return ""
+        return _("<без документа>") if kind in DOCUMENT_KINDS else _("<не заповнено>")
+
     def _annotate(row, key):
         """Red side, object link and the drill-down data of the card (the lowest level) of a row."""
         depth = len(key) - 1
@@ -498,13 +531,17 @@ def get_data(filters):
         kind = kinds_of_levels[depth]
         if kind:
             row["object_kind"] = kind
-            row["object_value"] = key[-1]
+            row["object_value"] = key[-1]  # typed for a dynamic kind: drill_object reads its DocType
+        # the drill-down menu of any row: the account and the subconto values of the row's path
+        row["menu_account"] = code
+        row["menu_subconto"] = {
+            level_kind: _plain(key[i]) for i, level_kind in enumerate(kinds_of_levels[: len(key)]) if level_kind and key[i]
+        }
+        row["menu_currency"] = next((v for level, v in zip(levels, key) if level == LEVEL_CURRENCY), None) or currency
         if len(key) == len(levels):
             row["drill_account"] = code
-            row["drill_subconto"] = {
-                level_kind: key[i] for i, level_kind in enumerate(kinds_of_levels) if level_kind and key[i]
-            }
-            row["drill_currency"] = next((v for level, v in zip(levels, key) if level == LEVEL_CURRENCY), None) or currency
+            row["drill_subconto"] = row["menu_subconto"]
+            row["drill_currency"] = row["menu_currency"]
 
     def corr_rows(key, indent):
         """Turnover of the group in the correspondence with other accounts: Dr of the account against the Cr of the corr., and back."""
@@ -512,7 +549,7 @@ def get_data(filters):
         cur = next((v for level, v in zip(levels, key) if level == LEVEL_CURRENCY), None)
         for code, values in sorted(sources.get(key, ())):
             kinds = [kind for kind, _only in _account_kinds(code)]
-            slot_filters = [(kinds.index(kind), [value]) for kind, value in zip(subconto_levels, values)]
+            slot_filters = [(kinds.index(kind), [_plain(value)]) for kind, value in zip(subconto_levels, values)]
             slot_filters += [(kinds.index(kind), vals) for kind, vals in kind_filters.items()]
             group = aq.Group([code], filters=slot_filters)
             result = aq.acc_corr_turnover(
@@ -588,10 +625,35 @@ def drill_card(filters, drill_account, drill_subconto=None, drill_currency=None)
 
 
 @frappe.whitelist()
+def drill_menu(filters, account, subconto=None, currency=None):
+    """The menu of a row as in 1C: [{report, label, filters}] — the card, the analysis and the turnover of the account
+    with the period, the organization and the subconto values of the row."""
+    card = drill_card(filters, account, subconto, currency)
+    many = {
+        "date_from": card["date_from"],
+        "date_to": card["date_to"],
+        "organizations": _as_list(frappe._dict(json.loads(filters) if isinstance(filters, str) else filters).organizations)
+        or [card["organization"]],
+        "account": account,
+        "subconto_filters": card["subconto_filters"],
+        "currency": card["currency"],
+    }
+    return [
+        {"report": "Ledger Account Card", "label": _("Картка рахунку {0}").format(account), "filters": {**card, "side": "both"}},
+        {"report": "Ledger Account Analysis", "label": _("Аналіз рахунку {0}").format(account), "filters": many},
+        {"report": "Ledger Account Turnover", "label": _("Обороти рахунку {0} по місяцях").format(account),
+            "filters": {**many, "period_step": "Місяць"}},
+        {"report": "Ledger Account Turnover", "label": _("Обороти рахунку {0} по днях").format(account),
+            "filters": {**many, "period_step": "День"}},
+    ]
+
+
+@frappe.whitelist()
 def drill_object(kind, value):
     """The card of a subconto value: its DocType and name."""
     check_access()
-    doctype = frappe.db.get_value("Subconto Kind", kind, "reference_doctype")
+    typed_doctype, value = aq.split_typed(value)
+    doctype = typed_doctype or frappe.db.get_value("Subconto Kind", kind, "reference_doctype")
     if not doctype or not frappe.has_permission(doctype, "read", value):
         frappe.throw(_("Not permitted"), frappe.PermissionError)
     return {"doctype": doctype, "name": value}

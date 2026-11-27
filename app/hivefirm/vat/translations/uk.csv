@@ -10,9 +10,9 @@ payment,Оплата,VAT First Event
 return,Повернення
 issued,Видані (зобов'язання)
 received,Отримані (кредит)
-none,Немає (ПН складається),Incoming Tax Invoice
+none,Без права на кредит,Incoming Tax Invoice
 none,Немає (ПН складається),Tax Invoice
-none,Немає (ПН складається),VAT Credit
+none,Без права на кредит,VAT Credit
 buyer_not_payer,Покупець — неплатник ПДВ / фізична особа
 below_threshold,Покупець не вимагає ПН (розрахунок до 200 грн)
 retail_fiscal,Роздрібний продаж через РРО/ПРРО

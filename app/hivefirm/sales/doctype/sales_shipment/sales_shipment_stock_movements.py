@@ -56,9 +56,17 @@ def ensure_movement_registers():
 
 
 def _own_filter(doc, conditions, values):
+    """Without the rows of this document and only the movements up to its moment (T-2562): a repost of a past
+    document reads the stock as it was then, not with the later shipments (the cost of the rest of a batch on a few
+    units gave 15.9M instead of 27k)."""
     if doc.get("name"):
         conditions.append("(`registrar` IS NULL OR `registrar` != %(own)s OR `registrar_type` != %(own_type)s)")
         values.update(own=doc.name, own_type=DOCTYPE)
+    if doc.get("posting_date"):
+        conditions.append(
+            "(`posting_date` < %(moment_date)s OR (`posting_date` = %(moment_date)s AND `posting_time` <= %(moment_time)s))"
+        )
+        values.update(moment_date=doc.posting_date, moment_time=doc.get("posting_time") or "23:59:59")
 
 
 def _stock_sums(doc, item, variant, batch=None, order=None, any_order=True):

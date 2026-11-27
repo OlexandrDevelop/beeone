@@ -21,8 +21,13 @@
   "payout_method",
   "iban",
   "user",
+  "annual_vacation_days",
+  "vacation_opening_date",
+  "vacation_opening_days",
   "comment",
   "deletion_mark",
+  "planned_earnings_section",
+  "planned_earnings_html",
   "hr_data_tab",
   "planned_accruals_tab",
   "accruals_tab",
@@ -151,6 +156,22 @@
    "search_index": 1
   },
   {
+   "fieldname": "annual_vacation_days",
+   "fieldtype": "Int",
+   "label": "Annual Vacation Days"
+  },
+  {
+   "fieldname": "vacation_opening_date",
+   "fieldtype": "Date",
+   "label": "Vacation Balance On"
+  },
+  {
+   "fieldname": "vacation_opening_days",
+   "fieldtype": "Float",
+   "label": "Vacation Balance Days",
+   "precision": "2"
+  },
+  {
    "fieldname": "comment",
    "fieldtype": "Text",
    "label": "Comment"
@@ -161,6 +182,16 @@
    "label": "Deletion Mark",
    "default": "0",
    "permlevel": 1
+  },
+  {
+   "fieldname": "planned_earnings_section",
+   "fieldtype": "Section Break",
+   "label": "Salary and Earnings"
+  },
+  {
+   "fieldname": "planned_earnings_html",
+   "fieldtype": "HTML",
+   "label": "Planned Earnings"
   },
   {
    "fieldname": "hr_data_tab",
@@ -254,5 +285,6 @@
  "sort_field": "title",
  "sort_order": "ASC",
  "states": [],
- "title_field": "title"
+ "title_field": "title",
+ "modified": "2026-11-27 17:00:00.000000"
 }

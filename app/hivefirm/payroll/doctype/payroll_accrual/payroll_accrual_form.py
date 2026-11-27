@@ -214,13 +214,19 @@ def visible_row_fields(doc, row):
     return fields
 
 
+def _plan_day(employee, period):
+    from hivefirm.payroll.planned import plan_day
+
+    return plan_day(employee, period)
+
+
 def planned_record(employee, kind, period):
     """The planned record of the employee and kind valid at the end of the month, or None."""
     if not (employee and kind and period):
         return None
     records = frappe.get_all(
         "Planned Earnings",
-        filters={"employee": employee, "earning_kind": kind, "period": ["<=", month_end(period)]},
+        filters={"employee": employee, "earning_kind": kind, "period": ["<=", _plan_day(employee, period)]},
         fields=["is_active", "amount", "cost_department", "business_line", "income_expense_item"],
         order_by="period desc, creation desc",
         limit_page_length=1,
@@ -368,7 +374,7 @@ def plan_percent(doc, row):
     employee, kind, period = row.get("employee"), row.get("earning_kind"), doc.get("pay_period")
     if not (employee and kind and period):
         return 0
-    for plan in planned_on(employee, month_end(period)):
+    for plan in planned_on(employee, _plan_day(employee, period)):
         if plan["earning_kind"] == kind:
             return frappe.utils.flt(plan.get("percent"))
     return 0
@@ -606,7 +612,7 @@ def planned_record_any(employee, kind, period):
         return None
     records = frappe.get_all(
         "Planned Earnings",
-        filters={"employee": employee, "earning_kind": kind, "period": ["<=", month_end(period)]},
+        filters={"employee": employee, "earning_kind": kind, "period": ["<=", _plan_day(employee, period)]},
         fields=["is_active", "amount", "percent"],
         order_by="period desc, creation desc",
         limit_page_length=1,

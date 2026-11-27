@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<xs:annotation>
+		<xs:documentation>ПОВІДОМЛЕННЯ про участь у міжнародній групі компаній</xs:documentation>
+	</xs:annotation>
+	<xs:include schemaLocation="common_types.xsd"/>
+	<xs:simpleType name="CBC4XX">
+		<xs:annotation>
+			<xs:documentation>Тип надісланого повідомлення</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="CBC401">
+				<xs:annotation>
+					<xs:documentation>Повідомлення містить нову інформацію </xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="CBC402">
+				<xs:annotation>
+					<xs:documentation>Повідомлення містить коригування/видалення раніше надісланої інформації</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="UNC1XX">
+		<xs:annotation>
+			<xs:documentation>Код, який відповідає статусу платника податків, який подає Повідомлення, щодо його належності до міжнародної групи компаній</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="UNC101">
+				<xs:annotation>
+					<xs:documentation>Платник податків, який здійснив операції, що визнаються контрольованими відповідно до вимог пункту 39.2 статті 39 Кодексу, входить до складу міжнародної групи компаній у її визначенні, наведеному у підпункті 14.1.113-3 пункту 14.1.113 статті 14 Кодексу</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="UNC102">
+				<xs:annotation>
+					<xs:documentation>Платник податків, який здійснив операції, що визнаються контрольованими відповідно до вимог пункту 39.2 статті 39 Кодексу, не входить до складу міжнародної групи компаній у її визначенні, наведеному у підпункті 14.1.113-3 пункту 14.1.113 статті 14 Кодексу</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="UNC2XX">
+		<xs:annotation>
+			<xs:documentation>Код, який повідомляє про формування консолідованої фінансової звітності міжнародної групи компаній</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="UNC201">
+				<xs:annotation>
+					<xs:documentation>Готується консолідована фінансова звітність міжнародної групи компаній</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="UNC202">
+				<xs:annotation>
+					<xs:documentation>Не готується консолідована фінансова звітність міжнародної групи компаній</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="CBC7XX">
+		<xs:annotation>
+			<xs:documentation>Код, який відповідає ролі платника податків у поданні Звіту</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="CBC701">
+				<xs:annotation>
+					<xs:documentation>Платник податків є материнською компанією міжнародної групи компаній</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="CBC702">
+				<xs:annotation>
+					<xs:documentation>Материнська компанія міжнародної групи компаній уповноважує платника податків - резидента України на подання Звіту</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="CBC709">
+				<xs:annotation>
+					<xs:documentation>Платник податків є материнською компанією міжнародної групи компаній</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="UNC9XX">
+		<xs:annotation>
+			<xs:documentation>Код інтервалу, щодо сукупного консолідованого доходу МГК за фінансовий рік, що передує звітному</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="UNC901">
+				<xs:annotation>
+					<xs:documentation>Сукупний консолідований дохід МГК за фінансовий рік, що передує звітному, є меншим за еквівалент 50 мільйонів евро</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="UNC902">
+				<xs:annotation>
+					<xs:documentation>Сукупний консолідований дохід МГК за фінансовий рік, що передує звітному, дорівнює або перевищує еквівалент 50 мільйонів евро, але є меншим або дорівнює еквіваленту 750 мільйонів евро</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="UNC903">
+				<xs:annotation>
+					<xs:documentation>Сукупний консолідований дохід МГК за фінансовий рік, що передує звітному, перевищує еквівалент 750 мільйонів евро</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="CurrCode">
+		<xs:annotation>
+			<xs:documentation>Код валюти звітності материнської компанії міжнародної групи компаній (тризначний літерний код (латинський))</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:maxLength value="3"/>
+			<xs:pattern value="[A-Z]{3}"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="CountryCode">
+		<xs:annotation>
+			<xs:documentation>Код країн Alpha 2 (двозначний літерний код (латинський))</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:maxLength value="2"/>
+			<xs:pattern value="([A-Z]{2}|X5)"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:complexType name="CountryCodeColumn">
+		<xs:annotation>
+			<xs:documentation>Код країн Alpha 2 в колонці</xs:documentation>
+		</xs:annotation>
+		<xs:simpleContent>
+			<xs:extension base="CountryCode">
+				<xs:attribute name="ROWNUM" type="rowInt" use="required"/>
+			</xs:extension>
+		</xs:simpleContent>
+	</xs:complexType>
+	<xs:simpleType name="CBC8XX">
+		<xs:annotation>
+			<xs:documentation>Код статусу подання звітності міжнародною групою компаній</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="CBC801">
+				<xs:annotation>
+					<xs:documentation>Звіт подає кінцева материнська компанія</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="CBC802">
+				<xs:annotation>
+					<xs:documentation>Звіт у розрізі країн подає уповноважений учасник МГК, в тому числі - резидент України. У цьому разі у розділі II Повідомлення зазначається інформація щодо уповноваженого учасника МГК</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="CBC805">
+				<xs:annotation>
+					<xs:documentation>Звіт у розрізі країн не подається, оскільки не виконуються критерії щодо його подання згідно з Кодексом (сукупний консолідований дохід МГК за фінансовий рік, що передує звітному, менше 750 мільйонів євро)</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="CBC809">
+				<xs:annotation>
+					<xs:documentation>Звіт у розрізі країн подає учасник МГК в Україні, оскільки виконується одна з умов згідно з абзацами п'ятим - сьомим підпункту 39.4.10 пункту 39.4 статті 39 розділу I Кодексу</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="OECD3XX">
+		<xs:annotation>
+			<xs:documentation>Код типу адреси материнської компанії/учасника  міжнародної групи компаній</xs:documentation>
+		</xs:annotation>
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="OECD301">
+				<xs:annotation>
+					<xs:documentation>Адреса місця знаходження та місця здійснення підприємницької діяльності</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="OECD302">
+				<xs:annotation>
+					<xs:documentation>Адреса місця знаходження</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="OECD303">
+				<xs:annotation>
+					<xs:documentation>Адреса місця здійснення підприємницької діяльності</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="OECD304">
+				<xs:annotation>
+					<xs:documentation>Адреса згідно з реєстраційними документами</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="OECD305">
+				<xs:annotation>
+					<xs:documentation>Невизначена адреса в рамках зазначеної класифікації</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:element name="DECLAR" type="DeclarContent"/>
+	<xs:complexType name="DeclarContent">
+		<xs:sequence>
+			<xs:element name="DECLARHEAD" type="DHead"/>
+			<xs:element name="DECLARBODY" type="DBody">
+				<xs:unique name="UT18RXXXXG1S">
+					<xs:selector xpath="T18RXXXXG1S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT18RXXXXG2S">
+					<xs:selector xpath="T18RXXXXG2S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT18RXXXXG3S">
+					<xs:selector xpath="T18RXXXXG3S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT27RXXXXG1S">
+					<xs:selector xpath="T27RXXXXG1S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT27RXXXXG2S">
+					<xs:selector xpath="T27RXXXXG2S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+				<xs:unique name="UT27RXXXXG3S">
+					<xs:selector xpath="T27RXXXXG3S"/>
+					<xs:field xpath="@ROWNUM"/>
+				</xs:unique>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DHead">
+		<xs:sequence>
+			<xs:element name="TIN" type="DGLong"/>
+			<xs:element name="C_DOC" type="xs:string" fixed="J18"/>
+			<xs:element name="C_DOC_SUB" type="xs:string" fixed="001"/>
+			<xs:element name="C_DOC_VER" type="xs:string" fixed="3"/>
+			<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+			<xs:element name="C_REG" type="DGsti"/>
+			<xs:element name="C_RAJ" type="DGsti"/>
+			<xs:element name="PERIOD_MONTH" type="DGMonth"/>
+			<xs:element name="PERIOD_TYPE" type="DGPType"/>
+			<xs:element name="PERIOD_YEAR" type="DGYear"/>
+			<xs:element name="C_STI_ORIG" type="DGc_dpi"/>
+			<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+			<xs:element name="LINKED_DOCS" nillable="true" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="DOC" minOccurs="1" maxOccurs="unbounded">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="C_DOC" type="DGC_DOC"/>
+									<xs:element name="C_DOC_SUB" type="DGC_DOC_SUB"/>
+									<xs:element name="C_DOC_VER" type="DGC_DOC_VER"/>
+									<xs:element name="C_DOC_TYPE" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_CNT" type="xs:nonNegativeInteger"/>
+									<xs:element name="C_DOC_STAN" type="DGSTAN"/>
+									<xs:element name="FILENAME" type="DGFilename"/>
+								</xs:sequence>
+								<xs:attribute name="NUM" type="xs:nonNegativeInteger"/>
+								<xs:attribute name="TYPE" type="DGTypeLinkDoc"/>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+				<xs:unique name="UH_DOC_NUM">
+					<xs:selector xpath="DOC"/>
+					<xs:field xpath="@NUM"/>
+				</xs:unique>
+			</xs:element>
+			<xs:element name="D_FILL" type="DGDate"/>
+			<xs:element name="SOFTWARE" type="xs:string" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="DBody">
+		<xs:sequence>
+			<!--HEAD-->
+			<xs:element name="HDATE" type="DGDate"/>
+			<xs:choice>
+				<xs:element name="HZ" type="DGchk"/>
+				<xs:element name="HZN" type="DGchk"/>
+				<xs:element name="HZU" type="DGchk"/>
+			</xs:choice>
+			<xs:element name="HNAME" type="DGHNAME"/>
+			<xs:element name="HTIN" type="DGHTINJ"/>
+			<xs:element name="HKVED" type="DGkved"/>
+			<xs:element name="HLOC" type="DGHLOC"/>
+			<xs:element name="HSTI" type="DGHSTI"/>
+			<!--BODY-->
+			<xs:element name="R0600G1S" type="UNC1XX"/>
+			<xs:element name="R0601G1D" type="DGDate" nillable="true" minOccurs="0"/>
+			<xs:element name="R0601G2D" type="DGDate" nillable="true" minOccurs="0"/>
+			<xs:element name="R0701G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R0702G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R0800G1D" type="DGDate" nillable="true" minOccurs="0"/>
+			<xs:element name="R0900G1S" type="UNC2XX" nillable="true" minOccurs="0"/>
+			<xs:element name="R1000G1S" type="CBC7XX" nillable="true" minOccurs="0"/>
+			<xs:element name="R1101G1S" type="UNC9XX" nillable="true" minOccurs="0"/>
+			<xs:element name="R1102G1S" type="CurrCode" nillable="true" minOccurs="0"/>
+			<xs:element name="R1200G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R1301G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R1302G1S" type="CountryCode" nillable="true" minOccurs="0"/>
+			<xs:element name="R1401G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R1402G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R1500G1S" type="CBC8XX" nillable="true" minOccurs="0"/>
+			<xs:element name="R1601G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R1602G1S" type="CountryCode" nillable="true" minOccurs="0"/>
+			<xs:element name="R1701G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R1702G1S" type="CountryCode" nillable="true" minOccurs="0"/>
+			<!--TABLE №18-->
+			<xs:element name="T18RXXXXG1S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999"/>
+			<xs:element name="T18RXXXXG2S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999"/>
+			<xs:element name="T18RXXXXG3S" type="CountryCodeColumn" nillable="true" minOccurs="0" maxOccurs="999"/>
+			<!--/TABLE №18-->
+			<xs:element name="R1900G1S" type="OECD3XX" nillable="true" minOccurs="0"/>
+			<xs:element name="R2000G1S" type="CountryCode" nillable="true" minOccurs="0"/>
+			<xs:element name="R2101G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2102G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2103G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2104G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2105G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2106G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2107G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2108G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2109G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2110G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2111G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2112G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2113G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2201G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2202G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2301G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2302G1S" type="CountryCode" nillable="true" minOccurs="0"/>
+			<xs:element name="R2401G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2402G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2501G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2502G1S" type="CountryCode" nillable="true" minOccurs="0"/>
+			<xs:element name="R2601G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R2602G1S" type="CountryCode" nillable="true" minOccurs="0"/>
+			<!--TABLE №27-->
+			<xs:element name="T27RXXXXG1S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999"/>
+			<xs:element name="T27RXXXXG2S" type="StrColumn" nillable="true" minOccurs="0" maxOccurs="999"/>
+			<xs:element name="T27RXXXXG3S" type="CountryCodeColumn" nillable="true" minOccurs="0" maxOccurs="999"/>
+			<!--/TABLE №27-->
+			<xs:element name="R2800G1S" type="OECD3XX" nillable="true" minOccurs="0"/>
+			<xs:element name="R2900G1S" type="CountryCode" nillable="true" minOccurs="0"/>
+			<xs:element name="R3001G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3002G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3003G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3004G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3005G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3006G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3007G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3008G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3009G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3010G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3011G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3012G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3013G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3101G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<xs:element name="R3102G1S" type="DGstring" nillable="true" minOccurs="0"/>
+			<!--FOOTER-->
+			<xs:element name="HFILL" type="DGDate"/>
+			<xs:element name="HTIME" type="xs:time"/>
+			<xs:element name="HKBOS" type="DGDRFO_10"/>
+			<xs:element name="HBOS" type="DGHBOS"/>
+			<xs:element name="HKBUH" type="DGDRFO_10" nillable="true" minOccurs="0"/>
+			<xs:element name="HBUH" type="DGHBUH" nillable="true" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>
+<!--Розробник: відділ проектування та розробки АІС ГУ ДПС у Черкаській області-->

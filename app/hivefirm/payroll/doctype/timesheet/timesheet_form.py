@@ -164,17 +164,24 @@ def schedule_hours(doc, employee, date) -> float:
 
 
 def append_employee_days(doc, employee):
-    """А1 for one employee: a row per day of the month inside the employment."""
+    """А1 for one employee: a row per day of the month inside the employment; the days of the posted vacations and sick
+    leaves get their mark and no hours (T-2559)."""
+    from hivefirm.payroll.absences import absence_marks
+
+    start = month_start(doc.get("period_month"))
+    absent = absence_marks(employee, start, get_last_day(start))
     for day in month_days(doc):
         if employment_state(doc, employee, day) and not _is_civil_contract(employee, day):
             hours = schedule_hours(doc, employee, day)
+            mark = absent.get(day) or (WORKED if hours > 0 else DAY_OFF)
             append_row(doc,
                 TABLE,
                 {
                     "employee": employee,
                     "work_date": day,
-                    "mark": WORKED if hours > 0 else DAY_OFF,
-                    "hours": hours,
+                    "mark": mark,
+                    # a business trip keeps the hours of the schedule (табель.md, А1)
+                    "hours": hours if mark in (WORKED, "business_trip") else 0,
                     "overtime_hours": 0,
                 },
             )

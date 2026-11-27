@@ -499,3 +499,78 @@ for _doctype, _sub, _col in (
     DESK["assets"].append(
         {"doctype": _doctype, "subsection": _sub, "functional_option": "use_fixed_assets", **({"column": _col} if _col else {})}
     )
+
+
+# T-2549 (docs/майно/необоротні-активи.md «Форми»): the commands «Прийняти до обліку» and «Списати» of the asset card
+def _asset_place(asset):
+    """(organization, department) where the asset is now by the «Майно» register; (None, None) when it is nowhere."""
+    rows = frappe.db.sql(
+        """select organization, department from "tabAsset Balance" where asset = %s
+        group by organization, department having sum(qty) > 0
+        order by max(posting_date) desc, max(posting_time) desc limit 1""",
+        asset,
+    )
+    return rows[0] if rows else (None, None)
+
+
+@frappe.whitelist()
+def make_acquisition_from_asset(source_name):
+    """Fixed Asset card → draft Asset Acquisition «з капітальних інвестицій» with the asset and its default depreciation."""
+    frappe.has_permission("Asset Acquisition", "create", throw=True)
+    asset = frappe.get_doc("Fixed Asset", source_name)
+    if asset.get("is_group"):
+        frappe.throw(frappe._("Група активів не приймається до обліку"))
+    if asset.get("asset_state") != "not_accepted" or _asset_place(source_name)[0]:
+        frappe.throw(frappe._("Актив „{0}“ уже прийнято до обліку").format(asset.get("title") or source_name))
+    doc = frappe.new_doc("Asset Acquisition")
+    doc.operation_kind = "from_investments"
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.append("assets", {
+        "asset": source_name,
+        "qty": 1,
+        "commissioning_date": doc.posting_date,
+        "depreciation_method": asset.get("depreciation_method") or "straight_line",
+        "useful_life_months": asset.get("useful_life_months"),
+        "liquidation_value": asset.get("liquidation_value"),
+    })
+    return doc
+
+
+@frappe.whitelist()
+def make_disposal_from_asset(source_name):
+    """Fixed Asset card → draft Asset Disposal «Списання» of the asset from its organization and department."""
+    frappe.has_permission("Asset Disposal", "create", throw=True)
+    organization, department = _asset_place(source_name)
+    if not organization:
+        title = frappe.db.get_value("Fixed Asset", source_name, "title") or source_name
+        frappe.throw(frappe._("Актив „{0}“ не прийнято до обліку або вже списано").format(title))
+    doc = frappe.new_doc("Asset Disposal")
+    doc.operation_kind = "write_off"
+    doc.organization = organization
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    doc.append("assets", {"asset": source_name, "department": department})
+    return doc
+
+
+BASIS += [
+    {
+        "source": "Fixed Asset",
+        "target": "Asset Acquisition",
+        "label": "Прийняти до обліку",
+        "method": "hivefirm.assets.platform.make_acquisition_from_asset",
+        "args": {"source_name": "{name}"},
+        "submitted": False,
+        "when": {"asset_state": ["not_accepted"]},
+    },
+    {
+        "source": "Fixed Asset",
+        "target": "Asset Disposal",
+        "label": "Списати",
+        "method": "hivefirm.assets.platform.make_disposal_from_asset",
+        "args": {"source_name": "{name}"},
+        "submitted": False,
+        "when": {"asset_state": ["in_use"]},
+    },
+]

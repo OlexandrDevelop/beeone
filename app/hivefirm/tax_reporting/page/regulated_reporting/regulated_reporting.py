@@ -177,8 +177,10 @@ def create_report(organization, report_kind, periodicity=None, year=None, period
                   period_to=None, report_type="original"):
     """A report of any kind for any period, filled and checked at once (the dialog «Створити звіт» of «Усі звіти»)."""
     frappe.has_permission("Regulated Report", "create", throw=True)
+    from hivefirm.tax_reporting.data.report_kinds import periodicity_for
+
     kind = frappe.get_doc("Report Kind", report_kind)
-    periodicity = periodicity or kind.periodicity
+    periodicity = periodicity or periodicity_for(kind.code or report_kind, organization)[0]
     values = {"doctype": "Regulated Report", "organization": organization, "report_kind": report_kind,
               "periodicity": periodicity, "report_type": report_type or "original", "posting_date": getdate()}
     if periodicity == "custom":
@@ -253,7 +255,54 @@ def preview(report):
         "filed_on": str(doc.filed_on or ""), "dps_reg_number": doc.dps_reg_number,
         "can_fill": doc.docstatus == 0 and not filed, "can_file": not filed, "can_accept": doc.status in ("signed", "sent"),
         "can_correct": filed or doc.docstatus == 1,
+        # electronic filing from the workplace: a report not sent yet, or refused by ДПС
+        "can_send": doc.status not in ("sent", "accepted", "filed_elsewhere"),
+        "send_problem": _send_problem(doc.organization),
     }
+
+
+def _send_problem(organization):
+    """Why the report cannot be signed and sent from HiveFirm now (no setting, another provider, no key); None if it can."""
+    from hivefirm.tax_reporting import e_filing
+    from hivefirm.tax_reporting.integrations import sign_service
+
+    try:
+        setting = e_filing.setting_of(organization)
+        if not setting.get("key_file"):
+            return {"text": _("У налаштуванні подання «{0}» не завантажено файл ключа КЕП").format(setting.name),
+                    "setting": setting.name}
+    except frappe.ValidationError as exc:
+        frappe.clear_last_message()
+        return {"text": str(exc), "setting": None}
+    except sign_service.SignatureError as exc:
+        return {"text": str(exc), "setting": None}
+    return None
+
+
+@frappe.whitelist()
+def send_to_dps(report):
+    """«Підписати й надіслати»: the report is signed by the КЕП of the organization on the server and sent to the
+    Electronic cabinet of ДПС; the receipts come to «Підписані документи». The report is checked and the key read before
+    the report is posted, so a missing key does not post it."""
+    from hivefirm.tax_reporting import e_filing
+    from hivefirm.tax_reporting.integrations import sign_service
+
+    doc = frappe.get_doc("Regulated Report", report)
+    doc.check_permission("submit")
+    errors = [c for c in doc.get("checks") or [] if c.result == "Помилка"]
+    if errors:
+        frappe.throw(_("Звіт має помилки перевірки: виправте їх перед поданням ({0})").format(
+            "; ".join(f"{c.check_code}: {c.message or c.check_text}" for c in errors[:5])))
+    setting = e_filing.setting_of(doc.organization)
+    try:
+        sign_service.kep_key(setting)
+    except sign_service.SignatureError as exc:
+        frappe.throw(str(exc), title=_("Подання в ДПС"))
+    if doc.docstatus == 0:
+        doc.submit()
+    journal = e_filing.submit("Regulated Report", doc.name)
+    frappe.db.set_value("Regulated Report", doc.name, "filed_on", getdate(), update_modified=False)
+    return {"journal": journal, "status": frappe.db.get_value(e_filing.JOURNAL, journal, "status"), **preview(doc.name)}
 
 
 @frappe.whitelist()

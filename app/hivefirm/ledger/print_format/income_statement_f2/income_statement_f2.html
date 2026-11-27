@@ -1,4 +1,4 @@
-{%- set p = frappe.call("hivefirm.ledger.report.income_statement_f2.income_statement_f2.get_print_context", filters or frappe.form_dict.get("filters")) -%}
+{%- set p = frappe.call("hivefirm.ledger.report.income_statement_f2.income_statement_f2.get_print_context", filters=filters or frappe.form_dict.get("filters")) -%}
 <div class="income-statement-f2">
   <table style="width:100%;margin-bottom:10px">
     <tr><td style="width:60%"></td><td style="text-align:right">{{ p.labels.date }}: <b>{{ p.date }}</b></td></tr>

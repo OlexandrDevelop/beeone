@@ -76,6 +76,7 @@ class HireTransferDismissal(HiveFirmDocument):
         self.check_header()
         from hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_form import (
             validate_condition_columns,
+            validate_earning_rows,
             validate_employee_rows,
         )
 
@@ -85,6 +86,10 @@ class HireTransferDismissal(HiveFirmDocument):
                 row.effective_date = self.posting_date
         validate_employee_rows(self)
         validate_condition_columns(self)
+        validate_earning_rows(self)
+        from hivefirm.payroll.vacation_balance import fill_dismissal
+
+        fill_dismissal(self)
 
     def check_header(self):
         """Save: kind and organization are filled; the payroll option is on."""
@@ -159,7 +164,26 @@ class HireTransferDismissal(HiveFirmDocument):
     def _check_before_unpost(self):
         self.check_period_open()
         self.check_dependent_documents()
+        self.check_compensation_not_accrued()
         super()._check_before_unpost()
+
+    def check_compensation_not_accrued(self):
+        """T-2560: the compensation and the severance pay of a dismissal are not in a posted Payroll Accrual yet."""
+        if self.operation_kind != "dismissal":
+            return
+        for row in self.get("employees") or []:
+            if not (row.get("employee") and (flt(row.get("compensation_amount")) or flt(row.get("severance_amount")))):
+                continue
+            month = frappe.utils.get_first_day(frappe.utils.getdate(row.effective_date or self.posting_date))
+            found = frappe.db.sql(
+                """select a.name from `tabPayroll Accrual` a
+                join `tabPayroll Accrual Item` i on i.parent = a.name and i.parenttype = 'Payroll Accrual'
+                where a.docstatus = 1 and a.organization = %s and a.pay_period = %s and i.employee = %s
+                  and i.earning_kind in ('vacation_comp', 'severance_pay') limit 1""",
+                (self.organization, month, row.employee),
+            )
+            if found:
+                frappe.throw(_("Суми вже нараховано документом {0}").format(found[0][0]))
 
     def check_dependent_documents(self, reposting=False):
         """ZAR-026: the records written by this document cannot go (cancel) or move back (repost) under posted documents."""
@@ -223,42 +247,74 @@ class HireTransferDismissal(HiveFirmDocument):
     def _post_movements(self):
         super()._post_movements()
         self.refresh_employees()
-        self.record_planned_salary()
+        self.record_planned()
 
-    def record_planned_salary(self):
-        """The salary of a hire / transfer row is the planned «Оклад» of the employee from its date, as 1С writes
-        «Планові нарахування» by the order (user 2026-11-24: the payroll is counted by one click — it needs the salary).
-        A record the user already has for that date and amount is kept."""
-        if self.operation_kind == "dismissal":
-            return
+    def record_planned(self):
+        """Planned Earnings of the order (T-2558, кадрове-переміщення.md «Рухи»): hire / transfer write «Оклад» and the
+        rows of «Нарахування» from the effective date, a transfer stops the other kinds in force; a dismissal stops every
+        kind in force from the next day. The records keep this document as their basis."""
+        from frappe.utils import add_days
+
+        from hivefirm.payroll.planned import planned_on
+
         for row in self.get("employees") or []:
-            amount = flt(row.get("salary_amount"))
-            if not row.get("employee") or amount <= 0:
+            if not row.get("employee"):
                 continue
-            period = frappe.utils.getdate(row.get("effective_date") or self.posting_date)
-            filters = {"employee": row.employee, "earning_kind": SALARY_KIND, "period": period}
-            if frappe.db.exists(PLANNED, {**filters, "amount": amount, "is_active": 1}):
+            date = frappe.utils.getdate(row.get("effective_date") or self.posting_date)
+            if self.operation_kind == "dismissal":
+                day = add_days(date, 1)
+                for kind in planned_on(row.employee, date):
+                    self._write_planned(row.employee, kind["earning_kind"], day, active=False)
                 continue
-            existing = frappe.db.get_value(PLANNED, filters)
-            if existing:
-                frappe.db.set_value(PLANNED, existing, {"amount": amount, "is_active": 1})
-                continue
-            frappe.get_doc({"doctype": PLANNED, **filters, "is_active": 1, "amount": amount,
-                            "cost_department": row.get("department"),
-                            "comment": _("За наказом {0}").format(self.name)} if frappe.get_meta(PLANNED).has_field("comment")
-                           else {"doctype": PLANNED, **filters, "is_active": 1, "amount": amount,
-                                 "cost_department": row.get("department")}).insert(ignore_permissions=True)
+            wanted = {}
+            if flt(row.get("salary_amount")) > 0:
+                wanted[SALARY_KIND] = {"amount": flt(row.salary_amount), "percent": 0}
+            for earning in self.get("earnings") or []:
+                if earning.get("employee") == row.employee and earning.get("earning_kind"):
+                    wanted[earning.earning_kind] = {"amount": flt(earning.amount), "percent": flt(earning.percent)}
+            for kind, values in wanted.items():
+                self._write_planned(row.employee, kind, date, active=True, department=row.get("department"), **values)
+            if self.operation_kind == "transfer" and wanted:
+                # the earnings of the order are the whole set after the transfer (ТЧ «Начисления» of 1С)
+                for kind in planned_on(row.employee, date):
+                    if kind["earning_kind"] not in wanted:
+                        self._write_planned(row.employee, kind["earning_kind"], date, active=False)
+
+    def _write_planned(self, employee, kind, period, active, amount=0, percent=0, department=None):
+        filters = {"employee": employee, "earning_kind": kind, "period": period}
+        values = {"is_active": 1 if active else 0, "amount": amount if active else 0, "percent": percent if active else 0,
+                  "basis_document": self.name}
+        existing = frappe.db.get_value(PLANNED, filters)
+        if existing:
+            frappe.db.set_value(PLANNED, existing, values)
+            return
+        doc = frappe.get_doc({"doctype": PLANNED, **filters, **values, "cost_department": department if active else None})
+        doc.flags.ignore_permissions = True
+        # the order is checked by its own posting; a stop record has no amount to check
+        doc.flags.ignore_validate = not active
+        doc.flags.ignore_links = True  # the basis is this document, in its own posting
+        doc.insert(ignore_permissions=True)
 
     def _unpost_movements(self):
         super()._unpost_movements()
         self.refresh_employees()
-        if self.operation_kind != "dismissal" and not self.flags.reposting:
-            for row in self.get("employees") or []:
-                if row.get("employee") and flt(row.get("salary_amount")) > 0:
-                    for name in frappe.get_all(PLANNED, filters={
-                            "employee": row.employee, "earning_kind": SALARY_KIND, "amount": flt(row.salary_amount),
-                            "period": frappe.utils.getdate(row.get("effective_date") or self.posting_date)}, pluck="name"):
-                        frappe.delete_doc(PLANNED, name, ignore_permissions=True)
+        # a repost writes them again
+        self.remove_planned()
+
+    def remove_planned(self):
+        """The Planned Earnings written by this document; for one posted before they had a basis, its «Оклад»
+        records of the same date and amount."""
+        for name in frappe.get_all(PLANNED, filters={"basis_document": self.name}, pluck="name"):
+            frappe.delete_doc(PLANNED, name, ignore_permissions=True)
+        if self.operation_kind == "dismissal":
+            return
+        for row in self.get("employees") or []:
+            if row.get("employee") and flt(row.get("salary_amount")) > 0:
+                for name in frappe.get_all(PLANNED, filters={
+                        "employee": row.employee, "earning_kind": SALARY_KIND, "amount": flt(row.salary_amount),
+                        "basis_document": ["is", "not set"],
+                        "period": frappe.utils.getdate(row.get("effective_date") or self.posting_date)}, pluck="name"):
+                    frappe.delete_doc(PLANNED, name, ignore_permissions=True)
 
     def refresh_employees(self):
         """Current personnel fields of the employees follow the register after posting and unposting."""
@@ -280,7 +336,7 @@ def backfill_planned_salaries(organization=None):
     if organization:
         filters["organization"] = organization
     for name in frappe.get_all("Hire Transfer Dismissal", filters=filters, pluck="name", order_by="posting_date, creation"):
-        frappe.get_doc("Hire Transfer Dismissal", name).record_planned_salary()
+        frappe.get_doc("Hire Transfer Dismissal", name).record_planned()
     return frappe.db.count(PLANNED) - before
 
 

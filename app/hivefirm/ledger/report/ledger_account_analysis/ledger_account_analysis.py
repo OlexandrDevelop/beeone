@@ -21,6 +21,7 @@ from hivefirm.ledger.report.ledger_account_trial_balance.ledger_account_trial_ba
     _main_organization,
     organization_choices,
 )
+from hivefirm.ledger.report import presentation
 from hivefirm.ledger.report.presentation import organization_titles
 
 REPORT = "Ledger Account Analysis"
@@ -173,7 +174,7 @@ def get_header(filters):
     selected = _subconto_filters(filters.get("subconto_filters"))
     if selected:
         lines.append(
-            "{0}: {1}".format(_("Subconto Filters"), "; ".join(f"{kind} = {', '.join(values)}" for kind, values in selected.items()))
+            "{0}: {1}".format(_("Subconto Filters"), "; ".join(presentation.selection_texts(selected)))
         )
     return lines
 

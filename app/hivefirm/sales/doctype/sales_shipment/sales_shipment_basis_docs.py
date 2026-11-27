@@ -119,6 +119,7 @@ def make_tax_invoice(source_name):
     shipment = _shipment(source_name)
     if shipment.get("vat_taxation") != "taxable":
         frappe.throw("Накладна не оподатковується ПДВ")
+    _check_not_issued(shipment)
     doc = frappe.new_doc(TAX_INVOICE)
     doc.operation_kind = "shipment"
     doc.organization = shipment.get("organization")
@@ -131,4 +132,20 @@ def make_tax_invoice(source_name):
     from hivefirm.vat.doctype.tax_invoice.tax_invoice_form import fill_by_base
 
     fill_by_base(doc)
+    if not doc.get("items"):
+        frappe.throw(f"За документом „{shipment.name}“ податкову накладну вже виписано повністю")
     return doc
+
+
+def _check_not_issued(shipment):
+    """T-2564: a shipment whose first event is already covered by posted tax invoices (also those moved from 1С) gives no
+    new invoice — the message comes at once, not at the posting of an empty draft."""
+    from hivefirm.vat.doctype.tax_invoice.tax_invoice import _register_rest
+
+    rest = _register_rest(shipment.organization, SHIPMENT, shipment.name)
+    if not rest:
+        return
+    received = sum(entry[0] for entry in rest.values())
+    spent = sum(entry[1] for entry in rest.values())
+    if received - spent <= float(EPSILON):
+        frappe.throw(f"За документом „{shipment.name}“ податкову накладну вже виписано повністю")

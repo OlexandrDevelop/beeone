@@ -140,21 +140,25 @@ def posting_case_class():
             self.supplier = make_counterparty(is_supplier=1).name
             self.customer = make_counterparty(is_customer=1).name
             self.supplier_contract = make_counterparty_contract(
-                counterparty=self.supplier, organization=self.payer, contract_kind="with_supplier", settlement_currency=self.currency
+                counterparty=self.supplier, organization=self.payer, contract_kind="with_supplier", settlement_currency=self.currency,
+                settlement_mode="by_documents",
             ).name
             self.customer_contract = make_counterparty_contract(
-                counterparty=self.customer, organization=self.payer, contract_kind="with_customer", settlement_currency=self.currency
+                counterparty=self.customer, organization=self.payer, contract_kind="with_customer", settlement_currency=self.currency,
+                settlement_mode="by_documents",
             ).name
             self.vat20 = make_vat_rate(vat_kind="taxable").name
             self.item = make_item(vat_rate=self.vat20).name
             self.warehouse = make_business_unit(unit_type="warehouse").name
             self.department = make_business_unit(unit_type="department").name
 
-        def contract(self, organization, counterparty, kind="with_supplier"):
+        def contract(self, organization, counterparty, kind="with_supplier", settlement_mode="by_documents"):
+            # settled by documents: the rules write ДР = the document (a contract settled as a whole writes none)
             from hivefirm.tests.factories.counterparties import make_counterparty_contract
 
             return make_counterparty_contract(
-                counterparty=counterparty, organization=organization, contract_kind=kind, settlement_currency=self.currency
+                counterparty=counterparty, organization=organization, contract_kind=kind, settlement_currency=self.currency,
+                settlement_mode=settlement_mode,
             ).name
 
         def assertEntry(self, entry, dr, cr, amount, **subconto):

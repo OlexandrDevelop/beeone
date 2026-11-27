@@ -45,7 +45,13 @@ MONTHS = {"month": 1, "quarter": 3, "half_year": 6, "nine_months": 9, "year": 12
 
 def set_period(doc):
     """Year, number and dates of the period agree: from «Період з» when it is filled, else from the year and number."""
-    periodicity = doc.get("periodicity") or "month"
+    periodicity = doc.get("periodicity")
+    if not periodicity and doc.get("report_kind"):
+        from hivefirm.tax_reporting.data.report_kinds import periodicity_for
+
+        periodicity = periodicity_for(doc.report_kind, doc.get("organization"))[0]
+        doc.periodicity = periodicity
+    periodicity = periodicity or "month"
     if periodicity == "custom":
         if not (doc.get("period_from") and doc.get("period_to")):
             frappe.throw(_("Вкажіть період звіту"))
@@ -75,9 +81,14 @@ def _working_day(day):
 
 def set_deadlines(doc, kind):
     """The last day to file: the period end + the days of the kind (a weekend moves to Monday); to pay: then + days."""
-    if not doc.get("period_to") or not kind.get("deadline_days"):
+    from hivefirm.tax_reporting.data.report_kinds import periodicity_for
+
+    _periodicity, deadline_days = periodicity_for(kind.get("code") or kind.get("name"), doc.get("organization"))
+    if deadline_days is None:
+        deadline_days = kind.get("deadline_days")
+    if not doc.get("period_to") or not deadline_days:
         return
-    filing = _working_day(add_days(getdate(doc.period_to), cint(kind.deadline_days)))
+    filing = _working_day(add_days(getdate(doc.period_to), cint(deadline_days)))
     doc.filing_deadline = filing
     if kind.get("payment_days"):
         doc.payment_deadline = _working_day(add_days(filing, cint(kind.payment_days)))

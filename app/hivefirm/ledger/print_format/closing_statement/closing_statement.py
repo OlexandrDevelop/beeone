@@ -10,7 +10,8 @@ literals, so the form does not depend on the user's language or the translation 
 from decimal import Decimal
 
 import frappe
-from frappe.utils import flt, formatdate, get_last_day, get_link_title, getdate
+from frappe.utils import flt, formatdate, get_last_day, getdate
+from frappe.desk.search import get_link_title
 
 from hivefirm.company.currency_rates import get_rate
 from hivefirm.ledger.chart import LEDGER_ENTRY

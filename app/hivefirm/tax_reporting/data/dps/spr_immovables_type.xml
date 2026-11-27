@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rowset>
+	<header sprId="spr_immovables_type" sprName="Тип об’єкта житлової нерухомості">
+		<column id="CODE" name="Код" align="center"/>
+		<column id="NAME" name="Назва типу об’єкта житлової нерухомості" align="left"/>
+		<column id="D_BEGIN" name="Дата початку дії норматива" align="center" type="date"/>
+		<column id="D_END" name="Дата закінчення дії норматива" align="center" type="date"/>
+		<editAble>false</editAble>
+	</header>
+	<row num="1">
+		<CODE>1</CODE>
+		<NAME>квартира </NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="2">
+		<CODE>2</CODE>
+		<NAME>житловий будинок </NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="3">
+		<CODE>3</CODE>
+		<NAME>інший об'єкт житлової нерухомості </NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="4">
+		<CODE>4</CODE>
+		<NAME>будівля готельна </NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="5">
+		<CODE>5</CODE>
+		<NAME>будівля офісна </NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="6">
+		<CODE>6</CODE>
+		<NAME>будівля торговельна </NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="7">
+		<CODE>7</CODE>
+		<NAME>гараж </NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="8">
+		<CODE>8</CODE>
+		<NAME>будівля для публічних виступів </NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="9">
+		<CODE>9</CODE>
+		<NAME>інша будівля</NAME>
+		<D_BEGIN>01102015</D_BEGIN>
+		<D_END/>
+	</row>
+	<row num="10">
+		<CODE>1</CODE>
+		<NAME>квартира </NAME>
+		<D_BEGIN>01012013</D_BEGIN>
+		<D_END>30092015</D_END>
+	</row>
+	<row num="11">
+		<CODE>2</CODE>
+		<NAME>житловий будинок </NAME>
+		<D_BEGIN>01012013</D_BEGIN>
+		<D_END>30092015</D_END>
+	</row>
+	<row num="12">
+		<CODE>3</CODE>
+		<NAME>інше</NAME>
+		<D_BEGIN>01012013</D_BEGIN>
+		<D_END>30092015</D_END>
+	</row>
+</rowset>

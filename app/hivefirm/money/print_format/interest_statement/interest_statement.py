@@ -8,7 +8,8 @@ Ukrainian literals, so the form does not depend on the user's language or the tr
 """
 
 import frappe
-from frappe.utils import flt, formatdate, get_first_day, get_last_day, get_link_title, getdate
+from frappe.utils import flt, formatdate, get_first_day, get_last_day, getdate
+from frappe.desk.search import get_link_title
 
 from hivefirm.company.settings import get_setting
 from hivefirm.ledger.print_format.closing_statement.closing_statement import money, responsible_name

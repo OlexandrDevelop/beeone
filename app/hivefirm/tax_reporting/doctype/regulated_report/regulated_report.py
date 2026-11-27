@@ -63,6 +63,10 @@ class RegulatedReport(HiveFirmDocument):
     def before_validate(self):
         from hivefirm.tax_reporting import fill
 
+        if not self.get("periodicity") and self.get("report_kind"):
+            from hivefirm.tax_reporting.data.report_kinds import periodicity_for
+
+            self.periodicity = periodicity_for(self.report_kind, self.get("organization"))[0]
         if self.get("periodicity") and (self.get("period_from") or (self.get("year") and self.get("period_number"))):
             fill.set_period(self)
         fill.set_requisites(self)

@@ -1,0 +1,22 @@
+{
+  "doctype": "Report",
+  "name": "Vacation Balance",
+  "report_name": "Vacation Balance",
+  "module": "Payroll",
+  "report_type": "Script Report",
+  "ref_doctype": "Employee",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "Кадровик"},
+    {"role": "Бухгалтер із зарплати"},
+    {"role": "Бухгалтер"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "date", "label": "Date", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit"},
+    {"fieldname": "employee", "label": "Employee", "fieldtype": "Link", "options": "Employee"},
+    {"fieldname": "working_only", "label": "Working Only", "fieldtype": "Check", "default": "1"}
+  ]
+}

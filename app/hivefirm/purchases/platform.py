@@ -147,3 +147,29 @@ BASIS += [
 ]
 # ADM-02: change log for purchase documents (docs/адміністрування/журнал-змін.md)
 CHANGE_LOG = ["Purchase Receipt", "Supplier Order", "Supplier Invoice for Payment", "Supplier Return", "Landed Cost", "Customs Import Declaration", "Consignor Report"]
+
+# T-2565: an Incoming Tax Invoice on the basis of a posted taxable Purchase Receipt
+# (docs/пдв/вхідна-податкова-накладна.md «Введення на підставі»).
+BASIS += [
+    {
+        "source": "Purchase Receipt",
+        "target": "Incoming Tax Invoice",
+        "label": "Вхідна податкова накладна",
+        "method": "hivefirm.purchases.doctype.purchase_receipt.purchase_receipt_tax_invoice.make_incoming_tax_invoice",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+        "when": {"vat_taxation": ["taxable"]},
+    },
+]
+
+# T-2549: «Додаткові витрати» on the basis of a posted Purchase Receipt (прибуткова-накладна.md «Введення на підставі»)
+BASIS += [
+    {
+        "source": "Purchase Receipt",
+        "target": "Landed Cost",
+        "label": "Додаткові витрати",
+        "method": "hivefirm.purchases.doctype.purchase_receipt.purchase_receipt_basis.make_landed_cost",
+        "args": {"source_name": "{name}"},
+        "submitted": True,
+    },
+]

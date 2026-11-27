@@ -120,3 +120,48 @@ def make_from_supplier_order(source_name):
     pricing.recalc_totals(doc, ("inventory", "expenses", "assets"))
     return doc
 
+
+
+@frappe.whitelist()
+def fill_by_order(doc):
+    """The command «Заповнити за замовленням» (А6з, T-2549): the tables «Запаси» and «Витрати» of the (maybe unsaved)
+    receipt are filled again by the unreceived balance of its `supplier_order`; the header stays."""
+    import json
+
+    doc = frappe.get_doc(json.loads(doc) if isinstance(doc, str) else doc)
+    doc.check_permission("write" if not doc.is_new() else "create")
+    if doc.docstatus != 0:
+        frappe.throw("Заповнення доступне лише для непроведеної накладної")
+    if not doc.get("supplier_order"):
+        frappe.throw("Вкажіть замовлення постачальнику")
+    filled = make_from_supplier_order(doc.supplier_order)
+    for table in ("inventory", "expenses"):
+        doc.set(table, [])
+        for row in filled.get(table) or []:
+            values = {k: v for k, v in row.as_dict().items() if k not in ("name", "parent", "parenttype", "parentfield", "idx", "doctype")}
+            doc.append(table, values)
+    if not doc.get("warehouse") and filled.get("warehouse"):
+        doc.warehouse = filled.warehouse
+    return doc.as_dict()
+
+
+@frappe.whitelist()
+def make_landed_cost(source_name):
+    """«Додаткові витрати» on the basis of a posted receipt (прибуткова-накладна.md «Введення на підставі»: the list of
+    the receipts): the organization, the receipt rows in «Накладні та розподіл»; the costs and the supplier of the
+    services are entered by hand. T-2549."""
+    receipt = frappe.get_doc("Purchase Receipt", source_name)
+    receipt.check_permission("read")
+    frappe.has_permission("Landed Cost", "create", throw=True)
+    if receipt.docstatus != 1:
+        frappe.throw("Прибуткову накладну не проведено")
+    doc = frappe.new_doc("Landed Cost")
+    doc.organization = receipt.organization
+    doc.posting_date = frappe.utils.nowdate()
+    doc.posting_time = frappe.utils.nowtime()
+    for number, row in enumerate(receipt.get("inventory") or [], start=1):
+        doc.append("allocation", {
+            "receipt": receipt.name, "receipt_row": number, "item": row.item, "item_variant": row.get("item_variant"),
+            "batch": row.get("batch"), "qty": row.qty, "base_amount": row.amount,
+        })
+    return doc

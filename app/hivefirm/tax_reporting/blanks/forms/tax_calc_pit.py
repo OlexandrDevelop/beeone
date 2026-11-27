@@ -68,7 +68,26 @@ def _n(value):
 # ---------------------------------------------------------------- the data of the quarter
 
 
+def _is_monthly(doc):
+    if doc.get("periodicity") == "month":
+        return True
+    if doc.get("periodicity") == "quarter":
+        return False
+    if doc.get("period_from") and doc.get("period_to"):
+        return (getdate(doc.period_to) - getdate(doc.period_from)).days < 35
+    return False
+
+
 def _quarter(doc):
+    if _is_monthly(doc):
+        if doc.get("period_from"):
+            start = getdate(doc.period_from).replace(day=1)
+        else:
+            year = int(doc.year or getdate(doc.period_to).year)
+            number = int(doc.period_number or getdate(doc.period_to).month)
+            start = getdate(f"{year}-{number:02d}-01")
+        end = getdate(add_days(add_months(start, 1), -1))
+        return start.year, start.month, start, end, [start]
     year = int(doc.year or getdate(doc.period_to).year)
     number = int(doc.period_number or (getdate(doc.period_to).month - 1) // 3 + 1)
     start = getdate(f"{year}-{3 * number - 2:02d}-01")
@@ -194,11 +213,16 @@ def _type_row(doc):
 
 
 def _period_row(doc, extra=""):
-    year, number, _s, _e_, _m = _quarter(doc)
+    from hivefirm.tax_reporting.blanks.forms._html_forms import MONTHS
+
+    year, number, _s, _e_, months = _quarter(doc)
     digits = "".join(f'<span class="box">{ch}</span>' for ch in str(year))
+    if len(months) == 1:
+        label = f'<span class="box">{number}</span> <span class="small">(місяць — {_e(MONTHS[number - 1])} {year})</span>'
+    else:
+        label = f'<span class="box">{number}</span> <span class="small">(квартал)</span>'
     return ('<table><tr><td class="code b">02</td><td style="width:170px">Звітний (податковий) період</td>'
-            f'<td>{digits} <span class="small">(рік)</span> &nbsp; <span class="box">{number}</span> '
-            f'<span class="small">(квартал)</span>{extra}</td></tr></table>')
+            f'<td>{digits} <span class="small">(рік)</span> &nbsp; {label}{extra}</td></tr></table>')
 
 
 def _payer_rows(doc, head, with_address=True):
@@ -299,10 +323,10 @@ def _month_table(title, lines, texts, values, months, money_values=True, unit="(
         fmt = money if money_values else _n
         if isinstance(value, list):
             cells = "".join(f'<td class="r">{fmt(x)}</td>' for x in value)
-        elif value is not None:  # a quarter total: under the first month, the others crossed out
-            cells = f'<td class="r">{fmt(value)}</td><td class="c">Х</td><td class="c">Х</td>'
+        elif value is not None:  # a period total: under the first month, the others crossed out
+            cells = f'<td class="r">{fmt(value)}</td>' + '<td class="c">Х</td>' * (len(months) - 1)
         else:
-            cells = "<td></td><td></td><td></td>"
+            cells = "<td></td>" * len(months)
         bold = " b" if "." not in code and code not in ("102", "103", "108", "109") else ""
         out.append(f'<tr><td class="code{bold}">{code}</td><td class="{bold.strip()}">{_e(text)}</td>{cells}</tr>')
     out.append("</table>")

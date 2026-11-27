@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 
 DOCTYPE = "Planned Earnings"
-FIELDS = ["earning_kind", "amount", "percent", "period", "is_active", "cost_department", "business_line", "income_expense_item"]
+FIELDS = ["earning_kind", "amount", "percent", "period", "is_active", "cost_department", "business_line", "income_expense_item", "basis_document"]
 
 
 def planned_on(employee, on_date):
@@ -25,6 +25,21 @@ def planned_on(employee, on_date):
     )
     latest = {row["earning_kind"]: row for row in rows}
     return [row for row in latest.values() if row["is_active"]]
+
+
+def plan_day(employee, period):
+    """The day the plan of a pay month is read on: its last day, or the dismissal date in that month (a dismissal
+    stops the planned earnings from the next day, the days before it are paid by the plan)."""
+    from frappe.utils import get_first_day, get_last_day, getdate
+
+    start, end = get_first_day(period), get_last_day(period)
+    # the HR record «does not work» of the month (the current fields of the employee know only a past dismissal)
+    dismissal = frappe.get_all(
+        "Employee History",
+        filters={"employee": employee, "is_working": 0, "period": ["between", [start, end]]},
+        pluck="period", order_by="period desc", limit_page_length=1,
+    )
+    return getdate(dismissal[0]) if dismissal else end
 
 
 def current_salary(employee, on_date):
@@ -61,3 +76,32 @@ def salary_history(employee):
 def warning_text(employee):
     title = frappe.db.get_value("Employee", employee, "title") or employee
     return _("Для співробітника „{0}“ немає планових нарахувань").format(title)
+
+
+@frappe.whitelist()
+def employee_earnings(employee):
+    """The block «Оклад і нарахування» of the Employee form (T-2558, співробітники.md «Форми»): the planned earnings in
+    force today and the history of the records with their basis documents. The amounts need «Бачити розцінки»."""
+    from frappe.utils import getdate
+
+    from hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_form import can_see_rates
+
+    frappe.has_permission("Employee", "read", employee, throw=True)
+    rates = can_see_rates()
+    titles = dict(frappe.get_all("Earning Deduction Kind", fields=["name", "title"], as_list=True))
+
+    def shown(row):
+        return {
+            "period": row["period"],
+            "kind": titles.get(row["earning_kind"]) or row["earning_kind"],
+            "amount": row["amount"] if rates else None,
+            "percent": row["percent"] if rates else None,
+            "is_active": row["is_active"],
+            "basis_document": row.get("basis_document"),
+        }
+
+    history = frappe.get_all(
+        DOCTYPE, filters={"employee": employee}, fields=FIELDS, order_by="period desc, earning_kind",
+        limit_page_length=0,
+    )
+    return {"current": [shown(r) for r in planned_on(employee, getdate())], "history": [shown(r) for r in history], "rates": rates}

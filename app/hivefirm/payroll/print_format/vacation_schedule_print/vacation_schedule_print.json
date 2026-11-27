@@ -1,0 +1,22 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Vacation Schedule",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "vacation_schedule_print",
+ "html": "{%- set p = vacation_schedule_context(doc) -%}\n<div class=\"hr-order\">\n  <table style=\"width:100%\"><tr>\n    <td>{{ p.organization }}{% if p.edrpou %}<br>Код ЄДРПОУ {{ p.edrpou }}{% endif %}</td>\n    <td style=\"text-align:right\">ЗАТВЕРДЖУЮ<br>{{ p.head.position or \"Керівник\" }}<br>____________ {{ p.head.name }}<br>«___» ____________ 20__ р.</td>\n  </tr></table>\n  <h2 style=\"text-align:center\">Графік відпусток на {{ p.year }} рік</h2>\n  <p style=\"text-align:center\">№ {{ p.number }} від {{ p.date }}</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><th>№</th><th>Прізвище, ім'я, по батькові</th><th>Таб. №</th><th>Посада</th><th>Підрозділ</th><th>Днів</th><th>Дата початку</th><th>Дата закінчення</th><th>Примітка</th></tr>\n    {%- for r in p.rows %}\n    <tr><td>{{ loop.index }}</td><td>{{ r.name }}</td><td>{{ r.number }}</td><td>{{ r.position }}</td><td>{{ r.department }}</td><td style=\"text-align:right\">{{ r.days }}</td><td>{{ r.date_from }}</td><td>{{ r.date_to }}</td><td>{{ r.note }}</td></tr>\n    {%- endfor %}\n  </table>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>Відповідальна особа</td><td style=\"text-align:right\">____________</td></tr>\n  </table>\n</div>\n",
+ "creation": "2026-11-27 17:30:00.000000",
+ "modified": "2026-11-27 17:30:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator"
+}

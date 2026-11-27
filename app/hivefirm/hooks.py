@@ -423,6 +423,8 @@ jinja = {
     "methods": [
         *globals().get("jinja", {}).get("methods", []),
         "hivefirm.sales.print_format.sales_shipment.context.build_context",
+        # VYR-021: rows of the print form «Звіт про використання давальницької сировини»
+        "hivefirm.manufacturing.print_format.toller_report.context.toller_report_lines",
     ],
 }
 
@@ -594,3 +596,17 @@ app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_overview.js"]
 # the numbers of the tax invoices and their adjustments have no gaps: their counter stays in the transaction of the
 # document (beeone numbering); every other document type takes its number in a short transaction of its own
 beeone_numbering_in_transaction = ["Tax Invoice", "Tax Invoice Adjustment"]
+
+# T-2559: print forms of Vacation and Sick Leave (the order П-3, the calculation of the average pay)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.absence_forms.vacation_order_context",
+        "hivefirm.payroll.print_format.absence_forms.average_earnings_context",
+        # T-2560: the print of «Графік відпусток»
+        "hivefirm.payroll.print_format.absence_forms.vacation_schedule_context",
+        # T-2561: the order of the business trip
+        "hivefirm.payroll.print_format.absence_forms.business_trip_order_context",
+    ],
+}

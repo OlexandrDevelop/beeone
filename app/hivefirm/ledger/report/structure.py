@@ -60,10 +60,73 @@ def chosen_levels(structure, settings):
     return report_variants.resolve_groupings(structure, settings)
 
 
+SIDES = (("dr", "Dr"), ("cr", "Cr"))
+SIDE_SUFFIXES = {"_dr": "dr", "_debit": "dr", "_cr": "cr", "_credit": "cr"}
+MEASURE_TOKENS = {"qty": "qty", "quantity": "qty", "cur": "cur", "currency": "cur"}
+MEASURE_ORDER = ("amount", "qty", "cur")
+MEASURE_LABELS = {"amount": "Amount", "qty": "Quantity", "cur": "Currency Amount"}
+
+
+def _side_part(key):
+    """(base, measure, side) of a part key «<…>_dr / _cr / _debit / _credit»; None for any other part."""
+    for suffix, side in SIDE_SUFFIXES.items():
+        if key.endswith(suffix):
+            tokens = key[: -len(suffix)].split("_")
+            measure = next((MEASURE_TOKENS[t] for t in tokens if t in MEASURE_TOKENS), "amount")
+            base = "_".join(t for t in tokens if t not in MEASURE_TOKENS and t != "amount")
+            return base, measure, side
+    return None
+
+
+def side_layout(structure):
+    """The resources for «one under another» of an accounting report (user 2026-11-27, T-2566): Dr and Cr are never
+    one under another — a resource of Dr / Cr parts becomes a column per side, and only the measures (amount,
+    quantity, currency amount) of one balance or turnover stand one under another in it. Other resources stay."""
+    resources = (structure or {}).get("resources") or []
+    out, sides, labels, order = [], {}, {}, []
+    for res in resources:
+        parsed = [(_side_part(p["key"]), p) for p in res.get("parts") or []]
+        if not parsed or any(info is None for info, _p in parsed):
+            out.append(res)
+            continue
+        for (base, measure, side), part in parsed:
+            if base not in labels:
+                order.append(base)
+                out.append(base)  # the place of the base among the other resources
+            if measure == "amount" or base not in labels:
+                labels[base] = res["label"]
+            sides.setdefault((base, side), []).append((MEASURE_ORDER.index(measure), part["key"], measure))
+    result = []
+    for item in out:
+        if not isinstance(item, str):
+            result.append(item)
+            continue
+        for side, side_label in SIDES:
+            parts = sorted(sides.get((item, side)) or [])
+            if parts:
+                result.append({
+                    "key": f"{item}__{side}",
+                    "label": f"{labels[item]}, {frappe._(side_label)}",
+                    "parts": [{"key": key, "label": frappe._(MEASURE_LABELS[measure])} for _i, key, measure in parts],
+                })
+    return {**structure, "resources": result}
+
+
+def apply_layout(columns, data, structure, settings):
+    """`report_variants.apply_structure` with Dr and Cr never one under another (`side_layout`)."""
+    s = report_variants.clean_settings(settings)
+    drop = report_variants.hidden_parts(structure, s)
+    if drop:
+        columns = [c for c in columns if not (isinstance(c, dict) and c.get("fieldname") in drop)]
+    if s["resource_layout"] == "stacked" and (structure or {}).get("resources"):
+        columns, data = report_variants.stack_columns(columns, data, side_layout(structure))
+    return columns, data
+
+
 def stack(columns, data, structure, settings):
-    """The resources as the user chose (turned off ones dropped, the others «one under another» by default); a drill
-    target of a part (`drill_targets`) is also given under the key of its resource."""
-    columns, data = report_variants.apply_structure(columns, data, structure, settings)
+    """The resources as the user chose (turned off ones dropped, the others «one under another» by default — never Dr
+    under Cr); a drill target of a part (`drill_targets`) is also given under the key of its resource."""
+    columns, data = apply_layout(columns, data, structure, settings)
     for row in data:
         targets = row.get("drill_targets") if isinstance(row, dict) else None
         if not targets:

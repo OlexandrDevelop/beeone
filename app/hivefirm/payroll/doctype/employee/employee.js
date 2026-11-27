@@ -25,8 +25,41 @@ frappe.ui.form.on("Employee", {
 		command("Transfer Employee", "transfer");
 		command("Dismiss", "dismissal");
 		show_recent_accruals(frm);
+		show_planned_earnings(frm);
 	},
 });
+
+// «Оклад і нарахування» (T-2558): the planned earnings in force today and their history with the basis documents
+function show_planned_earnings(frm) {
+	const field = frm.fields_dict.planned_earnings_html;
+	if (!field) return;
+	frappe.xcall("hivefirm.payroll.planned.employee_earnings", { employee: frm.doc.name }).then((r) => {
+		const esc = frappe.utils.escape_html;
+		const date = (d) => esc(frappe.datetime.str_to_user(d) || "");
+		const value = (x) => (!r.rates ? "—" : flt(x.percent) ? `${format_number(x.percent)} %` : format_currency(x.amount));
+		const basis = (x) =>
+			x.basis_document
+				? `<a href="${frappe.utils.get_form_link("Hire Transfer Dismissal", x.basis_document)}">${esc(x.basis_document)}</a>`
+				: "";
+		const current = (r.current || []).length
+			? r.current.map((x) => `<tr><td>${esc(x.kind)}</td><td class="text-right">${value(x)}</td><td>${date(x.period)}</td></tr>`).join("")
+			: `<tr><td colspan="3" class="text-muted">${__("Немає діючих планових нарахувань")}</td></tr>`;
+		const history = (r.history || [])
+			.map(
+				(x) =>
+					`<tr><td>${date(x.period)}</td><td>${esc(x.kind)}</td><td class="text-right">${x.is_active ? value(x) : __("припинено")}</td><td>${basis(x)}</td></tr>`
+			)
+			.join("");
+		const $w = field.$wrapper;
+		$w.find(".hf-planned-earnings").remove();
+		$(`<div class="hf-planned-earnings">
+			<h6>${__("Діє сьогодні")}</h6>
+			<table class="table table-bordered"><thead><tr><th>${__("Вид")}</th><th class="text-right">${__("Сума / відсоток")}</th><th>${__("З дати")}</th></tr></thead><tbody>${current}</tbody></table>
+			<h6>${__("Історія змін")}</h6>
+			<table class="table table-bordered"><thead><tr><th>${__("Дата")}</th><th>${__("Вид")}</th><th class="text-right">${__("Сума / відсоток")}</th><th>${__("Документ")}</th></tr></thead><tbody>${history}</tbody></table>
+		</div>`).appendTo($w);
+	});
+}
 
 function show_recent_accruals(frm) {
 	const tab = frm.get_tab && frm.get_tab("accruals_tab");

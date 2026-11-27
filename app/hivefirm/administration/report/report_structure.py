@@ -61,7 +61,10 @@ def stack(columns, data, structure, user_settings, drill_key="drill_targets"):
     targets of a part go to the resource."""
     if not structure.get("resources"):
         return columns, data
-    columns, data = report_variants.apply_structure(columns, data, structure, user_settings)
+    from hivefirm.ledger.report.structure import apply_layout
+
+    # T-2566: Dr and Cr are never one under another
+    columns, data = apply_layout(columns, data, structure, user_settings)
     for row in data:
         targets = row.get(drill_key) if isinstance(row, dict) else None
         if not targets:

@@ -100,10 +100,16 @@ def _variant(row):
     return row.get("item_variant") or None
 
 
-def _own_filter(doc, conditions, values):
+def _own_filter(doc, conditions, values, moment=False):
     if doc.get("name"):
         conditions.append("(`registrar` IS NULL OR `registrar` != %(own)s OR `registrar_type` != %(own_type)s)")
         values.update(own=doc.name, own_type=DOCTYPE)
+    if moment and doc.get("posting_date"):
+        # the stock as it was at the moment of the document, not with the later movements (T-2562)
+        conditions.append(
+            "(`posting_date` < %(moment_date)s OR (`posting_date` = %(moment_date)s AND `posting_time` <= %(moment_time)s))"
+        )
+        values.update(moment_date=doc.posting_date, moment_time=doc.get("posting_time") or "23:59:59")
 
 
 def _stock_sums(doc, warehouse, row, order=None, any_order=True):
@@ -126,7 +132,7 @@ def _stock_sums(doc, warehouse, row, order=None, any_order=True):
         values["order"] = order
     elif not any_order:
         conditions.append("(`production_order` IS NULL OR `production_order` = '')")
-    _own_filter(doc, conditions, values)
+    _own_filter(doc, conditions, values, moment=True)
     found = frappe.db.sql(
         f"select coalesce(sum(`qty`), 0), coalesce(sum(`amount`), 0) from `tabStock` where {' and '.join(conditions)}",
         values,

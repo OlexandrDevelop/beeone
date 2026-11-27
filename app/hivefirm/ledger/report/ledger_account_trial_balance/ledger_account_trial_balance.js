@@ -67,6 +67,30 @@ frappe.query_reports["Ledger Account Trial Balance"] = {
             default: OSVA_VARIANTS[0],
         },
     ],
+    // a double click on a row: the card, the analysis and the turnover of the account with the subconto of the row
+    drill_menu(report, row) {
+        if (!row || !row.menu_account) return null;
+        return frappe
+            .call({
+                method: `${OSVA_REPORT}.drill_menu`,
+                args: {
+                    filters: report.get_values(),
+                    account: row.menu_account,
+                    subconto: row.menu_subconto || {},
+                    currency: row.menu_currency || null,
+                },
+            })
+            .then((r) =>
+                (r.message || []).map((item) => ({
+                    icon: "file-text",
+                    label: item.label,
+                    run: () => {
+                        frappe.route_options = item.filters;
+                        frappe.set_route("query-report", item.report);
+                    },
+                }))
+            );
+    },
     onload(report) {
         const main = $(report.page.main);
         main.on("click", "a.osva-drill-card", function (e) {

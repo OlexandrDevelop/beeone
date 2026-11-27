@@ -332,6 +332,13 @@ def boot_session(bootinfo):
     except Exception:
         pass
 
+    try:
+        from hivefirm.company import report_organization
+
+        report_organization.boot_session(bootinfo)
+    except Exception:
+        pass
+
     for mod in _get_platform_modules():
         boot_path = getattr(mod, "BOOT", None)
         if boot_path:

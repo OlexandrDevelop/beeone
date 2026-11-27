@@ -13,7 +13,8 @@
   "percent",
   "cost_department",
   "business_line",
-  "income_expense_item"
+  "income_expense_item",
+  "basis_document"
  ],
  "fields": [
   {
@@ -79,6 +80,13 @@
    "fieldtype": "Link",
    "label": "Income Expense Item",
    "options": "Income Expense Item"
+  },
+  {
+   "fieldname": "basis_document",
+   "fieldtype": "Link",
+   "label": "Basis Document",
+   "options": "Hire Transfer Dismissal",
+   "read_only": 1
   }
  ],
  "is_submittable": 0,
@@ -88,13 +96,40 @@
  "name": "Planned Earnings",
  "naming_rule": "Random",
  "permissions": [
-  {"create": 1, "delete": 1, "read": 1, "role": "System Manager", "write": 1},
-  {"create": 1, "read": 1, "role": "Кадровик", "write": 1},
-  {"create": 1, "read": 1, "role": "Бухгалтер-обліковець", "write": 1},
-  {"permlevel": 1, "read": 1, "role": "System Manager", "write": 1},
-  {"permlevel": 1, "read": 1, "role": "Бачити розцінки", "write": 1}
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Кадровик",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Бухгалтер-обліковець",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Бачити розцінки",
+   "write": 1
+  }
  ],
  "sort_field": "period",
  "sort_order": "DESC",
- "title_field": "employee"
+ "title_field": "employee",
+ "modified": "2026-11-27 13:00:00.000000"
 }

@@ -1,35 +1,32 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// Command «Планові нарахування» of the posted document (ZAR-027).
-const HR_METHOD = "hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal.hr_to_planned_earnings";
+// Commands of the document (T-2558, кадрове-переміщення.md «Форми»): «Планові нарахування» — the records the posted
+// order wrote; «Заповнити поточними» of «Нарахування» — the planned earnings in force of the employees, except «Оклад».
+const HTD_FORM = "hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal_form";
 
 frappe.ui.form.on("Hire Transfer Dismissal", {
 	refresh(frm) {
-		if (frm.doc.docstatus !== 1 || frm.doc.operation_kind === "dismissal") return;
-		frm.add_custom_button(__("Planned Earnings"), () => {
-			const rows = (frm.doc.employees || []).filter((r) => flt(r.salary_amount) > 0);
-			const open = (idx) =>
-				frappe.call({
-					method: HR_METHOD,
-					args: { name: frm.doc.name, row_idx: idx },
-					callback: (r) => {
-						if (!r.message) return;
-						frappe.new_doc("Planned Earnings", {
-							employee: r.message.employee,
-							period: r.message.period,
-							earning_kind: r.message.earning_kind,
-							amount: r.message.amount,
-						});
-					},
-				});
-			if (rows.length <= 1) return open((rows[0] || (frm.doc.employees || [])[0] || {}).idx || 1);
-			frappe.prompt(
-				[{ fieldname: "idx", fieldtype: "Select", label: __("Employee"), reqd: 1,
-					options: rows.map((r) => `${r.idx}`).join("\n") }],
-				(v) => open(v.idx),
-				__("Planned Earnings")
+		if (frm.doc.docstatus === 1) {
+			frm.add_custom_button(__("Planned Earnings"), () =>
+				frappe.set_route("List", "Planned Earnings", { basis_document: frm.doc.name })
 			);
-		});
+		}
+		if (frm.doc.docstatus === 0 && frm.doc.operation_kind !== "dismissal") {
+			frm.add_custom_button(__("Заповнити нарахування поточними"), () => fill_current_earnings(frm));
+		}
 	},
 });
+
+function fill_current_earnings(frm) {
+	const employees = [...new Set((frm.doc.employees || []).map((r) => r.employee).filter(Boolean))];
+	if (!employees.length) return frappe.msgprint(__("Не заповнено список „Співробітники“"));
+	frappe
+		.xcall(`${HTD_FORM}.current_earnings`, { employees, on_date: frm.doc.posting_date })
+		.then((rows) => {
+			frm.clear_table("earnings");
+			(rows || []).forEach((r) => frm.add_child("earnings", r));
+			frm.refresh_field("earnings");
+			frm.dirty();
+		});
+}

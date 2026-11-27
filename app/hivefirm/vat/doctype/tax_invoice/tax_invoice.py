@@ -351,7 +351,9 @@ class TaxInvoice(HiveFirmDocument):
         )
         if not values:
             return
-        if not TIN_RE.match((values.itn or "").strip()) and not _history():
+        # a buyer without an ITN gets an invoice not given to the buyer (reason 02, «Неплатник»), T-2564
+        not_given = self.get("no_invoice_reason") in ("buyer_not_payer", "below_threshold", "retail_fiscal")
+        if not TIN_RE.match((values.itn or "").strip()) and not not_given and not _history():
             frappe.throw(
                 _("У контрагента „{0}“ не заповнено ІПН платника ПДВ: складіть зведену ПН або вкажіть ІПН").format(
                     self.counterparty
@@ -884,7 +886,8 @@ def _shipment_rows(organization, doc, counterparty, contract):
                 "exemption_code": filled.get("exemption_code"),
                 "uom": row.get("uom") if row.get("uom_doctype") in (None, "UOM") else None,
                 "qty": round(flt(row.qty) * ratio, 4),
-                "price": flt(row.price),
+                # the price of the invoice is without VAT: a document with the prices with VAT gives base / qty (T-2564)
+                "price": round(full / flt(row.qty), 4) if flt(row.qty) else flt(row.price),
                 "vat_rate": row.vat_rate,
                 "base": round(base, 2),
                 "vat_amount": round(base * percent / 100, 2),
@@ -1045,6 +1048,10 @@ def item_fill(item, vat_rate=None):
         code = "".join(ch for ch in str(code or "") if ch.isdigit())
         if code and not (kind == "taxable" and percent == 0):
             code = code[:4]
+    if not code:
+        # T-2564: the code of the item in its last tax invoice (1С kept the code in the rows of the invoices, not in
+        # the item)
+        code = _last_invoice_code(item)
     return {
         "item_description": values.get("full_name") or values.get("item_name"),
         "uktzed_code": code or None,
@@ -1052,6 +1059,16 @@ def item_fill(item, vat_rate=None):
         "vat_rate": rate,
         "exemption_code": values.get("exemption_code") if kind == "exempt" else None,
     }
+
+
+def _last_invoice_code(item):
+    rows = frappe.db.sql(
+        """select i.uktzed_code from `tabTax Invoice Item` i join `tabTax Invoice` t on t.name = i.parent
+        where i.parenttype = 'Tax Invoice' and t.docstatus = 1 and i.item = %s and coalesce(i.uktzed_code, '') not in ('', '—')
+        order by t.invoice_date desc, t.creation desc limit 1""",
+        item,
+    )
+    return rows[0][0].strip() if rows else None
 
 
 def rows_by_bases(bases):

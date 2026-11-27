@@ -1,0 +1,2614 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rowset>
+	<header sprId="spr_type_object_tax" sprName="Рекомендований довідник типів об’єктів оподаткування оприлюдений на офіційному веб-сайті Державної фіскальної служби України 29.01.2016">
+		<column id="CODE" name="Код типу об’єкта оподаткування" align="center"/>
+		<column id="NAME" name="Назва об’єкта оподаткування" align="left"/>
+		<column id="D_BEGIN" name="Дата початку дії запису" align="center" type="date"/>
+		<column id="D_END" name="Дата закінчення дії запису" align="center" type="date"/>
+		<editAble>false</editAble>
+	</header>
+	<row num="1">
+		<CODE>1</CODE>
+		<NAME>ПУНКТ ОБМIНУ ВАЛЮТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="2">
+		<CODE>2</CODE>
+		<NAME>КIОСК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="3">
+		<CODE>3</CODE>
+		<NAME>ЛОТОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="4">
+		<CODE>5</CODE>
+		<NAME>АВТОВОКЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="5">
+		<CODE>7</CODE>
+		<NAME>АВТОГАЗЗАПРАВКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="6">
+		<CODE>8</CODE>
+		<NAME>АВТОГОСПОДАРСТВО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="7">
+		<CODE>10</CODE>
+		<NAME>АВТОЗАПРАВОЧНА СТАНЦIЯ (АЗС)</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="8">
+		<CODE>13</CODE>
+		<NAME>АВТОЗУПИНКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="9">
+		<CODE>14</CODE>
+		<NAME>АВТОЛАВКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="10">
+		<CODE>15</CODE>
+		<NAME>АВТОЛОТОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="11">
+		<CODE>16</CODE>
+		<NAME>АВТОМАГАЗИН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="12">
+		<CODE>17</CODE>
+		<NAME>АВТОМАЙСТЕРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="13">
+		<CODE>19</CODE>
+		<NAME>АВТОМАТИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="14">
+		<CODE>20</CODE>
+		<NAME>АВТОМОБIЛЬ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="15">
+		<CODE>21</CODE>
+		<NAME>АВТОМИЙКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="16">
+		<CODE>23</CODE>
+		<NAME>АВТОПАРК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="17">
+		<CODE>26</CODE>
+		<NAME>АВТОПРИЧЕП</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="18">
+		<CODE>29</CODE>
+		<NAME>АВТОРИНОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="19">
+		<CODE>30</CODE>
+		<NAME>АВТОСАЛОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="20">
+		<CODE>33</CODE>
+		<NAME>АВТОСТОЯНКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="21">
+		<CODE>34</CODE>
+		<NAME>АВТОТРАНСПОРТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="22">
+		<CODE>35</CODE>
+		<NAME>ТРЕЙЛЕР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="23">
+		<CODE>36</CODE>
+		<NAME>АВТОФУРГОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="24">
+		<CODE>37</CODE>
+		<NAME>АВТОЦИСТЕРНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="25">
+		<CODE>38</CODE>
+		<NAME>АГЕНСТВО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="26">
+		<CODE>42</CODE>
+		<NAME>АДМIНIСТРАЦIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="27">
+		<CODE>43</CODE>
+		<NAME>АДМIНIСТРАЦIЯ РИНКУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="28">
+		<CODE>46</CODE>
+		<NAME>АНГАР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="29">
+		<CODE>47</CODE>
+		<NAME>АПТЕКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="30">
+		<CODE>48</CODE>
+		<NAME>АПТЕЧНИЙ ВIДДIЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="31">
+		<CODE>49</CODE>
+		<NAME>АПТЕЧНИЙ КIОСК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="32">
+		<CODE>51</CODE>
+		<NAME>АПТЕЧНИЙ ПУНКТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="33">
+		<CODE>55</CODE>
+		<NAME>АРХIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="34">
+		<CODE>56</CODE>
+		<NAME>АТЕЛЬЄ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="35">
+		<CODE>57</CODE>
+		<NAME>АТЕЛЬЄ МОД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="36">
+		<CODE>58</CODE>
+		<NAME>АТЕЛЬЄ ПОШИВУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="37">
+		<CODE>60</CODE>
+		<NAME>АТРАКЦIОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="38">
+		<CODE>61</CODE>
+		<NAME>АТС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="39">
+		<CODE>64</CODE>
+		<NAME>БАГАЖНЕ ВIДДIЛЕННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="40">
+		<CODE>65</CODE>
+		<NAME>БАГАЖНI КАСИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="41">
+		<CODE>66</CODE>
+		<NAME>БАЗА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="42">
+		<CODE>67</CODE>
+		<NAME>БАЗА ВIДПОЧИНКУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="43">
+		<CODE>68</CODE>
+		<NAME>БАЗА ОПТОВА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="44">
+		<CODE>69</CODE>
+		<NAME>БАЗА ОРПК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="45">
+		<CODE>71</CODE>
+		<NAME>БАКАЛIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="46">
+		<CODE>72</CODE>
+		<NAME>БАНК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="47">
+		<CODE>73</CODE>
+		<NAME>БАНКЕТНИЙ ЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="48">
+		<CODE>74</CODE>
+		<NAME>БАННИЙ КОМПЛЕКС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="49">
+		<CODE>75</CODE>
+		<NAME>БАННО-ПРАЛЬНИЙ КОМБIНАТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="50">
+		<CODE>76</CODE>
+		<NAME>БАНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="51">
+		<CODE>77</CODE>
+		<NAME>БАНЯ-САУНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="52">
+		<CODE>78</CODE>
+		<NAME>БАР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="53">
+		<CODE>82</CODE>
+		<NAME>БАР-МАГАЗИН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="54">
+		<CODE>84</CODE>
+		<NAME>БАР-РЕСТОРАН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="55">
+		<CODE>85</CODE>
+		<NAME>БАСЕЙН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="56">
+		<CODE>86</CODE>
+		<NAME>БАТIСКАФ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="57">
+		<CODE>89</CODE>
+		<NAME>АВТОБУСНИЙ МАРШРУТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="58">
+		<CODE>90</CODE>
+		<NAME>БЕНЗОКОЛОНКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="59">
+		<CODE>93</CODE>
+		<NAME>БОЧКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="60">
+		<CODE>94</CODE>
+		<NAME>БРОКЕРСЬКА КОНТОРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="61">
+		<CODE>96</CODE>
+		<NAME>БУДИНОК ЗВ'ЯЗКУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="62">
+		<CODE>97</CODE>
+		<NAME>БУДИНОК КУЛЬТУРИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="63">
+		<CODE>98</CODE>
+		<NAME>БУДИНОК МОДЕЛЕЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="64">
+		<CODE>99</CODE>
+		<NAME>БУДИНОК ОБРЯДIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="65">
+		<CODE>100</CODE>
+		<NAME>БУДИНОК ОДЯГУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="66">
+		<CODE>101</CODE>
+		<NAME>БУДИНОК ПОБУТУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="67">
+		<CODE>102</CODE>
+		<NAME>БУДИНОК ТОРГIВЛI</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="68">
+		<CODE>103</CODE>
+		<NAME>БУДМАТЕРIАЛИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="69">
+		<CODE>104</CODE>
+		<NAME>БУДIВЕЛЬНА ОРГАНIЗАЦIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="70">
+		<CODE>106</CODE>
+		<NAME>БУКМЕКЕРСЬКА КОНТОРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="71">
+		<CODE>107</CODE>
+		<NAME>БУЛОЧНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="72">
+		<CODE>109</CODE>
+		<NAME>БУТIК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="73">
+		<CODE>110</CODE>
+		<NAME>БУФЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="74">
+		<CODE>111</CODE>
+		<NAME>БУХГАЛТЕРIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="75">
+		<CODE>113</CODE>
+		<NAME>БЮРО ПОСЛУГ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="76">
+		<CODE>114</CODE>
+		<NAME>БЮРО РИТУАЛЬНИХ ПОСЛУГ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="77">
+		<CODE>115</CODE>
+		<NAME>БIБЛIОТЕКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="78">
+		<CODE>116</CODE>
+		<NAME>БIБЛIОТЕЧНИЙ КОЛЕКТОР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="79">
+		<CODE>117</CODE>
+		<NAME>БIЛЕТНА КАСА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="80">
+		<CODE>118</CODE>
+		<NAME>БIЛЕТНИЙ КIОСК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="81">
+		<CODE>120</CODE>
+		<NAME>БIЛЬЯРДНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="82">
+		<CODE>121</CODE>
+		<NAME>БIРЖА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="83">
+		<CODE>123</CODE>
+		<NAME>ВАГОВА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="84">
+		<CODE>125</CODE>
+		<NAME>ВАГОН-РЕСТОРАН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="85">
+		<CODE>126</CODE>
+		<NAME>ВАГОНЧИК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="86">
+		<CODE>128</CODE>
+		<NAME>ВАЛЮТНА КАСА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="87">
+		<CODE>130</CODE>
+		<NAME>ВАРЕНИЧНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="88">
+		<CODE>131</CODE>
+		<NAME>ВБИРАЛЬНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="89">
+		<CODE>134</CODE>
+		<NAME>ВЕТЕРИНАРНА АПТЕКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="90">
+		<CODE>135</CODE>
+		<NAME>ВЕТЕРИНАРНА КЛIНIКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="91">
+		<CODE>136</CODE>
+		<NAME>ВЕТЕРИНАРНА ЛАБОРАТОРIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="92">
+		<CODE>137</CODE>
+		<NAME>ВЕТЕРИНАРНА ЛIКАРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="93">
+		<CODE>143</CODE>
+		<NAME>ВЗУТТЄВИЙ ЦЕХ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="94">
+		<CODE>146</CODE>
+		<NAME>ВИДАВНИЦТВО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="95">
+		<CODE>148</CODE>
+		<NAME>ЦЕХ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="96">
+		<CODE>149</CODE>
+		<NAME>ВИСТАВКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="97">
+		<CODE>150</CODE>
+		<NAME>ВИСТАВКА-ПРОДАЖ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="98">
+		<CODE>151</CODE>
+		<NAME>ВИСТАВОЧНИЙ ЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="99">
+		<CODE>152</CODE>
+		<NAME>ЗАСIБ ПЕРЕСУВНОЇ МЕРЕЖI</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="100">
+		<CODE>153</CODE>
+		<NAME>ВУГIЛЬНИЙ СКЛАД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="101">
+		<CODE>154</CODE>
+		<NAME>ВУЗОЛ ЗВ'ЯЗКУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="102">
+		<CODE>155</CODE>
+		<NAME>ВIДДIЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="103">
+		<CODE>156</CODE>
+		<NAME>ВIДДIЛ МАГАЗИНУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="104">
+		<CODE>157</CODE>
+		<NAME>ВIДДIЛ ПЕРЕДПЛАТИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="105">
+		<CODE>158</CODE>
+		<NAME>ВIДДIЛЕННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="106">
+		<CODE>160</CODE>
+		<NAME>ВIДДIЛЕННЯ О/Б</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="107">
+		<CODE>162</CODE>
+		<NAME>ВIДЕОКЛУБ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="108">
+		<CODE>165</CODE>
+		<NAME>ВIДЕОСТУДIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="109">
+		<CODE>166</CODE>
+		<NAME>ВIДЕОТЕКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="110">
+		<CODE>171</CODE>
+		<NAME>ГАЗОВА АЗС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="111">
+		<CODE>173</CODE>
+		<NAME>ГАЛАНТЕРЕЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="112">
+		<CODE>174</CODE>
+		<NAME>ГАСТРОНОМ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="113">
+		<CODE>176</CODE>
+		<NAME>ГОДИННИКОВА МАЙСТЕРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="114">
+		<CODE>179</CODE>
+		<NAME>ГОТЕЛЬ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="115">
+		<CODE>181</CODE>
+		<NAME>ГРАЛЬНИЙ ЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="116">
+		<CODE>184</CODE>
+		<NAME>ГРИЛЬ-БАР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="117">
+		<CODE>188</CODE>
+		<NAME>ДЕГУСТАЦIЙНИЙ ЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="118">
+		<CODE>192</CODE>
+		<NAME>ДИСКО-КЛУБ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="119">
+		<CODE>194</CODE>
+		<NAME>ДИСПАНСЕР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="120">
+		<CODE>195</CODE>
+		<NAME>ДИСПЕТЧЕРСЬКИЙ ПУНКТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="121">
+		<CODE>196</CODE>
+		<NAME>ДИТЯЧА КУХНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="122">
+		<CODE>198</CODE>
+		<NAME>ДОБРОДIЙНИЙ ФОНД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="123">
+		<CODE>200</CODE>
+		<NAME>ДОВIДКОВЕ БЮРО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="124">
+		<CODE>204</CODE>
+		<NAME>ДУШОВА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="125">
+		<CODE>205</CODE>
+		<NAME>ДIАГНОСТИЧНИЙ ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="126">
+		<CODE>206</CODE>
+		<NAME>ДIЛЬНИЦЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="127">
+		<CODE>209</CODE>
+		<NAME>ЕЛЕКТРОВУЗОЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="128">
+		<CODE>211</CODE>
+		<NAME>ЖЕК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="129">
+		<CODE>212</CODE>
+		<NAME>ЖIНОЧА КОНСУЛЬТАЦIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="130">
+		<CODE>213</CODE>
+		<NAME>ЗАВОД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="131">
+		<CODE>214</CODE>
+		<NAME>ЗАГОТКОНТОРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="132">
+		<CODE>216</CODE>
+		<NAME>ЗАГС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="133">
+		<CODE>217</CODE>
+		<NAME>ЗАКУСОЧНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="134">
+		<CODE>220</CODE>
+		<NAME>ЗАЛ ОБРЯДОВИХ ПОСЛУГ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="135">
+		<CODE>221</CODE>
+		<NAME>ЗАЛ СВЯТКУВАННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="136">
+		<CODE>222</CODE>
+		<NAME>ЗАЛ ЧЕКАННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="137">
+		<CODE>224</CODE>
+		<NAME>ЗАЛIЗНИЧНИЙ ВОКЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="138">
+		<CODE>233</CODE>
+		<NAME>ЗОНА ВIДПОЧИНКУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="139">
+		<CODE>235</CODE>
+		<NAME>ЗУБОПРОТЕЗНИЙ КАБIНЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="140">
+		<CODE>239</CODE>
+		<NAME>КАБЕЛЬНЕ ТЕЛЕБАЧЕННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="141">
+		<CODE>240</CODE>
+		<NAME>КАБIНЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="142">
+		<CODE>244</CODE>
+		<NAME>КАЗИНО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="143">
+		<CODE>245</CODE>
+		<NAME>КАМЕРА СХОВУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="144">
+		<CODE>247</CODE>
+		<NAME>КАФЕ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="145">
+		<CODE>249</CODE>
+		<NAME>КАФЕ-КОНДИТЕРСЬКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="146">
+		<CODE>255</CODE>
+		<NAME>КЕМПIНГ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="147">
+		<CODE>256</CODE>
+		<NAME>КЛАДОВИЩЕ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="148">
+		<CODE>257</CODE>
+		<NAME>КЛУБ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="149">
+		<CODE>259</CODE>
+		<NAME>КНИГАРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="150">
+		<CODE>260</CODE>
+		<NAME>КОВБАСНИЙ ЦЕХ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="151">
+		<CODE>262</CODE>
+		<NAME>КОЛГОСП</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="152">
+		<CODE>264</CODE>
+		<NAME>КОМБIКОРМОВИЙ ЗАВОД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="153">
+		<CODE>267</CODE>
+		<NAME>КОМОРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="154">
+		<CODE>269</CODE>
+		<NAME>КОМП'ЮТЕРНИЙ ЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="155">
+		<CODE>270</CODE>
+		<NAME>КОМП'ЮТЕРНI IГРИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="156">
+		<CODE>276</CODE>
+		<NAME>КОМIСIЙНИЙ МАГАЗИН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="157">
+		<CODE>277</CODE>
+		<NAME>КОНДИТЕРСЬКИЙ ЦЕХ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="158">
+		<CODE>279</CODE>
+		<NAME>КОНСУЛЬТАТИВНИЙ ПУНКТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="159">
+		<CODE>282</CODE>
+		<NAME>КОНТЕЙНЕР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="160">
+		<CODE>283</CODE>
+		<NAME>КОНТОРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="161">
+		<CODE>287</CODE>
+		<NAME>КОПIЮВАЛЬНИЙ ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="162">
+		<CODE>290</CODE>
+		<NAME>КОСМЕТИЧНА ПОЛIКЛIНIКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="163">
+		<CODE>292</CODE>
+		<NAME>КОСМЕТИЧНИЙ САЛОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="164">
+		<CODE>293</CODE>
+		<NAME>КОТЕДЖ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="165">
+		<CODE>296</CODE>
+		<NAME>КРЕМАТОРIЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="166">
+		<CODE>298</CODE>
+		<NAME>КУЛIНАРIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="167">
+		<CODE>300</CODE>
+		<NAME>КУХНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="168">
+		<CODE>301</CODE>
+		<NAME>КIМНАТА ВIДПОЧИНКУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="169">
+		<CODE>302</CODE>
+		<NAME>КIНОТЕАТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="170">
+		<CODE>304</CODE>
+		<NAME>АВТОБУС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="171">
+		<CODE>305</CODE>
+		<NAME>ЛАБОРАТОРIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="172">
+		<CODE>306</CODE>
+		<NAME>ЛАВКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="173">
+		<CODE>308</CODE>
+		<NAME>ЛАРЬОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="174">
+		<CODE>309</CODE>
+		<NAME>ЛОМБАРД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="175">
+		<CODE>311</CODE>
+		<NAME>АВТОБУСНА СТАНЦIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="176">
+		<CODE>312</CODE>
+		<NAME>ЛУНА-ПАРК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="177">
+		<CODE>313</CODE>
+		<NAME>ЛIКАРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="178">
+		<CODE>316</CODE>
+		<NAME>ЛIСОСКЛАД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="179">
+		<CODE>319</CODE>
+		<NAME>М'ЯСНИЙ РОЗРУБ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="180">
+		<CODE>320</CODE>
+		<NAME>М'ЯСО КОНТРОЛЬ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="181">
+		<CODE>321</CODE>
+		<NAME>МАГАЗИН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="182">
+		<CODE>322</CODE>
+		<NAME>МАГАЗИН-КАФЕ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="183">
+		<CODE>323</CODE>
+		<NAME>МАЙДАНЧИК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="184">
+		<CODE>325</CODE>
+		<NAME>МАЙСТЕРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="185">
+		<CODE>327</CODE>
+		<NAME>МАЙСТЕРНЯ ШВЕЙНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="186">
+		<CODE>329</CODE>
+		<NAME>МАКАРОННИЙ ЦЕХ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="187">
+		<CODE>331</CODE>
+		<NAME>МАНIКЮРНИЙ САЛОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="188">
+		<CODE>335</CODE>
+		<NAME>МАРШРУТНЕ ТАКСI</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="189">
+		<CODE>337</CODE>
+		<NAME>МАСАЖНИЙ КАБIНЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="190">
+		<CODE>339</CODE>
+		<NAME>МАСЛОЦЕХ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="191">
+		<CODE>340</CODE>
+		<NAME>МАШБЮРО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="192">
+		<CODE>343</CODE>
+		<NAME>МЕДИЧНИЙ ЗАКЛАД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="193">
+		<CODE>344</CODE>
+		<NAME>МЕДИЧНИЙ КАБIНЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="194">
+		<CODE>345</CODE>
+		<NAME>МЕДИЧНИЙ ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="195">
+		<CODE>347</CODE>
+		<NAME>МЕДПУНКТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="196">
+		<CODE>348</CODE>
+		<NAME>МЕДСАНЧАСТЬ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="197">
+		<CODE>350</CODE>
+		<NAME>МЛИН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="198">
+		<CODE>352</CODE>
+		<NAME>МОДУЛЬ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="199">
+		<CODE>354</CODE>
+		<NAME>МОТЕЛЬ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="200">
+		<CODE>355</CODE>
+		<NAME>МУЗЕЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="201">
+		<CODE>359</CODE>
+		<NAME>НАРОДНИЙ ДIМ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="202">
+		<CODE>360</CODE>
+		<NAME>НАФТОБАЗА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="203">
+		<CODE>361</CODE>
+		<NAME>НОТАРIАЛЬНА КОНТОРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="204">
+		<CODE>362</CODE>
+		<NAME>НОТАРIУС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="205">
+		<CODE>363</CODE>
+		<NAME>ОБМIННИЙ ФОНД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="206">
+		<CODE>367</CODE>
+		<NAME>ОВОЧI</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="207">
+		<CODE>368</CODE>
+		<NAME>ОЗДОРОВЧИЙ КОМПЛЕКС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="208">
+		<CODE>370</CODE>
+		<NAME>ОЛIЙНИЦЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="209">
+		<CODE>371</CODE>
+		<NAME>ОПЕРАЦIЙНА КАСА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="210">
+		<CODE>372</CODE>
+		<NAME>ОПЕРАЦIЙНИЙ ЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="211">
+		<CODE>374</CODE>
+		<NAME>ОПТИКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="212">
+		<CODE>377</CODE>
+		<NAME>ОПТОВИЙ СКЛАД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="213">
+		<CODE>378</CODE>
+		<NAME>ОФIС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="214">
+		<CODE>379</CODE>
+		<NAME>ОЩАДБАНК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="215">
+		<CODE>381</CODE>
+		<NAME>ПАВIЛЬЙОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="216">
+		<CODE>382</CODE>
+		<NAME>ПАЛАТКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="217">
+		<CODE>383</CODE>
+		<NAME>ПАЛАЦ КУЛЬТУРИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="218">
+		<CODE>384</CODE>
+		<NAME>ПАЛИВНИЙ СКЛАД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="219">
+		<CODE>385</CODE>
+		<NAME>ПАЛIТУРНИЙ ЦЕХ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="220">
+		<CODE>386</CODE>
+		<NAME>ПАРК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="221">
+		<CODE>387</CODE>
+		<NAME>ПАРКУВАННЯ АВТО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="222">
+		<CODE>390</CODE>
+		<NAME>ПЕКАРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="223">
+		<CODE>391</CODE>
+		<NAME>ПЕЛЬМЕННА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="224">
+		<CODE>392</CODE>
+		<NAME>ПЕРЕГОВОРНИЙ ПУНКТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="225">
+		<CODE>393</CODE>
+		<NAME>ПЕРЕРОБКА РИБИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="226">
+		<CODE>394</CODE>
+		<NAME>ПЕРЕРОБКА СIЛЬСЬКОГОСПОДАРСЬКОЇ ПРОДУКЦIЇ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="227">
+		<CODE>395</CODE>
+		<NAME>ПЕРЕРОБНИЙ ЦЕХ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="228">
+		<CODE>396</CODE>
+		<NAME>ПЕРЕСУВНА АЗС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="229">
+		<CODE>398</CODE>
+		<NAME>ПЕРУКАРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="230">
+		<CODE>400</CODE>
+		<NAME>ПИВНИЙ БАР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="231">
+		<CODE>403</CODE>
+		<NAME>ПЛЯЖ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="232">
+		<CODE>407</CODE>
+		<NAME>ПОБУТМАЙСТЕРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="233">
+		<CODE>409</CODE>
+		<NAME>ПОЛОГОВИЙ БУДИНОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="234">
+		<CODE>410</CODE>
+		<NAME>ПОЛIГРАФЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="235">
+		<CODE>411</CODE>
+		<NAME>ПОЛIКЛIНIКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="236">
+		<CODE>414</CODE>
+		<NAME>ПОСТ КОНТРОЛЮ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="237">
+		<CODE>419</CODE>
+		<NAME>ПОШТАМТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="238">
+		<CODE>421</CODE>
+		<NAME>ПРАЛЬНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="239">
+		<CODE>422</CODE>
+		<NAME>ПРЕДСТАВНИК ВО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="240">
+		<CODE>423</CODE>
+		<NAME>ПРИГОТУВАННЯ ОБIДIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="241">
+		<CODE>424</CODE>
+		<NAME>ПРИЙМАЛЬНИЙ ПУНКТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="242">
+		<CODE>425</CODE>
+		<NAME>ПРИЛАВОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="243">
+		<CODE>427</CODE>
+		<NAME>ПРИРIЗКА СКЛА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="244">
+		<CODE>431</CODE>
+		<NAME>ПРОКАТ АУДIОВIДЕО КАСЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="245">
+		<CODE>436</CODE>
+		<NAME>АБОНЕМЕНТНИЙ ВIДДIЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="246">
+		<CODE>437</CODE>
+		<NAME>ПУНКТ ПОСЛУГ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="247">
+		<CODE>438</CODE>
+		<NAME>ПУНКТ ПРИЙОМУ КОМУНАЛЬНИХ ПЛАТЕЖIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="248">
+		<CODE>439</CODE>
+		<NAME>ПУНКТ ПРИЙОМУ ПЛАТЕЖIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="249">
+		<CODE>440</CODE>
+		<NAME>ПУНКТ ПРОКАТУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="250">
+		<CODE>441</CODE>
+		<NAME>ПIДМIННИЙ ФОНД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="251">
+		<CODE>445</CODE>
+		<NAME>РАДIОТРАНСЛЯЦIЙНИЙ ВУЗОЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="252">
+		<CODE>446</CODE>
+		<NAME>РЕГIСТРАТУРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="253">
+		<CODE>447</CODE>
+		<NAME>РЕДАКЦIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="254">
+		<CODE>450</CODE>
+		<NAME>РЕМОНТ ВЗУТТЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="255">
+		<CODE>452</CODE>
+		<NAME>РЕСТОРАН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="256">
+		<CODE>453</CODE>
+		<NAME>РИНОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="257">
+		<CODE>454</CODE>
+		<NAME>РОЗКЛАДКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="258">
+		<CODE>455</CODE>
+		<NAME>РОЗПИЛОВКА ЛIСУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="259">
+		<CODE>456</CODE>
+		<NAME>РОЗРАХУНКОВИЙ ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="260">
+		<CODE>457</CODE>
+		<NAME>РОЗСАДНИК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="261">
+		<CODE>458</CODE>
+		<NAME>САЛОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="262">
+		<CODE>462</CODE>
+		<NAME>САУНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="263">
+		<CODE>463</CODE>
+		<NAME>САУНА-ЛАЗНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="264">
+		<CODE>465</CODE>
+		<NAME>СЕКЦIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="265">
+		<CODE>466</CODE>
+		<NAME>СЕРВIС-ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="266">
+		<CODE>468</CODE>
+		<NAME>СКЛАД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="267">
+		<CODE>469</CODE>
+		<NAME>СКЛАД-МАГАЗИН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="268">
+		<CODE>470</CODE>
+		<NAME>СКЛАД-ТЕРМIНАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="269">
+		<CODE>474</CODE>
+		<NAME>СТОМАТОЛОГIЧНА ПОЛIКЛIНIКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="270">
+		<CODE>475</CODE>
+		<NAME>СТОМАТОЛОГIЧНИЙ КАБIНЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="271">
+		<CODE>477</CODE>
+		<NAME>СТРАХОВА ДIЛЬНИЦЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="272">
+		<CODE>478</CODE>
+		<NAME>СТРАХОВИЙ ВIДДIЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="273">
+		<CODE>479</CODE>
+		<NAME>СТРИПТИЗ-БАР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="274">
+		<CODE>480</CODE>
+		<NAME>СТУДIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="275">
+		<CODE>481</CODE>
+		<NAME>СТУДIЯ ЗВУКОЗАПИСУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="276">
+		<CODE>482</CODE>
+		<NAME>СТIЛ ЗАМОВЛЕНЬ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="277">
+		<CODE>483</CODE>
+		<NAME>СУПЕРМАРКЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="278">
+		<CODE>484</CODE>
+		<NAME>ТАКСI</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="279">
+		<CODE>485</CODE>
+		<NAME>ТАНЦМАЙДАНЧИК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="280">
+		<CODE>486</CODE>
+		<NAME>ТЕАТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="281">
+		<CODE>489</CODE>
+		<NAME>ТЕЛЕГРАФ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="282">
+		<CODE>491</CODE>
+		<NAME>ТЕЛЕМАЙСТЕРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="283">
+		<CODE>492</CODE>
+		<NAME>ТЕЛЕРАДIОМАЙСТЕРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="284">
+		<CODE>494</CODE>
+		<NAME>ТЕЛЕСТУДIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="285">
+		<CODE>497</CODE>
+		<NAME>ТЕПЛИЦЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="286">
+		<CODE>498</CODE>
+		<NAME>ТЕПЛОХIД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="287">
+		<CODE>499</CODE>
+		<NAME>ТЕХНIЧНИЙ ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="288">
+		<CODE>502</CODE>
+		<NAME>ТИПОГРАФIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="289">
+		<CODE>503</CODE>
+		<NAME>ТИР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="290">
+		<CODE>504</CODE>
+		<NAME>ТОРГОВИЙ КОМПЛЕКС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="291">
+		<CODE>506</CODE>
+		<NAME>ТОТАЛIЗАТОР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="292">
+		<CODE>508</CODE>
+		<NAME>ТУАЛЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="293">
+		<CODE>512</CODE>
+		<NAME>ТУРИСТИЧНЕ БЮРО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="294">
+		<CODE>513</CODE>
+		<NAME>ТУРИСТИЧНИЙ ВIДДIЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="295">
+		<CODE>515</CODE>
+		<NAME>УНIВЕРМАГ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="296">
+		<CODE>516</CODE>
+		<NAME>УНIВЕРСАМ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="297">
+		<CODE>518</CODE>
+		<NAME>УЧБОВИЙ ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="298">
+		<CODE>519</CODE>
+		<NAME>ФАБРИКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="299">
+		<CODE>520</CODE>
+		<NAME>ФЕРМЕРСЬКЕ ГОСПОДАРСТВО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="300">
+		<CODE>523</CODE>
+		<NAME>ФОТОАТЕЛЬЄ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="301">
+		<CODE>525</CODE>
+		<NAME>ФОТОЛАБОРАТОРIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="302">
+		<CODE>532</CODE>
+		<NAME>ФIЛАРМОНIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="303">
+		<CODE>536</CODE>
+		<NAME>ХЛIБОКОМБIНАТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="304">
+		<CODE>537</CODE>
+		<NAME>ХУДОЖНЯ МАЙСТЕРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="305">
+		<CODE>538</CODE>
+		<NAME>ХУДОЖНIЙ САЛОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="306">
+		<CODE>539</CODE>
+		<NAME>ХIМЧИСТКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="307">
+		<CODE>550</CODE>
+		<NAME>ЧИЩЕННЯ ДИМОХОДIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="308">
+		<CODE>554</CODE>
+		<NAME>ШИНОМОНТАЖ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="309">
+		<CODE>555</CODE>
+		<NAME>ШКОЛА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="310">
+		<CODE>556</CODE>
+		<NAME>ШКIЛЬНА ЇДАЛЬНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="311">
+		<CODE>557</CODE>
+		<NAME>ШОУ-ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="312">
+		<CODE>559</CODE>
+		<NAME>ШТРАФПЛОЩАДКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="313">
+		<CODE>560</CODE>
+		<NAME>ЮВЕЛIРНА МАЙСТЕРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="314">
+		<CODE>561</CODE>
+		<NAME>ЮРИДИЧНА КОНТОРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="315">
+		<CODE>570</CODE>
+		<NAME>IНВЕСТИЦIЙНИЙ ПУНКТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="316">
+		<CODE>571</CODE>
+		<NAME>IНДПОШИВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="317">
+		<CODE>572</CODE>
+		<NAME>IНСТИТУТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="318">
+		<CODE>573</CODE>
+		<NAME>ЇДАЛЬНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="319">
+		<CODE>575</CODE>
+		<NAME>БУДИНОК ПIОНЕРIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="320">
+		<CODE>576</CODE>
+		<NAME>ДИТЯЧИЙ ОЗДОРОВЧИЙ ТАБIР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="321">
+		<CODE>577</CODE>
+		<NAME>ДИТЯЧИЙ КОМБIНАТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="322">
+		<CODE>578</CODE>
+		<NAME>ЖИТЛОВО-КОМУНАЛЬНЕ УПРАВЛIННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="323">
+		<CODE>579</CODE>
+		<NAME>ЗАЛ ГРАЛЬНИХ АВТОМАТIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="324">
+		<CODE>580</CODE>
+		<NAME>ЗЕМЕЛЬНА ДIЛЯНКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="325">
+		<CODE>581</CODE>
+		<NAME>КОМБIНАТ ГРОМАДСЬКОГО ХАРЧУВАННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="326">
+		<CODE>582</CODE>
+		<NAME>КУЛЬТУРНО-СПОРТИВНИЙ КОМПЛЕКС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="327">
+		<CODE>583</CODE>
+		<NAME>ПРОФIЛАКТОРIЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="328">
+		<CODE>584</CODE>
+		<NAME>ПУНКТ ПОБУТОВОГО ОБСЛУГОВУВАННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="329">
+		<CODE>587</CODE>
+		<NAME>ВИРОБНИЧА ДIЛЯНКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="330">
+		<CODE>589</CODE>
+		<NAME>ТОРГОВИЙ РЯД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="331">
+		<CODE>590</CODE>
+		<NAME>ДРУКАРНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="332">
+		<CODE>592</CODE>
+		<NAME>ГАЛЕРЕЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="333">
+		<CODE>593</CODE>
+		<NAME>ВIДДIЛЕННЯ ЗВ'ЯЗКУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="334">
+		<CODE>594</CODE>
+		<NAME>ГУРТОЖИТОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="335">
+		<CODE>595</CODE>
+		<NAME>ПАСПОРТНИЙ СТIЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="336">
+		<CODE>596</CODE>
+		<NAME>КРАМНИЦЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="337">
+		<CODE>599</CODE>
+		<NAME>РЕМОНТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="338">
+		<CODE>600</CODE>
+		<NAME>АВIАКАСА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="339">
+		<CODE>602</CODE>
+		<NAME>КАНАТНА ДОРОГА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="340">
+		<CODE>603</CODE>
+		<NAME>КАТЕР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="341">
+		<CODE>604</CODE>
+		<NAME>ПАРОМ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="342">
+		<CODE>605</CODE>
+		<NAME>ПЛАНЕТАРIЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="343">
+		<CODE>606</CODE>
+		<NAME>ПРОКАТ ВIДЕОКАСЕТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="344">
+		<CODE>607</CODE>
+		<NAME>СОЛЯРIЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="345">
+		<CODE>608</CODE>
+		<NAME>СКЛАД ДРIБНООПТОВИЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="346">
+		<CODE>609</CODE>
+		<NAME>СТАНЦIЯ ТЕХНIЧНОГО ОБСЛУГОВУВАННЯ (СТО)</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="347">
+		<CODE>610</CODE>
+		<NAME>СУДНО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="348">
+		<CODE>613</CODE>
+		<NAME>АЕРОПОРТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="349">
+		<CODE>614</CODE>
+		<NAME>БАЗА ПЛОДООВОЧЕВА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="350">
+		<CODE>615</CODE>
+		<NAME>ЦИРК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="351">
+		<CODE>616</CODE>
+		<NAME>БЮРО ПЕРЕКЛАДIВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="352">
+		<CODE>617</CODE>
+		<NAME>ЗАЛ АКТОВИЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="353">
+		<CODE>618</CODE>
+		<NAME>СПОРТИВНИЙ ЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="354">
+		<CODE>619</CODE>
+		<NAME>ТРЕНАЖЕРНИЙ ЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="355">
+		<CODE>620</CODE>
+		<NAME>ЗООПАРК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="356">
+		<CODE>621</CODE>
+		<NAME>IНТЕРНЕТ-КАФЕ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="357">
+		<CODE>622</CODE>
+		<NAME>КАБIНЕТ ДОВIРИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="358">
+		<CODE>623</CODE>
+		<NAME>КОЛОНIЯ ВИПРАВНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="359">
+		<CODE>624</CODE>
+		<NAME>КОПАЛЬНЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="360">
+		<CODE>625</CODE>
+		<NAME>КОРТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="361">
+		<CODE>626</CODE>
+		<NAME>КРУПОДЕРКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="362">
+		<CODE>627</CODE>
+		<NAME>МАШИНО-ТРАКТОРНА СТАНЦIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="363">
+		<CODE>628</CODE>
+		<NAME>МОРСЬКИЙ ВОКЗАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="364">
+		<CODE>629</CODE>
+		<NAME>ОЧИСНI СПОРУДИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="365">
+		<CODE>630</CODE>
+		<NAME>ПРИЙМАЛЬНИК-РОЗПОДIЛЬНИК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="366">
+		<CODE>631</CODE>
+		<NAME>ПУНКТ ПРИЙОМУ ВТОРИННОЇ СИРОВИНИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="367">
+		<CODE>632</CODE>
+		<NAME>ПУНКТ ПРИЙОМУ МЕТАЛОБРУХТУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="368">
+		<CODE>633</CODE>
+		<NAME>ПУНКТ ПРИЙОМУ РЕКЛАМИ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="369">
+		<CODE>634</CODE>
+		<NAME>ПУНКТ ПРИЙОМУ СКЛОПОСУДУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="370">
+		<CODE>635</CODE>
+		<NAME>САД</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="371">
+		<CODE>636</CODE>
+		<NAME>САНАТОРIЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="372">
+		<CODE>637</CODE>
+		<NAME>СТАДIОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="373">
+		<CODE>638</CODE>
+		<NAME>СТАНЦIЯ МЕТЕОРОЛОГIЧНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="374">
+		<CODE>639</CODE>
+		<NAME>СТАНЦIЯ НАСОСНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="375">
+		<CODE>640</CODE>
+		<NAME>СТАНЦIЯ САНIТАРНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="376">
+		<CODE>641</CODE>
+		<NAME>СТАНЦIЯ ЧОВНОВА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="377">
+		<CODE>642</CODE>
+		<NAME>СТУДIЯ РАДIОМОВЛЕННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="378">
+		<CODE>643</CODE>
+		<NAME>СТУДІЯ ТЕЛЕБАЧЕННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="379">
+		<CODE>644</CODE>
+		<NAME>ТЕХНIКУМ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="380">
+		<CODE>645</CODE>
+		<NAME>ЦЕНТР КIНОЛОГIЧНИЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="381">
+		<CODE>646</CODE>
+		<NAME>ЦЕРКВА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="382">
+		<CODE>647</CODE>
+		<NAME>ТРОЛЕЙБУС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="383">
+		<CODE>648</CODE>
+		<NAME>ЛIТНЯ ТЕРАСА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="384">
+		<CODE>649</CODE>
+		<NAME>АГЕНТ СТРАХОВИЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="385">
+		<CODE>650</CODE>
+		<NAME>КОНТРОЛЕР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="386">
+		<CODE>651</CODE>
+		<NAME>ПИВНА КЕГА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="387">
+		<CODE>652</CODE>
+		<NAME>СПИРТОСХОВИЩЕ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="388">
+		<CODE>653</CODE>
+		<NAME>КАСА ПIДПРИЄМСТВА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="389">
+		<CODE>654</CODE>
+		<NAME>БУДИНОК ВIДПОЧИНКУ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="390">
+		<CODE>655</CODE>
+		<NAME>ВИНОСНА ТОРГIВЛЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="391">
+		<CODE>656</CODE>
+		<NAME>ВИЇЗНА ТОРГIВЛЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="392">
+		<CODE>657</CODE>
+		<NAME>ВЕТЕРИНАРНИЙ ПУНКТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="393">
+		<CODE>658</CODE>
+		<NAME>ВУЛКАНIЗАЦIЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="394">
+		<CODE>659</CODE>
+		<NAME>ГАРАЖ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="395">
+		<CODE>660</CODE>
+		<NAME>ДЕПО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="396">
+		<CODE>661</CODE>
+		<NAME>КАСА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="397">
+		<CODE>662</CODE>
+		<NAME>КАСА Ж/Д</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="398">
+		<CODE>663</CODE>
+		<NAME>КАСА АВТОБУСНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="399">
+		<CODE>664</CODE>
+		<NAME>КАСА ПРИПIСНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="400">
+		<CODE>665</CODE>
+		<NAME>КАФЕТЕРIЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="401">
+		<CODE>666</CODE>
+		<NAME>КАР'ЄР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="402">
+		<CODE>667</CODE>
+		<NAME>КЛIНIКА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="403">
+		<CODE>668</CODE>
+		<NAME>КОМБIНАТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="404">
+		<CODE>669</CODE>
+		<NAME>КОМПЛЕКС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="405">
+		<CODE>670</CODE>
+		<NAME>ЛIСНИЦТВО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="406">
+		<CODE>671</CODE>
+		<NAME>ПОТЯГ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="407">
+		<CODE>672</CODE>
+		<NAME>СХОВИЩЕ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="408">
+		<CODE>673</CODE>
+		<NAME>АЕРОДРОМ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="409">
+		<CODE>674</CODE>
+		<NAME>АДВОКАТСЬКА КОНТОРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="410">
+		<CODE>675</CODE>
+		<NAME>КООПЕРАТИВ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="411">
+		<CODE>676</CODE>
+		<NAME>МИТНИЦЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="412">
+		<CODE>677</CODE>
+		<NAME>МОРОЗИЛЬНА КАМЕРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="413">
+		<CODE>678</CODE>
+		<NAME>ТУРБАЗА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="414">
+		<CODE>679</CODE>
+		<NAME>СТIЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="415">
+		<CODE>680</CODE>
+		<NAME>ТОРГIВЕЛЬНЕ МIСЦЕ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="416">
+		<CODE>681</CODE>
+		<NAME>ТРАМВАЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="417">
+		<CODE>682</CODE>
+		<NAME>КВАРТИРА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="418">
+		<CODE>683</CODE>
+		<NAME>ОЗЕРО</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="419">
+		<CODE>684</CODE>
+		<NAME>СТАВОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="420">
+		<CODE>685</CODE>
+		<NAME>ЖИТЛОВИЙ БУДИНОК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="421">
+		<CODE>686</CODE>
+		<NAME>ЛIКУВАЛЬНО-ДIАГНОСТИЧНИЙ ЦЕНТР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="422">
+		<CODE>687</CODE>
+		<NAME>ПАНСIОНАТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="423">
+		<CODE>688</CODE>
+		<NAME>ТОРГIВЕЛЬНИЙ ПАВIЛЬЙОН</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="424">
+		<CODE>689</CODE>
+		<NAME>ЛIТАК</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="425">
+		<CODE>690</CODE>
+		<NAME>ФIЛЬМ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="426">
+		<CODE>691</CODE>
+		<NAME>КАФЕ-БАР</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="427">
+		<CODE>692</CODE>
+		<NAME>ВІДДІЛ КАФЕТЕРІЮ В МАГАЗИНІ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="428">
+		<CODE>693</CODE>
+		<NAME>МАГАЗИН-КАФЕТЕРIЙ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="429">
+		<CODE>694</CODE>
+		<NAME>ПАЛИВНО-ЗАПРАВНИЙ КОМПЛЕКС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="430">
+		<CODE>695</CODE>
+		<NAME>АВТОЗАПРАВНИЙ КОМПЛЕКС</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="431">
+		<CODE>696</CODE>
+		<NAME>ПІДПРИЄМСТВО ГРОМАДСЬКОГО ХАРЧУВАННЯ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="432">
+		<CODE>697</CODE>
+		<NAME>ПУНКТ ПРИЙМАННЯ ТА ТИМЧАСОВОГО ЗБЕРІГАННЯ ЗЕРНА</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="433">
+		<CODE>698</CODE>
+		<NAME>БАНКОМАТ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+	<row num="434">
+		<CODE>699</CODE>
+		<NAME>ПЛАТІЖНИЙ ТЕРМІНАЛ</NAME>
+		<D_BEGIN/>
+		<D_END/>
+	</row>
+</rowset>

@@ -420,9 +420,9 @@ def get_header(filters):
         _(HEADER).format(
             filters.get("account"), formatdate(filters.date_from, "dd.mm.yyyy"), formatdate(filters.date_to, "dd.mm.yyyy")
         ),
-        _(ORGANIZATION_LINE).format(_organization(filters)),
+        _(ORGANIZATION_LINE).format(presentation.organization_titles([_organization(filters)])[0]),
     ]
-    selections = [f"{kind}: {', '.join(map(str, values))}" for kind, values in _subconto_filters(filters.get("subconto_filters"))]
+    selections = presentation.selection_texts(_subconto_filters(filters.get("subconto_filters")))
     for label, key in (("Currency", "currency"), ("Correspondent Account", "corr_account")):
         if filters.get(key):
             selections.append(f"{_(label)}: {filters.get(key)}")

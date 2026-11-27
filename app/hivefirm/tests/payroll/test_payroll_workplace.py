@@ -77,11 +77,9 @@ class TestPayrollWorkplace(HiveFirmTestCase):
 
         if not frappe.db.exists("Earning Deduction Kind", SALARY_KIND):
             self.skipTest("no predefined salary kind")
-        doc = frappe._dict(operation_kind="hire", posting_date="2026-04-01", name="HTD-TEST",
-                           employees=[frappe._dict(employee=self.a, salary_amount=23000, effective_date="2026-04-01",
-                                                   department=None)])
-        from hivefirm.payroll.doctype.hire_transfer_dismissal.hire_transfer_dismissal import HireTransferDismissal
-
-        HireTransferDismissal.record_planned_salary(doc)
+        doc = frappe.get_doc({"doctype": "Hire Transfer Dismissal", "operation_kind": "hire", "posting_date": "2026-04-01",
+                              "employees": [{"employee": self.a, "salary_amount": 23000, "effective_date": "2026-04-01"}]})
+        doc.name = "HTD-TEST"
+        doc.record_planned()
         self.assertEqual(frappe.db.get_value("Planned Earnings", {"employee": self.a, "earning_kind": SALARY_KIND,
                                                                    "period": "2026-04-01"}, "amount"), 23000)

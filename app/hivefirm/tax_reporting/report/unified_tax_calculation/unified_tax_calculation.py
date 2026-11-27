@@ -3,14 +3,14 @@
 Filling of Appendix 4ДФ (PIT / military levy) and Appendix 1 (Д1) (SSC), checks
 PT-1..PT-7 and the XML export belong to the behavior tasks; this module defines
 the shared filter and column contract of docs/звітність/звіт-пдфо-вз-есв.md
-only. The period is always a quarter; `report_kind` switches the indicator set.
+only. The period is the period of the report (a month or a quarter); `report_kind` switches the indicator set.
 The dates (columns 7, 8) and dividends (income code 109) of Appendix 4ДФ are in `appendix_4df.py`.
 """
 
 from copy import deepcopy
 
 import frappe
-from frappe.utils import flt
+from frappe.utils import flt, getdate
 
 from hivefirm.ledger.report import structure
 
@@ -186,14 +186,19 @@ def get_report_structure(filters=None):
 
 
 def execute(filters=None):
-    """Appendix 4ДФ (`tax_calc_pit`): the accruals of the quarter by individual with income code 101, then the dividends (109);
+    """Appendix 4ДФ (`tax_calc_pit`): the accruals of the period by individual with income code 101, then the dividends (109);
     Appendix 1 (Д1, `ssc_report`): the SSC base and amount per individual and month."""
     from hivefirm.tax_reporting.report.unified_tax_calculation import appendix_4df
 
     filters = frappe._dict(filters or {})
     data = []
-    if filters.organization and filters.year and filters.period_number:
-        start, end = appendix_4df.quarter_bounds(filters.year, filters.period_number)
+    has_dates = bool(filters.get("date_from") and filters.get("date_to"))
+    has_quarter = bool(filters.get("year") and filters.get("period_number"))
+    if filters.organization and (has_dates or has_quarter):
+        if has_dates:
+            start, end = getdate(filters.date_from), getdate(filters.date_to)
+        else:
+            start, end = appendix_4df.quarter_bounds(filters.year, filters.period_number)
         data = salary_rows(filters.organization, start, end, filters.report_kind)
         if filters.report_kind != "ssc_report":
             data += appendix_4df.dividend_rows(filters.organization, start, end)

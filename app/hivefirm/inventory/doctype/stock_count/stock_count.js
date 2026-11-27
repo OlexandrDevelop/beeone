@@ -37,11 +37,45 @@ frappe.ui.form.on("Stock Count", {
 			frappe.confirm(__("Табличну частину буде перезаповнено. Продовжити?"), () => hivefirm.inventory.stock_count_fill(frm, ["fill_by_balances"]));
 		};
 		frm.add_custom_button(__("Заповнити за обліком"), action);
-		if (frm.fields_dict.inventory && frm.fields_dict.inventory.grid) {
-			frm.fields_dict.inventory.grid.add_custom_button(__("Заповнити за обліком"), action);
+		const grid = frm.fields_dict.inventory && frm.fields_dict.inventory.grid;
+		if (grid) {
+			grid.add_custom_button(__("Заповнити за обліком"), action);
+			// T-2549 (інвентаризація-запасів.md «Форми», А21): the accounting balances read again, the counted stay
+			grid.add_custom_button(__("Оновити за обліком"), () => hivefirm.inventory.stock_count_refresh(frm));
+			// the rows with a deviation only (a view of the table; the document keeps every row)
+			grid.add_custom_button(__("Лише відхилення"), () => hivefirm.inventory.stock_count_only_deviations(frm, !frm.__only_deviations));
 		}
+		if (frm.__only_deviations) setTimeout(() => hivefirm.inventory.stock_count_only_deviations(frm, true), 0);
 	},
 });
+
+hivefirm.inventory.stock_count_refresh = function (frm) {
+	return frappe
+		.call({ method: `${hivefirm.inventory.STOCK_COUNT_FORM}.refresh_balances`, args: { doc: frm.doc } })
+		.then((r) => {
+			const doc = r.message;
+			if (!doc) return;
+			(doc.inventory || []).forEach((row, i) => {
+				const local = (frm.doc.inventory || [])[i];
+				if (local) ["accounting_qty", "deviation_qty", "deviation_amount"].forEach((f) => (local[f] = row[f]));
+			});
+			["surplus_amount", "shortage_amount", "stale_balances"].forEach((f) => (frm.doc[f] = doc[f]));
+			frm.dirty();
+			frm.refresh_fields();
+		});
+};
+
+hivefirm.inventory.stock_count_only_deviations = function (frm, on) {
+	const grid = frm.fields_dict.inventory && frm.fields_dict.inventory.grid;
+	if (!grid) return;
+	frm.__only_deviations = on;
+	(grid.grid_rows || []).forEach((row) => {
+		const show = !on || Math.abs(flt(row.doc.deviation_qty)) > 1e-9;
+		row.wrapper && row.wrapper.toggle(show);
+	});
+	const button = grid.custom_buttons[__("Лише відхилення")];
+	button && button.toggleClass("btn-primary", !!on);
+};
 
 frappe.ui.form.on("Stock Count Item", {
 	actual_qty(frm, cdt, cdn) {

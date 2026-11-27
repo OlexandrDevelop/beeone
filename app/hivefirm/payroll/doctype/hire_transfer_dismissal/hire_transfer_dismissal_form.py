@@ -20,7 +20,10 @@ TABLE = "employees"
 OPERATION_KINDS = ("hire", "transfer", "dismissal")
 # columns of the table «Співробітники» shown for each kind of operation
 HIRE_COLUMNS = ("department", "position", "work_schedule", "employment_type", "salary_amount")
-DISMISSAL_COLUMNS = ("dismissal_reason",)
+# T-2560: the compensation of the unused vacation and the severance pay of a dismissal (optional, numbers)
+COMPENSATION_COLUMNS = ("compensation_days", "compensation_average", "compensation_amount", "severance_amount")
+DISMISSAL_COLUMNS = ("dismissal_reason", *COMPENSATION_COLUMNS)
+NUMBER_COLUMNS = ("salary_amount", *COMPENSATION_COLUMNS)
 COLUMNS_BY_KIND = {"hire": HIRE_COLUMNS, "transfer": HIRE_COLUMNS, "dismissal": DISMISSAL_COLUMNS}
 ALL_COLUMNS = HIRE_COLUMNS + DISMISSAL_COLUMNS
 
@@ -89,7 +92,7 @@ def on_change_operation_kind(doc, row=None):
         confirm(CONFIRM_COLUMNS, key="clear_kind_columns")
     for r in rows:
         for c in hidden:
-            set_value(r, c, 0 if c == "salary_amount" else None)
+            set_value(r, c, 0 if c in NUMBER_COLUMNS else None)
 
 
 @on_change(DOCTYPE, "organization")
@@ -334,8 +337,9 @@ def can_see_rates(user=None):
 def row_field_state(doc, fieldname):
     """Availability of a column: {"hidden": bool, "reqd": bool}; hiding never clears the value."""
     shown = fieldname in visible_row_fields(doc)
-    if fieldname == "salary_amount":
-        return {"hidden": not (shown and can_see_rates()), "reqd": False}
+    if fieldname in NUMBER_COLUMNS:
+        rates = fieldname not in ("compensation_days",)
+        return {"hidden": not (shown and (can_see_rates() or not rates)), "reqd": False}
     return {"hidden": not shown, "reqd": shown}
 
 
@@ -399,3 +403,68 @@ def validate_condition_columns(doc):
             frappe.throw("Основне місце роботи фізичної особи вже оформлено")
         if (r.get("salary_amount") or 0) < 0:
             frappe.throw("Оклад не може бути від'ємним")
+
+
+# ---------------------------------------------------------------- rows of «Нарахування» (T-2558)
+
+
+def earning_kind_filters():
+    """The kinds of the table: those of Planned Earnings except «Оклад» (it is the column of the employee row)."""
+    from hivefirm.payroll.doctype.planned_earnings.planned_earnings_form import choose_kind
+
+    filters = dict(choose_kind(None))
+    filters["calc_method"] = ["in", [m for m in filters["calc_method"][1] if m != "salary"]]
+    return filters
+
+
+@choice(DOCTYPE, "earnings.earning_kind", message="Вид „{значення}“ не може бути плановим нарахуванням")
+def earning_kind_choice(doc, row=None):
+    return earning_kind_filters()
+
+
+def validate_earning_rows(doc):
+    """The employee of a row is one of the order; the kind is a planned one, once per employee; amount and percent as
+    the method of the kind wants. A dismissal has no earnings."""
+    from hivefirm.payroll.doctype.planned_earnings.planned_earnings_form import AMOUNT_REQUIRED_METHODS, PERCENT_METHODS
+
+    if doc.get("operation_kind") == "dismissal":
+        doc.set("earnings", [])
+        return
+    employees = {r.get("employee") for r in _rows(doc) if r.get("employee")}
+    seen = set()
+    for r in doc.get("earnings") or []:
+        if not (r.get("employee") and r.get("earning_kind")):
+            frappe.throw("Не заповнено співробітника або вид нарахування в списку „Нарахування“")
+        if r.employee not in employees:
+            frappe.throw(f"Співробітника „{_title(r.employee)}“ немає в списку „Співробітники“")
+        title, method = frappe.db.get_value("Earning Deduction Kind", r.earning_kind, ["title", "calc_method"]) or (r.earning_kind, None)
+        if not frappe.db.exists("Earning Deduction Kind", {**earning_kind_filters(), "name": r.earning_kind}):
+            frappe.throw(f"Вид „{title}“ не може бути плановим нарахуванням")
+        if (r.employee, r.earning_kind) in seen:
+            frappe.throw(f"Вид „{title}“ двічі для співробітника „{_title(r.employee)}“")
+        seen.add((r.employee, r.earning_kind))
+        if (r.get("amount") or 0) < 0:
+            frappe.throw("Сума не може бути від'ємною")
+        if not 0 <= (r.get("percent") or 0) <= 100:
+            frappe.throw("Відсоток поза діапазоном 0…100")
+        if method in AMOUNT_REQUIRED_METHODS and not (r.get("amount") or 0) > 0:
+            frappe.throw(f"Вкажіть суму для виду „{title}“")
+        if method in PERCENT_METHODS and not (r.get("percent") or 0) > 0:
+            frappe.throw(f"Вкажіть відсоток для виду „{title}“")
+
+
+@frappe.whitelist()
+def current_earnings(employees, on_date=None):
+    """«Заповнити поточними» of «Нарахування»: the planned earnings in force of the employees except «Оклад»."""
+    from hivefirm.payroll.planned import planned_on
+
+    employees = frappe.parse_json(employees) if isinstance(employees, str) else employees
+    day = frappe.utils.getdate(on_date) if on_date else frappe.utils.getdate()
+    salary = set(frappe.get_all("Earning Deduction Kind", filters={"calc_method": "salary"}, pluck="name"))
+    out = []
+    for employee in employees or []:
+        frappe.has_permission("Employee", "read", employee, throw=True)
+        for row in planned_on(employee, day):
+            if row["earning_kind"] not in salary:
+                out.append({"employee": employee, "earning_kind": row["earning_kind"], "amount": row["amount"], "percent": row["percent"]})
+    return out

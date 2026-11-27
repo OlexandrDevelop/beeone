@@ -554,22 +554,26 @@ class TestVzr001Enums(HiveFirmTestCase):
                 "Translations file hivefirm/settlements/translations/uk.csv is empty"
             )
 
+        # A row without a context is a valid BeeOne translation (T-2551); the translation the form shows is the one with
+        # the context of the subsystem when there is one, else the plain one — the values are checked as the form sees them
         translations: dict[str, str] = {}
-        for r_idx, row in enumerate(rows, start=1):
-            self.assertGreaterEqual(
-                len(row),
-                3,
-                f"Row {r_idx} ({row}) in translations/uk.csv must have at least 3 columns (source, translation, context)",
-            )
-            key = row[0].strip()
-            trans = row[1].strip()
-            ctx = row[2].strip()
+        contextual: dict[str, str] = {}
+        every: dict[str, list] = {}  # key -> [(context, translation)] of all its rows (the forms of every doctype)
+        for row in rows:
+            if len(row) < 2 or not row[0]:
+                continue
+            ctx = row[2] if len(row) > 2 else ""
+            every.setdefault(row[0], []).append((ctx, row[1]))
+            (contextual if ctx else translations)[row[0]] = row[1]
+        translations.update(contextual)
 
-            self.assertTrue(
-                ctx.startswith("settlements"),
-                f"Row {r_idx} ({row}) in translations/uk.csv has context '{ctx}', expected to start with 'settlements'",
-            )
-            translations[key] = trans
+        def check_every_context(key, expected):
+            # a wrong translation of the value in the form of any doctype (a row with its context) is caught too
+            for ctx, value in every.get(key, []):
+                self.assertEqual(
+                    self._normalize(value), self._normalize(expected),
+                    f"Translation of '{key}' in context '{ctx or '—'}' is '{value}', expected '{expected}'",
+                )
 
         # Перевірка перекладів назв 6 перерахувань
         for title_id, title_uk in EXPECTED_ENUM_TITLES.items():
@@ -623,6 +627,7 @@ class TestVzr001Enums(HiveFirmTestCase):
                     self._normalize(expected_label),
                     f"Translation for '{ident}' in uk.csv is '{found_trans}', expected '{expected_label}'",
                 )
+                check_every_context(ident, expected_label)
 
         # Перевірка перекладів для LEDGER_KINDS (customer, supplier)
         for lk, lk_label in EXPECTED_LEDGER_KIND_LABELS.items():

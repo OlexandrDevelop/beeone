@@ -1,0 +1,3750 @@
+<?xml version = "1.0" encoding="utf-8"?>
+<rowset>
+  <header sprId="e_type_obj" sprName="Довідник: Типи об&apos;єктів оподаткування">
+    <column id="TYPE" name="Код типу об&apos;єкту платника" align="right" type="number"/>
+    <column id="NAME" name="Назва типу об&apos;єкта платника" align="left"/>
+    <column id="OZN_K" name="Ознака касових апаратів" align="center"/>
+    <column id="OZN_L" name="Ознака ліцензії" align="center"/>
+    <column id="OZN_P" name="Ознака торгового патенту" align="center"/>
+    <column id="D_BEGIN" name="Дата початку дії запису" align="center" type="date"/>
+    <column id="D_END" name="Дата кінця дії запису" align="center" type="date"/>
+    <editAble>false</editAble>
+  </header>
+  <row num="1">
+    <TYPE>436</TYPE>
+    <NAME>АБОНЕМЕНТНИЙ ВІДДІЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="2">
+    <TYPE>600</TYPE>
+    <NAME>АВІАКАСА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="3">
+    <TYPE>304</TYPE>
+    <NAME>АВТОБУС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="4">
+    <TYPE>311</TYPE>
+    <NAME>АВТОБУСНА СТАНЦІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="5">
+    <TYPE>89</TYPE>
+    <NAME>АВТОБУСНИЙ МАРШРУТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="6">
+    <TYPE>5</TYPE>
+    <NAME>АВТОВОКЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="7">
+    <TYPE>7</TYPE>
+    <NAME>АВТОГАЗЗАПРАВКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="8">
+    <TYPE>8</TYPE>
+    <NAME>АВТОГОСПОДАРСТВО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="9">
+    <TYPE>10</TYPE>
+    <NAME>АВТОЗАПРАВОЧНА СТАНЦІЯ (АЗС)</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="10">
+    <TYPE>13</TYPE>
+    <NAME>АВТОЗУПИНКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="11">
+    <TYPE>14</TYPE>
+    <NAME>АВТОЛАВКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="12">
+    <TYPE>15</TYPE>
+    <NAME>АВТОЛОТОК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="13">
+    <TYPE>16</TYPE>
+    <NAME>АВТОМАГАЗИН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="14">
+    <TYPE>17</TYPE>
+    <NAME>АВТОМАЙСТЕРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="15">
+    <TYPE>19</TYPE>
+    <NAME>АВТОМАТИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="16">
+    <TYPE>21</TYPE>
+    <NAME>АВТОМИЙКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="17">
+    <TYPE>20</TYPE>
+    <NAME>АВТОМОБІЛЬ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="18">
+    <TYPE>23</TYPE>
+    <NAME>АВТОПАРК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="19">
+    <TYPE>26</TYPE>
+    <NAME>АВТОПРИЧЕП</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="20">
+    <TYPE>29</TYPE>
+    <NAME>АВТОРИНОК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="21">
+    <TYPE>30</TYPE>
+    <NAME>АВТОСАЛОН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="22">
+    <TYPE>33</TYPE>
+    <NAME>АВТОСТОЯНКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="23">
+    <TYPE>34</TYPE>
+    <NAME>АВТОТРАНСПОРТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="24">
+    <TYPE>36</TYPE>
+    <NAME>АВТОФУРГОН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="25">
+    <TYPE>37</TYPE>
+    <NAME>АВТОЦИСТЕРНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="26">
+    <TYPE>38</TYPE>
+    <NAME>АГЕНСТВО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="27">
+    <TYPE>649</TYPE>
+    <NAME>АГЕНТ СТРАХОВИЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01042002</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="28">
+    <TYPE>674</TYPE>
+    <NAME>АДВОКАТСЬКА КОНТОРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="29">
+    <TYPE>42</TYPE>
+    <NAME>АДМІНІСТРАЦІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="30">
+    <TYPE>43</TYPE>
+    <NAME>АДМІНІСТРАЦІЯ РИНКУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="31">
+    <TYPE>673</TYPE>
+    <NAME>АЕРОДРОМ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="32">
+    <TYPE>613</TYPE>
+    <NAME>АЕРОПОРТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="33">
+    <TYPE>46</TYPE>
+    <NAME>АНГАР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="34">
+    <TYPE>47</TYPE>
+    <NAME>АПТЕКА</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="35">
+    <TYPE>48</TYPE>
+    <NAME>АПТЕЧНИЙ ВІДДІЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="36">
+    <TYPE>49</TYPE>
+    <NAME>АПТЕЧНИЙ КІОСК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="37">
+    <TYPE>51</TYPE>
+    <NAME>АПТЕЧНИЙ ПУНКТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="38">
+    <TYPE>55</TYPE>
+    <NAME>АРХІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="39">
+    <TYPE>56</TYPE>
+    <NAME>АТЕЛЬЄ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="40">
+    <TYPE>57</TYPE>
+    <NAME>АТЕЛЬЄ МОД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="41">
+    <TYPE>58</TYPE>
+    <NAME>АТЕЛЬЄ ПОШИВУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="42">
+    <TYPE>60</TYPE>
+    <NAME>АТРАКЦІОН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="43">
+    <TYPE>61</TYPE>
+    <NAME>АТС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="44">
+    <TYPE>64</TYPE>
+    <NAME>БАГАЖНЕ ВІДДІЛЕННЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="45">
+    <TYPE>65</TYPE>
+    <NAME>БАГАЖНІ КАСИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="46">
+    <TYPE>66</TYPE>
+    <NAME>БАЗА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="47">
+    <TYPE>67</TYPE>
+    <NAME>БАЗА ВІДПОЧИНКУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="48">
+    <TYPE>68</TYPE>
+    <NAME>БАЗА ОПТОВА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="49">
+    <TYPE>69</TYPE>
+    <NAME>БАЗА ОРПК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="50">
+    <TYPE>614</TYPE>
+    <NAME>БАЗА ПЛОДООВОЧЕВА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="51">
+    <TYPE>71</TYPE>
+    <NAME>БАКАЛІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="52">
+    <TYPE>72</TYPE>
+    <NAME>БАНК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="53">
+    <TYPE>73</TYPE>
+    <NAME>БАНКЕТНИЙ ЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="54">
+    <TYPE>74</TYPE>
+    <NAME>БАННИЙ КОМПЛЕКС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="55">
+    <TYPE>75</TYPE>
+    <NAME>БАННО-ПРАЛЬНИЙ КОМБІНАТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="56">
+    <TYPE>76</TYPE>
+    <NAME>БАНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="57">
+    <TYPE>77</TYPE>
+    <NAME>БАНЯ-САУНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="58">
+    <TYPE>78</TYPE>
+    <NAME>БАР</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="59">
+    <TYPE>82</TYPE>
+    <NAME>БАР-МАГАЗИН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="60">
+    <TYPE>84</TYPE>
+    <NAME>БАР-РЕСТОРАН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="61">
+    <TYPE>85</TYPE>
+    <NAME>БАСЕЙН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="62">
+    <TYPE>86</TYPE>
+    <NAME>БАТІСКАФ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="63">
+    <TYPE>90</TYPE>
+    <NAME>БЕНЗОКОЛОНКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="64">
+    <TYPE>115</TYPE>
+    <NAME>БІБЛІОТЕКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="65">
+    <TYPE>116</TYPE>
+    <NAME>БІБЛІОТЕЧНИЙ КОЛЕКТОР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="66">
+    <TYPE>117</TYPE>
+    <NAME>БІЛЕТНА КАСА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="67">
+    <TYPE>118</TYPE>
+    <NAME>БІЛЕТНИЙ КІОСК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="68">
+    <TYPE>120</TYPE>
+    <NAME>БІЛЬЯРДНА</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="69">
+    <TYPE>121</TYPE>
+    <NAME>БІРЖА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="70">
+    <TYPE>93</TYPE>
+    <NAME>БОЧКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="71">
+    <TYPE>94</TYPE>
+    <NAME>БРОКЕРСЬКА КОНТОРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="72">
+    <TYPE>654</TYPE>
+    <NAME>БУДИНОК ВІДПОЧИНКУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="73">
+    <TYPE>96</TYPE>
+    <NAME>БУДИНОК ЗВ&apos;ЯЗКУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="74">
+    <TYPE>97</TYPE>
+    <NAME>БУДИНОК КУЛЬТУРИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="75">
+    <TYPE>98</TYPE>
+    <NAME>БУДИНОК МОДЕЛЕЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="76">
+    <TYPE>99</TYPE>
+    <NAME>БУДИНОК ОБРЯДІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="77">
+    <TYPE>100</TYPE>
+    <NAME>БУДИНОК ОДЯГУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="78">
+    <TYPE>575</TYPE>
+    <NAME>БУДИНОК ПІОНЕРІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="79">
+    <TYPE>101</TYPE>
+    <NAME>БУДИНОК ПОБУТУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="80">
+    <TYPE>102</TYPE>
+    <NAME>БУДИНОК ТОРГІВЛІ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="81">
+    <TYPE>104</TYPE>
+    <NAME>БУДІВЕЛЬНА ОРГАНІЗАЦІЯ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="82">
+    <TYPE>103</TYPE>
+    <NAME>БУДМАТЕРІАЛИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="83">
+    <TYPE>106</TYPE>
+    <NAME>БУКМЕКЕРСЬКА КОНТОРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="84">
+    <TYPE>107</TYPE>
+    <NAME>БУЛОЧНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="85">
+    <TYPE>109</TYPE>
+    <NAME>БУТІК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="86">
+    <TYPE>110</TYPE>
+    <NAME>БУФЕТ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="87">
+    <TYPE>111</TYPE>
+    <NAME>БУХГАЛТЕРІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="88">
+    <TYPE>616</TYPE>
+    <NAME>БЮРО ПЕРЕКЛАДІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="89">
+    <TYPE>113</TYPE>
+    <NAME>БЮРО ПОСЛУГ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="90">
+    <TYPE>114</TYPE>
+    <NAME>БЮРО РИТУАЛЬНИХ ПОСЛУГ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="91">
+    <TYPE>123</TYPE>
+    <NAME>ВАГОВА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="92">
+    <TYPE>125</TYPE>
+    <NAME>ВАГОН-РЕСТОРАН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="93">
+    <TYPE>126</TYPE>
+    <NAME>ВАГОНЧИК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="94">
+    <TYPE>128</TYPE>
+    <NAME>ВАЛЮТНА КАСА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="95">
+    <TYPE>130</TYPE>
+    <NAME>ВАРЕНИЧНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="96">
+    <TYPE>131</TYPE>
+    <NAME>ВБИРАЛЬНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="97">
+    <TYPE>134</TYPE>
+    <NAME>ВЕТЕРИНАРНА АПТЕКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="98">
+    <TYPE>135</TYPE>
+    <NAME>ВЕТЕРИНАРНА КЛІНІКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="99">
+    <TYPE>136</TYPE>
+    <NAME>ВЕТЕРИНАРНА ЛАБОРАТОРІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="100">
+    <TYPE>137</TYPE>
+    <NAME>ВЕТЕРИНАРНА ЛІКАРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="101">
+    <TYPE>657</TYPE>
+    <NAME>ВЕТЕРИНАРНИЙ ПУНКТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="102">
+    <TYPE>143</TYPE>
+    <NAME>ВЗУТТЄВИЙ ЦЕХ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="103">
+    <TYPE>146</TYPE>
+    <NAME>ВИДАВНИЦТВО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="104">
+    <TYPE>656</TYPE>
+    <NAME>ВИЇЗНА ТОРГІВЛЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="105">
+    <TYPE>655</TYPE>
+    <NAME>ВИНОСНА ТОРГІВЛЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="106">
+    <TYPE>587</TYPE>
+    <NAME>ВИРОБНИЧА ДІЛЯНКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="107">
+    <TYPE>149</TYPE>
+    <NAME>ВИСТАВКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="108">
+    <TYPE>150</TYPE>
+    <NAME>ВИСТАВКА-ПРОДАЖ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="109">
+    <TYPE>151</TYPE>
+    <NAME>ВИСТАВОЧНИЙ ЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="110">
+    <TYPE>155</TYPE>
+    <NAME>ВІДДІЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="111">
+    <TYPE>156</TYPE>
+    <NAME>ВІДДІЛ МАГАЗИНУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="112">
+    <TYPE>157</TYPE>
+    <NAME>ВІДДІЛ ПЕРЕДПЛАТИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="113">
+    <TYPE>158</TYPE>
+    <NAME>ВІДДІЛЕННЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="114">
+    <TYPE>593</TYPE>
+    <NAME>ВІДДІЛЕННЯ ЗВ&apos;ЯЗКУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="115">
+    <TYPE>160</TYPE>
+    <NAME>ВІДДІЛЕННЯ О/Б</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="116">
+    <TYPE>162</TYPE>
+    <NAME>ВІДЕОКЛУБ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="117">
+    <TYPE>165</TYPE>
+    <NAME>ВІДЕОСТУДІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="118">
+    <TYPE>166</TYPE>
+    <NAME>ВІДЕОТЕКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="119">
+    <TYPE>153</TYPE>
+    <NAME>ВУГІЛЬНИЙ СКЛАД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="120">
+    <TYPE>154</TYPE>
+    <NAME>ВУЗОЛ ЗВ&apos;ЯЗКУ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="121">
+    <TYPE>658</TYPE>
+    <NAME>ВУЛКАНІЗАЦІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="122">
+    <TYPE>171</TYPE>
+    <NAME>ГАЗОВА АЗС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="123">
+    <TYPE>173</TYPE>
+    <NAME>ГАЛАНТЕРЕЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="124">
+    <TYPE>592</TYPE>
+    <NAME>ГАЛЕРЕЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="125">
+    <TYPE>659</TYPE>
+    <NAME>ГАРАЖ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="126">
+    <TYPE>174</TYPE>
+    <NAME>ГАСТРОНОМ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="127">
+    <TYPE>176</TYPE>
+    <NAME>ГОДИННИКОВА МАЙСТЕРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="128">
+    <TYPE>179</TYPE>
+    <NAME>ГОТЕЛЬ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="129">
+    <TYPE>181</TYPE>
+    <NAME>ГРАЛЬНИЙ ЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="130">
+    <TYPE>184</TYPE>
+    <NAME>ГРИЛЬ-БАР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="131">
+    <TYPE>594</TYPE>
+    <NAME>ГУРТОЖИТОК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="132">
+    <TYPE>188</TYPE>
+    <NAME>ДЕГУСТАЦІЙНИЙ ЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="133">
+    <TYPE>660</TYPE>
+    <NAME>ДЕПО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="134">
+    <TYPE>192</TYPE>
+    <NAME>ДИСКО-КЛУБ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="135">
+    <TYPE>194</TYPE>
+    <NAME>ДИСПАНСЕР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="136">
+    <TYPE>195</TYPE>
+    <NAME>ДИСПЕТЧЕРСЬКИЙ ПУНКТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="137">
+    <TYPE>196</TYPE>
+    <NAME>ДИТЯЧА КУХНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="138">
+    <TYPE>577</TYPE>
+    <NAME>ДИТЯЧИЙ КОМБІНАТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="139">
+    <TYPE>576</TYPE>
+    <NAME>ДИТЯЧИЙ ОЗДОРОВЧИЙ ТАБІР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="140">
+    <TYPE>205</TYPE>
+    <NAME>ДІАГНОСТИЧНИЙ ЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="141">
+    <TYPE>206</TYPE>
+    <NAME>ДІЛЬНИЦЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="142">
+    <TYPE>198</TYPE>
+    <NAME>ДОБРОДІЙНИЙ ФОНД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="143">
+    <TYPE>200</TYPE>
+    <NAME>ДОВІДКОВЕ БЮРО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="144">
+    <TYPE>590</TYPE>
+    <NAME>ДРУКАРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="145">
+    <TYPE>204</TYPE>
+    <NAME>ДУШОВА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="146">
+    <TYPE>209</TYPE>
+    <NAME>ЕЛЕКТРОВУЗОЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="147">
+    <TYPE>211</TYPE>
+    <NAME>ЖЕК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="148">
+    <TYPE>578</TYPE>
+    <NAME>ЖИТЛОВО-КОМУНАЛЬНЕ УПРАВЛІННЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="149">
+    <TYPE>212</TYPE>
+    <NAME>ЖІНОЧА КОНСУЛЬТАЦІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="150">
+    <TYPE>213</TYPE>
+    <NAME>ЗАВОД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="151">
+    <TYPE>214</TYPE>
+    <NAME>ЗАГОТКОНТОРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="152">
+    <TYPE>216</TYPE>
+    <NAME>ЗАГС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="153">
+    <TYPE>217</TYPE>
+    <NAME>ЗАКУСОЧНА</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="154">
+    <TYPE>617</TYPE>
+    <NAME>ЗАЛ АКТОВИЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="155">
+    <TYPE>579</TYPE>
+    <NAME>ЗАЛ ГРАЛЬНИХ АВТОМАТІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="156">
+    <TYPE>220</TYPE>
+    <NAME>ЗАЛ ОБРЯДОВИХ ПОСЛУГ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="157">
+    <TYPE>221</TYPE>
+    <NAME>ЗАЛ СВЯТКУВАННЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="158">
+    <TYPE>222</TYPE>
+    <NAME>ЗАЛ ЧЕКАННЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="159">
+    <TYPE>224</TYPE>
+    <NAME>ЗАЛІЗНИЧНИЙ ВОКЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="160">
+    <TYPE>152</TYPE>
+    <NAME>ЗАСІБ ПЕРЕСУВНОЇ МЕРЕЖІ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="161">
+    <TYPE>580</TYPE>
+    <NAME>ЗЕМЕЛЬНА ДІЛЯНКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="162">
+    <TYPE>233</TYPE>
+    <NAME>ЗОНА ВІДПОЧИНКУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="163">
+    <TYPE>620</TYPE>
+    <NAME>ЗООПАРК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="164">
+    <TYPE>235</TYPE>
+    <NAME>ЗУБОПРОТЕЗНИЙ КАБІНЕТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="165">
+    <TYPE>570</TYPE>
+    <NAME>ІНВЕСТИЦІЙНИЙ ПУНКТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="166">
+    <TYPE>571</TYPE>
+    <NAME>ІНДПОШИВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="167">
+    <TYPE>572</TYPE>
+    <NAME>ІНСТИТУТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="168">
+    <TYPE>621</TYPE>
+    <NAME>ІНТЕРНЕТ-КАФЕ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="169">
+    <TYPE>573</TYPE>
+    <NAME>ЇДАЛЬНЯ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+ 
+  <row num="170">
+    <TYPE>239</TYPE>
+    <NAME>КАБЕЛЬНЕ ТЕЛЕБАЧЕННЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="171">
+    <TYPE>240</TYPE>
+    <NAME>КАБІНЕТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="172">
+    <TYPE>622</TYPE>
+    <NAME>КАБІНЕТ ДОВІРИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="173">
+    <TYPE>244</TYPE>
+    <NAME>КАЗИНО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="174">
+    <TYPE>245</TYPE>
+    <NAME>КАМЕРА СХОВУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="175">
+    <TYPE>602</TYPE>
+    <NAME>КАНАТНА ДОРОГА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="176">
+    <TYPE>666</TYPE>
+    <NAME>КАР&apos;ЄР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="177">
+    <TYPE>661</TYPE>
+    <NAME>КАСА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="178">
+    <TYPE>663</TYPE>
+    <NAME>КАСА АВТОБУСНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="179">
+    <TYPE>662</TYPE>
+    <NAME>КАСА Ж/Д</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="180">
+    <TYPE>653</TYPE>
+    <NAME>КАСА ПІДПРИЄМСТВА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>26122003</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="181">
+    <TYPE>664</TYPE>
+    <NAME>КАСА ПРИПІСНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="182">
+    <TYPE>603</TYPE>
+    <NAME>КАТЕР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="183">
+    <TYPE>247</TYPE>
+    <NAME>КАФЕ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="184">
+    <TYPE>249</TYPE>
+    <NAME>КАФЕ-КОНДИТЕРСЬКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="185">
+    <TYPE>665</TYPE>
+    <NAME>КАФЕТЕРІЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="186">
+    <TYPE>255</TYPE>
+    <NAME>КЕМПІНГ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="187">
+    <TYPE>301</TYPE>
+    <NAME>КІМНАТА ВІДПОЧИНКУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="188">
+    <TYPE>302</TYPE>
+    <NAME>КІНОТЕАТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="189">
+    <TYPE>2</TYPE>
+    <NAME>КІОСК</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="190">
+    <TYPE>256</TYPE>
+    <NAME>КЛАДОВИЩЕ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="191">
+    <TYPE>667</TYPE>
+    <NAME>КЛІНІКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="192">
+    <TYPE>257</TYPE>
+    <NAME>КЛУБ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="193">
+    <TYPE>259</TYPE>
+    <NAME>КНИГАРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="194">
+    <TYPE>260</TYPE>
+    <NAME>КОВБАСНИЙ ЦЕХ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="195">
+    <TYPE>262</TYPE>
+    <NAME>КОЛГОСП</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="196">
+    <TYPE>623</TYPE>
+    <NAME>КОЛОНІЯ ВИПРАВНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="197">
+    <TYPE>264</TYPE>
+    <NAME>КОМБІКОРМОВИЙ ЗАВОД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="198">
+    <TYPE>668</TYPE>
+    <NAME>КОМБІНАТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="199">
+    <TYPE>581</TYPE>
+    <NAME>КОМБІНАТ ГРОМАДСЬКОГО ХАРЧУВАННЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="200">
+    <TYPE>276</TYPE>
+    <NAME>КОМІСІЙНИЙ МАГАЗИН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="201">
+    <TYPE>267</TYPE>
+    <NAME>КОМОРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="202">
+    <TYPE>669</TYPE>
+    <NAME>КОМПЛЕКС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="203">
+    <TYPE>269</TYPE>
+    <NAME>КОМП&apos;ЮТЕРНИЙ ЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="204">
+    <TYPE>270</TYPE>
+    <NAME>КОМП&apos;ЮТЕРНІ ІГРИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="205">
+    <TYPE>277</TYPE>
+    <NAME>КОНДИТЕРСЬКИЙ ЦЕХ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="206">
+    <TYPE>279</TYPE>
+    <NAME>КОНСУЛЬТАТИВНИЙ ПУНКТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="207">
+    <TYPE>282</TYPE>
+    <NAME>КОНТЕЙНЕР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="208">
+    <TYPE>283</TYPE>
+    <NAME>КОНТОРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="209">
+    <TYPE>650</TYPE>
+    <NAME>КОНТРОЛЕР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01042002</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="210">
+    <TYPE>675</TYPE>
+    <NAME>КООПЕРАТИВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="211">
+    <TYPE>624</TYPE>
+    <NAME>КОПАЛЬНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="212">
+    <TYPE>287</TYPE>
+    <NAME>КОПІЮВАЛЬНИЙ ЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="213">
+    <TYPE>625</TYPE>
+    <NAME>КОРТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="214">
+    <TYPE>290</TYPE>
+    <NAME>КОСМЕТИЧНА ПОЛІКЛІНІКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="215">
+    <TYPE>292</TYPE>
+    <NAME>КОСМЕТИЧНИЙ САЛОН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="216">
+    <TYPE>293</TYPE>
+    <NAME>КОТЕДЖ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="217">
+    <TYPE>596</TYPE>
+    <NAME>КРАМНИЦЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="218">
+    <TYPE>296</TYPE>
+    <NAME>КРЕМАТОРІЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="219">
+    <TYPE>626</TYPE>
+    <NAME>КРУПОДЕРКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="220">
+    <TYPE>298</TYPE>
+    <NAME>КУЛІНАРІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="221">
+    <TYPE>582</TYPE>
+    <NAME>КУЛЬТУРНО-СПОРТИВНИЙ КОМПЛЕКС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="222">
+    <TYPE>300</TYPE>
+    <NAME>КУХНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="223">
+    <TYPE>305</TYPE>
+    <NAME>ЛАБОРАТОРІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="224">
+    <TYPE>306</TYPE>
+    <NAME>ЛАВКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="225">
+    <TYPE>308</TYPE>
+    <NAME>ЛАРЬОК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="226">
+    <TYPE>313</TYPE>
+    <NAME>ЛІКАРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="227">
+    <TYPE>670</TYPE>
+    <NAME>ЛІСНИЦТВО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="228">
+    <TYPE>316</TYPE>
+    <NAME>ЛІСОСКЛАД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="229">
+    <TYPE>648</TYPE>
+    <NAME>ЛІТНЯ ТЕРАСА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01042002</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="230">
+    <TYPE>309</TYPE>
+    <NAME>ЛОМБАРД</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="231">
+    <TYPE>3</TYPE>
+    <NAME>ЛОТОК</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="232">
+    <TYPE>312</TYPE>
+    <NAME>ЛУНА-ПАРК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="233">
+    <TYPE>321</TYPE>
+    <NAME>МАГАЗИН</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="234">
+    <TYPE>322</TYPE>
+    <NAME>МАГАЗИН-КАФЕ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="235">
+    <TYPE>323</TYPE>
+    <NAME>МАЙДАНЧИК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="236">
+    <TYPE>325</TYPE>
+    <NAME>МАЙСТЕРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="237">
+    <TYPE>327</TYPE>
+    <NAME>МАЙСТЕРНЯ ШВЕЙНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="238">
+    <TYPE>329</TYPE>
+    <NAME>МАКАРОННИЙ ЦЕХ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="239">
+    <TYPE>331</TYPE>
+    <NAME>МАНІКЮРНИЙ САЛОН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="240">
+    <TYPE>335</TYPE>
+    <NAME>МАРШРУТНЕ ТАКСІ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="241">
+    <TYPE>337</TYPE>
+    <NAME>МАСАЖНИЙ КАБІНЕТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="242">
+    <TYPE>339</TYPE>
+    <NAME>МАСЛОЦЕХ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="243">
+    <TYPE>340</TYPE>
+    <NAME>МАШБЮРО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="244">
+    <TYPE>627</TYPE>
+    <NAME>МАШИНО-ТРАКТОРНА СТАНЦІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="245">
+    <TYPE>343</TYPE>
+    <NAME>МЕДИЧНИЙ ЗАКЛАД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="246">
+    <TYPE>344</TYPE>
+    <NAME>МЕДИЧНИЙ КАБІНЕТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="247">
+    <TYPE>345</TYPE>
+    <NAME>МЕДИЧНИЙ ЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="248">
+    <TYPE>347</TYPE>
+    <NAME>МЕДПУНКТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="249">
+    <TYPE>348</TYPE>
+    <NAME>МЕДСАНЧАСТЬ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="250">
+    <TYPE>676</TYPE>
+    <NAME>МИТНИЦЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="251">
+    <TYPE>350</TYPE>
+    <NAME>МЛИН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="252">
+    <TYPE>352</TYPE>
+    <NAME>МОДУЛЬ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="253">
+    <TYPE>677</TYPE>
+    <NAME>МОРОЗИЛЬНА КАМЕРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="254">
+    <TYPE>628</TYPE>
+    <NAME>МОРСЬКИЙ ВОКЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="255">
+    <TYPE>354</TYPE>
+    <NAME>МОТЕЛЬ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="256">
+    <TYPE>355</TYPE>
+    <NAME>МУЗЕЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="257">
+    <TYPE>319</TYPE>
+    <NAME>М&apos;ЯСНИЙ РОЗРУБ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="258">
+    <TYPE>320</TYPE>
+    <NAME>М&apos;ЯСО КОНТРОЛЬ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="259">
+    <TYPE>359</TYPE>
+    <NAME>НАРОДНИЙ ДІМ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="260">
+    <TYPE>360</TYPE>
+    <NAME>НАФТОБАЗА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="261">
+    <TYPE>361</TYPE>
+    <NAME>НОТАРІАЛЬНА КОНТОРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="262">
+    <TYPE>362</TYPE>
+    <NAME>НОТАРІУС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="263">
+    <TYPE>363</TYPE>
+    <NAME>ОБМІННИЙ ФОНД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="264">
+    <TYPE>367</TYPE>
+    <NAME>ОВОЧІ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="265">
+    <TYPE>368</TYPE>
+    <NAME>ОЗДОРОВЧИЙ КОМПЛЕКС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="266">
+    <TYPE>370</TYPE>
+    <NAME>ОЛІЙНИЦЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="267">
+    <TYPE>371</TYPE>
+    <NAME>ОПЕРАЦІЙНА КАСА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="268">
+    <TYPE>372</TYPE>
+    <NAME>ОПЕРАЦІЙНИЙ ЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="269">
+    <TYPE>374</TYPE>
+    <NAME>ОПТИКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="270">
+    <TYPE>377</TYPE>
+    <NAME>ОПТОВИЙ СКЛАД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="271">
+    <TYPE>378</TYPE>
+    <NAME>ОФІС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="272">
+    <TYPE>629</TYPE>
+    <NAME>ОЧИСНІ СПОРУДИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="273">
+    <TYPE>379</TYPE>
+    <NAME>ОЩАДБАНК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="274">
+    <TYPE>381</TYPE>
+    <NAME>ПАВІЛЬЙОН</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="275">
+    <TYPE>382</TYPE>
+    <NAME>ПАЛАТКА</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="276">
+    <TYPE>383</TYPE>
+    <NAME>ПАЛАЦ КУЛЬТУРИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="277">
+    <TYPE>384</TYPE>
+    <NAME>ПАЛИВНИЙ СКЛАД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="278">
+    <TYPE>385</TYPE>
+    <NAME>ПАЛІТУРНИЙ ЦЕХ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="279">
+    <TYPE>386</TYPE>
+    <NAME>ПАРК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="280">
+    <TYPE>387</TYPE>
+    <NAME>ПАРКУВАННЯ АВТО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="281">
+    <TYPE>604</TYPE>
+    <NAME>ПАРОМ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="282">
+    <TYPE>595</TYPE>
+    <NAME>ПАСПОРТНИЙ СТІЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="283">
+    <TYPE>390</TYPE>
+    <NAME>ПЕКАРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="284">
+    <TYPE>391</TYPE>
+    <NAME>ПЕЛЬМЕННА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="285">
+    <TYPE>392</TYPE>
+    <NAME>ПЕРЕГОВОРНИЙ ПУНКТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="286">
+    <TYPE>393</TYPE>
+    <NAME>ПЕРЕРОБКА РИБИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="287">
+    <TYPE>394</TYPE>
+    <NAME>ПЕРЕРОБКА СІЛЬСЬКОГОСПОДАРСЬКОЇ ПРОДУКЦІЇ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="288">
+    <TYPE>395</TYPE>
+    <NAME>ПЕРЕРОБНИЙ ЦЕХ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="289">
+    <TYPE>396</TYPE>
+    <NAME>ПЕРЕСУВНА АЗС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="290">
+    <TYPE>398</TYPE>
+    <NAME>ПЕРУКАРНЯ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="291">
+    <TYPE>651</TYPE>
+    <NAME>ПИВНА КЕГА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01042002</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="292">
+    <TYPE>400</TYPE>
+    <NAME>ПИВНИЙ БАР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="293">
+    <TYPE>441</TYPE>
+    <NAME>ПІДМІННИЙ ФОНД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="294">
+    <TYPE>605</TYPE>
+    <NAME>ПЛАНЕТАРІЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="295">
+    <TYPE>403</TYPE>
+    <NAME>ПЛЯЖ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="296">
+    <TYPE>407</TYPE>
+    <NAME>ПОБУТМАЙСТЕРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="297">
+    <TYPE>410</TYPE>
+    <NAME>ПОЛІГРАФЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="298">
+    <TYPE>411</TYPE>
+    <NAME>ПОЛІКЛІНІКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="299">
+    <TYPE>409</TYPE>
+    <NAME>ПОЛОГОВИЙ БУДИНОК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="300">
+    <TYPE>414</TYPE>
+    <NAME>ПОСТ КОНТРОЛЮ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="301">
+    <TYPE>671</TYPE>
+    <NAME>ПОТЯГ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="302">
+    <TYPE>419</TYPE>
+    <NAME>ПОШТАМТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="303">
+    <TYPE>421</TYPE>
+    <NAME>ПРАЛЬНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="304">
+    <TYPE>422</TYPE>
+    <NAME>ПРЕДСТАВНИК ВО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="305">
+    <TYPE>423</TYPE>
+    <NAME>ПРИГОТУВАННЯ ОБІДІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="306">
+    <TYPE>424</TYPE>
+    <NAME>ПРИЙМАЛЬНИЙ ПУНКТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="307">
+    <TYPE>630</TYPE>
+    <NAME>ПРИЙМАЛЬНИК-РОЗПОДІЛЬНИК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="308">
+    <TYPE>425</TYPE>
+    <NAME>ПРИЛАВОК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="309">
+    <TYPE>427</TYPE>
+    <NAME>ПРИРІЗКА СКЛА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="310">
+    <TYPE>431</TYPE>
+    <NAME>ПРОКАТ АУДІОВІДЕО КАСЕТ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="311">
+    <TYPE>606</TYPE>
+    <NAME>ПРОКАТ ВІДЕОКАСЕТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="312">
+    <TYPE>583</TYPE>
+    <NAME>ПРОФІЛАКТОРІЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="313">
+    <TYPE>1</TYPE>
+    <NAME>ПУНКТ ОБМІНУ ВАЛЮТ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="314">
+    <TYPE>584</TYPE>
+    <NAME>ПУНКТ ПОБУТОВОГО ОБСЛУГОВУВАННЯ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="315">
+    <TYPE>437</TYPE>
+    <NAME>ПУНКТ ПОСЛУГ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="316">
+    <TYPE>631</TYPE>
+    <NAME>ПУНКТ ПРИЙОМУ ВТОРИННОЇ СИРОВИНИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="317">
+    <TYPE>438</TYPE>
+    <NAME>ПУНКТ ПРИЙОМУ КОМУНАЛЬНИХ ПЛАТЕЖІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="318">
+    <TYPE>632</TYPE>
+    <NAME>ПУНКТ ПРИЙОМУ МЕТАЛОБРУХТУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="319">
+    <TYPE>439</TYPE>
+    <NAME>ПУНКТ ПРИЙОМУ ПЛАТЕЖІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="320">
+    <TYPE>633</TYPE>
+    <NAME>ПУНКТ ПРИЙОМУ РЕКЛАМИ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="321">
+    <TYPE>634</TYPE>
+    <NAME>ПУНКТ ПРИЙОМУ СКЛОПОСУДУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="322">
+    <TYPE>440</TYPE>
+    <NAME>ПУНКТ ПРОКАТУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="323">
+    <TYPE>445</TYPE>
+    <NAME>РАДІОТРАНСЛЯЦІЙНИЙ ВУЗОЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="324">
+    <TYPE>446</TYPE>
+    <NAME>РЕГІСТРАТУРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="325">
+    <TYPE>447</TYPE>
+    <NAME>РЕДАКЦІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="326">
+    <TYPE>599</TYPE>
+    <NAME>РЕМОНТ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="327">
+    <TYPE>450</TYPE>
+    <NAME>РЕМОНТ ВЗУТТЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="328">
+    <TYPE>452</TYPE>
+    <NAME>РЕСТОРАН</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="329">
+    <TYPE>453</TYPE>
+    <NAME>РИНОК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="330">
+    <TYPE>454</TYPE>
+    <NAME>РОЗКЛАДКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="331">
+    <TYPE>455</TYPE>
+    <NAME>РОЗПИЛОВКА ЛІСУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="332">
+    <TYPE>456</TYPE>
+    <NAME>РОЗРАХУНКОВИЙ ЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="333">
+    <TYPE>457</TYPE>
+    <NAME>РОЗСАДНИК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="334">
+    <TYPE>635</TYPE>
+    <NAME>САД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="335">
+    <TYPE>458</TYPE>
+    <NAME>САЛОН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="336">
+    <TYPE>636</TYPE>
+    <NAME>САНАТОРІЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="337">
+    <TYPE>462</TYPE>
+    <NAME>САУНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="338">
+    <TYPE>463</TYPE>
+    <NAME>САУНА-ЛАЗНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="339">
+    <TYPE>465</TYPE>
+    <NAME>СЕКЦІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="340">
+    <TYPE>466</TYPE>
+    <NAME>СЕРВІС-ЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="341">
+    <TYPE>468</TYPE>
+    <NAME>СКЛАД</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="342">
+    <TYPE>608</TYPE>
+    <NAME>СКЛАД ДРІБНООПТОВИЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="343">
+    <TYPE>469</TYPE>
+    <NAME>СКЛАД-МАГАЗИН</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="344">
+    <TYPE>470</TYPE>
+    <NAME>СКЛАД-ТЕРМІНАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="345">
+    <TYPE>607</TYPE>
+    <NAME>СОЛЯРІЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="346">
+    <TYPE>652</TYPE>
+    <NAME>СПИРТОСХОВИЩЕ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>30092002</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="347">
+    <TYPE>618</TYPE>
+    <NAME>СПОРТИВНИЙ ЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="348">
+    <TYPE>637</TYPE>
+    <NAME>СТАДІОН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="349">
+    <TYPE>638</TYPE>
+    <NAME>СТАНЦІЯ МЕТЕОРОЛОГІЧНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="350">
+    <TYPE>639</TYPE>
+    <NAME>СТАНЦІЯ НАСОСНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="351">
+    <TYPE>640</TYPE>
+    <NAME>СТАНЦІЯ САНІТАРНА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="352">
+    <TYPE>609</TYPE>
+    <NAME>СТАНЦІЯ ТЕХНІЧНОГО ОБСЛУГОВУВАННЯ (СТО)</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="353">
+    <TYPE>641</TYPE>
+    <NAME>СТАНЦІЯ ЧОВНОВА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="354">
+    <TYPE>679</TYPE>
+    <NAME>СТІЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="355">
+    <TYPE>482</TYPE>
+    <NAME>СТІЛ ЗАМОВЛЕНЬ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="356">
+    <TYPE>474</TYPE>
+    <NAME>СТОМАТОЛОГІЧНА ПОЛІКЛІНІКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="357">
+    <TYPE>475</TYPE>
+    <NAME>СТОМАТОЛОГІЧНИЙ КАБІНЕТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="358">
+    <TYPE>477</TYPE>
+    <NAME>СТРАХОВА ДІЛЬНИЦЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="359">
+    <TYPE>478</TYPE>
+    <NAME>СТРАХОВИЙ ВІДДІЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="360">
+    <TYPE>479</TYPE>
+    <NAME>СТРИПТИЗ-БАР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="361">
+    <TYPE>480</TYPE>
+    <NAME>СТУДІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="362">
+    <TYPE>481</TYPE>
+    <NAME>СТУДІЯ ЗВУКОЗАПИСУ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="363">
+    <TYPE>642</TYPE>
+    <NAME>СТУДІЯ РАДІОМОВЛЕННЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="364">
+    <TYPE>610</TYPE>
+    <NAME>СУДНО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="365">
+    <TYPE>483</TYPE>
+    <NAME>СУПЕРМАРКЕТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="366">
+    <TYPE>672</TYPE>
+    <NAME>СХОВИЩЕ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>22072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="367">
+    <TYPE>484</TYPE>
+    <NAME>ТАКСІ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="368">
+    <TYPE>485</TYPE>
+    <NAME>ТАНЦМАЙДАНЧИК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="369">
+    <TYPE>486</TYPE>
+    <NAME>ТЕАТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="370">
+    <TYPE>489</TYPE>
+    <NAME>ТЕЛЕГРАФ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="371">
+    <TYPE>491</TYPE>
+    <NAME>ТЕЛЕМАЙСТЕРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="372">
+    <TYPE>492</TYPE>
+    <NAME>ТЕЛЕРАДІОМАЙСТЕРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="373">
+    <TYPE>494</TYPE>
+    <NAME>ТЕЛЕСТУДІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="374">
+    <TYPE>497</TYPE>
+    <NAME>ТЕПЛИЦЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="375">
+    <TYPE>498</TYPE>
+    <NAME>ТЕПЛОХІД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="376">
+    <TYPE>644</TYPE>
+    <NAME>ТЕХНІКУМ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="377">
+    <TYPE>499</TYPE>
+    <NAME>ТЕХНІЧНИЙ ЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="378">
+    <TYPE>502</TYPE>
+    <NAME>ТИПОГРАФІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="379">
+    <TYPE>503</TYPE>
+    <NAME>ТИР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="380">
+    <TYPE>680</TYPE>
+    <NAME>ТОРГІВЕЛЬНЕ МІСЦЕ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="381">
+    <TYPE>504</TYPE>
+    <NAME>ТОРГОВИЙ КОМПЛЕКС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="382">
+    <TYPE>589</TYPE>
+    <NAME>ТОРГОВИЙ РЯД</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="383">
+    <TYPE>506</TYPE>
+    <NAME>ТОТАЛІЗАТОР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="384">
+    <TYPE>681</TYPE>
+    <NAME>ТРАМВАЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="385">
+    <TYPE>35</TYPE>
+    <NAME>ТРЕЙЛЕР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="386">
+    <TYPE>619</TYPE>
+    <NAME>ТРЕНАЖЕРНИЙ ЗАЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="387">
+    <TYPE>647</TYPE>
+    <NAME>ТРОЛЕЙБУС</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01042002</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="388">
+    <TYPE>508</TYPE>
+    <NAME>ТУАЛЕТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="389">
+    <TYPE>678</TYPE>
+    <NAME>ТУРБАЗА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>29072005</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="390">
+    <TYPE>512</TYPE>
+    <NAME>ТУРИСТИЧНЕ БЮРО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="391">
+    <TYPE>513</TYPE>
+    <NAME>ТУРИСТИЧНИЙ ВІДДІЛ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="392">
+    <TYPE>515</TYPE>
+    <NAME>УНІВЕРМАГ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="393">
+    <TYPE>516</TYPE>
+    <NAME>УНІВЕРСАМ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="394">
+    <TYPE>518</TYPE>
+    <NAME>УЧБОВИЙ ЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="395">
+    <TYPE>519</TYPE>
+    <NAME>ФАБРИКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="396">
+    <TYPE>520</TYPE>
+    <NAME>ФЕРМЕРСЬКЕ ГОСПОДАРСТВО</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="397">
+    <TYPE>532</TYPE>
+    <NAME>ФІЛАРМОНІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="398">
+    <TYPE>523</TYPE>
+    <NAME>ФОТОАТЕЛЬЄ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="399">
+    <TYPE>525</TYPE>
+    <NAME>ФОТОЛАБОРАТОРІЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="400">
+    <TYPE>539</TYPE>
+    <NAME>ХІМЧИСТКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="401">
+    <TYPE>536</TYPE>
+    <NAME>ХЛІБОКОМБІНАТ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="402">
+    <TYPE>538</TYPE>
+    <NAME>ХУДОЖНІЙ САЛОН</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="403">
+    <TYPE>537</TYPE>
+    <NAME>ХУДОЖНЯ МАЙСТЕРНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="404">
+    <TYPE>645</TYPE>
+    <NAME>ЦЕНТР КІНОЛОГІЧНИЙ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="405">
+    <TYPE>646</TYPE>
+    <NAME>ЦЕРКВА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="406">
+    <TYPE>148</TYPE>
+    <NAME>ЦЕХ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="407">
+    <TYPE>615</TYPE>
+    <NAME>ЦИРК</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="408">
+    <TYPE>550</TYPE>
+    <NAME>ЧИЩЕННЯ ДИМОХОДІВ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="409">
+    <TYPE>554</TYPE>
+    <NAME>ШИНОМОНТАЖ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="410">
+    <TYPE>556</TYPE>
+    <NAME>ШКІЛЬНА ЇДАЛЬНЯ</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="411">
+    <TYPE>555</TYPE>
+    <NAME>ШКОЛА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="412">
+    <TYPE>557</TYPE>
+    <NAME>ШОУ-ЦЕНТР</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="413">
+    <TYPE>559</TYPE>
+    <NAME>ШТРАФПЛОЩАДКА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="414">
+    <TYPE>560</TYPE>
+    <NAME>ЮВЕЛІРНА МАЙСТЕРНЯ</NAME>
+    <OZN_P>1</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+  <row num="415">
+    <TYPE>561</TYPE>
+    <NAME>ЮРИДИЧНА КОНТОРА</NAME>
+    <OZN_P>0</OZN_P>
+    <OZN_L>0</OZN_L>
+    <OZN_K>1</OZN_K>
+    <D_BEGIN>01011990</D_BEGIN>
+    <D_END/>
+  </row>
+</rowset>
+

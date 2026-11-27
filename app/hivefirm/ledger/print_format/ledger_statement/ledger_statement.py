@@ -8,7 +8,8 @@ Source of truth: docs/бухоблік/операція-бухгалтерськ
 
 import frappe
 from frappe import _
-from frappe.utils import flt, formatdate, get_link_title
+from frappe.utils import flt, formatdate
+from frappe.desk.search import get_link_title
 
 LANG = "uk"
 SUBCONTO_SLOTS = (1, 2, 3)
