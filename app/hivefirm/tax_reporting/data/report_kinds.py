@@ -235,6 +235,20 @@ PREDEFINED: list[dict] = [
         "generator": FORMS + "disabled_10poi", "signer_role": "Керівник",
     },
     {
+        "code": "tck_hire_notice",
+        "title": "Повідомлення ТЦК та СП про прийнятих і звільнених військовозобов'язаних",
+        "is_submitted": 1, "recipient": "ТЦК та СП", "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
+        "periodicity": "custom", "deadline_days": 7, "payment_days": None,
+        "generator": FORMS + "tck_notice", "signer_role": "Керівник",
+    },
+    {
+        "code": "military_headcount",
+        "title": "Звіт про чисельність працюючих і заброньованих військовозобов'язаних",
+        "is_submitted": 1, "recipient": "ТЦК та СП", "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
+        "periodicity": "year", "deadline_days": 15, "payment_days": None,
+        "generator": FORMS + "tck_notice", "signer_role": "Керівник",
+    },
+    {
         "code": "stat_vacancies",
         # not a form of ДПС (no code in СКЗ 1.34.0.0): filed to the employment centre
         "title": "3-ПН — інформація про попит на робочу силу (вакансії)",

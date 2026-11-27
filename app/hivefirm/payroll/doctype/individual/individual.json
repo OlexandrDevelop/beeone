@@ -5,7 +5,7 @@
  "creation": "2026-11-16 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
- "field_order": [
+  "field_order": [
   "code",
   "last_name",
   "first_name",
@@ -17,6 +17,15 @@
   "tax_id_refusal",
   "social_benefit",
   "benefit_category",
+  "military_section",
+  "military_status",
+  "military_rank",
+  "military_specialty",
+  "military_category",
+  "military_document",
+  "tck",
+  "is_reserved",
+  "reserved_until",
   "counterparty",
   "comment",
   "deletion_mark",
@@ -24,6 +33,64 @@
   "documents"
  ],
  "fields": [
+  {
+   "fieldname": "military_section",
+   "fieldtype": "Section Break",
+   "label": "Військовий облік"
+  },
+  {
+   "fieldname": "military_status",
+   "fieldtype": "Select",
+   "label": "Статус військового обліку",
+   "options": "\nliable\nconscript\nreservist\nnot_liable"
+  },
+  {
+   "fieldname": "military_rank",
+   "fieldtype": "Data",
+   "label": "Військове звання",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "military_specialty",
+   "fieldtype": "Data",
+   "label": "ВОС",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "military_category",
+   "fieldtype": "Data",
+   "label": "Категорія обліку",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "military_document",
+   "fieldtype": "Data",
+   "label": "Військово-обліковий документ, серія і номер",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "tck",
+   "fieldtype": "Data",
+   "label": "ТЦК та СП, де перебуває на обліку",
+   "length": 140,
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "is_reserved",
+   "fieldtype": "Check",
+   "label": "Заброньований",
+   "depends_on": "eval:doc.military_status"
+  },
+  {
+   "fieldname": "reserved_until",
+   "fieldtype": "Date",
+   "label": "Бронювання до",
+   "depends_on": "eval:doc.is_reserved && doc.military_status"
+  },
   {
    "fieldname": "code",
    "fieldtype": "Data",

@@ -136,6 +136,43 @@ def page_head(number, code):
             f'<p style="text-align:right;font-size:7pt">Ідентифікаційний код ЄДРПОУ <b>{s.e(code)}</b></p>')
 
 
+def _military_head(doc, title, deadline):
+    info = s.org_info(doc.organization)
+    return (f'<h1>{s.e(title)}</h1><p>Організація: <b>{s.e(info.name)}</b><br>'
+            f'ЄДРПОУ: {s.e(info.code)}<br>Дата: {s.day(doc.get("filed_on") or doc.get("posting_date"))}</p>'
+            f'<p>Подається до ТЦК та СП. Строк подання: {s.e(deadline)}.</p>')
+
+
+def _military_table(doc):
+    return [json.loads(row.data or "{}") for row in sorted(doc.get("appendix_rows") or [], key=lambda row: row.line_no or 0)
+            if row.appendix_code == "ТЦК"]
+
+
+def _military_footer(doc):
+    return s.signatures(doc.organization, (("head", "Керівник"),))
+
+
+def tck_hire_notice(doc):
+    info = s.org_info(doc.organization)
+    body = _military_head(doc, "ПОВІДОМЛЕННЯ ТЦК та СП ПРО ПРИЙНЯТИХ І ЗВІЛЬНЕНИХ ВІЙСЬКОВОЗОБОВ'ЯЗАНИХ", "протягом 7 днів")
+    rows = []
+    for item in _military_table(doc):
+        rows.append([s.e(item.get(k)) for k in ("full_name", "birth_date", "tax_id", "military_rank", "military_specialty",
+                                                 "military_document", "event", "event_date", "position")])
+    body += s.grid([["ПІБ", "Дата народження", "РНОКПП", "Звання", "ВОС", "Документ", "Вид події", "Дата", "Посада"]],
+                   rows or [["Подій немає"] + [""] * 8], widths=["16%", "10%", "10%", "10%", "8%", "14%", "10%", "10%", "12%"])
+    return s.page(body + _military_footer(doc))
+
+
+def military_headcount(doc):
+    info = s.org_info(doc.organization)
+    body = _military_head(doc, "ЗВІТ ПРО ЧИСЕЛЬНІСТЬ ПРАЦЮЮЧИХ І ЗАБРОНЬОВАНИХ ВІЙСЬКОВОЗОБОВ'ЯЗАНИХ", "до 15 січня")
+    body += '<table><tr><th>№</th><th>Показник</th><th>Кількість, осіб</th></tr>'
+    for row in doc.get("rows") or []:
+        body += f'<tr><td>{s.e(row.row_code)}</td><td>{s.e(row.row_title)}</td><td>{s.num(row.value)}</td></tr>'
+    return s.page(body + '</table>' + _military_footer(doc))
+
+
 # ---------------------------------------------------------------- № 1-підприємництво (річна)
 
 def _enterprise_values(doc):

@@ -83,7 +83,7 @@
    "in_list_view": 1,
    "label": "Орган подання",
    "mandatory_depends_on": "eval:doc.is_submitted",
-   "options": "ДПС\nДержстат\nФонд соцзахисту осіб з інвалідністю\nЦентр зайнятості"
+   "options": "ДПС\nДержстат\nФонд соцзахисту осіб з інвалідністю\nЦентр зайнятості\nТЦК та СП"
   },
   {
    "fieldname": "periodicity",

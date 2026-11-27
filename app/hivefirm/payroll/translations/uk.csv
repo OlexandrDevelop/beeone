@@ -485,3 +485,7 @@ payroll_sheet_print,Розрахункова відомість
 payroll_statement_print,Платіжна відомість
 vacation_reserve_statement,Розрахунок резерву відпусток на кінець року
 timesheet_print,Табель обліку робочого часу
+liable,Військовозобов'язаний
+conscript,Призовник
+reservist,Резервіст
+not_liable,Не перебуває на військовому обліку
