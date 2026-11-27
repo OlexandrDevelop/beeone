@@ -36,8 +36,8 @@ def check_assets(doc):
     for no, row in enumerate(rows, start=1):
         if (row.amount or 0) < 0:
             frappe.throw(_("Сума продажу майна в рядку {0} не може бути від’ємною").format(no))
-        if row.vat_rate and frappe.db.get_value("VAT Rate", row.vat_rate, "deletion_mark"):
-            frappe.throw(_("Ставку ПДВ (рядок {0}) позначено на видалення").format(no))
+        if row.vat_rate and frappe.db.get_value("VAT Rate", row.vat_rate, "disabled"):
+            frappe.throw(_("Ставку ПДВ (рядок {0}) вимкнено").format(no))
         if not row.asset:
             continue
         state, marked = frappe.db.get_value("Fixed Asset", row.asset, ["asset_state", "deletion_mark"]) or (None, 0)

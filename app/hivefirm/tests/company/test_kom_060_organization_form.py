@@ -196,8 +196,8 @@ class TestKom060OrganizationForm(HiveFirmTestCase):
     # ------------------------------------------------------------------ copy
 
     def _source(self, **values):
-        tag = lambda: make_tag(10, "0123456789")
-        base = dict(vat_number=tag(), document_prefix="P" + make_tag(3, "ABCDEFGH"), legal_address="м. Київ, 1",
+        # ІПН is 12 digits (KOM-062)
+        base = dict(vat_number=make_tag(12, "0123456789"), document_prefix="P" + make_tag(3, "ABCDEFGH"), legal_address="м. Київ, 1",
                     actual_address="м. Львів, 2", phone="+380441234567", email="o@example.test",
                     comment="Коментар", logo="/files/logo.png", stamp_image="/files/stamp.png",
                     signature_image="/files/sign.png", activity_start_date="2020-01-01",
@@ -325,5 +325,5 @@ class TestKom060OrganizationForm(HiveFirmTestCase):
             rows = [row for row in csv.reader(stream) if row]
         match = [row for row in rows if row[0] == CONFIRM_TEXT]
         self.assertTrue(match, "confirmation text is not in company uk.csv")
+        # the server question is translated without a context (organization_form.CONFIRM_KIND)
         self.assertTrue(match[0][1].strip())
-        self.assertEqual(match[0][-1], "company")

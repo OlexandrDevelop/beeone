@@ -55,6 +55,6 @@ def change_item(doc, row=None):
     if doc.get("item_variant"):
         variant = frappe.db.get_value("Item Variant", doc.get("item_variant"), ["item", "item_category"], as_dict=True)
         if not variant or not (variant.item == item or (owner.category and variant.item_category == owner.category)):
-            doc["item_variant"] = None
+            doc.update({"item_variant": None})
     if doc.get("batch") and frappe.db.get_value("Item Batch", doc.get("batch"), "item") != item:
-        doc["batch"] = None
+        doc.update({"batch": None})

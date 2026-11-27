@@ -33,12 +33,14 @@ SECTIONS = {
         "use_reservation",
         "auto_reserve",
         "allow_negative_stock",
+        "storekeeper_warehouses",
         "use_commission_out",
         "use_commission_in",
     ],
     "pricing": [
         "use_discounts",
         "use_automatic_discounts",
+        "discount_apply_method",
         "use_discount_cards",
         "default_sales_price_type",
         "default_purchase_price_type",
@@ -62,6 +64,7 @@ SECTIONS = {
         "use_advance_holders",
         "use_bank_exchange",
         "use_retail",
+        "pos_log_retention_days",
         "cash_flow_item_customer_receipts",
         "cash_flow_item_supplier_payments",
     ],
@@ -71,6 +74,8 @@ SECTIONS = {
         "use_cash_basis_reporting",
         "use_budgeting",
         "use_vat_accounting",
+        "tax_invoice_numbering",
+        "regulated_reporting_from",
         "default_business_line",
     ],
     "limits": [
@@ -293,6 +298,8 @@ _NON_BOOLEAN = {
     "accounting_currency", "accounting_start_date", "default_organization", "default_department", "default_warehouse",
     "rate_min_date", "rate_max_days_ahead", "rate_deviation_percent", "cash_settlement_limit", "dashboard_cache_minutes",
     "credit_limit_control", "default_slot_minutes", "production_default_days", "block_expired_batch_sale",
+    "storekeeper_warehouses", "discount_apply_method", "pos_log_retention_days", "tax_invoice_numbering",
+    "regulated_reporting_from",
 }
 CONFIRM_OPTIONS = tuple(name for names in SECTIONS.values() for name in names if name not in _NON_BOOLEAN)
 CONFIRMATION_TEXT = "Зміна налаштування вплине на форми документів. Продовжити?"

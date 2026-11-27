@@ -126,7 +126,8 @@ class TestKom010SettingsStructure(HiveFirmTestCase):
                 if tab == "general":
                     self.assertEqual(actual[tab][:6], names)
                 else:
-                    self.assertEqual(actual[tab], names)
+                    # the options keep the order of the spec; the constants of the later tasks stand among them
+                    self.assertEqual([n for n in actual[tab] if n in names], names)
 
     def test_general_fields_types(self):
         for fieldname, options in (
@@ -196,14 +197,19 @@ class TestKom010SettingsStructure(HiveFirmTestCase):
                 label = self._field(fieldname).label
                 self.assertTrue(any("Ѐ" <= ch <= "ӿ" for ch in label), label)
 
-    def test_no_foreign_link_fields_yet(self):
-        """Поля-посилання на інші підсистеми додає KOM-107, а не KOM-010."""
-        for fieldname in ("default_sales_price_type", "default_purchase_price_type", "default_vat_rate",
-                          "new_customer_order_state", "new_supplier_order_state",
-                          "cash_flow_item_customer_receipts", "cash_flow_item_supplier_payments",
-                          "default_business_line"):
+    def test_foreign_link_fields(self):
+        """Поля-посилання на інші підсистеми (додані KOM-107)."""
+        for fieldname, target in (
+            ("default_sales_price_type", "Price Type"), ("default_purchase_price_type", "Price Type"),
+            ("default_vat_rate", "VAT Rate"), ("new_customer_order_state", "Customer Order State"),
+            ("new_supplier_order_state", "Supplier Order State"),
+            ("cash_flow_item_customer_receipts", "Cash Flow Item"), ("cash_flow_item_supplier_payments", "Cash Flow Item"),
+            ("default_business_line", "Business Line"),
+        ):
             with self.subTest(fieldname=fieldname):
-                self.assertIsNone(self._meta().get_field(fieldname))
+                field = self._meta().get_field(fieldname)
+                self.assertIsNotNone(field)
+                self.assertEqual((field.fieldtype, field.options), ("Link", target))
 
     # ---------------------------------------------------------------- registry
 
@@ -214,7 +220,8 @@ class TestKom010SettingsStructure(HiveFirmTestCase):
         self.assertEqual(sections["general"][0], "use_multiple_organizations")
         self.assertEqual(sections["general"][-1], "default_warehouse")
         self.assertEqual(sections["general"][:6], [n for n, _ in GENERAL])
-        self.assertEqual(sections["inventory"], [n for n, _ in INVENTORY])
+        options = [n for n, _ in INVENTORY]
+        self.assertEqual([n for n in sections["inventory"] if n in options], options)
         self.assertEqual(sections["limits"][-1], "production_default_days")
         listed = [n for names in sections.values() for n in names]
         self.assertEqual(len(listed), len(set(listed)), "a field is in more than one tab")
@@ -264,6 +271,7 @@ class TestKom010SettingsStructure(HiveFirmTestCase):
             self.assertTrue(frappe.has_permission(DOCTYPE, "read"))
             self.assertTrue(frappe.has_permission(DOCTYPE, "write"))
             doc = frappe.get_doc(DOCTYPE)
+            doc.use_crm = 1  # «Розсилки» needs «CRM і маркетинг» (KOM-105)
             doc.use_mailings = 1
             doc.save()
             self.assertEqual(frappe.get_doc(DOCTYPE).use_mailings, 1)

@@ -65,9 +65,16 @@ def make_earning_deduction_kind(**values):
 
 
 def make_individual_document(**values):
-    """Return values of one Individual Document row: a passport book КА 123456."""
+    """Return values of one Individual Document row: a passport book КА 123456 while no individual holds it,
+    otherwise КА with a free number (a document belongs to one individual, and committed tests leave theirs)."""
     data = {"kind": "passport_book", "series": "КА", "number": "123456"}
     data.update(values)
+    if "number" not in values:
+        import random
+
+        while frappe.db.exists("Individual Document", {"parenttype": "Individual", "kind": data["kind"],
+                                                       "series": data["series"], "number": data["number"]}):
+            data["number"] = f"{random.randint(100000, 999999)}"
     return data
 
 

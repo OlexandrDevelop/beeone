@@ -15,6 +15,11 @@ def before_tests():
     from hivefirm.core.install import ensure_seed_data
 
     ensure_seed_data()
+    # the helper registrar DocType of the register factories: made here, its first use inside a test committed the
+    # data of that test (DDL), and later tests found its records («Ставка 20 % уже є», a taken passport)
+    from hivefirm.tests.factories.inventory import _ensure_register_fixture
+
+    _ensure_register_fixture()
     settings = frappe.get_doc("HiveFirm Settings")
     values = {
         "accounting_currency": lambda: "UAH",

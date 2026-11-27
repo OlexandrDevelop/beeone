@@ -257,8 +257,11 @@ class TestKom013AccountingPolicyStructure(HiveFirmTestCase):
         self.assertFalse(frappe.db.get_value(DOCTYPE, doc.name, "comment"))
 
     def test_write_roles_can_create_change_and_delete(self):
+        from frappe.utils import add_months, get_first_day, today
+
         for index, role in enumerate(WRITE_ROLES):
-            values = self._raw_values(valid_from=f"2026-0{index + 5}-01")
+            # a coming month: a past period is changed by the administrator only (KOM-132)
+            values = self._raw_values(valid_from=str(add_months(get_first_day(today()), index + 1)))
             with self.subTest(role=role), self.as_user([role]):
                 self.assertTrue(frappe.has_permission(DOCTYPE, "create"))
                 doc = frappe.get_doc(values).insert()

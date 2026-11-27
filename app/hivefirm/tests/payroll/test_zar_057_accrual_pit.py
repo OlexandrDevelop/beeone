@@ -95,7 +95,7 @@ class TestZar057AccrualPit(HiveFirmTestCase):
         from hivefirm.company.settings import get_setting
         from hivefirm.tests.factories.company import make_currency, make_hivefirm_settings, make_organization
 
-        values = {"accounting_start_date": "2026-01-01"}
+        values = {"accounting_start_date": "2026-01-01", "use_payroll": 1}
         if not get_setting("accounting_currency"):
             values["accounting_currency"] = make_currency("UAH").name
         make_hivefirm_settings(**values)

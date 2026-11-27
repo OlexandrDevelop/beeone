@@ -163,7 +163,7 @@ class TestKom021OpeningBalanceStructure(HiveFirmTestCase):
 
     def test_no_autoname_no_title_no_hierarchy(self):
         data = self._header()
-        self.assertFalse(data.get("autoname"), "numbering is wired by KOM-190; no autoname in the structure")
+        self.assertEqual(data.get("autoname"), "numbering", "the numbering of the documents (KOM-190)")
         self.assertFalse(data.get("title_field"))
         self.assertFalse(data.get("is_tree"))
 
@@ -380,6 +380,10 @@ class TestKom021OpeningBalanceStructure(HiveFirmTestCase):
     def test_permissions_write_roles(self):
         """Бухгалтер-обліковець створює, змінює і проводить; Керівник створити не може."""
         values = self._raw_values()
+        # posting needs the rows of the chosen kind: the main cash box of the organization with 100 UAH
+        box = frappe.db.get_value("Cash Box", {"organization": values["organization"]}, "name")
+        values["cash"] = [{"cash_type": "cash", "cash_box": box, "currency": "UAH", "amount": 100,
+                           "exchange_rate": 1, "exchange_multiplicity": 1, "amount_accounting": 100}]
         manager_values = self._raw_values()
         with self.as_user(["Бухгалтер-обліковець"]):
             doc = frappe.get_doc(values).insert()

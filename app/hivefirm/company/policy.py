@@ -79,6 +79,8 @@ def ensure_first_policy(organization):
             **initial_values(organization),
         }
     )
+    # the system fill: the past date of the first record is not a change of a past period by the user
+    policy.flags.system_fill = True
     policy.insert(ignore_permissions=True)
     return policy.name
 
@@ -143,7 +145,7 @@ def check_valid_from(doc):
     if lock:
         frappe.throw(_("Не можна змінювати облікову політику у закритому періоді (до {0})").format(date_text(lock)))
 
-    if doc.valid_from < first_of_month(nowdate()) and not _is_administrator():
+    if doc.valid_from < first_of_month(nowdate()) and not _is_administrator() and not doc.flags.system_fill:
         frappe.throw(_("Змінювати облікову політику за минулі періоди може лише адміністратор"))
 
 

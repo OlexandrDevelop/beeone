@@ -147,7 +147,8 @@ class TestTradeCycleBalance(HiveFirmTestCase):
         receipt = self._post_receipt()
         entries = {(e.rule_code, e.account_dr, e.account_cr): _d(e.amount) for e in self._entries(receipt)}
         self.assertEqual(entries[("ПН-1", "281", "631")], Decimal("1000"))
-        self.assertEqual(entries[("ПН-3", "644", "631")], Decimal("200"))
+        # T-2557: an entry to the group 644 goes to its subaccount 6442 «Податковий кредит непідтверджений» as in 1C
+        self.assertEqual(entries[("ПН-3", "6442", "631")], Decimal("200"))
 
         payment = make_bank_payment(
             organization=self.organization,
@@ -186,7 +187,7 @@ class TestTradeCycleBalance(HiveFirmTestCase):
         shipment.submit()
         codes = {e.rule_code: (e.account_dr, e.account_cr, _d(e.amount)) for e in self._entries(shipment)}
         self.assertEqual(codes["ВН-1"], ("361", "702", Decimal("1800")))
-        self.assertEqual(codes["ВН-3"], ("702", "643", Decimal("300")))
+        self.assertEqual(codes["ВН-3"], ("702", "6432", Decimal("300")))
         self.assertEqual(codes["ВН-4"], ("902", "281", Decimal("500")))
 
         receipt_in = make_bank_receipt(
@@ -240,7 +241,7 @@ class TestTradeCycleBalance(HiveFirmTestCase):
             total_amount=1800,
         )
         invoice.submit()
-        self.assertEqual({(e.account_dr, e.account_cr, _d(e.amount)) for e in self._entries(invoice)}, {("643", "641", Decimal("300"))})
+        self.assertEqual({(e.account_dr, e.account_cr, _d(e.amount)) for e in self._entries(invoice)}, {("6432", "6412", Decimal("300"))})
 
         expected = {"281": 500, "361": 0, "631": 0, "311": 600, "643": 0, "644": 200}
         for account, amount in expected.items():

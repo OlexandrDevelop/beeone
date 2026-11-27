@@ -121,7 +121,7 @@ class TestZar050AccrualRowAmounts(HiveFirmTestCase):
         from hivefirm.company.settings import get_setting
         from hivefirm.tests.factories.company import make_currency, make_hivefirm_settings, make_organization
 
-        values = {"accounting_start_date": "2026-01-01"}
+        values = {"accounting_start_date": "2026-01-01", "use_payroll": 1}
         if not get_setting("accounting_currency"):
             values["accounting_currency"] = make_currency("UAH").name
         make_hivefirm_settings(**values)
@@ -187,8 +187,12 @@ class TestZar050AccrualRowAmounts(HiveFirmTestCase):
         self.assertEqual(float(doc.accruals[0].amount), round(3.333 * 100.55, 2))
 
     def test_hourly_rate_change_recalculates_amount(self):
+        from unittest.mock import patch
+
         doc = self._row_doc(self.hourly, rate=150, qty=10, amount=1500)
-        form_helpers.change_row(doc, "accruals", 0, "rate", 200)
+        # ZAR-053: a rate change takes the hours of the month from «Відпрацьований час» (10 h here)
+        with patch("hivefirm.payroll.calc.hourly.hourly_qty", return_value=10):
+            form_helpers.change_row(doc, "accruals", 0, "rate", 200)
         self.assertEqual(float(doc.accruals[0].amount), 2000.00)
         self.assertEqual(int(doc.accruals[0].is_manual or 0), 1)
 

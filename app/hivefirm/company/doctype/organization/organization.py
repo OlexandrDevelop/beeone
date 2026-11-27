@@ -152,6 +152,10 @@ def search_link(doctype, txt, searchfield, start, page_len, filters, **kwargs):
     return [(r.name, r.title, code_column(r)) for r in rows]
 
 
+# the records of the organization itself: made on its insert (after_insert, ensure_fop_responsibles), they are not
+# documents of the organization and do not lock its kind
+OWN_RECORDS = ("Accounting Policy", "Cash Box", "Responsible Person")
+
 class Organization(HiveFirmCatalog):
     def autoname(self):
         self.code = self.code or next_code(self.doctype)
@@ -181,7 +185,7 @@ class Organization(HiveFirmCatalog):
         from hivefirm.company.settings import is_enabled
 
         self.set_onload("use_multiple_organizations", is_enabled("use_multiple_organizations"))
-        self.set_onload("has_documents", bool(self.name) and is_used(self.doctype, self.name))
+        self.set_onload("has_documents", bool(self.name) and self._has_documents())
 
     def validate(self):
         super().validate()
@@ -459,11 +463,15 @@ class Organization(HiveFirmCatalog):
                 file_name = _file_name(url)
                 frappe.throw(_("Файл „{0}“ не є зображенням допустимого формату або завеликий").format(file_name))
 
+    def _has_documents(self):
+        """Whether other records refer to the organization, besides its own ones made with it (OWN_RECORDS)."""
+        return is_used(self.doctype, self.name, ignore=OWN_RECORDS)
+
     def _check_kind_unchanged(self):
         before = self.get_doc_before_save()
         if self.is_new() or not before:
             return
-        if before.legal_entity_kind != self.legal_entity_kind and is_used(self.doctype, self.name):
+        if before.legal_entity_kind != self.legal_entity_kind and self._has_documents():
             frappe.throw(_("Вид особи не можна змінити: за організацією є документи"))
 
     def _check_deletion_mark(self):

@@ -22,6 +22,15 @@ SUBSECTION = "Організації, підрозділи, склади"
 REF_DOCTYPE = "HF Test Ref"
 
 
+
+def _delete_organizations():
+    """No organization (rolled back after the test); their own records go with them, as a deletion takes them."""
+    from hivefirm.company.doctype.organization.organization import OWN_RECORDS
+
+    for doctype in OWN_RECORDS:
+        frappe.db.delete(doctype, {"organization": ["is", "set"]})
+    frappe.db.delete("Organization")
+
 class TestKom005OrganizationStructure(HiveFirmTestCase):
     """Structure, autonumbering, permission, utils and factory contracts for KOM-005: Organization."""
 
@@ -58,7 +67,11 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
             self.fail(f"hivefirm.company.utils is missing: {exc}")
 
     def _insert_raw(self, code: str):
-        """Insert an Organization with a fixed code, bypassing the factory."""
+        """Insert an Organization with a fixed code, bypassing the factory (a legal entity needs its EDRPOU)."""
+        import secrets
+
+        from hivefirm.tests.factories.company import make_edrpou
+
         doc = frappe.get_doc(
             {
                 "doctype": "Organization",
@@ -66,6 +79,7 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
                 "title": f"Org {code}",
                 "full_name": f"Org {code}",
                 "legal_entity_kind": "legal_entity",
+                "edrpou": make_edrpou(secrets.randbelow(10_000_000)),
                 "legal_address": "м. Київ, вул. Тестова, 1",
             }
         )
@@ -156,9 +170,10 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
             with self.subTest(conditional=fieldname):
                 self.assertFalse(bool(fields[fieldname].get("reqd")), f"{fieldname} must not be required")
 
+        # added by the later tasks (KOM-006/007, the accounting policy): present now
         for fieldname in ("main_bank_account", "main_cash_box", "own_counterparty", "current_tax_system"):
-            with self.subTest(absent=fieldname):
-                self.assertNotIn(fieldname, fields, f"{fieldname} belongs to a later task")
+            with self.subTest(present=fieldname):
+                self.assertIn(fieldname, fields)
 
     def test_no_hierarchy_no_child_tables(self):
         """Немає is_group, parent-поля, власника й табличних частин."""
@@ -230,7 +245,7 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
 
     def test_code_autonumber_first(self):
         """Перша організація отримує код 00000001, name == code."""
-        frappe.db.delete("Organization")
+        _delete_organizations()
         doc = self._make_organization()
         self.assertEqual(doc.code, "00000001")
         self.assertEqual(doc.name, doc.code)
@@ -238,7 +253,7 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
 
     def test_code_autonumber_max_plus_one(self):
         """Є коди 00000001 і 00000007 → наступна 00000008."""
-        frappe.db.delete("Organization")
+        _delete_organizations()
         self._insert_raw("00000001")
         self._insert_raw("00000007")
         doc = self._make_organization()
@@ -247,7 +262,7 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
 
     def test_next_code_ignores_non_numeric(self):
         """next_code при кодах 00000002 і ABC повертає 00000003."""
-        frappe.db.delete("Organization")
+        _delete_organizations()
         self._insert_raw("00000002")
         self._insert_raw("ABC")
         next_code = getattr(self._utils(), "next_code", None)
@@ -355,14 +370,18 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
         """До створення посилання is_used == False, після — True; used_in == ['HF Test Ref']."""
         utils = self._utils()
         self.assertTrue(hasattr(utils, "is_used") and hasattr(utils, "used_in"))
+        from hivefirm.company.doctype.organization.organization import OWN_RECORDS
+
         org = self._make_organization()
         self._make_ref_doctype()
-        self.assertFalse(utils.is_used("Organization", org.name))
-        self.assertEqual(utils.used_in("Organization", org.name), [])
+        # the organization is made with its own records (the first accounting policy, the main cash box)
+        own = utils.used_in("Organization", org.name)
+        self.assertTrue(set(own) <= set(OWN_RECORDS), own)
+        self.assertFalse(utils.is_used("Organization", org.name, ignore=OWN_RECORDS))
 
         frappe.get_doc({"doctype": REF_DOCTYPE, "organization": org.name}).insert(ignore_permissions=True)
-        self.assertTrue(utils.is_used("Organization", org.name))
-        self.assertEqual(utils.used_in("Organization", org.name), [REF_DOCTYPE])
+        self.assertTrue(utils.is_used("Organization", org.name, ignore=OWN_RECORDS))
+        self.assertEqual(utils.used_in("Organization", org.name), sorted([*own, REF_DOCTYPE]))
 
     def test_is_used_ignores_version_and_ignore_list(self):
         """Запис у Version не робить організацію «використаною»; ignore=('HF Test Ref',) теж."""
@@ -378,12 +397,14 @@ class TestKom005OrganizationStructure(HiveFirmTestCase):
                 "data": json.dumps({"changed": [["title", "a", "b"]]}),
             }
         ).insert(ignore_permissions=True)
-        self.assertFalse(utils.is_used("Organization", org.name))
+        from hivefirm.company.doctype.organization.organization import OWN_RECORDS
+
+        self.assertFalse(utils.is_used("Organization", org.name, ignore=OWN_RECORDS))
 
         self._make_ref_doctype()
         frappe.get_doc({"doctype": REF_DOCTYPE, "organization": org.name}).insert(ignore_permissions=True)
-        self.assertTrue(utils.is_used("Organization", org.name))
-        self.assertFalse(utils.is_used("Organization", org.name, ignore=(REF_DOCTYPE,)))
+        self.assertTrue(utils.is_used("Organization", org.name, ignore=OWN_RECORDS))
+        self.assertFalse(utils.is_used("Organization", org.name, ignore=(*OWN_RECORDS, REF_DOCTYPE)))
 
     # ------------------------------------------------------------------ factory
 

@@ -32,6 +32,7 @@ from hivefirm.core import api, forms
 from hivefirm.tests import forms as test_forms
 from hivefirm.tests.base import HiveFirmTestCase
 from hivefirm.tests.factories import make_tag
+from hivefirm.tests.factories.company import make_organization
 
 DOCTYPE = "Sales Shipment"
 NO_VAT = "Без ПДВ"
@@ -102,14 +103,19 @@ def _row(item, qty=1, price=100, discount_percent=0, includes_vat=False, **extra
     return row
 
 
-def _asset_row(amount=1000, vat=200):
-    from hivefirm.tests.factories.assets import make_fixed_asset
+def _asset_row(organization, amount=1000, vat=200):
+    """A «Майно» row of an asset in use on the books of `organization` (only such an asset may be sold)."""
+    from hivefirm.tests.factories.assets import make_asset_balance_entry, make_fixed_asset
     from hivefirm.tests.factories.company import make_currency
     from hivefirm.tests.factories.sales import _enable_fixed_assets
 
     _enable_fixed_assets(make_currency)
+    asset = make_fixed_asset().name
+    make_asset_balance_entry(organization=organization, asset=asset)
+    # the state is set by the acceptance document; the test needs only its result
+    frappe.db.set_value("Fixed Asset", asset, "asset_state", "in_use")
     return {
-        "asset": make_fixed_asset().name,
+        "asset": asset,
         "amount": amount,
         "vat_rate": _vat20().name,
         "vat_amount": vat,
@@ -293,6 +299,7 @@ class TestPrd061SalesShipmentHeaderPrices(HiveFirmTestCase):
         self.assertTrue(
             forms.registry.get_on_change(DOCTYPE, "exchange_rate"), "on_change('exchange_rate') is not registered"
         )
+        _set_constants(self, use_multi_currency=1)
         item = _item()
         doc = _shipment(rows=[_row(item, qty=2, price=100)], currency=make_currency().name, exchange_rate=40)
         _changed(doc, "exchange_rate", 41)
@@ -321,7 +328,8 @@ class TestPrd061SalesShipmentHeaderPrices(HiveFirmTestCase):
         self.assertEqual(_money(doc.document_amount), 120.00)
 
     def test_vat_taxation_not_taxable_zeroes_vat(self):
-        doc = _shipment(rows=[_row(_item(), qty=1, price=100)], assets=[_asset_row()])
+        organization = make_organization().name
+        doc = _shipment(rows=[_row(_item(), qty=1, price=100)], assets=[_asset_row(organization)], organization=organization)
         _changed(doc, "vat_taxation", "not_taxable")
         row = doc.inventory[0]
         self.assertEqual(row.vat_rate, _vat_exempt())
@@ -386,7 +394,9 @@ class TestPrd061SalesShipmentHeaderPrices(HiveFirmTestCase):
     def test_totals_sum_inventory_and_assets(self):
         first = _row(_item(), qty=1, price=125, discount_percent=20)
         second = _row(_item(), qty=1, price=50)
-        doc = _shipment(rows=[first, second], assets=[_asset_row(amount=1000, vat=200)])
+        organization = make_organization().name
+        doc = _shipment(rows=[first, second], assets=[_asset_row(organization, amount=1000, vat=200)],
+                        organization=organization)
         self.assertEqual((first["total"], second["total"]), (120.00, 60.00))
         self.assertEqual(_money(doc.document_amount), 1380.00)
         self.assertEqual(_money(doc.vat_amount), 230.00)
@@ -400,9 +410,11 @@ class TestPrd061SalesShipmentHeaderPrices(HiveFirmTestCase):
         self.assertEqual(_money(doc.discount_amount), 25.00)
 
     def test_totals_recalculated_on_server_insert(self):
+        organization = make_organization().name
         doc = _shipment(
             rows=[_row(_item(), qty=1, price=100)],
-            assets=[_asset_row(amount=1000, vat=200)],
+            assets=[_asset_row(organization, amount=1000, vat=200)],
+            organization=organization,
             document_amount=999999,
             vat_amount=999999,
             discount_amount=999999,
@@ -421,6 +433,7 @@ class TestPrd061SalesShipmentHeaderPrices(HiveFirmTestCase):
         text = _error_text(self, warehouse=department.name)
         self.assertIn(f"Структурна одиниця „{department.title}“ не є складом", text)
 
+        _set_constants(self, use_retail=1)
         store = make_business_unit(unit_type="retail_store")
         self.assertEqual(_shipment(warehouse=store.name).warehouse, store.name)
 

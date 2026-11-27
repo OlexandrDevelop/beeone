@@ -329,7 +329,13 @@ class TestNom017SerialNumberStructure(HiveFirmTestCase):
         if not settings.accounting_start_date:
             settings.accounting_start_date = "2026-01-01"
         settings.set(name, value)
-        settings.save(ignore_permissions=True)
+        # the accounting settings are changed by an administrator only (KOM-101), also when the test acts as a user
+        previous = frappe.session.user
+        frappe.set_user("Administrator")
+        try:
+            settings.save(ignore_permissions=True)
+        finally:
+            frappe.set_user(previous)
 
     def test_global_option_gates_real_actions_and_desktop(self):
         from hivefirm.core.platform import get_desk_sections

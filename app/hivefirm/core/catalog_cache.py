@@ -32,8 +32,9 @@ def bump(*_args, **_kwargs):
     frappe.cache.incr(frappe.cache.make_key(VERSION))
 
 
-def on_change(doc, method=None):
+def on_change(doc, method=None, *args):
     """doc_events «*»: a posting (on_submit / on_cancel / on_repost) or a change of an element the catalogs show.
+    after_rename also passes the old name, the new name and the merge flag (`*args`).
 
     Bumped now and once more after the commit: a copy built meanwhile from the data before the commit is dropped too.
     """

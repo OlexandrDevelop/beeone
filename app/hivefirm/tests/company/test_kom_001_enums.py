@@ -506,23 +506,14 @@ class TestKom001Enums(HiveFirmTestCase):
                 "Translations file hivefirm/company/translations/uk.csv is empty"
             )
 
-        translations: dict[str, str] = {}
+        # a source may have several rows with different contexts (month: «Місяць» of the policy, «Щомісяця» of the settings)
+        translations: dict[str, list[str]] = {}
         for r_idx, row in enumerate(rows, start=1):
-            self.assertGreaterEqual(
-                len(row),
-                3,
-                f"Row {r_idx} ({row}) in translations/uk.csv must have at least 3 columns (source, translation, context)",
-            )
+            # source, translation; the module context column was dropped with the duplicates (FND-008, T-1021)
+            self.assertGreaterEqual(len(row), 2, f"Row {r_idx} ({row}) in translations/uk.csv must have a translation")
             key = row[0].strip()
             trans = row[1].strip()
-            ctx = row[2].strip()
-
-            self.assertEqual(
-                ctx,
-                "company",
-                f"Row {r_idx} ({row}) in translations/uk.csv has context '{ctx}', expected 'company'",
-            )
-            translations[key] = trans
+            translations.setdefault(key, []).append(trans)
 
         # Перевірка наявності перекладів для кожного значення кожного з 15 переліків
         for enum_name, expected_pairs in EXPECTED_ENUMS.items():
@@ -533,14 +524,10 @@ class TestKom001Enums(HiveFirmTestCase):
                     ident.replace("_", " ").capitalize(),
                     ident.title(),
                 ]
-                found_trans = None
-                for cand in candidates:
-                    if cand in translations:
-                        found_trans = translations[cand]
-                        break
+                found = [trans for cand in candidates for trans in translations.get(cand, [])]
 
-                self.assertIsNotNone(
-                    found_trans,
+                self.assertTrue(
+                    found,
                     f"Translation for '{ident}' (enum '{enum_name}') not found in uk.csv (checked candidates: {candidates})",
                 )
                 valid_labels = {self._normalize(expected_label)}
@@ -549,10 +536,9 @@ class TestKom001Enums(HiveFirmTestCase):
                         self._normalize("Ручне введення"),
                         self._normalize("Введено вручну"),
                     }
-                self.assertIn(
-                    self._normalize(found_trans),
-                    valid_labels,
-                    f"Translation for '{ident}' in uk.csv is '{found_trans}', expected one of '{valid_labels}'",
+                self.assertTrue(
+                    valid_labels & {self._normalize(trans) for trans in found},
+                    f"Translations for '{ident}' in uk.csv are {found}, expected one of '{valid_labels}'",
                 )
 
         # Перевірка через frappe._ за наявності frappe
