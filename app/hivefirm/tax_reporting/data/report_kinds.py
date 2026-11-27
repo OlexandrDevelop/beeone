@@ -210,6 +210,22 @@ PREDEFINED: list[dict] = [
         "periodicity": "month", "deadline_days": 4, "payment_days": None,
         "generator": FORMS + "prices_industry", "signer_role": "Керівник",
     },
+    {
+        "code": "vat_payer_table",
+        "title": "Таблиця даних платника ПДВ",
+        "is_submitted": 1, "recipient": "ДПС",
+        "form_code": "J13", "form_sub": "123", "form_version": "04", "xsd_name": "J1312304.xsd",
+        "periodicity": "custom", "deadline_days": 0, "payment_days": None,
+        "generator": FORMS + "vat_payer_table", "signer_role": "Керівник",
+    },
+    {
+        "code": "vat_stop_explanation",
+        "title": "Повідомлення про подання пояснень щодо зупиненої ПН/РК",
+        "is_submitted": 1, "recipient": "ДПС",
+        "form_code": "J13", "form_sub": "126", "form_version": "03", "xsd_name": "J1312603.xsd",
+        "periodicity": "custom", "deadline_days": 0, "payment_days": None,
+        "generator": FORMS + "vat_stop_explanation", "signer_role": "Керівник",
+    },
 ]
 
 # a generator supplied before is replaced by the current one when the user did not change it
@@ -237,6 +253,8 @@ APPENDICES: dict[str, list[dict]] = {
              "J0200526.xsd"),
         _app("Д2", "Додаток Д2 (довідка про від'ємне значення, що зараховується до кредиту наступного періоду)", "152",
              "J0215226.xsd"),
+        _app("Д3", "Додаток Д3 (заява про повернення суми бюджетного відшкодування)", "998", "J0299826.xsd",
+             "R2002G > 0"),
         _app("Д5", "Додаток Д5 (розрахунок частки використання в оподатковуваних операціях)", "157", "J0215726.xsd"),
     ],
     "profit_return": [

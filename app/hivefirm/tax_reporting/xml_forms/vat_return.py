@@ -40,7 +40,7 @@ FIRST_YEAR = 1981  # the least year of YearColumn of ДПС
 
 
 def documents(doc) -> list[Document]:
-    """The declaration first, then Д1 (when the report has its rows) and Д2 (when line 21 carries a negative value)."""
+    """The declaration first, then Д1 (when the report has its rows) and Д2 (when line 21 carries a negative value), and Д3 (when line 20.2 > 0)."""
     if (doc.report_type or "original") == "correcting":
         raise XmlExportError(_("Уточнення декларації з ПДВ подається уточнюючим розрахунком (J0217026): він ще не "
                                "формується"))
@@ -55,6 +55,10 @@ def documents(doc) -> list[Document]:
     appendix_1 = _appendix_1(rows, fill) if rows else None
     appendix_2 = _appendix_2(doc, lines, appendix_1) if appendix_1 else None
 
+    # Check if D3 should be included (line 20.2 / R202GB > 0)
+    return_sum = flt(lines.get("20.2", 0))
+    appendix_3 = _appendix_3(doc, org) if return_sum > 0 else None
+
     body = {**_choice(doc, ("HZ", "HZN")), **_period(doc), "HNAME": org["HNAME"], "HTIN": org["HTIN"],
             "HNPDV": org["HNPDV"], "HLOC": org["HLOC"], "HTEL": org["HTEL"], "HEMAIL": org["HEMAIL"],
             "HSTI": org["HSTI"]}
@@ -62,13 +66,18 @@ def documents(doc) -> list[Document]:
     if appendix_1:
         # line 10.1 column A: the base of the credit of the period is the total of table 2.1 of Д1
         body["R101GA"] = appendix_1.get("R021G6")
-    body.update({"HD1": bool(appendix_1), "HD2": bool(appendix_2), "HFILL": fill, **signers})
+    body.update({"HD1": bool(appendix_1), "HD2": bool(appendix_2), "HD3": bool(appendix_3), "HFILL": fill, **signers})
     out = [Document(C_DOC, MAIN, VERSION, body, title=_("Декларація з ПДВ"))]
     for sub, data, title in ((D1, appendix_1, _("Додаток Д1")), (D2, appendix_2, _("Додаток Д2"))):
         if data:
             head = {**_choice(doc, ("HZ", "HZN", "HZU")), **_period(doc), "HNAME": org["HNAME"], "HTIN": org["HTIN"],
                     "HNPDV": org["HNPDV"]}
             out.append(Document(C_DOC, sub, VERSION, {**head, **data, "HFILL": fill, **signers}, title=title))
+    if appendix_3:
+        head = {**_choice(doc, ("HZ", "HZN", "HZU")), **_period(doc), "HNAME": org["HNAME"], "HTIN": org["HTIN"],
+                "HNPDV": org["HNPDV"]}
+        out.append(Document(C_DOC, "998", VERSION, {**head, **appendix_3, "HFILL": fill, **signers},
+                           title=_("Додаток Д3")))
     return out
 
 
@@ -293,3 +302,9 @@ def _appendix_2(doc, lines, appendix_1):
         total += part
     out.update({"R01G6": amount(total), "R01G10": amount(total)})
     return out
+
+
+def _appendix_3(doc, org):
+    """Appendix D3 (Application for budget refund): bank account for the refund."""
+    bank_account = frappe.db.get_value("Organization", doc.organization, "main_bank_account") or ""
+    return {"R0305G1S": bank_account} if bank_account else {}

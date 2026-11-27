@@ -659,3 +659,35 @@ def _period(doc):
     if doc.periodicity == "year":
         return f"{end.year} рік"
     return f"з {s.day(start)} по {s.day(end)}"
+
+
+def vat_payer_table(doc):
+    """VAT Payer Data Table (J1312304): KVED and trade codes."""
+    info = s.org_info(doc.organization)
+    rows = []
+
+    # Extract data from appendix_rows
+    for r in doc.get("appendix_rows") or []:
+        if r.get("code") == "ТД":
+            try:
+                data = json.loads(r.get("data") or "{}")
+                kved = data.get("kved", "")
+                supply = data.get("supply", [])
+                use = data.get("use", [])
+
+                for idx, supply_code in enumerate(supply[:99], 1):
+                    use_code = use[idx - 1] if idx <= len(use) else ""
+                    rows.append([str(idx), s.e(kved), s.e(supply_code), s.e(use_code)])
+            except (json.JSONDecodeError, ValueError):
+                pass
+
+    head = [["№", "КВЕД", "Постачаються", "Використовуються"],
+            ["1", "2", "3", "4"]]
+
+    body = ('<h1>Таблиця даних платника ПДВ</h1>'
+            f'<p>Платник ПДВ: <b>{s.e(info.name)}</b>, ІПН <b>{s.e(info.code)}</b></p>'
+            + s.grid(head, rows or [["", "", "", ""]],
+                     widths=["8%", "27%", "32%", "33%"], numeric_from=0)
+            + s.signatures(doc.organization, (("head", "Керівник"),)))
+
+    return s.page(body)
