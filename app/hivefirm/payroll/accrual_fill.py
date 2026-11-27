@@ -68,11 +68,9 @@ def _default_business_line():
 
 
 def _plan_date(doc, employee):
-    end = month_end(doc.pay_period)
-    dismissal = frappe.db.get_value("Employee", employee, "dismissal_date")
-    if dismissal and month_start(doc.pay_period) <= getdate(dismissal) <= end:
-        return getdate(dismissal)
-    return end
+    from hivefirm.payroll.planned import plan_day
+
+    return plan_day(employee, doc.pay_period)
 
 
 def _employee_rows(doc, employee, business_line):

@@ -23,6 +23,8 @@
   "user",
   "comment",
   "deletion_mark",
+  "planned_earnings_section",
+  "planned_earnings_html",
   "hr_data_tab",
   "planned_accruals_tab",
   "accruals_tab",
@@ -163,6 +165,16 @@
    "permlevel": 1
   },
   {
+   "fieldname": "planned_earnings_section",
+   "fieldtype": "Section Break",
+   "label": "Salary and Earnings"
+  },
+  {
+   "fieldname": "planned_earnings_html",
+   "fieldtype": "HTML",
+   "label": "Planned Earnings"
+  },
+  {
    "fieldname": "hr_data_tab",
    "fieldtype": "Tab Break",
    "label": "HR Data"
@@ -254,5 +266,6 @@
  "sort_field": "title",
  "sort_order": "ASC",
  "states": [],
- "title_field": "title"
+ "title_field": "title",
+ "modified": "2026-11-27 14:00:00.000000"
 }
