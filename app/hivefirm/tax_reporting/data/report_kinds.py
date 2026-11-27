@@ -310,6 +310,15 @@ PREDEFINED: list[dict] = [
         "xsd_name": "J0108701.xsd", "periodicity": "year", "deadline_days": 121, "payment_days": None,
         "generator": FORMS + "cfc_report", "signer_role": "Керівник",
     },
+    {"code": "eco_tax", "title": "Податкова декларація з екологічного податку", "is_submitted": 1,
+     "recipient": "ДПС", "form_code": "J03", "form_sub": "020", "form_version": "06", "xsd_name": "J0302006.xsd",
+     "periodicity": "quarter", "deadline_days": 40, "payment_days": 10, "generator": FORMS + "eco_tax", "signer_role": "Керівник"},
+    {"code": "rent_tax", "title": "Податкова декларація з рентної плати", "is_submitted": 1,
+     "recipient": "ДПС", "form_code": "J08", "form_sub": "001", "form_version": "08", "xsd_name": "J0800108.xsd",
+     "periodicity": "quarter", "deadline_days": 40, "payment_days": 10, "generator": FORMS + "rent_tax", "signer_role": "Керівник"},
+    {"code": "tourist_tax", "title": "Податкова декларація з туристичного збору", "is_submitted": 1,
+     "recipient": "ДПС", "form_code": "J03", "form_sub": "035", "form_version": "07", "xsd_name": "J0303507.xsd",
+     "periodicity": "quarter", "deadline_days": 40, "payment_days": 10, "generator": FORMS + "tourist_tax", "signer_role": "Керівник"},
 ]
 
 # a generator supplied before is replaced by the current one when the user did not change it
@@ -353,6 +362,12 @@ APPENDICES: dict[str, list[dict]] = {
     "controlled_transactions": [_app("КО", "Відомості про особу, яка бере участь у контрольованих операціях", "471", "J0147107.xsd")],
     "mgk_notice": [],
     "cfc_report": [],
+    "eco_tax": [_app("Д1", "Д1 — викиди в атмосферне повітря", "201", "J0320106.xsd"),
+                 _app("Д2", "Д2 — скиди у водні об'єкти", "202", "J0320206.xsd"),
+                 _app("Д3", "Д3 — розміщення відходів", "203", "J0320306.xsd")],
+    "rent_tax": [_app("Д1", "Д1 — користування надрами", "101", "J0810108.xsd"),
+                  _app("Д5", "Д5 — спеціальне використання води", "105", "J0810508.xsd")],
+    "tourist_tax": [_app("Д", "Д — розрахунок туристичного збору", "135", "J0313507.xsd")],
 }
 
 # form codes of the tax invoice and the adjustment calculation (no report kind: the tax invoice generator reads them)
