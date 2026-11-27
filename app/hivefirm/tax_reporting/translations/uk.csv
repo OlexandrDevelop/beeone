@@ -112,6 +112,10 @@ Organization,Організація
 Value,Значення
 Comment,Коментар / підстава,Tax Parameter
 Reporting Setting,Налаштування подання звітності
+Local Tax Object,Об'єкт місцевого оподаткування
+real_estate,Нежитлова нерухомість
+vehicle,Легковий автомобіль
+VIN,VIN
 Reporting Setting Signer,Уповноважений підписант
 CAdES-T потребує онлайн-перевірки сертифіката,CAdES-T потребує онлайн-перевірки сертифіката
 Адреса API ДПС,Адреса API ДПС

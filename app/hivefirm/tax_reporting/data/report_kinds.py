@@ -163,6 +163,9 @@ PREDEFINED: list[dict] = [
         "periodicity": "month", "deadline_days": 20, "payment_days": 10,
         "generator": FORMS + "excise_return", "signer_role": "Керівник",
     },
+    {"code": "land_tax", "title": "Податкова декларація з плати за землю", "is_submitted": 1, "recipient": "ДПС", "form_code": "J06", "form_sub": "020", "form_version": "08", "xsd_name": "J0602008.xsd", "periodicity": "year", "deadline_days": 51, "payment_days": None, "generator": FORMS + "land_tax", "signer_role": "Керівник"},
+    {"code": "real_estate_tax", "title": "Податкова декларація з податку на нерухоме майно", "is_submitted": 1, "recipient": "ДПС", "form_code": "J03", "form_sub": "021", "form_version": "08", "xsd_name": "J0302108.xsd", "periodicity": "year", "deadline_days": 51, "payment_days": None, "generator": FORMS + "real_estate_tax", "signer_role": "Керівник"},
+    {"code": "transport_tax", "title": "Податкова декларація з транспортного податку", "is_submitted": 1, "recipient": "ДПС", "form_code": "J03", "form_sub": "036", "form_version": "04", "xsd_name": "J0303604.xsd", "periodicity": "year", "deadline_days": 51, "payment_days": None, "generator": FORMS + "transport_tax", "signer_role": "Керівник"},
     {
         "code": "objects_20opp", "title": "Повідомлення за формою № 20-ОПП",
         "is_submitted": 1, "recipient": "ДПС", "form_code": "J13", "form_sub": "120", "form_version": "06",
@@ -278,6 +281,7 @@ def _app(code, title, sub, xsd, condition=""):
 
 # ТЧ «Додатки» of the predefined kinds (docs › «Коди форм XML»); the `J` variant, see `form_variant`
 APPENDICES: dict[str, list[dict]] = {
+    "real_estate_tax": [_app("Д2", "Додаток 2 (нежитлова нерухомість)", "122", "J0312208.xsd")],
     "vat_return": [
         _app("Д1", "Додаток Д1 (ПН/РК, не зареєстровані в ЄРПН, і податковий кредит за постачальниками)", "005",
              "J0200526.xsd"),

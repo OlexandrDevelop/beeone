@@ -8,6 +8,7 @@ DESK = {
         "Report Kind",
         "Tax Parameter",
         "Reporting Setting",
+        {"doctype": "Local Tax Object", "subsection": "Регламентована звітність", "column": "reps"},
         {"doctype": "Tax Book Entry", "subsection": "Реєстр і звіти з ПДВ", "column": "reps"},
         "Budget Settlement",
         {"doctype": "Regulated Report", "subsection": "Реєстр і звіти з ПДВ"},

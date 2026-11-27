@@ -39,6 +39,7 @@ TABLE_CODES = {"book_income": "КД", "book_income_expense": "КДВ", "retail_r
                "fin_equity": "Ф4", "hire_notice": "ПП", "stat_prices_industry": "ЦП", "vat_payer_table": "ТД",
                "objects_20opp": "20ОПП", "tax_benefits": "ПП",
                "vat_stop_explanation": "ДОК"}
+TABLE_CODES.update({"land_tax": "ОБ", "real_estate_tax": "ОБ", "transport_tax": "ОБ"})
 MONTHS = {"month": 1, "quarter": 3, "half_year": 6, "nine_months": 9, "year": 12}
 
 
