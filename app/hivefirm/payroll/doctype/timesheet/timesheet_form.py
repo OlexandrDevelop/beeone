@@ -180,7 +180,8 @@ def append_employee_days(doc, employee):
                     "employee": employee,
                     "work_date": day,
                     "mark": mark,
-                    "hours": hours if mark == WORKED else 0,
+                    # a business trip keeps the hours of the schedule (табель.md, А1)
+                    "hours": hours if mark in (WORKED, "business_trip") else 0,
                     "overtime_hours": 0,
                 },
             )

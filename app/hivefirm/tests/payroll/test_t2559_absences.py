@@ -101,3 +101,24 @@ class TestAbsences(HiveFirmTestCase):
         doc = self._calc(self._doc("Sick Leave", sick_kind="illness", insurance_years=10, date_from="2026-11-28", date_to="2026-12-04"))
         rows = [(str(r.month), r.earning_kind, r.days) for r in doc.distribution]
         self.assertEqual(rows, [("2026-11-01", "sick_pay", 3), ("2026-12-01", "sick_pay", 2), ("2026-12-01", "sick_pay_fund", 2)])
+
+    def test_business_trip_pays_its_working_days_by_the_average_of_two_months(self):
+        # T-2561 (відрядження.md, А1–А5): weekdays are the working days of the schedule
+        def weekdays(employee, days):
+            return [d for d in days if d.isoweekday() < 6]
+
+        doc = self._doc("Business Trip", destination="Львів", purpose="Переговори", date_from="2026-11-30", date_to="2026-12-04")
+        with mock.patch(f"{A}.schedule_days", side_effect=weekdays), \
+                mock.patch(f"{A}.absence_marks", return_value={}):
+            self._calc_trip(doc)
+        self.assertEqual([str(r.month) for r in doc.earnings], ["2026-09-01", "2026-10-01"])
+        self.assertEqual((doc.days, doc.working_days, doc.total_days), (5, 5, 44))  # 22 + 22 weekdays
+        self.assertEqual(doc.average_daily, 454.55)  # 20 000 / 44
+        rows = [(str(r.month), r.earning_kind, r.days, r.amount) for r in doc.distribution]
+        self.assertEqual(rows, [("2026-11-01", "business_trip_pay", 1, 454.55), ("2026-12-01", "business_trip_pay", 4, 1818.2)])
+
+    def _calc_trip(self, doc):
+        with mock.patch(f"{A}.employment_days", side_effect=_whole_months), \
+                mock.patch(f"{A}._month_earnings", return_value=(Decimal(10000), True)), \
+                mock.patch(f"{A}._posted", return_value=[]):
+            absences.calculate_trip(doc)

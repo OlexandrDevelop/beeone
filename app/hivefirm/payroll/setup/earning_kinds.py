@@ -26,6 +26,8 @@ PREDEFINED = (
     # T-2560: the payments of a dismissal (кадрове-переміщення.md, «Компенсація при звільненні»)
     ("vacation_comp", "Компенсація невикористаної відпустки", "accrual", "manual", 10, "payroll", None, ()),
     ("severance_pay", "Вихідна допомога", "accrual", "manual", 10, "payroll", None, ()),
+    # T-2561: the pay of the days of a business trip by the average (відрядження.md)
+    ("business_trip_pay", "Оплата за час відрядження", "accrual", "manual", 10, "payroll", None, ()),
     ("indexation", "Індексація зарплати", "accrual", "indexation", 20, "payroll", None, ()),
     ("pit", "ПДФО", "deduction", "pit", 80, None, "pit",
      ({"valid_from": "2015-01-01", "rate_percent": 18}, {"valid_from": "2026-01-01", "rate_percent": 18})),

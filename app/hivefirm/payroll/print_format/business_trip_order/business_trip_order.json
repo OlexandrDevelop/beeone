@@ -1,0 +1,22 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Business Trip",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "business_trip_order",
+ "html": "{%- set p = business_trip_order_context(doc) -%}\n<div class=\"hr-order\">\n  <p style=\"text-align:center\">{{ p.organization }}{% if p.edrpou %}<br>Код ЄДРПОУ {{ p.edrpou }}{% endif %}</p>\n  <h2 style=\"text-align:center\">Наказ про направлення у відрядження</h2>\n  <p style=\"text-align:center\">№ {{ p.number }} від {{ p.date }}</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><td>Направити у відрядження</td><td>{{ p.employee_name }}</td></tr>\n    <tr><td>Табельний номер</td><td>{{ p.employee_number }}</td></tr>\n    <tr><td>Структурний підрозділ</td><td>{{ p.department }}</td></tr>\n    <tr><td>Посада</td><td>{{ p.position }}</td></tr>\n    <tr><td>Місце відрядження</td><td>{{ p.destination }}</td></tr>\n    <tr><td>Мета відрядження</td><td>{{ p.purpose }}</td></tr>\n    <tr><td>Період</td><td>з {{ p.date_from }} по {{ p.date_to }}, календарних днів: {{ p.days }}</td></tr>\n    <tr><td>Джерело фінансування</td><td>{{ p.funding }}</td></tr>\n    <tr><td>Добові за день</td><td>{{ p.allowance }} грн</td></tr>\n    <tr><td>Підстава</td><td>службова записка</td></tr>\n  </table>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.head.position or \"Керівник\" }}</td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td>{{ p.chief_accountant.position or \"Головний бухгалтер\" }}</td><td style=\"text-align:right\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n  <p style=\"margin-top:24px\">З наказом ознайомлений(а) ____________ {{ p.employee_name }}</p>\n</div>\n",
+ "creation": "2026-11-27 19:00:00.000000",
+ "modified": "2026-11-27 19:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator"
+}

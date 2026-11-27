@@ -121,3 +121,15 @@ def vacation_schedule_context(doc):
         "head": _signer(doc.organization, "head", on),
         "chief_accountant": _signer(doc.organization, "chief_accountant", on),
     }
+
+
+def business_trip_order_context(doc):
+    """Jinja method: the order of the business trip (T-2561, відрядження.md)."""
+    return {
+        **_common(doc),
+        "number": f"{doc.name}{ORDER_SUFFIX}",
+        "destination": doc.destination or "",
+        "purpose": doc.purpose or "",
+        "funding": doc.funding_source or "",
+        "allowance": _money(doc.daily_allowance),
+    }

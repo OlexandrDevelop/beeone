@@ -5067,3 +5067,10 @@ Used,Використано
 Compensated,Компенсовано
 Working Only,Лише діючі
 vacation_schedule_print,Графік відпусток
+Business Trip,Відрядження
+Destination,Місце відрядження
+Funding Source,Джерело фінансування
+Working Days,Робочих днів
+Daily Allowance,Добові за день
+Business Trip Pay,Оплата за час відрядження
+business_trip_order,Наказ про відрядження

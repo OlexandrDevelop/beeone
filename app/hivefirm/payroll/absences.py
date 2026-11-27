@@ -15,7 +15,9 @@ import frappe
 from frappe import _
 from frappe.utils import add_months, get_first_day, get_last_day, getdate
 
-VACATION, SICK = "Vacation", "Sick Leave"
+VACATION, SICK, TRIP = "Vacation", "Sick Leave", "Business Trip"
+TRIP_MONTHS = 2
+TRIP_PAY = "business_trip_pay"
 PERIOD_MONTHS = 12
 CENT = Decimal("0.01")
 
@@ -28,7 +30,7 @@ BENEFITS = (SICK_EMPLOYER, SICK_FUND, MATERNITY)
 EMPLOYER_DAYS = 5
 NO_DATA = "Немає нарахувань у HiveFirm"
 
-MARK_VACATION, MARK_SICK = "vacation", "sick"
+MARK_VACATION, MARK_SICK, MARK_TRIP = "vacation", "sick", "business_trip"
 
 
 def _dec(value):
@@ -53,15 +55,16 @@ def _posted(doctype, employee, start, end, exclude=None):
     filters = {"docstatus": 1, "employee": employee, "date_from": ["<=", end], "date_to": [">=", start]}
     if exclude:
         filters["name"] = ["!=", exclude]
-    fields = ["name", "date_from", "date_to", "vacation_kind" if doctype == VACATION else "sick_kind"]
+    fields = ["name", "date_from", "date_to"] + {VACATION: ["vacation_kind"], SICK: ["sick_kind"]}.get(doctype, [])
     return frappe.get_all(doctype, filters=filters, fields=fields, limit_page_length=0) if frappe.db.table_exists(doctype) else []
 
 
 def absence_marks(employee, start, end):
-    """{date: «vacation» | «sick»} of the posted vacations and sick leaves of the employee within the dates."""
+    """{date: «vacation» | «sick» | «business_trip»} of the posted vacations, sick leaves and business trips of the
+    employee within the dates."""
     start, end = getdate(start), getdate(end)
     marks = {}
-    for doctype, mark in ((VACATION, MARK_VACATION), (SICK, MARK_SICK)):
+    for doctype, mark in ((VACATION, MARK_VACATION), (SICK, MARK_SICK), (TRIP, MARK_TRIP)):
         for doc in _posted(doctype, employee, start, end):
             for day in days_between(max(getdate(doc.date_from), start), min(getdate(doc.date_to), end)):
                 marks[day] = mark
@@ -82,7 +85,7 @@ def unpaid_days(employee, start, end):
 
 def overlapping(doc):
     """Name of a posted vacation or sick leave of the employee that shares a day with the document."""
-    for doctype in (VACATION, SICK):
+    for doctype in (VACATION, SICK, TRIP):
         found = _posted(doctype, doc.employee, doc.date_from, doc.date_to, exclude=doc.name if doc.doctype == doctype else None)
         if found:
             return found[0].name
@@ -126,10 +129,24 @@ def first_not_working(employee, start, end):
 # ---------------------------------------------------------------- А2–А5: the average pay
 
 
-def period_months(date_from):
-    """First days of the 12 calendar months before the month of the start (А2), oldest first."""
+def period_months(date_from, months=PERIOD_MONTHS):
+    """First days of the calendar months (12, a business trip 2) before the month of the start (А2), oldest first."""
     first = get_first_day(getdate(date_from))
-    return [add_months(first, -shift) for shift in range(PERIOD_MONTHS, 0, -1)]
+    return [add_months(first, -shift) for shift in range(months, 0, -1)]
+
+
+def schedule_days(employee, days):
+    """The days with hours by the work schedule of the employee on each day (відрядження.md, А1)."""
+    from hivefirm.payroll.employee_history import state_on
+    from hivefirm.payroll.work_norm import day_hours
+
+    out = []
+    for day in days:
+        state = state_on(employee, day)
+        schedule = state and state.get("work_schedule")
+        if schedule and day_hours(schedule, day) > 0:
+            out.append(day)
+    return out
 
 
 def _month_earnings(organization, employee, month, sick):
@@ -156,11 +173,12 @@ def _max_base(month):
         return Decimal(0)
 
 
-def earnings_rows(doc, sick=False):
-    """Rows of «Заробіток розрахункового періоду» (А2–А4, А7); the rows entered by hand are kept."""
+def earnings_rows(doc, sick=False, trip=False):
+    """Rows of «Заробіток розрахункового періоду» (А2–А4, А7); the rows entered by hand are kept. A business trip
+    counts 2 months and their working days without the days of absence (відрядження.md, А2–А4)."""
     manual = {str(getdate(r.month)): r for r in doc.get("earnings") or [] if r.get("is_manual") and r.get("month")}
     rows = []
-    for month in period_months(doc.date_from):
+    for month in period_months(doc.date_from, TRIP_MONTHS if trip else PERIOD_MONTHS):
         last = get_last_day(month)
         working = employment_days(doc.employee, month, last)
         if str(month) in manual:
@@ -172,7 +190,11 @@ def earnings_rows(doc, sick=False):
         earnings, found = _month_earnings(doc.organization, doc.employee, month, sick)
         # a month without data (before the move from 1С, or not accrued yet) does not lower the average: no days until
         # its pay is entered by hand (А7)
-        days = len(working - unpaid_days(doc.employee, month, last)) if found else 0
+        if trip:
+            absent = absence_marks(doc.employee, month, last)
+            days = len(schedule_days(doc.employee, sorted(d for d in working if d not in absent))) if found else 0
+        else:
+            days = len(working - unpaid_days(doc.employee, month, last)) if found else 0
         rows.append({"month": month, "earnings": earnings, "days": days, "is_manual": 0, "note": None if found else _(NO_DATA)})
     for row in rows:
         counted = row["earnings"]
@@ -188,9 +210,9 @@ def missing_months(doc):
     return [getdate(r.month).strftime("%m.%Y") for r in doc.get("earnings") or [] if not r.get("is_manual") and r.get("note")]
 
 
-def apply_average(doc, sick=False):
+def apply_average(doc, sick=False, trip=False):
     """Fill `earnings` and the totals of the period; returns the average daily pay."""
-    rows = earnings_rows(doc, sick)  # reads the rows entered by hand before the table is cleared
+    rows = earnings_rows(doc, sick, trip)  # reads the rows entered by hand before the table is cleared
     doc.set("earnings", [])
     for row in rows:
         doc.append("earnings", {**row, "earnings": float(row["earnings"]), "counted": float(row["counted"])})
@@ -247,6 +269,23 @@ def calculate_vacation(doc):
     rows = []
     if total:
         _distribute(rows, VACATION_PAY, days, average, total)
+    for row in rows:
+        doc.append("distribution", row)
+
+
+def calculate_trip(doc):
+    """Business trip (відрядження.md, А1–А5): the working days of the trip paid by the average of 2 months."""
+    _organization(doc)
+    days = list(days_between(doc.date_from, doc.date_to))
+    working = schedule_days(doc.employee, days)
+    doc.days, doc.working_days = len(days), len(working)
+    average = apply_average(doc, trip=True)
+    total = _cents(average * len(working))
+    doc.amount = float(total)
+    rows = []
+    if total:
+        _distribute(rows, TRIP_PAY, working, average, total)
+    doc.set("distribution", [])
     for row in rows:
         doc.append("distribution", row)
 
@@ -336,7 +375,7 @@ def accrual_rows(organization, employee, pay_period):
     """Rows of the posted vacations and sick leaves of the employee for the month: {earning_kind, qty (days), amount}."""
     month = get_first_day(getdate(pay_period))
     out = []
-    for doctype in (VACATION, SICK):
+    for doctype in (VACATION, SICK, TRIP):
         if not frappe.db.table_exists(doctype):
             continue
         rows = frappe.db.sql(
