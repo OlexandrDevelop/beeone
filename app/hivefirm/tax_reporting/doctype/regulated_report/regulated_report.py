@@ -60,6 +60,23 @@ class RegulatedReport(HiveFirmDocument):
             statistics.check_not_fop(self.organization)
             statistics.check_period(self, self.report_kind)
 
+    def on_update(self):
+        """Persist the filing date on the Business Units included in an accepted 20-ОПП."""
+        if self.report_kind != "objects_20opp" or self.get("status") != "accepted":
+            return
+        import json
+        from frappe.utils import nowdate
+
+        for row in self.get("appendix_rows") or []:
+            if row.get("appendix_code") != "20ОПП":
+                continue
+            try:
+                data = json.loads(row.get("data") or "{}")
+            except (TypeError, ValueError):
+                continue
+            if data.get("unit") and frappe.db.exists("Business Unit", data["unit"]):
+                frappe.db.set_value("Business Unit", data["unit"], "opp_registered_on", nowdate(), update_modified=False)
+
     def before_validate(self):
         from hivefirm.tax_reporting import fill
 

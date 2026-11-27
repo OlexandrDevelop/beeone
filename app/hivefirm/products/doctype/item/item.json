@@ -16,6 +16,7 @@
   "category",
   "stock_uom",
   "vat_rate",
+  "vat_benefit_code",
   "customs_code",
   "service_code",
   "weight",
@@ -111,6 +112,13 @@
    "label": "VAT Rate",
    "options": "VAT Rate",
    "mandatory_depends_on": "eval:!doc.is_group",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "vat_benefit_code",
+   "fieldtype": "Data",
+   "label": "Код пільги ПДВ (довідник пільг ДПС)",
+   "length": 8,
    "depends_on": "eval:!doc.is_group"
   },
   {

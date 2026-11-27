@@ -164,6 +164,18 @@ PREDEFINED: list[dict] = [
         "generator": FORMS + "excise_return", "signer_role": "Керівник",
     },
     {
+        "code": "objects_20opp", "title": "Повідомлення за формою № 20-ОПП",
+        "is_submitted": 1, "recipient": "ДПС", "form_code": "J13", "form_sub": "120", "form_version": "06",
+        "xsd_name": "J1312006.xsd", "periodicity": "custom", "deadline_days": 0, "payment_days": None,
+        "generator": FORMS + "objects_20opp", "signer_role": "Керівник",
+    },
+    {
+        "code": "tax_benefits", "title": "Звіт про суми податкових пільг",
+        "is_submitted": 1, "recipient": "ДПС", "form_code": "J02", "form_sub": "014", "form_version": "06",
+        "xsd_name": "J0201406.xsd", "periodicity": "quarter", "deadline_days": 40, "payment_days": None,
+        "generator": FORMS + "tax_benefits", "signer_role": "Керівник",
+    },
+    {
         "code": "hire_notice",
         "title": "Повідомлення про прийняття працівника на роботу",
         "is_submitted": 1, "recipient": "ДПС",

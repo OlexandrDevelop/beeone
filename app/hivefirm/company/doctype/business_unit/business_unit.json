@@ -17,6 +17,10 @@
   "parent_business_unit",
   "is_group",
   "unit_type",
+  "tax_object_type",
+  "katottg",
+  "ownership",
+  "opp_registered_on",
   "warehouse_store_section",
   "use_order_scheme",
   "order_scheme_from",
@@ -66,6 +70,34 @@
    "fieldtype": "Select",
    "label": "Unit Type",
    "options": "\nwarehouse\nretail_store\ndepartment",
+   "depends_on": "eval:!doc.is_group"
+  },
+  {
+   "fieldname": "tax_object_type",
+   "fieldtype": "Data",
+   "label": "Тип об'єкта оподаткування (20-ОПП)",
+   "depends_on": "eval:!doc.is_group && ['warehouse','retail_store','department'].includes(doc.unit_type)",
+   "get_query": "hivefirm.tax_reporting.forms.objects_20opp.object_types"
+  },
+  {
+   "fieldname": "katottg",
+   "fieldtype": "Data",
+   "label": "Код КАТОТТГ",
+   "length": 19,
+   "depends_on": "eval:!doc.is_group && ['warehouse','retail_store','department'].includes(doc.unit_type)"
+  },
+  {
+   "fieldname": "ownership",
+   "fieldtype": "Select",
+   "label": "Право власності",
+   "options": "\nown\nrent\nother",
+   "depends_on": "eval:!doc.is_group && ['warehouse','retail_store','department'].includes(doc.unit_type)"
+  },
+  {
+   "fieldname": "opp_registered_on",
+   "fieldtype": "Date",
+   "label": "Повідомлено ДПС (20-ОПП)",
+   "read_only": 1,
    "depends_on": "eval:!doc.is_group"
   },
   {

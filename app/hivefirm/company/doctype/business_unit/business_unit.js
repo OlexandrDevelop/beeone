@@ -6,6 +6,7 @@
 frappe.ui.form.on("Business Unit", {
 	setup(frm) {
 		frm.set_query("parent_business_unit", () => ({ filters: { is_group: 1, deletion_mark: 0 } }));
+		frm.set_query("tax_object_type", () => ({ query: "hivefirm.tax_reporting.forms.objects_20opp.object_types" }));
 	},
 	// a new document has no __onload from the server: the options that show the order scheme and the bins are read here
 	onload(frm) {
