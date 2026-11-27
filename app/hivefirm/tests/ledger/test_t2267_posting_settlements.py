@@ -37,6 +37,13 @@ class TestOtherExpensesPostings(PostingCase):
         self.assertEqual(iv1["subconto_cr"]["settlement_document"], ("Other Expenses", "OTH-T2267-1"))
         self.assertEntry(result["ІВ-2"], "644", "631", 200, dr__counterparty=self.supplier)
 
+    def test_iv_1_contract_settled_as_whole_has_no_settlement_document(self):
+        # as in 1C: «Документ розрахунків» is filled only for a contract settled by documents
+        self.supplier_contract = self.contract(self.payer, self.supplier, settlement_mode="by_contract")
+        iv1 = by_code(entries(self._doc()))["ІВ-1"]
+        self.assertEqual(iv1["subconto_cr"].get("contract"), self.supplier_contract)
+        self.assertNotIn("settlement_document", iv1["subconto_cr"])
+
     def test_iv_1_with_vat_for_a_non_payer(self):
         doc = self._doc(self.non_payer)
         doc.contract = self.contract(self.non_payer, self.supplier)

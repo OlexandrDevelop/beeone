@@ -60,12 +60,21 @@ def _check_doctype(kind_doc, doctype: str) -> None:
         )
 
 
+def _settled_as_whole(contract) -> bool:
+    """A contract settled «за договором в цілому» keeps no settlement document in the entries (as in 1C: the subconto
+    «Документ розрахунків» is filled only for a contract settled by documents)."""
+    if not contract or not isinstance(contract, str):
+        return False
+    return frappe.get_cached_value("Counterparty Contract", contract, "settlement_mode") == "by_contract"
+
+
 def build(account: str, **values) -> dict:
     """Subconto of one side of an entry for the keyword values ``kind_code=value``.
 
     The result has the kinds of the account that got a value, in the order of the account; empty values are dropped (the
     platform writes an empty slot). A kind the account does not have, with a value, is an error. For a dynamic kind the value
-    is ``(DocType, value)`` and the DocType must be in ``allowed_doctypes`` of the kind.
+    is ``(DocType, value)`` and the DocType must be in ``allowed_doctypes`` of the kind. The settlement document of a
+    contract settled as a whole is dropped.
     """
     doc = _account(account)
     defined = [row.subconto_kind for row in doc.get("subconto") or []]
@@ -74,6 +83,9 @@ def build(account: str, **values) -> dict:
             frappe.throw(
                 _("{0}: subconto is not defined on the account {1}").format(kind, doc.name), frappe.ValidationError
             )
+
+    if values.get("settlement_document") and _settled_as_whole(values.get("contract")):
+        values = {**values, "settlement_document": None}
 
     result = {}
     for kind in defined:
