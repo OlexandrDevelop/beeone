@@ -82,7 +82,8 @@ PREDEFINED: list[dict] = [
         "code": "fin_statement",
         "title": "Фінансова звітність (Ф1 «Баланс», Ф2 «Звіт про фінансові результати»)",
         "is_submitted": 1, "recipient": "ДПС",
-        "form_code": "J09", "form_sub": "001", "form_version": "07", "xsd_name": "J0900107.xsd",
+        # the full form (Ф1 J0900108 + Ф2 J0900207); small / micro — FIN_STATEMENT_FORMS
+        "form_code": "J09", "form_sub": "001", "form_version": "08", "xsd_name": "J0900108.xsd",
         "periodicity": "year", "deadline_days": 59, "payment_days": None,
         "generator": FORMS + "fin_statement", "signer_role": "Керівник",
     },
@@ -110,10 +111,11 @@ PREDEFINED: list[dict] = [
     {
         "code": "stat_enterprise_short",
         # the «коротка» form is not approved any more: № 1-підприємництво (річна), наказ Держстату від 20.06.2025 № 96
-        # (шаблон електронної форми S0400123 зі звіту за 2024 рік), не пізніше 28 лютого
+        # (шаблон електронної форми S0400123 зі звіту за 2024 рік), не пізніше 28 лютого; S04 001 — 1-підприємництво
+        # (S01 002 is Ф2 of the financial statements for Держстат)
         "title": "1-підприємництво (річна) — структурне обстеження підприємства (Держстат)",
         "is_submitted": 1, "recipient": "Держстат",
-        "form_code": "S01", "form_sub": "002", "form_version": "03", "xsd_name": "S0100203.xsd",
+        "form_code": "S04", "form_sub": "001", "form_version": "23", "xsd_name": "S0400123.xsd",
         "periodicity": "year", "deadline_days": 59, "payment_days": None,
         "generator": "hivefirm.tax_reporting.statistics.enterprise_short", "signer_role": "Керівник",
     },
@@ -121,7 +123,8 @@ PREDEFINED: list[dict] = [
         "code": "stat_labour",
         "title": "1-ПВ (квартальна) — звіт з праці (Держстат)",
         "is_submitted": 1, "recipient": "Держстат",
-        "form_code": "S03", "form_sub": "001", "form_version": "03", "xsd_name": "S0300103.xsd",
+        # S03 011 — 1-ПВ (квартальна), v.21 from 2025 (наказ Держстату від 15.04.2024 № 117); S03 001 is 7-тнв
+        "form_code": "S03", "form_sub": "011", "form_version": "21", "xsd_name": "S0301121.xsd",
         "periodicity": "quarter", "deadline_days": 8, "payment_days": None,
         "generator": "hivefirm.tax_reporting.statistics.labour", "signer_role": "Керівник",
     },
@@ -130,7 +133,8 @@ PREDEFINED: list[dict] = [
         "code": "fin_cash_flow",
         "title": "Звіт про рух грошових коштів (за прямим методом), форма № 3",
         "is_submitted": 1, "recipient": "ДПС",
-        "form_code": "J09", "form_sub": "003", "form_version": "07", "xsd_name": "J0900307.xsd",
+        # J09 009 — the direct method (J09 016 the indirect one); there is no J09 003
+        "form_code": "J09", "form_sub": "009", "form_version": "04", "xsd_name": "J0900904.xsd",
         "periodicity": "year", "deadline_days": 59, "payment_days": None,
         "generator": FORMS + "cash_flow", "signer_role": "Керівник",
     },
@@ -138,7 +142,7 @@ PREDEFINED: list[dict] = [
         "code": "fin_equity",
         "title": "Звіт про власний капітал, форма № 4",
         "is_submitted": 1, "recipient": "ДПС",
-        "form_code": "J09", "form_sub": "004", "form_version": "07", "xsd_name": "J0900407.xsd",
+        "form_code": "J09", "form_sub": "010", "form_version": "05", "xsd_name": "J0901005.xsd",
         "periodicity": "year", "deadline_days": 59, "payment_days": None,
         "generator": FORMS + "equity", "signer_role": "Керівник",
     },
@@ -146,7 +150,7 @@ PREDEFINED: list[dict] = [
         "code": "fin_notes",
         "title": "Примітки до річної фінансової звітності, форма № 5",
         "is_submitted": 1, "recipient": "ДПС",
-        "form_code": "J09", "form_sub": "005", "form_version": "07", "xsd_name": "J0900507.xsd",
+        "form_code": "J09", "form_sub": "013", "form_version": "01", "xsd_name": "J0901301.xsd",
         "periodicity": "year", "deadline_days": 59, "payment_days": None,
         "generator": FORMS + "notes", "signer_role": "Керівник",
     },
@@ -154,7 +158,8 @@ PREDEFINED: list[dict] = [
         "code": "excise_return",
         "title": "Декларація акцизного податку",
         "is_submitted": 1, "recipient": "ДПС",
-        "form_code": "J03", "form_sub": "001", "form_version": "10", "xsd_name": "J0300110.xsd",
+        # J03001 of ДПС is the communal tax calculation; the excise declaration is J02095 (v13 from 07.2025)
+        "form_code": "J02", "form_sub": "095", "form_version": "13", "xsd_name": "J0209513.xsd",
         "periodicity": "month", "deadline_days": 20, "payment_days": 10,
         "generator": FORMS + "excise_return", "signer_role": "Керівник",
     },
@@ -162,13 +167,15 @@ PREDEFINED: list[dict] = [
         "code": "hire_notice",
         "title": "Повідомлення про прийняття працівника на роботу",
         "is_submitted": 1, "recipient": "ДПС",
-        "form_code": "J13", "form_sub": "126", "form_version": "03", "xsd_name": "J1312603.xsd",
+        # J30 010 (постанова КМУ № 413 у редакції № 184 від 21.02.2025, from 01.05.2025); J13126 is another notice
+        "form_code": "J30", "form_sub": "010", "form_version": "05", "xsd_name": "J3001005.xsd",
         # filed before the work starts (not after a period)
         "periodicity": "custom", "deadline_days": 0, "payment_days": None,
         "generator": FORMS + "hire_notice", "signer_role": "Керівник",
     },
     {
         "code": "stat_disabled",
+        # not a form of ДПС (no code in СКЗ 1.34.0.0): filed to the Фонд through its own cabinet
         "title": "10-ПОІ — звіт про зайнятість і працевлаштування осіб з інвалідністю",
         "is_submitted": 1, "recipient": "Фонд соцзахисту осіб з інвалідністю",
         "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
@@ -177,6 +184,7 @@ PREDEFINED: list[dict] = [
     },
     {
         "code": "stat_vacancies",
+        # not a form of ДПС (no code in СКЗ 1.34.0.0): filed to the employment centre
         "title": "3-ПН — інформація про попит на робочу силу (вакансії)",
         "is_submitted": 1, "recipient": "Центр зайнятості",
         "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
@@ -185,6 +193,7 @@ PREDEFINED: list[dict] = [
     },
     {
         "code": "stat_services",
+        # filed through ДПС as S26 010 (S2601007 from 2025, наказ Держстату від 08.04.2024 № 97); no XML yet
         "title": "1-послуги (квартальна) — обсяг реалізованих послуг (Держстат)",
         "is_submitted": 1, "recipient": "Держстат",
         "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
@@ -193,6 +202,7 @@ PREDEFINED: list[dict] = [
     },
     {
         "code": "stat_prices_industry",
+        # filed through ДПС as S04 012 (S0401212 from 2025, наказ Держстату від 28.03.2024 № 66); no XML yet
         "title": "1-ціни (пром) — ціни виробників промислової продукції (Держстат)",
         "is_submitted": 1, "recipient": "Держстат",
         "form_code": "", "form_sub": "", "form_version": "", "xsd_name": "",
@@ -217,8 +227,11 @@ def _app(code, title, sub, xsd, condition=""):
 # ТЧ «Додатки» of the predefined kinds (docs › «Коди форм XML»); the `J` variant, see `form_variant`
 APPENDICES: dict[str, list[dict]] = {
     "vat_return": [
-        _app("Д1", "Додаток Д1 (розшифровка зобов'язань і кредиту за контрагентами)", "005", "J0200526.xsd"),
-        _app("Д5", "Додаток Д5 (розшифровка за контрагентами)", "157", "J0215726.xsd"),
+        _app("Д1", "Додаток Д1 (ПН/РК, не зареєстровані в ЄРПН, і податковий кредит за постачальниками)", "005",
+             "J0200526.xsd"),
+        _app("Д2", "Додаток Д2 (довідка про від'ємне значення, що зараховується до кредиту наступного періоду)", "152",
+             "J0215226.xsd"),
+        _app("Д5", "Додаток Д5 (розрахунок частки використання в оподатковуваних операціях)", "157", "J0215726.xsd"),
     ],
     "profit_return": [
         _app("РІ", "Додаток РІ (різниці)", "118", "J0111829.xsd"),
@@ -239,17 +252,16 @@ TAX_INVOICE_FORMS: dict[str, dict] = {
 # financial statement form sets: the form of the accounting parameters resource -> the Ф1/Ф2 pair (Ф3 — full only)
 FIN_STATEMENT_FORMS: dict[str, list[dict]] = {
     "full": [
-        {"statement": "Ф1", "form_sub": "001", "xsd_name": "J0900107.xsd"},
-        {"statement": "Ф2", "form_sub": "002", "xsd_name": "J0900207.xsd"},
-        {"statement": "Ф3", "form_sub": "003", "xsd_name": "J0900307.xsd"},
+        {"statement": "Ф1", "form_sub": "001", "form_version": "08", "xsd_name": "J0900108.xsd"},
+        {"statement": "Ф2", "form_sub": "002", "form_version": "07", "xsd_name": "J0900207.xsd"},
+        {"statement": "Ф3", "form_sub": "009", "form_version": "04", "xsd_name": "J0900904.xsd"},
     ],
+    # Ф1-м + Ф2-м (Ф1-мс + Ф2-мс) are one document of ДПС
     "small": [
-        {"statement": "Ф1-м", "form_sub": "011", "xsd_name": "J0901107.xsd"},
-        {"statement": "Ф2-м", "form_sub": "012", "xsd_name": "J0901207.xsd"},
+        {"statement": "Ф1-м, Ф2-м", "form_sub": "011", "form_version": "07", "xsd_name": "J0901107.xsd"},
     ],
     "micro": [
-        {"statement": "Ф1-мс", "form_sub": "021", "xsd_name": "J0902107.xsd"},
-        {"statement": "Ф2-мс", "form_sub": "022", "xsd_name": "J0902207.xsd"},
+        {"statement": "Ф1-мс, Ф2-мс", "form_sub": "012", "form_version": "05", "xsd_name": "J0901205.xsd"},
     ],
 }
 
@@ -295,7 +307,7 @@ def form_profile(kind_code, is_individual=False, form_kind=None):
     code, version = form_variant(row.get("form_code"), individual), row.get("form_version")
     if kind_code == "fin_statement":
         forms = FIN_STATEMENT_FORMS.get(form_kind or "full", FIN_STATEMENT_FORMS["full"])
-        return [(code, f["form_sub"], version, f["xsd_name"]) for f in forms]
+        return [(code, f["form_sub"], f.get("form_version") or version, f["xsd_name"]) for f in forms]
     result = [(code, row.get("form_sub"), version, form_variant(row.get("xsd_name"), individual))]
     for a in appendices:
         result.append((form_variant(code, individual), a.get("appendix_sub"), version,

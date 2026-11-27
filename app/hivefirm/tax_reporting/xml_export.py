@@ -386,12 +386,24 @@ def report_files(name, fill_date=None) -> list[tuple[str, bytes]]:
     return [(file_name(doc, main), main_data), *built]
 
 
+def report_packages(name, fill_date=None) -> list[list[tuple[str, bytes]]]:
+    """The packages of a report, each filed on its own: one, or one per month (the monthly Розрахунок of a quarter)."""
+    doc = frappe.get_doc("Regulated Report", name) if isinstance(name, str) else name
+    try:
+        module = frappe.get_module(f"hivefirm.tax_reporting.xml_forms.{doc.report_kind}")
+    except ImportError:
+        module = None
+    if module is not None and hasattr(module, "month_packages"):
+        return module.month_packages(doc, fill_date)
+    return [report_files(doc, fill_date)]
+
+
 @frappe.whitelist()
 def download_xml(name):
-    """«Сформувати XML»: one file, or a zip of the package."""
+    """«Сформувати XML»: one file, or a zip of the package(s)."""
     doc = frappe.get_doc("Regulated Report", name)
     doc.check_permission("read")
-    files = report_files(doc)
+    files = [item for package in report_packages(doc) for item in package]
     if len(files) == 1:
         frappe.local.response.filename, frappe.local.response.filecontent = files[0]
     else:

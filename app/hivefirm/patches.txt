@@ -45,3 +45,4 @@ hivefirm.patches.t2546_payroll_rates_history
 hivefirm.patches.t2547_indexation
 hivefirm.patches.t2557_subaccounts
 hivefirm.finance.patches.fill_management_account_subconto
+hivefirm.patches.t_xml_report_kind_codes

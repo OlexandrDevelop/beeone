@@ -121,13 +121,18 @@ def source_xml(doctype, name) -> tuple[str, bytes]:
     frappe.throw(_("Документ {0} не подається в ДПС").format(_(doctype)))
 
 
-def source_files(doctype, name) -> list[tuple[str, bytes]]:
-    """The files of the source: one for ПН / РК, the main form and its appendices for a report."""
+def source_packages(doctype, name) -> list[list[tuple[str, bytes]]]:
+    """The packages of the source, each sent on its own: one file for ПН / РК; for a report the main form with its
+    appendices (one package per month for the monthly Розрахунок of a quarter)."""
     if doctype == REPORT:
         from hivefirm.tax_reporting import xml_export
 
-        return xml_export.report_files(name)
-    return [source_xml(doctype, name)]
+        return xml_export.report_packages(name)
+    return [[source_xml(doctype, name)]]
+
+
+def source_files(doctype, name) -> list[tuple[str, bytes]]:
+    return source_packages(doctype, name)[0]
 
 
 def _set_source_state(doctype, name, state, reg_number=None, reg_date=None, journal=None):
@@ -176,7 +181,15 @@ def submit(doctype, name) -> str:
     if doctype in (INVOICE, ADJUSTMENT) and doc.get("erpn_status") == "registered":
         frappe.throw(_("Документ уже зареєстровано в ЄРПН"), title=_("Подання в ДПС"))
     setting = setting_of(doc.organization)
-    (file_name, xml), *appendix_files = source_files(doctype, name)
+    journal = None
+    for package in source_packages(doctype, name):
+        journal = _submit_package(doc, setting, package)
+    return journal
+
+
+def _submit_package(doc, setting, package) -> str:
+    doctype, name = doc.doctype, doc.name
+    (file_name, xml), *appendix_files = package
     if doctype == ADJUSTMENT and b"<HERPN>1</HERPN>" in xml:
         # ПКУ п. 192.1: a decrease of the VAT of a ПН given to the buyer is registered in ЄРПН by the buyer
         frappe.throw(
