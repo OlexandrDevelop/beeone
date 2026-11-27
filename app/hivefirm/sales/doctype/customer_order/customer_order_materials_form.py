@@ -218,6 +218,42 @@ def fill_reserve(doc):
         pricing._set(row, "reserve", float(reserve))
 
 
+def fill_inventory_reserve(doc):
+    """«Заповнити резерв» of the table «Запаси» (замовлення-покупця.md: reserve = min(qty, free balance on the
+    reserve warehouse)), the stock items only; T-2549."""
+    warehouse = pricing._get(doc, "reserve_warehouse")
+    if not warehouse:
+        frappe.throw("Вкажіть склад резерву")
+    for row in pricing._get(doc, "inventory", []):
+        item = pricing._get(row, "item")
+        if not item or frappe.db.get_value("Item", item, "item_type") != "stock":
+            continue
+        free = stock_queries.free_balance(
+            pricing._get(doc, "organization"),
+            warehouse,
+            item,
+            pricing._get(row, "item_variant") or "",
+            pricing._get(row, "batch") or "",
+        )[0]
+        factor = pricing._dec(pricing._get(row, "conversion_factor", 1)) or pricing.Decimal(1)
+        reserve = min(pricing._dec(pricing._get(row, "qty")), max(pricing._dec(free), pricing.Decimal(0)) / factor)
+        pricing._set(row, "reserve", float(reserve))
+
+
+@frappe.whitelist()
+def fill_reserve_command(doc):
+    """The command «Заповнити резерв» of the form: the reserve of «Запаси» and of the materials; the document back."""
+    import json
+
+    doc = frappe.get_doc(json.loads(doc) if isinstance(doc, str) else doc)
+    doc.check_permission("write" if not doc.is_new() else "create")
+    if not is_enabled("use_reservation"):
+        frappe.throw("Резервування запасів вимкнено в налаштуваннях")
+    fill_inventory_reserve(doc)
+    fill_reserve(doc)
+    return doc.as_dict()
+
+
 # ---------------------------------------------------------------- choices
 
 

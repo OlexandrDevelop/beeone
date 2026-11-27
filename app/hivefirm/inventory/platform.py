@@ -117,6 +117,8 @@ PICKER_DOCTYPES = [
     "Stock Count",
     "Stock Reservation",
     "Retail Receipt",
+    # T-2549: «Підбір» of «Рахунок на оплату» as in the order
+    "Sales Invoice for Payment",
 ]
 
 # Purchasing callers: the price column needs the right «Бачити ціни закупівлі».

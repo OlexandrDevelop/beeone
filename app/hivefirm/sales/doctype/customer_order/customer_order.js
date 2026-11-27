@@ -29,5 +29,24 @@ frappe.ui.form.on("Customer Order", {
 		if (window.hivefirm?.options?.apply) {
 			hivefirm.options.apply(frm);
 		}
+		// «Заповнити резерв» over «Запаси» (замовлення-покупця.md «Форми»), T-2549
+		const grid = frm.fields_dict.inventory && frm.fields_dict.inventory.grid;
+		if (!grid) return;
+		const label = __("Заповнити резерв");
+		if (frm.doc.docstatus !== 0) {
+			grid.custom_buttons[label] && grid.custom_buttons[label].addClass("hidden");
+			return;
+		}
+		if (!grid.custom_buttons[label]) {
+			grid.add_custom_button(label, () =>
+				frappe
+					.xcall("hivefirm.sales.doctype.customer_order.customer_order_materials_form.fill_reserve_command", { doc: frm.doc })
+					.then((doc) => {
+						frappe.model.sync(doc);
+						frm.refresh_fields();
+						frm.dirty();
+					})
+			);
+		} else grid.custom_buttons[label].removeClass("hidden");
 	},
 });

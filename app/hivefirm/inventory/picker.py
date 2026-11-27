@@ -21,7 +21,7 @@ WAREHOUSE_FIELDS = ("warehouse", "reserve_warehouse", "source_warehouse", "sende
 WAREHOUSE_UNIT_TYPES = ("warehouse", "retail_store")
 ISSUE_DOCTYPES = ("Sales Shipment", "Stock Transfer", "Stock Write-off", "Supplier Return", "Stock Reservation")
 # Documents that never have a warehouse; Customer Order has one only when it reserves.
-NO_WAREHOUSE_DOCTYPES = ("Supplier Invoice for Payment",)
+NO_WAREHOUSE_DOCTYPES = ("Supplier Invoice for Payment", "Sales Invoice for Payment")
 PRICELESS_DOCTYPES = ("Stock Transfer", "Stock Write-off", "Stock Surplus", "Stock Count", "Stock Reservation")
 SERVICE_ITEM_TYPES = {
     "Customer Order": ("stock", "service", "bundle"),
@@ -29,6 +29,7 @@ SERVICE_ITEM_TYPES = {
     "Customer Return": ("stock", "service", "bundle"),
     "Supplier Order": ("stock", "service", "bundle"),
     "Supplier Invoice for Payment": ("stock", "service", "bundle"),
+    "Sales Invoice for Payment": ("stock", "service", "bundle"),
     "Purchase Receipt": ("stock", "service", "bundle"),
 }
 PRICE_COLUMN = "price"

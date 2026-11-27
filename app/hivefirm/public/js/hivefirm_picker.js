@@ -12,7 +12,7 @@ hivefirm.picker.API = "hivefirm.inventory.picker_api";
 hivefirm.picker.DOCTYPES = [
 	"Customer Order", "Sales Shipment", "Customer Return", "Supplier Order", "Supplier Invoice for Payment",
 	"Purchase Receipt", "Supplier Return", "Stock Transfer", "Stock Write-off", "Stock Surplus", "Stock Count",
-	"Stock Reservation", "Retail Receipt",
+	"Stock Reservation", "Retail Receipt", "Sales Invoice for Payment",
 ];
 hivefirm.picker.ISSUE = ["Sales Shipment", "Stock Transfer", "Stock Write-off", "Supplier Return", "Stock Reservation", "Retail Receipt"];
 hivefirm.picker.SKIP_FIELDS = ["name", "doctype", "docstatus", "owner", "creation", "modified", "modified_by", "idx", "__islocal", "__unsaved", "__onload"];
