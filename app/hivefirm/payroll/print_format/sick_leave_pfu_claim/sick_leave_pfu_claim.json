@@ -1,0 +1,22 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Sick Leave",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "name": "Sick Leave PFU Claim",
+ "html": "{%- set p = pfu_claim_context(doc) -%}\n<div class=\"hr-order\">\n  <h2 style=\"text-align:center\">Заява-розрахунок</h2>\n  <p style=\"text-align:center\">для отримання коштів на виплату допомоги з тимчасової непрацездатності<br>(до документа «Лікарняний» № {{ p.number }} від {{ p.date }})</p>\n  <table style=\"width:100%;border-collapse:collapse\" border=\"1\" cellpadding=\"4\">\n    <tr><td style=\"width:50%\">Реєстраційний номер ЕЛН</td><td><b>{{ p.certificate }}</b></td></tr>\n    <tr><td colspan=\"2\"><b>Застрахована особа</b></td></tr>\n    <tr><td>Прізвище, ім'я, по батькові</td><td>{{ p.employee_name }}</td></tr>\n    <tr><td>РНОКПП</td><td>{{ p.tax_id }}</td></tr>\n    <tr><td colspan=\"2\"><b>Страхувальник</b></td></tr>\n    <tr><td>Код ЄДРПОУ</td><td>{{ p.edrpou }}</td></tr>\n    <tr><td>Найменування</td><td>{{ p.organization }}</td></tr>\n    <tr><td colspan=\"2\"><b>Допомога</b></td></tr>\n    <tr><td>Вид допомоги (причина непрацездатності)</td><td>{{ p.kind }}</td></tr>\n    <tr><td>Період непрацездатності</td><td>з {{ p.date_from }} по {{ p.date_to }}, календарних днів: {{ p.days }}</td></tr>\n    <tr><td>Страховий стаж, років</td><td>{{ p.insurance_years }}</td></tr>\n    <tr><td>Відсоток оплати</td><td>{{ p.percent }} %</td></tr>\n    <tr><td>Розрахунковий період</td><td>з {{ p.period_from }} по {{ p.period_to }}</td></tr>\n    <tr><td>Сумарна заробітна плата за розрахунковий період, грн</td><td style=\"text-align:right\">{{ p.total_earnings }}</td></tr>\n    <tr><td>Кількість календарних днів розрахункового періоду</td><td style=\"text-align:right\">{{ p.total_days }}</td></tr>\n    <tr><td>Середньоденна заробітна плата, грн</td><td style=\"text-align:right\">{{ p.average_daily }}</td></tr>\n    <tr><td>Кількість днів, що підлягають оплаті за рахунок ПФУ</td><td style=\"text-align:right\"><b>{{ p.fund_days }}</b></td></tr>\n    <tr><td>Сума допомоги за рахунок ПФУ, грн</td><td style=\"text-align:right\"><b>{{ p.fund_amount }}</b></td></tr>\n  </table>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.head.position or \"Керівник\" }}</td><td>____________</td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td>{{ p.chief_accountant.position or \"Головний бухгалтер\" }}</td><td>____________</td><td style=\"text-align:right\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n</div>\n",
+ "creation": "2026-11-27 18:00:00.000000",
+ "modified": "2026-11-27 18:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator"
+}

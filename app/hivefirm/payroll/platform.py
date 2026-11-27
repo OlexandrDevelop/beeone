@@ -57,6 +57,7 @@ DESK = {
         {"doctype": "Employee", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Vacation", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Sick Leave", "subsection": "Співробітники і кадрові документи"},
+        {"doctype": "Sick Leave PFU Register", "subsection": "Співробітники і кадрові документи", "column": "reps"},
         {"doctype": "Business Trip", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Vacation Schedule", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Vacation Balance", "subsection": "Звіти", "column": "reps"},

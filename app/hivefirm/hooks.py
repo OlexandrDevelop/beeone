@@ -613,3 +613,12 @@ jinja = {
 
 # «Вивантажити в M.E.Doc» of the forms and the lists of the tax invoices, adjustments and regulated reports (T-2580)
 app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_medoc.js"]
+
+# T-2576: the print «Заява-розрахунок (ПФУ)» of a sick leave
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.absence_forms.pfu_claim_context",
+    ],
+}

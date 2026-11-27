@@ -5,7 +5,8 @@
 the part of the Pension Fund, by months.
 
 Source of truth: docs/зарплата/лікарняний.md. The posted document writes no register: the timesheet, the salary of the
-worked time and the Payroll Accrual read it (hivefirm.payroll.absences).
+worked time and the Payroll Accrual read it (hivefirm.payroll.absences). T-2576: the state of the claim to the Pension
+Fund («Заява-розрахунок ПФУ») is kept after posting.
 """
 
 import frappe
@@ -47,6 +48,10 @@ class SickLeave(HiveFirmDocument):
         if not self.average_daily:
             frappe.throw(_("Не вдалося розрахувати середній заробіток: заповніть заробіток вручну"))
         super()._check_before_post()
+
+    def on_submit(self):
+        # «Заява-розрахунок ПФУ» (T-2576): the fund pays the days from the 6th; the accountant then marks filed / paid
+        self.db_set("pfu_status", "to_file" if (self.fund_days or 0) > 0 else "not_needed", update_modified=False)
 
     def _check_before_unpost(self):
         absences.check_not_accrued(self)

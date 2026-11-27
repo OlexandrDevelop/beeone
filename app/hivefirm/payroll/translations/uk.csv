@@ -489,3 +489,8 @@ liable,Військовозобов'язаний
 conscript,Призовник
 reservist,Резервіст
 not_liable,Не перебуває на військовому обліку
+not_needed,Не потрібна,Sick Leave
+to_file,Подати,Sick Leave
+filed,Подано,Sick Leave
+paid,Оплачено ПФУ,Sick Leave
+refused,Відмова,Sick Leave

@@ -51,3 +51,4 @@ hivefirm.patches.t2559_benefit_kinds
 hivefirm.patches.t2560_dismissal_kinds
 hivefirm.patches.t2561_business_trip_kind
 hivefirm.patches.t2563_totals_by_doctype
+hivefirm.patches.t2576_sick_leave_pfu_status

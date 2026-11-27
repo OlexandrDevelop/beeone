@@ -133,3 +133,27 @@ def business_trip_order_context(doc):
         "funding": doc.funding_source or "",
         "allowance": _money(doc.daily_allowance),
     }
+
+
+
+def pfu_claim_context(doc):
+    """Jinja method: «Заява-розрахунок» to the Pension Fund of a sick leave (T-2576, лікарняний.md, «Заява-розрахунок ПФУ»);
+    the accountant enters the claim on the PFU portal by the print."""
+    common = _common(doc)
+    individual = frappe.db.get_value("Employee", doc.employee, "individual")
+    return {
+        **common,
+        "number": doc.name,
+        "certificate": doc.certificate_number or "",
+        "tax_id": (frappe.db.get_value("Individual", individual, "tax_id") if individual else None) or "",
+        "kind": SICK_KINDS.get(doc.sick_kind, ""),
+        "insurance_years": f"{doc.insurance_years or 0:g}",
+        "percent": f"{doc.percent or 0:g}",
+        "period_from": _date(doc.period_from),
+        "period_to": _date(doc.period_to),
+        "total_earnings": _money(doc.total_earnings),
+        "total_days": doc.total_days or 0,
+        "average_daily": _money(doc.average_daily),
+        "fund_days": doc.fund_days or 0,
+        "fund_amount": _money(doc.fund_amount),
+    }

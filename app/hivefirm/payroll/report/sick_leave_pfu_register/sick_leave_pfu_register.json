@@ -1,0 +1,22 @@
+{
+  "doctype": "Report",
+  "name": "Sick Leave PFU Register",
+  "report_name": "Sick Leave PFU Register",
+  "module": "Payroll",
+  "report_type": "Script Report",
+  "ref_doctype": "Sick Leave",
+  "is_standard": "Yes",
+  "add_total_row": 1,
+  "disabled": 0,
+  "roles": [
+    {"role": "Кадровик"},
+    {"role": "Бухгалтер із зарплати"},
+    {"role": "Бухгалтер"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "date_from", "label": "Date From", "fieldtype": "Date"},
+    {"fieldname": "date_to", "label": "Date To", "fieldtype": "Date"},
+    {"fieldname": "pfu_status", "label": "PFU Claim Status", "fieldtype": "Select", "options": "\nnot_needed\nto_file\nfiled\npaid\nrefused"}
+  ]
+}

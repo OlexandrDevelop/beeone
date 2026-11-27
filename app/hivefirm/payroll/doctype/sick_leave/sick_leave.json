@@ -4,7 +4,7 @@
  "module": "Payroll",
  "engine": "InnoDB",
  "creation": "2026-11-27 15:00:00.000000",
- "modified": "2026-11-27 15:00:00.000000",
+ "modified": "2026-11-27 18:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "field_order": [
@@ -21,6 +21,12 @@
   "insurance_years",
   "percent",
   "amount",
+  "pfu_section",
+  "pfu_status",
+  "pfu_filed_on",
+  "column_break_pfu",
+  "pfu_paid_on",
+  "pfu_comment",
   "calculation_tab",
   "period_from",
   "period_to",
@@ -133,6 +139,42 @@
    "read_only": 1,
    "precision": "2",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "pfu_section",
+   "fieldtype": "Section Break",
+   "label": "PFU Claim"
+  },
+  {
+   "fieldname": "pfu_status",
+   "fieldtype": "Select",
+   "label": "PFU Claim Status",
+   "options": "\nnot_needed\nto_file\nfiled\npaid\nrefused",
+   "allow_on_submit": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "pfu_filed_on",
+   "fieldtype": "Date",
+   "label": "PFU Filed On",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_pfu",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "pfu_paid_on",
+   "fieldtype": "Date",
+   "label": "PFU Paid On",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "pfu_comment",
+   "fieldtype": "Small Text",
+   "label": "PFU Comment",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "calculation_tab",
