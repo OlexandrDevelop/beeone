@@ -79,6 +79,18 @@ def stat_head(title, number, approved, deadline, givers, period_text):
     )
 
 
+def statistics_2026(doc, title, number, approved, deadline, period_text):
+    """Compact printable table for the 2026 State Statistics forms."""
+    info = s.org_info(doc.organization)
+    body = stat_head(title, number, approved, deadline, "Юридичні особи", period_text)
+    body += identification(info)
+    body += '<h2>Показники звіту</h2><table><tr><th>Код</th><th>Показник</th><th>Значення</th></tr>'
+    for row in doc.get("rows") or []:
+        value = row.text_value or row.value or ""
+        body += f'<tr><td>{s.e(row.row_code)}</td><td>{s.e(row.row_title)}</td><td>{s.e(value)}</td></tr>'
+    return body + '</table>' + stat_signature(doc, info)
+
+
 def identification(info, absence=None):
     """«Ідентифікаційні дані респондента» and «Інформація щодо відсутності даних» of the Держстат forms (2024–2025)."""
     legal, actual = parse_address(info.address), parse_address(info.place)

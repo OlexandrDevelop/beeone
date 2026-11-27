@@ -18,6 +18,12 @@ LEGAL_ENTITY_REGIMES = ("llc_general", "llc_ep3")
 STATISTICS_CONDITIONS: dict[str, tuple[str, str, str]] = {
     "stat_enterprise_short": ("Байдуже", "year", "Річна; подають юрособи (малі підприємства)"),
     "stat_labour": ("Так", "quarter", "Квартальна; лише за наявності працівників"),
+    "stat_wage_debt": ("Так", "month", "Місячна; лише за наявності заборгованості"),
+    "stat_investments": ("Байдуже", "quarter", "Квартальна; дані з обліку"),
+    "stat_wholesale": ("Байдуже", "quarter", "Квартальна; дані з обліку"),
+    "stat_retail_stock": ("Байдуже", "quarter", "Квартальна; дані з обліку"),
+    "stat_services_trade": ("Байдуже", "quarter", "Квартальна; за наявності послуг з нерезидентами"),
+    "stat_ict": ("Байдуже", "year", "Річна; рядки вводяться вручну"),
 }
 
 

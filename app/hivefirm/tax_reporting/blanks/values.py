@@ -19,7 +19,10 @@ BLANKS = {"vat_return": "vat_return", "profit_return": "profit_return", "ep_llc"
           "fin_cash_flow": "fin_cash_flow",
           "fin_equity": "fin_equity", "fin_notes": "fin_notes", "excise_return": "excise_return",
           "hire_notice": "hire_notice", "stat_labour": "stat_labour", "stat_vacancies": "stat_vacancies",
-          "stat_disabled": "stat_disabled", "stat_services": "stat_services"}
+          "stat_disabled": "stat_disabled", "stat_services": "stat_services",
+          "stat_wage_debt": "stat_wage_debt", "stat_investments": "stat_investments",
+          "stat_wholesale": "stat_wholesale", "stat_retail_stock": "stat_retail_stock",
+          "stat_services_trade": "stat_services_trade", "stat_ict": "stat_ict"}
 FIN_FORMS = {"full": ["fin_f1", "fin_f2"], "small": ["fin_small"], "micro": ["fin_micro"]}
 
 # the lines of the VAT return of HiveFirm -> the fields of the declaration (наказ МФУ № 21 у редакції № 400 від 09.08.2024)

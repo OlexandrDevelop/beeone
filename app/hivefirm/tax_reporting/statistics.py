@@ -198,7 +198,18 @@ def labour(report):
     return [_row("stat_labour", code, values[code]) for code, *_rest in forms.rows_of("stat_labour")]
 
 
-GENERATORS = {"stat_enterprise_short": enterprise_short, "stat_labour": labour}
+def _new_statistics(kind):
+    def generator(report):
+        from hivefirm.tax_reporting.forms import statistics_2026
+        filters = {"organization": report.organization, "date_from": report.period_from, "date_to": report.period_to}
+        values = statistics_2026.execute(kind, filters)[1]
+        return [_row(kind, row["line_code"], row["value"]) for row in values]
+    return generator
+
+
+GENERATORS = {"stat_enterprise_short": enterprise_short, "stat_labour": labour,
+              **{kind: _new_statistics(kind) for kind in ("stat_wage_debt", "stat_investments", "stat_wholesale",
+                                                           "stat_retail_stock", "stat_services_trade", "stat_ict")}}
 
 
 def merge_rows(existing, computed):
@@ -210,6 +221,7 @@ def merge_rows(existing, computed):
         if old is not None:
             row = {**row, "value": old.get("value"), "is_manual": 1}
         result.append(row)
+    result.extend(row for row in existing if row.get("is_manual") and row.get("row_code") not in {r["row_code"] for r in result})
     return result
 
 

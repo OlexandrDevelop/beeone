@@ -21,6 +21,43 @@ FORMS = "hivefirm.tax_reporting.forms."
 
 PREDEFINED: list[dict] = [
     {
+        "code": "stat_wage_debt",
+        "title": "3-борг (місячна) — звіт про заборгованість із оплати праці (Держстат)",
+        "is_submitted": 1, "recipient": "Держстат", "form_code": "S02", "form_sub": "201", "form_version": "04",
+        "xsd_name": "S0220104.xsd", "periodicity": "month", "deadline_days": 3, "payment_days": None,
+        "generator": FORMS + "stat_wage_debt", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_investments", "title": "2-інвестиції (квартальна) — капітальні інвестиції (Держстат)",
+        "is_submitted": 1, "recipient": "Держстат", "form_code": "S10", "form_sub": "002", "form_version": "19",
+        "xsd_name": "S1000219.xsd", "periodicity": "quarter", "deadline_days": 20, "payment_days": None,
+        "generator": FORMS + "stat_investments", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_wholesale", "title": "1-опт (квартальна) — оптовий товарооборот (Держстат)",
+        "is_submitted": 1, "recipient": "Держстат", "form_code": "S06", "form_sub": "013", "form_version": "18",
+        "xsd_name": "S0601318.xsd", "periodicity": "quarter", "deadline_days": 22, "payment_days": None,
+        "generator": FORMS + "stat_wholesale", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_retail_stock", "title": "3-торг (квартальна) — роздрібна торгівля (Держстат)",
+        "is_submitted": 1, "recipient": "Держстат", "form_code": "S06", "form_sub": "003", "form_version": "21",
+        "xsd_name": "S0600321.xsd", "periodicity": "quarter", "deadline_days": 25, "payment_days": None,
+        "generator": FORMS + "stat_retail_stock", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_services_trade", "title": "9-ЗЕЗ (квартальна) — послуги зовнішньоекономічної діяльності (Держстат)",
+        "is_submitted": 1, "recipient": "Держстат", "form_code": "S05", "form_sub": "009", "form_version": "13",
+        "xsd_name": "S0500913.xsd", "periodicity": "quarter", "deadline_days": 40, "payment_days": None,
+        "generator": FORMS + "stat_services_trade", "signer_role": "Керівник",
+    },
+    {
+        "code": "stat_ict", "title": "1-ІКТ (річна) — використання інформаційно-комунікаційних технологій (Держстат)",
+        "is_submitted": 1, "recipient": "Держстат", "form_code": "S13", "form_sub": "001", "form_version": "13",
+        "xsd_name": "S1300113.xsd", "periodicity": "year", "deadline_days": 90, "payment_days": None,
+        "generator": FORMS + "stat_ict", "signer_role": "Керівник",
+    },
+    {
         "code": "vat_return",
         "title": "Податкова декларація з податку на додану вартість (з додатками)",
         "is_submitted": 1, "recipient": "ДПС",
