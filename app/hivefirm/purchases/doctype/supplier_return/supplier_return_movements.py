@@ -90,10 +90,16 @@ def _rows(doc):
     return result
 
 
-def _own_filter(doc, conditions, values):
+def _own_filter(doc, conditions, values, moment=False):
     if doc.get("name"):
         conditions.append("(`registrar` IS NULL OR `registrar` != %(own)s OR `registrar_type` != %(own_type)s)")
         values.update(own=doc.name, own_type=DOCTYPE)
+    if moment and doc.get("posting_date"):
+        # the stock as it was at the moment of the document, not with the later movements (T-2562)
+        conditions.append(
+            "(`posting_date` < %(moment_date)s OR (`posting_date` = %(moment_date)s AND `posting_time` <= %(moment_time)s))"
+        )
+        values.update(moment_date=doc.posting_date, moment_time=doc.get("posting_time") or "23:59:59")
 
 
 def _stock_sums(doc, row):
@@ -112,7 +118,7 @@ def _stock_sums(doc, row):
     if row.get("batch"):
         conditions.append("`batch` = %(batch)s")
         values["batch"] = row.batch
-    _own_filter(doc, conditions, values)
+    _own_filter(doc, conditions, values, moment=True)
     found = frappe.db.sql(
         f"select coalesce(sum(`qty`), 0), coalesce(sum(`amount`), 0) from `tabStock` where {' and '.join(conditions)}",
         values,

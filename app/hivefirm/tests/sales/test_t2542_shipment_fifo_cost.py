@@ -74,6 +74,14 @@ class TestShipmentFifoCost(HiveFirmTestCase):
         # 10 pieces of the first receipt for 400 and 5 of the second for 300
         self.assertEqual(self._posted_cost(shipment), (700, 700, 700))
 
+    def test_a_repost_reads_the_stock_as_it_was_at_the_moment_of_the_shipment(self):
+        # T-2562: a later shipment takes the first layer; the repost of the earlier one still takes it (400 for 10)
+        early = self._ship(10, posting_date="2026-06-10")
+        self._ship(10, posting_date="2026-06-20")
+        early.reload()
+        early.repost()
+        self.assertEqual(self._posted_cost(early), (400, 400, 400))
+
     def test_the_management_entry_moves_the_cost_from_stock_to_the_cost_of_sales(self):
         shipment = self._ship(4)
         entries = frappe.get_all(
