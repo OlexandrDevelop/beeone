@@ -30,9 +30,10 @@ def _rows(filters):
     totals = {}
     for register, kind in (("Sales Register", "sale"), ("Purchases Register", "purchase")):
         for row in _turnover(register, f.organization, f.date_from, f.date_to):
-            if row.counterparty:
-                totals.setdefault(row.counterparty, {}).setdefault(kind, 0)
-                totals[row.counterparty][kind] += flt(row.amount)
+            counterparty = row.get("counterparty")
+            if counterparty:
+                totals.setdefault(counterparty, {}).setdefault(kind, 0)
+                totals[counterparty][kind] += flt(row.get("amount"))
     names = list(totals)
     if not names:
         return []
@@ -40,11 +41,11 @@ def _rows(filters):
                              fields=["name", "country", "is_related_party", "low_tax_jurisdiction"])
     out = []
     for party in parties:
-        if not (party.is_related_party or party.low_tax_jurisdiction):
+        if not (party.get("is_related_party") or party.get("low_tax_jurisdiction")):
             continue
-        for kind, amount in totals.get(party.name, {}).items():
+        for kind, amount in totals.get(party.get("name"), {}).items():
             if amount > COUNTERPARTY_THRESHOLD:
-                out.append({"counterparty": party.name, "country": party.country, "kind": kind, "amount": amount})
+                out.append({"counterparty": party.get("name"), "country": party.get("country"), "kind": kind, "amount": amount})
     return sorted(out, key=lambda x: (x["counterparty"], x["kind"]))
 
 
