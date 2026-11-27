@@ -7,7 +7,8 @@ Source of truth: docs/бухоблік/проводки-документів.md 
 The payment of salary is posted by the money documents (ВКО-5, СР-4); the payroll statement writes no entries.
 
 - ЗП-1 Дт expense «Оплата праці» Кт 661 (employee) for every accrual row. The account of the expense is РО(доходи і витрати,
-  стаття рядка): the installed default maps the item «Оплата праці» to 23.
+  стаття рядка): the installed default maps the item «Оплата праці» to 23. The benefits paid by the Pension Fund
+  (sick_pay_fund, maternity_pay) go Дт 377 Кт 661 (T-2559).
 - ЗП-2 / ЗП-3 withholding of PIT (641) and military levy (642): the deduction whose kind has the tax «pit» / «military_levy».
 - ЗП-4 other withholdings: Дт 661 Кт 685 (К = payee of the withholding).
 - ЗП-1 / ЗП-5 post the part of the vacation pay and its ESC that РЕЗ-6 does not write off against 471 (vacation_reserve.py).
@@ -44,10 +45,18 @@ def _uncovered(ctx: PostingContext):
     return c.d(c.field(ctx.row, "amount")) - reserve_cover(ctx)
 
 
+# the benefits paid by the Pension Fund: Дт 377 (the claim to ПФУ) instead of an expense (лікарняний.md)
+FUND_KINDS = ("sick_pay_fund", "maternity_pay")
+FUND_ACCOUNT = "377"
+
+
 @rule("ЗП-1", ACCRUAL, source="table:accruals", when=lambda ctx: bool(ctx.row) and _uncovered(ctx) > 0)
 def rule_zp_1(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
-    account, subconto = _expense(doc, row, "payroll")
+    if c.field(row, "earning_kind") in FUND_KINDS:
+        account, subconto = FUND_ACCOUNT, c.lenient(FUND_ACCOUNT)
+    else:
+        account, subconto = _expense(doc, row, "payroll")
     return [
         {
             "dr": account,

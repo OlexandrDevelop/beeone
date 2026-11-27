@@ -5017,3 +5017,37 @@ indexation,Індексація
 Earnings,Нарахування
 Hire Transfer Dismissal Earning,Нарахування кадрового переміщення
 Salary and Earnings,Оклад і нарахування
+Sick Leave,Лікарняний
+Average Earnings Month,Заробіток розрахункового періоду
+Absence Month Amount,Сума відсутності за місяць
+Vacation Kind,Вид відпустки
+Sick Leave Kind,Вид непрацездатності
+Certificate Number,Номер ЕЛН
+Calendar Days,Календарних днів
+Vacation Pay,Сума відпускних
+Total Earnings,Заробіток періоду
+Total Days,Днів періоду
+Pay of the Calculation Period,Заробіток розрахункового періоду
+By Months,По місяцях
+Amounts by Months,Суми по місяцях
+Insurance Years,"Страховий стаж, років"
+Benefit Amount,Сума допомоги
+Employer Days,Днів роботодавця
+Employer Amount,Сума роботодавця
+Fund Days,Днів ПФУ
+Fund Amount,Сума ПФУ
+Counted Earnings,Врахований заробіток
+Entered Manually,Введено вручну
+annual_main,Щорічна основна
+annual_additional,Щорічна додаткова
+study,Навчальна
+unpaid,Без збереження заробітної плати
+maternity,Вагітність і пологи
+childcare,Догляд за дитиною до 3 років
+illness,Захворювання
+injury,Травма не на виробництві
+work_injury,Нещасний випадок на виробництві
+vacation_order,Наказ про відпустку (П-3)
+average_earnings_calc,Розрахунок середнього заробітку
+sick_average_earnings_calc,Розрахунок середнього заробітку
+Немає нарахувань у HiveFirm,Немає нарахувань у HiveFirm

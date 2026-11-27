@@ -54,8 +54,12 @@ def _timesheet_rows(employee, pay_period, organization):
 
 
 def _days_hours(employee, schedule, pay_period):
-    """Schedule hours of the days of employment in the month, from hiring to dismissal inclusive."""
+    """Schedule hours of the days of employment in the month, from hiring to dismissal inclusive; the days of the posted
+    vacations and sick leaves are not worked (T-2559)."""
+    from hivefirm.payroll.absences import absence_marks
+
     first, last = month_start(pay_period), month_end(pay_period)
+    absent = absence_marks(employee, first, last)
     records = [r for r in history(employee) if getdate(r["period"]) <= last]
     total = Decimal(0)
     for index, record in enumerate(records):
@@ -67,7 +71,8 @@ def _days_hours(employee, schedule, pay_period):
             end = min(last, getdate(records[index + 1]["period"]) - timedelta(days=1))
         day = start
         while day <= end:
-            total += day_hours(schedule, day)
+            if day not in absent:
+                total += day_hours(schedule, day)
             day += timedelta(days=1)
     return total
 

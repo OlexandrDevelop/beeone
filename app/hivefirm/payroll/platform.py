@@ -55,6 +55,8 @@ DESK = {
         {"doctype": "Hire Transfer Dismissal", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Individual", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Employee", "subsection": "Співробітники і кадрові документи"},
+        {"doctype": "Vacation", "subsection": "Співробітники і кадрові документи"},
+        {"doctype": "Sick Leave", "subsection": "Співробітники і кадрові документи"},
         {"doctype": "Work Schedule", "subsection": "Табель"},
         {"doctype": "Timesheet", "subsection": "Табель"},
         {"doctype": "Payroll Accrual", "subsection": "Нарахування і виплата"},

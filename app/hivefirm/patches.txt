@@ -47,3 +47,4 @@ hivefirm.patches.t2557_subaccounts
 hivefirm.finance.patches.fill_management_account_subconto
 hivefirm.patches.t_xml_report_kind_codes
 hivefirm.patches.t2558_planned_earnings_basis
+hivefirm.patches.t2559_benefit_kinds
