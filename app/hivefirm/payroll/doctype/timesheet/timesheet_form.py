@@ -268,6 +268,7 @@ def apply_mark(doc, row, mark=None):
     row.hours = hours
     if mark != WORKED:
         row.overtime_hours = 0
+        row.night_hours = row.holiday_hours = row.holiday_overtime_hours = 0
 
 
 def _reindex(doc):
@@ -395,6 +396,7 @@ def validate_days(doc):
             frappe.throw(_(MESSAGE_HOURS_ZERO).format(_mark_title(mark), number), frappe.ValidationError)
         if overtime < 0 or overtime > hours:
             frappe.throw(_(MESSAGE_OVERTIME).format(number), frappe.ValidationError)
+        validate_special_hours(row, number)
 
 
 # ---------------------------------------------------------------- totals
@@ -456,7 +458,7 @@ def row_visible_fields(row):
     """`overtime_hours` only for the mark «Працював»."""
     fields = {"idx", "employee", "work_date", "mark", "hours"}
     if _row_value(row, "mark") == WORKED:
-        fields.add("overtime_hours")
+        fields.update({"overtime_hours", "night_hours", "holiday_hours", "holiday_overtime_hours"})
     return fields
 
 
@@ -480,3 +482,14 @@ def visible_fields(doc):
 
     hidden = set() if is_enabled("use_multiple_organizations") else {"organization"}
     return {df.fieldname for df in frappe.get_meta(DOCTYPE).fields} - hidden
+
+
+def validate_special_hours(row, number):
+    """T-2586: night may overlap, holiday and overtime may not."""
+    hours = flt(row.get("hours"))
+    overtime, night, holiday, excess = (flt(row.get(f)) for f in
+        ("overtime_hours", "night_hours", "holiday_hours", "holiday_overtime_hours"))
+    if any(v < 0 or v > hours for v in (night, holiday, excess)) or excess > holiday or overtime + holiday > hours:
+        frappe.throw(_("Invalid special hours (row {0})").format(number), frappe.ValidationError)
+    if row.get("mark") != WORKED and any((overtime, night, holiday, excess)):
+        frappe.throw(_("Special hours require the Worked mark (row {0})").format(number), frappe.ValidationError)

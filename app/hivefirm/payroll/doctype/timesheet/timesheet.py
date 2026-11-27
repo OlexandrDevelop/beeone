@@ -287,7 +287,8 @@ def apply_worked_time(doc) -> list[str]:
             rows[(employee, date)] = row
         row.mark = WORKED
         row.hours = hours
-        row.overtime_hours = flt(max(hours - norm, 0), 2)
+        row.overtime_hours = flt(max(hours - norm - flt(row.get("holiday_hours")), 0), 2)
+        row.holiday_overtime_hours = min(flt(row.get("holiday_hours")), max(hours - norm, 0))
     _reindex(doc)
     for message in messages:
         frappe.msgprint(message, indicator="orange")

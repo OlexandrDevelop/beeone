@@ -21,6 +21,7 @@
   "ssc_self_payer",
   "ssc_base_kind",
   "create_bad_debt_reserve",
+  "night_pay_percent",
   "comment"
  ],
  "fields": [
@@ -37,6 +38,7 @@
   {"default": "0", "fieldname": "ssc_self_payer", "fieldtype": "Check", "label": "SSC Self Payer"},
   {"fieldname": "ssc_base_kind", "fieldtype": "Select", "label": "SSC Base Kind Default", "options": "\nminimum\nchosen\nexempt"},
   {"default": "0", "fieldname": "create_bad_debt_reserve", "fieldtype": "Check", "label": "Create Bad Debt Reserve"},
+  {"fieldname": "night_pay_percent", "fieldtype": "Float", "label": "Night Pay, %", "precision": "2", "default": "20", "reqd": 1},
   {"fieldname": "comment", "fieldtype": "Text", "label": "Comment"}
  ],
  "permissions": [

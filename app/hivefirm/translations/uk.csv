@@ -5135,3 +5135,13 @@ Subconto DocType 2,Тип документа субконто 2
 Subconto DocType 3,Тип документа субконто 3
 Код КАТОТТГ,Код КАТОТТГ
 "Ставку ПДВ (рядок {0}) вимкнено","Ставку ПДВ (рядок {0}) вимкнено"
+Night Hours,Нічні години
+Holiday and Weekend Hours,Святкові та вихідні години
+Holiday Hours Above Norm,Святкові години понад норму
+"Night Pay, %","Доплата за нічні години, %"
+Night pay must be at least 20%,Доплата за нічні години має бути не менше 20 %
+Invalid special hours (row {0}),Некоректні спеціальні години (рядок {0})
+Special hours require the Worked mark (row {0}),Спеціальні години дозволені лише для позначки «Працював» (рядок {0})
+A positive monthly norm is required for special-hour pay,Для оплати спеціальних годин потрібна додатна місячна норма
+Multiple base pay rates for special-hour pay: {0},Кілька базових ставок для оплати спеціальних годин: {0}
+Special-hour earning kind is missing: {0},Відсутній вид оплати спеціальних годин: {0}

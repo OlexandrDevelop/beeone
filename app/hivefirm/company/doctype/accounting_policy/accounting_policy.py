@@ -26,6 +26,9 @@ class AccountingPolicy(Document):
         policy.check_tax_resources(self)
         policy.check_cost_method(self)
         policy.check_other_resources(self)
+        from hivefirm.payroll.calc.special_hours import validate_night_percent
+
+        validate_night_percent(self.get("night_pay_percent"))
         duplicate = frappe.db.get_value(
             self.doctype,
             {"organization": self.organization, "valid_from": self.valid_from, "name": ["!=", self.name or ""]},

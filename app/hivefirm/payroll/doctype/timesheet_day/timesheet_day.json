@@ -10,7 +10,10 @@
   "work_date",
   "mark",
   "hours",
-  "overtime_hours"
+  "overtime_hours",
+  "night_hours",
+  "holiday_hours",
+  "holiday_overtime_hours"
  ],
  "fields": [
   {
@@ -51,6 +54,33 @@
    "label": "Overtime Hours",
    "precision": "2",
    "length": 4,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "night_hours",
+   "fieldtype": "Float",
+   "label": "Night Hours",
+   "precision": "2",
+   "default": "0",
+   "depends_on": "eval:doc.mark=='worked'",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "holiday_hours",
+   "fieldtype": "Float",
+   "label": "Holiday and Weekend Hours",
+   "precision": "2",
+   "default": "0",
+   "depends_on": "eval:doc.mark=='worked'",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "holiday_overtime_hours",
+   "fieldtype": "Float",
+   "label": "Holiday Hours Above Norm",
+   "precision": "2",
+   "default": "0",
+   "depends_on": "eval:doc.mark=='worked'",
    "in_list_view": 1
   }
  ]

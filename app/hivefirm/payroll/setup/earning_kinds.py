@@ -13,6 +13,9 @@ CONTROLLER = "hivefirm.payroll.doctype.earning_deduction_kind.earning_deduction_
 
 # code, title, class, method, calc_order, item predefined_id, tax, rates
 PREDEFINED = (
+    ("overtime_pay", "Оплата надурочних годин", "accrual", "fixed", 21, "payroll", None, ()),
+    ("night_pay", "Доплата за нічні години", "accrual", "fixed", 22, "payroll", None, ()),
+    ("holiday_pay", "Доплата за роботу у святкові та вихідні дні", "accrual", "fixed", 23, "payroll", None, ()),
     ("writ_deduction", "Утримання за виконавчим документом", "deduction", "manual", 95, None, None, ()),
     ("salary", "Оклад", "accrual", "salary", 10, "payroll", None, ()),
     ("hourly_pay", "Погодинна оплата", "accrual", "hourly", 10, "payroll", None, ()),

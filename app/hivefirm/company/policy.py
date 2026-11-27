@@ -19,6 +19,7 @@ RESOURCES = (
     "ssc_self_payer",
     "ssc_base_kind",
     "create_bad_debt_reserve",
+    "night_pay_percent",
 )
 
 
@@ -38,6 +39,7 @@ def initial_values(organization):
         "ssc_self_payer": 1 if sole_proprietor else 0,
         "ssc_base_kind": "minimum" if sole_proprietor else "",
         "create_bad_debt_reserve": 0,
+        "night_pay_percent": 20,
     }
 
 

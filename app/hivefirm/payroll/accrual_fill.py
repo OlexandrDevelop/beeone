@@ -14,6 +14,7 @@ from frappe.utils import flt, getdate
 
 from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import (
     apply_salary,
+    apply_hourly,
     hr_department,
     month_end,
     month_start,
@@ -117,8 +118,11 @@ def _calculate(doc, rows):
             continue
         holder = frappe._dict(row)
         apply_salary(doc, holder)
+        apply_hourly(doc, holder)
         row.update({f: holder.get(f) for f in ("qty", "amount")})
-    return rows + _indexation_rows(doc, rows)
+    from hivefirm.payroll.calc.special_hours import accrual_rows
+
+    return rows + _indexation_rows(doc, rows) + accrual_rows(doc, rows)
 
 
 def _indexation_rows(doc, rows):

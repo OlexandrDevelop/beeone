@@ -4,9 +4,9 @@
 """Payroll Accrual: algorithm А2, the «Оклад за відпрацьованим часом» method (ZAR-052).
 
 Source: docs/зарплата/нарахування-зарплати.md (Алгоритми › А2). ``amount = round(rate × worked / norm, 2)``, ``amount = rate``
-when worked ≥ norm. Worked = Σ (``hours − overtime_hours``) of the «worked» marks of the posted timesheets of the month
+when worked ≥ norm. Worked = Σ (``hours − overtime_hours − holiday_overtime_hours``) of the «worked» marks of the posted timesheets of the month
 (organization and unit of the employee); without a timesheet it is the schedule norm of the days of employment in the month.
-Overtime, night and holiday hours are not paid here: ``overtime`` is only a hint from the timesheet.
+T-2586: overtime and holiday hours above norm are excluded here and paid by special_hours.
 """
 
 import calendar
@@ -47,7 +47,7 @@ def _timesheet_rows(employee, pay_period, organization):
     rows = frappe.get_all(
         "Timesheet Day",
         filters={"parent": ["in", sheets], "parenttype": "Timesheet", "employee": employee},
-        fields=["mark", "hours", "overtime_hours"],
+        fields=["mark", "hours", "overtime_hours", "night_hours", "holiday_hours", "holiday_overtime_hours"],
         limit_page_length=0,
     )
     return rows or None
@@ -92,7 +92,7 @@ def calc_salary(employee, rate, pay_period, organization=None):
         worked = flt(_days_hours(employee, schedule, pay_period), 2)
         overtime = 0
     else:
-        worked = flt(sum(flt(r.hours) - flt(r.overtime_hours) for r in rows if r.mark == "worked"), 2)
+        worked = flt(sum(flt(r.hours) - flt(r.overtime_hours) - flt(r.get("holiday_overtime_hours")) for r in rows if r.mark == "worked"), 2)
         overtime = flt(sum(flt(r.overtime_hours) for r in rows if r.mark == "worked"), 2)
     if norm <= 0:
         amount = 0

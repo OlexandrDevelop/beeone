@@ -20,6 +20,12 @@ def hourly_qty(employee, pay_period, organization=None):
     """Hours of the employee in the month from the register, without the records excluded from the payroll."""
     if not (employee and pay_period):
         return 0
+    from hivefirm.payroll.calc.salary import _timesheet_rows
+
+    rows = _timesheet_rows(employee, pay_period, organization)
+    if rows is not None:
+        return flt(sum(flt(r.hours) - flt(r.overtime_hours) - flt(r.get("holiday_overtime_hours"))
+                       for r in rows if r.mark == "worked"), 2)
     filters = {
         "employee": employee,
         "record_kind": "hourly",
