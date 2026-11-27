@@ -255,6 +255,10 @@ def build(xsd_name, head, body, what=None) -> bytes:
     what = what or xsd_name
     root = etree.Element("DECLAR", nsmap={"xsi": XSI})
     root.set(f"{{{XSI}}}noNamespaceSchemaLocation", xsd_name)
+    # the head is generic: a value the head of this XSD has no element for is dropped (the forms of Держстат have no
+    # C_STI_ORIG / LINKED_DOCS); a fixed value of the XSD (C_DOC_VER «8», not «08») wins
+    names = {e.name: e for e in schema_.head}
+    head = {k: (names[k].fixed if names[k].fixed is not None else v) for k, v in head.items() if k in names}
     _fill(schema_, etree.SubElement(root, "DECLARHEAD"), schema_.head, head, what)
     _fill(schema_, etree.SubElement(root, "DECLARBODY"), schema_.body, body, what)
     if not schema_.validator.validate(root):
@@ -344,7 +348,8 @@ def file_name(doc, document: Document) -> str:
     office = tax_office(doc.organization)
     period = period_of(doc)
     return "".join((
-        office, organization_code(doc.organization).zfill(10), document.c_doc, document.c_doc_sub, document.c_doc_ver,
+        office, organization_code(doc.organization).zfill(10), document.c_doc, document.c_doc_sub,
+        f"{int(document.c_doc_ver):02d}",
         "1", f"{DOC_TYPES.get(doc.report_type or 'original', 0):02d}", f"{int(document.c_doc_cnt):07d}",
         str(period["PERIOD_TYPE"]), f"{period['PERIOD_MONTH']:02d}", f"{period['PERIOD_YEAR']:04d}", office,
     )) + ".xml"
@@ -374,7 +379,7 @@ def report_files(name, fill_date=None) -> list[tuple[str, bytes]]:
         built.append((appendix_name, data))
         linked.append({
             "NUM": number, "TYPE": 1, "C_DOC": appendix.c_doc, "C_DOC_SUB": appendix.c_doc_sub,
-            "C_DOC_VER": appendix.c_doc_ver, "C_DOC_TYPE": DOC_TYPES.get(doc.report_type or "original", 0),
+            "C_DOC_VER": str(int(appendix.c_doc_ver)), "C_DOC_TYPE": DOC_TYPES.get(doc.report_type or "original", 0),
             "C_DOC_CNT": appendix.c_doc_cnt, "C_DOC_STAN": 1, "FILENAME": appendix_name,
         })
     main_data = build(main.xsd, head_values(doc, main, fill_date, linked), main.body, main.title or main.xsd)
