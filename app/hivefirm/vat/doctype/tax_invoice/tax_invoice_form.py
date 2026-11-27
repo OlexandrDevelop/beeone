@@ -81,9 +81,19 @@ def _fill_by_base(doc):
         tin, name, branch = frappe.db.get_value(
             "Counterparty", counterparty, ["itn", "full_name", "branch_code"]
         ) or (None, None, None)
-        _set(doc, "buyer_tin", tin)
-        _set(doc, "buyer_name", name or frappe.db.get_value("Counterparty", counterparty, "counterparty_name"))
-        _set(doc, "buyer_branch", branch)
+        if tin:
+            _set(doc, "buyer_tin", tin)
+            _set(doc, "buyer_name", name or frappe.db.get_value("Counterparty", counterparty, "counterparty_name"))
+            _set(doc, "buyer_branch", branch)
+        else:
+            # T-2564: a buyer without an ITN is not a VAT payer — the invoice is not given to the buyer (reason 02),
+            # the buyer is «Неплатник» with the ITN 100000000000 (податкова-накладна.md, А9 / ЄРПН)
+            from hivefirm.vat.integrations.erpn_body import NON_PAYER_NAME, NON_PAYER_TIN
+
+            _set(doc, "no_invoice_reason", "buyer_not_payer")
+            _set(doc, "buyer_tin", NON_PAYER_TIN)
+            _set(doc, "buyer_name", NON_PAYER_NAME)
+            _set(doc, "buyer_branch", None)
     event_date = server.base_event_date(document_type, document)
     if event_date:
         _set(doc, "invoice_date", str(event_date)[:10])
