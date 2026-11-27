@@ -101,6 +101,10 @@ def employment_days(employee, start, end):
     days = set()
     for index, record in enumerate(records):
         if not record["is_working"]:
+            # the day of the dismissal is the last working day (КЗпП ст. 47)
+            day = getdate(record["period"])
+            if index and records[index - 1]["is_working"] and start <= day <= end:
+                days.add(day)
             continue
         first = max(getdate(record["period"]), start)
         last = end
@@ -343,4 +347,8 @@ def accrual_rows(organization, employee, pay_period):
             (doctype, organization, employee, month),
         )
         out.extend({"earning_kind": kind, "qty": float(days or 0), "amount": float(amount or 0)} for kind, days, amount in rows)
+    # the compensation of the unused vacation and the severance pay of a dismissal (T-2560)
+    from hivefirm.payroll.vacation_balance import dismissal_rows
+
+    out.extend(dismissal_rows(organization, employee, pay_period))
     return out

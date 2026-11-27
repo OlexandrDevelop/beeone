@@ -20,7 +20,10 @@ TABLE = "employees"
 OPERATION_KINDS = ("hire", "transfer", "dismissal")
 # columns of the table «Співробітники» shown for each kind of operation
 HIRE_COLUMNS = ("department", "position", "work_schedule", "employment_type", "salary_amount")
-DISMISSAL_COLUMNS = ("dismissal_reason",)
+# T-2560: the compensation of the unused vacation and the severance pay of a dismissal (optional, numbers)
+COMPENSATION_COLUMNS = ("compensation_days", "compensation_average", "compensation_amount", "severance_amount")
+DISMISSAL_COLUMNS = ("dismissal_reason", *COMPENSATION_COLUMNS)
+NUMBER_COLUMNS = ("salary_amount", *COMPENSATION_COLUMNS)
 COLUMNS_BY_KIND = {"hire": HIRE_COLUMNS, "transfer": HIRE_COLUMNS, "dismissal": DISMISSAL_COLUMNS}
 ALL_COLUMNS = HIRE_COLUMNS + DISMISSAL_COLUMNS
 
@@ -89,7 +92,7 @@ def on_change_operation_kind(doc, row=None):
         confirm(CONFIRM_COLUMNS, key="clear_kind_columns")
     for r in rows:
         for c in hidden:
-            set_value(r, c, 0 if c == "salary_amount" else None)
+            set_value(r, c, 0 if c in NUMBER_COLUMNS else None)
 
 
 @on_change(DOCTYPE, "organization")
@@ -334,8 +337,9 @@ def can_see_rates(user=None):
 def row_field_state(doc, fieldname):
     """Availability of a column: {"hidden": bool, "reqd": bool}; hiding never clears the value."""
     shown = fieldname in visible_row_fields(doc)
-    if fieldname == "salary_amount":
-        return {"hidden": not (shown and can_see_rates()), "reqd": False}
+    if fieldname in NUMBER_COLUMNS:
+        rates = fieldname not in ("compensation_days",)
+        return {"hidden": not (shown and (can_see_rates() or not rates)), "reqd": False}
     return {"hidden": not shown, "reqd": shown}
 
 

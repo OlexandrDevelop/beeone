@@ -13,7 +13,11 @@
   "work_schedule",
   "employment_type",
   "dismissal_reason",
-  "salary_amount"
+  "salary_amount",
+  "compensation_days",
+  "compensation_average",
+  "compensation_amount",
+  "severance_amount"
  ],
  "fields": [
   {
@@ -69,6 +73,33 @@
    "label": "Salary Amount",
    "precision": "2",
    "length": 15
+  },
+  {
+   "fieldname": "compensation_days",
+   "fieldtype": "Float",
+   "label": "Compensation Days",
+   "precision": "2"
+  },
+  {
+   "fieldname": "compensation_average",
+   "fieldtype": "Currency",
+   "label": "Average Daily Pay",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "compensation_amount",
+   "fieldtype": "Currency",
+   "label": "Vacation Compensation",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "severance_amount",
+   "fieldtype": "Currency",
+   "label": "Severance Pay",
+   "precision": "2"
   }
- ]
+ ],
+ "modified": "2026-11-27 17:00:00.000000"
 }

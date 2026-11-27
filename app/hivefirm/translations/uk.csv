@@ -5051,3 +5051,19 @@ vacation_order,Наказ про відпустку (П-3)
 average_earnings_calc,Розрахунок середнього заробітку
 sick_average_earnings_calc,Розрахунок середнього заробітку
 Немає нарахувань у HiveFirm,Немає нарахувань у HiveFirm
+Vacation Schedule,Графік відпусток
+Vacation Schedule Row,Рядок графіка відпусток
+Vacation Balance,Залишки відпусток
+Vacation Balance On,Залишок відпустки на
+Vacation Balance Days,"Залишок відпустки, днів"
+Annual Vacation Days,Днів щорічної відпустки
+Compensation Days,Днів компенсації відпустки
+Vacation Compensation,Компенсація відпустки
+Severance Pay,Вихідна допомога
+Balance at the Start of the Year,Залишок на початок року
+Vacations,Відпустки
+Earned,Набуто
+Used,Використано
+Compensated,Компенсовано
+Working Only,Лише діючі
+vacation_schedule_print,Графік відпусток

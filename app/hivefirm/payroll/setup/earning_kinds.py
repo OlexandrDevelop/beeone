@@ -23,6 +23,9 @@ PREDEFINED = (
     # T-2559: the benefits paid by the Pension Fund (лікарняний.md); the item is not used by ЗП-1 (Дт 377)
     ("sick_pay_fund", "Допомога з ТН за рахунок ПФУ", "accrual", "manual", 10, "payroll", None, ()),
     ("maternity_pay", "Допомога у зв'язку з вагітністю та пологами", "accrual", "manual", 10, "payroll", None, ()),
+    # T-2560: the payments of a dismissal (кадрове-переміщення.md, «Компенсація при звільненні»)
+    ("vacation_comp", "Компенсація невикористаної відпустки", "accrual", "manual", 10, "payroll", None, ()),
+    ("severance_pay", "Вихідна допомога", "accrual", "manual", 10, "payroll", None, ()),
     ("indexation", "Індексація зарплати", "accrual", "indexation", 20, "payroll", None, ()),
     ("pit", "ПДФО", "deduction", "pit", 80, None, "pit",
      ({"valid_from": "2015-01-01", "rate_percent": 18}, {"valid_from": "2026-01-01", "rate_percent": 18})),
@@ -58,6 +61,8 @@ PREDEFINED = (
 
 # accruals without PIT and military levy: the maternity benefit (ПКУ п. 165.1.1)
 NOT_TAXABLE = ("maternity_pay",)
+# accruals without ЄСВ: the severance pay (ПКМУ № 1170, the list of payments without ЄСВ)
+NOT_IN_SSC_BASE = ("severance_pay",)
 
 
 def _item(predefined_id):
@@ -91,7 +96,7 @@ def ensure_predefined_kinds():
                 "calc_order": order,
                 "is_predefined": 1,
                 "is_taxable": 1 if earning_class == "accrual" and code not in NOT_TAXABLE else 0,
-                "in_ssc_base": 1 if earning_class == "accrual" else 0,
+                "in_ssc_base": 1 if earning_class == "accrual" and code not in NOT_IN_SSC_BASE else 0,
                 "income_expense_item": _item(item) if item else None,
                 "tax": tax,
                 "rates": [dict(row) for row in rates],

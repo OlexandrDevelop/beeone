@@ -92,3 +92,32 @@ def average_earnings_context(doc):
             for r in doc.distribution
         ],
     }
+
+
+def vacation_schedule_context(doc):
+    """Jinja method: the print of «Графік відпусток» (T-2560, графік-відпусток.md)."""
+    org = frappe.db.get_value("Organization", doc.organization, ["full_name", "title", "edrpou"], as_dict=True) or {}
+    rows = []
+    for row in sorted(doc.rows, key=lambda r: (str(r.date_from or "9999"), r.idx)):
+        emp = frappe.db.get_value("Employee", row.employee, ["employee_number", "title", "individual", "department", "position"], as_dict=True) or {}
+        rows.append({
+            "name": _title("Individual", emp.get("individual"), "full_name") or emp.get("title") or row.employee,
+            "number": emp.get("employee_number") or "",
+            "position": _position(emp.get("position")).get("title") or "",
+            "department": _title("Business Unit", emp.get("department")),
+            "days": row.days or "",
+            "date_from": _date(row.date_from),
+            "date_to": _date(row.date_to),
+            "note": row.note or "",
+        })
+    on = doc.posting_date
+    return {
+        "organization": org.get("full_name") or org.get("title") or doc.organization,
+        "edrpou": org.get("edrpou") or "",
+        "year": doc.year,
+        "number": doc.name,
+        "date": _date(on),
+        "rows": rows,
+        "head": _signer(doc.organization, "head", on),
+        "chief_accountant": _signer(doc.organization, "chief_accountant", on),
+    }

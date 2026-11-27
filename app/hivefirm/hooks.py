@@ -604,5 +604,7 @@ jinja = {
         *globals().get("jinja", {}).get("methods", []),
         "hivefirm.payroll.print_format.absence_forms.vacation_order_context",
         "hivefirm.payroll.print_format.absence_forms.average_earnings_context",
+        # T-2560: the print of «Графік відпусток»
+        "hivefirm.payroll.print_format.absence_forms.vacation_schedule_context",
     ],
 }

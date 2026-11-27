@@ -87,6 +87,9 @@ class HireTransferDismissal(HiveFirmDocument):
         validate_employee_rows(self)
         validate_condition_columns(self)
         validate_earning_rows(self)
+        from hivefirm.payroll.vacation_balance import fill_dismissal
+
+        fill_dismissal(self)
 
     def check_header(self):
         """Save: kind and organization are filled; the payroll option is on."""
@@ -161,7 +164,26 @@ class HireTransferDismissal(HiveFirmDocument):
     def _check_before_unpost(self):
         self.check_period_open()
         self.check_dependent_documents()
+        self.check_compensation_not_accrued()
         super()._check_before_unpost()
+
+    def check_compensation_not_accrued(self):
+        """T-2560: the compensation and the severance pay of a dismissal are not in a posted Payroll Accrual yet."""
+        if self.operation_kind != "dismissal":
+            return
+        for row in self.get("employees") or []:
+            if not (row.get("employee") and (flt(row.get("compensation_amount")) or flt(row.get("severance_amount")))):
+                continue
+            month = frappe.utils.get_first_day(frappe.utils.getdate(row.effective_date or self.posting_date))
+            found = frappe.db.sql(
+                """select a.name from `tabPayroll Accrual` a
+                join `tabPayroll Accrual Item` i on i.parent = a.name and i.parenttype = 'Payroll Accrual'
+                where a.docstatus = 1 and a.organization = %s and a.pay_period = %s and i.employee = %s
+                  and i.earning_kind in ('vacation_comp', 'severance_pay') limit 1""",
+                (self.organization, month, row.employee),
+            )
+            if found:
+                frappe.throw(_("Суми вже нараховано документом {0}").format(found[0][0]))
 
     def check_dependent_documents(self, reposting=False):
         """ZAR-026: the records written by this document cannot go (cancel) or move back (repost) under posted documents."""

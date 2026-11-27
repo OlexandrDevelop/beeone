@@ -21,6 +21,9 @@
   "payout_method",
   "iban",
   "user",
+  "annual_vacation_days",
+  "vacation_opening_date",
+  "vacation_opening_days",
   "comment",
   "deletion_mark",
   "planned_earnings_section",
@@ -153,6 +156,22 @@
    "search_index": 1
   },
   {
+   "fieldname": "annual_vacation_days",
+   "fieldtype": "Int",
+   "label": "Annual Vacation Days"
+  },
+  {
+   "fieldname": "vacation_opening_date",
+   "fieldtype": "Date",
+   "label": "Vacation Balance On"
+  },
+  {
+   "fieldname": "vacation_opening_days",
+   "fieldtype": "Float",
+   "label": "Vacation Balance Days",
+   "precision": "2"
+  },
+  {
    "fieldname": "comment",
    "fieldtype": "Text",
    "label": "Comment"
@@ -267,5 +286,5 @@
  "sort_order": "ASC",
  "states": [],
  "title_field": "title",
- "modified": "2026-11-27 14:00:00.000000"
+ "modified": "2026-11-27 17:00:00.000000"
 }
