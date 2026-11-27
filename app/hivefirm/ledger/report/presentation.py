@@ -95,19 +95,29 @@ class Presenter:
 
     def prefetch(self, kind, values, doctypes=None):
         """Read the texts of many values of one kind at once; `doctypes` {value: DocType} when the caller knows them."""
+        from frappe.beeone.accounting_query import split_typed
+
         values = [v for v in set(values) if v and (kind, v) not in self.text]
         if not values:
             return
         reference, dynamic = self._kind(kind)
         known = dict(doctypes or {})
+        # a typed value («DocType<sep>name», a report grouped by the DocType of a dynamic subconto) knows its DocType
+        names = {}
+        for v in values:
+            typed_doctype, name = split_typed(v)
+            names[v] = name
+            if typed_doctype:
+                known[v] = typed_doctype
         if dynamic or not reference:
             missing = [v for v in values if v not in known]
             if missing and kind:
-                known.update(self._doctypes(kind, missing))
-        pairs = [(known.get(v) or reference, v) for v in values]
-        found = titles(pairs)
-        for doctype, value in pairs:
-            self.text[(kind, value)] = found.get((doctype, value)) or value
+                found_types = self._doctypes(kind, [names[v] for v in missing])
+                known.update({v: found_types.get(names[v]) for v in missing if found_types.get(names[v])})
+        pairs = [(v, known.get(v) or reference, names[v]) for v in values]
+        found = titles([(doctype, name) for _v, doctype, name in pairs])
+        for value, doctype, name in pairs:
+            self.text[(kind, value)] = found.get((doctype, name)) or name
 
     def __call__(self, kind, value, doctype=None):
         if not value:

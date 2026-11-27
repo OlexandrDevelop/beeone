@@ -50,3 +50,4 @@ hivefirm.patches.t2558_planned_earnings_basis
 hivefirm.patches.t2559_benefit_kinds
 hivefirm.patches.t2560_dismissal_kinds
 hivefirm.patches.t2561_business_trip_kind
+hivefirm.patches.t2563_totals_by_doctype

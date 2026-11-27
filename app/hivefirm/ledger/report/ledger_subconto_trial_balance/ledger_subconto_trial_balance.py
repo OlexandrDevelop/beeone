@@ -319,7 +319,10 @@ def get_data(filters):
             continue
         flt_slots = [(kinds.index(kind), values) for kind, values in kind_filters.items()]
         slow = bool(only & (set(kinds_of_levels) | set(kind_filters)))
-        group = aq.Group([code], level_slots=slots, filters=flt_slots, slow=slow)
+        # dynamic kinds (a settlement document) are grouped with their DocType (T-2563)
+        typed = [slot for slot, kind in zip(slots, kinds_of_levels)
+                 if slot is not None and frappe.get_cached_value("Subconto Kind", kind, "is_dynamic")]
+        group = aq.Group([code], level_slots=slots, filters=flt_slots, slow=slow, typed=typed)
         args = dict(organizations=organizations, currency=currency, by_currency=False, n_levels=len(kinds_of_levels))
 
         def add(values, part, vec, reg=""):
@@ -407,7 +410,7 @@ def get_data(filters):
         for child in children:
             depth = len(child) - 1
             subconto = {
-                kind: child[i] for i, kind in enumerate(levels[: depth + 1]) if child[i] and kind != structure.REGISTRAR
+                kind: aq.split_typed(child[i])[1] for i, kind in enumerate(levels[: depth + 1]) if child[i] and kind != structure.REGISTRAR
             }
             extra = {
                 "object_kind": levels[depth],

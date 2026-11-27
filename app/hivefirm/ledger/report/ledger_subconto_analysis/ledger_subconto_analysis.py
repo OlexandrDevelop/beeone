@@ -143,8 +143,10 @@ def _groups(filters):
         for code, (slot, only) in _kind_slots(account, kind).items():
             slots[code] = (slot, only)
     values = filters.subconto_values
+    # a dynamic kind (a settlement document) is grouped with its DocType: same numbers of different kinds apart (T-2563)
+    typed = bool(frappe.get_cached_value("Subconto Kind", kind, "is_dynamic"))
     groups = [
-        aq.Group([code], level_slots=[slot], filters=[(slot, values)] if values else [], slow=only)
+        aq.Group([code], level_slots=[slot], filters=[(slot, values)] if values else [], slow=only, typed=[slot] if typed else ())
         for code, (slot, only) in sorted(slots.items())
     ]
     return groups, {code: slot for code, (slot, _only) in slots.items()}
@@ -311,7 +313,7 @@ def _regrouped(filters, by_value, corr, levels, cells=None, moments=None):
         known = levels[: levels.index(row["group_dimension"]) + 1]
         value = row.get("subconto_value") if "value" in known else None
         account = row.get("account") if "account" in known else None
-        row["code"] = value if row["group_dimension"] == "value" else ""
+        row["code"] = aq.split_typed(value)[1] if value and row["group_dimension"] == "value" else ""
         if value and account:
             row.update(row_type="account", drill=drill_account(filters, value, account))
         elif value:
@@ -340,7 +342,7 @@ def _corr_turnovers(filters, slots, by_value):
     result = {}
     for value, accounts in by_value.items():
         for account in accounts:
-            group = aq.Group([account], filters=[(slots[account], [value])])
+            group = aq.Group([account], filters=[(slots[account], [aq.split_typed(value)[1]])])
             for (_acc, corr_account), (debit, credit) in aq.acc_corr_turnover(
                 REGISTER, begin, end, [group], organizations
             ).items():
@@ -357,7 +359,7 @@ def _rows(filters, by_value, corr):
         accounts = by_value[value]
         total = {key: flt(sum(cell[key] for cell in accounts.values()), 2) for key in SUMS}
         rows.append(
-            dict(total, label=present(kind, value), code=value, indent=0, subconto_value=value, row_type="value",
+            dict(total, label=present(kind, value), code=aq.split_typed(value)[1], indent=0, subconto_value=value, row_type="value",
                  drill=drill_value(filters, value))
         )
         if filters.detail == DETAIL_NONE:
@@ -390,7 +392,7 @@ def drill_value(filters, value):
         "filters": dict(
             _period(filters),
             organization=filters.organizations[0],
-            subconto_filters=json.dumps({filters.subconto_kind: [value]}),
+            subconto_filters=json.dumps({filters.subconto_kind: [aq.split_typed(value)[1]]}),
             accounts=filters.accounts,
         ),
     }
@@ -404,7 +406,7 @@ def drill_account(filters, value, account):
             _period(filters),
             organization=filters.organizations[0],
             account=account,
-            subconto_filters=json.dumps({filters.subconto_kind: [value]}),
+            subconto_filters=json.dumps({filters.subconto_kind: [aq.split_typed(value)[1]]}),
         ),
     }
 
@@ -419,6 +421,6 @@ def drill_corr(filters, value, account, corr_account, debit, credit):
             organizations=filters.organizations,
             account_dr=[account if own_debit else corr_account],
             account_cr=[corr_account if own_debit else account],
-            subconto_value=value,
+            subconto_value=aq.split_typed(value)[1],
         ),
     }
