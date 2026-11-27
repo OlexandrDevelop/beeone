@@ -237,8 +237,8 @@ def katottg(doc) -> str:
     address = frappe.db.get_value("Organization", doc.organization, "legal_address") or ""
     found = re.search(r"UA\d{17}", address)
     if not found:
-        raise XmlExportError(_("Не вказано код КАТОТТГ місцезнаходження організації (рядок 032 Розрахунку): допишіть "
-                               "його (UA і 17 цифр) до юридичної адреси організації"))
+        raise XmlExportError(_("Не вказано код КАТОТТГ місцезнаходження організації (рядок 032 Розрахунку): заповніть "
+                               "поле «Код КАТОТТГ» організації (UA і 17 цифр)"))
     return found.group(0)
 
 
