@@ -80,8 +80,12 @@ def _employee_rows(doc, employee, business_line):
     plans = planned_on(employee, on_date)
     if not plans:
         return None
+    from hivefirm.payroll.calc.special_hours import KINDS as SPECIAL_HOUR_KINDS
+
     rows = []
     for plan in plans:
+        if plan["earning_kind"] in SPECIAL_HOUR_KINDS:
+            continue  # These quantities and amounts come from the timesheet, not a fixed recurring plan.
         kind = frappe.db.get_value(KIND, plan["earning_kind"], ["earning_class", "calc_method", "income_expense_item"], as_dict=True)
         if kind.earning_class != "accrual":
             continue  # planned deductions are handled by ZAR-062

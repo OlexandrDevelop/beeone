@@ -327,3 +327,10 @@ class TestSpecialHours(HiveFirmTestCase):
             (10, 0, 8, 2, 2),
         )
         self.sheet.validate()
+
+    def test_recurring_special_kind_does_not_override_timesheet_calculation(self):
+        doc = self._doc()
+        make_planned_earnings(employee=self.employee, earning_kind="night_pay", amount=777, period="2026-01-01")
+        rows = self._fill(doc)
+        self.assertEqual(rows["night_pay"].amount, 160)
+        self.assertEqual(len(doc.accruals), 4)
