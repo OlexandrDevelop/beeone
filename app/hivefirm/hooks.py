@@ -610,3 +610,6 @@ jinja = {
         "hivefirm.payroll.print_format.absence_forms.business_trip_order_context",
     ],
 }
+
+# «Вивантажити в M.E.Doc» of the forms and the lists of the tax invoices, adjustments and regulated reports (T-2580)
+app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_medoc.js"]

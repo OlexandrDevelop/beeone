@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "module": "Tax Reporting",
+ "name": "medoc-export",
+ "page_name": "medoc-export",
+ "roles": [
+  {
+   "role": "Адміністратор"
+  },
+  {
+   "role": "Бухгалтер"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Вивантаження в M.E.Doc"
+}

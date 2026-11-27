@@ -300,6 +300,8 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
         # one window for all the regulated reporting (user 2026-11-24: «все в одному вікні»)
         ("Звітність та ДПС", [
             ("Регламентована звітність", "regulated-reporting"),
+            # T-2580: the package of the tax invoices, adjustments and reports of a period for M.E.Doc
+            ("Вивантаження в M.E.Doc", "medoc-export"),
         ]),
         ("Регістри та форми", [
             ("ОСВ", "Ledger Trial Balance"),
