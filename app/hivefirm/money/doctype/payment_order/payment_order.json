@@ -12,8 +12,10 @@
  "sort_field": "posting_date",
  "sort_order": "DESC",
  "name": "Payment Order",
- "field_order": ["posting_date", "operation_kind", "organization", "bank_account", "currency", "counterparty", "counterparty_bank_account", "payroll_sheet", "loan_contract", "cash_flow_item", "document_amount", "payment_purpose", "payment_priority", "payment_date", "order_state", "bank_payment", "comment", "deletion_mark", "payment_details", "taxes"],
+ "field_order": ["posting_date", "operation_kind", "organization", "bank_account", "currency", "counterparty", "counterparty_bank_account", "payroll_sheet", "loan_contract", "cash_flow_item", "document_amount", "payment_purpose", "payment_priority", "payment_date", "order_state", "bank_payment", "comment", "deletion_mark", "payment_details", "taxes", "writ_of_execution", "writ_pay_period"],
  "fields": [
+  {"fieldname": "writ_of_execution", "label": "Writ of Execution", "fieldtype": "Link", "options": "Writ of Execution", "read_only": 1},
+  {"fieldname": "writ_pay_period", "label": "Writ Pay Period", "fieldtype": "Date", "read_only": 1},
   {"fieldname": "posting_date", "fieldtype": "Date", "label": "Posting Date", "reqd": 1, "in_list_view": 1},
   {"fieldname": "operation_kind", "fieldtype": "Select", "label": "Operation Kind", "options": "supplier_payment\ncustomer_refund\ntax_payment\npayroll\nloan_repayment\nother", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "organization", "fieldtype": "Link", "label": "Organization", "options": "Organization", "reqd": 1, "in_standard_filter": 1},

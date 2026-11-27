@@ -86,6 +86,9 @@ def recalc_deductions(doc):
             if not values or not values["amount"]:
                 continue  # zero rows are not created
             doc.append("deductions", {"employee": employee, "earning_kind": kind, **{k: values[k] for k in ("base_amount", "rate_percent", "amount")}})
+    from hivefirm.payroll.writs import rebuild
+
+    rebuild(doc)
     doc.needs_recalc = 0
     calc_payroll_accrual_totals(doc)
     return doc

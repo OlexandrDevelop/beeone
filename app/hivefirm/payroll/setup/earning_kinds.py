@@ -13,6 +13,7 @@ CONTROLLER = "hivefirm.payroll.doctype.earning_deduction_kind.earning_deduction_
 
 # code, title, class, method, calc_order, item predefined_id, tax, rates
 PREDEFINED = (
+    ("writ_deduction", "Утримання за виконавчим документом", "deduction", "manual", 95, None, None, ()),
     ("salary", "Оклад", "accrual", "salary", 10, "payroll", None, ()),
     ("hourly_pay", "Погодинна оплата", "accrual", "hourly", 10, "payroll", None, ()),
     ("piecework_pay", "Відрядна оплата", "accrual", "piecework", 10, "payroll", None, ()),

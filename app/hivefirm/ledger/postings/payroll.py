@@ -109,12 +109,15 @@ def rule_zp_3(ctx: PostingContext) -> list[dict]:
 def rule_zp_4(ctx: PostingContext) -> list[dict]:
     row = ctx.row
     payee = frappe.db.get_value("Earning Deduction Kind", c.field(row, "earning_kind"), "payee") if c.field(row, "earning_kind") else None
+    if c.field(row, "writ_of_execution"):
+        payee = c.field(row, "payee")
+    account = "6853" if c.field(row, "writ_of_execution") else "685"
     return [
         {
             "dr": "661",
             "dr_subconto": c.lenient("661", employee=c.field(row, "employee")),
-            "cr": "685",
-            "cr_subconto": c.lenient("685", counterparty=payee),
+            "cr": account,
+            "cr_subconto": c.lenient(account, counterparty=payee),
             "amount": c.d(c.field(row, "amount")),
             "content": "Інші утримання",
         }

@@ -33,8 +33,8 @@ CASH_FLOW_ITEMS = {
 # fields that belong to some kinds only
 KIND_FIELDS = {
     "payroll_sheet": ("payroll",),
-    "counterparty": ("supplier_payment", "customer_refund", "loan_repayment"),
-    "counterparty_bank_account": ("supplier_payment", "customer_refund", "loan_repayment"),
+    "counterparty": ("supplier_payment", "customer_refund", "loan_repayment", "other_settlements"),
+    "counterparty_bank_account": ("supplier_payment", "customer_refund", "loan_repayment", "other_settlements"),
     "cash_box": ("cash_withdrawal",),
     "currency_deal_kind": ("currency_exchange",),
     "currency_account": ("currency_exchange",),
@@ -459,12 +459,12 @@ def check_counterparty_fields(doc):
     elif not doc.get("counterparty"):
         frappe.throw("Не заповнено поле „Контрагент“", frappe.MandatoryError)
     if doc.get("counterparty"):
-        flag = COUNTERPARTY_FLAGS[kind]
-        values = frappe.db.get_value("Counterparty", doc.counterparty, ["is_group", flag], as_dict=True)
+        flag = COUNTERPARTY_FLAGS.get(kind)
+        values = frappe.db.get_value("Counterparty", doc.counterparty, ["is_group"] + ([flag] if flag else []), as_dict=True)
         if values:
             if values.is_group:
                 frappe.throw(f"„{doc.counterparty}“ — група, вибрати можна лише елемент")
-            if not values.get(flag):
+            if flag and not values.get(flag):
                 sign = {"is_supplier": "Постачальник", "is_customer": "Покупець", "is_other_party": "Інше"}[flag]
                 frappe.throw(f"Контрагент „{doc.counterparty}“ не має ознаки „{sign}“")
     if doc.get("counterparty_bank_account"):

@@ -231,6 +231,7 @@ def set_state_system(name, state):
     doc = frappe.get_doc(DOCTYPE, name)
     _check_transition(doc.order_state, state)
     doc.flags.order_system = True
+    doc.flags.system_state_change = True
     doc.flags.ignore_permissions = True
     doc.order_state = state
     doc.save()
@@ -249,6 +250,9 @@ class PaymentOrder(HiveFirmDocument):
             row.charge_kind = None
 
     def validate(self):
+        from hivefirm.payroll.writ_payments import validate_order
+
+        validate_order(self)
         # the closed period is not checked: the document is not posted (docs, «Дата»)
         self.check_state()
         self.clear_foreign_fields()

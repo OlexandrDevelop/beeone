@@ -94,6 +94,15 @@ def register_rows(organization, employee, pay_period):
         if not (row["qty"] or row["base_amount"] or row["amount"]):
             continue
         sections[record.record_kind].append(row)
+    from hivefirm.payroll.writs import KIND, posted_rows
+
+    sections["withheld"] = [r for r in sections["withheld"] if r["earning_kind"] != KIND]
+    for record in posted_rows(organization, employee):
+        if getdate(record.pay_period) == first:
+            sections["withheld"].append({"earning_kind": KIND,
+                "kind_title": f"Утримання за виконавчим документом {record.writ_of_execution}",
+                "writ_of_execution": record.writ_of_execution, "calc_order": 95,
+                "qty": 0, "base_amount": 0, "amount": flt(record.amount, 2)})
     return sections
 
 

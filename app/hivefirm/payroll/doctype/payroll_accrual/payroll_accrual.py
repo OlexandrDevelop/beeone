@@ -96,6 +96,9 @@ class PayrollAccrual(HiveFirmDocument):
                 self.set(fieldname, 0)
 
     def before_submit(self):
+        from hivefirm.payroll.writs import lock, validate_rows
+
+        lock(self.organization)
         self._check_period_open()
         self._check_posting_date_not_before_period()
         self._check_has_accruals()
@@ -106,13 +109,22 @@ class PayrollAccrual(HiveFirmDocument):
             from hivefirm.payroll.accrual_calc import recalc_deductions
 
             recalc_deductions(self)
+        from hivefirm.payroll.writs import rebuild
+
+        rebuild(self)
         calc_payroll_accrual_totals(self)
+        validate_rows(self)
         if not _history():
             self._check_matches_calculation()
         self._check_net_pay()
         self._warn_duplicate_kinds()
 
     def before_cancel(self):
+        from hivefirm.payroll.writ_payments import check_accrual_change
+        from hivefirm.payroll.writs import lock
+
+        lock(self.organization)
+        check_accrual_change(self, cancel=True)
         from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_payouts import check_edit_allowed
 
         self._check_period_open()
@@ -149,7 +161,13 @@ class PayrollAccrual(HiveFirmDocument):
 
         self._check_period_open()
         check_edit_allowed(self)
+        from hivefirm.payroll.writs import lock
+
+        lock(self.organization)
         recalc_deductions(self)
+        from hivefirm.payroll.writ_payments import check_accrual_change
+
+        check_accrual_change(self)
         if not self.flags.get("skip_following_notice"):
             names = following_documents(self)
             if names:
@@ -218,7 +236,7 @@ class PayrollAccrual(HiveFirmDocument):
         def amounts(doc, table):
             result = {}
             for row in doc.get(table) or []:
-                key = (row.employee, row.earning_kind)
+                key = (row.employee, row.earning_kind, row.get("writ_of_execution"))
                 result[key] = flt(result.get(key, 0) + flt(row.amount), 2)
             return result
 
@@ -469,14 +487,14 @@ class PayrollAccrual(HiveFirmDocument):
             kind_title = (kind and kind.title) or row.earning_kind
             if kind and kind.earning_class != "deduction":
                 frappe.throw(_("Вид „{0}“ не є утриманням").format(kind_title), frappe.ValidationError)
-            if (row.employee, row.earning_kind) in seen:
+            if (row.employee, row.earning_kind, row.get("writ_of_execution")) in seen:
                 frappe.throw(
                     _("Утримання „{0}“ співробітника „{1}“ повторюється (рядок {2})").format(
                         kind_title, employee_title, n
                     ),
                     frappe.ValidationError,
                 )
-            seen.add((row.employee, row.earning_kind))
+            seen.add((row.employee, row.earning_kind, row.get("writ_of_execution")))
             if flt(row.base_amount) < 0 or not 0 <= flt(row.rate_percent) <= 100:
                 frappe.throw(_("База/ставка поза діапазоном (рядок {0})").format(n), frappe.ValidationError)
             if (

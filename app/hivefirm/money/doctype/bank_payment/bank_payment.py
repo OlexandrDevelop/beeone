@@ -73,6 +73,9 @@ class BankPayment(HiveFirmDocument):
             row.charge_kind = None
 
     def validate(self):
+        from hivefirm.payroll.writ_payments import validate_bank_payment
+
+        validate_bank_payment(self)
         from hivefirm.money.doctype.bank_payment.bank_payment_form import check_counterparty_fields, check_kind_allowed
 
         if not self.posting_date:
@@ -868,6 +871,9 @@ def make_from_payment_order(source_name):
     today = frappe.utils.nowdate()
     date = str(order.posting_date)[:10] if order.posting_date and str(order.posting_date)[:10] >= today else today
     doc = _new_payment(order.operation_kind, order.organization, order.currency, date)
+    if order.get("writ_of_execution"):
+        doc.operation_kind = "other_settlements"
+        doc.ledger_account = "6853"
     if order.bank_account:
         doc.bank_account = order.bank_account
         doc.currency = frappe.db.get_value("Bank Account", order.bank_account, "currency") or order.currency

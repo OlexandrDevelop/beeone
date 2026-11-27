@@ -1,0 +1,158 @@
+{
+ "doctype": "DocType",
+ "name": "Writ of Execution",
+ "module": "Payroll",
+ "autoname": "hash",
+ "track_changes": 1,
+ "field_order": [
+  "organization",
+  "employee",
+  "document_number",
+  "document_date",
+  "authority",
+  "received_date",
+  "writ_kind",
+  "minor_child",
+  "rate_percent",
+  "monthly_amount",
+  "total_debt",
+  "priority",
+  "date_from",
+  "date_to",
+  "payee",
+  "payee_bank_account",
+  "deletion_mark"
+ ],
+ "fields": [
+  {
+   "fieldname": "organization",
+   "label": "Organization",
+   "fieldtype": "Link",
+   "options": "Organization",
+   "reqd": 1
+  },
+  {
+   "fieldname": "employee",
+   "label": "Employee",
+   "fieldtype": "Link",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "document_number",
+   "label": "Document Number",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "length": 100
+  },
+  {
+   "fieldname": "document_date",
+   "label": "Document Date",
+   "fieldtype": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "authority",
+   "label": "Issuing Authority",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "length": 250
+  },
+  {
+   "fieldname": "received_date",
+   "label": "Received Date",
+   "fieldtype": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "writ_kind",
+   "label": "Writ Kind",
+   "fieldtype": "Select",
+   "options": "alimony_percent\nalimony_fixed\nother",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "minor_child",
+   "label": "Minor Child",
+   "fieldtype": "Check"
+  },
+  {
+   "fieldname": "rate_percent",
+   "label": "Rate Percent",
+   "fieldtype": "Percent"
+  },
+  {
+   "fieldname": "monthly_amount",
+   "label": "Monthly Amount",
+   "fieldtype": "Currency"
+  },
+  {
+   "fieldname": "total_debt",
+   "label": "Total Debt",
+   "fieldtype": "Currency"
+  },
+  {
+   "fieldname": "priority",
+   "label": "Priority",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "default": "5"
+  },
+  {
+   "fieldname": "date_from",
+   "label": "Date From",
+   "fieldtype": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "date_to",
+   "label": "Date To",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "payee",
+   "label": "Payee",
+   "fieldtype": "Link",
+   "options": "Counterparty",
+   "reqd": 1
+  },
+  {
+   "fieldname": "payee_bank_account",
+   "label": "Payee Bank Account",
+   "fieldtype": "Link",
+   "options": "Bank Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "deletion_mark",
+   "label": "Deletion Mark",
+   "fieldtype": "Check",
+   "default": "0"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер із зарплати",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Бухгалтер",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  }
+ ]
+}

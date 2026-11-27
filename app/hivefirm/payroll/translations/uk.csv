@@ -494,3 +494,16 @@ to_file,Подати,Sick Leave
 filed,Подано,Sick Leave
 paid,Оплачено ПФУ,Sick Leave
 refused,Відмова,Sick Leave
+Writ of Execution,Виконавчий документ
+Writ Deductions,Утримання за виконавчими документами
+Writ Kind,Вид виконавчого документа
+Minor Child,Неповнолітня дитина
+Monthly Amount,Місячна сума
+Total Debt,Усього боргу
+Remaining Debt,Залишок боргу
+Issuing Authority,Суд / ДВС
+Received Date,Дата надходження
+Payee Bank Account,Рахунок стягувача
+Writ Pay Period,Місяць утримань
+alimony_percent,Аліменти часткою
+alimony_fixed,Аліменти твердою сумою

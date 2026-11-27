@@ -131,6 +131,8 @@ class EarningDeductionKind(HiveFirmCatalog):
             frappe.throw(_("Стаття доходів і витрат обов'язкова для класу „{0}“").format(_(self.earning_class)))
 
     def _validate_payee(self):
+        if self.code == "writ_deduction" and self.is_predefined:
+            return  # recipient is recorded on each writ deduction, never on this shared kind
         if self.earning_class == "deduction" and self.calc_method in PAYEE_METHODS and not self.payee:
             frappe.throw(_("Вкажіть отримувача утримання"))
 
