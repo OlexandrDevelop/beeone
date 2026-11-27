@@ -14,7 +14,7 @@ from hivefirm.tax_reporting.data import report_kinds
 from hivefirm.tax_reporting.report.unified_tax_calculation import unified_tax_calculation as utc
 from hivefirm.tests.base import HiveFirmTestCase
 from hivefirm.tests.factories.company import make_organization, make_responsible_person
-from hivefirm.tests.factories.payroll import make_employee, make_individual, make_tax_id
+from hivefirm.tests.factories.payroll import make_employee, make_employee_history, make_individual, make_tax_id
 from hivefirm.tests.factories.tax_reporting import make_reporting_setting
 
 KATOTTG = "UA80000000000875983"
@@ -57,11 +57,13 @@ class TestT2568MonthlyTaxCalc(HiveFirmTestCase):
         boss = make_individual(last_name="Чорнобай", first_name="Владислав", middle_name="Іванович",
                                tax_id=make_tax_id(), documents=[])
         head = make_employee(organization=org, individual=boss.name, hire_date="2025-01-01")
+        make_employee_history(employee=head.name, period="2025-01-01")
         make_responsible_person(organization=org, employee=head.name, person_name="Владислав ЧОРНОБАЙ",
                                 valid_from="2020-01-01")
         worker_ind = make_individual(last_name="Павлюк", first_name="Яна", middle_name="Михайлівна",
                                      gender="female", tax_id=make_tax_id(gender="female"), documents=[])
         worker = make_employee(organization=org, individual=worker_ind.name, hire_date="2025-01-01")
+        make_employee_history(employee=worker.name, period="2025-01-01")
         return org, worker.name, worker_ind
 
     def test_the_kinds_are_monthly(self):

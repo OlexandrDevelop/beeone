@@ -50,6 +50,7 @@ def fill_new_record(doc):
 @choice(DOCTYPE, "earning_kind", message="Вид „{значення}“ не може бути плановим нарахуванням")
 def choose_kind(doc, row=None):
     return {
+        "name": ["!=", "ssc"],  # standard SSC is automatic; only a custom tariff needs a plan
         "earning_class": ["in", ["accrual", "deduction", "employer_contribution"]],
         "calc_method": ["in", allowed_calc_methods()],
     }

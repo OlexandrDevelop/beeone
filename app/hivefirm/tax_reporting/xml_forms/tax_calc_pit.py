@@ -224,7 +224,8 @@ def appendix_6(doc, rows):
                   "T1RXXXXG122": row.minutes or None, "T1RXXXXG131": row.norm_days or None,
                   "T1RXXXXG132": row.norm_hours or None, "T1RXXXXG133": row.norm_minutes or None,
                   "T1RXXXXG14S": row.order_number, "T1RXXXXG15D": row.order_date,
-                  "T1RXXXXG16": int(row.season) if row.season else None, "T1RXXXXG17": _row_flag(doc)}
+                  "T1RXXXXG16": int(row.season) if row.season else None,
+                  "T1RXXXXG17": _row_flag(doc) if doc.get("report_type") in ("new_original", "correcting") else None}
         for key, value in values.items():
             if value not in (None, ""):
                 columns.setdefault(key, {})[n] = value
@@ -349,6 +350,8 @@ def appendix_1(doc, month, rows, income) -> dict:
         "T1RXXXXG112S", "T1RXXXXG113S", "T1RXXXXG14", "T1RXXXXG16", "T1RXXXXG17", "T1RXXXXG19", "T1RXXXXG20",
         "T1RXXXXG21", "T1RXXXXG22", "T1RXXXXG23", "T1RXXXXG24", "T1RXXXXG25")}
     totals = {"G16": 0.0, "G17": 0.0, "G19": 0.0, "G20": 0.0}
+    service_people = {r.individual for r in special_service(doc.organization, month)}
+    service_tins = {frappe.db.get_value("Individual", p, "tax_id") for p in service_people}
     rows = sorted(rows, key=lambda r: (r.get("full_name") or "", r.get("tin") or ""))
     for n, r in enumerate(rows, 1):
         tin = r.get("tin")
@@ -365,7 +368,8 @@ def appendix_1(doc, month, rows, income) -> dict:
                   "T1RXXXXG16": _money(whole), "T1RXXXXG17": _money(base), "T1RXXXXG19": _money(withheld),
                   "T1RXXXXG20": _money(accrued),
                   # 21 — the main place of work, 22 — part time, 23 — special service, 24 — a new work place
-                  "T1RXXXXG21": 0 if kind in ("part_time", CIVIL) else 1, "T1RXXXXG22": int(kind == "part_time"), "T1RXXXXG23": 0,
+                  "T1RXXXXG21": 0 if kind in ("part_time", CIVIL) else 1, "T1RXXXXG22": int(kind == "part_time"),
+                  "T1RXXXXG23": int(tin in service_tins),
                   "T1RXXXXG24": 0, "T1RXXXXG25": _row_flag(doc)}
         for name, value in values.items():
             if value not in (None, ""):

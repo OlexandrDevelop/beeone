@@ -218,6 +218,11 @@ class TestT2585TaxContract(HiveFirmTestCase):
         self.disability()
         kind = make_earning_deduction_kind(earning_class="employer_contribution", calc_method="ssc", is_taxable=0,
             in_ssc_base=0, rates=[dict(valid_from="2026-01-01", rate_percent=8.41, min_base=8647, max_base=129705)])
+        doc = self.payroll()
+        recalc_deductions(doc)
+        self.assertEqual([(r.earning_kind, float(r.amount)) for r in doc.contributions], [("ssc", 841)])
+        with self.assertRaises(frappe.ValidationError):
+            make_planned_earnings(employee=self.worker.name, earning_kind="ssc", period="2026-08-01")
         make_planned_earnings(employee=self.worker.name, earning_kind=kind.name, period="2026-08-01")
         doc = self.payroll()
         recalc_deductions(doc)
@@ -243,6 +248,7 @@ class TestT2585TaxContract(HiveFirmTestCase):
 
     def test_disabled_salary_and_sick_pay_do_not_duplicate_income_in_xml(self):
         self.disability()
+        self.service()
         doc = self.payroll([(self.wage.name, 7000), ("sick_pay", 3000)])
         recalc_deductions(doc)
         doc.insert(ignore_permissions=True)
@@ -252,6 +258,7 @@ class TestT2585TaxContract(HiveFirmTestCase):
         files = xml_export.report_files(self.report(rows=rows), FILL)
         bodies = {xml_export.parse(d)[0]: xml_export.parse(d)[2] for _n, d in files}
         self.assertEqual(bodies["J0510111.xsd"]["R01G16"], "10000.00")
+        self.assertEqual(set(bodies["J0510111.xsd"]["T1RXXXXG23"].values()), {"1"})
         self.assertEqual(bodies["J0500111.xsd"]["R0101G3"], "10000.00")
         pit = utc.salary_rows(self.org, "2026-08-01", "2026-08-31", "tax_calc_pit")
         self.assertEqual([(r["income_code"], r["accrued"]) for r in pit], [("101", 10000)])
@@ -276,6 +283,33 @@ class TestT2585TaxContract(HiveFirmTestCase):
         self.disability(start="2026-08-10", received="2026-08-10")
         values = calc_ssc(self.payroll(employee=employee.name), employee.name)
         self.assertEqual((values["rate_percent"], values["amount"]), (Decimal("8.41"), Decimal("841.00")))
+
+    def test_real_hr_orders_generate_d5_and_d6_without_payroll(self):
+        from hivefirm.tests.factories.company import make_business_unit
+        from hivefirm.tests.factories.payroll import make_position, make_work_schedule
+
+        self.person = make_individual(tax_id=make_tax_id(), documents=[])
+        self.worker = make_employee(organization=self.org, individual=self.person.name)
+        hire = frappe.get_doc({"doctype": "Hire Transfer Dismissal", "organization": self.org,
+            "operation_kind": "hire", "posting_date": "2026-08-03", "employees": [{
+                "employee": self.worker.name, "effective_date": "2026-08-03", "employment_type": "main",
+                "department": make_business_unit(unit_type="department").name,
+                "position": make_position().name, "work_schedule": make_work_schedule().name}]})
+        hire.insert(ignore_permissions=True)
+        hire.submit()
+        dismissal = frappe.get_doc({"doctype": "Hire Transfer Dismissal", "organization": self.org,
+            "operation_kind": "dismissal", "posting_date": "2026-08-21", "employees": [{
+                "employee": self.worker.name, "effective_date": "2026-08-21", "dismissal_reason": "ст. 38 КЗпП"}]})
+        dismissal.insert(ignore_permissions=True)
+        dismissal.submit()
+        self.worker.reload()
+        self.service()
+        files = xml_export.report_files(self.report(), FILL)
+        bodies = {xml_export.parse(d)[0]: xml_export.parse(d)[2] for _n, d in files}
+        self.assertEqual(set(bodies), {"J0500111.xsd", "J0510511.xsd", "J0510611.xsd"})
+        self.assertEqual(bodies["J0510511.xsd"]["T1RXXXXG101D"], {1: "03082026"})
+        self.assertEqual(bodies["J0510511.xsd"]["T1RXXXXG102D"], {2: "21082026"})
+        self.assertNotIn("T1RXXXXG17", bodies["J0510611.xsd"])
 
     def test_schema_sync_preserves_populated_data_conflicting_codes_and_references(self):
         self.assertEqual(frappe.db.db_type, "postgres")

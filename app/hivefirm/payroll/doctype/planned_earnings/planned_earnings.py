@@ -102,7 +102,7 @@ class PlannedEarnings(Document):
             return
         filters = dict(choose_kind(self) or {})
         filters["name"] = self.earning_kind
-        if not frappe.db.exists("Earning Deduction Kind", filters):
+        if self.earning_kind == "ssc" or not frappe.db.exists("Earning Deduction Kind", filters):
             title = frappe.db.get_value("Earning Deduction Kind", self.earning_kind, "title") or self.earning_kind
             frappe.throw(_("Вид „{0}“ не може бути плановим нарахуванням").format(title))
 
