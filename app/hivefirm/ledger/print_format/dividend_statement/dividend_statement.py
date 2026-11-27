@@ -8,7 +8,8 @@ literals, so the form does not depend on the user's language or the translation 
 """
 
 import frappe
-from frappe.utils import flt, formatdate, get_link_title, getdate
+from frappe.utils import flt, formatdate, getdate
+from frappe.desk.search import get_link_title
 
 from hivefirm.ledger.print_format.closing_statement.closing_statement import money, responsible_name
 

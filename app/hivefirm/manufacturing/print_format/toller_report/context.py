@@ -41,3 +41,8 @@ def _uom(row):
     if row.get("uom_doctype") == "Item UOM":
         return frappe.db.get_value("Item UOM", row.uom, "uom_name") or row.uom
     return frappe.db.get_value("UOM", row.uom, "symbol") or row.uom
+
+
+def toller_report_lines(doc):
+    """Jinja method of the print form: the rows of build_context (frappe.call in a template takes keyword args only)."""
+    return build_context(doc)

@@ -1,4 +1,4 @@
-{%- set p = frappe.call("hivefirm.ledger.print_format.ledger_statement.ledger_statement.get_print_context", doc.name) -%}
+{%- set p = frappe.call("hivefirm.ledger.print_format.ledger_statement.ledger_statement.get_print_context", name=doc.name) -%}
 <div class="ledger-statement">
   <h2 style="text-align:center">{{ p.title }}</h2>
   <table style="width:100%;margin-bottom:10px">

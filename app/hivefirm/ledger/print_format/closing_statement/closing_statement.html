@@ -1,4 +1,4 @@
-{%- set p = frappe.call("hivefirm.ledger.print_format.closing_statement.closing_statement.get_print_context", doc.name) -%}
+{%- set p = frappe.call("hivefirm.ledger.print_format.closing_statement.closing_statement.get_print_context", name=doc.name) -%}
 <div class="closing-statement" style="position:relative">
   {%- if p.watermark %}
   <div class="watermark" style="position:absolute;top:30%;left:0;right:0;text-align:center;font-size:72px;color:#ddd;transform:rotate(-30deg);z-index:0">{{ p.watermark }}</div>

@@ -4,7 +4,7 @@
 {%- set wh = frappe.db.get_value("Business Unit", doc.warehouse, "title") if doc.warehouse else "" -%}
 {%- set service = frappe.db.get_value("Item", doc.service_item, "item_name") if doc.service_item else "" -%}
 {%- set vat_title = frappe.db.get_value("VAT Rate", doc.vat_rate, "vat_name") if doc.vat_rate else "" -%}
-{%- set lines = frappe.call("hivefirm.manufacturing.print_format.toller_report.context.build_context", doc) -%}
+{%- set lines = toller_report_lines(doc) -%}
 {%- macro fmt_date(d) -%}{%- if d -%}{{ frappe.utils.formatdate(d, "dd.mm.yyyy") }}{%- endif -%}{%- endmacro -%}
 {%- macro money(v) -%}{{ "{:,.2f}".format(v or 0).replace(",", " ").replace(".", ",") }}{%- endmacro -%}
 {%- macro qty(v) -%}{{ "{:,.3f}".format(v or 0).replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") }}{%- endmacro -%}

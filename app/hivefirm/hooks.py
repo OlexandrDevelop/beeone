@@ -423,6 +423,8 @@ jinja = {
     "methods": [
         *globals().get("jinja", {}).get("methods", []),
         "hivefirm.sales.print_format.sales_shipment.context.build_context",
+        # VYR-021: rows of the print form «Звіт про використання давальницької сировини»
+        "hivefirm.manufacturing.print_format.toller_report.context.toller_report_lines",
     ],
 }
 

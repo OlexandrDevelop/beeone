@@ -10,7 +10,8 @@ printed for an Organization with the report parameters taken from the request (`
 
 import frappe
 from frappe import _
-from frappe.utils import flt, formatdate, get_link_title
+from frappe.utils import flt, formatdate
+from frappe.desk.search import get_link_title
 
 from hivefirm.ledger.data.f1_small_forms import SMALL_FORM_NUMBERS
 from hivefirm.ledger.report.balance_sheet_f1 import balance_sheet_f1 as report
