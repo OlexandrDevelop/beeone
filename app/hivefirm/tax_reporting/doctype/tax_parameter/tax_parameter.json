@@ -46,7 +46,8 @@
   {
    "fieldname": "comment",
    "fieldtype": "Data",
-   "label": "Comment",
+   "in_list_view": 1,
+   "label": "Підстава",
    "length": 250
   }
  ],
