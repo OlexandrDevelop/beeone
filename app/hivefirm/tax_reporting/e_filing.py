@@ -117,8 +117,17 @@ def source_xml(doctype, name) -> tuple[str, bytes]:
 
         return adjustment_xml(name)
     if doctype == REPORT:
-        frappe.throw(_("Формування XML цієї форми звітності ще не підтримується"), title=_("Подання в ДПС"))
+        return source_files(doctype, name)[0]
     frappe.throw(_("Документ {0} не подається в ДПС").format(_(doctype)))
+
+
+def source_files(doctype, name) -> list[tuple[str, bytes]]:
+    """The files of the source: one for ПН / РК, the main form and its appendices for a report."""
+    if doctype == REPORT:
+        from hivefirm.tax_reporting import xml_export
+
+        return xml_export.report_files(name)
+    return [source_xml(doctype, name)]
 
 
 def _set_source_state(doctype, name, state, reg_number=None, reg_date=None, journal=None):
@@ -167,7 +176,7 @@ def submit(doctype, name) -> str:
     if doctype in (INVOICE, ADJUSTMENT) and doc.get("erpn_status") == "registered":
         frappe.throw(_("Документ уже зареєстровано в ЄРПН"), title=_("Подання в ДПС"))
     setting = setting_of(doc.organization)
-    file_name, xml = source_xml(doctype, name)
+    (file_name, xml), *appendix_files = source_files(doctype, name)
     if doctype == ADJUSTMENT and b"<HERPN>1</HERPN>" in xml:
         # ПКУ п. 192.1: a decrease of the VAT of a ПН given to the buyer is registered in ЄРПН by the buyer
         frappe.throw(
@@ -177,12 +186,15 @@ def submit(doctype, name) -> str:
     key = sign_service.kep_key(setting)
     code = _organization_code(doc.organization)
     cert = signing_certificate(sign_service.key_info(key), code)
-    container = sign_service.envelope(key, xml, file_name, code, _dps_certificate(setting))
+    dps_cert = _dps_certificate(setting)
+    container = sign_service.envelope(key, xml, file_name, code, dps_cert)
+    appendices = [(sign_service.envelope(key, data, name_, code, dps_cert), name_) for name_, data in appendix_files]
     journal = frappe.get_doc({
         "doctype": JOURNAL, "signed_at": now_datetime(), "organization": doc.organization,
         "source_doctype": doctype, "source_document": name, "report_kind": doc.get("report_kind"),
         "status": "signed", "file_name": file_name, "xml_content": _xml_text(xml),
         "xml_hash": hashlib.sha256(xml).hexdigest(), "signature": base64.b64encode(container).decode("ascii"),
+        "comment": _("Додатки пакета: {0}").format(", ".join(n for n, _d in appendix_files)) if appendix_files else None,
         "sign_level": "cades_t", "provider": PROVIDER, "signer": cert.get("subject"),
         "signer_code": cert.get("edrpou") or cert.get("drfo"), "issuer": cert.get("issuer"),
     })
@@ -191,7 +203,7 @@ def submit(doctype, name) -> str:
     # the journal entry survives a refusal or a timeout of the cabinet
     frappe.db.commit()
     try:
-        result = dps_cabinet.send_report(container, file_name, setting)
+        result = dps_cabinet.send_report(container, file_name, setting, appendices)
     except dps_cabinet.CabinetTimeout as exc:
         journal.db_set("comment", str(exc))
         raise

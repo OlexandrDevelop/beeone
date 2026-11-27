@@ -101,9 +101,18 @@ def receipt(kvt) -> dict:
     }
 
 
-def send_report(container: bytes, file_name: str, setting=None) -> dict:
-    """One POST of a signed and encrypted document. {id, status, message, receipts}; raises CabinetError on a refusal."""
-    data = _report(_post(f"{base_url(setting)}/report", [{"contentBase64": _b64(container), "fname": file_name}]))
+def send_report(container: bytes, file_name: str, setting=None, appendices=()) -> dict:
+    """One POST of a signed and encrypted document (with the containers of its appendices: [(container, file name)] —
+    a package goes in one request). {id, status, message, receipts} of the main file; raises CabinetError on a refusal of
+    any file."""
+    files = [{"contentBase64": _b64(container), "fname": file_name}]
+    files += [{"contentBase64": _b64(data), "fname": name} for data, name in appendices]
+    answer = _post(f"{base_url(setting)}/report", files)
+    if isinstance(answer, list):
+        for item in answer[1:]:
+            if (item or {}).get("status") not in (None, STATUS_OK):
+                raise CabinetError(status_text(item.get("status"), item.get("message")))
+    data = _report(answer)
     status = data.get("status") or ""
     receipts = [receipt(kvt) for kvt in data.get("kvtList") or []]
     if data.get("kvt1Base64"):

@@ -90,3 +90,17 @@ frappe.ui.form.on("Reporting Setting", {
 		}
 	},
 });
+
+frappe.ui.form.on("Regulated Report", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		frm.add_custom_button(
+			__("Сформувати XML"),
+			() => window.open(`/api/method/hivefirm.tax_reporting.xml_export.download_xml?name=${encodeURIComponent(frm.docname)}`),
+			__("ДПС")
+		);
+		if (frm.doc.docstatus === 1 && !["sent", "accepted"].includes(frm.doc.status)) {
+			frm.add_custom_button(__("Підписати й надіслати в ДПС"), () => hivefirm.e_filing.send(frm), __("ДПС"));
+		}
+	},
+});
