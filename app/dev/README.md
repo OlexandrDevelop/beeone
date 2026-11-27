@@ -31,7 +31,8 @@ dev/test.sh hivefirm/tests/<...>/test_x.py          # тести йдуть на
 - Команди `use` і `reset` серіалізуються блокуванням `~/.config/hivefirm/dev.lock`: дві команди підряд не ламають сайт.
 - Ім'я стенду можна змінити змінною `HF_STACK` (за замовчуванням `dev`; проєкт `hf_<HF_STACK>`).
 - Знести постійний стенд: `dev/stack.sh down dev`.
-- `beeone` (ядро) береться з `BEEONE_SRC` під час створення стенду й між задачами не перемикається.
+- `beeone` (ядро) береться з `BEEONE_SRC` під час створення стенду; `use` і `reset` підтягують ядро стенду вперед до гілки `beeone-16` (`HF_BEEONE_BRANCH`) з `BEEONE_REPO`, щоб пул-стенд не тестував HiveFirm на старому ядрі.
+- Тести (`HiveFirmTestCase`, хук `before_tests`) заповнюють порожні обовʼязкові константи HiveFirm Settings (`hivefirm/tests/bootstrap.py`): після `reset` вони порожні.
 
 ### Порядок для задачі
 ```bash

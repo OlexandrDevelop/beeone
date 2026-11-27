@@ -1,0 +1,69 @@
+"""Test bootstrap (hook before_tests): the required HiveFirm Settings constants of a clean test site.
+
+`dev/stack.sh reset` leaves a site with empty constants (accounting currency, main organization, initial order
+states, main business line); the factories save HiveFirm Settings, and its validation then fails, and a UAH
+contract is refused as a foreign currency one. Only empty constants are filled, a value set before is kept.
+"""
+
+import frappe
+
+from hivefirm.company.settings import clear_settings_cache
+
+
+def before_tests():
+    frappe.set_user("Administrator")
+    from hivefirm.core.install import ensure_seed_data
+
+    ensure_seed_data()
+    settings = frappe.get_doc("HiveFirm Settings")
+    values = {
+        "accounting_currency": lambda: "UAH",
+        "accounting_start_date": lambda: "2026-01-01",
+        "default_organization": _organization,
+        "default_vat_rate": _vat_rate,
+        "new_customer_order_state": lambda: _open_state("Customer Order State"),
+        "new_supplier_order_state": lambda: _open_state("Supplier Order State"),
+        "default_business_line": lambda: frappe.db.get_value("Business Line", {"predefined_id": "main_activity"}, "name"),
+    }
+    changed = False
+    for fieldname, value in values.items():
+        if not settings.get(fieldname):
+            settings.set(fieldname, value())
+            changed = True
+    if changed:
+        settings.save(ignore_permissions=True)
+        frappe.db.commit()
+        clear_settings_cache()
+
+
+def _organization():
+    name = frappe.db.get_value("Organization", {"deletion_mark": 0}, "name", order_by="creation asc")
+    if name:
+        return name
+    from hivefirm.tests.factories.company import make_organization
+
+    return make_organization(title="Тестова організація", full_name="Тестова організація").name
+
+
+def _vat_rate():
+    # 14 %: the tests create 0, 5, 7 and 20 % rates themselves, and a taxable rate is unique by its value
+    name = frappe.db.get_value("VAT Rate", {"rate": 14, "vat_kind": "taxable"}, "name")
+    if name:
+        return name
+    from hivefirm.tests.factories.products import make_vat_rate
+
+    return make_vat_rate(vat_name="ПДВ 14% (тест)", rate=14).name
+
+
+def _open_state(doctype):
+    name = frappe.db.get_value(doctype, {"state_group": "open", "deletion_mark": 0}, "name", order_by="sort_order asc")
+    if name:
+        return name
+    if doctype == "Customer Order State":
+        from hivefirm.sales.setup.customer_order_states import ensure_predefined_states
+
+        ensure_predefined_states()
+        return frappe.db.get_value(doctype, {"state_group": "open", "deletion_mark": 0}, "name", order_by="sort_order asc")
+    return frappe.get_doc(
+        {"doctype": doctype, "code": "000000001", "title": "Новий", "state_group": "open", "sort_order": 10}
+    ).insert(ignore_permissions=True).name

@@ -42,8 +42,7 @@ FIRST_YEAR = 1981  # the least year of YearColumn of ДПС
 def documents(doc) -> list[Document]:
     """The declaration first, then Д1 (when the report has its rows) and Д2 (when line 21 carries a negative value), and Д3 (when line 20.2 > 0)."""
     if (doc.report_type or "original") == "correcting":
-        raise XmlExportError(_("Уточнення декларації з ПДВ подається уточнюючим розрахунком (J0217026): він ще не "
-                               "формується"))
+        raise XmlExportError(_("Уточнення декларації з ПДВ подається уточнюючим розрахунком (J0217026): він ще не формується"))
     if frappe.db.get_value("Organization", doc.organization, "legal_entity_kind") not in (None, "", "legal_entity"):
         raise XmlExportError(_("Декларація з ПДВ фізичної особи (F02) ще не формується в XML"))
     # the day of filling: of a filed report — its filing (the tax invoices registered later stay in table 1.1)

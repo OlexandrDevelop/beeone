@@ -278,6 +278,27 @@ fingerprint() {
   } | sha1sum | cut -d' ' -f1
 }
 
+# Bring the bench BeeOne (apps/frappe, a clone made by "bench init") up to the
+# BeeOne branch HF_BEEONE_BRANCH (default beeone-16) of BEEONE_REPO, mounted at
+# the same path: HiveFirm main follows that branch, and a stack created weeks ago
+# would test it against an old core. Only moves forward (a newer bench commit
+# made for a task is kept). Prints "changed" when HEAD moved.
+sync_beeone() {
+  local repo branch
+  repo="$(env_get BEEONE_REPO 2>/dev/null || true)"
+  repo="${repo:-/home/dev/projects/beeone}"
+  branch="${HF_BEEONE_BRANCH:-beeone-16}"
+  [ -d "$repo/.git" ] || [ -f "$repo/.git" ] || return 0
+  fexec bash -c '
+    cd "$FRAPPE_BENCH_ROOT/apps/frappe" || exit 0
+    git fetch -q "$1" "$2" 2>/dev/null || exit 0
+    old=$(git rev-parse HEAD); new=$(git rev-parse FETCH_HEAD)
+    [ "$old" = "$new" ] && exit 0
+    git merge-base --is-ancestor "$old" "$new" || exit 0
+    git checkout -q -f "$new" && echo changed
+  ' _ "$repo" "$branch"
+}
+
 link_worktree() {
   local wt="$1"
   fexec bash -c "ln -sfn '$wt' '$LINK.new' && mv -T '$LINK.new' '$LINK'"
@@ -335,6 +356,10 @@ cmd_use() {
   acquire_lock
   local fp t0=$SECONDS
   fp="$(fingerprint "$wt")"
+  if [ "$(sync_beeone)" = "changed" ]; then
+    log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)"
+    force=1
+  fi
   if [ -z "$force" ] && [ -z "$restart" ] && [ "$(fexec cat "$STAMP" 2>/dev/null || true)" = "$fp" ]; then
     log "$wt is already active and migrated (${SECONDS}s)"
     return 0
@@ -374,6 +399,9 @@ cmd_reset() {
     link_worktree "$wt"
   else
     wt="$(fexec readlink "$LINK")"
+  fi
+  if [ "$(sync_beeone)" = "changed" ]; then
+    log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)"
   fi
   log "wiping the database of the site (bench reinstall)"
   bench_sh 'bench --site "$SITE_NAME" reinstall --yes --admin-password "$ADMIN_PASSWORD" --db-root-username postgres --db-root-password "$DB_ROOT_PASSWORD"'

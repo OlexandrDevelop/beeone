@@ -14,6 +14,18 @@ class HiveFirmTestCase(FrappeTestCase):
     and exact error assertion.
     """
 
+    _bootstrapped = False
+
+    @classmethod
+    def setUpClass(cls):
+        # the runner calls the before_tests hook only for IntegrationTestCase classes: fill the constants here, once
+        if not HiveFirmTestCase._bootstrapped:
+            from hivefirm.tests.bootstrap import before_tests
+
+            before_tests()
+            HiveFirmTestCase._bootstrapped = True
+        super().setUpClass()
+
     def tearDown(self):
         super().tearDown()
         frappe.db.rollback()

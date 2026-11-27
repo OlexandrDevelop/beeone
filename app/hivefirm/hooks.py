@@ -10,6 +10,9 @@ app_license = "mit"
 
 required_apps = ["frappe"]
 
+# the required HiveFirm Settings constants of a clean test site (dev/stack.sh reset)
+before_tests = "hivefirm.tests.bootstrap.before_tests"
+
 after_install = [
     "hivefirm.core.install.after_install",
     "hivefirm.company.data.ensure_predefined_business_units",

@@ -109,8 +109,7 @@ def month_files(doc, fill_date=None) -> list[tuple[str, bytes]]:
 
 def _month(doc) -> date:
     if (doc.get("periodicity") or "month") != "month":
-        raise XmlExportError(_("Податковий розрахунок подається щомісяця: XML квартального звіту формується окремим "
-                               "пакетом за кожен місяць кварталу"))
+        raise XmlExportError(_("Податковий розрахунок подається щомісяця: XML квартального звіту формується окремим пакетом за кожен місяць кварталу"))
     end = getdate(doc.period_to)
     return date(end.year, end.month, 1)
 

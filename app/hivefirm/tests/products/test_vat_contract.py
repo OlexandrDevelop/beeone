@@ -72,6 +72,8 @@ class TestVATContract(HiveFirmTestCase):
             frappe.db.sql(f'ALTER TABLE "tabVAT Rate" ADD COLUMN IF NOT EXISTS "{field}" {typ}')
         for field in ['vat_code','vat_name','vat_kind','disabled']:
             frappe.db.sql(f'ALTER TABLE "tabVAT Rate" ALTER COLUMN "{field}" DROP NOT NULL')
+        # the rates already on the site (the test bootstrap's default rate) had their name in the legacy title
+        frappe.db.sql('UPDATE "tabVAT Rate" SET "title" = "vat_name" WHERE "title" IS NULL')
         frappe.client_cache.delete_value('table_columns::tabVAT Rate')
 
     def test_migration_preserves_identity_and_references(self):
