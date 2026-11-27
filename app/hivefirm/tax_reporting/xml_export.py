@@ -136,6 +136,12 @@ class Schema:
         """The fraction digits of a simple type (through its bases), None for a non decimal."""
         seen = 0
         while type_name and seen < 10:
+            if type_name in self.complex:
+                # a column of a table: simpleContent / extension of a simple type with the ROWNUM attribute
+                extension = self.complex[type_name].find(f".//{{{XS}}}extension")
+                type_name = extension.get("base") if extension is not None else None
+                seen += 1
+                continue
             base, digits = self.types.get(type_name, (None, None))
             if digits is not None:
                 return digits
@@ -358,6 +364,8 @@ def documents_of(doc) -> list[Document]:
 def report_files(name, fill_date=None) -> list[tuple[str, bytes]]:
     """[(file name, XML)] of a Regulated Report: the main form first, then the appendices it links."""
     doc = frappe.get_doc("Regulated Report", name) if isinstance(name, str) else name
+    # the fill date of the head (D_FILL) for the forms that repeat it in the body (HFILL)
+    doc.flags.xml_fill_date = getdate(fill_date) if fill_date else getdate(frappe.utils.nowdate())
     main, *appendices = documents_of(doc)
     built, linked = [], []
     for number, appendix in enumerate(appendices, start=1):
