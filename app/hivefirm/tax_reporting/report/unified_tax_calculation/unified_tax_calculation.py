@@ -131,6 +131,7 @@ def salary_rows(organization, start, end, report_kind):
     from hivefirm.payroll.insurance import disabled_on, employment_on
     from frappe.utils import get_last_day
 
+    start, end = getdate(start), getdate(end)
     groups = {}
     for table, line in _payroll_lines(organization, start, end):
         month = str(line.pay_period)[:7]
