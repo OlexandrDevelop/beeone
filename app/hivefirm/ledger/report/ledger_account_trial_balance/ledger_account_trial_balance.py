@@ -499,12 +499,16 @@ def get_data(filters):
         if kind:
             row["object_kind"] = kind
             row["object_value"] = key[-1]
+        # the drill-down menu of any row: the account and the subconto values of the row's path
+        row["menu_account"] = code
+        row["menu_subconto"] = {
+            level_kind: key[i] for i, level_kind in enumerate(kinds_of_levels[: len(key)]) if level_kind and key[i]
+        }
+        row["menu_currency"] = next((v for level, v in zip(levels, key) if level == LEVEL_CURRENCY), None) or currency
         if len(key) == len(levels):
             row["drill_account"] = code
-            row["drill_subconto"] = {
-                level_kind: key[i] for i, level_kind in enumerate(kinds_of_levels) if level_kind and key[i]
-            }
-            row["drill_currency"] = next((v for level, v in zip(levels, key) if level == LEVEL_CURRENCY), None) or currency
+            row["drill_subconto"] = row["menu_subconto"]
+            row["drill_currency"] = row["menu_currency"]
 
     def corr_rows(key, indent):
         """Turnover of the group in the correspondence with other accounts: Dr of the account against the Cr of the corr., and back."""
@@ -585,6 +589,30 @@ def drill_card(filters, drill_account, drill_subconto=None, drill_currency=None)
         "subconto_filters": json.dumps(selected, ensure_ascii=False),
         "currency": drill_currency or filters.get("currency") or None,
     }
+
+
+@frappe.whitelist()
+def drill_menu(filters, account, subconto=None, currency=None):
+    """The menu of a row as in 1C: [{report, label, filters}] — the card, the analysis and the turnover of the account
+    with the period, the organization and the subconto values of the row."""
+    card = drill_card(filters, account, subconto, currency)
+    many = {
+        "date_from": card["date_from"],
+        "date_to": card["date_to"],
+        "organizations": _as_list(frappe._dict(json.loads(filters) if isinstance(filters, str) else filters).organizations)
+        or [card["organization"]],
+        "account": account,
+        "subconto_filters": card["subconto_filters"],
+        "currency": card["currency"],
+    }
+    return [
+        {"report": "Ledger Account Card", "label": _("Картка рахунку {0}").format(account), "filters": {**card, "side": "both"}},
+        {"report": "Ledger Account Analysis", "label": _("Аналіз рахунку {0}").format(account), "filters": many},
+        {"report": "Ledger Account Turnover", "label": _("Обороти рахунку {0} по місяцях").format(account),
+            "filters": {**many, "period_step": "Місяць"}},
+        {"report": "Ledger Account Turnover", "label": _("Обороти рахунку {0} по днях").format(account),
+            "filters": {**many, "period_step": "День"}},
+    ]
 
 
 @frappe.whitelist()
