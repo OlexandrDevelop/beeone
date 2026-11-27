@@ -6,6 +6,10 @@ const TURNOVER_FIELDS = ["turnover_dr", "turnover_cr"];
 let show_header_now = null;
 
 frappe.query_reports["Ledger Trial Balance"] = {
+    // The shared report shell keeps these settings in a collapsible section and
+    // omits the server-generated print header from the screen.
+    compact_filters: true,
+    hide_screen_header: true,
     filters: [
         {
             fieldname: "variant",
@@ -65,10 +69,10 @@ frappe.query_reports["Ledger Trial Balance"] = {
             default: "Рахунки і субрахунки",
             reqd: 1,
         },
-        { fieldname: "expanded_balance", label: __("Expanded Balance"), fieldtype: "Check", default: 1 },
-        { fieldname: "off_balance", label: __("Off-Balance Accounts"), fieldtype: "Check", default: 0 },
-        { fieldname: "by_currency", label: __("By Currency"), fieldtype: "Check", default: 0 },
-        { fieldname: "with_quantity", label: __("With Quantity"), fieldtype: "Check", default: 0 },
+        { fieldname: "expanded_balance", label: __("Expanded Balance"), fieldtype: "Check", default: 1, compact: true },
+        { fieldname: "off_balance", label: __("Off-Balance Accounts"), fieldtype: "Check", default: 0, compact: true },
+        { fieldname: "by_currency", label: __("By Currency"), fieldtype: "Check", default: 0, compact: true },
+        { fieldname: "with_quantity", label: __("With Quantity"), fieldtype: "Check", default: 0, compact: true },
         {
             fieldname: "accounts",
             label: __("Accounts"),
@@ -105,7 +109,6 @@ frappe.query_reports["Ledger Trial Balance"] = {
                 html = `<a class="ltb-drill" data-kind="turnover" data-account="${code}">${html}</a>`;
             }
         }
-        if (data.bold && !data.is_total) html = `<b>${html}</b>`;
         if (data.indent && name === "account") {
             // inline-block: a group row of the second level (it has subaccounts of the third) wraps its text in a block
             html = `<span style="display: inline-block; padding-left: ${data.indent * 16}px">${html}</span>`;
