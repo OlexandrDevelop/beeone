@@ -403,6 +403,30 @@ class TestPdv001Enums(HiveFirmTestCase):
                         translations[f"{key}:{ctx}"] = val
         return translations
 
+    def _doctypes_of_enum(self, ids) -> set:
+        """The DocTypes of the module with a Select field whose options are the values of the enum."""
+        import json
+
+        wanted = set(ids)
+        out = set()
+        for p in (Path(__file__).resolve().parent.parent.parent / "vat" / "doctype").glob("*/*.json"):
+            meta = json.loads(p.read_text(encoding="utf-8"))
+            for f in meta.get("fields") or []:
+                options = {o for o in (f.get("options") or "").split("\n") if o}
+                if f.get("fieldtype") == "Select" and options and options <= wanted | {""} and options & wanted == options:
+                    out.add(meta.get("name"))
+        return out
+
+    def _csv_rows(self) -> dict[str, list]:
+        """key -> [(context, translation)] of every row of vat/translations/uk.csv."""
+        csv_path = Path(__file__).resolve().parent.parent.parent / "vat" / "translations" / "uk.csv"
+        out: dict[str, list] = {}
+        with open(csv_path, "r", encoding="utf-8") as f:
+            for row in csv.reader(f):
+                if len(row) >= 2 and row[0].strip():
+                    out.setdefault(row[0].strip(), []).append((row[2].strip() if len(row) > 2 else "", row[1].strip()))
+        return out
+
     def _normalize(self, s: str) -> str:
         """Нормалізація лапок, апострофів, дефісів та нерозривних пробілів."""
         return (
@@ -539,6 +563,15 @@ class TestPdv001Enums(HiveFirmTestCase):
                         has_trans,
                         f"Translation missing in uk.csv for id '{matched_id}' (enum '{enum_name}')",
                     )
+                    # a wrong translation of the value in the form of any doctype (its row with a context) is caught
+                    users = self._doctypes_of_enum(actual_ids)
+                    for ctx, value in self._csv_rows().get(matched_id, []):
+                        if ctx not in users:
+                            continue  # the same word of another enum, in the form of another doctype
+                        self.assertTrue(
+                            self._label_matches(value, exp_lbl, exp_id),
+                            f"Translation of '{matched_id}' in context '{ctx or '—'}' is '{value}', expected '{exp_lbl}'",
+                        )
 
     # -------------------------------------------------------------------------
     # Детальні тести допоміжних функцій та контрактів
@@ -617,7 +650,8 @@ class TestPdv001Enums(HiveFirmTestCase):
             )
 
     def test_translations_csv_context(self):
-        """Перевірка uk.csv: context='vat', 3 колонки у кожному непорожньому рядку."""
+        """uk.csv: a row may have no context (a valid BeeOne translation, T-2551); a row with a context has the context of
+        the subsystem «vat» (a row of another subsystem in this file would translate its words wrongly)."""
         csv_path = (
             Path(__file__).resolve().parent.parent.parent
             / "vat"
@@ -634,16 +668,17 @@ class TestPdv001Enums(HiveFirmTestCase):
         if not rows:
             raise NotImplementedError(f"Translations file {csv_path} is empty")
 
+        # the contexts of the subsystem: «vat», «vat:…» and the DocTypes of the module (the form of a doctype)
+        import json
+
+        doctype_dir = Path(__file__).resolve().parent.parent.parent / "vat" / "doctype"
+        doctypes = {json.loads(p.read_text(encoding="utf-8")).get("name") for p in doctype_dir.glob("*/*.json")}
         for idx, row in enumerate(rows, start=1):
-            self.assertGreaterEqual(
-                len(row),
-                3,
-                f"Row {idx} in uk.csv has fewer than 3 columns: {row}",
-            )
-            context = row[2].strip()
+            self.assertGreaterEqual(len(row), 2, f"Row {idx} in uk.csv has no translation: {row}")
+            context = row[2].strip() if len(row) > 2 else ""
             self.assertTrue(
-                context == "vat" or context.startswith("vat:"),
-                f"Row {idx} in uk.csv has invalid context '{context}', expected 'vat'",
+                not context or context == "vat" or context.startswith("vat:") or context in doctypes,
+                f"Row {idx} in uk.csv has invalid context '{context}', expected none, 'vat' or a DocType of the module",
             )
 
     # -------------------------------------------------------------------------
