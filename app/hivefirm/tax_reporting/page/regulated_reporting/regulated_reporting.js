@@ -232,10 +232,12 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 				${p.can_fill ? b("rrw-fill", __("Заповнити все")) : ""}
 				${b("rrw-form", __("Відкрити форму"))}
 				${b("rrw-print", __("Друк"))}
-				${p.can_file ? b("rrw-file", __("Подано…"), true) : ""}
+				${p.can_send ? b("rrw-send", __("Підписати й надіслати в ДПС"), true) : ""}
+				${b("rrw-xml", __("XML"))}
+				${p.can_file ? b("rrw-file", p.can_send ? __("Подано іншим способом…") : __("Подано…")) : ""}
 				${p.can_accept ? b("rrw-accept", __("Прийнято…"), true) : ""}
 				${p.can_correct ? b("rrw-correct", __("Уточнюючий")) : ""}
-				<div class="rrw-act-note">${p.filed_on ? __("Подано {0}", [day(p.filed_on)]) + (p.dps_reg_number ? ", " + __("квитанція № {0}", [esc(p.dps_reg_number)]) : "") : p.can_file ? __("Подайте звіт в Електронному кабінеті ДПС (або на сайті органу) і позначте «Подано» з номером квитанції") : ""}</div>
+				<div class="rrw-act-note">${p.filed_on ? __("Подано {0}", [day(p.filed_on)]) + (p.dps_reg_number ? ", " + __("квитанція № {0}", [esc(p.dps_reg_number)]) : "") : p.can_send && p.send_problem ? `<span class="text-warning">${esc(p.send_problem.text)}</span>` + (p.send_problem.setting ? ` · <a href="#" class="rrw-setting" data-name="${esc(p.send_problem.setting)}">${__("Відкрити налаштування")}</a>` : "") + ". " + __("До того подайте звіт в Електронному кабінеті ДПС (XML) і позначте «Подано іншим способом» з номером квитанції") : p.can_send ? __("Звіт буде підписано КЕП організації на сервері й надіслано в Електронний кабінет ДПС; квитанції надійдуть автоматично") : ""}</div>
 				<div class="rrw-view-tabs"><button type="button" data-v="blank" class="${state.view !== "data" ? "on" : ""}">${__("Бланк")}</button><button type="button" data-v="data" class="${state.view === "data" ? "on" : ""}">${__("Дані й перевірки")}</button></div>
 				</div><div class="rrw-pane-body"></div>`);
 			show_view(p);
@@ -419,6 +421,19 @@ frappe.pages["regulated-reporting"].on_page_load = function (wrapper) {
 	$root.on("click", ".rrw-print", () => print_report());
 	$root.on("click", ".rrw-view-tabs button", function () { state.view = this.dataset.v; show_view(state.preview); });
 	$root.on("click", ".rrw-file", () => file_report(false));
+	$root.on("click", ".rrw-xml", () => window.open(`/api/method/hivefirm.tax_reporting.xml_export.download_xml?name=${encodeURIComponent(state.preview.name)}`));
+	$root.on("click", ".rrw-setting", function (e) { e.preventDefault(); frappe.set_route("Form", "Reporting Setting", this.dataset.name); });
+	$root.on("click", ".rrw-send", () => {
+		const p = state.preview;
+		if (p.send_problem) return frappe.msgprint({ title: __("Подання в ДПС"), indicator: "orange", message: esc(p.send_problem.text) });
+		frappe.confirm(__("Підписати звіт КЕП організації і надіслати в ДПС? Звіт буде проведено (розрахунки з бюджетом)."), () =>
+			frappe.call({ method: RR + "send_to_dps", args: { report: p.name }, freeze: true, freeze_message: __("Підпис і надсилання в ДПС…") })
+				.then((r) => {
+					const rejected = r.message && r.message.status === "rejected";
+					frappe.show_alert({ message: rejected ? __("ДПС не прийняла звіт") : __("Звіт надіслано в ДПС"), indicator: rejected ? "red" : "green" });
+					load(p.name);
+				}, () => load(p.name)));
+	});
 	$root.on("click", ".rrw-accept", () => file_report(true));
 	$root.on("click", ".rrw-correct", () => frappe.confirm(__("Створити уточнюючий звіт за цей період?"), () =>
 		frappe.call({ method: RR + "make_correcting", args: { report: state.preview.name }, freeze: true }).then((r) => { state.filter = "created"; load(r.message); })));
