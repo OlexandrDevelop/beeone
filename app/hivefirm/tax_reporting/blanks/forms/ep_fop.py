@@ -54,18 +54,37 @@ def form_values(doc):
     return v
 
 
-def header(doc, head):
+def header(doc, head, sep=""):
+    """The title part; `sep` — «_» in the boxes of the 2025 blank (HTIN_1…, the KVED table T1RXXXXG1S_1), nothing in
+    the 2023 one."""
     org = c.organization(doc)
     v = {c.type_mark(doc): c.X, c.period_mark(doc): c.X, "HNAME": head.get("HNAME"), "HLOC": org.legal_address or "",
          "HEMAIL": org.email or "", "HTEL": org.phone or "", "HSTI": head.get("HSTI") or "",
-         "HBOS": head.get("HBOS") or head.get("HNAME"), "T1R000001G1S": org.main_kved or ""}
-    c.digits("HZY", c.year(doc), 4, v)
-    c.digits("HTIN", org.rnokpp or org.edrpou or "", 10, v)
+         "HBOS": head.get("HBOS") or head.get("HNAME"),
+         ("T1RXXXXG1S_1" if sep else "T1R000001G1S"): org.main_kved or ""}
+    c.digits("HZY", c.year(doc), 4, v, sep)
+    c.digits("HTIN", org.rnokpp or org.edrpou or "", 10, v, sep)
     for k in ("Д1", "Д2", "Д4", "Д5", "Д7", "Д8", "Д9", "Д10"):
-        v[k] = head.get(k)
+        v[k.replace("Д", "Д" + sep) if sep else k] = head.get(k)
     return v
 
 
+def military_levy(doc):
+    """Section VIII of the 2025 blank — the same values as the XML (xml_forms/ep_fop.military_levy): the monthly marks
+    and line 22 of the groups 1–2, the lines 23–25 of the group 3."""
+    from hivefirm.tax_reporting.xml_forms import ep_fop as xml
+
+    out = {}
+    for key, value in xml.military_levy(doc, xml.groups_of(doc)).items():
+        out[key] = c.X if key.startswith("R08G") else c.m(value)
+    return out
+
+
 def pages(doc, head):
+    """The 2025 blank (наказ № 578 у ред. 2025, section VIII «Військовий збір») from the periods of 2025, else the 2023 one."""
+    if int(c.year(doc) or 0) >= 2025:
+        sheet = c.sheet("ep_fop_2025", 0)
+        if sheet:
+            return [(sheet, {**header(doc, head, "_"), **form_values(doc), **military_levy(doc)}, {})]
     sheet = c.sheet("ep_fop", 0)
     return [(sheet, {**header(doc, head), **form_values(doc)}, {})] if sheet else []
