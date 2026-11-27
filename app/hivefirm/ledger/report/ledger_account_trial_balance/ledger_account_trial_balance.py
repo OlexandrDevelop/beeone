@@ -350,6 +350,9 @@ def _split(net, precision=2):
 
 
 MEASURES = (("", 2), ("_qty", 3), ("_cur", 2))  # column suffix, precision; in the order of the vectors
+# the subconto kinds of a settlement document: an empty value is «<без документа>»
+DOCUMENT_KINDS = ("settlement_document",)
+
 # the levels that are not a subconto kind
 NOT_SUBCONTO = (LEVEL_SUBACCOUNTS, LEVEL_CURRENCY, structure.REGISTRAR)
 
@@ -463,9 +466,20 @@ def get_data(filters):
             (k for k in nodes if len(k) == len(prefix) + 1 and k[: len(prefix)] == prefix),
             key=lambda k: order(len(prefix), k[-1]),
         )
+        lowest = len(prefix) + 1 == len(levels)
+        if prefix and lowest and len(children) == 1 and not children[0][-1] and kinds_of_levels[len(prefix)]:
+            # the only value of the lowest subconto is empty (a contract settled as a whole has no settlement
+            # document): no row of its own, the row of the group is the lowest one (as in 1C)
+            child, parent = children[0], data[-1]  # walk(prefix) runs right after the row of the prefix
+            own = {key: parent.get(key) for key in ("object_kind", "object_value")}
+            _annotate(parent, child)
+            parent.update(own)
+            if by_corr and not by_registrar:
+                data.extend(corr_rows(child, len(prefix)))
+            return
         for child in children:
             node = nodes[child]
-            row = {"group_value": shown(len(child) - 1, child[-1]), "indent": len(child) - 1}
+            row = {"group_value": shown(len(child) - 1, child[-1]) or _empty_title(len(child) - 1), "indent": len(child) - 1}
             if levels[len(child) - 1] == structure.REGISTRAR:
                 row.update(group_dimension=structure.REGISTRAR, registrar=child[-1])
             for m, (suffix, precision) in enumerate(MEASURES):
@@ -489,6 +503,13 @@ def get_data(filters):
                 walk(child)
             elif by_corr and not by_registrar:  # the correspondence is of the groups, not of the documents
                 data.extend(corr_rows(child, len(child)))
+
+    def _empty_title(depth):
+        """The row of an empty subconto value among filled ones: «<без документа>», «<не заповнено>»."""
+        kind = kinds_of_levels[depth]
+        if not kind:
+            return ""
+        return _("<без документа>") if kind in DOCUMENT_KINDS else _("<не заповнено>")
 
     def _annotate(row, key):
         """Red side, object link and the drill-down data of the card (the lowest level) of a row."""
