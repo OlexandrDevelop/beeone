@@ -238,6 +238,24 @@ PREDEFINED: list[dict] = [
         "periodicity": "custom", "deadline_days": 0, "payment_days": None,
         "generator": FORMS + "vat_stop_explanation", "signer_role": "Керівник",
     },
+    {
+        "code": "controlled_transactions", "title": "Звіт про контрольовані операції",
+        "is_submitted": 1, "recipient": "ДПС", "form_code": "J01", "form_sub": "047", "form_version": "07",
+        "xsd_name": "J0104707.xsd", "periodicity": "year", "deadline_days": 274, "payment_days": None,
+        "generator": FORMS + "controlled_transactions", "signer_role": "Керівник",
+    },
+    {
+        "code": "mgk_notice", "title": "Повідомлення про участь у міжнародній групі компаній",
+        "is_submitted": 1, "recipient": "ДПС", "form_code": "J18", "form_sub": "001", "form_version": "03",
+        "xsd_name": "J1800103.xsd", "periodicity": "year", "deadline_days": 273, "payment_days": None,
+        "generator": FORMS + "mgk_notice", "signer_role": "Керівник",
+    },
+    {
+        "code": "cfc_report", "title": "Звіт про контрольовані іноземні компанії",
+        "is_submitted": 1, "recipient": "ДПС", "form_code": "J01", "form_sub": "087", "form_version": "01",
+        "xsd_name": "J0108701.xsd", "periodicity": "year", "deadline_days": 121, "payment_days": None,
+        "generator": FORMS + "cfc_report", "signer_role": "Керівник",
+    },
 ]
 
 # a generator supplied before is replaced by the current one when the user did not change it
@@ -277,6 +295,9 @@ APPENDICES: dict[str, list[dict]] = {
         _app("4ДФ", "Додаток 4ДФ (ПДФО, ВЗ за фізичними особами)", "104", "J0510410.xsd"),
     ],
     "ssc_report": [],
+    "controlled_transactions": [_app("КО", "Відомості про особу, яка бере участь у контрольованих операціях", "471", "J0147107.xsd")],
+    "mgk_notice": [],
+    "cfc_report": [],
 }
 
 # form codes of the tax invoice and the adjustment calculation (no report kind: the tax invoice generator reads them)

@@ -34,6 +34,11 @@
   "accounts_tab",
   "accounts_html",
   "extra_tab",
+  "transfer_pricing_section",
+  "is_nonresident",
+  "country",
+  "is_related_party",
+  "low_tax_jurisdiction",
   "access_group",
   "responsible",
   "lead_source",
@@ -223,6 +228,33 @@
    "fieldname": "extra_tab",
    "fieldtype": "Tab Break",
    "label": "Additional"
+  },
+  {
+   "fieldname": "transfer_pricing_section",
+   "fieldtype": "Section Break",
+   "label": "Трансфертне ціноутворення"
+  },
+  {
+   "fieldname": "is_nonresident",
+   "fieldtype": "Check",
+   "label": "Нерезидент"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Країна реєстрації",
+   "options": "Country",
+   "depends_on": "is_nonresident"
+  },
+  {
+   "fieldname": "is_related_party",
+   "fieldtype": "Check",
+   "label": "Пов'язана особа (ПКУ 14.1.159)"
+  },
+  {
+   "fieldname": "low_tax_jurisdiction",
+   "fieldtype": "Check",
+   "label": "Держава з переліку низькоподаткових (КМУ № 1045)"
   },
   {
    "fieldname": "access_group",
