@@ -27,7 +27,7 @@ def allowed_calc_methods():
     """Calculation methods a planned record may use; hourly and piecework depend on functional options."""
     from hivefirm.company.settings import is_enabled
 
-    methods = list(BASE_METHODS)
+    methods = [*BASE_METHODS, "ssc"]
     if is_enabled("use_time_tracking"):
         methods.append("hourly")
     if is_enabled("use_piecework"):
@@ -50,7 +50,7 @@ def fill_new_record(doc):
 @choice(DOCTYPE, "earning_kind", message="Вид „{значення}“ не може бути плановим нарахуванням")
 def choose_kind(doc, row=None):
     return {
-        "earning_class": ["in", ["accrual", "deduction"]],
+        "earning_class": ["in", ["accrual", "deduction", "employer_contribution"]],
         "calc_method": ["in", allowed_calc_methods()],
     }
 
@@ -99,6 +99,8 @@ def _value_fields(doc):
     method = frappe.db.get_value("Earning Deduction Kind", doc.get("earning_kind"), "calc_method") if doc.get(
         "earning_kind"
     ) else None
+    if method == "ssc":
+        return set()  # tariff and base limits belong to the contribution kind
     if method in AMOUNT_METHODS:
         return {"amount"}
     if method in PERCENT_METHODS:

@@ -20,7 +20,8 @@
   "is_predefined",
   "deletion_mark",
   "rates",
-  "base_kinds"
+  "base_kinds",
+  "income_code"
  ],
  "fields": [
   {
@@ -127,6 +128,13 @@
    "label": "Base Kinds",
    "depends_on": "eval:doc.calc_method=='percent_of_base'",
    "options": "Earning Deduction Base"
+  },
+  {
+   "fieldname": "income_code",
+   "fieldtype": "Data",
+   "label": "Income Code",
+   "length": 3,
+   "description": "4DF income code; empty uses employment type"
   }
  ],
  "index_web_pages_for_search": 1,

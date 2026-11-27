@@ -308,3 +308,34 @@ Claimed for refund / carry-forward,Заявлено до відшкодуван�
 Total tax credit with the negative value of the previous period,Податковий кредит з урахуванням від'ємного значення попереднього періоду
 Negative value carried to the next period,"Від'ємне значення, що переноситься на наступний період"
 "Line 17 - line 18 = line 10.1 - line 16.1","Рядок 17 − рядок 18 = рядок 10.1 − рядок 16.1"
+Disability Valid From,Інвалідність діє з
+Disability Valid To,Інвалідність діє до
+Disability Evidence Received On,Підтвердження інвалідності отримано
+Disability Evidence,Документ про інвалідність
+Disability Periods,Періоди інвалідності
+Special Service From,Спеціальний стаж з
+Special Service To,Спеціальний стаж до
+Special Service Basis Code,Код підстави спеціального стажу
+Special Service Days,Спеціальний стаж (дні)
+Special Service Hours,Спеціальний стаж (години)
+Special Service Minutes,Спеціальний стаж (хвилини)
+Special Service Norm Days,Норма спеціального стажу (дні)
+Special Service Norm Hours,Норма спеціального стажу (години)
+Special Service Norm Minutes,Норма спеціального стажу (хвилини)
+Workplace Assessment Order,Номер наказу про атестацію робочого місця
+Workplace Assessment Date,Дата наказу про атестацію робочого місця
+Season Work,Сезонна робота
+Special Service,Спеціальний стаж
+Individual Disability Period,Період інвалідності фізичної особи
+Employee Special Service,Спеціальний стаж співробітника
+4DF income code; empty uses employment type,Код доходу 4ДФ; якщо порожньо — за типом зайнятості
+Disability changes within the pay month: enter split SSC contributions manually,Право на пільговий ЄСВ змінюється протягом місяця: потрібен окремий розрахунок баз внеску за періодами
+"Disability periods must be ordered, non-overlapping date ranges",Періоди інвалідності мають бути коректними проміжками дат без перетинів
+Special service must cover a date range within one month,Період спеціального стажу має бути в межах одного місяця
+Special service basis code must contain eight letters or digits,Код підстави спеціального стажу має містити вісім великих літер або цифр
+Special service periods for the same basis must not overlap,Періоди спеціального стажу за однією підставою не можуть перетинатися
+Specify special service duration and monthly norm in either days or hours and minutes,Вкажіть тривалість спеціального стажу та місячну норму в днях або годинах і хвилинах
+Income code must be a three-digit code on an accrual kind,Код доходу має містити три цифри та застосовується лише до виду нарахування
+Only one SSC contribution kind may be planned for an employee,Для співробітника можна запланувати лише один вид внеску ЄСВ
+D6: the insured person has no TIN,Д6: у застрахованої особи немає РНОКПП
+Disability dates and evidence are required,"Вкажіть початок інвалідності, дату отримання підтвердження та документ"

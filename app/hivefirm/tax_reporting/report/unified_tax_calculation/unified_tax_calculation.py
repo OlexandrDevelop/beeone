@@ -81,12 +81,14 @@ def _payroll_lines(organization, start, end):
         ("contributions", "Payroll Accrual Contribution"),
     ):
         base = "0" if table == "accruals" else "t.base_amount"
+        rate = "0" if table == "accruals" else "t.rate_percent"
         for row in frappe.db.sql(
-            f"""select t.employee, a.pay_period, k.calc_method, {base} as base_amount, t.amount
+            f"""select t.employee, a.pay_period, k.code as kind_code, k.income_code, k.is_taxable, k.in_ssc_base, k.calc_method, {base} as base_amount, {rate} as rate_percent, t.amount
                 from `tab{doctype}` t
                 join `tabPayroll Accrual` a on a.name = t.parent
                 left join `tabEarning Deduction Kind` k on k.name = t.earning_kind
-                where a.docstatus = 1 and a.organization = %(organization)s and a.pay_period between %(start)s and %(end)s""",
+                where a.docstatus = 1 and a.organization = %(organization)s and a.pay_period between %(start)s and %(end)s
+                order by a.pay_period, a.name, t.idx""",
             {"organization": organization, "start": start, "end": end},
             as_dict=True,
         ):
@@ -122,50 +124,124 @@ def _paid(amounts, net):
 
 
 def salary_rows(organization, start, end, report_kind):
-    """Rows by individual (income code 101) of the accruals of the quarter: accrued, PIT and military levy of Appendix 4ДФ, or
+    """Rows by individual and income code/category of the accruals of the period: accrued, PIT and military levy of Appendix 4ДФ, or
     the SSC base and amount of Appendix 1 (Д1) per month (docs/звітність/звіт-пдфо-вз-есв.md). Sorted by the full name."""
     from hivefirm.tax_reporting.report.unified_tax_calculation import appendix_4df
 
+    from hivefirm.payroll.insurance import disabled_on, employment_on
+    from frappe.utils import get_last_day
+
     groups = {}
-    for table, row in _payroll_lines(organization, start, end):
-        month = str(row.pay_period)[:7] if report_kind == "ssc_report" else None
-        entry = groups.setdefault((row.employee, month), {"accrued": 0.0, "pit": 0.0, "military_levy": 0.0, "ssc_base": 0.0, "ssc": 0.0})
+    for table, line in _payroll_lines(organization, start, end):
+        month = str(line.pay_period)[:7]
+        key = (line.employee, month)
+        entry = groups.setdefault(key, {"accruals": [], "pit": 0.0, "military_levy": 0.0,
+                                        "ssc_base": 0.0, "ssc": 0.0, "preferential": False})
         if table == "accruals":
-            entry["accrued"] += flt(row.amount)
-        elif table == "deductions" and row.calc_method in ("pit", "military_levy"):
-            entry[row.calc_method] += flt(row.amount)
-        elif table == "contributions" and row.calc_method == "ssc":
-            entry["ssc_base"] += flt(row.base_amount)
-            entry["ssc"] += flt(row.amount)
+            entry["accruals"].append(line)
+        elif table == "deductions" and line.calc_method in ("pit", "military_levy"):
+            entry[line.calc_method] += flt(line.amount)
+        elif table == "contributions" and line.calc_method == "ssc":
+            entry["ssc_base"] += flt(line.base_amount)
+            entry["ssc"] += flt(line.amount)
+            entry["preferential"] |= flt(line.rate_percent) == 8.41
     paid = paid_net(organization, start, end) if report_kind != "ssc_report" else {}
-    for employee in paid:  # paid in the quarter for a former one, nothing accrued now
-        groups.setdefault((employee, None), {"accrued": 0.0, "pit": 0.0, "military_levy": 0.0, "ssc_base": 0.0, "ssc": 0.0})
+    people = {employee for employee, _month in groups} | set(paid)
     rows = []
-    for (employee, month), amounts in groups.items():
+    for employee in sorted(people):
         individual = frappe.db.get_value("Employee", employee, "individual")
         person = frappe.db.get_value("Individual", individual, ["tax_id", "full_name"], as_dict=True) if individual else None
-        row = {
-            "tin": (person or {}).get("tax_id"), "full_name": (person or {}).get("full_name") or employee,
-            **appendix_4df.employment_dates(individual, organization, start, end),
-        }
+        identity = {"tin": (person or {}).get("tax_id"), "full_name": (person or {}).get("full_name") or employee,
+                    **appendix_4df.employment_dates(individual, organization, start, end)}
+        employee_rows = {}
+        for (emp, month), amounts in groups.items():
+            if emp != employee:
+                continue
+            day = get_last_day(month + "-01")
+            employment = employment_on(employee, day)
+            disabled = (disabled_on(employee, day) or amounts["preferential"]) and employment != "civil_contract"
+            if report_kind == "ssc_report":
+                if not (amounts["ssc_base"] or amounts["ssc"]):
+                    continue
+                categories = {}
+                for line in amounts["accruals"]:
+                    if not line.in_ssc_base:
+                        continue
+                    category = ssc_category(employment, disabled, line.kind_code)
+                    categories[category] = categories.get(category, 0.0) + flt(line.amount)
+                if not categories:
+                    categories[ssc_category(employment, disabled)] = amounts["ssc_base"]
+                bases = _allocate(amounts["ssc_base"], categories)
+                contributions = _allocate(amounts["ssc"], categories)
+                for category, accrued in categories.items():
+                    rows.append({**identity, "ssc_category": category, "earning_type": month,
+                                 "employment_type": employment, "accrued": round(accrued, 2),
+                                 "ssc_base": bases[category], "ssc_accrued": contributions[category], "ssc_withheld": 0})
+                continue
+            codes, taxable = {}, {}
+            for line in amounts["accruals"]:
+                code = income_code(line, employment)
+                codes[code] = codes.get(code, 0.0) + flt(line.amount)
+                taxable[code] = taxable.get(code, 0.0) + (flt(line.amount) if line.is_taxable else 0)
+            if not codes:
+                codes[income_code({}, employment)] = 0.0
+                taxable = dict(codes)
+            pit = _allocate(amounts["pit"], taxable)
+            levy = _allocate(amounts["military_levy"], taxable)
+            for code, accrued in codes.items():
+                row = employee_rows.setdefault(code, {**identity, "income_code": code, "accrued": 0.0,
+                                                      "pit_accrued": 0.0, "military_levy_accrued": 0.0})
+                row["accrued"] += round(accrued, 2)
+                row["pit_accrued"] += pit[code]
+                row["military_levy_accrued"] += levy[code]
         if report_kind == "ssc_report":
-            if not (amounts["ssc_base"] or amounts["ssc"]):
-                continue
-            row.update({
-                "ssc_category": "1", "earning_type": month, "ssc_base": round(amounts["ssc_base"], 2),
-                "ssc_accrued": round(amounts["ssc"], 2), "ssc_withheld": 0,
-            })
-        else:
-            if not (amounts["accrued"] or amounts["pit"] or amounts["military_levy"] or paid.get(employee)):
-                continue
-            gross, pit_paid, levy_paid = _paid(amounts, paid.get(employee))
-            row.update({
-                "income_code": SALARY_INCOME_CODE, "accrued": round(amounts["accrued"], 2), "paid": gross,
-                "pit_accrued": round(amounts["pit"], 2), "pit_withheld": pit_paid,
-                "military_levy_accrued": round(amounts["military_levy"], 2), "military_levy_withheld": levy_paid,
-            })
-        rows.append(row)
-    return sorted(rows, key=lambda r: (r["full_name"] or "", r.get("earning_type") or ""))
+            continue
+        if not employee_rows and paid.get(employee):
+            code = income_code({}, employment_on(employee, end))
+            employee_rows[code] = {**identity, "income_code": code, "accrued": 0.0,
+                                   "pit_accrued": 0.0, "military_levy_accrued": 0.0}
+        weights = {code: row["accrued"] - row["pit_accrued"] - row["military_levy_accrued"]
+                   for code, row in employee_rows.items()}
+        paid_parts = _allocate(paid.get(employee, 0), weights)
+        for code, row in employee_rows.items():
+            gross, pit_paid, levy_paid = _paid({"accrued": row["accrued"], "pit": row["pit_accrued"],
+                                              "military_levy": row["military_levy_accrued"]}, paid_parts[code])
+            row.update(paid=gross, pit_withheld=pit_paid, military_levy_withheld=levy_paid)
+            if any(row[k] for k in ("accrued", "paid", "pit_accrued", "military_levy_accrued")):
+                rows.append(row)
+    return sorted(rows, key=lambda r: (r["full_name"] or "", r.get("earning_type") or "", r.get("income_code") or "",
+                                       r.get("ssc_category") or ""))
+
+
+def income_code(line, employment):
+    """Explicit accrual classification wins; ordinary sick/vacation pay is wage income (DPS)."""
+    return (line.get("income_code") or ("128" if line.get("kind_code") == "maternity_pay" else
+            "102" if employment == "civil_contract" else "101"))
+
+
+def ssc_category(employment, disabled, kind_code=None):
+    if employment == "civil_contract":
+        return "26"
+    if kind_code in ("sick_pay", "sick_pay_fund"):
+        return "36" if disabled else "29"
+    if kind_code == "maternity_pay":
+        return "43" if disabled else "42"
+    return "2" if disabled else "1"
+
+
+def _allocate(total, weights):
+    """Allocate a stored total, keeping the rounding remainder on the last non-zero weight."""
+    out = dict.fromkeys(weights, 0.0)
+    active = [k for k, v in weights.items() if v]
+    denominator = sum(weights.values())
+    if not active or not denominator:
+        if out:
+            out[next(iter(out))] = round(flt(total), 2)
+        return out
+    for key in active[:-1]:
+        out[key] = round(flt(total) * weights[key] / denominator, 2)
+    out[active[-1]] = round(flt(total) - sum(out.values()), 2)
+    return out
 
 
 def get_report_structure(filters=None):
@@ -186,7 +262,7 @@ def get_report_structure(filters=None):
 
 
 def execute(filters=None):
-    """Appendix 4ДФ (`tax_calc_pit`): the accruals of the period by individual with income code 101, then the dividends (109);
+    """Appendix 4ДФ (`tax_calc_pit`): the accruals of the period by individual and income code, then the dividends (109);
     Appendix 1 (Д1, `ssc_report`): the SSC base and amount per individual and month."""
     from hivefirm.tax_reporting.report.unified_tax_calculation import appendix_4df
 

@@ -5,7 +5,7 @@
  "creation": "2026-11-16 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
-  "field_order": [
+ "field_order": [
   "code",
   "last_name",
   "first_name",
@@ -30,7 +30,8 @@
   "comment",
   "deletion_mark",
   "documents_tab",
-  "documents"
+  "documents",
+  "disability_periods"
  ],
  "fields": [
   {
@@ -202,6 +203,12 @@
    "fieldtype": "Table",
    "label": "Documents",
    "options": "Individual Document"
+  },
+  {
+   "fieldname": "disability_periods",
+   "fieldtype": "Table",
+   "label": "Disability Periods",
+   "options": "Individual Disability Period"
   }
  ],
  "index_web_pages_for_search": 1,

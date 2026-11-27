@@ -31,7 +31,8 @@
   "hr_data_tab",
   "planned_accruals_tab",
   "accruals_tab",
-  "contacts_tab"
+  "contacts_tab",
+  "special_service"
  ],
  "fields": [
   {
@@ -212,6 +213,12 @@
    "fieldname": "contacts_tab",
    "fieldtype": "Tab Break",
    "label": "Contact Information"
+  },
+  {
+   "fieldname": "special_service",
+   "fieldtype": "Table",
+   "label": "Special Service",
+   "options": "Employee Special Service"
   }
  ],
  "index_web_pages_for_search": 1,

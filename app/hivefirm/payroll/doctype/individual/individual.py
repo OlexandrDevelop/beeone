@@ -82,6 +82,9 @@ class Individual(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
+        from hivefirm.payroll.insurance import validate_disability
+
+        validate_disability(self)
         self._check_required()
         self._check_documents()
         self._check_tax_id()

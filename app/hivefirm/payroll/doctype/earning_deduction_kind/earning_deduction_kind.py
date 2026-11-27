@@ -116,6 +116,8 @@ class EarningDeductionKind(HiveFirmCatalog):
             frappe.throw(_("Погодинна оплата потребує опції „Облік робочого часу“"))
 
     def _validate_flags(self):
+        if self.get("income_code") and (self.earning_class != "accrual" or not re.fullmatch(r"[1-9][0-9]{2}", self.income_code)):
+            frappe.throw(_("Income code must be a three-digit code on an accrual kind"))
         if self.earning_class != "accrual" and (self.is_taxable or self.in_ssc_base):
             frappe.throw(_("Ознака застосовується лише до нарахувань"))
 

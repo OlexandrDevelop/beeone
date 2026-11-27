@@ -89,6 +89,9 @@ class Employee(HiveFirmCatalog):
 
     def validate(self):
         super().validate()
+        from hivefirm.payroll.insurance import validate_special_service
+
+        validate_special_service(self)
         self._set_current_fields()
         self._check_identity()
         self._check_employment_type()

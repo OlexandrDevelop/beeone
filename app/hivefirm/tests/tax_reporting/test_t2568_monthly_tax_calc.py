@@ -22,36 +22,23 @@ FILL = datetime.date(2026, 11, 20)
 
 
 def _accrual(organization, employee, pay_period, amount, pit, levy, ssc):
-    kind_acc = frappe.db.get_value("Earning Deduction Kind", {"calc_method": "fixed_amount"}, "name")
-    if not kind_acc:
-        kind_acc = frappe.get_doc({
-            "doctype": "Earning Deduction Kind", "code": "acc_t2568", "title": "Оклад",
-            "kind_type": "accrual", "calc_method": "fixed_amount", "is_active": 1,
-        }).insert(ignore_permissions=True).name
-    kinds = {}
-    for method, kind_type in (("pit", "deduction"), ("military_levy", "deduction"), ("ssc", "contribution")):
-        k = frappe.db.get_value("Earning Deduction Kind", {"calc_method": method}, "name")
-        if not k:
-            k = frappe.get_doc({
-                "doctype": "Earning Deduction Kind", "code": f"{method}_t2568",
-                "title": method, "kind_type": kind_type, "calc_method": method, "is_active": 1,
-            }).insert(ignore_permissions=True).name
-        kinds[method] = k
+    from hivefirm.payroll.accrual_calc import recalc_deductions
+    from hivefirm.tests.factories.payroll import add_accrual_row, make_earning_deduction_kind
+    from hivefirm.tests.factories.company import make_hivefirm_settings
+    from hivefirm.company.settings import clear_settings_cache
 
-    doc = frappe.get_doc({
-        "doctype": "Payroll Accrual",
-        "organization": organization,
-        "posting_date": pay_period,
-        "pay_period": pay_period,
-        "accruals": [{"employee": employee, "earning_kind": kind_acc, "amount": amount}],
-        "deductions": [
-            {"employee": employee, "earning_kind": kinds["pit"], "base_amount": amount, "amount": pit},
-            {"employee": employee, "earning_kind": kinds["military_levy"], "base_amount": amount, "amount": levy},
-        ],
-        "contributions": [
-            {"employee": employee, "earning_kind": kinds["ssc"], "base_amount": amount, "amount": ssc},
-        ],
-    }).insert(ignore_permissions=True)
+    make_hivefirm_settings(use_payroll=1, accounting_start_date="2025-01-01")
+    clear_settings_cache()
+    kind = make_earning_deduction_kind()
+    doc = frappe.get_doc({"doctype": "Payroll Accrual", "organization": organization,
+                          "posting_date": pay_period, "pay_period": pay_period})
+    add_accrual_row(doc, employee, kind.name, amount)
+    recalc_deductions(doc)
+    # Preserve the original fixture's monetary contract, now through the real calculator.
+    assert sum(float(r.amount) for r in doc.deductions if r.earning_kind == "pit") == pit
+    assert sum(float(r.amount) for r in doc.deductions if r.earning_kind == "military_levy") == levy
+    assert sum(float(r.amount) for r in doc.contributions) == ssc
+    doc.insert(ignore_permissions=True)
     doc.submit()
     return doc
 
@@ -156,7 +143,8 @@ class TestT2568MonthlyTaxCalc(HiveFirmTestCase):
         self.assertEqual(body["R0101G3"], "10000.00")
         self.assertEqual(body["R0101G4"], "11000.00")
         self.assertEqual(body["R0101G5"], "12000.00")
-        self.assertEqual((body["R061G3"], body["R064G3"]), ("3", "3"))
+        self.assertEqual((body["R061G3"], body["R062G3"]), ("1", "1"))
+        self.assertEqual((body["R061G4"], body["R062G4"]), ("3", "3"))
 
     def test_fop_periodicity(self):
         org = make_organization(legal_entity_kind="individual_entrepreneur").name

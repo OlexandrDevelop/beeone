@@ -22,6 +22,19 @@ from hivefirm.payroll.rates import rate_for_month
 KIND = "ssc"
 
 
+def employee_rates(employee, period, kind=KIND):
+    from hivefirm.payroll.insurance import disabled_month, employment_on
+
+    period = frappe.utils.getdate(period)
+    rates = dict(rate_for_month(kind, period.year, period.month))
+    if kind == KIND and employment_on(employee, frappe.utils.get_last_day(period)) != "civil_contract" \
+            and disabled_month(employee, period):
+        rates.update(rate=Decimal("8.41"), min_base=Decimal(0))
+    if rates["rate"] == Decimal("8.41"):
+        rates["min_base"] = Decimal(0)
+    return rates
+
+
 def document_ssc_base(doc, employee):
     """Sum of the in_ssc_base accrual rows of the employee in the document, or None when there is no such row."""
     kinds = {}
@@ -64,7 +77,7 @@ def calc_ssc(doc, employee, kind=KIND):
     if base is None:
         return None
     period = frappe.utils.getdate(doc.pay_period)
-    rates = rate_for_month(kind, period.year, period.month)
+    rates = employee_rates(employee, period, kind)
     posted = posted_month_totals(
         doc.organization, employee, period, exclude_document=None if doc.is_new() else doc.name
     )

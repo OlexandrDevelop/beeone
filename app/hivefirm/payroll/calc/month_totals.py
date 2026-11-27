@@ -40,11 +40,11 @@ def posted_month_totals(organization, employee, pay_period, exclude_document=Non
             values["ptime"] = str(current.posting_time or "00:00:00")
     rows = frappe.db.sql(
         f"""
-        select r.record_kind, r.earning_kind, k.is_taxable, k.in_ssc_base, sum(r.amount) as amount, sum(r.base_amount) as base_amount
+        select r.record_kind, r.earning_kind, k.calc_method, k.is_taxable, k.in_ssc_base, sum(r.amount) as amount, sum(r.base_amount) as base_amount
         from `tab{REGISTER}` r
         left join `tabEarning Deduction Kind` k on k.name = r.earning_kind
         where {" and ".join(conditions)}
-        group by r.record_kind, r.earning_kind, k.is_taxable, k.in_ssc_base
+        group by r.record_kind, r.earning_kind, k.calc_method, k.is_taxable, k.in_ssc_base
         """,
         values,
         as_dict=True,
@@ -59,8 +59,7 @@ def posted_month_totals(organization, employee, pay_period, exclude_document=Non
                 totals["ssc_base"] += amount
         elif row.record_kind == "withheld" and row.earning_kind in WITHHELD_KINDS:
             totals[WITHHELD_KINDS[row.earning_kind]] += amount
-        elif row.record_kind == "employer_contribution" and row.earning_kind in CONTRIBUTION_KINDS:
-            totals[CONTRIBUTION_KINDS[row.earning_kind]] += amount
-            if row.earning_kind == "ssc":
-                totals["ssc_base_effective"] += Decimal(str(row.base_amount or 0))
+        elif row.record_kind == "employer_contribution" and row.calc_method == "ssc":
+            totals["ssc"] += amount
+            totals["ssc_base_effective"] += Decimal(str(row.base_amount or 0))
     return totals

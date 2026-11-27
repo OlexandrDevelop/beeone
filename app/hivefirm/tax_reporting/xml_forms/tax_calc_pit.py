@@ -14,8 +14,8 @@ The versions (the register of the forms of ДПС, spr_ver.xml of СКЗ 1.34.0.
   January 2025; the form of a legal entity is MONTHLY since then (HZY / HZM, one column G3);
 - v11 — у редакції наказу № 243 від 07.05.2026 (in force from 17.07.2026): from the period July 2026 (the first
   розрахунок under it is the one for July 2026, filed by 20.08.2026). The XSD of v11 come from l10n_ua (СКЗ 1.34 is
-  older); Д5 / Д6 v11 (J0510511 / J0510611) are not published there yet — a month of v11 with a hire or a dismissal
-  stops with the message of the missing schema.
+  older); Д5 / Д6 v11 are the official unmodified schemas from SKZ 1.34.9.0 (see xsd/README.md).
+  Д6 is emitted only for HR records of qualifying special service.
 
 The kinds `tax_calc_pit` (4ДФ) and `ssc_report` (Д1) of HiveFirm are two parts of ONE розрахунок: Д1 is never filed
 alone. Either of them gives the whole package; the part the report does not keep itself is taken from the report of the
@@ -43,7 +43,7 @@ from hivefirm.tax_reporting.xml_export import Document, XmlExportError
 from hivefirm.tax_reporting.xml_forms import amount
 
 C_DOC = "J05"
-MAIN, D1, D4, D5 = "001", "101", "104", "105"
+MAIN, D1, D4, D5, D6 = "001", "101", "104", "105", "106"
 # (first month of the period, version): the latest one not after the month is used
 VERSIONS = ((date(2025, 1, 1), "10"), (date(2026, 7, 1), "11"))
 TYPES = {"original": "HZ", "new_original": "HZN", "correcting": "HZU"}
@@ -196,7 +196,39 @@ def labour_moves(organization, month) -> list[dict]:
 
 
 def _has_data(doc, month):
-    return bool(ssc_rows(doc, month) or pit_rows(doc, month))
+    return bool(ssc_rows(doc, month) or pit_rows(doc, month) or labour_moves(doc.organization, month)
+                or special_service(doc.organization, month))
+
+
+def special_service(organization, month):
+    start, end = _bounds(month)
+    return frappe.db.sql("""select s.*, e.individual from `tabEmployee Special Service` s
+        join `tabEmployee` e on e.name = s.parent
+        where s.parenttype = 'Employee' and s.parentfield = 'special_service'
+          and e.organization = %s and s.date_from >= %s and s.date_to <= %s
+        order by e.name, s.date_from, s.basis_code""", (organization, start, end), as_dict=True)
+
+
+def appendix_6(doc, rows):
+    """Qualifying special service entered by HR, one basis and month per record; no invented service."""
+    columns = {}
+    for n, row in enumerate(rows, 1):
+        person = frappe.db.get_value("Individual", row.individual, ["tax_id", "full_name"], as_dict=True) or {}
+        if not person.get("tax_id"):
+            raise XmlExportError(_("D6: the insured person has no TIN"))
+        last, first, middle, _gender = _person_names(person.tax_id, person.full_name)
+        values = {"T1RXXXXG5": 1, "T1RXXXXG6S": person.tax_id, "T1RXXXXG7S": row.basis_code,
+                  "T1RXXXXG81S": last, "T1RXXXXG82S": first, "T1RXXXXG83S": middle or None,
+                  "T1RXXXXG9": getdate(row.date_from).day, "T1RXXXXG10": getdate(row.date_to).day,
+                  "T1RXXXXG11": row.days or None, "T1RXXXXG121": row.hours or None,
+                  "T1RXXXXG122": row.minutes or None, "T1RXXXXG131": row.norm_days or None,
+                  "T1RXXXXG132": row.norm_hours or None, "T1RXXXXG133": row.norm_minutes or None,
+                  "T1RXXXXG14S": row.order_number, "T1RXXXXG15D": row.order_date,
+                  "T1RXXXXG16": int(row.season) if row.season else None, "T1RXXXXG17": _row_flag(doc)}
+        for key, value in values.items():
+            if value not in (None, ""):
+                columns.setdefault(key, {})[n] = value
+    return columns
 
 
 # ---------------------------------------------------------------- the requisites
@@ -324,8 +356,8 @@ def appendix_1(doc, month, rows, income) -> dict:
             raise XmlExportError(_("Д1: у застрахованої особи {0} немає РНОКПП").format(r.get("full_name") or n))
         last, first, middle, gender = _person_names(tin, r.get("full_name"))
         base, accrued, withheld = flt(r.get("ssc_base"), 2), flt(r.get("ssc_accrued"), 2), flt(r.get("ssc_withheld"), 2)
-        whole = flt((income.get(tin) or (0.0, None))[0], 2) or base
-        kind = (income.get(tin) or (None, None))[1]
+        whole = flt(r.get("accrued") if "accrued" in r else (income.get(tin) or (0.0, None))[0], 2) or base
+        kind = r.get("employment_type") or (income.get(tin) or (None, None))[1]
         values = {"T1RXXXXG5": 1, "T1RXXXXG6": GENDER.get(gender), "T1RXXXXG7S": tin,
                   "T1RXXXXG8": int(r.get("ssc_category") or 1), "T1RXXXXG101": month.month, "T1RXXXXG102": month.year,
                   "T1RXXXXG111S": last, "T1RXXXXG112S": first, "T1RXXXXG113S": middle or None,
@@ -333,7 +365,7 @@ def appendix_1(doc, month, rows, income) -> dict:
                   "T1RXXXXG16": _money(whole), "T1RXXXXG17": _money(base), "T1RXXXXG19": _money(withheld),
                   "T1RXXXXG20": _money(accrued),
                   # 21 — the main place of work, 22 — part time, 23 — special service, 24 — a new work place
-                  "T1RXXXXG21": 0 if kind in ("part_time", CIVIL) else 1, "T1RXXXXG22": 0, "T1RXXXXG23": 0,
+                  "T1RXXXXG21": 0 if kind in ("part_time", CIVIL) else 1, "T1RXXXXG22": int(kind == "part_time"), "T1RXXXXG23": 0,
                   "T1RXXXXG24": 0, "T1RXXXXG25": _row_flag(doc)}
         for name, value in values.items():
             if value not in (None, ""):
@@ -418,7 +450,8 @@ def appendix_5(doc, moves) -> dict:
         civil = m.get("employment_type") == CIVIL
         day = getdate(m["effective_date"])
         values = {
-            "T1RXXXXG5": 1, "T1RXXXXG7": D5_CATEGORY.get(m.get("employment_type"), 1), "T1RXXXXG8S": tin,
+            "T1RXXXXG5": 1, "T1RXXXXG7": D5_CATEGORY.get(m.get("employment_type"),
+                                                               2 if m.get("employment_type") == "part_time" else 1), "T1RXXXXG8S": tin,
             "T1RXXXXG91S": last, "T1RXXXXG92S": first, "T1RXXXXG93S": middle or None,
             "T1RXXXXG101D": day if m["operation"] in ("hire", "transfer") else None,
             "T1RXXXXG102D": day if m["operation"] == "dismissal" else None,
@@ -463,8 +496,13 @@ def _section_1(d1, income_rows) -> dict:
         else:
             salary += whole
     base, ssc = flt(d1.get("R01G17")), flt(d1.get("R01G20"))
+    disability_rows = [n for n, c in d1.get("T1RXXXXG8", {}).items() if int(c) in (2, 36, 43)]
+    disabled_base = sum(flt(d1.get("T1RXXXXG17", {}).get(n)) for n in disability_rows)
+    disabled_ssc = sum(flt(d1.get("T1RXXXXG20", {}).get(n)) for n in disability_rows)
     return {"R0101G3": amount(salary + civil), "R01011G3": amount(salary), "R01012G3": amount(civil),
-            "R0102G3": amount(base), "R01021G3": amount(base), "R0103G3": amount(ssc), "R01031G3": amount(ssc),
+            "R0102G3": amount(base), "R01021G3": amount(base - disabled_base),
+            "R01022G3": amount(disabled_base), "R0103G3": amount(ssc),
+            "R01031G3": amount(ssc - disabled_ssc), "R01032G3": amount(disabled_ssc),
             "R0107G3": amount(ssc)}
 
 
@@ -502,16 +540,25 @@ def documents_quarter(doc) -> list[Document]:
             "R081G3": True}
     appendices = []
     d1_cnt, d4_cnt, d1_sheets, d4_sheets = 0, 0, 0, 0
+    quarter_moves, d6_cnt, d6_sheets = [], 0, 0
     has_any = False
 
     for idx, month in enumerate(months, 1):
         col = idx + 2  # G3, G4, G5
         ssc, pit = ssc_rows(doc, month), pit_rows(doc, month)
-        if ssc or pit:
+        moves, service = labour_moves(doc.organization, month), special_service(doc.organization, month)
+        quarter_moves.extend(moves)
+        if ssc or pit or moves or service:
             has_any = True
         accrued = accrued_income(doc.organization, month)
         d1 = appendix_1(doc, month, ssc, accrued)
         d4 = appendix_4(doc, pit)
+        d6 = appendix_6(doc, service)
+        if d6:
+            d6_cnt += 1
+            d6_sheets += _sheets(service) or 0
+            appendices.append((D6, d6_cnt, {**common, "HNM": idx, "HNUM1": d6_cnt, **d6, **footer},
+                               _("Додаток Д6")))
         if d1:
             d1_cnt += 1
             d1_sheets += _sheets(ssc) or 0
@@ -528,8 +575,9 @@ def documents_quarter(doc) -> list[Document]:
             body[f"R091G{col}"] = average
         if insured:
             body[f"R092G{col}"] = len(insured)
-        income = [(flt((accrued.get(r.get("tin")) or (0.0, None))[0]) or flt(r.get("ssc_base")),
-                   (accrued.get(r.get("tin")) or (None, None))[1]) for r in ssc]
+        income = [(flt(r.get("accrued") if "accrued" in r else
+                       (accrued.get(r.get("tin")) or (0.0, None))[0]) or flt(r.get("ssc_base")),
+                   r.get("employment_type") or (accrued.get(r.get("tin")) or (None, None))[1]) for r in ssc]
         for key, value in _section_1(d1, income).items():
             if value not in (None, ""):
                 body[f"{key[:-2]}G{col}"] = value
@@ -537,9 +585,14 @@ def documents_quarter(doc) -> list[Document]:
     if not has_any:
         raise XmlExportError(_("За {0} квартал {1} немає нарахувань для Податкового розрахунку").format(quarter, year))
     if d1_cnt:
-        body.update({"R061G3": d1_cnt, "R061G4": d1_sheets})
+        body.update({"R061G3": True, "R061G4": d1_sheets})
     if d4_cnt:
-        body.update({"R064G3": d4_cnt, "R064G4": d4_sheets})
+        body.update({"R062G3": True, "R062G4": d4_sheets})
+    if quarter_moves:
+        appendices.append((D5, 1, {**common, "HNUM1": 1, **appendix_5(doc, quarter_moves), **footer}, _("Додаток Д5")))
+        body.update({"R063G3": True, "R063G4": _sheets(quarter_moves)})
+    if d6_cnt:
+        body.update({"R064G3": True, "R064G4": d6_sheets})
     body.update(footer)
 
     main = Document(c_doc, MAIN, version, body, title=_("Податковий розрахунок"))
@@ -559,7 +612,8 @@ def documents(doc) -> list[Document]:
     sign = signers(doc.organization, org)
     fill = fill_date(doc)
     ssc, pit, moves = ssc_rows(doc, month), pit_rows(doc, month), labour_moves(doc.organization, month)
-    if not (ssc or pit):
+    service = special_service(doc.organization, month)
+    if not (ssc or pit or moves or service):
         raise XmlExportError(_("За {0} немає нарахувань для Податкового розрахунку").format(month.strftime("%m.%Y")))
     common = {**_type(doc), "HZY": month.year, "HZM": month.month, "HNAME": org["HNAME"], "HTIN": org["HTIN"]}
     footer = {"HFILL": fill, **sign}
@@ -568,6 +622,7 @@ def documents(doc) -> list[Document]:
     d1 = appendix_1(doc, month, ssc, accrued)
     d4 = appendix_4(doc, pit)
     d5 = appendix_5(doc, moves)
+    d6 = appendix_6(doc, service)
     appendices = []
     if d1:
         appendices.append((D1, {**common, **d1, **footer}, _("Додаток Д1"), ssc, "R061"))
@@ -577,9 +632,12 @@ def documents(doc) -> list[Document]:
                            _("Додаток 4ДФ"), pit, "R064"))
     if d5:
         appendices.append((D5, {**common, **d5, **footer}, _("Додаток Д5"), moves, "R065"))
+    if d6:
+        appendices.append((D6, {**common, **d6, **footer}, _("Додаток Д6"), service, "R066"))
 
-    income = [(flt((accrued.get(r.get("tin")) or (0.0, None))[0]) or flt(r.get("ssc_base")),
-               (accrued.get(r.get("tin")) or (None, None))[1]) for r in ssc]
+    income = [(flt(r.get("accrued") if "accrued" in r else
+                   (accrued.get(r.get("tin")) or (0.0, None))[0]) or flt(r.get("ssc_base")),
+               r.get("employment_type") or (accrued.get(r.get("tin")) or (None, None))[1]) for r in ssc]
     if not org["HZIP"]:
         raise XmlExportError(_("У юридичній адресі організації немає поштового індексу (5 цифр)"))
     body = {**common, "HNUM": _number(doc), "HKATOTTG": katottg(doc), "HLOC": org["HLOC"], "HZIP": org["HZIP"],
@@ -593,6 +651,5 @@ def documents(doc) -> list[Document]:
     main = Document(c_doc, MAIN, version, body, title=_("Податковий розрахунок"))
     back = _back_link(doc, c_doc, version)
     out = [main]
-    # Д5 v11 (J0510511) is not published yet: xml_export stops at the missing schema
     out += [Document(c_doc, sub, version, data, title=title, head=back) for sub, data, title, _r, _l in appendices]
     return out

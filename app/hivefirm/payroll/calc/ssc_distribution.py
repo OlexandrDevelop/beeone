@@ -14,8 +14,7 @@ from decimal import Decimal
 import frappe
 
 from hivefirm.payroll.calc.pit import money
-from hivefirm.payroll.calc.ssc import KIND
-from hivefirm.payroll.rates import rate_for_month
+from hivefirm.payroll.calc.ssc import KIND, employee_rates
 
 ANALYTICS = ("department", "business_line", "income_expense_item", "production_order")
 
@@ -56,7 +55,7 @@ def distribute_ssc(doc, employee, ssc_amount, effective_base, kind=KIND):
     if not combos:
         return []
     period = frappe.utils.getdate(doc.pay_period)
-    rate = rate_for_month(kind, period.year, period.month)["rate"]
+    rate = employee_rates(employee, period, kind)["rate"]
     weights = list(combos.values())
     amounts = _share(Decimal(str(ssc_amount)), weights)
     bases = _share(Decimal(str(effective_base)), weights)

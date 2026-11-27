@@ -34,3 +34,18 @@ latest version of each form without an end date in `spr_ver.xml`:
   (3-торг), S0601318 / S0603210 (1-опт квартальна / місячна), S1000219 (2-інвестиції), S1001506 (2-ОЗ ІНВ), S0500913
   (9-ЗЕЗ), S1001017 (10-зез), S1904112 / S1904417 (4-мтп місячна / річна), S1300113 (1-ІКТ), S2601007 (1-послуги),
   S0435007 (1-ціни (послуги)), S0106007 (Ф6 сегменти), S0210117 (1-Б).
+
+## T-2585 — official Д5 / Д6 v11
+
+`J0510511.xsd`, `J0510611.xsd`, `F0510511.xsd`, `F0510611.xsd` are unmodified bytes from the official
+SKZ **1.34.9.0** update (30.09.2026), https://tax.gov.ua/data/files/719211.zip, downloaded 2026-11-27 through
+https://web.archive.org/web/20261127000000id_/https://tax.gov.ua/data/files/719211.zip (direct host returns HTTP 403).
+ZIP SHA-256: `ee790c4bb51e9a2a81618da2c52f9953839a3fd3cb8ee6bf60aaba7f17f92d5b`.
+Extract the ZIP, then its NSIS installer with 7-Zip; schemas are in `xsd/`.
+
+| File | SHA-256 |
+|---|---|
+| J0510511.xsd | 8e624643d369d75d44d7b64c95a0771a0e2cd40be0c3d36e4744937bf7e18400 |
+| J0510611.xsd | a37449eda57ca8a69d5740f521e820b7e652e7268323c321f61fb0595fab48f3 |
+| F0510511.xsd | 3ef12724f1cc90edf020531aa0dcb3ee4c64606f6e374b0b335a8778fb085553 |
+| F0510611.xsd | 512d87e79324486f2240d5c61f57d8300e05428ae54bb5565376772646d4f6ef |

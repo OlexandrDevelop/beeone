@@ -38,7 +38,15 @@ def _steps(doc, employee):
         limit_page_length=0,
     )
     methods = {k.name: k for k in kinds}
-    steps = [(k.calc_order or 0, k.name, k.calc_method, None) for k in kinds if k.calc_method in (*TAX_METHODS, SSC_METHOD)]
+    from hivefirm.payroll.planned import plan_day, planned_on
+
+    planned_ssc = {r["earning_kind"] for r in planned_on(employee, plan_day(employee, doc.pay_period))
+                   if methods.get(r["earning_kind"]) and methods[r["earning_kind"]].calc_method == SSC_METHOD}
+    if len(planned_ssc) > 1:
+        frappe.throw(_("Only one SSC contribution kind may be planned for an employee"))
+    selected_ssc = next(iter(planned_ssc), "ssc")
+    steps = [(k.calc_order or 0, k.name, k.calc_method, None) for k in kinds
+             if k.calc_method in TAX_METHODS or (k.calc_method == SSC_METHOD and k.name == selected_ssc)]
     for record in planned_deductions(employee, doc.pay_period):
         kind = methods.get(record["earning_kind"])
         if kind:
@@ -72,6 +80,10 @@ def recalc_deductions(doc):
         doc.set(table, [r for r in doc.get(table) or [] if r.get("employee") in employees])
     for employee in employees:
         steps, methods = _steps(doc, employee)
+        selected_ssc = {kind for _order, kind, method, _record in steps if method == SSC_METHOD}
+        _drop_rows(doc, "contributions", employee,
+                   lambda r: not methods.get(r.earning_kind) or methods[r.earning_kind].calc_method != SSC_METHOD
+                   or r.earning_kind in selected_ssc)
         _drop_rows(
             doc,
             "deductions",
@@ -99,7 +111,7 @@ def _calc_contribution(doc, employee, kind):
     if not values or not values["amount"]:
         _drop_rows(doc, "contributions", employee, lambda r: r.earning_kind != kind)
         return
-    distribute_ssc(doc, employee, values["amount"], values["effective_base_month"], kind)
+    distribute_ssc(doc, employee, values["amount"], values["base_amount"], kind)
 
 
 def following_documents(doc):
