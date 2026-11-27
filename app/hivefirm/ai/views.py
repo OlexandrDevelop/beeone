@@ -339,9 +339,11 @@ def ensure_views():
 		return
 	for v in VIEW_DEFS:
 		frappe.db.sql(v["sql"])
-	from frappe.beeone.ai.sql import grant_readonly
-
-	grant_readonly([v["name"] for v in VIEW_DEFS])
+	try:
+		from frappe.beeone.ai.sql import grant_readonly
+		grant_readonly([v["name"] for v in VIEW_DEFS])
+	except (ImportError, ModuleNotFoundError):
+		pass
 	_ensured_sites.add(frappe.local.site)
 
 
