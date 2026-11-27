@@ -95,7 +95,7 @@ def validate_order(doc):
         before
         and before.get("writ_of_execution")
         and any(
-            doc.get(f) != before.get(f)
+            str(doc.get(f) or "") != str(before.get(f) or "")
             for f in (
                 "writ_of_execution",
                 "writ_pay_period",
@@ -130,7 +130,7 @@ def validate_order(doc):
     if paid(doc.name):
         before = doc.get_doc_before_save()
         if before and any(
-            doc.get(f) != before.get(f)
+            str(doc.get(f) or "") != str(before.get(f) or "")
             for f in ("document_amount", "writ_of_execution", "writ_pay_period")
         ):
             frappe.throw(_("Спочатку скасуйте банківський платіж"))

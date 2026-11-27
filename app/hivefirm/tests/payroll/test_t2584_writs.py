@@ -236,6 +236,8 @@ class TestWrits(HiveFirmTestCase):
         order.bank_account = self.payer
         self.assertEqual(writs.d(order.document_amount), Decimal("1540.00"))
         order.insert(ignore_permissions=True)
+        order = frappe.get_doc(frappe.parse_json(order.as_json()))
+        order.save(ignore_permissions=True)  # browser JSON dates preserve the reservation
         with self.assertRaises(frappe.ValidationError):
             make_payment_order(writ.name, "2026-03-01")
         with self.assertRaises(frappe.ValidationError):
