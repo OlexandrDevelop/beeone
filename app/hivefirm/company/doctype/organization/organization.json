@@ -27,6 +27,7 @@
   "registration_date",
   "main_kved",
   "legal_address",
+  "katottg",
   "actual_address",
   "phone",
   "email",
@@ -160,6 +161,13 @@
    "fieldtype": "Text",
    "label": "Legal Address",
    "reqd": 1
+  },
+  {
+   "fieldname": "katottg",
+   "fieldtype": "Data",
+   "label": "Код КАТОТТГ",
+   "length": 19,
+   "description": "Кодифікатор адміністративно-територіальних одиниць: UA і 17 цифр (для звітності ДПС)"
   },
   {
    "fieldname": "actual_address",
