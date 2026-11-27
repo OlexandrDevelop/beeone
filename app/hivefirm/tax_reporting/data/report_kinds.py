@@ -319,6 +319,17 @@ PREDEFINED: list[dict] = [
     {"code": "tourist_tax", "title": "Податкова декларація з туристичного збору", "is_submitted": 1,
      "recipient": "ДПС", "form_code": "J03", "form_sub": "035", "form_version": "07", "xsd_name": "J0303507.xsd",
      "periodicity": "quarter", "deadline_days": 40, "payment_days": 10, "generator": FORMS + "tourist_tax", "signer_role": "Керівник"},
+    # the consolidated statements of a group (T-2577): Ф1-к is the main document, Ф2-к…Ф4-к its appendices
+    {"code": "fin_consolidated", "title": "Консолідована фінансова звітність (Ф1-к, Ф2-к, Ф3-к, Ф4-к)", "is_submitted": 1,
+     "recipient": "ДПС", "form_code": "J09", "form_sub": "017", "form_version": "03", "xsd_name": "J0901703.xsd",
+     "periodicity": "year", "deadline_days": 120, "payment_days": None, "generator": FORMS + "fin_consolidated",
+     "signer_role": "Керівник"},
+    # Ф6 — the appendix to the notes (П(С)БО 29), S01 060 filed through ДПС with the annual statements; the recipient
+    # of an S-form is «Держстат» as of the other S-forms (Report Kind.validate_recipient: ДПС takes J/F codes only)
+    {"code": "fin_segments", "title": "Додаток до приміток до річної фінансової звітності «Інформація за сегментами», форма № 6",
+     "is_submitted": 1, "recipient": "Держстат", "form_code": "S01", "form_sub": "060", "form_version": "07",
+     "xsd_name": "S0106007.xsd", "periodicity": "year", "deadline_days": 59, "payment_days": None,
+     "generator": FORMS + "fin_segments", "signer_role": "Керівник"},
 ]
 
 # a generator supplied before is replaced by the current one when the user did not change it
@@ -368,6 +379,11 @@ APPENDICES: dict[str, list[dict]] = {
     "rent_tax": [_app("Д1", "Д1 — користування надрами", "101", "J0810108.xsd"),
                   _app("Д5", "Д5 — спеціальне використання води", "105", "J0810508.xsd")],
     "tourist_tax": [_app("Д", "Д — розрахунок туристичного збору", "135", "J0313507.xsd")],
+    "fin_consolidated": [_app("Ф2-к", "Консолідований звіт про фінансові результати (Звіт про сукупний дохід)", "018",
+                              "J0901801.xsd"),
+                         _app("Ф3-к", "Консолідований звіт про рух грошових коштів (за прямим методом)", "019",
+                              "J0901902.xsd"),
+                         _app("Ф4-к", "Консолідований звіт про власний капітал", "021", "J0902102.xsd")],
 }
 
 # form codes of the tax invoice and the adjustment calculation (no report kind: the tax invoice generator reads them)

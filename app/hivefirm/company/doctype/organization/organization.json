@@ -34,6 +34,7 @@
   "main_bank_account",
   "main_cash_box",
   "own_counterparty",
+  "consolidation_parent",
   "tab_policy",
   "current_tax_system",
   "policy_list",
@@ -208,6 +209,13 @@
    "options": "Counterparty",
    "depends_on": "eval:doc.__onload && doc.__onload.use_multiple_organizations",
    "no_copy": 1
+  },
+  {
+   "fieldname": "consolidation_parent",
+   "fieldtype": "Link",
+   "label": "Parent Organization (for consolidation)",
+   "options": "Organization",
+   "description": "Материнська організація групи: консолідована фінзвітність складається за нею"
   },
   {
    "fieldname": "tab_policy",

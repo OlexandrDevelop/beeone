@@ -202,6 +202,20 @@ class Organization(HiveFirmCatalog):
         self._check_main_bank_account()
         self._check_main_cash_box()
         self._check_own_counterparty()
+        self._check_consolidation_parent()
+
+    def _check_consolidation_parent(self):
+        """The group of the consolidated statements is one level: the parent is not the organization itself and has
+        no parent of its own, and an organization with subsidiaries is not a subsidiary (forms/fin_consolidated)."""
+        parent = self.get("consolidation_parent")
+        if not parent:
+            return
+        if parent == self.name:
+            frappe.throw(_("Організація не може бути материнською для себе"))
+        if frappe.db.get_value("Organization", parent, "consolidation_parent"):
+            frappe.throw(_("Організація „{0}“ сама є дочірньою: вкажіть материнську організацію групи").format(parent))
+        if self.name and frappe.db.exists("Organization", {"consolidation_parent": self.name}):
+            frappe.throw(_("Організація має дочірні організації і не може бути дочірньою"))
 
     def before_save(self):
         if not self.get("own_counterparty"):
