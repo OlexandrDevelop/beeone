@@ -200,3 +200,32 @@ class TestXmlProfit(HiveFirmTestCase):
         kind = report_kinds.BY_CODE["excise_return"]
         self.assertEqual((kind["form_code"], kind["form_sub"], kind["form_version"], kind["xsd_name"]),
                          ("J02", "095", "13", "J0209513.xsd"))
+
+    # ------------------------------------------------------------ the blanks of 2025 with the military levy
+
+    def test_the_blank_of_2025_prints_the_military_levy_of_a_legal_entity(self):
+        from hivefirm.tax_reporting.blanks import values
+        from hivefirm.tax_reporting.blanks.forms import ep_llc
+
+        parameter("military_levy_ep3_rate", 1, "2026-01-01")
+        rows = [("declaration", str(i), v) for i, v in enumerate([1, 2500000, 1600000, 900000, 3, 27000, 20000, 7000, 3, 0], 1)]
+        doc = report("ep_llc", rows, self.org, "quarter", 2026, 3)
+        ((sheet, cells, _extra),) = ep_llc.pages(doc, values.header(doc))
+        self.assertIn("R025G3", sheet["names"])  # the 2025 blank: section V, lines 19–25
+        self.assertEqual((cells["R019G3"], cells["R020G3"], cells["R021G3"]), ("25 000,00", "16 000,00", "9 000,00"))
+        edrpou = frappe.db.get_value("Organization", self.org, "edrpou")
+        self.assertEqual(cells["HTIN_1"], edrpou[0])
+
+    def test_the_blank_of_2025_prints_the_military_levy_of_an_entrepreneur(self):
+        from hivefirm.tax_reporting.blanks import values
+        from hivefirm.tax_reporting.blanks.forms import ep_fop
+
+        fop = self.entrepreneur()
+        for name, value in (("military_levy_ep12_share", 10), ("min_wage", 8647)):
+            parameter(name, value, "2026-01-01")
+        rows = [("ep_group_2", str(i), v) for i, v in enumerate(
+            [2, 12, 0, 900000, 0, 0, 0, 0, 0, 1600, 19200, 19200, 0, 0, 0], 1)]
+        doc = report("ep_fop", rows, fop, "year", 2026, 1)
+        ((sheet, cells, _extra),) = ep_fop.pages(doc, values.header(doc))
+        self.assertIn("R029G3", sheet["names"])  # the 2025 blank: section VIII
+        self.assertEqual((cells["R08G1"], cells["R08G12"], cells["R022G3"]), ("X", "X", "10 376,40"))
