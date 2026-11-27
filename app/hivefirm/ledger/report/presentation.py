@@ -117,6 +117,21 @@ class Presenter:
         return self.text[(kind, value)]
 
 
+def selection_texts(selected):
+    """[«Контрагент: ДЬЮТІ ФРІ», ...] of the subconto filters {kind: [values]} or [(kind, [values])]: the kind and the
+    values by their titles, not the codes, in the header lines of a report."""
+    items = list(selected.items() if isinstance(selected, dict) else selected or [])
+    if not items:
+        return []
+    present = Presenter()
+    names = dict(frappe.get_all("Subconto Kind", filters={"name": ["in", [k for k, _v in items]]}, fields=["name", "kind_name"], as_list=True))
+    out = []
+    for kind, values in items:
+        values = [values] if isinstance(values, str) else list(values or [])
+        out.append(f"{frappe._(names.get(kind) or kind)}: {', '.join(present(kind, v) for v in values)}")
+    return out
+
+
 def entry_texts(rows):
     """text(row, side) → «value; value» of the subconto of a Ledger Entry row; the titles of all rows read at once."""
     pairs = set()
