@@ -259,7 +259,7 @@ class TestRoz307MG(HiveFirmTestCase):
             },
         )
         task["total"] = 1
-        frappe.get_doc(
+        forged = frappe.get_doc(
             {
                 "doctype": "File",
                 "file_name": filename,
@@ -269,6 +269,20 @@ class TestRoz307MG(HiveFirmTestCase):
                 "content": json.dumps({"value": task, "signature": "forged"}),
             }
         ).insert(ignore_permissions=True)
+        # File gives a colliding on-disk filename a suffix. Simulate an attacker
+        # replacing the logical task record, retaining the forged file content.
+        frappe.db.set_value("File", forged.name, "file_name", filename)
+        self.assertEqual(
+            frappe.db.count(
+                "File",
+                {
+                    "attached_to_doctype": doc.doctype,
+                    "attached_to_name": doc.name,
+                    "file_name": filename,
+                },
+            ),
+            1,
+        )
         with self.assertRaises(FiscalError):
             fiscalization.accept(doc.name, self.response(task))
         self.assertEqual(doc.reload().docstatus, 0)
