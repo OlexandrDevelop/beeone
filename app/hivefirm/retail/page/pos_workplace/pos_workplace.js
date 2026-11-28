@@ -1,5 +1,6 @@
 {% include "hivefirm/retail/page/pos_workplace/pos_log_client.js" %}
 {% include "hivefirm/retail/page/pos_workplace/pos_payment.js" %}
+{% include "hivefirm/retail/page/pos_workplace/pos_commands.js" %}
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
@@ -34,6 +35,12 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	const esc = (s) => frappe.utils.escape_html(String(s == null ? "" : s));
 	// the payment dialog and the fiscalization (pos_payment.js, ROZ-304)
 	const payment = new hivefirm.POSPayment({ api, state: () => state, logger: () => logger, money, esc, show, banner, load });
+	// the shift, the service cash, the return and the commands of «Ще…» (pos_commands.js, ROZ-305)
+	const commands = new hivefirm.POSCommands({ api, state: () => state, logger: () => logger, money, esc, qty_text, show, banner, load,
+		page_state: () => ({ route: frappe.get_route_str(), pos_register: state.pos_register, shift: state.shift, shift_state: state.shift_state,
+			receipt: state.receipt ? { name: state.receipt.name, status: state.receipt.status, total: state.receipt.total, rows: (state.receipt.rows || []).length } : null,
+			dialog_open, modals: $(".modal.show .modal-title").map((i, el) => $(el).text()).get(), last_error, online: navigator.onLine,
+			screen: [window.innerWidth, window.innerHeight] }) });
 
 	// ------------------------------------------------------------ server
 
@@ -42,7 +49,8 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		try {
 			for (const m of JSON.parse((r && r._server_messages) || "[]")) {
 				const msg = typeof m === "string" ? JSON.parse(m) : m;
-				out.push(frappe.utils.strip_html(String(msg.message || msg)));
+				// the platform has the global strip_html (no frappe.utils.strip_html)
+				out.push(strip_html(String(msg.message || msg)));
 			}
 		} catch (e) {
 			/* not a list of messages */
@@ -51,24 +59,26 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		return out;
 	}
 
+	// the methods that write their events of the journal on the server with the session of the page
+	const SESSION_METHODS = ["scan", "search", "add_item", "set_qty", "remove_row", "pay", "confirm_fiscal", "set_discount", "clear_discount",
+		"open_shift", "x_report", "close_shift", "cash_movement", "find_sale", "make_return", "receipt_copy", "open_drawer", "send_diagnostics", "logout"];
+	let last_error = null;
+
 	function api(method, args) {
 		busy = true;
 		return new Promise((resolve, reject) => {
 			frappe.call({
 				method: API + method,
-				args: ["scan", "search", "add_item", "set_qty", "remove_row", "pay", "confirm_fiscal"].includes(method)
+				args: SESSION_METHODS.includes(method)
                     ? { ...args, session_id: logger && logger.session_id } : (args || {}),
 				silent: true,
 				callback: (r) => {
 					busy = false;
 					const notes = messages_of(r);
 					if (notes.length) banner(notes.join(" "), "info");
-                    const events = { postpone: "cart.hold", resume: "cart.resume", cancel_receipt: "cart.cancel",
-                        set_discount: "cart.discount", clear_discount: "cart.discount", set_client: "cart.card" };
+                    const events = { postpone: "cart.hold", resume: "cart.resume", cancel_receipt: "cart.cancel", set_client: "cart.card" };
                     if (logger && events[method]) logger.emit(events[method], {
-                        receipt: args && args.receipt, idx: args && args.idx,
-                        percent: args && args.percent, amount: args && args.amount,
-                        manager_override: Boolean(args && args.manager_user),
+                        receipt: args && args.receipt,
                         discount_card: args && args.kind === "card" ? args.name : undefined,
                     });
                     focus_scan();
@@ -77,7 +87,9 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 				error: (r) => {
 					busy = false;
                     const message = messages_of(r).join(" ");
+                    last_error = { method, message };
                     banner(message, "error");
+                    focus_scan();
                     if (logger) logger.emit(method === "scan" && /Штрихкод .* не знайдено/.test(message)
                         ? "scan.not_found" : "doc.error", { code: method === "scan" ? args.code : undefined, message }, "error");
 					reject(r);
@@ -115,19 +127,20 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 			<div class="hf-pos-main"></div>
 		</div>`).appendTo(root);
 		tick();
-		screen.find(".hf-pos-exit").on("click", () => frappe.app.logout());
+		show_banner();
+		screen.find(".hf-pos-exit").on("click", () => commands.logout());
 		const main = screen.find(".hf-pos-main");
 		if (!state.shift) {
 			main.html(`<div class="hf-pos-noshift">
 				<div class="hf-pos-big">${__("Зміну не відкрито")}</div>
 				<button class="btn btn-primary hf-pos-btn hf-pos-pay hf-pos-open">${__("Відкрити зміну")}</button></div>`);
-			main.find(".hf-pos-open").on("click", open_shift);
+			main.find(".hf-pos-open").on("click", () => commands.open_shift());
 			return;
 		}
 		if (state.shift_state && state.shift_state !== "open") {
 			main.html(`<div class="hf-pos-noshift"><div class="hf-pos-big">${__("Зміна закривається або з помилкою закриття")}</div>
 				<button class="btn btn-primary hf-pos-btn hf-pos-close">${__("Закрити зміну")}</button></div>`);
-			main.find(".hf-pos-close").on("click", close_shift);
+			main.find(".hf-pos-close").on("click", () => commands.close_shift());
 			return;
 		}
 		const lines = rows
@@ -198,13 +211,22 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		if (!dialog_open) setTimeout(() => root.find(".hf-pos-scan").trigger("focus"), 0);
 	}
 
+	// the banner outlives the redraw of the screen: «Чек № … пробито, решта …» stays its 3 s after load()
 	let banner_timer = null;
+	let banner_state = null;
 	function banner(text, kind) {
 		if (!text) return;
-		const el = root.find(".hf-pos-banner");
-		el.removeClass("error info ok").addClass(kind || "error").text(text).show();
+		const ms = kind === "error" ? 8000 : kind === "ok" ? 3000 : 4000;
+		banner_state = { text, kind: kind || "error" };
+		show_banner();
 		clearTimeout(banner_timer);
-		banner_timer = setTimeout(() => el.fadeOut(), kind === "error" ? 8000 : kind === "ok" ? 3000 : 4000);
+		banner_timer = setTimeout(() => {
+			banner_state = null;
+			root.find(".hf-pos-banner").fadeOut();
+		}, ms);
+	}
+	function show_banner() {
+		if (banner_state) root.find(".hf-pos-banner").removeClass("error info ok").addClass(banner_state.kind).text(banner_state.text).show();
 	}
 
 	// ------------------------------------------------------------ basket
@@ -339,10 +361,10 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 				})
 			);
 		}
-		if (cmd === "more") return more_dialog();
+		if (cmd === "more") return commands.more();
 		if (cmd === "discount") return has_lines() && discount_dialog();
 		if (cmd === "client") return client_dialog();
-		if (cmd === "refund") return refund_dialog();
+		if (cmd === "refund") return commands.refund();
 	}
 
 	// «Знижка»: the selected row or the whole receipt; over the limit of the role — the login and password of a manager
@@ -427,68 +449,6 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		});
 	}
 
-	// «Повернення»: the receipt of the sale, the rows and quantities, the reason, the money in cash or to the card
-	function refund_dialog() {
-		const d = new frappe.ui.Dialog({
-			title: __("Повернення по чеку"),
-			fields: [{ fieldname: "q", fieldtype: "Data", label: __("Фіскальний номер або номер чека"), reqd: 1 }],
-			primary_action_label: __("Знайти чек"),
-			primary_action: (v) => {
-				api("find_sale", { text: v.q }).then((sale) => {
-					d.hide();
-					refund_rows(sale);
-				});
-			},
-		});
-		show(d);
-	}
-
-	function refund_rows(sale) {
-		const fields = [{ fieldtype: "HTML", options: `<p>${__("Чек")} <b>${esc(sale.fiscal_code || sale.receipt)}</b> ${__("від")} ${esc(sale.date)}, ${money(sale.total)} ₴</p>` }];
-		sale.rows.forEach((x) => fields.push({ fieldname: "q" + x.idx, fieldtype: "Float", label: `${x.item_name} (${__("можна")} ${qty_text(x.qty)}, ${money(x.price)} ₴)`, default: 0 }));
-		fields.push(
-			{ fieldname: "reason", fieldtype: "Data", label: __("Причина повернення"), reqd: 1 },
-			{ fieldname: "kind", fieldtype: "Select", label: __("Повернути гроші"), options: [__("Готівкою"), __("На картку")].join("\n"),
-				default: sale.payment_kind === "card" ? __("На картку") : __("Готівкою") }
-		);
-		const d = new frappe.ui.Dialog({
-			title: __("Що повертаємо"),
-			fields,
-			primary_action_label: __("Повернути"),
-			primary_action: (v) => {
-				const rows = sale.rows.map((x) => ({ idx: x.idx, qty: v["q" + x.idx] || 0 })).filter((x) => x.qty > 0);
-				if (!rows.length) return frappe.show_alert({ message: __("Вкажіть кількість хоча б одного товару"), indicator: "red" });
-				d.hide();
-				api("make_return", { pos_register: state.pos_register, receipt: sale.receipt, rows, reason: v.reason,
-					payment_kind: v.kind === __("На картку") ? "card" : "cash" }).then((res) => {
-					banner(__("Повернення {0} пробито: {1} ₴", [res.fiscal_code || res.name, money(res.amount)]), "ok");
-					load();
-				});
-			},
-		});
-		show(d);
-	}
-
-	// «Внесення» / «Видача»
-	function cash_dialog(kind) {
-		const d = new frappe.ui.Dialog({
-			title: kind === "service_in" ? __("Службове внесення") : __("Службова видача"),
-			fields: [
-				{ fieldname: "amount", fieldtype: "Currency", label: __("Сума"), reqd: 1 },
-				{ fieldname: "purpose", fieldtype: "Data", label: __("Призначення") },
-			],
-			primary_action_label: kind === "service_in" ? __("Внести") : __("Видати"),
-			primary_action: (v) => {
-				d.hide();
-				api("cash_movement", { pos_register: state.pos_register, kind, amount: v.amount, purpose: v.purpose }).then((res) => {
-					banner((kind === "service_in" ? __("Внесено") : __("Видано")) + ` ${money(v.amount)} ₴ · ${res.fiscal_code || res.name}`, "ok");
-					load();
-				});
-			},
-		});
-		show(d);
-	}
-
 	function resume_dialog() {
 		const list = state.postponed || [];
 		if (!list.length) return banner(__("Відкладених чеків немає"), "info");
@@ -506,76 +466,6 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 			else go();
 		});
 		show(d);
-	}
-
-	function more_dialog() {
-		const d = new frappe.ui.Dialog({ title: __("Ще…"), fields: [{ fieldtype: "HTML", fieldname: "list" }] });
-		const items = [["in", __("Службове внесення")], ["out", __("Службова видача")], ["x", __("X-звіт")]];
-		if (state.can_close_shift) items.push(["close", __("Закрити зміну")]);
-		d.fields_dict.list.$wrapper.html(
-			items.map(([k, t]) => `<button class="btn btn-default btn-block hf-pos-btn" data-k="${k}">${t}</button>`).join("")
-		);
-		d.fields_dict.list.$wrapper.find("[data-k]").on("click", (e) => {
-			d.hide();
-			const k = e.currentTarget.dataset.k;
-			if (k === "x") x_report();
-			else if (k === "in") cash_dialog("service_in");
-			else if (k === "out") cash_dialog("service_out");
-			else close_shift();
-		});
-		show(d);
-	}
-
-	function x_report() {
-		api("x_report", { shift: state.shift }).then((x) => {
-			const rows = [
-				[__("Продаж готівкою"), x.sell_cash],
-				[__("Продаж карткою"), x.sell_card],
-				[__("Повернення готівкою"), x.return_cash],
-				[__("Повернення карткою"), x.return_card],
-				[__("Внесення"), x.service_in],
-				[__("Видача"), x.service_out],
-				[__("Готівки в касі"), x.expected_cash],
-			];
-			frappe.msgprint({
-				title: __("X-звіт"),
-				message: `<table class="table table-bordered">${rows.map(([t, v]) => `<tr><td>${t}</td><td class="text-right">${money(v)}</td></tr>`).join("")}
-					<tr><td>${__("Чеків продажу / повернення")}</td><td class="text-right">${x.receipts_count || 0} / ${x.returns_count || 0}</td></tr></table>`,
-			});
-		});
-	}
-
-	function close_shift() {
-		api("expected_cash", { shift: state.shift }).then((r) => {
-			const d = new frappe.ui.Dialog({
-				title: __("Закрити зміну"),
-				fields: [
-					{ fieldtype: "HTML", options: `<p>${__("Має бути готівки в касі")}: <b>${money(r.expected_cash)} ₴</b></p>` },
-					{ fieldname: "counted", fieldtype: "Currency", label: __("Фактично готівки в касі"), default: r.expected_cash, reqd: 1 },
-				],
-				primary_action_label: __("Закрити зміну (Z-звіт)"),
-				primary_action: (v) => {
-					d.hide();
-					api("close_shift", { shift: state.shift, counted_cash: v.counted }).then((res) => {
-						const diff = Number(res.cash_difference) || 0;
-						banner(
-							__("Зміну закрито, Z-звіт № {0}", [res.z_report_no || ""]) +
-								(diff ? ` · ${__("розбіжність готівки")} ${money(diff)} ₴` : ""),
-							diff ? "info" : "ok"
-						);
-						load();
-					});
-				},
-			});
-			show(d);
-		});
-	}
-
-	function open_shift() {
-		api("open_shift", { pos_register: state.pos_register }).then(() => {
-			banner(__("Зміну відкрито"), "ok");
-			load();
-		});
 	}
 
 	function confirm_box(text, yes) {
@@ -599,6 +489,8 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 			dialog_open = false;
 			focus_scan();
 		};
+		// the modal gives the focus back to the button that opened it when it is hidden: the scan field takes it again
+		d.$wrapper.one("hidden.bs.modal", () => focus_scan());
 		d.show();
 	}
 
@@ -647,7 +539,11 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	$(document).on("keydown.hfpos", (e) => {
 		if (frappe.get_route_str() !== "pos-workplace" || !state.shift) return;
 		if (dialog_open || $(".modal.show").length) {
-			if (e.key === "Escape") focus_scan();
+			// Esc closes the dialog even when the focus is already back in the scan field (a message of the screen)
+			if (e.key === "Escape") {
+				if (!$(e.target).closest(".modal").length) $(".modal.show").last().modal("hide");
+				focus_scan();
+			}
 			return;
 		}
 		const map = { F2: "pay", F3: "cash", F4: "card", F5: "discount", F6: "client", F7: "postpone", F8: "resume", F9: "refund", F10: "more" };

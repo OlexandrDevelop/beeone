@@ -528,27 +528,65 @@ def confirm_fiscal(receipt, result, session_id=None):
     return _paid(doc, answer)
 
 
+def _log(event, pos_register, shift=None, session_id=None, document_type=None, document=None, level="info",
+         message=None, **data):
+    """An event of the server (groups «Зміна», «Повернення», «Права», «Програма каси», «Режим касира»)."""
+    from hivefirm.retail.pos_log import log_event
+
+    log_event(event, level=level, message=message, data=data, session_id=session_id, pos_register=pos_register,
+              shift=shift, document_type=document_type if document else None, document=document)
+
+
+def _register_of_shift(shift):
+    """The register of the shift, when the user is its cashier (the server checks it at every action)."""
+    register = frappe.db.get_value("POS Shift", shift, "pos_register")
+    if not register:
+        frappe.throw(_("Зміну {0} не знайдено").format(shift), frappe.DoesNotExistError)
+    _state(register)
+    return register
+
+
+def _denied(what, pos_register, shift=None, session_id=None):
+    """A refusal for a missing right: `perm.denied` in the journal, then the message to the cashier."""
+    _log("perm.denied", pos_register, shift, session_id, level="warning", message=_(what), action=what)
+    frappe.db.commit()
+    # a validation error, not a PermissionError: the screen shows the text in its banner (no «Not permitted» window)
+    frappe.throw(_(what))
+
+
 @frappe.whitelist()
-def open_shift(pos_register):
+def open_shift(pos_register, session_id=None):
     from hivefirm.retail import shift_service
 
     _state(pos_register)
-    return shift_service.open_shift(pos_register)
+    result = shift_service.open_shift(pos_register)
+    _log("shift.open", pos_register, result["name"], session_id, "POS Shift", result["name"], shift_id=result.get("shift_id"))
+    return result
 
 
 @frappe.whitelist()
-def x_report(shift):
+def x_report(shift, session_id=None):
     from hivefirm.retail import shift_service
 
-    return shift_service.x_report(shift)
+    register = _register_of_shift(shift)
+    result = shift_service.x_report(shift)
+    _log("shift.x_report", register, shift, session_id, "POS Shift", shift, **{k: flt(v) for k, v in result.items()})
+    return result
 
 
 @frappe.whitelist()
-def close_shift(shift, counted_cash):
-    from hivefirm.retail import shift_service
+def close_shift(shift, counted_cash, session_id=None):
+    from hivefirm.retail import shift_service, shift_states
 
+    register = _register_of_shift(shift)
+    if not shift_states.can_close(frappe._dict(pos_register=register)):
+        _denied(shift_states.NO_CLOSE_RIGHT, register, shift, session_id)
     _set_current(None)
-    return shift_service.close_shift(shift, counted_cash)
+    result = shift_service.close_shift(shift, counted_cash)
+    _log("shift.close", register, shift, session_id, "POS Shift", shift, counted_cash=flt(counted_cash),
+         expected_cash=flt(result.get("expected_cash")), cash_difference=flt(result.get("cash_difference")),
+         z_report_no=result.get("z_report_no"), z_difference=result.get("z_difference"))
+    return result
 
 
 @frappe.whitelist()
@@ -556,6 +594,7 @@ def expected_cash(shift):
     """The cash the drawer should have now (for «Закрити зміну»): the X-report of the device."""
     from hivefirm.retail import shift_service
 
+    _register_of_shift(shift)
     return {"expected_cash": flt(shift_service.x_report(shift).get("expected_cash"))}
 
 
@@ -583,7 +622,7 @@ def _manager_override(manager_user=None, manager_password=None) -> bool:
 
 
 @frappe.whitelist()
-def set_discount(receipt, idx=None, percent=None, amount=None, manager_user=None, manager_password=None):
+def set_discount(receipt, idx=None, percent=None, amount=None, manager_user=None, manager_password=None, session_id=None):
     """«Знижка»: of the selected row or of the whole receipt, in percent or as an amount; over the limit of the role
     the login and the password of a manager are asked."""
     from hivefirm.retail import discounts
@@ -599,11 +638,15 @@ def set_discount(receipt, idx=None, percent=None, amount=None, manager_user=None
         discounts._recalc_totals(doc)
     else:
         discounts.apply_document_discount(doc, percent=percent, amount=amount, manager_override=override)
-    return {"receipt": _save(doc)}
+    result = {"receipt": _save(doc)}
+    # the PIN of the manager is only a fact in the journal: who confirmed, never the password
+    _event("cart.discount", doc, session_id, kind="row" if idx not in (None, "", 0, "0") else "receipt", idx=idx,
+           percent=percent, amount=amount, manager_override=override, manager=manager_user if override else None)
+    return result
 
 
 @frappe.whitelist()
-def clear_discount(receipt):
+def clear_discount(receipt, session_id=None):
     """The manual discounts go; the automatic and card ones come back."""
     from hivefirm.retail import discounts
 
@@ -611,7 +654,9 @@ def clear_discount(receipt):
     for row in doc.get("inventory") or []:
         discounts.mark_manual(row, False)
     discounts.recalc_discounts(doc)
-    return {"receipt": _save(doc)}
+    result = {"receipt": _save(doc)}
+    _event("cart.discount", doc, session_id, kind="clear")
+    return result
 
 
 @frappe.whitelist()
@@ -695,9 +740,10 @@ def _returned(receipt) -> dict:
 
 
 @frappe.whitelist()
-def find_sale(text):
+def find_sale(text, pos_register=None, session_id=None):
     """A fiscalized receipt by its fiscal number or its number, with the quantities that can still be returned."""
     text = cstr(text).strip()
+    _log("refund.find", pos_register, session_id=session_id, text=text)
     name = frappe.db.get_value(RECEIPT, {"fiscal_code": text}) or frappe.db.get_value(RECEIPT, {"name": text})
     if not name:
         frappe.throw(_("Чек {0} не знайдено").format(text))
@@ -719,9 +765,12 @@ def find_sale(text):
 
 
 @frappe.whitelist()
-def make_return(pos_register, receipt, rows, reason, payment_kind="cash"):
+def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manager_user=None, manager_password=None,
+                session_id=None):
     """«Повернення»: the chosen rows of a fiscalized receipt back to the customer, the money in cash or to the card,
-    the refund of the fiscal device (related to the sale), then the posting."""
+    the refund of the fiscal device (related to the sale), then the posting.
+
+    Without `can_refund` the login and the password of a manager allow the return once (docs «Права»: PIN керівника)."""
     from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
 
     from hivefirm.retail.fiscal.mapping import to_minor, to_thousandths
@@ -730,11 +779,14 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash"):
     from hivefirm.retail.fiscalization import _vat_group
 
     state = _open_shift_of(pos_register)
+    override = False
     if not (
         frappe.db.get_value("POS Register Cashier", {"parent": pos_register, "user": frappe.session.user}, "can_refund")
         or set(MANAGER_ROLES) & set(frappe.get_roles())
     ):
-        frappe.throw(_(NO_REFUND_RIGHT))
+        override = _manager_override(manager_user, manager_password)
+        if not override:
+            _denied(NO_REFUND_RIGHT, pos_register, state["shift"], session_id)
     if not cstr(reason).strip():
         frappe.throw(_("Вкажіть причину повернення"))
     sale = frappe.get_doc(RECEIPT, receipt)
@@ -798,6 +850,10 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash"):
     ret.submit()
     if all(flt(r.qty) <= _returned(sale.name).get(r.idx, 0) + 1e-9 for r in sale.inventory):
         frappe.db.set_value(RECEIPT, sale.name, "receipt_status", "returned", update_modified=False)
+    _log("refund.confirm", pos_register, state["shift"], session_id, RETURN, ret.name, receipt=sale.name,
+         fiscal_code=ret.fiscal_code, amount=flt(ret.document_amount), payment_kind=payment_kind,
+         rows=[{"idx": r.receipt_row, "qty": flt(r.qty)} for r in ret.inventory], reason=ret.reason,
+         manager_override=override, manager=manager_user if override else None)
     return {"name": ret.name, "fiscal_code": ret.fiscal_code, "amount": ret.document_amount}
 
 
@@ -805,7 +861,7 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash"):
 
 
 @frappe.whitelist()
-def cash_movement(pos_register, kind, amount, purpose=None):
+def cash_movement(pos_register, kind, amount, purpose=None, session_id=None):
     """«Внесення» / «Видача»: the document, the service receipt of the fiscal device, then the posting."""
     from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
 
@@ -839,4 +895,103 @@ def cash_movement(pos_register, kind, amount, purpose=None):
     doc.receipt_status = "fiscalized"
     doc.save()
     doc.submit()
+    _log("shift.cash_in" if kind == "service_in" else "shift.cash_out", pos_register, state["shift"], session_id,
+         "POS Cash Movement", doc.name, amount=amount, purpose=doc.purpose, fiscal_code=doc.fiscal_code)
     return {"name": doc.name, "fiscal_code": doc.fiscal_code}
+
+
+# ---------------------------------------------------------------- receipt copy, drawer, diagnostics, exit (ROZ-305)
+
+NO_RECEIPT_TO_COPY = "У зміні ще немає фіскалізованого чека"
+NO_DRAWER = "Грошова скринька не підключена: для неї потрібна програма каси"
+DIAGNOSTICS_SENT = "Діагностику надіслано, номер {0}"
+COPY_FORMAT = "pos_receipt_copy"
+
+
+def _known_register(pos_register):
+    """The register for an event that must never fail («Надіслати діагностику», «Вийти»): only one of the user."""
+    return pos_register if pos_register and pos_register in _own_registers(frappe.session.user) else None
+
+
+def _client_task(task, pos_register, **extra):
+    """A task of «Апаратний РРО MG» for the cash program: the device of the register and the checksum."""
+    from uuid import uuid4
+
+    from hivefirm.retail.fiscal.mg_helpmicro import checksum
+
+    setting = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
+    task = task.as_dict()
+    task.update(frappe.db.get_value("Fiscal Device Setting", setting, ["fiscal_number", "serial_number", "device_address",
+                                                                        "device_operator", "agent_id"], as_dict=True))
+    task.update({"task_id": str(uuid4()), "setting": setting, **extra})
+    task["checksum"] = checksum(task)
+    return task
+
+
+@frappe.whitelist()
+def receipt_copy(pos_register, session_id=None):
+    """«Копія чека»: the last fiscalized receipt of the shift — a copy on the device «Апаратний РРО MG» (the task for
+    the cash program), otherwise a repeated print of the receipt with the mark «Не фіскальний документ»."""
+    from urllib.parse import urlencode
+
+    from hivefirm.retail.fiscal.registry import resolve_device
+
+    state = _open_shift_of(pos_register)
+    rows = frappe.get_all(
+        RECEIPT,
+        filters={"shift": state["shift"], "docstatus": 1, "receipt_status": ["in", ["fiscalized", "returned"]]},
+        fields=["name", "fiscal_code"],
+        order_by="fiscal_datetime desc, creation desc",
+        limit=1,
+    )
+    if not rows:
+        frappe.throw(_(NO_RECEIPT_TO_COPY))
+    last = rows[0]
+    task = None
+    setting = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
+    if setting and frappe.db.get_value("Fiscal Device Setting", setting, "provider") == "mg_helpmicro":
+        task = _client_task(resolve_device(setting).copy_receipt(), pos_register, receipt=last.name)
+    print_url = "/printview?" + urlencode({"doctype": RECEIPT, "name": last.name, "format": COPY_FORMAT, "trigger_print": 1})
+    _log("receipt.copy", pos_register, state["shift"], session_id, RECEIPT, last.name, fiscal_code=last.fiscal_code,
+         via="device" if task else "print")
+    return {"receipt": last.name, "fiscal_code": last.fiscal_code, "task": task, "print_url": None if task else print_url}
+
+
+@frappe.whitelist()
+def open_drawer(pos_register, session_id=None):
+    """«Відкрити скриньку»: the drawer is opened by the cash program of the register (`drawer/open`)."""
+    state = _state(pos_register)
+    agent = frappe.db.get_value("POS Agent", {"pos_register": state["pos_register"], "revoked": 0}, "agent_id")
+    if not agent:
+        _log("agent.drawer", pos_register, state.get("shift"), session_id, level="warning", message=_(NO_DRAWER),
+             supported=False)
+        frappe.db.commit()
+        frappe.throw(_(NO_DRAWER))
+    _log("agent.drawer", pos_register, state.get("shift"), session_id, supported=True, agent_id=agent, command="drawer/open")
+    return {"command": "drawer/open", "agent_id": agent}
+
+
+@frappe.whitelist()
+def send_diagnostics(pos_register=None, session_id=None, page_state=None):
+    """«Надіслати діагностику»: the state of the page in the journal (`agent.diagnostics`) and the number of the
+    session for the administrator; works always, also when the workplace did not load."""
+    from uuid import uuid4
+
+    session_id = cstr(session_id).strip()[:36] or str(uuid4())
+    page_state = frappe.parse_json(page_state) if isinstance(page_state, str) and page_state else page_state
+    register = _known_register(pos_register)
+    shift = _current_shift(register) if register else None
+    _log("agent.diagnostics", register, shift and shift.name, session_id, message=_(DIAGNOSTICS_SENT).format(session_id),
+         page=page_state or {})
+    return {"session_id": session_id, "message": _(DIAGNOSTICS_SENT).format(session_id)}
+
+
+@frappe.whitelist()
+def logout(pos_register=None, session_id=None):
+    """«Вийти»: the end of the session in the journal (`kiosk.logout`); the page then ends the login session."""
+    from hivefirm.retail import kiosk
+
+    register = _known_register(pos_register)
+    shift = _current_shift(register) if register else None
+    _log("kiosk.logout", register, shift and shift.name, session_id, pos_only=kiosk.is_pos_only())
+    return {"ok": True}

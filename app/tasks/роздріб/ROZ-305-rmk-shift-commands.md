@@ -21,16 +21,16 @@ tests: hivefirm/tests/retail/test_roz_305_rmk_commands.py
 3. e2e `roz.spec.js`: вхід користувача з `pos_only` → лише РМК, спроба відкрити список → назад на РМК; відкрити зміну, скан двох товарів клавіатурним «сканером», оплата з рештою, повернення, внесення, X, закриття зміни; журнал містить усі події сеансу по порядку.
 
 ## Тести
-- [ ] `test_open_shift` — зміна відкрита, `shift.open`.
-- [ ] `test_x_report` — `shift.x_report`, зміна відкрита.
-- [ ] `test_close_shift_with_cash` — фактична готівка, розбіжність, `shift.close`.
-- [ ] `test_close_requires_right` — без `can_close_shift` → відмова.
-- [ ] `test_cash_in_out` — внесення й видача, `shift.cash_in`/`shift.cash_out`.
-- [ ] `test_refund_by_receipt` — повернення частини чека; без `can_refund` → відмова.
-- [ ] `test_receipt_copy` — копія останнього чека зміни.
-- [ ] `test_diagnostics_returns_session` — «Надіслати діагностику» → номер сеансу, подія `agent.diagnostics`.
-- [ ] `test_manager_pin_logged_without_pin` — знижка понад ліміт з PIN → подія без значення PIN.
-- [ ] `test_logout_event` — «Вийти» → `kiosk.logout`.
+- [x] `test_open_shift` — зміна відкрита, `shift.open`.
+- [x] `test_x_report` — `shift.x_report`, зміна відкрита.
+- [x] `test_close_shift_with_cash` — фактична готівка, розбіжність, `shift.close`.
+- [x] `test_close_requires_right` — без `can_close_shift` → відмова.
+- [x] `test_cash_in_out` — внесення й видача, `shift.cash_in`/`shift.cash_out`.
+- [x] `test_refund_by_receipt` — повернення частини чека; без `can_refund` → відмова.
+- [x] `test_receipt_copy` — копія останнього чека зміни.
+- [x] `test_diagnostics_returns_session` — «Надіслати діагностику» → номер сеансу, подія `agent.diagnostics`.
+- [x] `test_manager_pin_logged_without_pin` — знижка понад ліміт з PIN → подія без значення PIN.
+- [x] `test_logout_event` — «Вийти» → `kiosk.logout`.
 
 ## Поза межами
 Програма каси — ROZ-308.
