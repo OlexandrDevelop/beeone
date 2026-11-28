@@ -32,6 +32,7 @@
   "planned_accruals_tab",
   "accruals_tab",
   "contacts_tab",
+  "email",
   "special_service"
  ],
  "fields": [
@@ -215,6 +216,14 @@
    "label": "Contact Information"
   },
   {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email for Payslips",
+   "options": "Email",
+   "length": 140,
+   "description": "Where the payslips are sent; empty: the first e-mail of the individual's contact information"
+  },
+  {
    "fieldname": "special_service",
    "fieldtype": "Table",
    "label": "Special Service",
@@ -293,5 +302,5 @@
  "sort_order": "ASC",
  "states": [],
  "title_field": "title",
- "modified": "2026-11-27 17:00:00.000000"
+ "modified": "2026-11-28 12:00:00.000000"
 }

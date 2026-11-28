@@ -119,6 +119,8 @@ frappe.pages["payroll-workplace"].on_page_load = function (wrapper) {
 		else if (!main) actions = `<button class="btn btn-primary btn-lg pw-calc">${__("Розрахувати зарплату")}</button>`;
 		else if (!posted) actions = `<button class="btn btn-default pw-calc">${__("Перерахувати")}</button><button class="btn btn-primary btn-lg pw-post">${__("Провести і створити відомості")}</button>`;
 		else actions = `<button class="btn btn-default pw-calc">${__("Перерахувати")}</button>` + (d.statements.length ? `<button class="btn btn-primary pw-st">${__("Відомості на виплату")}</button>` : `<button class="btn btn-primary btn-lg pw-post">${__("Створити відомості")}</button>`);
+		// T-2592: the payslips of a posted month go to the employees by e-mail; the journal shows to whom, when, the error
+		if (posted) actions += `<button class="btn btn-default pw-slips">${__("Розрахункові листки")}</button>`;
 		// the advance of the first half of the month: its own document and statements, before the salary of the month
 		const adv = d.advance;
 		const advDone = adv && adv.statements.some((x) => x.state !== "draft");
@@ -230,5 +232,61 @@ frappe.pages["payroll-workplace"].on_page_load = function (wrapper) {
 		frappe.confirm(ask, () => run("post", __("Проведення…")).then((r) => frappe.show_alert({ message: __("Проведено; відомостей: {0}", [r.statements.length]), indicator: "green" })));
 	});
 
+	$root.on("click", ".pw-slips", () => payslips_dialog(org.get_value(), state.period, state.data.label));
+
 	frappe.xcall(PW + "defaults").then((d) => { org.set_value(d.organization); state.period = d.period; state.year = +d.period.slice(0, 4); setTimeout(load_year, 50); });
 };
+
+// T-2592 «Надіслати розрахункові листки»: every employee of the month with an e-mail gets the own PDF through the mail of
+// the site; the employees without an e-mail are listed; the journal of the sendings with the resending to one employee.
+// Used by the workplace «Зарплата» and the posted «Нарахування зарплати».
+const PSM = "hivefirm.payroll.payslip_mailing.";
+const PSM_STATUS = { queued: ["у черзі", "orange"], sent: ["надіслано", "green"], error: ["помилка", "red"] };
+
+function payslips_report(r) {
+	const esc = frappe.utils.escape_html;
+	const parts = [r.background
+		? __("Листків у роботі: {0}. Їх буде поставлено в чергу пошти у фоні; стан — у журналі.", [r.background])
+		: __("Поставлено в чергу пошти: {0}", [r.sent])];
+	if (r.errors.length) parts.push(`<b>${__("Помилки")}:</b><br>` + r.errors.map((e) => `${esc(e.title || e.employee)}: ${esc(e.error || "")}`).join("<br>"));
+	if (r.without_email.length) parts.push(`<b>${__("Без електронної пошти (не надіслано)")}:</b><br>` + r.without_email.map((e) => esc(e.title)).join("<br>"));
+	frappe.msgprint({ title: __("Розрахункові листки"), message: parts.join("<br><br>"), indicator: r.errors.length ? "orange" : "green" });
+}
+
+function payslips_send(args) {
+	return frappe.call({ method: PSM + "send_payslips", args, freeze: true, freeze_message: __("Надсилання розрахункових листків…") })
+		.then((r) => { payslips_report(r.message); return r.message; });
+}
+
+function payslips_dialog(organization, period, label) {
+	const esc = frappe.utils.escape_html;
+	const d = new frappe.ui.Dialog({ title: __("Розрахункові листки") + (label ? " — " + label : ""), size: "large",
+		fields: [{ fieldtype: "HTML", fieldname: "body" }],
+		primary_action_label: __("Надіслати розрахункові листки"),
+		primary_action() {
+			frappe.confirm(__("Надіслати кожному працівнику з електронною поштою його розрахунковий листок за місяць?"), () =>
+				payslips_send({ organization, period }).then(load));
+		} });
+	function load() {
+		return frappe.xcall(PSM + "journal", { organization, period }).then((j) => {
+			if (!j.can_send) d.get_primary_btn().hide();
+			const st = (s) => `<span class="indicator-pill ${PSM_STATUS[s][1]}">${__(PSM_STATUS[s][0])}</span>`;
+			d.fields_dict.body.$wrapper.html(`
+				${j.without_email.length ? `<div class="pw-note" style="margin-bottom:10px"><b>${__("Без електронної пошти — листок не надсилається")} (${j.without_email.length}):</b>
+					${j.without_email.map((e) => `<a data-emp="${esc(e.employee)}">${esc(e.title)}</a>`).join(", ")}</div>` : ""}
+				<h5>${__("Журнал надсилання")}</h5>
+				${j.rows.length ? `<table class="table table-sm"><thead><tr><th>${__("Працівник")}</th><th>${__("Email")}</th><th>${__("Коли")}</th>
+					<th>${__("Хто")}</th><th>${__("Стан")}</th><th>${__("Помилка")}</th><th></th></tr></thead><tbody>
+					${j.rows.map((r) => `<tr><td>${esc(r.title)}</td><td>${esc(r.email || "")}</td><td>${esc(frappe.datetime.str_to_user(r.sent_on))}</td>
+						<td>${esc(r.sent_by || "")}</td><td>${st(r.status)}</td><td style="white-space:normal">${esc(r.error || "")}</td>
+						<td>${j.can_send ? `<button class="btn btn-xs btn-default" data-resend="${esc(r.employee)}">${__("Надіслати повторно")}</button>` : ""}</td></tr>`).join("")}
+					</tbody></table>` : `<div class="text-muted">${__("Листки за цей місяць ще не надсилалися")}</div>`}`);
+		});
+	}
+	d.fields_dict.body.$wrapper.on("click", "[data-resend]", function () {
+		payslips_send({ organization, period, employees: [this.dataset.resend] }).then(load);
+	});
+	d.fields_dict.body.$wrapper.on("click", "a[data-emp]", function () { frappe.set_route("Form", "Employee", this.dataset.emp); });
+	d.show();
+	load();
+}

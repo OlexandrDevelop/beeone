@@ -614,3 +614,12 @@ Personnel Settlements,Розрахунки з персоналом
 Earnings Deductions Analysis,Аналіз нарахувань і утримань
 Other Payroll Debits,Інші списання
 Document Details,Деталізація до документа
+Payslip Mailing,Надсилання розрахункових листків
+Email for Payslips,Email для розрахункових листків
+Sent By,Хто надіслав
+Sent On,Коли надіслано
+"Where the payslips are sent; empty: the first e-mail of the individual's contact information","Куди надсилаються розрахункові листки; порожньо — перша електронна пошта з контактної інформації фізичної особи"
+"The journal of the payslips sent to the employees by e-mail (T-2592): one row a sending","Журнал надсилання розрахункових листків працівникам поштою: рядок на кожне надсилання"
+queued,У черзі,Payslip Mailing
+sent,Надіслано,Payslip Mailing
+error,Помилка,Payslip Mailing

@@ -14,6 +14,10 @@ frappe.ui.form.on("Payroll Accrual", {
 		if (frm.doc.docstatus === 1) {
 			frm.add_custom_button(__("Перерахувати наступні"), () => hivefirm_recalc_following(frm));
 			frm.add_custom_button(__("Створити платіжну відомість"), () => hivefirm_create_statement(frm));
+			// T-2592: the own payslip of the month to every employee of the document with an e-mail
+			frm.add_custom_button(__("Надіслати розрахункові листки"), () => hivefirm_send_payslips(frm), __("Розрахункові листки"));
+			frm.add_custom_button(__("Журнал надсилання"), () =>
+				frappe.set_route("List", "Payslip Mailing", { organization: frm.doc.organization, pay_period: frm.doc.pay_period }), __("Розрахункові листки"));
 		}
 	},
 });
@@ -95,4 +99,25 @@ function hivefirm_create_statement(frm) {
 		frm: frm,
 		args: { name: frm.doc.name },
 	});
+}
+
+// the employees without an e-mail and the errors are listed back; the journal keeps every sending
+function hivefirm_send_payslips(frm) {
+	frappe.confirm(__("Надіслати кожному працівнику документа з електронною поштою його розрахунковий листок за місяць?"), () =>
+		frappe.call({
+			method: "hivefirm.payroll.payslip_mailing.send_for_accrual",
+			args: { name: frm.doc.name },
+			freeze: true,
+			freeze_message: __("Надсилання розрахункових листків…"),
+			callback(r) {
+				const res = r.message, esc = frappe.utils.escape_html;
+				const parts = [res.background
+					? __("Листків у роботі: {0}. Їх буде поставлено в чергу пошти у фоні; стан — у журналі.", [res.background])
+					: __("Поставлено в чергу пошти: {0}", [res.sent])];
+				if (res.errors.length) parts.push(`<b>${__("Помилки")}:</b><br>` + res.errors.map((e) => `${esc(e.title || e.employee)}: ${esc(e.error || "")}`).join("<br>"));
+				if (res.without_email.length) parts.push(`<b>${__("Без електронної пошти (не надіслано)")}:</b><br>` + res.without_email.map((e) => esc(e.title)).join("<br>"));
+				frappe.msgprint({ title: __("Розрахункові листки"), message: parts.join("<br><br>"), indicator: res.errors.length ? "orange" : "green" });
+			},
+		})
+	);
 }

@@ -165,3 +165,6 @@ DESK['payroll'].extend([
     {'doctype': 'Payroll Register', 'subsection': 'Звіти', 'column': 'reps'},
     {'doctype': 'Payroll Settlements', 'subsection': 'Звіти', 'column': 'reps'},
 ])
+
+# T-2592: the journal of the payslips sent to the employees by e-mail.
+DESK['payroll'].append({'doctype': 'Payslip Mailing', 'subsection': 'Нарахування і виплата'})
