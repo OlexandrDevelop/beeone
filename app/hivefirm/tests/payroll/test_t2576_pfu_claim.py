@@ -40,6 +40,10 @@ class TestPfuClaim(HiveFirmTestCase):
             "posting_date": date_to,
             "sick_kind": "illness",
             "insurance_years": 10,
+            # T-2587: explicitly retain this fixture's ten-year/100% scenario, confirmed by the registry.
+            "insurance_manual": 1,
+            "recent_insurance_months": 12,
+            "recent_service_confirmed": 1,
             "certificate_number": certificate,
             "date_from": date_from,
             "date_to": date_to,

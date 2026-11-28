@@ -85,6 +85,9 @@ class Individual(HiveFirmCatalog):
         from hivefirm.payroll.insurance import validate_disability
 
         validate_disability(self)
+        from hivefirm.payroll.sick_insurance import validate_individual
+
+        validate_individual(self)
         self._check_required()
         self._check_documents()
         self._check_tax_id()

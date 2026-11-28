@@ -18,7 +18,18 @@
   "date_from",
   "date_to",
   "days",
+  "insurance_section",
+  "insurance_manual",
   "insurance_years",
+  "recent_insurance_months",
+  "recent_service_confirmed",
+  "benefit_manual",
+  "sick_benefit_category",
+  "sick_benefit_evidence",
+  "sick_benefit_from",
+  "sick_benefit_to",
+  "care_for_chornobyl_child",
+  "insurance_initialized",
   "percent",
   "amount",
   "pfu_section",
@@ -124,7 +135,8 @@
    "fieldtype": "Float",
    "label": "Insurance Years",
    "precision": "2",
-   "depends_on": "eval:['illness','injury'].includes(doc.sick_kind)"
+   "depends_on": "eval:['illness','injury'].includes(doc.sick_kind)",
+   "read_only_depends_on": "eval:!doc.insurance_manual"
   },
   {
    "fieldname": "percent",
@@ -282,6 +294,75 @@
    "fieldname": "comment",
    "fieldtype": "Text",
    "label": "Comment"
+  },
+  {
+   "fieldname": "insurance_section",
+   "fieldtype": "Section Break",
+   "label": "Sick Leave Insurance"
+  },
+  {
+   "fieldname": "insurance_manual",
+   "fieldtype": "Check",
+   "label": "Insurance Years Changed Manually",
+   "default": "0"
+  },
+  {
+   "fieldname": "recent_insurance_months",
+   "fieldtype": "Float",
+   "label": "Insured Months in Previous Year",
+   "precision": "2"
+  },
+  {
+   "fieldname": "recent_service_confirmed",
+   "fieldtype": "Check",
+   "label": "Recent Insurance Service Verified Against Registry",
+   "default": "0"
+  },
+  {
+   "fieldname": "benefit_manual",
+   "fieldtype": "Check",
+   "label": "Sick Benefit Changed Manually",
+   "default": "0"
+  },
+  {
+   "fieldname": "sick_benefit_category",
+   "fieldtype": "Select",
+   "label": "Sick Benefit Category",
+   "options": "\nchornobyl_1_3\nchornobyl_child_care\nwar_veteran\ndignity_victim\nfallen_veteran_family\nfallen_defender_family\nnazi_victim\nrehabilitated\ndonor",
+   "read_only_depends_on": "eval:!doc.benefit_manual"
+  },
+  {
+   "fieldname": "sick_benefit_evidence",
+   "fieldtype": "Data",
+   "label": "Sick Benefit Evidence",
+   "length": 140,
+   "read_only_depends_on": "eval:!doc.benefit_manual"
+  },
+  {
+   "fieldname": "sick_benefit_from",
+   "fieldtype": "Date",
+   "label": "Sick Benefit Valid From",
+   "read_only_depends_on": "eval:!doc.benefit_manual"
+  },
+  {
+   "fieldname": "sick_benefit_to",
+   "fieldtype": "Date",
+   "label": "Sick Benefit Valid To",
+   "read_only_depends_on": "eval:!doc.benefit_manual"
+  },
+  {
+   "fieldname": "care_for_chornobyl_child",
+   "fieldtype": "Check",
+   "label": "Care for Affected Chornobyl Child Under 14",
+   "default": "0"
+  },
+  {
+   "fieldname": "insurance_initialized",
+   "fieldtype": "Check",
+   "label": "Insurance Defaults Initialized",
+   "hidden": 1,
+   "default": "0",
+   "no_copy": 1
   }
  ],
  "permissions": [

@@ -31,7 +31,12 @@
   "deletion_mark",
   "documents_tab",
   "documents",
-  "disability_periods"
+  "disability_periods",
+  "insurance_section",
+  "insurance_prior_years",
+  "insurance_prior_months",
+  "insurance_prior_days",
+  "sick_benefits"
  ],
  "fields": [
   {
@@ -209,6 +214,36 @@
    "fieldtype": "Table",
    "label": "Disability Periods",
    "options": "Individual Disability Period"
+  },
+  {
+   "fieldname": "insurance_section",
+   "fieldtype": "Section Break",
+   "label": "Sick Leave Insurance"
+  },
+  {
+   "fieldname": "insurance_prior_years",
+   "fieldtype": "Int",
+   "label": "Prior Insurance Years",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "insurance_prior_months",
+   "fieldtype": "Int",
+   "label": "Prior Insurance Months",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "insurance_prior_days",
+   "fieldtype": "Int",
+   "label": "Prior Insurance Days",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "sick_benefits",
+   "fieldtype": "Table",
+   "label": "Sick Benefit Entitlements",
+   "options": "Individual Sick Benefit",
+   "permlevel": 2
   }
  ],
  "index_web_pages_for_search": 1,

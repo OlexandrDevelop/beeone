@@ -26,11 +26,6 @@ class SickLeave(HiveFirmDocument):
 
     def before_insert(self):
         self.owner = frappe.session.user
-        if self.insurance_years in (None, "") and self.employee:
-            # the insured years of the previous sick leave of the employee
-            self.insurance_years = frappe.db.get_value(
-                "Sick Leave", {"employee": self.employee, "docstatus": 1}, "insurance_years", order_by="date_from desc"
-            )
 
     def validate(self):
         check_header(self)
@@ -44,6 +39,8 @@ class SickLeave(HiveFirmDocument):
         absences.calculate_sick(self)
 
     def _check_before_post(self):
+        if self.sick_kind != "work_injury" and not self.get("recent_service_confirmed"):
+            frappe.throw(_("Verify insured months in the previous year against the insured persons registry"))
         absences.check_posting(self)
         if not self.average_daily:
             frappe.throw(_("Не вдалося розрахувати середній заробіток: заповніть заробіток вручну"))

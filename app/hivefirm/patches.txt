@@ -54,3 +54,4 @@ hivefirm.patches.t2563_totals_by_doctype
 hivefirm.patches.t2576_sick_leave_pfu_status
 hivefirm.patches.t2584_writs
 hivefirm.patches.t2586_special_hours
+hivefirm.patches.t2587_sick_insurance

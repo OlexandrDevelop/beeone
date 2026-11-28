@@ -507,3 +507,42 @@ Payee Bank Account,Рахунок стягувача
 Writ Pay Period,Місяць утримань
 alimony_percent,Аліменти часткою
 alimony_fixed,Аліменти твердою сумою
+Sick Leave Insurance,Страхування для лікарняних
+Prior Insurance Years,"Страховий стаж до прийняття, років"
+Prior Insurance Months,"Страховий стаж до прийняття, місяців"
+Prior Insurance Days,"Страховий стаж до прийняття, днів"
+Sick Benefit Entitlements,Пільги для оплати лікарняних
+Insurance Years Changed Manually,Страховий стаж змінено вручну
+Insured Months in Previous Year,"Страховий стаж за останні 12 місяців, місяців"
+Recent Insurance Service Verified Against Registry,Стаж за останній рік перевірено за реєстром
+Sick Benefit Changed Manually,Пільгу змінено вручну
+Sick Benefit Category,Пільгова категорія для лікарняних
+Sick Benefit Evidence,Документ-підстава пільги
+Sick Benefit Valid From,Пільга діє з
+Sick Benefit Valid To,Пільга діє до
+Care for Affected Chornobyl Child Under 14,"Догляд за хворою дитиною до 14 років, постраждалою від Чорнобильської катастрофи"
+Insurance Defaults Initialized,Початкові дані страхування заповнено
+"Sick benefit category requires a valid kind, evidence and start date","Для пільги вкажіть допустиму категорію, документ-підставу та дату початку"
+Sick benefit end date precedes its start date,Дата закінчення пільги передує даті початку
+Donor entitlement must start before 26.01.2026 and last no longer than one year,Донорська пільга має виникнути до 26.01.2026 та діяти не довше року
+"Prior insurance service must contain whole years, months 0–11 and days 0–29","Стаж до прийняття: цілі невід’ємні роки, місяці 0–11 та дні 0–29"
+Sick benefit periods for the same category must not overlap,Періоди пільги однієї категорії не можуть перетинатися
+Sick benefit evidence is not valid on the illness date,Документ-підстава пільги не діє на дату початку хвороби
+The Chornobyl child benefit applies only to care for an affected child under 14,Пільга для дитини застосовується лише під час догляду за хворою постраждалою дитиною до 14 років
+Sick leave requires positive historical minimum wage and maximum SSC base on {0},Для лікарняного потрібні додатні історичні значення мінімальної зарплати та максимальної бази ЄСВ на {0}
+Insurance years must be non-negative and recent insured months must be between 0 and 12,"Страховий стаж не може бути від’ємним, стаж за останній рік має бути від 0 до 12 місяців"
+Sick benefit category applies: payment is 100% regardless of service,Застосовано пільгову категорію: оплата 100 % незалежно від стажу
+Sick leave maximum SSC base limit applied,Застосовано обмеження лікарняного максимальною базою ЄСВ
+Verify insured months in the previous year against the insured persons registry,Перевірте страховий стаж за останній рік за реєстром застрахованих осіб
+Sick leave recent service maximum limit applied,Застосовано максимальне обмеження через стаж менше 6 місяців за останній рік
+Maternity minimum benefit guarantee applied,Застосовано мінімальну гарантію допомоги по вагітності та пологах
+chornobyl_1_3,Постраждалі від Чорнобильської катастрофи 1–3 категорії
+chornobyl_child_care,Догляд за постраждалою дитиною до 14 років
+war_veteran,Ветеран війни
+dignity_victim,Постраждалий учасник Революції Гідності
+fallen_veteran_family,Член сім’ї загиблого (померлого) ветерана війни
+fallen_defender_family,Член сім’ї загиблого (померлого) Захисника чи Захисниці України
+nazi_victim,Жертва нацистських переслідувань
+rehabilitated,"Реабілітована особа, яка має право на пільгу"
+donor,Донор із підтвердженим правом на пільгу
+Individual Sick Benefit,Пільга фізичної особи для оплати лікарняних

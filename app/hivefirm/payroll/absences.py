@@ -165,12 +165,9 @@ def _month_earnings(organization, employee, month, sick):
 
 
 def _max_base(month):
-    from hivefirm.payroll.rates import rate_for_month
+    from hivefirm.payroll.sick_insurance import rate_on
 
-    try:
-        return _dec(rate_for_month("ssc", month.year, month.month).get("max_base"))
-    except Exception:
-        return Decimal(0)
+    return rate_on(get_last_day(month))["max_base"]
 
 
 def earnings_rows(doc, sick=False, trip=False):
@@ -305,16 +302,48 @@ def sick_percent(kind, years):
 
 
 def calculate_sick(doc):
+    from hivefirm.payroll import sick_insurance as insurance
+    from hivefirm.payroll.insurance import employment_on
+
     _organization(doc)
+    insurance.fill_defaults(doc)
+    insurance.check_service(doc)
+    doc.flags.sick_limit_warnings = []
+    privileged = insurance.eligible(doc)
     days = list(days_between(doc.date_from, doc.date_to))
     doc.days = len(days)
-    employer = [] if doc.sick_kind == "maternity" else days[:EMPLOYER_DAYS]
+    if doc.get("care_for_chornobyl_child") and (doc.sick_kind != "illness" or not privileged
+                                               or doc.sick_benefit_category != "chornobyl_child_care"):
+        frappe.throw(_("The Chornobyl child benefit applies only to care for an affected child under 14"))
+    employer = [] if doc.sick_kind == "maternity" or doc.get("care_for_chornobyl_child") else days[:EMPLOYER_DAYS]
     fund = days[len(employer):]
     doc.employer_days, doc.fund_days = len(employer), len(fund)
-    percent = sick_percent(doc.sick_kind, doc.insurance_years)
+    percent = Decimal(100) if privileged else sick_percent(doc.sick_kind, int(_dec(doc.insurance_years)))
+    if privileged:
+        insurance.warn(doc, "Sick benefit category applies: payment is 100% regardless of service")
     doc.percent = float(percent)
     average = apply_average(doc, sick=True)
+    last_month = get_last_day(add_months(get_first_day(doc.date_from), -1))
+    max_base = insurance.rate_on(last_month)["max_base"]
+    daily_cap = _cents(max_base / Decimal("30.44"))
+    if average > daily_cap:
+        average = daily_cap
+        doc.average_daily = float(average)
+        insurance.warn(doc, "Sick leave maximum SSC base limit applied")
     daily = average * percent / 100
+    minimum = insurance.rate_on(doc.date_from)["min_base"]
+    minimum_daily = _cents(minimum / Decimal("30.44"))
+    if doc.sick_kind != "work_injury":
+        if not doc.get("recent_service_confirmed"):
+            insurance.warn(doc, "Verify insured months in the previous year against the insured persons registry")
+        elif _dec(doc.get("recent_insurance_months")) < 6:
+            short_cap = _cents(minimum * (2 if doc.sick_kind == "maternity" else 1) / Decimal("30.44"))
+            if daily > short_cap:
+                daily = short_cap
+                insurance.warn(doc, "Sick leave recent service maximum limit applied")
+    if doc.sick_kind == "maternity" and employment_on(doc.employee, doc.date_from) == "main" and daily < minimum_daily:
+        daily = minimum_daily
+        insurance.warn(doc, "Maternity minimum benefit guarantee applied")
     employer_amount, fund_amount = _cents(daily * len(employer)), _cents(daily * len(fund))
     doc.employer_amount, doc.fund_amount = float(employer_amount), float(fund_amount)
     doc.amount = float(employer_amount + fund_amount)
@@ -326,6 +355,20 @@ def calculate_sick(doc):
     doc.set("distribution", [])
     for row in sorted(rows, key=lambda r: (r["month"], r["earning_kind"] != SICK_EMPLOYER)):
         doc.append("distribution", row)
+    # A daily cap alone can exceed the monthly base in a 31-day month. The cap is shared by both payers.
+    for month in {r.month for r in doc.distribution}:
+        parts = [r for r in doc.distribution if r.month == month]
+        total = sum((_dec(r.amount) for r in parts), Decimal(0))
+        if total > max_base:
+            used = Decimal(0)
+            for index, row in enumerate(parts):
+                value = max_base - used if index == len(parts) - 1 else _cents(_dec(row.amount) * max_base / total)
+                row.amount = float(value)
+                used += value
+            insurance.warn(doc, "Sick leave maximum SSC base limit applied")
+    doc.employer_amount = float(sum((_dec(r.amount) for r in doc.distribution if r.earning_kind == SICK_EMPLOYER), Decimal(0)))
+    doc.fund_amount = float(sum((_dec(r.amount) for r in doc.distribution if r.earning_kind != SICK_EMPLOYER), Decimal(0)))
+    doc.amount = float(_dec(doc.employer_amount) + _dec(doc.fund_amount))
 
 
 # ---------------------------------------------------------------- checks shared by the documents
