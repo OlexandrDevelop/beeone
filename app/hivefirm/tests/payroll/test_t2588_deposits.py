@@ -137,6 +137,13 @@ class TestDeposits(HiveFirmTestCase):
             first.save(ignore_permissions=True)
         self.assertEqual([(r.account_dr, r.amount) for r in self.entries(first)], [('662', 250)])
         self.assertEqual(deposits.available(dep)[self.employees[0].name], 50)
+        first.reload()
+        first.document_amount = 200
+        first.save(ignore_permissions=True)
+        self.assertEqual([(r.account_dr, r.amount) for r in self.entries(first)], [('662', 200)])
+        self.assertEqual(deposits.available(dep)[self.employees[0].name], 100)
+        one.reload()
+        self.assertEqual(one.paid_amount, 200)
 
     def test_ac3_report_includes_manual_662_and_reconciles(self):
         self.deposit()
