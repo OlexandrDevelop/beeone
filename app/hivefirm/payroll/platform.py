@@ -142,3 +142,18 @@ for _deposit_payout_type in ('Cash Payment', 'Bank Payment'):
 # BeeOne saves a posted editable document via before_repost rather than before_update_after_submit.
 for _deposit_payout_type in ('Cash Payment', 'Bank Payment'):
     DOC_EVENTS[_deposit_payout_type]['before_repost'] = 'hivefirm.payroll.deposits.before_payment'
+
+# T-2590: bank credits retain recipient identity on save, posting and reposting.
+for _bank_event in ('validate', 'before_submit', 'before_repost'):
+    _bank_previous = DOC_EVENTS.setdefault('Bank Payment', {}).get(_bank_event, [])
+    DOC_EVENTS['Bank Payment'][_bank_event] = [
+        *([_bank_previous] if isinstance(_bank_previous, str) else _bank_previous),
+        'hivefirm.payroll.bank_projects.validate_payment',
+    ]
+_bank_cancel_previous = DOC_EVENTS['Bank Payment'].get('on_cancel', [])
+DOC_EVENTS['Bank Payment']['on_cancel'] = [
+    *([_bank_cancel_previous] if isinstance(_bank_cancel_previous, str) else _bank_cancel_previous),
+    'hivefirm.payroll.bank_projects.on_cancel_payment',
+]
+DESK['payroll'].append({'doctype': 'Salary Project', 'subsection': 'Нарахування і виплата'})
+DESK['payroll'].append({'doctype': 'Payroll Bank Export', 'subsection': 'Нарахування і виплата'})

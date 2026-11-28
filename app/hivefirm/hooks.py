@@ -629,3 +629,9 @@ jinja = {
 # T-2588: additive deposit account and movement metadata on existing and new sites.
 after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate),
                  'hivefirm.payroll.setup.deposits.execute']
+
+# T-2590: exchange journals expose salaries only with source document access.
+has_permission = {**has_permission,
+    'Salary Project': 'hivefirm.payroll.doctype.salary_project.salary_project.has_permission',
+    'Payroll Bank Export': 'hivefirm.payroll.doctype.payroll_bank_export.payroll_bank_export.has_permission',
+}

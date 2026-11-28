@@ -368,7 +368,8 @@ class BankPayment(HiveFirmDocument):
         period = frappe.db.get_value('Payroll Statement', self.payroll_sheet, 'pay_period')
         return [dict(organization=self.organization, employee=r['employee'], pay_period=period,
             amount=-self._base_amount(r['amount']), direction='expense')
-            for r in distribute(self.payroll_sheet, self.document_amount, exclude=(self.doctype, self.name))]
+            for r in distribute(self.payroll_sheet, self.document_amount, exclude=(self.doctype, self.name),
+                                employee=self.get('payroll_employee'))]
 
     def _settlement_balance(self, register, row, settlement_type, by_documents) -> float:
         """Balance of the type by the contract of the row (of the settlement document under «за документами»),

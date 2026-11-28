@@ -61,9 +61,12 @@ def payout_rows(name, exclude=None):
     return result
 
 
-def distribute(name, payment_amount, exclude=None):
+def distribute(name, payment_amount, exclude=None, employee=None):
     """Spreads the payment over the rows in row order, not above the remainder of a row; rows with zero are not returned."""
     rows = payout_rows(name, exclude=exclude)
+    # A bank credit is for the named recipient, never the first unpaid employee.
+    if employee:
+        rows = [row for row in rows if row['employee'] == employee]
     remainder = round(sum(r["amount"] for r in rows), 2)
     rest = round(flt(payment_amount), 2)
     if rest > remainder:

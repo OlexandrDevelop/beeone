@@ -1,0 +1,100 @@
+{
+ "doctype": "DocType",
+ "name": "Payroll Bank Export Employee",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "full_name",
+  "tax_id",
+  "employee_number",
+  "iban",
+  "amount",
+  "credit_status",
+  "rejection_reason",
+  "bank_reference",
+  "payment_date",
+  "bank_payment",
+  "result_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name",
+   "reqd": 1,
+   "length": 240
+  },
+  {
+   "fieldname": "tax_id",
+   "fieldtype": "Data",
+   "label": "Tax ID",
+   "reqd": 1,
+   "length": 10
+  },
+  {
+   "fieldname": "employee_number",
+   "fieldtype": "Data",
+   "label": "Employee Number",
+   "reqd": 1
+  },
+  {
+   "fieldname": "iban",
+   "fieldtype": "Data",
+   "label": "IBAN",
+   "reqd": 1,
+   "length": 29
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "reqd": 1
+  },
+  {
+   "fieldname": "credit_status",
+   "fieldtype": "Select",
+   "label": "Bank Credit Status",
+   "options": "pending\ncredited\nrejected",
+   "default": "pending",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Bank Rejection Reason"
+  },
+  {
+   "fieldname": "bank_reference",
+   "fieldtype": "Data",
+   "label": "Bank Reference"
+  },
+  {
+   "fieldname": "payment_date",
+   "fieldtype": "Date",
+   "label": "Payment Date"
+  },
+  {
+   "fieldname": "bank_payment",
+   "fieldtype": "Link",
+   "label": "Bank Payment",
+   "options": "Bank Payment"
+  },
+  {
+   "fieldname": "result_key",
+   "fieldtype": "Data",
+   "label": "Bank Result Key",
+   "unique": 1,
+   "hidden": 1
+  }
+ ],
+ "permissions": [],
+ "istable": 1
+}

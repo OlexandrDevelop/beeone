@@ -1,0 +1,88 @@
+{
+ "doctype": "DocType",
+ "name": "Salary Project",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "organization",
+  "bank",
+  "contract_number",
+  "file_format",
+  "bank_account",
+  "cash_flow_item",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1
+  },
+  {
+   "fieldname": "bank",
+   "fieldtype": "Select",
+   "label": "Salary Bank",
+   "options": "privat\nmono",
+   "reqd": 1
+  },
+  {
+   "fieldname": "contract_number",
+   "fieldtype": "Data",
+   "label": "Salary Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "file_format",
+   "fieldtype": "Select",
+   "label": "Salary File Format",
+   "options": "privat_mono_csv",
+   "default": "privat_mono_csv",
+   "reqd": 1
+  },
+  {
+   "fieldname": "bank_account",
+   "fieldtype": "Link",
+   "label": "Bank Account",
+   "options": "Bank Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cash_flow_item",
+   "fieldtype": "Link",
+   "label": "Cash Flow Item",
+   "options": "Cash Flow Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер із зарплати",
+   "read": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Бачити зарплату",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "title_field": "title",
+ "search_fields": "title,contract_number",
+ "autoname": "hash",
+ "track_changes": 1
+}

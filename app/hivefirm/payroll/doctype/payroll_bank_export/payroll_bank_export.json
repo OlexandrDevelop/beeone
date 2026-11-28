@@ -1,0 +1,101 @@
+{
+ "doctype": "DocType",
+ "name": "Payroll Bank Export",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "field_order": [
+  "payroll_statement",
+  "organization",
+  "salary_project",
+  "bank",
+  "contract_number",
+  "file_format",
+  "bank_account",
+  "cash_flow_item",
+  "export_file",
+  "employees"
+ ],
+ "fields": [
+  {
+   "fieldname": "payroll_statement",
+   "fieldtype": "Link",
+   "label": "Payroll Statement",
+   "options": "Payroll Statement",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1
+  },
+  {
+   "fieldname": "salary_project",
+   "fieldtype": "Link",
+   "label": "Salary Project",
+   "options": "Salary Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "bank",
+   "fieldtype": "Select",
+   "label": "Salary Bank",
+   "options": "privat\nmono",
+   "reqd": 1
+  },
+  {
+   "fieldname": "contract_number",
+   "fieldtype": "Data",
+   "label": "Salary Contract",
+   "reqd": 1
+  },
+  {
+   "fieldname": "file_format",
+   "fieldtype": "Data",
+   "label": "Salary File Format",
+   "reqd": 1
+  },
+  {
+   "fieldname": "bank_account",
+   "fieldtype": "Link",
+   "label": "Bank Account",
+   "options": "Bank Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cash_flow_item",
+   "fieldtype": "Link",
+   "label": "Cash Flow Item",
+   "options": "Cash Flow Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "export_file",
+   "fieldtype": "Attach",
+   "label": "Salary Export File",
+   "read_only": 1
+  },
+  {
+   "fieldname": "employees",
+   "fieldtype": "Table",
+   "label": "Employees",
+   "options": "Payroll Bank Export Employee",
+   "reqd": 1,
+   "permlevel": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер із зарплати",
+   "read": 1
+  },
+  {
+   "role": "Бачити зарплату",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "autoname": "hash",
+ "track_changes": 1
+}

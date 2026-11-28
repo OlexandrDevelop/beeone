@@ -137,7 +137,7 @@ def before_payment(doc, method=None):
         lock('Payroll Deposit', sheet.payroll_deposit)
     refresh_statement(sheet.name)
     exclude = (doc.doctype, doc.name)
-    rows = distribute(sheet.name, doc.document_amount, exclude=exclude)
+    rows = distribute(sheet.name, doc.document_amount, exclude=exclude, employee=doc.get('payroll_employee'))
     if money(doc.document_amount) <= 0 or sum((money(r['amount']) for r in rows), money(0)) != money(doc.document_amount):
         frappe.throw(_('Сума перевищує залишок депонованої зарплати'))
     if is_deposit_payment(doc):

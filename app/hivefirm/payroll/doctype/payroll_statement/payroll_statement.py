@@ -251,6 +251,9 @@ class PayrollStatement(HiveFirmDocument):
                     frappe.throw(_("Відомість затверджена; поверніть її в чернетку"), frappe.ValidationError)
             row.balance = _balance(self, row.employee)
             row.paid = paid.get(row.employee, 0)
+            previous = old.get(row.name)
+            row.bank_credit_status = previous.get('bank_credit_status') if previous else None
+            row.bank_rejection_reason = previous.get('bank_rejection_reason') if previous else None
 
     def _title(self, fieldname):
         """The readable name of the linked value: the title when the target has one."""
