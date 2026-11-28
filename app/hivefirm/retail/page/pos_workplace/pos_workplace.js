@@ -688,7 +688,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
             e.preventDefault(); e.stopImmediatePropagation(); finish_burst(); return;
         }
         if (e.key.length !== 1) return;
-        if (now - last_key >= 50) {
+        if (!burst || now - last_key >= 50) {
             burst = ""; burst_start = now;
             dialog_input = dialog_open && e.target && typeof e.target.value === "string"
                 ? { element: e.target, value: e.target.value } : null;
