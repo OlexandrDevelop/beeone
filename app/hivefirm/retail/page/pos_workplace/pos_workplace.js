@@ -20,7 +20,8 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
     function start_logger() {
         if (logger) return;
         logger = new hivefirm.POSLogClient(() => ({ pos_register: state.pos_register, shift: state.shift,
-            document_type: state.receipt ? "POS Receipt" : null, document: state.receipt && state.receipt.name }));
+            document_type: state.receipt ? "POS Receipt" : null, document: state.receipt && state.receipt.name,
+            versions: JSON.stringify((frappe.boot && frappe.boot.versions) || {}) }));
     }
     frappe.router.on("change", () => {
         if (frappe.get_route_str() === "pos-workplace") start_logger();
@@ -61,7 +62,12 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 					if (notes.length) banner(notes.join(" "), "info");
                     const events = { postpone: "cart.hold", resume: "cart.resume", cancel_receipt: "cart.cancel",
                         set_discount: "cart.discount", clear_discount: "cart.discount", set_client: "cart.card" };
-                    if (logger && events[method]) logger.emit(events[method], { receipt: args && args.receipt });
+                    if (logger && events[method]) logger.emit(events[method], {
+                        receipt: args && args.receipt, idx: args && args.idx,
+                        percent: args && args.percent, amount: args && args.amount,
+                        manager_override: Boolean(args && args.manager_user),
+                        discount_card: args && args.kind === "card" ? args.name : undefined,
+                    });
                     focus_scan();
 					resolve(r.message);
 				},
