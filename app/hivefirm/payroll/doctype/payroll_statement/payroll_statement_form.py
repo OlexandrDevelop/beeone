@@ -121,6 +121,10 @@ def _employee_values(employee):
 def _balance(doc, employee):
     if not (doc.get("organization") and doc.get("pay_period") and employee):
         return 0.0
+    if doc.get('statement_kind') == 'deposited' and doc.get('payroll_deposit'):
+        from hivefirm.payroll.deposits import available
+
+        return float(available(frappe.get_doc('Payroll Deposit', doc.payroll_deposit)).get(employee, 0))
     date = doc.get("posting_date") or frappe.utils.today()
     return float(settlements.debt_for(employee, doc.pay_period, date, doc.organization))
 

@@ -4,7 +4,7 @@
 // State commands (ZAR-081); «Створити виплату» opens the draft payout made on the server (ZAR-084).
 frappe.ui.form.on("Payroll Statement", {
 	refresh(frm) {
-		if (frm.doc.state === "draft" || frm.is_new()) {
+		if ((frm.doc.state === "draft" || frm.is_new()) && frm.doc.statement_kind !== "deposited") {
 			frm.add_custom_button(__("Заповнити за боргом"), () => hivefirm_fill(frm, "fill_by_debt_command"), __("Заповнити"));
 			frm.add_custom_button(__("Заповнити за нарахуванням"), () => hivefirm_fill(frm, "fill_by_accrual_command"), __("Заповнити"));
 		}

@@ -91,6 +91,7 @@ class TestDeposits(HiveFirmTestCase):
     def test_ac2_cash_partial_and_full_payment(self):
         dep = self.deposit()
         sheet = self.statement(dep)
+        self.assertEqual(sheet.employees[0].balance, 1000)
         first = self.payment(sheet, 250)
         self.assertEqual([(r.account_dr, r.account_cr, r.amount) for r in self.entries(first)], [('662', '301', 250)])
         self.assertFalse(frappe.db.exists('Payroll Settlements', {'registrar_type': first.doctype, 'registrar': first.name}))
