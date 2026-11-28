@@ -159,7 +159,7 @@ def _month_earnings(organization, employee, month, sick):
         join `tabEarning Deduction Kind` k on k.name = i.earning_kind
         where a.docstatus = 1 and a.organization = %(organization)s and i.employee = %(employee)s
           and a.pay_period = %(month)s and k.earning_class = 'accrual' and i.earning_kind not in %(benefits)s {conditions}""",
-        {"organization": organization, "employee": employee, "month": month, "benefits": BENEFITS},
+        {"organization": organization, "employee": employee, "month": month, "benefits": BENEFITS + ("vacation_comp", "severance_pay")},
     )
     return _dec(row[0][0]), bool(row[0][1])
 
@@ -184,6 +184,18 @@ def earnings_rows(doc, sick=False, trip=False):
             continue
         if not working:
             continue
+        if not sick and not trip and month not in working:
+            # № 100 п. 2: start with the first complete month; hiring on the first
+            # scheduled working day also qualifies even when the 1st was a day off.
+            first_worked = min(working)
+            from hivefirm.payroll.employee_history import state_on
+            from hivefirm.payroll.work_norm import day_hours
+
+            state = state_on(doc.employee, first_worked)
+            schedule = state and state.get("work_schedule")
+            if not schedule or any(day_hours(schedule, d) > 0 for d in days_between(month, first_worked - timedelta(days=1))):
+                continue
+            working.update(days_between(month, first_worked - timedelta(days=1)))
         earnings, found = _month_earnings(doc.organization, doc.employee, month, sick)
         # a month without data (before the move from 1С, or not accrued yet) does not lower the average: no days until
         # its pay is entered by hand (А7)

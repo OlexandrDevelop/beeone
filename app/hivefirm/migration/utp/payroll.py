@@ -54,7 +54,7 @@ R_SSC = "РегистрНакопления.ВзаиморасчетыПоВзн
 EARNING_KINDS = {
     "Оклад по дням": "salary", "Оклад по часам": "salary", "Оклад": "salary",
     "Индексация зарплаты": "indexation",
-    "Компенсация отпуска": "vacation_pay", "Оплата отпуска": "vacation_pay", "Отпуск основной": "vacation_pay",
+    "Компенсация отпуска": "vacation_comp", "Оплата отпуска": "vacation_pay", "Отпуск основной": "vacation_pay",
     "Премия": "bonus", "Оплата по больничному листу": "sick_pay",
 }
 INDEXATION = {"code": "indexation", "title": "Індексація зарплати", "earning_class": "accrual", "calc_method": "manual",
@@ -315,7 +315,11 @@ def accrual_document(ctx, src, r):
     vals = {"posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "organization": org, "pay_period": pay_period,
         "comment": _note(r), "needs_recalc": 0, "reflect_in_ledger": 0, "reflect_in_management": 1,
         "accruals": accruals, "deductions": deductions, "contributions": contributions}
-    return save(ctx, r, "Payroll Accrual", vals, submit=bool(r.get("Проведен")))
+    name = save(ctx, r, "Payroll Accrual", vals, submit=bool(r.get("Проведен")))
+    from hivefirm.migration.utp.payroll_history import sync_accrual_dates
+
+    sync_accrual_dates(ctx, src, r)
+    return name
 
 
 # ---------------------------------------------------------------- платежі
