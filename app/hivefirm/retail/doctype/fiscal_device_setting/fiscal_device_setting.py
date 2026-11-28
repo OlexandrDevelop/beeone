@@ -125,6 +125,8 @@ class FiscalDeviceSetting(HiveFirmCatalog):
         self.check_title()
         self.check_fiscal_number()
         self.check_provider()
+        if self.provider == "mg_helpmicro" and not 1 <= int(self.device_operator or 0) <= 99:
+            frappe.throw(_("Номер оператора апарата має бути від 1 до 99"))
         self.check_credentials()
         self.check_kep()
         self.check_api_url()

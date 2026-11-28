@@ -1,0 +1,106 @@
+{
+ "doctype": "DocType",
+ "name": "POS Agent",
+ "module": "Retail",
+ "autoname": "field:agent_id",
+ "allow_rename": 0,
+ "track_changes": 0,
+ "field_order": [
+  "agent_id",
+  "pos_register",
+  "paired_by",
+  "key_hash",
+  "version",
+  "os",
+  "host",
+  "last_seen",
+  "revoked"
+ ],
+ "fields": [
+  {
+   "fieldname": "agent_id",
+   "fieldtype": "Data",
+   "label": "Agent ID",
+   "read_only": 1,
+   "no_copy": 1,
+   "length": 36,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "pos_register",
+   "fieldtype": "Link",
+   "label": "POS Register",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "POS Register",
+   "reqd": 1
+  },
+  {
+   "fieldname": "paired_by",
+   "fieldtype": "Link",
+   "label": "Paired By",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "key_hash",
+   "fieldtype": "Data",
+   "label": "Agent Key Hash",
+   "read_only": 1,
+   "no_copy": 1,
+   "length": 64,
+   "hidden": 1,
+   "reqd": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "version",
+   "fieldtype": "Data",
+   "label": "Agent Version",
+   "read_only": 1,
+   "no_copy": 1,
+   "length": 64
+  },
+  {
+   "fieldname": "os",
+   "fieldtype": "Select",
+   "label": "Operating System",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "windows\nlinux"
+  },
+  {
+   "fieldname": "host",
+   "fieldtype": "Data",
+   "label": "Host Name",
+   "read_only": 1,
+   "no_copy": 1,
+   "length": 250
+  },
+  {
+   "fieldname": "last_seen",
+   "fieldtype": "Datetime",
+   "label": "Last Activity",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revoked",
+   "fieldtype": "Check",
+   "label": "Revoked",
+   "read_only": 0,
+   "no_copy": 1,
+   "default": "0"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Адміністратор",
+   "read": 1,
+   "write": 1
+  }
+ ]
+}

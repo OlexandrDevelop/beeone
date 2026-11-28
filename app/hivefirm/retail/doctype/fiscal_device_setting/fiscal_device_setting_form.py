@@ -20,6 +20,7 @@ PROVIDER_LABELS = {
     "vchasno_kasa": "Вчасно.Каса",
     "dps_prro": "ДПС ПРРО",
     "emulator": "Емулятор",
+    "mg_helpmicro": "Апаратний РРО MG (Хелп Мікро)",
 }
 # credential fields used only by some providers
 PROVIDER_CREDENTIALS = {
@@ -76,7 +77,7 @@ def create_setting(doc):
 def copy_setting(doc, source):
     doc.name = None
     doc.code = None
-    for fieldname in ("fiscal_number", "serial_number", "license_key", "provider_password", "connection_state", "last_check"):
+    for fieldname in ("fiscal_number", "serial_number", "license_key", "provider_password", "connection_state", "last_check", "device_address", "device_password", "agent_id"):
         doc.set(fieldname, None)
     doc.title = (source.get("title") or "") + _(" (копія)")
 

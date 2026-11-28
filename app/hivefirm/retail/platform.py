@@ -107,3 +107,6 @@ DOC_EVENTS = {
     **globals().get("DOC_EVENTS", {}),
     "User Default": {"on_update": "hivefirm.retail.kiosk.on_user_default_update"},
 }
+
+# ROZ-306: server-managed installations; only administrators can inspect/revoke.
+DESK.setdefault("administration", []).append({"doctype": "POS Agent", "subsection": "Програма каси"})

@@ -109,7 +109,10 @@ EMPTY = "У чеку немає товарів"
 @frappe.whitelist()
 def get_state(pos_register=None) -> dict:
     """The register, the shift and the current receipt of the cashier."""
+    from hivefirm.retail.agent import server_version
+
     state = _state(pos_register)
+    state["agent_version"] = server_version()
     register = state.get("pos_register")
     if register:
         frappe.defaults.set_user_default(DEFAULT_KEY, register)

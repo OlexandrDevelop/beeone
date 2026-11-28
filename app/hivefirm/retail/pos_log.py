@@ -182,7 +182,7 @@ def _insert(row: dict, user: str, ip):
 # ---------------------------------------------------------------- API
 
 
-@frappe.whitelist(methods=["POST"])
+@frappe.whitelist(allow_guest=True, methods=["POST"])
 def write(events=None, versions=None, client=None):
     """Write a batch of events of the page or of the cash program; returns {"written": n, "rejected": [...]}."""
     if isinstance(events, str):
@@ -196,6 +196,9 @@ def write(events=None, versions=None, client=None):
     agent_register = _agent_register()
     if user == "Guest" and not agent_register:
         frappe.throw("Потрібен вхід", frappe.PermissionError)
+    if agent_register:
+        from hivefirm.retail.agent import scope_events
+        events = scope_events(events, agent_register)
     defaults = {"source": "agent" if agent_register else "page", "pos_register": agent_register, "versions": versions, "client": client}
     for register in {e.get("pos_register") for e in events if isinstance(e, dict) and e.get("pos_register")}:
         _check_register(user, register, agent_register)

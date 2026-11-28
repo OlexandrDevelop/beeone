@@ -12,7 +12,7 @@ from frappe import _
 from frappe.utils.password import get_decrypted_password
 
 DOCTYPE = "Fiscal Device Setting"
-PASSWORD_FIELDS = ("license_key", "provider_password")
+PASSWORD_FIELDS = ("license_key", "provider_password", "device_password")
 SECRET_FIELDS = PASSWORD_FIELDS + ("provider_login",)
 MASKED = "***"
 

@@ -30,7 +30,11 @@
   "connection_state",
   "last_check",
   "deletion_mark",
-  "disabled"
+  "disabled",
+  "device_address",
+  "device_operator",
+  "device_password",
+  "agent_id"
  ],
  "fields": [
   {
@@ -62,7 +66,7 @@
    "fieldname": "provider",
    "fieldtype": "Select",
    "label": "Fiscal Provider",
-   "options": "checkbox\nvchasno_kasa\ndps_prro\nemulator",
+   "options": "checkbox\nvchasno_kasa\ndps_prro\nemulator\nmg_helpmicro",
    "reqd": 1,
    "in_list_view": 1
   },
@@ -169,6 +173,41 @@
    "default": "0",
    "read_only": 1,
    "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "device_address",
+   "fieldtype": "Data",
+   "label": "Device Address",
+   "depends_on": "eval:doc.provider=='mg_helpmicro'",
+   "length": 100,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "device_operator",
+   "fieldtype": "Int",
+   "label": "Device Operator",
+   "depends_on": "eval:doc.provider=='mg_helpmicro'",
+   "default": "1",
+   "permlevel": 1,
+   "mandatory_depends_on": "eval:doc.provider=='mg_helpmicro'"
+  },
+  {
+   "fieldname": "device_password",
+   "fieldtype": "Password",
+   "label": "Device Password",
+   "depends_on": "eval:doc.provider=='mg_helpmicro'",
+   "permlevel": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "agent_id",
+   "fieldtype": "Data",
+   "label": "Agent ID",
+   "depends_on": "eval:doc.provider=='mg_helpmicro'",
+   "length": 64,
+   "read_only": 1,
    "no_copy": 1
   }
  ],
