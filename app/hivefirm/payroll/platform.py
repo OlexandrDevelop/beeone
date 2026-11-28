@@ -133,3 +133,8 @@ for _deposit_payout_type in ('Cash Payment', 'Bank Payment'):
     DOC_EVENTS.setdefault(_deposit_payout_type, {})['before_submit'] = 'hivefirm.payroll.deposits.before_payment'
 DESK['payroll'].append({'doctype': 'Payroll Deposit', 'subsection': 'Нарахування і виплата'})
 DESK['payroll'].append({'doctype': 'Depositors', 'subsection': 'Звіти', 'column': 'reps'})
+
+# Deposited payouts retain their balance checks and statement totals when edited in place.
+for _deposit_payout_type in ('Cash Payment', 'Bank Payment'):
+    DOC_EVENTS.setdefault(_deposit_payout_type, {})['before_update_after_submit'] = 'hivefirm.payroll.deposits.before_payment'
+    DOC_EVENTS[_deposit_payout_type]['on_update_after_submit'] = 'hivefirm.payroll.statement_payments.on_payout_change'

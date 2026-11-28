@@ -127,6 +127,17 @@ class TestDeposits(HiveFirmTestCase):
             self.payment(two, 500)
         self.assertEqual(deposits.available(dep)[self.employees[0].name], 400)
 
+    def test_editing_posted_payment_cannot_spend_another_statements_deposit(self):
+        dep = self.deposit()
+        one, two = self.statement(dep), self.statement(dep)
+        first = self.payment(one, 250)
+        self.payment(two, 700)
+        first.document_amount = 500
+        with self.assertRaises(frappe.ValidationError):
+            first.save(ignore_permissions=True)
+        self.assertEqual([(r.account_dr, r.amount) for r in self.entries(first)], [('662', 250)])
+        self.assertEqual(deposits.available(dep)[self.employees[0].name], 50)
+
     def test_ac3_report_includes_manual_662_and_reconciles(self):
         self.deposit()
         make_ledger_entry(account_dr='000', account_cr='662', amount=70, organization=self.org,

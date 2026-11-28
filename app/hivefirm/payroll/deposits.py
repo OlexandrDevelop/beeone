@@ -65,11 +65,11 @@ def paid_by_employee(statement, exclude=None):
     return result
 
 
-def available(deposit):
+def available(deposit, exclude=None):
     result = {r.employee: money(r.amount) for r in deposit.employees}
     for name in frappe.get_all('Payroll Statement', filters={'payroll_deposit': deposit.name,
             'statement_kind': 'deposited'}, pluck='name', limit_page_length=0):
-        for employee, amount in paid_by_employee(name).items():
+        for employee, amount in paid_by_employee(name, exclude=exclude).items():
             result[employee] = money(result.get(employee, 0)) - amount
     return result
 
@@ -136,14 +136,15 @@ def before_payment(doc, method=None):
     if sheet.get('payroll_deposit'):
         lock('Payroll Deposit', sheet.payroll_deposit)
     refresh_statement(sheet.name)
-    rows = distribute(sheet.name, doc.document_amount)
+    exclude = (doc.doctype, doc.name)
+    rows = distribute(sheet.name, doc.document_amount, exclude=exclude)
     if money(doc.document_amount) <= 0 or sum((money(r['amount']) for r in rows), money(0)) != money(doc.document_amount):
         frappe.throw(_('Сума перевищує залишок депонованої зарплати'))
     if is_deposit_payment(doc):
         from hivefirm.ledger.policy import ledger_enabled_on
 
         deposit = frappe.get_doc('Payroll Deposit', sheet.payroll_deposit)
-        remaining = available(deposit)
+        remaining = available(deposit, exclude=exclude)
         if deposit.docstatus != 1 or doc.currency != 'UAH' or not doc.get('reflect_in_ledger') or not ledger_enabled_on(doc.organization, doc.posting_date):
             frappe.throw(_('Для депонованої зарплати потрібен бухгалтерський облік у гривні'))
         if getdate(doc.posting_date) < getdate(deposit.posting_date):
