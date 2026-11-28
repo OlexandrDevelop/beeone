@@ -1,0 +1,15 @@
+#!/bin/sh
+# HiveFirm Kasa: autostart for every user (systemd --user), started now for the logged-in users;
+# the users get access to the COM ports of the scanners (group dialout).
+set -e
+if [ "$1" = "configure" ]; then
+	systemctl --global enable hivefirm-kasa.service >/dev/null 2>&1 || true
+	for uid in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $1}'); do
+		user=$(id -nu "$uid" 2>/dev/null) || continue
+		[ "$uid" -ge 1000 ] || continue
+		getent group dialout >/dev/null 2>&1 && usermod -aG dialout "$user" >/dev/null 2>&1 || true
+		systemctl --user -M "$user@" daemon-reload >/dev/null 2>&1 || true
+		systemctl --user -M "$user@" restart hivefirm-kasa.service >/dev/null 2>&1 || true
+	done
+fi
+exit 0

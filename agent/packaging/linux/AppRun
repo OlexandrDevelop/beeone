@@ -1,0 +1,4 @@
+#!/bin/sh
+# AppImage entry: the program installs itself into the profile on the first start (see agent/install).
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/hivefirm-kasa" "$@"
