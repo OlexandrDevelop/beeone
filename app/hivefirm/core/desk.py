@@ -283,6 +283,10 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
         ("Звіти", [
             ("Розрахункові листки", "Payslip"),
             ("Зведення нарахувань", "Payroll Summary"),
+            ("Розрахунки з персоналом", "Personnel Settlements"),
+            ("Аналіз нарахувань і утримань", "Earnings Deductions Analysis"),
+            ("Регістр нарахувань і утримань", "Payroll Register"),
+            ("Регістр розрахунків з персоналом", "Payroll Settlements"),
         ]),
     ]),
     ("accounting_tax", "Бухоблік і Податки", "accounting_tax", [

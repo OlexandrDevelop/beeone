@@ -157,3 +157,11 @@ DOC_EVENTS['Bank Payment']['on_cancel'] = [
 ]
 DESK['payroll'].append({'doctype': 'Salary Project', 'subsection': 'Нарахування і виплата'})
 DESK['payroll'].append({'doctype': 'Payroll Bank Export', 'subsection': 'Нарахування і виплата'})
+
+# T-2591: complete employee settlements and payroll analysis, plus register navigation.
+DESK['payroll'].extend([
+    {'doctype': 'Personnel Settlements', 'subsection': 'Звіти', 'column': 'reps'},
+    {'doctype': 'Earnings Deductions Analysis', 'subsection': 'Звіти', 'column': 'reps'},
+    {'doctype': 'Payroll Register', 'subsection': 'Звіти', 'column': 'reps'},
+    {'doctype': 'Payroll Settlements', 'subsection': 'Звіти', 'column': 'reps'},
+])
