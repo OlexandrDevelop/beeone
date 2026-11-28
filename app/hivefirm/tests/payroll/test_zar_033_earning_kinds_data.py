@@ -184,6 +184,21 @@ class TestZar033EarningKindsData(HiveFirmTestCase):
         with self.assertRaises(frappe.ValidationError):
             _rates().rate_for_month("ssc", 2024, 12)
 
+    def test_approved_historical_rate_rows(self):
+        # Team Lead T-2598 approval; SSC history: docs/зарплата/види-нарахувань-і-утримань.md, T-2599.
+        expected = {
+            "pit": [("2015-01-01", 18), ("2026-01-01", 18)],
+            "military_levy": [("2014-08-03", 1.5), ("2024-12-01", 5), ("2026-01-01", 5)],
+            "ssc": [("2025-01-01", 22), ("2026-01-01", 22)],
+        }
+        for code, rows in expected.items():
+            with self.subTest(code=code):
+                self.assertEqual([(str(r.valid_from), float(r.rate_percent)) for r in _kind(code).rates], rows)
+        self.assertEqual(_rates().rate_for_month("pit", 2015, 1)["rate"], Decimal(18))
+        self.assertEqual(_rates().rate_for_month("military_levy", 2024, 11)["rate"], Decimal("1.5"))
+        self.assertEqual(_rates().rate_for_month("military_levy", 2024, 12)["rate"], Decimal(5))
+        self.assertEqual(_rates().rate_for_month("ssc", 2025, 1)["min_base"], Decimal(8000))
+
     def test_accruals_have_no_rates(self):
         for code in ACCRUALS:
             self.assertEqual(len(_kind(code).rates), 0, code)

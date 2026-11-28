@@ -11,12 +11,12 @@ Where the task text differs from the docs, the tests follow the docs:
 - the name carries the two-digit year of the document date (docs/компанія/нумерація.md, «Період скидання»):
   ПВ-26-0000001, not ПВ-0000001; the names are unique in the whole database, so another organization in the
   same test has another prefix;
-- the «6 columns» of the task text count the implicit № ``idx``; stored are 5 fields;
+- the original six columns count implicit № ``idx``; T-2590 adds two read-only bank-result fields;
 - the docs name no ``cash_account_type`` field, the task text adds it to make ``cash_account`` a Dynamic Link
   (the composite type «Каси | Банківські рахунки»); the tests follow the task text here;
 - the author is the standard ``owner``; the document is not submittable: «Затверджена» is the state ``approved``.
-  The right «Затвердження відомостей» is a role that alone may write ``state`` (a field of its own permission
-  level); the accountant may create and edit the document but cannot approve it;
+  The right «Затвердження відомостей» authorizes the approval command; direct state writes are ignored.
+  The state field has its own permission level; the accountant may create and edit the document but cannot approve it;
 - the title is «Платіжна відомість № {name} від {дд.мм.рррр}» (docs, «Ідентифікатор документа»).
 
 Not covered here (behaviour belongs to ZAR-078…ZAR-086): the field behaviour, the filling, the state machine and
@@ -28,6 +28,7 @@ import csv
 from hivefirm.tests.base import desk_names
 import importlib
 from contextlib import contextmanager
+from unittest.mock import patch
 from pathlib import Path
 
 import frappe
@@ -47,7 +48,7 @@ VIEW_RIGHT = "Бачити зарплату"
 APPROVE_RIGHT = "Затвердження відомостей"
 
 TOTALS = ("total_amount", "paid_amount")
-EMPLOYEE_COLUMNS = {"employee", "balance", "amount", "iban", "paid"}
+EMPLOYEE_COLUMNS = {"employee", "balance", "amount", "iban", "paid", "bank_credit_status", "bank_rejection_reason"}
 LAYOUT = ("Section Break", "Column Break", "Tab Break", "HTML", "Button")
 
 
@@ -198,13 +199,13 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.set(omitted, None)
-                with self.assertRaises(frappe.MandatoryError):
+                with self.assertRaises(frappe.MandatoryError if omitted == "posting_date" else frappe.ValidationError):
                     doc.insert(ignore_permissions=True)
 
     def test_employees_columns(self):
         columns = _columns(CHILD)
         self.assertEqual(columns, EMPLOYEE_COLUMNS)
-        self.assertEqual(len(columns) + 1, 6)  # with the implicit № `idx`
+        self.assertEqual(len(columns) + 1, 8)  # implicit № plus two bank-result fields (docs, T-2590)
         fields = _fields(CHILD)
         self.assertEqual(fields["employee"].fieldtype, "Link")
         self.assertEqual(fields["employee"].options, "Employee")
@@ -213,7 +214,9 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
                 self.assertEqual(fields[fieldname].fieldtype, "Currency")
         self.assertEqual(fields["iban"].fieldtype, "Data")
         self.assertEqual(int(fields["iban"].length), 29)
-        for fieldname in ("balance", "paid"):
+        self.assertEqual(fields["bank_credit_status"].fieldtype, "Data")
+        self.assertEqual(fields["bank_rejection_reason"].fieldtype, "Small Text")
+        for fieldname in ("balance", "paid", "bank_credit_status", "bank_rejection_reason"):
             with self.subTest(readonly=fieldname):
                 self.assertTrue(fields[fieldname].read_only)
         for fieldname in ("employee", "amount", "iban"):
@@ -276,22 +279,25 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
 
         organization = make_organization().name
         other = make_organization().name
-        self._rule(organization, "ПВ")
-        self._rule(other, "ПВБ")
+        # Unique heads isolate persistent, nontransactional numbering sequences.
+        prefix = "ПВ" + frappe.generate_hash(length=8)
+        other_prefix = "ПВБ" + frappe.generate_hash(length=8)
+        self._rule(organization, prefix)
+        self._rule(other, other_prefix)
         first = make_payroll_statement(organization=organization)
         second = make_payroll_statement(organization=organization)
-        self.assertEqual(first.name, "ПВ-26-0000001")
-        self.assertEqual(second.name, "ПВ-26-0000002")
+        self.assertEqual(first.name, f"{prefix}-26-0000001")
+        self.assertEqual(second.name, f"{prefix}-26-0000002")
         copy = _clean_copy(second)
         copy.insert(ignore_permissions=True)
-        self.assertEqual(copy.name, "ПВ-26-0000003")
+        self.assertEqual(copy.name, f"{prefix}-26-0000003")
         # the counter of another organization is its own
-        self.assertEqual(make_payroll_statement(organization=other).name, "ПВБ-26-0000001")
+        self.assertEqual(make_payroll_statement(organization=other).name, f"{other_prefix}-26-0000001")
         # a new year restarts the counter
         next_year = make_payroll_statement(
-            organization=organization, posting_date="2027-01-31", pay_period="2027-01-01"
+            organization=organization, posting_date="2027-01-31", pay_period="2026-03-01"
         )
-        self.assertEqual(next_year.name, "ПВ-27-0000001")
+        self.assertEqual(next_year.name, f"{prefix}-27-0000001")
 
     def test_default_numbering_prefix_without_rule(self):
         doc = make_payroll_statement()
@@ -302,10 +308,12 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
         from hivefirm.tests.factories.company import make_organization
 
         organization = make_organization().name
-        self._rule(organization, "ПВ")
+        # Unique heads isolate persistent, nontransactional numbering sequences.
+        prefix = "ПВ" + frappe.generate_hash(length=8)
+        self._rule(organization, prefix)
         doc = make_payroll_statement(organization=organization, posting_date="2026-03-15")
-        self.assertEqual(doc.name, "ПВ-26-0000001")
-        expected = "Платіжна відомість № ПВ-26-0000001 від 15.03.2026"
+        self.assertEqual(doc.name, f"{prefix}-26-0000001")
+        expected = f"Платіжна відомість № {doc.name} від 15.03.2026"
         self.assertEqual(doc.get_title(), expected)
         self.assertEqual(frappe.get_doc(DOCTYPE, doc.name).get_title(), expected)
         # no separate code: the document is identified by the number and the date
@@ -344,6 +352,8 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
             own.insert()
             self.assertEqual(own.owner, frappe.session.user)
             own.comment = "edited by the accountant"
+            with self.assertRaises(frappe.PermissionError):
+                own.approve()
             own.state = "approved"
             try:
                 own.save()
@@ -360,12 +370,16 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
                 self.assertEqual(frappe.db.get_value(DOCTYPE, attempt.name, "state"), "draft")
             self.assertFalse(frappe.has_permission(DOCTYPE, "delete"))
 
-        # with the right «Затвердження відомостей» the same user can set the state
+        # Approval is a command; even an authorized direct state write is ignored.
         with _session_user([ACCOUNTANT, APPROVE_RIGHT]):
             self.assertIn(state_level, meta.get_permlevel_access("write"))
             doc = frappe.get_doc(DOCTYPE, foreign.name)
             doc.state = "approved"
             doc.save()
+            self.assertEqual(frappe.db.get_value(DOCTYPE, foreign.name, "state"), "draft")
+            # Isolate the permission contract from the debt register (covered by approval tests).
+            with patch(f"{CONTROLLER}._balance", return_value=1000):
+                self.assertEqual(doc.approve(), "approved")
             self.assertEqual(frappe.db.get_value(DOCTYPE, foreign.name, "state"), "approved")
 
         # the right alone gives the head of the organization the view of the statement
@@ -455,8 +469,14 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
         self.assertEqual(row.employee, employee.name)
         self.assertEqual(float(row.amount), 5000.0)
 
+        duplicate = _clean_copy(doc)
+        add_statement_row(duplicate, employee.name, 100)
+        with self.assertRaisesRegex(frappe.ValidationError, "повторюється"):
+            duplicate.insert(ignore_permissions=True)
+
         # overrides of the row and of the header
-        add_statement_row(doc, employee.name, 100, iban="UA213223130000026007233566001")
+        other_employee = make_employee(organization=doc.organization)
+        add_statement_row(doc, other_employee.name, 100, iban="UA213223130000026007233566001")
         doc.save(ignore_permissions=True)
         self.assertEqual(frappe.get_doc(DOCTYPE, doc.name).employees[-1].iban, "UA213223130000026007233566001")
         custom = make_payroll_statement(organization=doc.organization, comment="override", pay_period="2026-04-01")
