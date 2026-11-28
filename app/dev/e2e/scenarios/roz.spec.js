@@ -1,4 +1,4 @@
-// Розділ «Роздріб» docs/тестування/сценарії-e2e.md і специфікація tasks/роздріб/ROZ-305-rmk-shift-commands.md (e2e РМК).
+// Розділ 14 «Інші підсистеми» docs/тестування/сценарії-e2e.md (ROZ-02…ROZ-04) і специфікація tasks/роздріб/ROZ-305-rmk-shift-commands.md (e2e РМК).
 // Очікування — з docs/роздріб (робоче-місце-касира.md «Режим касира», «Команди (кнопки)», «Кроки алгоритму»;
 // журнал-дій-каси.md «Події», «Перегляд»; зміна.md А1–А3). Фіскальний пристрій — емулятор, сайт — пул-стек (не живий сайт).
 // Дані — через API з унікальним tag; усе, що робить касир, — у браузері.
@@ -101,7 +101,7 @@ function in_order(list, wanted) {
 	return i === wanted.length ? [] : wanted.slice(i);
 }
 
-test("ROZ-305 РМК: вхід у режимі касира, зміна, скан двох товарів, оплата з рештою, повернення, внесення, X, закриття, журнал сеансу", async ({ page, api, admin, tag }) => {
+test("ROZ-02 РМК: вхід у режимі касира, зміна, скан двох товарів, оплата з рештою, повернення, внесення, X, закриття, журнал сеансу", async ({ page, api, admin, tag }) => {
 	test.setTimeout(240000);
 	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
@@ -217,7 +217,7 @@ test("ROZ-305 РМК: вхід у режимі касира, зміна, ска�
 	}
 });
 
-test("ROZ-305 РМК: копія чека, скринька, діагностика з номером сеансу", async ({ page, api, admin, tag }) => {
+test("ROZ-03 РМК: копія чека, скринька, діагностика з номером сеансу", async ({ page, api, admin, tag }) => {
 	test.setTimeout(180000);
 	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
@@ -263,10 +263,10 @@ test("ROZ-305 РМК: копія чека, скринька, діагности�
 	}
 });
 
-test("ROZ-305 Режим касира: спроба відкрити список → назад на РМК", async ({ page, api, admin, tag }) => {
-	// BUG ROZ-305-1: перехід на список у режимі касира показує «Немає доступу», дає помилку сторінки, адреса лишається /desk/item
-	// — docs/тестування/дефекти/ROZ-305-1.md
-	test.fail(true, "BUG ROZ-305-1");
+test("ROZ-04 Режим касира: спроба відкрити список → назад на РМК", async ({ page, api, admin, tag }) => {
+	// BUG ROZ-04-1: перехід на список у режимі касира показує «Немає доступу», дає помилку сторінки, адреса лишається /desk/item
+	// — docs/тестування/дефекти/ROZ-04-1.md
+	test.fail(true, "BUG ROZ-04-1");
 	test.setTimeout(180000);
 	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
@@ -281,8 +281,8 @@ test("ROZ-305 Режим касира: спроба відкрити списо�
 			await expect(page.locator(".hf-pos-screen")).toBeVisible();
 			await expect(page.locator(".frappe-list")).toHaveCount(0);
 			await page.waitForTimeout(1000);
-			await expect.soft(page.locator(".modal.show"), "BUG ROZ-305-1: вікно «Немає доступу»").toHaveCount(0);
-			await expect.soft(page, "BUG ROZ-305-1: адреса не РМК").toHaveURL(/\/pos-workplace/);
+			await expect.soft(page.locator(".modal.show"), "BUG ROZ-04-1: вікно «Немає доступу»").toHaveCount(0);
+			await expect.soft(page, "BUG ROZ-04-1: адреса не РМК").toHaveURL(/\/pos-workplace/);
 			if (await page.locator(".modal.show").count()) await page.keyboard.press("Escape");
 		}
 		await expect
