@@ -58,8 +58,8 @@ PREDEFINED = (
         "social_contributions",
         "ssc",
         (
-            {"valid_from": "2025-01-01", "rate_percent": 22, "min_base": 8000, "max_base": 120000},
-            {"valid_from": "2026-01-01", "rate_percent": 22, "min_base": 8647, "max_base": 129705},
+            {"valid_from": "2025-01-01", "rate_percent": 22, "min_base": 8000, "max_base": 160000},
+            {"valid_from": "2026-01-01", "rate_percent": 22, "min_base": 8647, "max_base": 172940},
         ),
     ),
 )

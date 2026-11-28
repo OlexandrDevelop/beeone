@@ -17,8 +17,8 @@ Decisions where the task text leaves room (the team builds on them):
   «social_contributions», FIN-530) and Tax Kind records named by code («pit», «military_levy», «ssc», BUH-023).
 - D3 a repeated run never overwrites an edited title or edited rates; a missing kind is created again with the
   predefined attributes (also when the options «Відрядні наряди» / «Облік робочого часу» are off).
-- D4 the rates are read through ``hivefirm.payroll.rates.rate_for_month`` (ZAR-032); the first rate row of each
-  tax kind has ``valid_from = 2026-01-01``, so a month of 2025 has no rate.
+- D4 rates are read through ``hivefirm.payroll.rates.rate_for_month`` (ZAR-032).
+  T-2546 adds historical rates; T-2599 verifies the corrected 2025/2026 SSC bases.
 - D5 the docs say «Бухгалтер»; the accountant role of the project is «Бухгалтер-обліковець».
 - D6 the tests do not assert the content of uk.csv (the titles are stored in Ukrainian in the records); en.csv holds
   rows «<український заголовок>,<English>» for the 10 titles.
@@ -160,27 +160,29 @@ class TestZar033EarningKindsData(HiveFirmTestCase):
         self.assertEqual(str(result["valid_from"]), "2026-01-01")
         self.assertIsNone(result["min_base"])
         self.assertIsNone(result["max_base"])
-        self.assertEqual(len(_kind("pit").rates), 1)
+        self.assertEqual(len(_kind("pit").rates), 2)
 
     def test_rates_2026_military(self):
         result = _rates().rate_for_month("military_levy", 2026, 3)
         self.assertEqual(result["rate"], Decimal("5"))
         self.assertEqual(str(result["valid_from"]), "2026-01-01")
-        self.assertEqual(len(_kind("military_levy").rates), 1)
+        self.assertEqual(len(_kind("military_levy").rates), 3)
 
     def test_rates_2026_ssc_with_bases(self):
         for month in (1, 3, 12):
             result = _rates().rate_for_month("ssc", 2026, month)
             self.assertEqual(result["rate"], Decimal("22"))
             self.assertEqual(result["min_base"], Decimal("8647"))
-            self.assertEqual(result["max_base"], Decimal("129705"))
-        self.assertEqual(Decimal("129705"), 15 * Decimal("8647"))
-        self.assertEqual(len(_kind("ssc").rates), 1)
+            self.assertEqual(result["max_base"], Decimal("172940"))
+        self.assertEqual(Decimal("172940"), 20 * Decimal("8647"))
+        self.assertEqual(len(_kind("ssc").rates), 2)
 
-    def test_no_rate_before_2026(self):
-        for code in ("pit", "military_levy", "ssc"):
-            with self.assertRaises(frappe.ValidationError):
-                _rates().rate_for_month(code, 2025, 12)
+    def test_historical_rates_2025(self):
+        for code, expected in (("pit", 18), ("military_levy", 5), ("ssc", 22)):
+            self.assertEqual(_rates().rate_for_month(code, 2025, 12)["rate"], Decimal(expected))
+        self.assertEqual(_rates().rate_for_month("ssc", 2025, 12)["max_base"], Decimal(160000))
+        with self.assertRaises(frappe.ValidationError):
+            _rates().rate_for_month("ssc", 2024, 12)
 
     def test_accruals_have_no_rates(self):
         for code in ACCRUALS:
@@ -192,7 +194,7 @@ class TestZar033EarningKindsData(HiveFirmTestCase):
         bonus.title = "Бонус"
         bonus.save(ignore_permissions=True)
         pit = _kind("pit")
-        pit.rates[0].rate_percent = 19
+        next(r for r in pit.rates if str(r.valid_from) == "2026-01-01").rate_percent = 19
         pit.append("rates", {"valid_from": "2027-01-01", "rate_percent": 20})
         pit.save(ignore_permissions=True)
 
@@ -203,9 +205,9 @@ class TestZar033EarningKindsData(HiveFirmTestCase):
         self.assertEqual(frappe.db.count(DOCTYPE, {"code": ("in", list(EXPECTED))}), 10)
         pit = _kind("pit")
         self.assertEqual([(str(r.valid_from), float(r.rate_percent)) for r in pit.rates],
-                         [("2026-01-01", 19.0), ("2027-01-01", 20.0)])
+                         [("2015-01-01", 18.0), ("2026-01-01", 19.0), ("2027-01-01", 20.0)])
         self.assertEqual(_rates().rate_for_month("pit", 2026, 3)["rate"], Decimal("19"))
-        self.assertEqual(len(_kind("ssc").rates), 1)
+        self.assertEqual(len(_kind("ssc").rates), 2)
 
     def test_setup_recreates_missing_kinds(self):
         frappe.db.delete("Earning Deduction Rate", {"parenttype": DOCTYPE, "parent": ("in", list(EXPECTED))})
@@ -222,7 +224,7 @@ class TestZar033EarningKindsData(HiveFirmTestCase):
                 (title, earning_class, method, order, 1),
                 code,
             )
-        self.assertEqual(_rates().rate_for_month("ssc", 2026, 5)["max_base"], Decimal("129705"))
+        self.assertEqual(_rates().rate_for_month("ssc", 2026, 5)["max_base"], Decimal("172940"))
         self.assertEqual(_kind("pit").tax, "pit")
         self.assertEqual(_kind("salary").income_expense_item, _item("payroll"))
 

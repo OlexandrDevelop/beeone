@@ -81,6 +81,10 @@ def _post(organization, employee, kind, record_kind, amount, base_amount=0, peri
 class TestZar060AccrualSsc(HiveFirmTestCase):
     def setUp(self):
         super().setUp()
+        from hivefirm.payroll.setup.earning_kinds import add_missing_rates, ensure_predefined_kinds
+
+        ensure_predefined_kinds()
+        add_missing_rates()
         previous_lang = getattr(frappe.local, "lang", None)
         frappe.local.lang = "uk"
         self.addCleanup(setattr, frappe.local, "lang", previous_lang)
@@ -189,12 +193,12 @@ class TestZar060AccrualSsc(HiveFirmTestCase):
 
     def test_ssc_max_base_cap(self):
         result = self._calc(self._doc([(self.salary, 200000)]))
-        self.assertResult(result, "129705", "22", "28535.10", "129705")
+        self.assertResult(result, "172940", "22", "38046.80", "172940")
 
     def test_ssc_max_base_cap_for_part_time(self):
         employee = self._worker(employment_type="part_time")
         result = self._calc(self._doc([(self.salary, 200000)], employee=employee), employee)
-        self.assertResult(result, "129705", "22", "28535.10", "129705")
+        self.assertResult(result, "172940", "22", "38046.80", "172940")
 
     # ---------------------------------------------------------------- cumulative total
     def test_ssc_cumulative_below_min(self):
@@ -205,13 +209,13 @@ class TestZar060AccrualSsc(HiveFirmTestCase):
 
     def test_ssc_cumulative_hits_max(self):
         self._post_ssc(100000, 100000, 22000.00)
-        result = self._calc(self._doc([(self.salary, 50000)]))
-        self.assertResult(result, "29705", "22", "6535.10", "129705")
+        result = self._calc(self._doc([(self.salary, 100000)]))
+        self.assertResult(result, "72940", "22", "16046.80", "172940")
 
     def test_ssc_cumulative_above_max_adds_nothing(self):
-        self._post_ssc(129705, 129705, 28535.10)
+        self._post_ssc(172940, 172940, 38046.80)
         result = self._calc(self._doc([(self.salary, 10000)]))
-        self.assertResult(result, "0", "22", "0.00", "129705")
+        self.assertResult(result, "0", "22", "0.00", "172940")
 
     def test_ssc_document_base_never_negative(self):
         employee = self._worker(employment_type="part_time")
@@ -295,7 +299,7 @@ class TestZar060AccrualSsc(HiveFirmTestCase):
             is_taxable=0,
             in_ssc_base=0,
             tax="ssc",
-            rates=[{"valid_from": "2026-01-01", "rate_percent": "8.41", "min_base": 8647, "max_base": 129705}],
+            rates=[{"valid_from": "2026-01-01", "rate_percent": "8.41", "min_base": 8647, "max_base": 172940}],
         )
         employee = self._worker(employment_type="part_time")
         result = self._calc(self._doc([(self.salary, 10000)], employee=employee), employee, kind=kind)
