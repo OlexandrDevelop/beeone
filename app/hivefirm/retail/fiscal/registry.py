@@ -8,12 +8,13 @@ Single source of truth: docs/роздріб/фіскальні-пристрої.
 
 import frappe
 from frappe import _
-
 from frappe.beeone.providers.fiscal import FiscalEmulator
+
 from hivefirm.retail.fiscal.http import HttpTransport
 from hivefirm.retail.fiscal.secrets import DOCTYPE, get_secret
 
 PROVIDERS = {
+    "mg_helpmicro": "hivefirm.retail.fiscal.mg_helpmicro.MGDevice",
     "checkbox": "hivefirm.retail.fiscal.checkbox.CheckboxDevice",
     "vchasno_kasa": "hivefirm.retail.fiscal.vchasno.VchasnoDevice",
     "dps_prro": "hivefirm.retail.fiscal.dps.DpsDevice",
@@ -43,7 +44,9 @@ class SharedEmulator(FiscalEmulator):
                 setattr(self, field, value)
 
     def _store(self):
-        frappe.cache.set_value(self._key, {field: getattr(self, field) for field in self.STATE})
+        frappe.cache.set_value(
+            self._key, {field: getattr(self, field) for field in self.STATE}
+        )
 
     def _need_shift(self):
         if not self.shift_open:
@@ -79,24 +82,54 @@ def reset_emulators():
 
 
 def _unknown(provider):
-    frappe.throw(_("Провайдер {0} не зареєстровано").format(provider), frappe.ValidationError)
+    frappe.throw(
+        _("Провайдер {0} не зареєстровано").format(provider), frappe.ValidationError
+    )
 
 
 def resolve_device(setting_name, transport=None):
     """The device object of a Fiscal Device Setting."""
-    setting = frappe.db.get_value(DOCTYPE, setting_name, ["provider", "fiscal_number", "serial_number", "api_url", "test_mode", "kep_setting"], as_dict=True)
+    setting = frappe.db.get_value(
+        DOCTYPE,
+        setting_name,
+        [
+            "provider",
+            "fiscal_number",
+            "serial_number",
+            "api_url",
+            "test_mode",
+            "kep_setting",
+        ],
+        as_dict=True,
+    )
     if not setting:
-        frappe.throw(_("Фіскальний пристрій {0} не знайдено").format(setting_name), frappe.DoesNotExistError)
+        frappe.throw(
+            _("Фіскальний пристрій {0} не знайдено").format(setting_name),
+            frappe.DoesNotExistError,
+        )
     provider = setting.provider
     if provider == EMULATOR:
         if not frappe.flags.in_test:
             # a site has many processes: the state of the shift of the emulator is kept in the cache of the site
             return SharedEmulator(setting_name, number=setting.fiscal_number)
         if setting_name not in _emulators:
-            _emulators[setting_name] = FiscalEmulator(number=setting.fiscal_number, mode=frappe.flags.get("fiscal_emulator_mode", "ok"))
+            _emulators[setting_name] = FiscalEmulator(
+                number=setting.fiscal_number,
+                mode=frappe.flags.get("fiscal_emulator_mode", "ok"),
+            )
         return _emulators[setting_name]
     if provider not in PROVIDERS:
         _unknown(provider)
+    if provider == "mg_helpmicro":
+        # Client tasks never need server-side credentials. In particular, do not
+        # call get_secret() from the cashier's HTTP prepare request.
+        return frappe.get_attr(PROVIDERS[provider])(
+            {
+                "fiscal_number": setting.fiscal_number,
+                "serial_number": setting.serial_number,
+            },
+            None,
+        )
     config = {
         "fiscal_number": setting.fiscal_number,
         "serial_number": setting.serial_number,
