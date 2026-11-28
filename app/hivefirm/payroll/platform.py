@@ -138,3 +138,7 @@ DESK['payroll'].append({'doctype': 'Depositors', 'subsection': 'Звіти', 'co
 for _deposit_payout_type in ('Cash Payment', 'Bank Payment'):
     DOC_EVENTS.setdefault(_deposit_payout_type, {})['before_update_after_submit'] = 'hivefirm.payroll.deposits.before_payment'
     DOC_EVENTS[_deposit_payout_type]['on_update_after_submit'] = 'hivefirm.payroll.statement_payments.on_payout_change'
+
+# BeeOne saves a posted editable document via before_repost rather than before_update_after_submit.
+for _deposit_payout_type in ('Cash Payment', 'Bank Payment'):
+    DOC_EVENTS[_deposit_payout_type]['before_repost'] = 'hivefirm.payroll.deposits.before_payment'
