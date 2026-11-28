@@ -42,7 +42,10 @@ class TestRegistration(HiveFirmTestCase):
             frappe.get_attr(path)()
 
     def test_documents_declare_their_registers(self):
-        self.assertEqual(meta.movement_registers("Tax Invoice Adjustment"), ["VAT Liabilities", "VAT First Event"])
+        # docs/пдв/розрахунок-коригування.md «Рухи по регістрах»: the liabilities, the first event and the entries ПДВ-3
+        self.assertEqual(
+            meta.movement_registers("Tax Invoice Adjustment"), ["VAT Liabilities", "VAT First Event", "Ledger Entry"]
+        )
         self.assertEqual(meta.movement_registers("Regulated Report"), [BUDGET])
         self.assertEqual(meta.movement_registers("SSC Self Calculation"), [BUDGET])
         self.assertIn("Ledger Entry", meta.movement_registers("Ledger Operation"))
@@ -197,17 +200,34 @@ class TestTaxInvoiceAdjustmentPosting(HiveFirmTestCase):
     """Real posting: VAT Liabilities turnover and the entry ПДВ-3 (Дт 643 Кт 641, storno for a decrease)."""
 
     def make(self):
-        """The invoice is not needed for the movements (the classes come from its register rows): a link to it is not checked."""
-        from hivefirm.tests.factories.company import make_currency
-        from hivefirm.tests.factories.counterparties import make_counterparty
+        """The movements do not read the invoice (the classes come from its register rows), but only a registered
+        invoice can be adjusted (docs «Коригувати можна лише зареєстровану ПН»): the ЄРПН status is set as by a receipt."""
+        from hivefirm.tests.factories.company import make_accounting_policy, make_currency
+        from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
         from hivefirm.tests.factories.products import make_vat_rate
+        from hivefirm.tests.factories.sales import make_sales_shipment
+        from hivefirm.tests.factories.vat import make_tax_invoice
 
-        organization = make_organization().name
+        organization = make_organization(vat_number="1" + frappe.generate_hash(length=11).translate(
+            str.maketrans("abcdef", "234567"))[:11]).name
         make_ledger_policy(organization=organization)
+        make_accounting_policy(organization=organization, vat_payer=1, vat_return_periodicity="month")
+        buyer = make_counterparty(itn="".join(str(int(c, 16) % 10) for c in frappe.generate_hash(length=12))).name
+        contract = make_counterparty_contract(
+            counterparty=buyer, organization=organization, settlement_currency=make_currency("UAH").name
+        ).name
+        shipment = make_sales_shipment(
+            organization=organization, counterparty=buyer, contract=contract, posting_date="2026-03-10"
+        ).name
+        invoice = make_tax_invoice(
+            organization=organization, counterparty=buyer, contract=contract, base_document=shipment,
+            posting_date="2026-03-10", invoice_date="2026-03-10",
+        ).name
+        frappe.db.set_value("Tax Invoice", invoice, "erpn_status", "registered")
         doc = frappe.get_doc({
             "doctype": "Tax Invoice Adjustment", "posting_date": "2026-03-17", "posting_time": "10:00:00",
-            "operation_kind": "decrease", "organization": organization, "counterparty": make_counterparty().name,
-            "contract": "Д-СТУБ", "tax_invoice": "ПН-СТУБ", "adjustment_date": "2026-03-17",
+            "operation_kind": "decrease", "organization": organization, "counterparty": buyer,
+            "contract": contract, "tax_invoice": invoice, "adjustment_date": "2026-03-17",
             "adjustment_reason": "other", "comment": "знижка", "erpn_status": "not_registered",
             "currency": make_currency("UAH").name, "exchange_rate": 1,
         })
@@ -225,7 +245,8 @@ class TestTaxInvoiceAdjustmentPosting(HiveFirmTestCase):
         self.assertEqual((-10, -2, "2026-03-01", doc.name), (row.base, row.vat_amount, str(row.tax_period), row.tax_document))
         (entry,) = rows_of("Ledger Entry", doc)
         self.assertEqual((-2, "ПДВ-3"), (entry.amount, entry.rule_code))
-        self.assertEqual("643", frappe.db.get_value("Ledger Account", entry.account_dr, "code"))
-        self.assertEqual("641", frappe.db.get_value("Ledger Account", entry.account_cr, "code"))
+        # docs/бухоблік/план-рахунків.md (T-2557): the rule names the groups 643/641, the entry goes to 6432/6412 (ПДВ)
+        self.assertEqual("6432", frappe.db.get_value("Ledger Account", entry.account_dr, "code"))
+        self.assertEqual("6412", frappe.db.get_value("Ledger Account", entry.account_cr, "code"))
         doc.cancel()
         self.assertEqual([], rows_of("VAT Liabilities", doc) + rows_of("Ledger Entry", doc))

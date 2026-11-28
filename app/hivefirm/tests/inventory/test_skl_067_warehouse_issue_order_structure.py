@@ -322,9 +322,11 @@ class TestSkl067WarehouseIssueOrderStructure(HiveFirmTestCase):
             self.assertFalse(frappe.has_permission(DOCTYPE, "create"))
             with self.assertRaises(PERMISSION_ERRORS):
                 _clean_copy(template).insert()
+        # the storekeeper's order closed the expected shipment of the template's basis: the head issues another one
+        head_template = make_warehouse_issue_order()
         head = self._user(["Керівник"])
         with self._as(head):
-            doc = _clean_copy(template)
+            doc = _clean_copy(head_template)
             doc.insert()
             doc.submit()
             doc.cancel()
@@ -333,8 +335,8 @@ class TestSkl067WarehouseIssueOrderStructure(HiveFirmTestCase):
     def test_rls_by_warehouse(self):
         from hivefirm.tests.factories.company import make_business_unit
 
-        warehouse_a = make_business_unit(unit_type="warehouse").name
-        warehouse_b = make_business_unit(unit_type="warehouse").name
+        warehouse_a = make_business_unit(unit_type="warehouse", use_order_scheme=1, order_scheme_from="2026-01-01").name
+        warehouse_b = make_business_unit(unit_type="warehouse", use_order_scheme=1, order_scheme_from="2026-01-01").name
         doc_a = make_warehouse_issue_order(warehouse=warehouse_a)
         doc_b = make_warehouse_issue_order(warehouse=warehouse_b)
         names = ["in", [doc_a.name, doc_b.name]]

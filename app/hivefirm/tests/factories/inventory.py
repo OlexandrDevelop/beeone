@@ -228,14 +228,18 @@ def make_stock_count(**values):
 
 
 def make_warehouse_issue_order(**values):
-    """Create a valid draft Warehouse Issue Order: a new organization, a warehouse and a Sales Shipment basis of the
-    same organization and warehouse (unless given), and one `inventory` row (qty 1, base unit of a new item)."""
+    """Create a valid draft Warehouse Issue Order: a new organization, an order-scheme warehouse and a posted Sales
+    Shipment basis of the same organization and warehouse (unless given), and one `inventory` row (qty 1, base unit
+    of a new item; of the shipped item when the basis is made here)."""
     from hivefirm.tests.factories.company import make_organization
     from hivefirm.tests.factories.products import make_item
     from hivefirm.tests.factories.sales import make_sales_shipment
 
     organization = values.get("organization") or make_organization().name
-    warehouse = values.get("warehouse") or make_business_unit(unit_type="warehouse").name
+    # the order is issued from an order-scheme warehouse only (SKL-070 «Склад … не є ордерним»)
+    warehouse = values.get("warehouse") or make_business_unit(
+        unit_type="warehouse", use_order_scheme=1, order_scheme_from="2026-01-01"
+    ).name
     item = make_item()
     defaults = {
         "doctype": "Warehouse Issue Order",
@@ -249,7 +253,24 @@ def make_warehouse_issue_order(**values):
     defaults.update(values)
     if "basis_document" not in defaults:
         defaults["basis_document_type"] = "Sales Shipment"
-        defaults["basis_document"] = make_sales_shipment(organization=organization, warehouse=warehouse).name
+        # a posted shipment of an order-scheme warehouse leaves the expected shipment the order closes (SKL-072)
+        from datetime import timedelta
+
+        from frappe.beeone.registers.posting import Moment
+        from frappe.utils import get_datetime, getdate
+
+        shipment = make_sales_shipment(organization=organization, warehouse=warehouse)
+        opening = Moment(getdate("2026-01-01"), timedelta(0), get_datetime("2026-01-01"), "")
+        for row in shipment.inventory:
+            put_stock(organization, warehouse, row.item, row.qty, amount=row.amount, moment=opening)
+            put_bin_stock(organization, warehouse, row.item, row.qty, moment=opening)
+        shipment.submit()
+        defaults["basis_document"] = shipment.name
+        if "inventory" not in values:
+            shipped = shipment.inventory[0]
+            defaults["inventory"] = [
+                {"item": shipped.item, "qty": 1, "uom_doctype": "UOM", "uom": shipped.uom, "conversion_factor": 1}
+            ]
     defaults.setdefault("basis_document_type", "Sales Shipment")
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)

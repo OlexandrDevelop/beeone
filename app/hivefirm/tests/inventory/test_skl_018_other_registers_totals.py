@@ -78,7 +78,8 @@ def _serials_dims():
     frappe.db.set_single_value("HiveFirm Settings", "use_serial_numbers", 1)
     return {
         "organization": make_organization().name,
-        "warehouse": make_business_unit(unit_type="warehouse").name,
+        # a bin of the serials list needs a warehouse with address storage (SKL-004)
+        "warehouse": make_business_unit(unit_type="warehouse", use_bins=1).name,
     }
 
 
@@ -89,6 +90,13 @@ def _serial(item):
 
 
 class TestSkl018OtherRegistersTotals(HiveFirmTestCase):
+    def setUp(self):
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        super().setUp()
+        # the consignment contract of the factory is settled in its own currency: KOM-010 «Облік у валютах»
+        make_hivefirm_settings(use_multi_currency=1)
+
     # ------------------------------------------------------------------ metadata
 
     def test_totals_mode_all_five(self):

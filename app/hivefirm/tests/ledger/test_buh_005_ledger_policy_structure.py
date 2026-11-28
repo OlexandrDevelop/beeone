@@ -386,7 +386,8 @@ class TestBuh005LedgerPolicyStructure(HiveFirmTestCase):
             self.fail("Function 'organizations_with_ledger' is not implemented in hivefirm.ledger.policy")
 
         org1 = self._ensure_organization().name
-        org2 = self._ensure_organization().name
+        # docs «Параметри бухобліку»: only a ФОП keeps no ledger (a legal entity cannot disable it)
+        org2 = self._ensure_organization(legal_entity_kind="individual_entrepreneur").name
 
         self._create_policy_record(
             organization=org1,
