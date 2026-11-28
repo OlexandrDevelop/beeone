@@ -4,9 +4,13 @@ from collections import defaultdict
 from decimal import Decimal
 
 import frappe
-from frappe.utils import add_months, get_first_day, get_last_day, getdate, cint
+from frappe.utils import add_months, cint, get_first_day, get_last_day, getdate
 
-from hivefirm.payroll.report.personnel_reports import column, document_columns, parameters
+from hivefirm.payroll.report.personnel_reports import (
+    column,
+    document_columns,
+    parameters,
+)
 
 MEASURES = ('opening', 'accrued', 'withheld', 'paid', 'other_debit', 'closing')
 

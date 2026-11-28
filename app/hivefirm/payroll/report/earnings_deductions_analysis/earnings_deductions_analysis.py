@@ -3,7 +3,11 @@
 import frappe
 from frappe.utils import cint
 
-from hivefirm.payroll.report.personnel_reports import column, document_columns, parameters
+from hivefirm.payroll.report.personnel_reports import (
+    column,
+    document_columns,
+    parameters,
+)
 
 
 def execute(filters=None):

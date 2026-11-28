@@ -18,7 +18,7 @@ def parameters(filters):
 
 
 def column(name, label, fieldtype='Currency', options=None):
-    return dict(fieldname=name, label=_(label), fieldtype=fieldtype, options=options, width=170)
+    return {'fieldname': name, 'label': _(label), 'fieldtype': fieldtype, 'options': options, 'width': 170}
 
 
 def document_columns():

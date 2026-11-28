@@ -7,15 +7,23 @@ from datetime import timedelta
 
 import frappe
 from frappe.beeone.registers.posting import Moment
-from frappe.utils import getdate, get_datetime
+from frappe.utils import get_datetime, getdate
 
+from hivefirm.payroll.report.earnings_deductions_analysis.earnings_deductions_analysis import (
+    execute as analysis,
+)
+from hivefirm.payroll.report.personnel_settlements.personnel_settlements import (
+    execute as settlements,
+)
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories.company import make_organization, make_business_unit
-from hivefirm.tests.factories.payroll import make_employee, make_payroll_register_row, make_earning_deduction_kind
-from hivefirm.tests.factories.ledger import make_ledger_policy
+from hivefirm.tests.factories.company import make_business_unit, make_organization
 from hivefirm.tests.factories.inventory import put_record
-from hivefirm.payroll.report.personnel_settlements.personnel_settlements import execute as settlements
-from hivefirm.payroll.report.earnings_deductions_analysis.earnings_deductions_analysis import execute as analysis
+from hivefirm.tests.factories.ledger import make_ledger_policy
+from hivefirm.tests.factories.payroll import (
+    make_earning_deduction_kind,
+    make_employee,
+    make_payroll_register_row,
+)
 
 
 class TestPersonnelReports(HiveFirmTestCase):
@@ -25,7 +33,7 @@ class TestPersonnelReports(HiveFirmTestCase):
         make_ledger_policy(organization=self.org)
         self.emp = make_employee(organization=self.org).name
         self.other = make_employee(organization=self.org).name
-        self.filters = dict(organization=self.org, date_from='2026-03-01', date_to='2026-04-30')
+        self.filters = {'organization': self.org, 'date_from': '2026-03-01', 'date_to': '2026-04-30'}
 
     def entry(self, dr, cr, amount, date, employee=None, **kw):
         from frappe.beeone.registers.record_set import RecordSet, register_write
@@ -54,7 +62,9 @@ class TestPersonnelReports(HiveFirmTestCase):
         self.entry('23', '661', 9000, '2026-05-01')
 
     def test_balances_turnovers_and_osv_on_same_populated_postgres(self):
-        from hivefirm.ledger.report.ledger_trial_balance import ledger_trial_balance as osv
+        from hivefirm.ledger.report.ledger_trial_balance import (
+            ledger_trial_balance as osv,
+        )
 
         self.assertEqual(frappe.db.db_type, 'postgres')
         self.populate()
@@ -134,6 +144,7 @@ class TestPersonnelReports(HiveFirmTestCase):
     def test_report_metadata_and_hub_contract(self):
         import json
         from pathlib import Path
+
         from hivefirm.core.desk import HUBS
         from hivefirm.payroll.platform import DESK
 
