@@ -367,3 +367,8 @@ sales_shipment,Видаткова накладна
 serial_list,Специфікація серійних номерів
 invoice_for_payment,Рахунок на оплату
 Proforma Invoice,Рахунок-проформа
+Shipped By Storekeeper,Відвантажив
+Storekeeper Comment,Коментар комірника
+Place Of Composition,Місце складання ТТН
+Loading Address,Адреса навантаження
+Unloading Address,Адреса розвантаження

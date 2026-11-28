@@ -313,5 +313,8 @@ class TestSkl018OtherRegistersTotals(HiveFirmTestCase):
             dims["item"],
         )
         self.assertTrue(new_issues("Stock In Warehouses"), "the damaged total is not found")
-        self.assertEqual(new_issues("Stock In Warehouses", fix=True), [])
+        # fix_totals commits each page: in the test the fix stays in the test transaction, which tearDown rolls back
+        # (a commit here left the documents of the test on the stack and shifted the numbers of later tests)
+        with patch.object(frappe.db, "commit"):
+            self.assertEqual(new_issues("Stock In Warehouses", fix=True), [])
         self.assertEqual(new_issues("Stock In Warehouses"), [])

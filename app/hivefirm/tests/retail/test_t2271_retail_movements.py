@@ -83,8 +83,9 @@ class TestDeclarations(HiveFirmTestCase):
         self.assertIn("VAT First Event", reg_meta.movement_registers("Service Act"))
 
     def test_retail_documents_declare_registers(self):
+        # docs/роздріб/службове-внесення-видача.md «Рухи по регістрах»: the two money registers and the entries СВВ-1/2
         self.assertEqual(
-            set(reg_meta.movement_registers("POS Cash Movement")), {"POS Cash Register", "Cash Balance"}
+            set(reg_meta.movement_registers("POS Cash Movement")), {"POS Cash Register", "Cash Balance", "Ledger Entry"}
         )
         self.assertTrue(
             {"Stock", "Sales Register", "POS Cash Register", "Acquiring Settlements"}

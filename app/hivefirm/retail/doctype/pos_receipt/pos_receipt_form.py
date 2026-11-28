@@ -968,7 +968,8 @@ def _check_customer(doc):
     if counterparty and not frappe.db.get_value("Counterparty", counterparty, "is_customer"):
         frappe.throw(NOT_CUSTOMER.format(frappe.db.get_value("Counterparty", counterparty, "title") or counterparty))
     contract = _get(doc, "contract")
-    if not contract:
+    # an empty customer is reported by the required field, not as a contract of another counterparty
+    if not contract or not counterparty:
         return
     values = frappe.db.get_value(
         "Counterparty Contract", contract, ["counterparty", "organization", "contract_kind", "contract_name"], as_dict=True

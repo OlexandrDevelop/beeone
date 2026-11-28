@@ -74,7 +74,12 @@ class TestRoz303PosWorkplace(HiveFirmTestCase):
 
     def test_a_text_finds_the_items_to_choose(self):
         self.open()
+        frappe.set_user("Administrator")
         other = make_item(item_name=self.item.item_name + " велика")
+        # «Поле сканування»: only the items in stock of the register's warehouse are offered (no negative stock here)
+        early = Moment(date(2026, 1, 1), timedelta(0), frappe.utils.now_datetime(), "pos303")
+        put_stock(self.register.organization, self.register.warehouse, other.name, 5, amount=50, moment=early)
+        frappe.set_user(self.cashier)
         found = w.scan(self.register.name, self.item.item_name[:8])
         self.assertIn("choose", found)
         names = {c["item"] for c in found["choose"]}

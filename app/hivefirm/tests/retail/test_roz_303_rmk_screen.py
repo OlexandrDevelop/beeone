@@ -34,6 +34,9 @@ class TestRoz303RmkScreen(HiveFirmTestCase):
         self.cashier = make_user(roles=["Касир"]).name
         self.register = make_pos_register(cashiers=[{"user": self.cashier, "can_close_shift": 1, "can_refund": 1}])
         no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or make_vat_rate(vat_kind="not_object", rate=0).name
+        # the predefined «Без ПДВ» (docs/номенклатура/ставки-пдв.md) is the row rate of a receipt «Не оподатковується ПДВ»
+        if not frappe.db.exists("VAT Rate", {"vat_kind": "exempt"}):
+            make_vat_rate(vat_kind="exempt", rate=0)
         self.item = make_item(vat_rate=no_vat, stock_uom=make_uom(symbol="kg").name)
         make_item_price(price_type=self.register.price_type, item=self.item.name, uom=self.item.stock_uom, price=25)
         early = Moment(date(2026, 1, 1), timedelta(0), frappe.utils.now_datetime(), "pos303")
@@ -62,8 +65,9 @@ class TestRoz303RmkScreen(HiveFirmTestCase):
         self.assertEqual(receipt["total"], 25)
         self.assertEqual(len(receipt["rows"]), 1)
         row = receipt["rows"][0]
-        self.assertEqual((row["item"], row["qty"], row["price"], row["vat_rate"]),
-                         (self.item.name, 1, 25, frappe.db.get_value("VAT Rate", {"vat_kind": "exempt"}, "name")))
+        exempt = frappe.db.get_value("VAT Rate", {"vat_kind": "exempt"}, "name")
+        self.assertTrue(exempt)
+        self.assertEqual((row["item"], row["qty"], row["price"], row["vat_rate"]), (self.item.name, 1, 25, exempt))
         self.assertEqual(frappe.db.get_value("POS Receipt", receipt["name"], "docstatus"), 0)
         self.assertEqual(frappe.db.db_type, "postgres")
 

@@ -26,7 +26,7 @@ from pathlib import Path
 
 import frappe
 
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 
 DOCTYPE = "POS Receipt"
 ITEM_DT = "POS Receipt Item"
@@ -120,6 +120,13 @@ def _check_fields(case, meta, expected):
 class TestRoz006PosReceiptStructure(HiveFirmTestCase):
     """POS Receipt: structure, tables, numbering, rights, RLS, factories, platform."""
 
+    def setUp(self):
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        super().setUp()
+        # the store and the register of a receipt need «Роздрібна торгівля», the contracts «Облік у валютах» (KOM-010)
+        make_hivefirm_settings(use_retail=1, use_multi_currency=1)
+
     def _app_root(self) -> Path:
         return Path(__file__).resolve().parents[2]
 
@@ -180,7 +187,8 @@ class TestRoz006PosReceiptStructure(HiveFirmTestCase):
     def test_header_fields(self):
         meta = self._meta()
         self.assertEqual(str(meta.module).strip().lower(), "retail")
-        self.assertEqual(meta.title_field, "name")
+        # the number is the title: no title_field (d56404e9, «name» as title_field broke a fresh install)
+        self.assertFalse(meta.title_field)
         self.assertFalse(meta.istable)
         _check_fields(self, meta, HEADER)
         uid = meta.get_field("receipt_uid")
@@ -304,7 +312,7 @@ class TestRoz006PosReceiptStructure(HiveFirmTestCase):
         from hivefirm.tests.factories.retail import make_pos_register, make_pos_shift
 
         organization = make_organization().name
-        user = make_user().name
+        user = make_user(roles=[CASHIER]).name
         first_register = make_pos_register(organization=organization, cashiers=[{"user": user}]).name
         second_register = make_pos_register(organization=organization, cashiers=[{"user": user}]).name
         prefix_a = "Ч" + make_tag(3, "АБВГДЕЖ")
@@ -423,9 +431,10 @@ class TestRoz006PosReceiptStructure(HiveFirmTestCase):
     def test_desk_registered(self):
         platform = importlib.import_module("hivefirm.retail.platform")
         desk = platform.DESK
-        self.assertIn(DOCTYPE, desk.get("Роздріб", []))
+        # T-1328: the DESK sections are keyed by the section id
+        self.assertIn(DOCTYPE, desk_names(desk.get("retail", [])))
         for earlier in ("Fiscal Device Setting", "POS Register", "POS Shift"):
-            self.assertIn(earlier, desk.get("Роздріб", []), "the earlier registration stays")
+            self.assertIn(earlier, desk_names(desk.get("retail", [])), "the earlier registration stays")
         self.assertNotIn(DOCTYPE, getattr(platform, "CHANGE_LOG", []))
 
     def test_translations(self):

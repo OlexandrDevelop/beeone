@@ -65,7 +65,7 @@ def make_report_policy(**values):
 
 def build():
     from hivefirm.tests.factories import company, counterparties, finance, money, products, purchases, sales
-    from hivefirm.tests.factories import assets, inventory, ledger, payroll
+    from hivefirm.tests.factories import assets, inventory, ledger, payroll, pricing
 
     ds = Dataset()
     today = nowdate()
@@ -143,6 +143,8 @@ def build():
     receipt_item = money.make_cash_flow_item(title="Надходження " + make_tag(), direction="receipt").name
     items = [products.make_item(vat_rate=no_vat) for _ in range(2)]
     ds.items = [i.name for i in items]
+    # docs/ціноутворення/прайс-лист.md «Види цін»: the price list is built for a sale price type, a fresh base has none
+    ds.step("sale price type", lambda: pricing.make_price_type(currency=uah, for_sale=1))
 
     for idx, (org, wh) in enumerate(zip(ds.orgs, ds.warehouses)):
         box = company.make_cash_box(organization=org, currency=uah)

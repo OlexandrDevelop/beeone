@@ -52,8 +52,12 @@ def _events(**values):
 
 class TestRoz300PosEventLog(HiveFirmTestCase):
     def setUp(self):
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
         super().setUp()
         frappe.set_user("Administrator")
+        # the store of a register needs «Роздрібна торгівля», its contract in its own currency «Облік у валютах» (KOM-010)
+        make_hivefirm_settings(use_retail=1, use_multi_currency=1)
         self.cashier = make_user(roles=["Касир"]).name
         self.register = make_pos_register(cashiers=[{"user": self.cashier}]).name
 

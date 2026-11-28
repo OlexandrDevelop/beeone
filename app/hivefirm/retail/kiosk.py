@@ -140,7 +140,7 @@ def _organization(defaults):
     return orgs[0] if len(orgs) == 1 else None
 
 
-def _store(organization, warehouse):
+def _store(organization, warehouse, price_type):
     meta = frappe.get_meta("Business Unit")
     def ok(name):
         if not name:
@@ -155,7 +155,9 @@ def _store(organization, warehouse):
     store = _one("Business Unit", filters)
     if store:
         return store
-    doc = frappe.get_doc({"doctype": "Business Unit", "title": _("Магазин"), "unit_type": "retail_store", "retail_point_kind": "automated"})
+    # a retail store has the required «Вид цін роздрібної торгівлі» (KOM-006): the price type of the new register
+    doc = frappe.get_doc({"doctype": "Business Unit", "title": _("Магазин"), "unit_type": "retail_store",
+                          "retail_point_kind": "automated", "retail_price_type": price_type})
     if meta.has_field("organization"):
         doc.organization = organization
     return doc.insert(ignore_permissions=True).name
@@ -221,7 +223,8 @@ def ensure_register(user=None):
     if not organization:
         frappe.throw(_("Вкажіть основну організацію користувача"))
     currency = get_setting("accounting_currency") or "UAH"
-    store = _store(organization, defaults.get("warehouse"))
+    price_type = _price_type(defaults, currency)
+    store = _store(organization, defaults.get("warehouse"), price_type)
     customer = frappe.db.get_value("Counterparty", {"predefined_id": "retail_customer"})
     full_name = frappe.db.get_value("User", user, "full_name") or user
     register = frappe.get_doc(
@@ -233,7 +236,7 @@ def ensure_register(user=None):
             "warehouse": store,
             "cash_box": _cash_box(organization, currency, defaults),
             "currency": currency,
-            "price_type": _price_type(defaults, currency),
+            "price_type": price_type,
             "retail_customer": customer,
             "retail_contract": _retail_contract(customer, organization) if customer else None,
             "business_line": get_setting("default_business_line"),

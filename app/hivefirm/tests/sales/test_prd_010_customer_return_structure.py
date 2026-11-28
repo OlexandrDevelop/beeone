@@ -465,6 +465,10 @@ class TestPrd010CustomerReturnStructure(HiveFirmTestCase):
         self.assertEqual(len(frappe.get_doc(DOCTYPE, doc.name).inventory), 1)
 
     def test_factory_commission_agent_and_parameters(self):
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        # the contract with a commission agent needs «Передача запасів на комісію» (KOM-010 use_commission_out)
+        make_hivefirm_settings(use_commission_out=1)
         doc = make_customer_return(operation_kind="from_commission_agent")
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
         self.assertEqual(doc.operation_kind, "from_commission_agent")

@@ -45,6 +45,8 @@ CHILDREN = {
     "auto_discount_detail": ("Sales Shipment Auto Discount", "sales_shipment_auto_discount"),
     "assets": ("Sales Shipment Asset", "sales_shipment_asset"),
     "serial_numbers": ("Sales Shipment Serial Number", "sales_shipment_serial_number"),
+    # docs/продажі/видаткова-накладна.md «Тара (`packaging`)» (PRD-191)
+    "packaging": ("Sales Shipment Packaging", "sales_shipment_packaging"),
 }
 
 STORED = {
@@ -192,7 +194,7 @@ class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
         for absent in ("sales_return", "commission_report", "return_document"):
             with self.subTest(absent=absent):
                 self.assertNotIn(absent, fields)
-        # tables of the document are exactly the four of the docs
+        # tables of the document are exactly the five of the docs
         tables = {name for name, f in fields.items() if f.get("fieldtype") == "Table"}
         self.assertEqual(tables, set(CHILDREN))
         self.assertTrue(fields["auto_discount_detail"].get("read_only"))
@@ -274,8 +276,8 @@ class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
                 self.assertEqual(inventory[fieldname]["fieldtype"], "Link")
                 self.assertEqual(inventory[fieldname]["options"], target)
         self.assertEqual(inventory["discount_percent"]["fieldtype"], "Percent")
-        self.assertEqual(inventory["content"]["fieldtype"], "Data")
-        self.assertEqual(int(inventory["content"].get("length") or 0), 1024)
+        # «Рядок(1024)» is Small Text: Frappe allows Data of 1–1000 characters only (T-1555)
+        self.assertEqual(inventory["content"]["fieldtype"], "Small Text")
         for fieldname in ("price", "discount_amount", "amount", "vat_amount", "total"):
             with self.subTest(currency=fieldname):
                 self.assertEqual(inventory[fieldname]["fieldtype"], "Currency")
@@ -314,8 +316,7 @@ class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
             with self.subTest(required=fieldname):
                 self.assertTrue(assets[fieldname].get("reqd"))
         self.assertFalse(assets["content"].get("reqd"))
-        self.assertEqual(assets["content"]["fieldtype"], "Data")
-        self.assertEqual(int(assets["content"].get("length") or 0), 1024)
+        self.assertEqual(assets["content"]["fieldtype"], "Small Text")  # «Рядок(1024)», T-1555
 
         serial = _fields(_child("serial_numbers"))
         self.assertEqual(serial["inventory_row"]["fieldtype"], "Int")
@@ -493,8 +494,23 @@ class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
 
     def test_permissions_roles(self):
         # data of the factories is created before the role is switched
+        from datetime import timedelta
+
+        from frappe.beeone.registers.posting import Moment
+        from frappe.utils import get_datetime, getdate
+
+        from hivefirm.tests.factories.inventory import put_bin_stock, put_stock
+
         template = make_sales_shipment()
         foreign = make_sales_shipment()
+        # the manager and the storekeeper each post a copy of the template, the head posts `foreign`: the stock and the
+        # physical stock of their rows, before the date of the documents
+        opening = Moment(getdate("2026-01-01"), timedelta(0), get_datetime("2026-01-01"), "")
+        for source, copies in ((template, 2), (foreign, 1)):
+            for row in source.inventory:
+                put_stock(source.organization, source.warehouse, row.item, copies * row.qty,
+                          amount=copies * row.amount, moment=opening)
+                put_bin_stock(source.organization, source.warehouse, row.item, copies * row.qty, moment=opening)
 
         with self.as_user(["Менеджер з продажу"]):
             self.assertTrue(frappe.has_permission(DOCTYPE, "create"))
@@ -602,9 +618,17 @@ class TestPrd008SalesShipmentStructure(HiveFirmTestCase):
         no_vat = frappe.db.get_value("VAT Rate", {"rate": 0}, "name") or make_vat_rate(
             vat_kind="not_object", rate=0
         ).name
+        from hivefirm.tests.factories.assets import make_asset_balance_entry
+        from hivefirm.tests.factories.company import make_organization
+
+        # only an asset in use on the books of the organization is sold (docs «ТЧ «Майно»», «Перевірки»)
+        organization = make_organization().name
         asset = make_fixed_asset()
+        make_asset_balance_entry(organization=organization, asset=asset.name)
+        frappe.db.set_value("Fixed Asset", asset.name, "asset_state", "in_use")
         with_assets = make_sales_shipment(
-            assets=[{"asset": asset.name, "amount": 50, "vat_rate": no_vat, "vat_amount": 0, "total": 50}]
+            organization=organization,
+            assets=[{"asset": asset.name, "amount": 50, "vat_rate": no_vat, "vat_amount": 0, "total": 50}],
         )
         self.assertEqual(len(with_assets.assets), 1)
         self.assertEqual(with_assets.assets[0].asset, asset.name)

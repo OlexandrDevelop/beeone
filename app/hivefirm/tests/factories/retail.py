@@ -59,17 +59,18 @@ def make_pos_register(**values):
 
 
 def make_pos_shift(**values):
-    """Create an open POS Shift on a register (made if not given); the cashier is a user of the register's «Касири» table."""
+    """Create an open POS Shift on a register (made if not given); the cashier is a user of the register's «Касири» table
+    (a new one has the role «Касир», ROZ-003 «Користувач … не має ролі „Касир“»)."""
     from hivefirm.tests.factories.company import make_user
 
     register = values.get("pos_register")
     if register is None:
-        user = values.get("cashier") or make_user().name
+        user = values.get("cashier") or make_user(roles=["Касир"]).name
         register = make_pos_register(cashiers=[{"user": user, "can_close_shift": 1}]).name
     elif hasattr(register, "name"):
         register = register.name
     register_doc = frappe.get_doc("POS Register", register)
-    cashier = values.get("cashier") or (register_doc.cashiers[0].user if register_doc.cashiers else make_user().name)
+    cashier = values.get("cashier") or (register_doc.cashiers[0].user if register_doc.cashiers else make_user(roles=["Касир"]).name)
     data = {
         "doctype": "POS Shift",
         "posting_date": frappe.utils.today(),
@@ -123,7 +124,7 @@ def make_pos_receipt(**values):
             lender = previous[0].pop("name")
             borrowed = {key: value for key, value in previous[0].items() if value}
             user = frappe.db.get_value("POS Register Cashier", {"parent": lender, "parenttype": "POS Register"}, "user")
-        user = user or make_user().name
+        user = user or make_user(roles=["Касир"]).name
         register = make_pos_register(cashiers=[{"user": user, "can_close_shift": 1}], **borrowed)
         shift = make_pos_shift(pos_register=register.name, cashier=user).name
     elif hasattr(shift, "name"):
@@ -146,7 +147,8 @@ def make_pos_receipt(**values):
         "contract": register.retail_contract,
         "price_type": register.price_type,
         "currency": register.currency,
-        "vat_taxation": "taxable",
+        # a new organization is not a VAT payer and the row has no VAT (ROZ-008 «Організація не платник ПДВ»)
+        "vat_taxation": "not_taxable",
         "business_line": register.business_line,
         "inventory": [
             {
@@ -179,6 +181,11 @@ def make_fiscalized_pos_receipt(**values):
     }
     data.update(values)
     doc = make_pos_receipt(**data)
+    # the receipt writes off the stock of its rows (docs/роздріб/чек.md): the factory puts it on the warehouse first
+    from hivefirm.tests.factories.inventory import put_stock
+
+    for row in doc.inventory:
+        put_stock(doc.organization, doc.warehouse, row.item, row.qty, amount=row.amount)
     doc.submit()
     return doc
 

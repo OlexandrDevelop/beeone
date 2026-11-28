@@ -89,9 +89,12 @@ def _snap(row, factor):
 
 
 def _clear_amounts(row):
+    """A commission row has no sums; its rate stays: «Ставка ПДВ» is a required column (docs «Ставка ПДВ … обов'язкові:
+    так»), so a cleared rate made a return from a commission agent impossible to save."""
     for fieldname in AMOUNT_FIELDS:
         pricing._set(row, fieldname, 0)
-    pricing._set(row, "vat_rate", None)
+    if not pricing._get(row, "vat_rate") and pricing._get(row, "item"):
+        pricing._set(row, "vat_rate", frappe.db.get_value("Item", pricing._get(row, "item"), "vat_rate"))
 
 
 def _recalc(doc, row):

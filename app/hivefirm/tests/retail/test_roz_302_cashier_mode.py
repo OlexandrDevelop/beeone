@@ -76,7 +76,9 @@ class TestRoz302CashierMode(HiveFirmTestCase):
     def test_requires_organization(self):
         orgs = frappe.get_all("Organization", filters={"deletion_mark": 0}, pluck="name", limit=2)
         if len(orgs) < 2:
-            frappe.get_doc({"doctype": "Organization", "title": f"Друга {self.user[:6]}"}).insert(ignore_permissions=True)
+            from hivefirm.tests.factories.company import make_organization
+
+            make_organization()
         doc = self._defaults(pos_only=1, organization=None)
         self.assertFrappeError(lambda: doc.save(ignore_permissions=True) if not doc.is_new() else doc.insert(ignore_permissions=True), "Вкажіть основну організацію користувача")
 
@@ -152,6 +154,8 @@ class TestRoz302CashierMode(HiveFirmTestCase):
         self.assertEqual(frappe.db.count("POS Register"), count)
 
     def test_autosetup_existing_cashier(self):
+        # the contract of the factory register is settled in its own currency: «Облік у валютах» (KOM-010)
+        _settings(use_multi_currency=1)
         register = make_pos_register(cashiers=[{"user": self.user}]).name
         self._enable()
         count = frappe.db.count("POS Register")
