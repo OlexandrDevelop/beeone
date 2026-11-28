@@ -119,6 +119,9 @@ def get_state(pos_register=None) -> dict:
     if register:
         frappe.defaults.set_user_default(DEFAULT_KEY, register)
         state["register_title"] = frappe.db.get_value("POS Register", register, "title") or register
+        # «Апаратний РРО MG» is fiscalized by the cash program (pos_payment.js)
+        device = frappe.db.get_value("POS Register", register, "fiscal_device")
+        state["fiscal_provider"] = device and frappe.db.get_value("Fiscal Device Setting", device, "provider")
     state["cashier"] = frappe.utils.get_fullname(frappe.session.user)
     if state.get("shift"):
         posting = frappe.db.get_value("POS Shift", state["shift"], ["posting_date", "posting_time"], as_dict=True)
@@ -139,12 +142,20 @@ def _open_shift_of(register):
     return state
 
 
+# a receipt being paid stays in the basket until it is fiscalized: «Помилка фіскалізації» is retried with the same
+# `receipt_uid`, an MG receipt «Очікує оплати» waits for the result of the cash program
+IN_BASKET = ("draft", "awaiting_payment", "fiscal_error")
+PAY_FIRST = "Чек уже пробивається: повторіть оплату або скасуйте чек"
+MG_SENT = "Чек передано апарату: спершу перевірте останній чек апарата"
+
+
 def _current(shift):
-    """The draft receipt the cashier works on in the shift, or None."""
+    """The not posted receipt the cashier works on in the shift, or None."""
     name = frappe.defaults.get_user_default(CURRENT_KEY)
-    if name and frappe.db.get_value(
-        RECEIPT, name, ["shift", "receipt_status", "docstatus"], as_dict=True
-    ) == {"shift": shift, "receipt_status": "draft", "docstatus": 0}:
+    if not name:
+        return None
+    row = frappe.db.get_value(RECEIPT, name, ["shift", "receipt_status", "docstatus"], as_dict=True)
+    if row and row.shift == shift and row.docstatus == 0 and row.receipt_status in IN_BASKET:
         return frappe.get_doc(RECEIPT, name)
     return None
 
@@ -156,7 +167,7 @@ def _set_current(name):
 def _postponed(shift, current=None):
     rows = frappe.get_all(
         RECEIPT,
-        filters={"shift": shift, "receipt_status": "draft", "docstatus": 0, "cashier": frappe.session.user, "deletion_mark": 0},
+        filters={"shift": shift, "receipt_status": ["in", IN_BASKET], "docstatus": 0, "cashier": frappe.session.user, "deletion_mark": 0},
         fields=["name", "document_amount", "posting_time"],
         order_by="creation asc",
     )
@@ -218,6 +229,9 @@ def _own(name):
 
 
 def _save(doc):
+    # the rows of a receipt sent to the fiscal device do not change (the same receipt is retried)
+    if doc.receipt_status != "draft":
+        frappe.throw(_(PAY_FIRST))
     if doc.is_new():
         doc.insert()
     else:
@@ -242,12 +256,12 @@ def _find_items(text, limit=12):
     )
 
 
-def _event(event, doc=None, session_id=None, pos_register=None, **data):
+def _event(event, doc=None, session_id=None, pos_register=None, duration_ms=None, **data):
     from hivefirm.retail.pos_log import log_event
 
     log_event(event, session_id=session_id, pos_register=doc.pos_register if doc else pos_register,
               shift=doc.shift if doc else None, document_type=RECEIPT if doc and not doc.is_new() else None,
-              document=doc.name if doc and not doc.is_new() else None, data=data)
+              document=doc.name if doc and not doc.is_new() else None, duration_ms=duration_ms, data=data)
 
 
 @frappe.whitelist()
@@ -403,7 +417,7 @@ def postpone(receipt):
 def resume(receipt):
     """«Поновити відкладений»: the draft comes back to the basket (the current one is postponed)."""
     doc = _own(receipt)
-    if doc.receipt_status != "draft":
+    if doc.docstatus != 0 or doc.receipt_status not in IN_BASKET:
         frappe.throw(_("Чек уже не чернетка"))
     _set_current(doc.name)
     return {"receipt": _view(doc)}
@@ -413,48 +427,105 @@ def resume(receipt):
 def cancel_receipt(receipt):
     """«Скасувати чек»: a draft becomes «Скасовано»."""
     from hivefirm.retail import receipt_states
+    from hivefirm.retail.fiscalization import _mg_read
 
     doc = _own(receipt)
+    if doc.receipt_status == "awaiting_payment" and _mg_read(doc, "task"):
+        # the task may be printed already: only its result (the last receipt of the device) decides
+        frappe.throw(_(MG_SENT))
     receipt_states.set_status(doc, "cancelled")
     _set_current(None)
     return {"ok": True}
 
 
+CARD_OVER_REST = "Сума карткою {0} перевищує залишок до оплати {1}"
+DONE = ("fiscalized", "offline_pending")
+
+
+def _check_pay_shift(doc):
+    """«Пробити» only in the open shift of the receipt (docs «Оплата (діалог)»: зміна відкрита)."""
+    if not doc.shift or frappe.db.get_value("POS Shift", doc.shift, "shift_state") != "open":
+        frappe.throw(_(NO_SHIFT))
+
+
+def _paid(doc, result=None):
+    """The answer of «Пробити» / of the confirmation: the status, the change, the task for the cash program."""
+    result = result or {}
+    done = doc.receipt_status in DONE
+    if done:
+        _set_current(None)
+    return {
+        "status": doc.receipt_status,
+        "fiscal_code": doc.fiscal_code,
+        "change": flt(doc.change),
+        "message": result.get("provider_message") or doc.provider_message,
+        "task": result.get("task"),
+        "receipt": None if done else _view(doc),
+    }
+
+
 @frappe.whitelist()
-def pay(receipt, cash=0, card=0, cash_received=None):
-    """«Пробити»: the payments of the receipt, then the fiscalization (А4 of the receipt)."""
+def pay(receipt, cash=0, card=0, cash_received=None, auth_code=None, rrn=None, card_mask=None,
+        tax=None, pay_table=None, session_id=None):
+    """«Пробити»: the payments of the receipt (cash, card or both), then the fiscalization (А4 of the receipt).
+
+    A cloud provider fiscalizes on the server; «Апаратний РРО MG» gets back the task for the cash program
+    (`tax` / `pay_table` are the tables of the device read by the program), its result comes to `confirm_fiscal`.
+    A retry of a receipt with «Помилка фіскалізації» sends the same `receipt_uid` (the same MG task).
+    """
+    from math import ceil
+    from time import monotonic
+
     from hivefirm.retail.fiscalization import fiscalize
 
+    started = monotonic()
     doc = _own(receipt)
+    _check_pay_shift(doc)
     if not doc.get("inventory"):
         frappe.throw(_(EMPTY))
     cash, card = flt(cash, 2), flt(card, 2)
+    total = flt(doc.document_amount, 2)
+    rest = flt(max(0, total - cash), 2)
+    if card > rest:
+        frappe.throw(_(CARD_OVER_REST).format(f"{card:.2f}", f"{rest:.2f}"))
     doc.set("payments", [])
     if card:
-        doc.append("payments", {"payment_kind": "card", "amount": card})
+        doc.append("payments", {"payment_kind": "card", "amount": card, "auth_code": cstr(auth_code).strip() or None,
+                                "rrn": cstr(rrn).strip() or None, "card_mask": cstr(card_mask).strip() or None})
         if not doc.acquiring_contract:
             doc.acquiring_contract = frappe.db.get_value("POS Register", doc.pos_register, "acquiring_contract")
     if cash:
         doc.append("payments", {"payment_kind": "cash", "amount": cash})
+    doc.check_payment_sum()
     received = flt(cash_received, 2) if cash_received not in (None, "") else cash
     change = flt(max(0, received - cash), 2) if cash else 0
     doc._payment_edited = True
     doc._cash_received_edited = True
     doc.cash_received, doc.change = received, change
     doc.save()
-    result = fiscalize(doc.name)
+    _event("pay.confirm", doc, session_id, duration_ms=ceil((monotonic() - started) * 1000),
+           cash=cash, card=card, received=received, change=change, total=total)
+    result = fiscalize(doc.name, tax=tax, pay=pay_table, session_id=session_id)
     # the fiscalization reads the receipt again: the cash handed over and the change are the cashier's
     frappe.db.set_value(RECEIPT, doc.name, {"cash_received": received, "change": change}, update_modified=False)
     doc.reload()
-    if doc.receipt_status in ("fiscalized", "offline_pending"):
-        _set_current(None)
-    return {
-        "status": doc.receipt_status,
-        "fiscal_code": doc.fiscal_code,
-        "change": flt(doc.change),
-        "message": result.get("provider_message"),
-        "receipt": None if doc.receipt_status in ("fiscalized", "offline_pending") else _view(doc),
-    }
+    return _paid(doc, result)
+
+
+@frappe.whitelist()
+def confirm_fiscal(receipt, result, session_id=None):
+    """The result of the MG task from the cash program: the fiscal number goes to the receipt, it is posted.
+
+    A repeated confirmation with the same result changes nothing (accept of the contract is idempotent).
+    """
+    from hivefirm.retail.fiscalization import accept
+
+    doc = _own(receipt)
+    kept = frappe.db.get_value(RECEIPT, doc.name, ["cash_received", "change"], as_dict=True)
+    answer = accept(doc.name, result, session_id=session_id)
+    frappe.db.set_value(RECEIPT, doc.name, {"cash_received": kept.cash_received, "change": kept.change}, update_modified=False)
+    doc.reload()
+    return _paid(doc, answer)
 
 
 @frappe.whitelist()

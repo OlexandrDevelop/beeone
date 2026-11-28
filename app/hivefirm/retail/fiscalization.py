@@ -136,6 +136,39 @@ def _fail(doc, message):
     return _result(doc)
 
 
+def _log(doc, event, setting=None, level="info", message=None, started=None, session_id=None, **data):
+    """An event of the groups «Фіскалізація» / «Документи» of the cash journal (ROZ-304), with its duration."""
+    from math import ceil
+    from time import monotonic
+
+    from hivefirm.retail.pos_log import log_event
+
+    log_event(
+        event,
+        level=level,
+        message=message,
+        data={"receipt_uid": doc.receipt_uid, **data},
+        duration_ms=ceil((monotonic() - started) * 1000) if started else None,
+        session_id=session_id,
+        pos_register=doc.pos_register,
+        shift=doc.shift,
+        document_type=doc.doctype,
+        document=doc.name,
+        fiscal_device=setting,
+    )
+
+
+def _log_outcome(doc, setting, started, session_id, operation="sell"):
+    """`fiscal.response` + `doc.post`, or `fiscal.error` with the text shown to the cashier."""
+    if doc.receipt_status == "fiscal_error":
+        _log(doc, "fiscal.error", setting, "error", doc.provider_message, started, session_id,
+             operation=operation, shown=doc.provider_message)
+        return
+    _log(doc, "fiscal.response", setting, started=started, session_id=session_id, operation=operation,
+         fiscal_code=doc.fiscal_code, fiscal_mode=doc.fiscal_mode, pending=doc.receipt_status == "offline_pending")
+    _log(doc, "doc.post", setting, session_id=session_id, fiscal_code=doc.fiscal_code)
+
+
 def _result(doc) -> dict:
     return {
         "name": doc.name,
@@ -171,12 +204,14 @@ def _send_email(doc, device, setting):
 
 
 @frappe.whitelist()
-def fiscalize(receipt, tax=None, pay=None):
+def fiscalize(receipt, tax=None, pay=None, session_id=None):
     """«Фіскалізувати» / «Повторити» (А4): one method; a retry sends the same `receipt_uid`.
 
     A provider error or a missing connection is stored on the document (status `fiscal_error`) and returned,
     not raised, so that the state is kept; other documents are not touched.
     """
+    from time import monotonic
+
     # a row lock serializes concurrent fiscalizations; a file lock (`doc.lock()`) would reject the saves below
     frappe.db.get_value(DOCTYPE, receipt, "name", for_update=True)
     doc = frappe.get_doc(DOCTYPE, receipt)
@@ -184,6 +219,7 @@ def fiscalize(receipt, tax=None, pay=None):
     if doc.docstatus != 0 or doc.receipt_status not in FISCALIZABLE:
         frappe.throw(_(NOT_FISCALIZABLE))
     setting = _device_setting(doc)
+    retry = doc.receipt_status == "fiscal_error"
 
     # the checks of ROZ-078/079 run in the save; then the full payment and the posting checks before the provider call
     if doc.receipt_status != "awaiting_payment":
@@ -197,17 +233,28 @@ def fiscalize(receipt, tax=None, pay=None):
     doc.check_balances()
 
     device = resolve_device(setting)
+    started = monotonic()
     try:
         payload = build_payload(doc)
         if device.name == "mg_helpmicro":
-            return prepare(doc.name, tax=tax, pay=pay)
+            # the device is behind the cash program: the same task on a retry (prepare logs it)
+            return prepare(doc.name, tax=tax, pay=pay, session_id=session_id)
+        if retry:
+            _log(doc, "fiscal.retry", setting, session_id=session_id, operation="sell")
+        _log(doc, "fiscal.request", setting, session_id=session_id, operation="sell", total=payload["total"],
+             rows=len(payload["goods"]), provider=device.name)
         answer = device.sell(payload) or {}
         if isinstance(answer, ClientTask):
             return {**_result(doc), "task": answer.as_dict()}
     except FiscalOffline:
-        return _offline(doc, setting)
+        _log(doc, "fiscal.offline", setting, "warning", started=started, session_id=session_id, operation="sell")
+        result = _offline(doc, setting)
+        _log_outcome(doc, setting, started, session_id)
+        return result
     except FiscalError as exc:
-        return _fail(doc, strip_secrets(str(exc), setting))
+        result = _fail(doc, strip_secrets(str(exc), setting))
+        _log_outcome(doc, setting, started, session_id)
+        return result
 
     moment = (
         get_datetime(answer.get("fiscal_datetime"))
@@ -217,6 +264,7 @@ def fiscalize(receipt, tax=None, pay=None):
     _apply_fiscal_answer(
         doc, answer.get("fiscal_code"), moment, answer.get("qr"), "online", "fiscalized"
     )
+    _log_outcome(doc, setting, started, session_id)
     _send_email(doc, device, setting)
     return _result(doc)
 
@@ -422,7 +470,7 @@ def _mg_write(doc, suffix, value):
 
 
 @frappe.whitelist(methods=["POST"])
-def prepare(receipt, tax=None, pay=None):
+def prepare(receipt, tax=None, pay=None, session_id=None):
     """Prepare an immutable MG sale; never submit a receipt or contact the device.
 
     The browser supplies Tax/Pay snapshots read by its paired localhost agent.
@@ -465,6 +513,8 @@ def prepare(receipt, tax=None, pay=None):
                     "Чек MG змінено після підготовки: спершу перевірте останній чек апарата"
                 )
             )
+        # the same task again: the cash program checks the last receipt of the device before sending it
+        _log(doc, "fiscal.retry", setting, session_id=session_id, operation="sell", task_id=previous["task_id"])
         return {**_result(doc), "task": previous}
     device = resolve_device(setting)
     task = device.sell(payload)
@@ -500,11 +550,13 @@ def prepare(receipt, tax=None, pay=None):
     )
     task["checksum"] = checksum(task)
     _mg_write(doc, "task", task)
+    _log(doc, "fiscal.request", setting, session_id=session_id, operation="sell", total=task["total"],
+         rows=len(payload["goods"]), provider="mg_helpmicro", task_id=task["task_id"])
     return {**_result(doc), "task": task}
 
 
 @frappe.whitelist(methods=["POST"])
-def accept(receipt, response):
+def accept(receipt, response, session_id=None):
     """Accept a completed MG sale under a row lock; repeat acceptance is a no-op.
 
     Authentication is the cashier's browser session, never the restricted agent
@@ -557,6 +609,7 @@ def accept(receipt, response):
             document_type=doc.doctype,
             document=doc.name,
             fiscal_device=setting,
+            session_id=session_id,
         )
         return _fail(doc, message)
     # This attachment and submission commit atomically with the receipt.
@@ -581,4 +634,5 @@ def accept(receipt, response):
     if answer["warning"]:
         doc.db_set("provider_message", answer["warning"])
         frappe.msgprint(answer["warning"], indicator="orange")
+    _log_outcome(doc, setting, None, session_id)
     return _result(doc)

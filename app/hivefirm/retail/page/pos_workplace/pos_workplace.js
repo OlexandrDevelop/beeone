@@ -1,4 +1,5 @@
 {% include "hivefirm/retail/page/pos_workplace/pos_log_client.js" %}
+{% include "hivefirm/retail/page/pos_workplace/pos_payment.js" %}
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
@@ -31,6 +32,8 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	const money = (v) => (Number(v) || 0).toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 	const qty_text = (v) => String(Number(v) || 0).replace(".", ",");
 	const esc = (s) => frappe.utils.escape_html(String(s == null ? "" : s));
+	// the payment dialog and the fiscalization (pos_payment.js, ROZ-304)
+	const payment = new hivefirm.POSPayment({ api, state: () => state, logger: () => logger, money, esc, show, banner, load });
 
 	// ------------------------------------------------------------ server
 
@@ -53,7 +56,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		return new Promise((resolve, reject) => {
 			frappe.call({
 				method: API + method,
-				args: ["scan", "search", "add_item", "set_qty", "remove_row"].includes(method)
+				args: ["scan", "search", "add_item", "set_qty", "remove_row", "pay", "confirm_fiscal"].includes(method)
                     ? { ...args, session_id: logger && logger.session_id } : (args || {}),
 				silent: true,
 				callback: (r) => {
@@ -201,7 +204,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		const el = root.find(".hf-pos-banner");
 		el.removeClass("error info ok").addClass(kind || "error").text(text).show();
 		clearTimeout(banner_timer);
-		banner_timer = setTimeout(() => el.fadeOut(), kind === "error" ? 8000 : 4000);
+		banner_timer = setTimeout(() => el.fadeOut(), kind === "error" ? 8000 : kind === "ok" ? 3000 : 4000);
 	}
 
 	// ------------------------------------------------------------ basket
@@ -316,9 +319,9 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 
 	function command(cmd) {
 		if (busy) return;
-		if (cmd === "pay") return has_lines() && pay_dialog("cash");
-		if (cmd === "cash") return has_lines() && pay({ cash: state.receipt.total, card: 0, received: state.receipt.total });
-		if (cmd === "card") return has_lines() && pay_dialog("card");
+		if (cmd === "pay") return has_lines() && payment.open("cash");
+		if (cmd === "cash") return has_lines() && payment.cash_exact();
+		if (cmd === "card") return has_lines() && payment.open("card");
 		if (cmd === "postpone") {
 			if (!has_lines()) return;
 			return api("postpone", { receipt: state.receipt.name }).then(() => {
@@ -484,77 +487,6 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 			},
 		});
 		show(d);
-	}
-
-	function pay_dialog(kind) {
-		const total = Number(state.receipt.total) || 0;
-		const d = new frappe.ui.Dialog({
-			title: __("Оплата"),
-			size: "large",
-			fields: [{ fieldtype: "HTML", fieldname: "body" }],
-		});
-		const quick = [total, 50, 100, 200, 500, 1000].filter((v, i) => i === 0 || v > total);
-		d.fields_dict.body.$wrapper.html(`<div class="hf-pos-paybox">
-			<div class="hf-pos-paytotal">${__("До сплати")}: <b>${money(total)}</b> ₴</div>
-			<div class="btn-group hf-pos-kinds"><button class="btn btn-default" data-kind="cash">${__("Готівка")}</button>
-				<button class="btn btn-default" data-kind="card">${__("Картка")}</button></div>
-			<div class="hf-pos-cashpart"><label>${__("Отримано")}</label>
-				<input type="number" step="0.01" min="0" class="form-control input-lg hf-pos-received" value="${total.toFixed(2)}">
-				<div class="hf-pos-quick">${quick
-					.map((v, i) => `<button class="btn btn-default" data-v="${v}">${i === 0 ? __("Без решти") : v}</button>`)
-					.join("")}</div>
-				<div class="hf-pos-change">${__("Решта")}: <b>0,00</b> ₴</div></div>
-			<button class="btn btn-primary hf-pos-btn hf-pos-pay hf-pos-go">${__("Пробити")} <small>Enter</small></button></div>`);
-		const box = d.fields_dict.body.$wrapper;
-		let mode = kind;
-		const received = box.find(".hf-pos-received");
-		const update = () => {
-			box.find("[data-kind]").removeClass("btn-primary").filter(`[data-kind=${mode}]`).addClass("btn-primary");
-			box.find(".hf-pos-cashpart").toggle(mode === "cash");
-			const change = Math.max(0, (Number(received.val()) || 0) - total);
-			box.find(".hf-pos-change b").text(money(change));
-		};
-		box.find("[data-kind]").on("click", (e) => {
-			mode = e.currentTarget.dataset.kind;
-			update();
-		});
-		box.find("[data-v]").on("click", (e) => {
-			received.val(Number(e.currentTarget.dataset.v).toFixed(2));
-			update();
-		});
-		received.on("input", update);
-		const go = () => {
-			if (mode === "cash" && (Number(received.val()) || 0) < total - 0.001) {
-				return frappe.show_alert({ message: __("Отримано менше, ніж до сплати"), indicator: "red" });
-			}
-			d.hide();
-			pay(mode === "cash" ? { cash: total, card: 0, received: Number(received.val()) } : { cash: 0, card: total });
-		};
-		box.find(".hf-pos-go").on("click", go);
-		box.on("keydown", (e) => {
-			if (e.key === "Enter") {
-				e.preventDefault();
-				go();
-			}
-		});
-		show(d);
-		update();
-		setTimeout(() => received.trigger("focus").trigger("select"), 200);
-	}
-
-	function pay(p) {
-		api("pay", { receipt: state.receipt.name, cash: p.cash, card: p.card, cash_received: p.received })
-			.then((res) => {
-				if (res.status === "fiscalized" || res.status === "offline_pending") {
-					const change = res.change ? `, ${__("решта")} ${money(res.change)} ₴` : "";
-					const what = res.status === "offline_pending" ? __("Чек збережено офлайн") : __("Чек № {0} пробито", [res.fiscal_code || ""]);
-					banner(what + change, "ok");
-				} else {
-					banner(res.message || __("Помилка фіскалізації"), "error");
-				}
-				load();
-			})
-			.catch(() => load());
 	}
 
 	function resume_dialog() {

@@ -23,16 +23,16 @@ tests: hivefirm/tests/retail/test_roz_304_rmk_payment.py
 5. Події `pay.*`, `fiscal.*`, `doc.*` з тривалістю.
 
 ## Тести
-- [ ] `test_cash_payment_change` — сума 87,40, отримано 100 → решта 12,60; чек проведено й фіскалізовано (емулятор).
-- [ ] `test_mixed_payment` — 50 готівка + решта карткою.
-- [ ] `test_card_over_rest_refused` — картка понад залишок → відмова.
-- [ ] `test_sum_mismatch_refused` — Σ оплат ≠ сума → відмова.
-- [ ] `test_shift_closed_refused` — зміна закрита → «Відкрийте зміну».
-- [ ] `test_hold_and_resume` — відкласти і поновити — той самий кошик.
-- [ ] `test_cancel_draft` — скасувати чернетку → «Скасовано».
-- [ ] `test_provider_error_retry_same_uid` — помилка емулятора, повтор → той самий `receipt_uid`, один фіскальний номер.
-- [ ] `test_client_side_provider_task` — провайдер MG → завдання для програми каси (JSON чека `F`), `confirm_fiscal` записує номер.
-- [ ] `test_events_written` — `pay.confirm`, `fiscal.request`, `fiscal.response`/`fiscal.error` у журналі.
+- [x] `test_cash_payment_change` — сума 87,40, отримано 100 → решта 12,60; чек проведено й фіскалізовано (емулятор).
+- [x] `test_mixed_payment` — 50 готівка + решта карткою.
+- [x] `test_card_over_rest_refused` — картка понад залишок → відмова.
+- [x] `test_sum_mismatch_refused` — Σ оплат ≠ сума → відмова.
+- [x] `test_shift_closed_refused` — зміна закрита → «Відкрийте зміну».
+- [x] `test_hold_and_resume` — відкласти і поновити — той самий кошик.
+- [x] `test_cancel_draft` — скасувати чернетку → «Скасовано».
+- [x] `test_provider_error_retry_same_uid` — помилка емулятора, повтор → той самий `receipt_uid`, один фіскальний номер.
+- [x] `test_client_side_provider_task` — провайдер MG → завдання для програми каси (JSON чека `F`), `confirm_fiscal` записує номер.
+- [x] `test_events_written` — `pay.confirm`, `fiscal.request`, `fiscal.response`/`fiscal.error` у журналі.
 
 ## Поза межами
 Драйвер MG і програма каси — ROZ-307, ROZ-308.
