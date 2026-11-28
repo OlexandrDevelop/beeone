@@ -18,7 +18,9 @@ from frappe.utils import cint, cstr, flt
 
 from hivefirm.company.settings import is_enabled
 from hivefirm.retail import shift_service
-from hivefirm.retail.doctype.pos_register.pos_register import CASHIER_ROLE, UNCLOSED_STATES, WIDE_ROLES
+from hivefirm.retail.doctype.pos_register.pos_register import (
+    UNCLOSED_STATES,
+)
 
 OPTION = "use_retail"
 DEFAULT_KEY = "pos_register"
@@ -101,7 +103,7 @@ def _state(pos_register=None) -> dict:
 RECEIPT = "POS Receipt"
 CURRENT_KEY = "pos_current_receipt"
 NO_SHIFT = "Спершу відкрийте зміну"
-NOT_FOUND = "Не знайдено товар «{0}»"
+NOT_FOUND = "Штрихкод {0} не знайдено"
 NOT_OWN = "Це не ваш чек"
 EMPTY = "У чеку немає товарів"
 
@@ -186,6 +188,8 @@ def _view(doc):
         rows.append(
             {
                 "idx": row.idx,
+                "item": row.item,
+                "vat_rate": row.vat_rate,
                 "item_name": frappe.db.get_value("Item", row.item, "item_name") or row.item,
                 "qty": flt(row.qty),
                 "uom": row.uom,
@@ -238,34 +242,71 @@ def _find_items(text, limit=12):
     )
 
 
+def _event(event, doc=None, session_id=None, pos_register=None, **data):
+    from hivefirm.retail.pos_log import log_event
+
+    log_event(event, session_id=session_id, pos_register=doc.pos_register if doc else pos_register,
+              shift=doc.shift if doc else None, document_type=RECEIPT if doc and not doc.is_new() else None,
+              document=doc.name if doc and not doc.is_new() else None, data=data)
+
+
 @frappe.whitelist()
-def scan(pos_register, code, qty=1):
-    """Enter in the scan field: a barcode adds the item (А1 of the receipt); a text finds items by the name or code —
-    one item is added at once, several are returned to choose."""
+def search(text, pos_register=None, session_id=None):
+    state = _open_shift_of(pos_register)
+    doc = _current(state["shift"]) or _new_receipt(state["pos_register"])
+    text = cstr(text).strip()[:200]
+    _event("search.query", doc, session_id, text=text)
+    if not text:
+        return []
+    from hivefirm.company.settings import get_setting
+
+    choices = [_item_choice(name, doc) for name in _find_items(text)]
+    return [x for x in choices if x["stock"] is None or x["stock"] > 0 or get_setting("allow_negative_stock")]
+
+
+@frappe.whitelist()
+def scan(pos_register, code, qty=1, session_id=None):
+    """Resolve a barcode first; only unresolved human text falls back to search."""
+    from hivefirm.retail import barcodes
     from hivefirm.retail.doctype.pos_receipt import pos_receipt_form as form
 
-    code = cstr(code).strip()
+    code = cstr(code).strip()[:200]
     if not code:
         return {"receipt": None}
     state = _open_shift_of(pos_register)
     doc = _current(state["shift"]) or _new_receipt(pos_register)
     card = frappe.db.get_value("Discount Card", {"card_code": code, "disabled": 0})
     if card:
-        return set_client(pos_register, "card", card, doc.name if not doc.is_new() else None)
+        result = set_client(pos_register, "card", card, doc.name if not doc.is_new() else None)
+        _event("cart.card", doc, session_id, discount_card=card)
+        return result
     qty = flt(qty) or 1
     try:
-        frappe.db.savepoint("pos_scan")
-        form.add_by_barcode(doc, code, qty)
+        parsed = barcodes.parse_barcode(code)
     except frappe.ValidationError:
-        frappe.db.rollback(save_point="pos_scan")
         frappe.clear_messages()
-        found = _find_items(code)
+        # A malformed weighted EAN must never become an item-code search.
+        found = [] if barcodes.is_weight_barcode(code) else search(code, pos_register, session_id)
         if not found:
+            _event("scan.not_found", doc, session_id, code=code)
             frappe.throw(_(NOT_FOUND).format(code))
         if len(found) > 1:
-            return {"choose": [_item_choice(name, doc) for name in found]}
-        _add_item(doc, found[0], qty)
-    return {"receipt": _save(doc)}
+            return {"choose": found}
+        _add_item(doc, found[0]["item"], qty)
+        item = found[0]["item"]
+    else:
+        # Do not catch price/stock validation as an unknown barcode.
+        row = form.add_by_barcode(doc, code, qty)
+        item = parsed["item"]
+        if parsed["weighed"]:
+            # The receipt references the registered 7-digit template, while the
+            # event retains the complete scan and its extracted weight.
+            row.barcode = code[:7]
+            _event("scan.weighted", doc, session_id, code=code, qty=float(parsed["qty"]))
+    result = {"receipt": _save(doc)}
+    _event("scan.found", doc, session_id, code=code, item=item)
+    _event("cart.add", doc, session_id, item=item, rows=result["receipt"]["rows"])
+    return result
 
 
 def _item_choice(name, doc):
@@ -292,12 +333,8 @@ def _add_item(doc, item, qty):
 
     code = form._main_barcode(item)
     if code:
-        try:
-            frappe.db.savepoint("pos_add")
-            form.add_by_barcode(doc, code, qty)
-            return
-        except frappe.ValidationError:
-            frappe.db.rollback(save_point="pos_add")
+        form.add_by_barcode(doc, code, qty)
+        return
     uom = frappe.db.get_value("Item", item, "stock_uom")
     for row in doc.get("inventory") or []:
         # an item without a barcode is added to its row as a scanned one is (А1 of the receipt)
@@ -312,12 +349,15 @@ def _add_item(doc, item, qty):
 
 
 @frappe.whitelist()
-def add_item(pos_register, item, qty=1):
+def add_item(pos_register, item, qty=1, session_id=None):
     """An item chosen from the search."""
     state = _open_shift_of(pos_register)
     doc = _current(state["shift"]) or _new_receipt(pos_register)
     _add_item(doc, item, qty)
-    return {"receipt": _save(doc)}
+    result = {"receipt": _save(doc)}
+    _event("search.pick", doc, session_id, item=item)
+    _event("cart.add", doc, session_id, item=item, qty=qty)
+    return result
 
 
 def _row(doc, idx):
@@ -328,11 +368,12 @@ def _row(doc, idx):
 
 
 @frappe.whitelist()
-def set_qty(receipt, idx, qty):
+def set_qty(receipt, idx, qty, session_id=None):
     from hivefirm.retail.doctype.pos_receipt import pos_receipt_form as form
 
     doc = _own(receipt)
     row = _row(doc, idx)
+    old_qty = flt(row.qty)
     qty = flt(qty)
     if qty <= 0:
         doc.remove(row)
@@ -340,12 +381,14 @@ def set_qty(receipt, idx, qty):
         row.qty = qty
         form._recalc_row_by_percent(row)
     form.recalc_discounts(doc)
-    return {"receipt": _save(doc)}
+    result = {"receipt": _save(doc)}
+    _event("cart.remove" if qty <= 0 else "cart.qty", doc, session_id, idx=idx, old_qty=old_qty, qty=qty)
+    return result
 
 
 @frappe.whitelist()
-def remove_row(receipt, idx):
-    return set_qty(receipt, idx, 0)
+def remove_row(receipt, idx, session_id=None):
+    return set_qty(receipt, idx, 0, session_id)
 
 
 @frappe.whitelist()
@@ -608,11 +651,12 @@ def find_sale(text):
 def make_return(pos_register, receipt, rows, reason, payment_kind="cash"):
     """«Повернення»: the chosen rows of a fiscalized receipt back to the customer, the money in cash or to the card,
     the refund of the fiscal device (related to the sale), then the posting."""
+    from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
+
     from hivefirm.retail.fiscal.mapping import to_minor, to_thousandths
     from hivefirm.retail.fiscal.registry import resolve_device
     from hivefirm.retail.fiscal.secrets import strip_secrets
     from hivefirm.retail.fiscalization import _vat_group
-    from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
 
     state = _open_shift_of(pos_register)
     if not (
@@ -692,10 +736,11 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash"):
 @frappe.whitelist()
 def cash_movement(pos_register, kind, amount, purpose=None):
     """«Внесення» / «Видача»: the document, the service receipt of the fiscal device, then the posting."""
+    from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
+
     from hivefirm.retail.fiscal.mapping import to_minor
     from hivefirm.retail.fiscal.registry import resolve_device
     from hivefirm.retail.fiscal.secrets import strip_secrets
-    from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
 
     state = _open_shift_of(pos_register)
     kind = "service_out" if kind == "service_out" else "service_in"

@@ -1,3 +1,4 @@
+{% include "hivefirm/retail/page/pos_workplace/pos_log_client.js" %}
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
@@ -8,13 +9,23 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: __("Робоче місце касира"), single_column: true });
 	$(wrapper).find(".page-head").hide();
 	const root = $('<div class="hf-pos"></div>').appendTo($(page.body));
-	$("<style>").text(CSS).appendTo(root);
+	// pos_workplace.css is loaded by Page.load_assets.
 
 	let state = {};
 	let selected = null; // idx of the selected row
 	let next_qty = null; // «×» / «*3»: the quantity of the next item
 	let busy = false;
 	let dialog_open = false;
+    let logger = null;
+    function start_logger() {
+        if (logger) return;
+        logger = new hivefirm.POSLogClient(() => ({ pos_register: state.pos_register, shift: state.shift,
+            document_type: state.receipt ? "POS Receipt" : null, document: state.receipt && state.receipt.name }));
+    }
+    frappe.router.on("change", () => {
+        if (frappe.get_route_str() === "pos-workplace") start_logger();
+        else if (logger) { logger.close(); logger = null; }
+    });
 
 	const money = (v) => (Number(v) || 0).toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 	const qty_text = (v) => String(Number(v) || 0).replace(".", ",");
@@ -41,17 +52,25 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		return new Promise((resolve, reject) => {
 			frappe.call({
 				method: API + method,
-				args: args || {},
+				args: ["scan", "search", "add_item", "set_qty", "remove_row"].includes(method)
+                    ? { ...args, session_id: logger && logger.session_id } : (args || {}),
 				silent: true,
 				callback: (r) => {
 					busy = false;
 					const notes = messages_of(r);
 					if (notes.length) banner(notes.join(" "), "info");
+                    const events = { postpone: "cart.hold", resume: "cart.resume", cancel_receipt: "cart.cancel",
+                        set_discount: "cart.discount", clear_discount: "cart.discount", set_client: "cart.card" };
+                    if (logger && events[method]) logger.emit(events[method], { receipt: args && args.receipt });
+                    focus_scan();
 					resolve(r.message);
 				},
 				error: (r) => {
 					busy = false;
-					banner(messages_of(r).join(" "), "error");
+                    const message = messages_of(r).join(" ");
+                    banner(message, "error");
+                    if (logger) logger.emit(method === "scan" && /Штрихкод .* не знайдено/.test(message)
+                        ? "scan.not_found" : "doc.error", { code: method === "scan" ? args.code : undefined, message }, "error");
 					reject(r);
 				},
 			});
@@ -61,6 +80,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	function load(register) {
 		return api("get_state", { pos_register: register || state.pos_register || null }).then((s) => {
 			state = s || {};
+            start_logger();
 			render();
 		});
 	}
@@ -180,7 +200,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 
 	// ------------------------------------------------------------ basket
 
-	function scan(text) {
+	function scan(text, source = "manual", duration_ms = 0) {
 		text = (text || "").trim();
 		if (!text || busy) return;
 		const star = text.match(/^\*\s*(\d+(?:[.,]\d+)?)$/);
@@ -188,6 +208,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 			next_qty = Number(star[1].replace(",", "."));
 			return render();
 		}
+		logger && logger.emit("scan.input", { code: text, method: source }, "info", duration_ms);
 		const qty = next_qty || 1;
 		api("scan", { pos_register: state.pos_register, code: text, qty })
 			.then((res) => {
@@ -643,6 +664,46 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		d.show();
 	}
 
+    const scans = [];
+    let burst = "", burst_start = 0, last_key = 0, scan_timer = null, dialog_input = null;
+    function finish_burst() {
+        clearTimeout(scan_timer);
+        if (burst.length > 1 && last_key - burst_start < 50 * (burst.length - 1)) {
+            scans.push({ code: burst, duration: last_key - burst_start });
+            root.find(".hf-pos-scan").val("");
+        }
+        burst = "";
+        drain_scans();
+    }
+    function drain_scans() {
+        if (frappe.get_route_str() !== "pos-workplace" || dialog_open || $(".modal.show").length || busy || !scans.length) return;
+        const entry = scans.shift();
+        scan(entry.code, "keyboard_scanner", entry.duration);
+    }
+    setInterval(drain_scans, 100);
+    document.addEventListener("keydown", (e) => {
+        if (frappe.get_route_str() !== "pos-workplace" || !state.shift || e.ctrlKey || e.metaKey || e.altKey) return;
+        const now = performance.now();
+        if (e.key === "Enter" && burst.length > 1 && now - last_key < 100) {
+            e.preventDefault(); e.stopImmediatePropagation(); finish_burst(); return;
+        }
+        if (e.key.length !== 1) return;
+        if (now - last_key >= 50) {
+            burst = ""; burst_start = now;
+            dialog_input = dialog_open && e.target && typeof e.target.value === "string"
+                ? { element: e.target, value: e.target.value } : null;
+        }
+        burst += e.key;
+        last_key = now;
+        clearTimeout(scan_timer);
+        scan_timer = setTimeout(finish_burst, 100);
+        if (burst.length > 1) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            // Remove the first scanner character from a dialog input after classifying the burst.
+            if (dialog_input && burst.length === 2) dialog_input.element.value = dialog_input.value;
+        }
+    }, true);
+
 	// ------------------------------------------------------------ keys and scanner
 
 	$(document).on("keydown.hfpos", (e) => {
@@ -686,49 +747,3 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	frappe.route_options = null;
 	load(wanted);
 };
-
-const CSS = `
-.hf-pos { font-size: 16px; }
-.hf-pos-screen { display: flex; flex-direction: column; height: calc(100vh - 20px); padding: 10px 14px; gap: 10px; }
-.hf-pos-top { display: flex; align-items: center; gap: 22px; padding: 8px 14px; background: var(--subtle-fg, #f3f3f3); border-radius: 10px; flex-wrap: wrap; }
-.hf-pos-top .hf-pos-exit { margin-left: auto; }
-.hf-pos-clock { font-weight: 600; font-size: 18px; }
-.hf-pos-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-.hf-pos-dot.on { background: #2e9e48; } .hf-pos-dot.off { background: #d6452f; }
-.hf-pos-warn { color: #c0392b; font-weight: 600; }
-.hf-pos-banner { padding: 10px 16px; border-radius: 8px; font-size: 18px; font-weight: 600; }
-.hf-pos-banner.error { background: #fde2df; color: #a3271a; } .hf-pos-banner.ok { background: #dff5e3; color: #1d6b31; }
-.hf-pos-banner.info { background: #fff4d6; color: #7a5a00; }
-.hf-pos-main { display: flex; gap: 14px; flex: 1; min-height: 0; }
-.hf-pos-left { flex: 3; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.hf-pos-right { flex: 2; display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
-.hf-pos-scanrow { display: flex; align-items: center; gap: 8px; }
-.hf-pos-scan { height: 52px; font-size: 20px; }
-.hf-pos-qty { font-size: 20px; font-weight: 700; color: #1f5fbf; min-width: 0; }
-.hf-pos-cart { flex: 1; overflow: auto; border: 1px solid var(--border-color, #ddd); border-radius: 10px; }
-.hf-pos-cart table { width: 100%; border-collapse: collapse; font-size: 18px; }
-.hf-pos-cart th { position: sticky; top: 0; background: var(--fg-color, #fff); font-size: 14px; color: #777; padding: 8px; text-align: left; }
-.hf-pos-cart td { padding: 10px 8px; border-top: 1px solid var(--border-color, #eee); }
-.hf-pos-cart .num { text-align: right; white-space: nowrap; }
-.hf-pos-cart tr.sel td { background: #e8f0fe; }
-.hf-pos-cart tr[data-idx] { cursor: pointer; }
-.hf-pos-empty { text-align: center; color: #999; padding: 40px !important; }
-.hf-pos-client { font-size: 16px; color: #1f5fbf; padding: 2px 4px; }
-.hf-pos-err { background: #fde2df; color: #a3271a; padding: 8px 12px; border-radius: 8px; }
-.hf-pos-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; padding: 6px 4px; }
-.hf-pos-total b { font-size: 40px; }
-.hf-pos-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.hf-pos-key { height: 48px; font-size: 22px; font-weight: 600; }
-.hf-pos-btn { min-height: 46px; font-size: 17px; white-space: normal; }
-.hf-pos-btn small { opacity: .6; font-size: 12px; margin-left: 4px; }
-.hf-pos-pay { background: #2e9e48 !important; color: #fff !important; border: none; min-height: 64px; font-size: 26px; font-weight: 700; width: 100%; }
-.hf-pos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.hf-pos-noshift { margin: auto; text-align: center; display: flex; flex-direction: column; gap: 20px; min-width: 360px; }
-.hf-pos-big { font-size: 28px; font-weight: 600; }
-.hf-pos-paybox { display: flex; flex-direction: column; gap: 14px; font-size: 18px; }
-.hf-pos-paytotal b, .hf-pos-change b { font-size: 34px; }
-.hf-pos-kinds .btn { min-width: 140px; min-height: 48px; font-size: 18px; }
-.hf-pos-received { font-size: 28px !important; height: 56px !important; }
-.hf-pos-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.hf-pos-quick .btn { min-height: 48px; min-width: 80px; font-size: 18px; }
-`;
