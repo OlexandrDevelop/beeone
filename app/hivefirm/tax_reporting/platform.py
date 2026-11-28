@@ -4,7 +4,6 @@
 """Platform registration for the tax_reporting subsystem."""
 
 DESK = {
-    "Звітність": ["Report Kind"],
     "vat": [
         "Report Kind",
         "Tax Parameter",

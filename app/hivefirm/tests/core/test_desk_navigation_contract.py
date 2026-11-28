@@ -33,7 +33,7 @@ EXPECTED_HUBS = [
 ]
 CORE_EXTRA_SECTIONS = {"registers"}  # the beeone core section: allowed, but must be Ukrainian
 LATIN = re.compile(r"[A-Za-z]")
-ALLOWED_LATIN_WORDS = ("CRM", "BOM", "P&L", "Cash Flow")
+ALLOWED_LATIN_WORDS = ("CRM", "BOM", "P&L", "Cash Flow", "M.E.Doc")
 REF_GROUP = "Довідники"
 REPORT_GROUP = "Звіти"
 DESKTOP_PAGE = "beeone-desktop"
