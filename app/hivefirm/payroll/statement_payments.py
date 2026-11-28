@@ -43,23 +43,27 @@ def eligible_statements(organization, payout_method=None, doctype=None):
     rows = frappe.get_all(
         DOCTYPE, filters=filters, fields=["name", "total_amount", "paid_amount"], order_by="posting_date asc, name asc", limit_page_length=0
     )
-    return [r.name for r in rows if round(flt(r.total_amount) - flt(r.paid_amount), 2) > 0]
+    return [r.name for r in rows if payout_rows(r.name)]
 
 
-def payout_rows(name):
+def payout_rows(name, exclude=None):
     """The rows for the money documents: (employee, amount − paid, iban) with the remainder above zero, in row order."""
     doc = frappe.get_doc(DOCTYPE, name)
+    from hivefirm.payroll.deposits import deposited_by_employee
+
+    deposited = deposited_by_employee(name)
+    paid = paid_by_employee(name, exclude=exclude)
     result = []
     for row in doc.get("employees") or []:
-        rest = round(flt(row.amount) - flt(row.paid), 2)
+        rest = round(flt(row.amount) - flt(paid.get(row.employee)) - flt(deposited.get(row.employee)), 2)
         if rest > 0:
             result.append({"employee": row.employee, "amount": rest, "iban": row.iban})
     return result
 
 
-def distribute(name, payment_amount):
+def distribute(name, payment_amount, exclude=None):
     """Spreads the payment over the rows in row order, not above the remainder of a row; rows with zero are not returned."""
-    rows = payout_rows(name)
+    rows = payout_rows(name, exclude=exclude)
     remainder = round(sum(r["amount"] for r in rows), 2)
     rest = round(flt(payment_amount), 2)
     if rest > remainder:
@@ -74,8 +78,12 @@ def distribute(name, payment_amount):
     return result
 
 
-def paid_by_employee(name):
+def paid_by_employee(name, exclude=None):
     """{employee: Σ expense of «Розрахунки з персоналом»} written by the posted payouts of the statement."""
+    if frappe.db.get_value(DOCTYPE, name, 'statement_kind') == 'deposited':
+        from hivefirm.payroll.deposits import paid_by_employee as deposited_paid
+
+        return deposited_paid(name, exclude=exclude)
     pay_period = frappe.db.get_value(DOCTYPE, name, "pay_period")
     paid = {}
     for doctype in PAYOUT_DOCTYPES:
@@ -84,6 +92,8 @@ def paid_by_employee(name):
         payouts = frappe.get_all(
             doctype, filters={"docstatus": 1, "operation_kind": PAYOUT_KIND, "payroll_sheet": name}, pluck="name", limit_page_length=0
         )
+        if exclude and doctype == exclude[0]:
+            payouts = [p for p in payouts if p != exclude[1]]
         if not payouts:
             continue
         rows = frappe.get_all(

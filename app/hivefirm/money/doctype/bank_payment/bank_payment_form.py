@@ -815,9 +815,9 @@ def loan_body(doc):
 
 
 def payroll_sheet_balance(sheet):
-    """What is left to pay by the sheet: the total minus the paid part."""
-    total, paid = frappe.db.get_value("Payroll Statement", sheet, ["total_amount", "paid_amount"]) or (0, 0)
-    return round(float(total or 0) - float(paid or 0), 2)
+    from hivefirm.payroll.statement_payments import payout_rows
+
+    return round(sum(r['amount'] for r in payout_rows(sheet)), 2)
 
 
 def _fill_loan_contract(doc):

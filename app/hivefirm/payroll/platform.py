@@ -127,3 +127,9 @@ DESK["payroll"].append({"doctype": "Vacation Reserve Inventory", "subsection": "
 # T-2584: writ catalog and deductions report.
 DESK["payroll"].append({"doctype": "Writ of Execution", "subsection": "Нарахування і виплата"})
 DESK["payroll"].append({"doctype": "Writ Deductions", "subsection": "Звіти", "column": "reps"})
+
+# T-2588: serialize payouts with deposit commands before posting.
+for _deposit_payout_type in ('Cash Payment', 'Bank Payment'):
+    DOC_EVENTS.setdefault(_deposit_payout_type, {})['before_submit'] = 'hivefirm.payroll.deposits.before_payment'
+DESK['payroll'].append({'doctype': 'Payroll Deposit', 'subsection': 'Нарахування і виплата'})
+DESK['payroll'].append({'doctype': 'Depositors', 'subsection': 'Звіти', 'column': 'reps'})

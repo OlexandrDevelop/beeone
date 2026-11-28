@@ -119,11 +119,20 @@ def settlements(organization, employee, pay_period):
     balance_open = _signed_sum(organization, employee, first, last)
     net_accrued = flt(accrued - withheld, 2)
     paid = _month_sum(organization, employee, first, last, "expense")
-    balance_close = flt(balance_open + net_accrued - paid, 2)
+    deposited = _month_sum(organization, employee, first, last, 'expense', 'Payroll Deposit')
+    paid = flt(paid - deposited, 2)
+    balance_close = flt(balance_open + net_accrued - paid - deposited, 2)
+    deposit_balance = frappe.db.sql('''select coalesce(sum(
+        case when account_cr='662' and subconto_cr_1=%s then amount else 0 end
+        - case when account_dr='662' and subconto_dr_1=%s then amount else 0 end),0)
+        from `tabLedger Entry` where organization=%s and posting_date<=%s''',
+        (employee, employee, organization, last))[0][0]
     return {
         "balance_open": balance_open,
         "net_accrued": net_accrued,
         "paid": paid,
+        "deposited": deposited,
+        "deposit_balance": flt(deposit_balance, 2),
         "balance_close": balance_close,
         "overpaid": balance_close < 0,
     }

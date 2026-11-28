@@ -1,0 +1,81 @@
+{
+ "doctype": "DocType",
+ "name": "Payroll Deposit",
+ "module": "Payroll",
+ "autoname": "hash",
+ "istable": 0,
+ "is_submittable": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "posting_time",
+  "organization",
+  "payroll_statement",
+  "pay_period",
+  "employees",
+  "total_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "posting_time",
+   "fieldtype": "Time",
+   "label": "Posting Time",
+   "default": "Now",
+   "reqd": 1
+  },
+  {
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Organization",
+   "options": "Organization",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "payroll_statement",
+   "fieldtype": "Link",
+   "label": "Payroll Statement",
+   "options": "Payroll Statement",
+   "reqd": 1
+  },
+  {
+   "fieldname": "pay_period",
+   "fieldtype": "Date",
+   "label": "Pay Period",
+   "reqd": 1
+  },
+  {
+   "fieldname": "employees",
+   "fieldtype": "Table",
+   "label": "Employees",
+   "options": "Payroll Deposit Employee",
+   "reqd": 1
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Total Amount",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Бухгалтер із зарплати",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "report": 1,
+   "print": 1
+  }
+ ]
+}

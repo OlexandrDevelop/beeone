@@ -17,6 +17,18 @@ frappe.ui.form.on("Payroll Statement", {
 		}
 		if (["approved", "partially_paid"].includes(frm.doc.state)) {
 			frm.add_custom_button(__("Створити виплату"), () => hivefirm_payout(frm));
+			if (frm.doc.payout_method === "cash" && frm.doc.statement_kind === "wages") {
+				frm.add_custom_button(__("Депонувати"), () => {
+					const selected = frm.get_selected().employees || [];
+					const employees = (frm.doc.employees || []).filter(r => selected.includes(r.name)).map(r => r.employee);
+					const run = () => frappe.call({
+						method: "hivefirm.payroll.deposits.deposit_unpaid",
+						args: { name: frm.doc.name, employees },
+						callback(r) { if (r.message) frappe.set_route("Form", "Payroll Deposit", r.message); },
+					});
+					if (frm.is_dirty()) frm.save().then(run); else run();
+				});
+			}
 		}
 	},
 });

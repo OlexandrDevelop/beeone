@@ -100,9 +100,11 @@ def sheet_html(sheet, organization, pay_period):
         ("balance_open", "Борг на початок"),
         ("net_accrued", "Нараховано до виплати"),
         ("paid", "Виплачено"),
+        ("deposited", "Депоновано"),
+        ("deposit_balance", "Залишок депонованої зарплати"),
         ("balance_close", "Борг на кінець"),
     ):
-        value = settle[key]
+        value = settle.get(key, 0)
         # a negative debt is an overpayment: red
         parts.append(f"<tr><td>{_(label)}</td>{_cell(value, key.startswith('balance') and value < 0)}</tr>")
     parts.append("</table></div>")

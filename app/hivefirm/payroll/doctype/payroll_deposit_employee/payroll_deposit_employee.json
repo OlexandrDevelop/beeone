@@ -1,0 +1,32 @@
+{
+ "doctype": "DocType",
+ "name": "Payroll Deposit Employee",
+ "module": "Payroll",
+ "autoname": "hash",
+ "istable": 1,
+ "is_submittable": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

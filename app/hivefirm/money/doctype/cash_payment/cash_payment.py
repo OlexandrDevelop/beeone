@@ -673,29 +673,15 @@ class CashPayment(HiveFirmDocument):
         ]
 
     def payroll_movements(self) -> list[dict]:
-        """«Розрахунки з персоналом»: the payment is spread over the rows of the sheet in row order, not above the row balance."""
-        if self.get("operation_kind") != "payroll" or not self.get("payroll_sheet"):
+        from hivefirm.payroll.deposits import is_deposit_payment
+        from hivefirm.payroll.statement_payments import distribute
+
+        if self.get('operation_kind') != 'payroll' or not self.get('payroll_sheet') or is_deposit_payment(self):
             return []
-        pay_period = frappe.db.get_value("Payroll Statement", self.payroll_sheet, "pay_period")
-        rest = round(float(self.get("document_amount") or 0), 2)
-        rows = []
-        for line in frappe.get_doc("Payroll Statement", self.payroll_sheet).get("employees") or []:
-            if rest <= 0:
-                break
-            share = round(min(rest, float(line.amount or 0) - float(line.paid or 0)), 2)
-            if share <= 0:
-                continue
-            rest = round(rest - share, 2)
-            rows.append(
-                {
-                    "organization": self.organization,
-                    "employee": line.employee,
-                    "pay_period": pay_period,
-                    "amount": -self._base_amount(share),
-                    "direction": "expense",
-                }
-            )
-        return rows
+        period = frappe.db.get_value('Payroll Statement', self.payroll_sheet, 'pay_period')
+        return [dict(organization=self.organization, employee=r['employee'], pay_period=period,
+            amount=-self._base_amount(r['amount']), direction='expense')
+            for r in distribute(self.payroll_sheet, self.document_amount, exclude=(self.doctype, self.name))]
 
     def income_expense_movements(self) -> list[dict]:
         """«Доходи і витрати»: the kind «Інше» is an expense by the item and the business line of the document."""

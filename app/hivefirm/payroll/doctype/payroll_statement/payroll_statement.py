@@ -57,6 +57,9 @@ class PayrollStatement(HiveFirmDocument):
                 self.set(fieldname, None)
 
     def validate(self):
+        from hivefirm.payroll.deposits import validate_statement
+
+        validate_statement(self)
         self.check_state()
         self.check_header()
 
@@ -75,7 +78,9 @@ class PayrollStatement(HiveFirmDocument):
         """Posted payouts exist: the payouts of the statement in «Розрахунки з персоналом» (ZAR-082)."""
         if self.is_new():
             return False
-        return any(v > 0 for v in statement_payments.paid_by_employee(self.name).values())
+        from hivefirm.payroll.deposits import deposited_by_employee
+
+        return bool(deposited_by_employee(self.name)) or any(v > 0 for v in statement_payments.paid_by_employee(self.name).values())
 
     def on_trash(self):
         if self.has_payouts():
@@ -116,7 +121,12 @@ class PayrollStatement(HiveFirmDocument):
         for row in rows:
             title = frappe.db.get_value("Employee", row.employee, "title") or row.employee
             # an advance is paid before the month is accrued: the limit is the advance of the employee, not the debt
-            balance = advance.get(row.employee, 0) if advance is not None else _balance(self, row.employee)
+            if self.get('statement_kind') == 'deposited':
+                from hivefirm.payroll.deposits import available
+
+                balance = available(frappe.get_doc('Payroll Deposit', self.payroll_deposit)).get(row.employee, 0)
+            else:
+                balance = advance.get(row.employee, 0) if advance is not None else _balance(self, row.employee)
             if float(row.amount) > float(balance or 0):
                 frappe.throw(
                     _("Сума до виплати „{0}“ перевищує борг ({1})").format(title, _format_amount(balance)),
@@ -207,6 +217,8 @@ class PayrollStatement(HiveFirmDocument):
             frappe.throw(_("Організація й місяць відомості мають збігатися з нарахуванням"), frappe.ValidationError)
 
     def check_row_methods(self):
+        if self.get('statement_kind') == 'deposited':
+            return  # a depositor may request a different way of receiving the old debt
         if frappe.flags.get("in_migration_utp"):
             return  # the 1С history: the way of payment of the employee could change after the statement
         for row in self.get("employees") or []:

@@ -262,6 +262,8 @@ def get_columns():
         {"fieldname": "balance_open", "label": "Opening Debt", "fieldtype": "Currency", "precision": 2, "width": 120},
         {"fieldname": "net_accrued", "label": "Net Accrued", "fieldtype": "Currency", "precision": 2, "width": 120},
         {"fieldname": "paid", "label": "Paid", "fieldtype": "Currency", "precision": 2, "width": 120},
+        {"fieldname": "deposited", "label": "Deposited Wages", "fieldtype": "Currency", "precision": 2, "width": 120},
+        {"fieldname": "deposit_balance", "label": "Deposit Balance", "fieldtype": "Currency", "precision": 2, "width": 120},
         {"fieldname": "balance_close", "label": "Closing Debt", "fieldtype": "Currency", "precision": 2, "width": 120},
     ]
 
@@ -302,7 +304,7 @@ def sheet_rows(sheet, labels=SECTION_LABELS):
     rows.append(
         {"employee": employee, "section": "settlements", "earning_kind": _(labels["settlements"]), "indent": 0, "bold": 1,
          "drill": {"employee": employee, "section": "settlements"}}
-        | {key: sheet["settlements"][key] for key in ("balance_open", "net_accrued", "paid", "balance_close", "overpaid")}
+        | {key: sheet["settlements"][key] for key in ("balance_open", "net_accrued", "paid", "deposited", "deposit_balance", "balance_close", "overpaid")}
     )
     for row in rows:
         row["tones"] = row_tones(row)

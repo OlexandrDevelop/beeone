@@ -625,3 +625,7 @@ jinja = {
         "hivefirm.payroll.print_format.absence_forms.pfu_claim_context",
     ],
 }
+
+# T-2588: additive deposit account and movement metadata on existing and new sites.
+after_migrate = [*([after_migrate] if isinstance(after_migrate, str) else after_migrate),
+                 'hivefirm.payroll.setup.deposits.execute']

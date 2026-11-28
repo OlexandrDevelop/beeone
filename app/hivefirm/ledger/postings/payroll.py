@@ -139,3 +139,32 @@ def rule_zp_5(ctx: PostingContext) -> list[dict]:
             "content": "Нараховано ЄСВ",
         }
     ]
+
+
+@rule('ДЕП-1', 'Payroll Deposit', source='table:employees')
+def deposit_wages(ctx):
+    return [dict(dr='661', cr='662', amount=c.d(ctx.row.amount),
+        dr_subconto=build('661', employee=ctx.row.employee),
+        cr_subconto=build('662', employee=ctx.row.employee), content='Депоновано зарплату')]
+
+
+def _deposit_payout(ctx):
+    from hivefirm.payroll.deposits import is_deposit_payment
+
+    return is_deposit_payment(ctx.doc)
+
+
+@rule('ДЕП-2', 'Cash Payment', when=_deposit_payout)
+@rule('ДЕП-3', 'Bank Payment', when=_deposit_payout)
+def pay_depositor(ctx):
+    from hivefirm.payroll.statement_payments import distribute
+    from hivefirm.ledger.postings.money_cash import cash_money_side
+    from hivefirm.money.doctype.bank_payment.bank_payment import _with_bank
+
+    doc = ctx.doc
+    rows = [dict(dr='662', dr_subconto=build('662', employee=r['employee']),
+        amount=c.d(r['amount']), content='Виплата депонованої зарплати')
+        for r in distribute(doc.payroll_sheet, doc.document_amount, exclude=(doc.doctype, doc.name))]
+    if doc.doctype == 'Bank Payment':
+        return _with_bank(doc, rows)
+    return [{**r, **cash_money_side(doc, 'cr', r['amount'], r['amount'])} for r in rows]
