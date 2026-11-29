@@ -51,7 +51,7 @@ def _organization():
 
 
 def _vat_rate():
-    # 14 %: the tests create 0, 5, 7 and 20 % rates themselves, and a taxable rate is unique by its value
+    # 14 %: a taxable rate is unique by its value; a new site has the predefined vat_14 (T-2609), an older one may not
     name = frappe.db.get_value("VAT Rate", {"rate": 14, "vat_kind": "taxable"}, "name")
     if name:
         return name

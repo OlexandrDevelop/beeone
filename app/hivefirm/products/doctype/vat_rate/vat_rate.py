@@ -6,7 +6,16 @@ from frappe.model.naming import getseries
 from frappe.model.delete_doc import get_linked_docs, get_dynamic_linked_docs
 from hivefirm.core.catalog import HiveFirmCatalog
 
-SUPPLIED = {"vat_20", "vat_7", "vat_14", "vat_0", "vat_exempt", "vat_not_object"}
+# «Предвизначені елементи»: identifier, name, kind, rate
+SUPPLIED_RATES = (
+    ("vat_20", "20 %", "taxable", 20),
+    ("vat_7", "7 %", "taxable", 7),
+    ("vat_14", "14 %", "taxable", 14),
+    ("vat_0", "0 %", "taxable", 0),
+    ("vat_exempt", "Без ПДВ", "exempt", 0),
+    ("vat_not_object", "Не об'єкт", "not_object", 0),
+)
+SUPPLIED = {row[0] for row in SUPPLIED_RATES}
 
 
 class VATRate(HiveFirmCatalog):
@@ -45,3 +54,27 @@ class VATRate(HiveFirmCatalog):
     def on_trash(self):
         if self.name in SUPPLIED or get_linked_docs(self) or get_dynamic_linked_docs(self):
             frappe.throw(_("Предвизначену або використану ставку не можна видалити"))
+
+
+def ensure_supplied_rates():
+    """Create the missing predefined rates (a new site: after_install; an existing one: patch t2609_supplied_vat_rates).
+
+    Idempotent and data-preserving: an existing element is never changed or renamed. A predefined rate is skipped,
+    with a log line, when the site already has a taxable rate of the same value (a taxable rate is unique) or an
+    element with its name (`vat_name` is unique): the user's element keeps its identity and references.
+    """
+    if not frappe.db.table_exists("VAT Rate"):
+        return []
+    created = []
+    for name, title, kind, rate in SUPPLIED_RATES:
+        if frappe.db.exists("VAT Rate", name):
+            continue
+        same = frappe.db.get_value("VAT Rate", {"vat_kind": "taxable", "rate": rate}, "name") if kind == "taxable" else None
+        same = same or frappe.db.get_value("VAT Rate", {"vat_name": title}, "name")
+        if same:
+            frappe.logger("hivefirm").info(f"VAT Rate {name} is not created: the site has {same}")
+            continue
+        doc = frappe.get_doc({"doctype": "VAT Rate", "vat_name": title, "vat_kind": kind, "rate": rate, "disabled": 0})
+        doc.insert(ignore_permissions=True, set_name=name)
+        created.append(name)
+    return created

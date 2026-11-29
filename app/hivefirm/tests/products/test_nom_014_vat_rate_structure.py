@@ -106,16 +106,17 @@ class TestNom014VatRateStructure(HiveFirmTestCase):
     def test_factory_make_vat_rate(self):
         """Фабрика створює коректну ставку ПДВ з полями vat_name, vat_kind, rate."""
         rate_doc = self._make_vat_rate(
-            vat_code="20",
-            vat_name="20 % (тест)",
+            vat_code="25",
+            # 20 % is the predefined vat_20 of the site, and a taxable rate is unique by its value
+            vat_name="25 % (тест)",
             vat_kind="taxable",
-            rate=20.0,
+            rate=25.0,
         )
         self.assertIsNotNone(rate_doc)
         val = lambda name: getattr(rate_doc, name, None) if not isinstance(rate_doc, dict) else rate_doc.get(name)
-        self.assertEqual(val("vat_name"), "20 % (тест)")
+        self.assertEqual(val("vat_name"), "25 % (тест)")
         self.assertEqual(val("vat_kind"), "taxable")
-        self.assertEqual(float(val("rate")), 20.0)
+        self.assertEqual(float(val("rate")), 25.0)
 
     def test_title_search_desk_and_translations(self):
         data = self._doctype_json()

@@ -1,12 +1,12 @@
 """Annual declaration arithmetic from docs/звітність/декларація-майновий-стан.md."""
 import frappe
 from hivefirm.tests.factories.tax_reporting import make_tax_book_entry, make_budget_settlement_entry
-from frappe.tests.utils import FrappeTestCase
-from hivefirm.tests.factories.company import make_organization
+from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.factories.company import make_hivefirm_settings, make_organization
 from hivefirm.tax_reporting.report.property_income_return.property_income_return import execute
 
 
-class TestPropertyIncome(FrappeTestCase):
+class TestPropertyIncome(HiveFirmTestCase):
     def test_documented_expenses_rates_and_prepaid_taxes(self):
         org = make_organization().name
         frappe.db.set_value("Organization", org, "vat_number", frappe.db.get_value("Organization", org, "edrpou") + "00")
@@ -111,6 +111,8 @@ class TestPropertyIncome(FrappeTestCase):
         from hivefirm.tests.factories.pricing import make_price_type
         from hivefirm.tests.factories.company import make_currency, make_user
         from hivefirm.tax_reporting.report.retail_fiscal_report.retail_fiscal_report import execute as fiscal
+        # a register needs retail; its contract factory takes a foreign settlement currency
+        make_hivefirm_settings(use_retail=1, use_multi_currency=1)
         currency = make_currency("UAH").name
         price_type = make_price_type(currency=currency, for_sale=1)
         user = make_user(roles=["Касир"]).name

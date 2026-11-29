@@ -21,7 +21,7 @@ from pathlib import Path
 import frappe
 
 from hivefirm.retail import enums
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 
 
 DOCTYPE = "Fiscal Device Setting"
@@ -257,7 +257,9 @@ class TestRoz002FiscalDeviceStructure(HiveFirmTestCase):
         second = self._make()
         self.assertNotEqual(first.name, second.name)
         self.assertNotEqual(first.fiscal_number, second.fiscal_number)
-        overridden = self._make(provider="checkbox", serial_number="SN1")
+        # Checkbox needs its credentials (docs/роздріб/фіскальні-пристрої.md: «Вкажіть ключ ліцензії» …)
+        overridden = self._make(provider="checkbox", serial_number="SN1", license_key="license-SN1",
+                                provider_login="cashier1", provider_password="pin-SN1")
         self.assertEqual(overridden.provider, "checkbox")
         self.assertEqual(overridden.serial_number, "SN1")
 
@@ -267,7 +269,7 @@ class TestRoz002FiscalDeviceStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.retail.platform")
         desk = getattr(platform, "DESK", None)
         self.assertIsInstance(desk, dict, "hivefirm.retail.platform.DESK must be a dict")
-        self.assertIn(DOCTYPE, desk.get("Роздріб", []))
+        self.assertIn(DOCTYPE, desk_names(desk.get("retail", [])))
         sections = frappe.get_hooks("beeone_sections")
         self.assertTrue(sections, "beeone_sections hook must be registered")
 

@@ -1,7 +1,7 @@
 # Copyright (c) 2026, HiveFirm contributors
 # License: MIT. See LICENSE
 
-"""T-2267 AC3: ЗП-1…5 — posting → Дт / Кт, amounts, subconto; «Відображати в бухобліку» off → none.
+"""T-2267 AC3: ЗП-1…5, ДЕП-1…3 — posting → Дт / Кт, amounts, subconto; «Відображати в бухобліку» off → none.
 
 Source of truth: docs/бухоблік/проводки-документів.md («зарплата»).
 """
@@ -67,3 +67,56 @@ class TestPayrollAccrualPostings(PostingCase):
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc())
+
+
+class TestPayrollDepositPostings(PostingCase):
+    """ДЕП-1…3 (T-2588, docs/зарплата/платіжна-відомість.md «Депонування»): the deposit Дт 661 Кт 662 by the employee; the payout
+    of a statement of the kind «Депонована зарплата» Дт 662 Кт 301 / 311 instead of ВКО-5 / СР-4.
+
+    The statement the payout reads is given by the test (as the movements of the registers): `is_deposit_payment` and the
+    spread of the payment over the rows of the statement; the real posting of the chain is covered by test_t2588_deposits.py.
+    """
+
+    def setUp(self):
+        super().setUp()
+        from hivefirm.tests.factories.company import make_bank_account, make_cash_box
+        from hivefirm.tests.factories.money import make_cash_flow_item
+
+        self.box = make_cash_box(organization=self.payer).name
+        self.bank = make_bank_account(owner=self.payer).name
+        self.flow = make_cash_flow_item(direction="payment").name
+
+    def _payout(self, doctype, amount, **values):
+        from unittest import mock
+
+        from hivefirm.tests.ledger.t2267_harness import make_real
+
+        data = dict(operation_kind="payroll", payroll_sheet="ВІД-T2267-1", currency=self.currency, cash_flow_item=self.flow,
+                    document_amount=amount, **values)
+        doc = make_real(doctype, self.payer, **data) if doctype == "Bank Payment" else make_doc(doctype, self.payer, **data)
+        rows = [{"employee": "Пр-6", "amount": amount}]
+        with mock.patch("hivefirm.payroll.deposits.is_deposit_payment", return_value=True), \
+                mock.patch("hivefirm.payroll.statement_payments.distribute", return_value=rows):
+            return entries(doc)
+
+    def test_dep_1_deposit_of_the_unpaid_wages(self):
+        doc = make_doc("Payroll Deposit", self.payer, payroll_statement="ВІД-T2267-1", pay_period="2026-11-01",
+                       employees=[{"employee": "Пр-6", "amount": 1000}, {"employee": "Пр-7", "amount": 600}])
+        result = entries(doc)
+        self.assertEqual(codes(result), ["ДЕП-1", "ДЕП-1"])
+        self.assertEntry(result[0], "661", "662", 1000, dr__employee="Пр-6", cr__employee="Пр-6")
+        self.assertEntry(result[1], "661", "662", 600, dr__employee="Пр-7", cr__employee="Пр-7")
+
+    def test_dep_2_cash_payout_of_the_deposited_wages(self):
+        result = self._payout("Cash Payment", 250, cash_box=self.box)
+        self.assertEqual(codes(result), ["ДЕП-2"])
+        self.assertEntry(result[0], "662", "301", 250, dr__employee="Пр-6", cr__cash_box=("Cash Box", self.box))
+
+    def test_dep_3_bank_payout_of_the_deposited_wages(self):
+        result = self._payout("Bank Payment", 1000, bank_account=self.bank, exchange_rate=1, exchange_multiplicity=1)
+        self.assertEqual(codes(result), ["ДЕП-3"])
+        self.assertEntry(result[0], "662", "311", 1000, dr__employee="Пр-6")
+
+    def test_reflect_off_no_entries(self):
+        self.assertSilent(make_doc("Payroll Deposit", self.payer, payroll_statement="ВІД-T2267-1", pay_period="2026-11-01",
+                                   employees=[{"employee": "Пр-6", "amount": 1000}]))

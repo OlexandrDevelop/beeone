@@ -70,6 +70,7 @@ def ensure_seed_data():
     from hivefirm.money.install import create_cash_flow_items
     from hivefirm.money.patches.register_archive_job import ensure_archive_job
     from hivefirm.money.patches.seed_cash_limits import ensure_cash_limits
+    from hivefirm.products.doctype.vat_rate.vat_rate import ensure_supplied_rates
 
     ensure_uah()
     ensure_predefined_business_lines()
@@ -82,4 +83,5 @@ def ensure_seed_data():
     ensure_cash_limits()
     ensure_archive_job()
     ensure_sequence()
+    ensure_supplied_rates()
     frappe.db.commit()

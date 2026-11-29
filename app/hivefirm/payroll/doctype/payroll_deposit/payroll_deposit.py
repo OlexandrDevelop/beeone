@@ -42,7 +42,8 @@ class PayrollDeposit(HiveFirmDocument):
         statement = frappe.get_doc('Payroll Statement', self.payroll_statement)
         statement.check_permission('write')
         self.validate()
-        if not ledger_enabled_on(self.organization, self.posting_date):
+        # the deposit is the entry Дт 661 Кт 662 (ДЕП-1): it is not posted without the ledger or with «Відображати в бухобліку» off
+        if not ledger_enabled_on(self.organization, self.posting_date) or not self.get('reflect_in_ledger'):
             frappe.throw(_('Для депонованої зарплати потрібен бухгалтерський облік у гривні'))
         if frappe.db.get_value('Cash Box', statement.cash_account, 'currency') != 'UAH':
             frappe.throw(_('Для депонованої зарплати потрібен бухгалтерський облік у гривні'))

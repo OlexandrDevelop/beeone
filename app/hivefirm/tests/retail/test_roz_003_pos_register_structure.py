@@ -13,6 +13,8 @@ Task specification vs docs:
   `deletion_mark` and keeps `disabled` as its mirror (as in ROZ-002): both are checked.
 - the docs give the display in the select form as «магазин і провайдер» and search by `title`;
   the specification gives search by `title` only: search fields are checked to contain `title`.
+- `fiscal_device` (T-2528, «Фіскальний пристрій»): not mandatory when the register is saved, mandatory to open a
+  shift; one device belongs to one register only.
 """
 
 import importlib
@@ -21,7 +23,7 @@ from pathlib import Path
 
 import frappe
 
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 
 
 DOCTYPE = "POS Register"
@@ -51,7 +53,7 @@ EXPECTED_FIELDS = {
 }
 
 REQUIRED = [
-    "title", "organization", "store", "warehouse", "fiscal_device", "cash_box", "currency",
+    "title", "organization", "store", "warehouse", "cash_box", "currency",
     "price_type", "retail_customer", "retail_contract", "business_line",
 ]
 READONLY = ["code", "currency", "disabled"]
@@ -69,6 +71,13 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
 
     def _app_root(self) -> Path:
         return Path(__file__).resolve().parents[2]
+
+    def setUp(self):
+        super().setUp()
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        # a register needs retail; its contract factory takes a foreign settlement currency
+        make_hivefirm_settings(use_retail=1, use_multi_currency=1)
 
     def _meta(self, doctype=DOCTYPE):
         self.assertTrue(frappe.db.exists("DocType", doctype), f"DocType '{doctype}' must exist")
@@ -111,7 +120,7 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
                 self.assertEqual(int(field.length or 0), length, f"Field '{fieldname}' length must be {length}")
         for fieldname in REQUIRED:
             self.assertTrue(meta.get_field(fieldname).reqd, f"Field '{fieldname}' must be mandatory")
-        for fieldname in ("acquiring_contract", "allow_negative_stock", "print_receipt", "deletion_mark"):
+        for fieldname in ("fiscal_device", "acquiring_contract", "allow_negative_stock", "print_receipt", "deletion_mark"):
             self.assertFalse(meta.get_field(fieldname).reqd, f"Field '{fieldname}' is optional")
         for fieldname in READONLY:
             self.assertTrue(meta.get_field(fieldname).read_only, f"Field '{fieldname}' must be read-only")
@@ -164,16 +173,25 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
     # ---------------------------------------------------------------- behavior in practice
 
     def test_cashier_roles_can_read_not_write(self):
+        from hivefirm.tests.factories.company import make_user
+
         self._ensure_role("Касир")
-        register = self._make()
-        with self.as_user(["Касир"]):
+        # a cashier reads the registers where they are in «Касири» (docs/роздріб/робоче-місце-касира.md «лише своїх кас»)
+        cashier = make_user(roles=["Касир"]).name
+        register = self._make(cashiers=[{"user": cashier}])
+        other = self._make()
+        previous = frappe.session.user
+        frappe.set_user(cashier)
+        try:
             doc = frappe.get_doc(DOCTYPE, register.name)
             doc.check_permission("read")
-            rows = frappe.get_list(DOCTYPE, filters={"name": register.name}, fields=["name", "title"])
+            rows = frappe.get_list(DOCTYPE, filters={"name": ["in", [register.name, other.name]]}, fields=["name", "title"])
             self.assertEqual([r["name"] for r in rows], [register.name])
             doc.title = "Змінена " + frappe.generate_hash(length=6)
             with self.assertRaises(frappe.PermissionError):
                 doc.save()
+        finally:
+            frappe.set_user(previous)
 
     def test_accountant_read_only(self):
         self._ensure_role(ACCOUNTANT)
@@ -188,11 +206,14 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
     def test_manager_can_write(self):
         from hivefirm.tests.factories import make_tag
         from hivefirm.tests.factories.company import make_user
+        from hivefirm.tests.factories.retail import make_fiscal_device_setting
 
         self._ensure_role("Керівник")
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType '{DOCTYPE}' must exist")
         source = self._make()
-        user = make_user()
+        user = make_user(roles=["Касир"])
+        # one device — one register: the new register gets a device of its own
+        device = make_fiscal_device_setting(organization=source.organization).name
         with self.as_user(["Керівник"]):
             doc = frappe.get_doc({
                 "doctype": DOCTYPE,
@@ -200,7 +221,7 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
                 "organization": source.organization,
                 "store": source.store,
                 "warehouse": source.warehouse,
-                "fiscal_device": source.fiscal_device,
+                "fiscal_device": device,
                 "cash_box": source.cash_box,
                 "currency": source.currency,
                 "price_type": source.price_type,
@@ -248,13 +269,31 @@ class TestRoz003PosRegisterStructure(HiveFirmTestCase):
         self.assertEqual(int(overridden.print_receipt), 1)
         self.assertEqual(int(overridden.allow_negative_stock), 1)
 
+    def test_fiscal_device_needed_to_open_a_shift_not_to_save(self):
+        """T-2528: a register is saved without a device; a shift is not opened on it; a device has one register."""
+        from hivefirm.retail.doctype.pos_shift.pos_shift import NO_FISCAL_DEVICE
+        from hivefirm.tests.factories.company import make_user
+        from hivefirm.tests.factories.retail import make_pos_shift
+
+        cashier = make_user(roles=["Касир"]).name
+        register = self._make(fiscal_device=None, cashiers=[{"user": cashier, "can_close_shift": 1}])
+        self.assertFalse(frappe.db.get_value(DOCTYPE, register.name, "fiscal_device"))
+        with self.assertRaises(frappe.ValidationError) as ctx:
+            make_pos_shift(pos_register=register.name, cashier=cashier)
+        self.assertIn(NO_FISCAL_DEVICE.format(register.title), str(ctx.exception))
+        other = self._make(organization=register.organization)
+        register.fiscal_device = other.fiscal_device
+        with self.assertRaises(frappe.ValidationError) as ctx:
+            register.save()
+        self.assertIn("використовується касою", str(ctx.exception))
+
     # ---------------------------------------------------------------- platform and translations
 
     def test_desk_registered(self):
         platform = importlib.import_module("hivefirm.retail.platform")
         desk = getattr(platform, "DESK", None)
         self.assertIsInstance(desk, dict, "hivefirm.retail.platform.DESK must be a dict")
-        self.assertIn(DOCTYPE, desk.get("Роздріб", []))
+        self.assertIn(DOCTYPE, desk_names(desk.get("retail", [])))
 
     def test_translations(self):
         import csv

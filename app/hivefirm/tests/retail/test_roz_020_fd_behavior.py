@@ -45,7 +45,14 @@ class TestRoz020FdBehavior(HiveFirmTestCase):
     def test_default_organization(self):
         organization = make_organization()
         user = make_user()
-        make_user_default(user=user.name, organization=organization.name)
+        # a new user gets its settings record automatically (KOM-164): its organization is set there
+        name = frappe.db.get_value("User Default", {"user": user.name})
+        if name:
+            settings = frappe.get_doc("User Default", name)
+            settings.organization = organization.name
+            settings.save(ignore_permissions=True)
+        else:
+            make_user_default(user=user.name, organization=organization.name)
         previous = frappe.session.user
         frappe.set_user(user.name)
         try:
@@ -137,6 +144,12 @@ class TestRoz020FdBehavior(HiveFirmTestCase):
         self.assertEqual(doc.provider_login, "cashier1")
         self.assertFalse(doc.code)
         doc.fiscal_number = _number()
+        # the cleared secrets are entered anew: Checkbox needs them (docs «Вкажіть ключ ліцензії»)
+        with self.assertRaises(frappe.ValidationError) as ctx:
+            frappe.get_doc(doc.as_dict()).insert(ignore_permissions=True)
+        self.assertIn("Вкажіть ключ ліцензії", str(ctx.exception))
+        doc.license_key = "license-" + doc.fiscal_number
+        doc.provider_password = "pin-" + doc.fiscal_number
         doc.insert(ignore_permissions=True)
         self.assertRegex(doc.code, r"^\d{9}$")
         self.assertNotEqual(doc.code, source.code)

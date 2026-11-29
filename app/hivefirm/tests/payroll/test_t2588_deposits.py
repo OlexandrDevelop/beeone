@@ -172,6 +172,21 @@ class TestDeposits(HiveFirmTestCase):
         self.assertEqual(self.sheet.paid_amount, 300)
         self.assertEqual(payout_rows(self.sheet.name)[0]['employee'], self.employees[1].name)
 
+    def test_deposit_has_the_accounting_flags_and_needs_the_ledger_one(self):
+        """docs/бухоблік/проводки-документів.md А1б п. 6: a document with the rules ДЕП-1 and a management register has both
+        flags; the deposit is the entry Дт 661 Кт 662, so it is not posted with «Відображати в бухобліку» off (T-2609)."""
+        meta = frappe.get_meta('Payroll Deposit')
+        self.assertTrue(meta.has_field('reflect_in_ledger') and meta.has_field('reflect_in_management'))
+        dep = self.deposit()
+        self.assertEqual((dep.reflect_in_ledger, dep.reflect_in_management), (1, 1))
+        dep.cancel()
+        doc = frappe.copy_doc(dep)
+        doc.reflect_in_ledger = 0
+        doc.insert(ignore_permissions=True)
+        with self.assertRaisesRegex(frappe.ValidationError, 'Для депонованої зарплати потрібен бухгалтерський облік'):
+            doc.submit()
+        self.assertFalse(frappe.db.exists('Ledger Entry', {'registrar_type': doc.doctype, 'registrar': doc.name}))
+
     def test_ordinary_bank_payroll_still_debits_661(self):
         account = make_bank_account(owner=self.org).name
         employee = self.employees[0]

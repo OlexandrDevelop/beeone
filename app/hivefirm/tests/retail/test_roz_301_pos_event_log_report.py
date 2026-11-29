@@ -12,7 +12,7 @@ from frappe.utils import add_days, now_datetime, nowdate
 from hivefirm.retail import pos_log
 from hivefirm.retail.report.pos_event_log_report import pos_event_log_report as report
 from hivefirm.tests.base import HiveFirmTestCase
-from hivefirm.tests.factories.company import make_user
+from hivefirm.tests.factories.company import make_hivefirm_settings, make_user
 from hivefirm.tests.factories.retail import make_pos_register
 
 DOCTYPE = "POS Event Log"
@@ -28,6 +28,8 @@ class TestRoz301PosEventLogReport(HiveFirmTestCase):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")
+        # a register needs retail; its contract factory takes a foreign settlement currency
+        make_hivefirm_settings(use_retail=1, use_multi_currency=1)
         self.cashier = make_user(roles=["Касир"]).name
         self.register = make_pos_register(cashiers=[{"user": self.cashier}]).name
         self.base = {"date_from": nowdate(), "date_to": nowdate(), "pos_register": self.register}

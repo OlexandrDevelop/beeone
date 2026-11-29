@@ -626,12 +626,14 @@ class TestMoneyReports(ReportsDataCase):
 
     def test_cash_book(self):
         """docs/гроші/звіт-касова-книга.md: a sheet for each day with an operation: 08.11 (receipt 300), 09.11 (payment 100), 30.11
-        (payment 150); the balance at the end of the last day is 50."""
+        (payment 150); the balance at the end of the last day is 50. D10 is not posted with a future date: before 30.11 it is
+        dated today (reference_dataset.py), and its sheet is on that day."""
         _cols, rows, _msg = self.run_report("money.report.cash_book.cash_book", **self.period(
             cash_box=self.ds.cash_box, currency="UAH"))
         days = [r for r in rows if r.get("sheet")]
         self.assertEqual([(str(r["date"]), d(r["receipt"]), d(r["payment"])) for r in days],
-                         [("2026-11-08", d(300), d(0)), ("2026-11-09", d(0), d(100)), ("2026-11-30", d(0), d(150))])
+                         [("2026-11-08", d(300), d(0)), ("2026-11-09", d(0), d(100)),
+                          (str(min(frappe.utils.getdate(TO), frappe.utils.getdate(frappe.utils.today()))), d(0), d(150))])
         self.assertAmount(days[-1]["closing"], 50, "«Касова книга»: closing")
 
     def test_bank_journal(self):
@@ -687,7 +689,13 @@ class TestVatReports(ReportsDataCase):
         self.assertEqual({k: (d(v["accrued"]), d(v["other"]), d(v["closing"])) for k, v in taxes.items()},
                          {"pit": (d(1800), d(0), d(1800)), "military_levy": (d(500), d(0), d(500)),
                           "ssc": (d(2200), d(0), d(2200)), "vat": (d(144), d(200), d(-56))})
-        total = [r for r in rows if r.get("bold")][0]
+        # the ledger report rows carry no bold (T-2579): the total of the organization is its own row, the last one
+        from hivefirm.tax_reporting.report.budget_settlements_report.budget_settlements_report import TOTAL_LABEL
+
+        total = [r for r in rows if r.get("tax") == frappe._(TOTAL_LABEL)]
+        self.assertEqual(len(total), 1, "«Розрахунки з бюджетом»: one total row")
+        self.assertIs(total[0], rows[-1], "«Розрахунки з бюджетом»: the total row is the last")
+        total = total[0]
         self.assertAmount(total["accrued"], sum(self.ledger_sum(a, "cr") for a in ("641", "642", "651")),
                           "«Розрахунки з бюджетом» Σ accrued ≠ «ОСВ» Кт 641 + 642 + 651")
         self.assertAmount(total["closing"], -sum(self.ledger_balance(a, TO) for a in ("641", "642", "651")),
@@ -903,5 +911,6 @@ class TestFinanceReports(ReportsDataCase):
         of the shipment 400) + cash 150 + receivables 64 + VAT 56 = 1970; liabilities 700 + capital/result 1270 = 1970.
         """
         _cols, rows, _msg = self.management("finance.report.management_balance_sheet.management_balance_sheet")
-        by_label = {r["label"]: d(r["balance"]) for r in rows if r.get("bold")}
+        # the ledger report rows carry no bold (T-2579): the totals and the control row are found by their labels
+        by_label = {r["label"]: d(r["balance"]) for r in rows if r.get("label") in ("Σ Актив", "Σ Пасив", "Актив − Пасив")}
         self.assertEqual((by_label["Σ Актив"], by_label["Σ Пасив"], by_label["Актив − Пасив"]), (d(1970), d(1970), d(0)))

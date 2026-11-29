@@ -169,11 +169,17 @@ class TestRoz005PosCashRegisterStructure(HiveFirmTestCase):
     def setUp(self):
         super().setUp()
         _bind_controller()
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        # a register needs retail; its contract factory takes a foreign settlement currency
+        make_hivefirm_settings(use_retail=1, use_multi_currency=1)
 
     def _cash(self):
+        from hivefirm.tests.factories.company import make_user
         from hivefirm.tests.factories.retail import make_pos_register
 
-        return make_pos_register()
+        # a shift is opened by a cashier of the register (docs/роздріб/зміна.md «користувач є касиром каси»)
+        return make_pos_register(cashiers=[{"user": make_user(roles=["Касир"]).name, "can_close_shift": 1}])
 
     def _rows(self, register):
         return frappe.db.count(REGISTER, {"pos_register": register.name})
@@ -258,8 +264,10 @@ class TestRoz005PosCashRegisterStructure(HiveFirmTestCase):
         from hivefirm.tests.factories.retail import make_closed_pos_shift, make_pos_shift
 
         cash = self._cash()
-        shift_a = make_closed_pos_shift(pos_register=cash.name)
-        shift_b = make_pos_shift(pos_register=cash.name)
+        # the first shift is closed (08:30) before the second one opens (docs/роздріб/зміна.md: one open shift per register,
+        # «Дата відкриття раніше за закриття попередньої зміни»)
+        shift_a = make_closed_pos_shift(pos_register=cash.name, closed_at=f"{frappe.utils.today()} 08:30:00")
+        shift_b = make_pos_shift(pos_register=cash.name, posting_time="09:00:00")
         _post(cash, "receipt", 100, shift=shift_a)
         _post(cash, "expense", 40, shift=shift_b)
         self.assertEqual(_balance(pos_register=cash.name), 60)

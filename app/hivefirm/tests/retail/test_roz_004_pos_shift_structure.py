@@ -20,7 +20,7 @@ from pathlib import Path
 
 import frappe
 
-from hivefirm.tests.base import HiveFirmTestCase
+from hivefirm.tests.base import HiveFirmTestCase, desk_names
 
 DOCTYPE = "POS Shift"
 ACCOUNTANT = "Бухгалтер-обліковець"
@@ -65,6 +65,13 @@ EXPECTED_FIELDS = {
 class TestRoz004PosShiftStructure(HiveFirmTestCase):
     """POS Shift: structure, numbering, rights, factories, desk."""
 
+    def setUp(self):
+        super().setUp()
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        # a register needs retail; its contract factory takes a foreign settlement currency
+        make_hivefirm_settings(use_retail=1, use_multi_currency=1)
+
     def _app_root(self) -> Path:
         return Path(__file__).resolve().parents[2]
 
@@ -86,6 +93,11 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
         if not frappe.db.exists("Role", role):
             frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(ignore_permissions=True)
 
+    def _closed_source(self):
+        """One open shift per register (docs/роздріб/зміна.md «На касі уже відкрито зміну»): the source shift is closed, and
+        closed (08:30) before the new one opens (09:00) — «Дата відкриття раніше за закриття попередньої зміни»."""
+        return self._factory("make_closed_pos_shift", closed_at=f"{frappe.utils.today()} 08:30:00")
+
     def _values(self, source) -> dict:
         return {
             "doctype": DOCTYPE,
@@ -103,7 +115,8 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
     def test_header_fields(self):
         meta = self._meta()
         self.assertEqual(str(meta.module).strip().lower(), "retail")
-        self.assertEqual(meta.title_field, "name")
+        # the shift is shown by its number (docs «Номер» `name`); the platform takes `name` when title_field is empty
+        self.assertEqual(meta.get_title_field(), "name")
         self.assertFalse(meta.istable)
         self.assertFalse(meta.issingle)
         for fieldname, (fieldtype, options, length, reqd) in EXPECTED_FIELDS.items():
@@ -161,7 +174,7 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
     # ---------------------------------------------------------------- behavior in practice
 
     def test_default_state_open_and_mode_online(self):
-        source = self._factory("make_pos_shift")
+        source = self._closed_source()
         doc = frappe.get_doc(self._values(source))
         doc.insert(ignore_permissions=True)
         doc.reload()
@@ -184,7 +197,7 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
             scope_chars=0,
             reset="yearly",
         )
-        user = make_user().name
+        user = make_user(roles=[CASHIER]).name
         register = make_pos_register(organization=organization, cashiers=[{"user": user}])
         shift = self._factory("make_pos_shift", pos_register=register.name)
         self.assertEqual(shift.organization, organization)
@@ -194,7 +207,7 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
     def test_roles(self):
         self._ensure_role(CASHIER)
         self._ensure_role(ACCOUNTANT)
-        source = self._factory("make_pos_shift")
+        source = self._closed_source()
         with self.as_user([CASHIER]):
             doc = frappe.get_doc(self._values(source))
             doc.insert()
@@ -210,7 +223,7 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
 
     def test_head_can_create(self):
         self._ensure_role(HEAD)
-        source = self._factory("make_pos_shift")
+        source = self._closed_source()
         with self.as_user([HEAD]):
             doc = frappe.get_doc(self._values(source))
             doc.insert()
@@ -245,8 +258,8 @@ class TestRoz004PosShiftStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.retail.platform")
         desk = getattr(platform, "DESK", None)
         self.assertIsInstance(desk, dict)
-        self.assertIn(DOCTYPE, desk.get("Роздріб", []))
-        self.assertIn("POS Register", desk.get("Роздріб", []), "the earlier registration stays")
+        self.assertIn(DOCTYPE, desk_names(desk.get("retail", [])))
+        self.assertIn("POS Register", desk_names(desk.get("retail", [])), "the earlier registration stays")
         self.assertNotIn(DOCTYPE, getattr(platform, "POSTED_EDITABLE", []))
         from hivefirm.core.platform import get_posted_editable
 

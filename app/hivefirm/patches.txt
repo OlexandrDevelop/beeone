@@ -58,3 +58,4 @@ hivefirm.patches.t2587_sick_insurance
 hivefirm.patches.t2599_ssc_max_base
 
 hivefirm.patches.t2602_pos_agent
+hivefirm.patches.t2609_supplied_vat_rates

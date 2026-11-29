@@ -76,7 +76,8 @@ class TestTradeCycleBalance(HiveFirmTestCase):
         frappe.db.set_value("Counterparty", self.customer, "itn", "1234567890")
         self.supplier_contract = self._contract(self.supplier, "with_supplier")
         self.customer_contract = self._contract(self.customer, "with_customer")
-        self.vat20 = make_vat_rate(vat_kind="taxable", rate=20).name
+        # 20 % is the predefined vat_20 of a new site (a taxable rate is unique by its value)
+        self.vat20 = frappe.db.get_value("VAT Rate", {"vat_kind": "taxable", "rate": 20}) or make_vat_rate(vat_kind="taxable", rate=20).name
         self.item = make_item(vat_rate=self.vat20)
         self.warehouse = make_business_unit(unit_type="warehouse").name
         self.department = make_business_unit(unit_type="department").name

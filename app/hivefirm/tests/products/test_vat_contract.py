@@ -7,7 +7,8 @@ from hivefirm.patches.t1009_vat_contract import execute
 
 class TestVATContract(HiveFirmTestCase):
     def test_zero_exempt_and_not_object_are_distinct(self):
-        a = make_vat_rate(vat_name='Zero', rate=0, vat_kind='taxable')
+        # 0 % taxable is the predefined vat_0 (a taxable rate is unique by its value)
+        a = frappe.get_doc('VAT Rate', 'vat_0')
         b = make_vat_rate(vat_name='Exempt', rate=0, vat_kind='exempt')
         c = make_vat_rate(vat_name='Not object', rate=0, vat_kind='not_object')
         self.assertEqual({a.vat_kind, b.vat_kind, c.vat_kind}, {'taxable', 'exempt', 'not_object'})
@@ -18,15 +19,18 @@ class TestVATContract(HiveFirmTestCase):
                 make_vat_rate(vat_kind=kind, rate=5)
 
     def test_range_and_duplicate_taxable(self):
-        make_vat_rate(rate=20)
+        self.assertTrue(frappe.db.exists('VAT Rate', {'name': 'vat_20', 'vat_kind': 'taxable', 'rate': 20}))
         with self.assertRaises(frappe.ValidationError):
             make_vat_rate(rate=20)
+        make_vat_rate(rate=25)
+        with self.assertRaises(frappe.ValidationError):
+            make_vat_rate(rate=25)
         for rate in [-0.01, 100.01, 0.001]:
             with self.assertRaises(frappe.ValidationError):
                 make_vat_rate(rate=rate)
 
     def test_used_and_supplied_rates_are_protected(self):
-        original = make_vat_rate(rate=20)
+        original = make_vat_rate(rate=25)
         frappe.get_doc({'doctype': 'Contact', 'first_name': 'VAT contract link', 'links': [{'link_doctype': 'VAT Rate', 'link_name': original.name}]}).insert(ignore_permissions=True)
         original.rate = 21
         with self.assertRaises(frappe.ValidationError):
@@ -34,17 +38,14 @@ class TestVATContract(HiveFirmTestCase):
         original.reload()
         original.vat_name = 'Renamed'
         original.save(ignore_permissions=True)
-        supplied = make_vat_rate(rate=7)
-        # Names are the documented stable supplied identifiers; preserve identity.
-        from frappe.model.rename_doc import rename_doc
-        rename_doc('VAT Rate', supplied.name, 'vat_7', force=True, ignore_permissions=True)
+        # the documented stable supplied identifier, created by the install (T-2609)
         supplied = frappe.get_doc('VAT Rate', 'vat_7')
         supplied.disabled = 1
         with self.assertRaises(frappe.ValidationError):
             supplied.save(ignore_permissions=True)
 
     def test_permissions(self):
-        original = make_vat_rate(rate=20)
+        original = make_vat_rate(rate=25)
         for index, role in enumerate(['Керівник', 'Бухгалтер-обліковець', 'Менеджер з продажу', 'Закупівельник', 'Комірник', 'Касир', 'Технолог']):
             with self.subTest(role=role):
                 with self.as_user([role]):
@@ -74,6 +75,9 @@ class TestVATContract(HiveFirmTestCase):
             frappe.db.sql(f'ALTER TABLE "tabVAT Rate" ALTER COLUMN "{field}" DROP NOT NULL')
         # the rates already on the site (the test bootstrap's default rate) had their name in the legacy title
         frappe.db.sql('UPDATE "tabVAT Rate" SET "title" = "vat_name" WHERE "title" IS NULL')
+        # … and their kind in the legacy flags (the predefined «Без ПДВ» and «Не об'єкт» of a new site, T-2609)
+        frappe.db.sql('UPDATE "tabVAT Rate" SET "is_vat_free" = CASE WHEN "vat_kind" = \'exempt\' THEN 1 ELSE 0 END WHERE "is_vat_free" IS NULL')
+        frappe.db.sql('UPDATE "tabVAT Rate" SET "not_subject_to_vat" = CASE WHEN "vat_kind" = \'not_object\' THEN 1 ELSE 0 END WHERE "not_subject_to_vat" IS NULL')
         frappe.client_cache.delete_value('table_columns::tabVAT Rate')
 
     def test_migration_preserves_identity_and_references(self):
@@ -105,7 +109,7 @@ class TestVATContract(HiveFirmTestCase):
 
     def test_database_enforces_taxable_uniqueness(self):
         from psycopg2.errors import UniqueViolation
-        make_vat_rate(rate=20)
+        self.assertTrue(frappe.db.exists('VAT Rate', {'vat_kind': 'taxable', 'rate': 20}))
         execute()
         frappe.db.savepoint('duplicate_vat')
         with self.assertRaises(UniqueViolation):

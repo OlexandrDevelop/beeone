@@ -92,19 +92,20 @@ def build() -> Dataset:
         frappe.db.set_single_value("HiveFirm Settings", "accounting_currency", ds.currency)
     if not frappe.db.get_single_value("HiveFirm Settings", "accounting_start_date"):
         frappe.db.set_single_value("HiveFirm Settings", "accounting_start_date", "2026-01-01")
+    from hivefirm.finance.data.management_accounts import ensure_management_accounts
+
+    ensure_management_accounts()
+    # the predefined payroll kinds are installed by a patch; the install may commit, so it runs before the data is made
+    # and before the options below (committed, they stayed switched on for the next test files)
+    from hivefirm.payroll.setup.earning_kinds import ensure_predefined_kinds
+
+    ensure_predefined_kinds()
     frappe.db.set_single_value("HiveFirm Settings", "use_fixed_assets", 1)
     frappe.db.set_single_value("HiveFirm Settings", "use_multiple_organizations", 1)
     frappe.db.set_single_value("HiveFirm Settings", "use_payroll", 1)
     from hivefirm.company.settings import clear_settings_cache
 
     clear_settings_cache()
-    from hivefirm.finance.data.management_accounts import ensure_management_accounts
-
-    ensure_management_accounts()
-    # the predefined payroll kinds are installed by a patch; the install may commit, so it runs before the data is made
-    from hivefirm.payroll.setup.earning_kinds import ensure_predefined_kinds
-
-    ensure_predefined_kinds()
 
     organization = make_organization()
     ds.organization = organization.name

@@ -458,23 +458,23 @@ class TestPrd001SalesEnums(HiveFirmTestCase):
                 "Translations file hivefirm/sales/translations/uk.csv is empty"
             )
 
+        # the platform format of uk.csv: source, translation[, context]; a row without a context is global
+        # (docs/05-платформа.md «Правила HiveFirm», UI-009-1: the module files are the source of the translations), so
+        # a value of the enums is translated by a global row or by a row of the context «sales» (frappe._(…, context="sales"));
+        # a row of another context does not translate it
         translations: dict[str, str] = {}
         for r_idx, row in enumerate(rows, start=1):
             self.assertGreaterEqual(
                 len(row),
-                3,
-                f"Row {r_idx} ({row}) in translations/uk.csv must have at least 3 columns (source, translation, context)",
+                2,
+                f"Row {r_idx} ({row}) in translations/uk.csv must have the source and the translation",
             )
             key = row[0].strip()
             trans = row[1].strip()
-            ctx = row[2].strip()
-
-            self.assertEqual(
-                ctx,
-                "sales",
-                f"Row {r_idx} ({row}) in translations/uk.csv has context '{ctx}', expected 'sales'",
-            )
-            translations[key] = trans
+            ctx = row[2].strip() if len(row) > 2 else ""
+            self.assertTrue(trans, f"Row {r_idx} ({row}) in translations/uk.csv has an empty translation")
+            if ctx in ("", "sales") and (ctx == "sales" or key not in translations):
+                translations[key] = trans
 
         # Перевірка назв перерахувань
         for title_en, title_uk in EXPECTED_ENUM_TITLES.items():

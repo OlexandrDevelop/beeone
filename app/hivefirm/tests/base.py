@@ -8,6 +8,30 @@ except (ImportError, ModuleNotFoundError):
     from frappe.tests import IntegrationTestCase as FrappeTestCase
 
 
+def _settings_snapshot():
+    return dict(frappe.db.sql("""select field, value from "tabSingles" where doctype = 'HiveFirm Settings'"""))
+
+
+def _restore_settings(owner, snapshot):
+    """After the rollback of a class: the constants committed by its tests get the values they had before the class."""
+    import sys
+
+    from hivefirm.company.settings import clear_settings_cache
+
+    current = _settings_snapshot()
+    changed = sorted(field for field in set(snapshot) | set(current) if snapshot.get(field) != current.get(field))
+    if changed:
+        print(f"HiveFirm Settings committed by {owner}: {', '.join(changed)}; restored", file=sys.stderr)
+        for field in changed:
+            # the stored text as it was (set_single_value would store a converted value)
+            frappe.db.sql("""delete from "tabSingles" where doctype = 'HiveFirm Settings' and field = %s""", field)
+            if field in snapshot:
+                frappe.db.sql("""insert into "tabSingles" (doctype, field, value) values ('HiveFirm Settings', %s, %s)""",
+                              (field, snapshot[field]))
+        frappe.db.commit()
+    clear_settings_cache()
+
+
 class HiveFirmTestCase(FrappeTestCase):
     """Base test case for HiveFirm tests.
     Rolls back transaction after each test, provides user context, frozen date,
@@ -24,11 +48,22 @@ class HiveFirmTestCase(FrappeTestCase):
 
             before_tests()
             HiveFirmTestCase._bootstrapped = True
+        # the constants are cached in redis, which a rollback does not undo: a value a test switched on (use_*) stayed
+        # in the cache for the next test files. Each class starts and ends with the cache of the database values.
+        from hivefirm.company.settings import clear_settings_cache
+
+        clear_settings_cache()
+        # added before the rollback cleanup of the base: runs after it. A constant a test committed is put back, so that
+        # no test file leaves its HiveFirm Settings to the next ones; the class is named on stderr.
+        cls.addClassCleanup(_restore_settings, cls.__qualname__, _settings_snapshot())
         super().setUpClass()
 
     def tearDown(self):
         super().tearDown()
         frappe.db.rollback()
+        from hivefirm.company.settings import clear_settings_cache
+
+        clear_settings_cache()
 
     @contextmanager
     def on_date(self, target_date: str):
