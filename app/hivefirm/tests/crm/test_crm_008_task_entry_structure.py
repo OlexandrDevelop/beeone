@@ -481,10 +481,8 @@ class TestCrm008TaskEntryStructure(HiveFirmTestCase):
         from hivefirm.crm.platform import DESK
         self.assertIn("crm", DESK, "DESK must contain 'crm' section")
         crm_items = DESK["crm"]
-        str_items = [
-            item if isinstance(item, str) else item.get("target", "")
-            for item in crm_items
-        ]
+        from hivefirm.tests.base import desk_names
+        str_items = desk_names(crm_items)
         self.assertIn(
             "Task Entry",
             str_items,

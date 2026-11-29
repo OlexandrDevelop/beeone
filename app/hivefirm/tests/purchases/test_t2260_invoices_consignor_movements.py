@@ -74,7 +74,8 @@ class TestRegistration(HiveFirmTestCase):
         self.assertEqual(meta.movement_registers(SUPPLIER_INVOICE), ["Payment Calendar"])
         self.assertEqual(
             sorted(meta.movement_registers(REPORT)),
-            sorted(["Consignment Stock", "Purchases Register", "Supplier Settlements", "Income Expense"]),
+            # + Ledger Entry: «Бухгалтерський» of docs/закупівлі/звіт-комітенту.md
+            sorted(["Consignment Stock", "Purchases Register", "Supplier Settlements", "Income Expense", "Ledger Entry"]),
         )
 
 

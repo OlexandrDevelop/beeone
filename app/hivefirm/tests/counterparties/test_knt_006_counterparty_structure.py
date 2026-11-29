@@ -94,7 +94,9 @@ class TestKnt006CounterpartyStructure(HiveFirmTestCase):
         self.assertIn("is_group", fields)
         self.assertIn("parent_counterparty", fields)
         self.assertTrue(meta.get("has_groups") or meta.get("is_tree"))
-        self.assertFalse(any(f.get("fieldtype") == "Table" for f in fields.values()))
+        # the only table part: «Додаткові реквізити» (docs/компанія/додаткові-реквізити.md)
+        tables = {n: f.get("options") for n, f in fields.items() if f.get("fieldtype") == "Table"}
+        self.assertEqual(tables, {"attribute_values": "Object Attribute Value"})
         self.assertNotIn("owner_field", meta)
 
     def test_kind_options(self):

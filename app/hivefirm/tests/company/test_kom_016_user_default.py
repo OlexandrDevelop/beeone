@@ -361,6 +361,10 @@ class TestKom016UserDefault(HiveFirmTestCase):
             rows = list(csv.reader(stream))
         mapping = {row[0]: row[1] for row in rows if len(row) >= 2}
         self.assertEqual(mapping.get(DOCTYPE), "Налаштування користувачів")
+        app_mapping = {}
+        for module_csv in self._app_root().glob("*/translations/uk.csv"):
+            with module_csv.open(encoding="utf-8", newline="") as stream:
+                app_mapping.update({row[0]: row[1] for row in csv.reader(stream) if len(row) == 2 and row[1]})
 
         data = self._doctype_json()
         fields = self._fields()
@@ -368,7 +372,8 @@ class TestKom016UserDefault(HiveFirmTestCase):
             label = field.get("label")
             if label and field.get("fieldtype") not in ("Section Break", "Column Break"):
                 with self.subTest(label_of=fieldname):
-                    self.assertTrue(mapping.get(label), f"No uk translation for label '{label}'")
+                    # Frappe merges the uk.csv of every module: a shared label may live in another module ("Cashier Workplace" in retail)
+                    self.assertTrue(mapping.get(label) or app_mapping.get(label), f"No uk translation for label '{label}'")
         self.assertEqual(mapping.get(fields["ask_price_refill"]["label"]), "Питати про перезаповнення цін")
         order = data.get("field_order") or list(fields)
         tabs = [fields[n] for n in order if fields.get(n, {}).get("fieldtype") == "Tab Break"]

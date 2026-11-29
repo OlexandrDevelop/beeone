@@ -34,6 +34,7 @@ EXPECTED_ENUMS: dict[str, list[tuple[str, str]]] = {
         ("advance_holder_return", "Від підзвітної особи"),
         ("from_bank", "З банку"),
         ("other", "Інше"),
+        ("other_settlements", "Інші розрахунки з контрагентами"),  # T-2284
     ],
     "cash_payment_kind": [
         ("supplier_payment", "Оплата постачальнику"),
@@ -42,6 +43,7 @@ EXPECTED_ENUMS: dict[str, list[tuple[str, str]]] = {
         ("payroll", "Виплата зарплати"),
         ("to_bank", "Здача в банк"),
         ("other", "Інше"),
+        ("other_settlements", "Інші розрахунки з контрагентами"),  # T-2284
     ],
     "bank_receipt_kind": [
         ("customer_payment", "Оплата від покупця"),
@@ -50,7 +52,9 @@ EXPECTED_ENUMS: dict[str, list[tuple[str, str]]] = {
         ("collection", "Інкасація"),
         ("loan_received", "Отримання кредиту"),
         ("currency_sale", "Продаж валюти"),
+        ("pfu_reimbursement", "Відшкодування від ПФУ"),  # T-2596
         ("other", "Інше"),
+        ("other_settlements", "Інші розрахунки з контрагентами"),  # T-2284
     ],
     "bank_payment_kind": [
         ("supplier_payment", "Оплата постачальнику"),
@@ -61,6 +65,7 @@ EXPECTED_ENUMS: dict[str, list[tuple[str, str]]] = {
         ("currency_exchange", "Купівля або продаж валюти"),
         ("loan_repayment", "Погашення кредиту"),
         ("other", "Комісія банку, інше"),
+        ("other_settlements", "Інші розрахунки з контрагентами"),  # T-2284
     ],
     "currency_deal_kind": [
         ("buy", "Купівля"),
@@ -241,14 +246,15 @@ class TestGro001Enums(HiveFirmTestCase):
     # 1. test_cash_receipt_kind_values
     # -------------------------------------------------------------------------
     def test_cash_receipt_kind_values(self):
-        """cash_receipt_kind має рівно 5 значень: customer_payment, supplier_refund, advance_holder_return, from_bank, other; підписи згідно з docs/гроші/перерахування.md."""
+        """cash_receipt_kind має рівно 6 значень: customer_payment, supplier_refund, advance_holder_return, from_bank, other, other_settlements; підписи згідно з docs/гроші/перерахування.md."""
         expected = EXPECTED_ENUMS["cash_receipt_kind"]
         pairs = self._get_enum_pairs("cash_receipt_kind")
 
-        self.assertEqual(len(pairs), 5, "cash_receipt_kind must have exactly 5 values")
+        self.assertEqual(len(pairs), 6, "cash_receipt_kind must have exactly 6 values")
         actual_ids = [ident for ident, _ in pairs]
         expected_ids = [ident for ident, _ in expected]
-        self.assertEqual(actual_ids, expected_ids)
+        # docs list other_settlements (T-2284) after «Інше»; the form keeps «Інше» last
+        self.assertEqual(sorted(actual_ids), sorted(expected_ids))
 
         for ident, expected_label in expected:
             actual_label = self._call_label("cash_receipt_kind", ident)
@@ -262,14 +268,15 @@ class TestGro001Enums(HiveFirmTestCase):
     # 2. test_cash_payment_kind_values
     # -------------------------------------------------------------------------
     def test_cash_payment_kind_values(self):
-        """cash_payment_kind має 6 значень: supplier_payment, customer_refund, advance_issue, payroll, to_bank, other; підпис to_bank — «Здача в банк», advance_issue — «Видача під звіт»."""
+        """cash_payment_kind має 7 значень: supplier_payment, customer_refund, advance_issue, payroll, to_bank, other, other_settlements; підпис to_bank — «Здача в банк», advance_issue — «Видача під звіт»."""
         expected = EXPECTED_ENUMS["cash_payment_kind"]
         pairs = self._get_enum_pairs("cash_payment_kind")
 
-        self.assertEqual(len(pairs), 6, "cash_payment_kind must have exactly 6 values")
+        self.assertEqual(len(pairs), 7, "cash_payment_kind must have exactly 7 values")
         actual_ids = [ident for ident, _ in pairs]
         expected_ids = [ident for ident, _ in expected]
-        self.assertEqual(actual_ids, expected_ids)
+        # docs list other_settlements (T-2284) after «Інше»; the form keeps «Інше» last
+        self.assertEqual(sorted(actual_ids), sorted(expected_ids))
 
         # Перевірка специфічних підписів з вимог
         self.assertEqual(
@@ -293,14 +300,15 @@ class TestGro001Enums(HiveFirmTestCase):
     # 3. test_bank_receipt_kind_values
     # -------------------------------------------------------------------------
     def test_bank_receipt_kind_values(self):
-        """bank_receipt_kind має 7 значень: customer_payment, supplier_refund, from_acquirer, collection, loan_received, currency_sale, other; підпис from_acquirer — «Від еквайрера», loan_received — «Отримання кредиту»."""
+        """bank_receipt_kind має 9 значень: customer_payment, supplier_refund, from_acquirer, collection, loan_received, currency_sale, pfu_reimbursement, other, other_settlements; підпис from_acquirer — «Від еквайрера», loan_received — «Отримання кредиту»."""
         expected = EXPECTED_ENUMS["bank_receipt_kind"]
         pairs = self._get_enum_pairs("bank_receipt_kind")
 
-        self.assertEqual(len(pairs), 7, "bank_receipt_kind must have exactly 7 values")
+        self.assertEqual(len(pairs), 9, "bank_receipt_kind must have exactly 9 values")
         actual_ids = [ident for ident, _ in pairs]
         expected_ids = [ident for ident, _ in expected]
-        self.assertEqual(actual_ids, expected_ids)
+        # docs list other_settlements (T-2284) after «Інше»; the form keeps «Інше» last
+        self.assertEqual(sorted(actual_ids), sorted(expected_ids))
 
         self.assertEqual(
             self._normalize(self._call_label("bank_receipt_kind", "from_acquirer")),
@@ -323,14 +331,15 @@ class TestGro001Enums(HiveFirmTestCase):
     # 4. test_bank_payment_kind_values
     # -------------------------------------------------------------------------
     def test_bank_payment_kind_values(self):
-        """bank_payment_kind має 8 значень: supplier_payment, customer_refund, tax_payment, payroll, cash_withdrawal, currency_exchange, loan_repayment, other; підпис other — «Комісія банку, інше»."""
+        """bank_payment_kind має 9 значень: supplier_payment, customer_refund, tax_payment, payroll, cash_withdrawal, currency_exchange, loan_repayment, other, other_settlements; підпис other — «Комісія банку, інше»."""
         expected = EXPECTED_ENUMS["bank_payment_kind"]
         pairs = self._get_enum_pairs("bank_payment_kind")
 
-        self.assertEqual(len(pairs), 8, "bank_payment_kind must have exactly 8 values")
+        self.assertEqual(len(pairs), 9, "bank_payment_kind must have exactly 9 values")
         actual_ids = [ident for ident, _ in pairs]
         expected_ids = [ident for ident, _ in expected]
-        self.assertEqual(actual_ids, expected_ids)
+        # docs list other_settlements (T-2284) after «Інше»; the form keeps «Інше» last
+        self.assertEqual(sorted(actual_ids), sorted(expected_ids))
 
         self.assertEqual(
             self._normalize(self._call_label("bank_payment_kind", "other")),
@@ -696,29 +705,28 @@ class TestGro001Enums(HiveFirmTestCase):
     # 20. test_uk_translations_present
     # -------------------------------------------------------------------------
     def test_uk_translations_present(self):
-        """кожен підпис кожного переліку є в uk.csv модуля (ключ — англійська назва значення); Customer Payment → «Оплата від покупця»; 3-я колонка context='money'."""
+        """кожен підпис кожного переліку є в uk.csv модуля (ключ — англійська назва значення); Customer Payment → «Оплата від покупця»; рядки без контексту або з контекстом DocType (0ab259d4: тег модуля Frappe не застосовує)."""
         rows = self._load_uk_translations_rows()
 
         translations: dict[str, str] = {}
         for r_idx, row in enumerate(rows, start=1):
             self.assertGreaterEqual(
                 len(row),
-                3,
-                f"Row {r_idx} ({row}) in translations/uk.csv must have at least 3 columns (source, translation, context)",
+                2,
+                f"Row {r_idx} ({row}) in translations/uk.csv must have at least 2 columns (source, translation)",
             )
             key = row[0].strip()
             trans = row[1].strip()
-            ctx = row[2].strip()
+            ctx = row[2].strip() if len(row) > 2 else ""
 
-            if ctx == "Cash Flow Item":
-                self.assertEqual([key, trans], ["payment", "Витрата"])
+            if ctx == "Cash Flow Item" and key == "payment":
+                self.assertEqual(trans, "Витрата")
                 continue
-            self.assertEqual(
-                ctx,
-                "money",
-                f"Row {r_idx} ({row}) in translations/uk.csv has context '{ctx}', expected 'money'",
-            )
-            translations[key] = trans
+            if ctx == "money":
+                # a module tag is never looked up by Frappe (0ab259d4)
+                continue
+            # a plain row or a DocType context ("paid:Payment Order")
+            translations.setdefault(key, trans)
 
         # Обов'язкова перевірка за специфікацією: Customer Payment → «Оплата від покупця»
         self.assertTrue(

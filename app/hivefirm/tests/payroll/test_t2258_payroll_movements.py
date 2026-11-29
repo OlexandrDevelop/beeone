@@ -101,7 +101,8 @@ class TestT2258PayrollMovements(HiveFirmTestCase):
     def test_registers_declared_for_accrual(self):
         from frappe.beeone.registers import meta
 
-        self.assertEqual(sorted(meta.movement_registers(ACCRUAL)), sorted(REGISTERS))
+        # + Ledger Entry: ЗП-1 … ЗП-5 («Бухгалтерський», docs/зарплата/нарахування-зарплати.md)
+        self.assertEqual(sorted(meta.movement_registers(ACCRUAL)), sorted(REGISTERS + ["Ledger Entry"]))
 
     def test_declaration_connected_in_registration(self):
         from hivefirm.core import registration

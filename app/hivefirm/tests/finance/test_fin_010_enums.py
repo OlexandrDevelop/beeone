@@ -230,14 +230,10 @@ class TestFin010Enums(HiveFirmTestCase):
         for r in rows:
             self.assertGreaterEqual(
                 len(r),
-                3,
-                f"Row {r} in uk.csv must have at least 3 columns (key, translation, context)",
+                2,
+                f"Row {r} in uk.csv must have at least 2 columns (key, translation; a context column is optional since 0ab259d4)",
             )
-            context = r[2].strip()
-            self.assertTrue(
-                context.startswith("finance"),
-                f"Context for row {r} must be or start with 'finance', got '{context}'",
-            )
+            self.assertTrue(r[1].strip(), f"Empty translation in uk.csv row {r}")
 
         trans_dict = {r[0].strip(): r[1].strip() for r in rows}
         self.assertIn("by_cost_of_goods", trans_dict)

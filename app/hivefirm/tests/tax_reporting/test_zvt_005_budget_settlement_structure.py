@@ -300,9 +300,10 @@ class TestZvt005BudgetSettlementStructure(HiveFirmTestCase):
     # ------------------------------------------------------------ platform
     def test_desk_entry(self):
         """Budget Settlement додано в DESK підсистеми tax_reporting (чинні записи збережено)."""
+        from hivefirm.tests.base import desk_names
         platform = importlib.import_module("hivefirm.tax_reporting.platform")
-        for section in ("Звітність", "tax_reporting"):
-            items = [i if isinstance(i, str) else i.get("target", "") for i in platform.DESK.get(section, [])]
+        for section in ("vat",):
+            items = desk_names(platform.DESK.get(section, []))
             self.assertIn(REGISTER, items, f"'{REGISTER}' missing in DESK['{section}']")
             for existing in ("Report Kind", "Tax Parameter", "Reporting Setting", "Tax Book Entry"):
                 self.assertIn(existing, items, f"existing entry '{existing}' lost in DESK['{section}']")

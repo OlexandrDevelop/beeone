@@ -256,8 +256,7 @@ class TestZak027PurchaseReceiptStructure(HiveFirmTestCase):
         self.assertEqual(int(row["supplier_sku"].get("length") or 0), 100)
         self.assertEqual(row["row_supplier_order"]["options"], "Supplier Order")
         self.assertEqual(row["row_customer_order"]["options"], "Customer Order")
-        self.assertEqual(row["content"]["fieldtype"], "Data")
-        self.assertEqual(int(row["content"].get("length") or 0), 1024)
+        self.assertEqual(row["content"]["fieldtype"], "Small Text")  # Data allows 1–1000 chars; the 1024-char content is Small Text (T-1555)
         for fieldname in ("item", "qty", "uom", "price", "amount", "vat_rate", "vat_amount", "total"):
             with self.subTest(required=fieldname):
                 self.assertTrue(row[fieldname].get("reqd"), f"{fieldname} must be required")

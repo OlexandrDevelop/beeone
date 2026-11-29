@@ -163,10 +163,11 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
                 frappe.delete_doc("User", user.name, ignore_permissions=True, force=True)
 
     def test_desk_and_factory(self):
-        desk = importlib.import_module("hivefirm.ledger.platform").DESK
-        self.assertIn("Tax Kind", desk["ledger"])
+        from hivefirm.tests.base import desk_names
+        ledger_items = desk_names(importlib.import_module("hivefirm.ledger.platform").DESK["ledger"])
+        self.assertIn("Tax Kind", ledger_items)
         for existing in ("Subconto Kind", "Ledger Account"):
-            self.assertIn(existing, desk["ledger"])
+            self.assertIn(existing, ledger_items)
         make_tax_kind = getattr(self._factories(), "make_tax_kind", None)
         self.assertTrue(callable(make_tax_kind), "make_tax_kind factory is missing")
         first = make_tax_kind()

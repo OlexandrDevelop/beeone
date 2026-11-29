@@ -55,7 +55,7 @@ STOREKEEPER = "Комірник"
 
 KINDS = [
     "supplier_payment", "customer_refund", "tax_payment", "payroll", "cash_withdrawal", "currency_exchange",
-    "loan_repayment", "other",
+    "loan_repayment", "other", "other_settlements",  # other_settlements of T-2284
 ]
 DEAL_KINDS = ["buy", "sell"]
 CHARGE_KINDS = ["single_tax", "pit", "military_levy", "ssc_self", "income_tax", "vat"]
@@ -108,12 +108,15 @@ HEADER_LINKS = {
 REQUIRED = {
     "posting_date", "posting_time", "operation_kind", "organization", "bank_account", "currency", "exchange_rate",
     "exchange_multiplicity", "cash_flow_item", "document_amount",
+    "payment_purpose",  # «так для безготівкового платежу» (docs/гроші/списання-з-рахунку.md)
 }
 LENGTHS = {"bank_document_number": 20, "payment_purpose": 250}
 
 # fields mandatory only for some kinds of operation (docs, column «Обов'язкове»): the kinds that make them mandatory
 CONDITIONAL = {
-    "counterparty": {"supplier_payment", "customer_refund", "loan_repayment"},
+    "counterparty": {"supplier_payment", "customer_refund", "loan_repayment", "other_settlements"},
+    "ledger_account": {"other_settlements"},  # T-2284
+    "payroll_sheet": {"payroll"},  # GRO-162
     "cash_box": {"cash_withdrawal"},
     "currency_deal_kind": {"currency_exchange"},
     "currency_account": {"currency_exchange"},
@@ -122,12 +125,13 @@ CONDITIONAL = {
 # «за умови вид = Інше, або відсотки > 0»
 INTEREST_CONDITIONAL = ("income_expense_item", "business_line")
 NEVER_MANDATORY = ("counterparty_bank_account", "interest_amount", "bank_document_number", "bank_document_date",
-                   "payment_purpose", "statement_line", "comment")
+                   "statement_line", "comment", "payment_order")
 
 DETAIL_COLUMNS = {
     "contract", "order_type", "order", "settlement_document_type", "settlement_document", "invoice_type", "invoice",
     "settlement_type", "settlement_rate", "settlement_multiplicity", "settlement_amount", "payment_amount",
     "vat_rate", "vat_amount",
+    "payment_request",  # «додається колонка payment_request» (docs/гроші/видаток-з-каси.md, cfa03c1f)
 }
 DETAIL_REQUIRED = {
     "contract", "settlement_type", "settlement_rate", "settlement_multiplicity", "settlement_amount",
@@ -286,10 +290,11 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         from hivefirm.money.enums import BANK_PAYMENT_KIND
 
         field = _fields()["operation_kind"]
-        self.assertEqual([v for v, _ in BANK_PAYMENT_KIND], KINDS)
+        # the set of the docs; the form keeps «Комісія банку, інше» last (docs list other_settlements after it)
+        self.assertEqual(sorted(v for v, _ in BANK_PAYMENT_KIND), sorted(KINDS))
         # a mandatory Select has no blank first option: the first value would be put into an empty field
-        self.assertEqual(field.options.split("\n"), KINDS)
-        self.assertEqual(len(KINDS), 8)
+        self.assertEqual(field.options.split("\n"), [v for v, _ in BANK_PAYMENT_KIND])
+        self.assertEqual(len(KINDS), 9)
 
     def test_currency_deal_kind_options(self):
         from hivefirm.money.enums import CURRENCY_DEAL_KIND
@@ -336,11 +341,14 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
                 self.assertFalse(fields[fieldname].reqd)
                 self.assertFalse(fields[fieldname].mandatory_depends_on)
 
-    def test_payment_order_and_payroll_sheet_absent(self):
+    def test_payment_order_and_payroll_sheet(self):
+        """Added by GRO-161 / GRO-162 (docs/гроші/списання-з-рахунку.md)."""
         fields = _fields()
-        for fieldname in ("payment_order", "payroll_sheet"):
+        for fieldname, target in (("payment_order", "Payment Order"), ("payroll_sheet", "Payroll Statement")):
             with self.subTest(fieldname=fieldname):
-                self.assertNotIn(fieldname, fields, "added by GRO-161 / GRO-162")
+                self.assertIn(fieldname, fields)
+                self.assertEqual(fields[fieldname].fieldtype, "Link")
+                self.assertEqual(fields[fieldname].options, target)
 
     def test_required_header_enforced_on_save(self):
         template = make_bank_payment()
@@ -406,7 +414,9 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         self.assertEqual(field.options, DETAIL)
         columns = _columns(DETAIL)
         self.assertEqual(columns, DETAIL_COLUMNS)
-        self.assertNotIn("payment_request", columns, "the column is added by GRO-163")
+        # GRO-163: «Заявка» (docs/гроші/видаток-з-каси.md)
+        request = _fields(DETAIL)["payment_request"]
+        self.assertEqual((request.fieldtype, request.options, bool(request.reqd)), ("Link", "Payment Request", False))
 
     def test_payment_details_column_types(self):
         fields = _fields(DETAIL)
@@ -729,8 +739,9 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         for key, expected in ((DOCTYPE, "Списання з рахунку"), (DETAIL, "Розшифровка платежу"), (TAX_ROW, "Податки")):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
-                # the format of the existing rows: source, translation, module context
-                self.assertEqual(rows[key][1:], [expected, "money"])
+                # Frappe applies only plain rows or DocType contexts; a module tag in the third column is never looked up (0ab259d4)
+                self.assertEqual(rows[key][1], expected)
+                self.assertEqual(rows[key][2:], [])
                 self.assertEqual(frappe._(key, lang="uk", context="money"), expected)
         # every label resolves in the context of the module money: a row without context or a row of money
         known = set()

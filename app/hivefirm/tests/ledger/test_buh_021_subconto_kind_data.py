@@ -161,7 +161,15 @@ class TestBuh021SubcontoKindData(HiveFirmTestCase):
     def test_translations_in_ledger_uk_csv(self):
         path = Path(__file__).resolve().parent.parent.parent / "ledger" / "translations" / "uk.csv"
         with open(path, encoding="utf-8", newline="") as f:
-            tr = {r[0].strip(): r[1].strip() for r in csv.reader(f) if len(r) >= 2 and r[0].strip()}
+            rows = [r for r in csv.reader(f) if len(r) >= 2 and r[0].strip()]
+        tr = {r[0].strip(): r[1].strip() for r in rows}
+        plain = {r[0].strip() for r in rows if len(r) == 2 or not r[2].strip()}
         for code, (name, _ref, _dyn) in EXPECTED.items():
-            self.assertIn(code, tr, f"no uk translation for {code}")
-            self.assertTrue(tr[code].startswith(name), f"{code}: {tr[code]!r}")
+            with self.subTest(code=code):
+                self.assertIn(code, tr, f"no uk translation for {code}")
+                self.assertTrue(tr[code], f"empty uk translation for {code}")
+                if code in plain:
+                    # 0ab259d4: a plain identifier row is shared by the whole app («warehouse» → «Склад»,
+                    # «employee» → «Співробітник»); the uk name of the kind is its kind_name (test_names_and_types)
+                    continue
+                self.assertTrue(tr[code].startswith(name), f"{code}: {tr[code]!r}")

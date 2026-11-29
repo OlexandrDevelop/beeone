@@ -265,7 +265,7 @@ class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
         self.assertEqual(fields["event_document"]["fieldtype"], "Dynamic Link")
         self.assertEqual(fields["event_document"]["options"], "event_document_type")
         self.assertEqual(fields["event_document_type"]["options"], "DocType")
-        self.assertEqual(int(fields["item_description"].get("length") or 0), 1024)
+        self.assertEqual(fields["item_description"]["fieldtype"], "Small Text")  # Data allows 1–1000 chars; the 1024-char description is Small Text (T-1555)
         self.assertEqual(int(fields["uktzed_code"].get("length") or 0), 15)
         self.assertEqual(int(fields["exemption_code"].get("length") or 0), 20)
         self.assertEqual(fields["source_row"]["fieldtype"], "Int")

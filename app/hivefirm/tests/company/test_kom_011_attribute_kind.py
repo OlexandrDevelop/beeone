@@ -207,12 +207,13 @@ class TestKom011AttributeKind(HiveFirmTestCase):
     def test_desk_entry(self):
         """Additional Attribute Kind є в DESK модуля; у CHANGE_LOG відсутній."""
         from hivefirm.company import platform
+        from hivefirm.tests.base import desk_names
 
         desk = getattr(platform, "DESK", {})
         desk_items = []
         for items in desk.values():
             if isinstance(items, list):
-                desk_items.extend(items)
+                desk_items.extend(desk_names(items))
 
         self.assertIn(
             "Additional Attribute Kind",

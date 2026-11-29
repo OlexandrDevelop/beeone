@@ -40,6 +40,7 @@ RESOURCES = [
     "department",
     "income_expense_item",
     "business_line",
+    "non_production",  # MAI-062, docs/майно/параметри-амортизації.md
 ]
 SPEC_FIELDS = ["fixed_asset", "salvage_value", "is_depreciated", "start_date"]
 UK_NAMES = {
@@ -53,6 +54,7 @@ UK_NAMES = {
     "department": "Підрозділ витрат",
     "income_expense_item": "Стаття витрат",
     "business_line": "Напрям діяльності",
+    "non_production": "Невиробничий актив",
     "comment": "Коментар",
 }
 

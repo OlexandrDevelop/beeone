@@ -121,8 +121,12 @@ class TestPrd034CustomerOrderBasisSales(HiveFirmTestCase):
     def test_basis_registered(self):
         from hivefirm.sales import platform
 
-        found = {e["target"]: e for e in platform.BASIS if e.get("source") == ORDER}
+        # the documents of other subsystems on the basis of the order are PRD-035 (customer_order_basis_other)
+        module = "hivefirm.sales.doctype.customer_order.customer_order_basis."
+        found = {e["target"]: e for e in platform.BASIS
+                 if e.get("source") == ORDER and e["method"].startswith(module)}
         self.assertEqual(set(found), {INVOICE, SHIPMENT, ACT})
+        self.assertEqual(len([e for e in platform.BASIS if e.get("source") == ORDER and e["target"] in found]), 3)
         for target, entry in found.items():
             with self.subTest(target=target):
                 self.assertTrue(entry.get("submitted"))

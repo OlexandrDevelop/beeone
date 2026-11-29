@@ -194,19 +194,16 @@ class TestZvt002ReportKindStructure(HiveFirmTestCase):
                 f"Signer role options must contain '{exp_role}'; got: {signer_options}",
             )
 
-        # 3. Platform DESK registration in DESK['Звітність'] or DESK['tax_reporting']
+        # 3. Platform DESK registration in DESK['vat'] (section id of «ПДВ», SECTIONS_DEF)
         try:
             from hivefirm.tax_reporting import platform
+            from hivefirm.tests.base import desk_names
 
             desk = getattr(platform, "DESK", {})
-            registered = False
-            for sec in ("Звітність", "tax_reporting"):
-                if sec in desk and "Report Kind" in desk[sec]:
-                    registered = True
-                    break
-            self.assertTrue(
-                registered,
-                f"Report Kind must be registered in hivefirm.tax_reporting.platform.DESK under 'Звітність' or 'tax_reporting', got {desk}",
+            self.assertIn(
+                "Report Kind",
+                desk_names(desk.get("vat", [])),
+                f"Report Kind must be registered in hivefirm.tax_reporting.platform.DESK['vat'], got {desk}",
             )
         except (ImportError, ModuleNotFoundError) as exc:
             self.fail(f"Could not import hivefirm.tax_reporting.platform: {exc}")

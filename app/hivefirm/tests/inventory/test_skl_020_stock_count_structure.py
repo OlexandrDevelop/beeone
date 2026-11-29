@@ -364,7 +364,8 @@ class TestSkl020StockCountStructure(HiveFirmTestCase):
         self.assertIn(
             "Storage Bin", [entry["doctype"] for entry in platform.DESK["inventory"]], "existing DESK entries are preserved"
         )
-        self.assertNotIn(DOCTYPE, getattr(platform, "CHANGE_LOG", {}), "the change log is not required")
+        # docs/адміністрування/журнал-змін.md: the change log covers every posted document (ADM-02-4)
+        self.assertIn(DOCTYPE, getattr(platform, "CHANGE_LOG", []), "a posted document is in the change log")
 
     def test_factory_make_stock_count(self):
         doc = make_stock_count()

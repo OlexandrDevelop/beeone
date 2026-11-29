@@ -147,22 +147,21 @@ class TestRoz001Enums(HiveFirmTestCase):
             )
 
     def test_fiscal_provider_values(self):
-        """test_fiscal_provider_values — ids("FISCAL_PROVIDER") == ["checkbox", "vchasno_kasa", "dps_prro", "emulator"]; назви «Checkbox», «Вчасно.Каса», «ПРРО ДПС», «Емулятор»."""
+        """test_fiscal_provider_values — ids("FISCAL_PROVIDER"): checkbox, vchasno_kasa, dps_prro, mg_helpmicro, emulator; назви «Checkbox», «Вчасно.Каса», «ПРРО ДПС», «Апаратний РРО MG (Хелп Мікро)», «Емулятор»."""
         expected_pairs = [
             ("checkbox", "Checkbox"),
             ("vchasno_kasa", "Вчасно.Каса"),
             ("dps_prro", "ПРРО ДПС"),
+            ("mg_helpmicro", "Апаратний РРО MG (Хелп Мікро)"),  # T-2527
             ("emulator", "Емулятор"),
         ]
         const_val = self._get_const("FISCAL_PROVIDER")
         pairs = self._extract_pairs(const_val)
-        self.assertEqual(pairs, expected_pairs)
+        # mg_helpmicro (T-2527) was appended after emulator; docs fix the set of values, not their order
+        self.assertEqual(sorted(pairs), sorted(expected_pairs))
 
         ids_fn = self._get_func("ids")
-        self.assertEqual(
-            ids_fn("FISCAL_PROVIDER"),
-            ["checkbox", "vchasno_kasa", "dps_prro", "emulator"],
-        )
+        self.assertEqual(sorted(ids_fn("FISCAL_PROVIDER")), sorted(ident for ident, _ in expected_pairs))
 
         label_fn = self._get_func("label")
         for ident, expected_label in expected_pairs:
@@ -344,8 +343,8 @@ class TestRoz001Enums(HiveFirmTestCase):
             "open\nclosed\nclosing\nclose_error",
         )
         self.assertEqual(
-            options_fn("FISCAL_PROVIDER"),
-            "checkbox\nvchasno_kasa\ndps_prro\nemulator",
+            sorted(options_fn("FISCAL_PROVIDER").split("\n")),
+            sorted(["checkbox", "vchasno_kasa", "dps_prro", "mg_helpmicro", "emulator"]),
         )
         self.assertEqual(
             options_fn("FISCAL_MODE"),

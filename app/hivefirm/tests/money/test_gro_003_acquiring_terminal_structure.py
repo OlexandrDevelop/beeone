@@ -274,4 +274,5 @@ class TestGro003AcquiringTerminalStructure(HiveFirmTestCase):
 
         for row in rows:
             if row[0] == DOCTYPE:
-                self.assertEqual(row[2] if len(row) > 2 else "", "money")
+                # Frappe applies only plain rows or DocType contexts; a module tag in the third column is never looked up (0ab259d4)
+                self.assertEqual(row[2] if len(row) > 2 else "", "")

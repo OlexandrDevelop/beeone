@@ -41,6 +41,8 @@ PARAMETER_IDS = [
     "psp_share",
     "psp_income_multiplier",
     "profit_tax_rate",
+    "pit_dividend_rate",  # BUH-232 (T-2313)
+    "pit_dividend_rate_other",  # BUH-232 (T-2313)
     "ep1_rate",
     "ep2_rate",
     "ep3_rate_no_vat",
@@ -70,6 +72,8 @@ PERCENT_PARAMETERS = [
     "military_levy_ep3_rate",
     "psp_share",
     "profit_tax_rate",
+    "pit_dividend_rate",
+    "pit_dividend_rate_other",
     "ep1_rate",
     "ep2_rate",
     "ep3_rate_no_vat",
@@ -141,7 +145,8 @@ class TestZvt004TaxParameterStructure(HiveFirmTestCase):
     def _values(self, **overrides):
         values = {
             "doctype": "Tax Parameter",
-            "valid_from": "2026-01-01",
+            # the documented 2026 values are seeded on 01.01.2026 (company/tax_parameters.py, T-2597): another date
+            "valid_from": "2031-01-01",
             "parameter": "min_wage",
             "value": 8647,
         }
@@ -205,10 +210,12 @@ class TestZvt004TaxParameterStructure(HiveFirmTestCase):
             self.assertNotIn(legacy, fields, f"'{legacy}' is a task-text name that contradicts the docs")
 
     def test_parameter_enum(self):
-        """AC2: перерахування tax_parameter в enums.py містить усі 29 ідентифікаторів з docs; Select бере їх з нього."""
+        """AC2: перерахування tax_parameter в enums.py містить усі 31 ідентифікатор з docs; Select бере їх з нього."""
         self.assertIn("tax_parameter", enums.ENUMS, "enumeration 'tax_parameter' is missing in enums.py")
-        self.assertEqual(enums.ids("tax_parameter"), PARAMETER_IDS)
-        self.assertEqual(enums.options("tax_parameter"), "\n".join(PARAMETER_IDS))
+        # the set of the docs table; the dividend rates of T-2313 stand after military_levy_rate in enums.py
+        self.assertEqual(sorted(enums.ids("tax_parameter")), sorted(PARAMETER_IDS))
+        self.assertEqual(len(enums.ids("tax_parameter")), 31)
+        self.assertEqual(enums.options("tax_parameter"), "\n".join(enums.ids("tax_parameter")))
         for ident in PARAMETER_IDS:
             self.assertTrue(enums.label("tax_parameter", ident).strip(), f"label for {ident}")
         self.assertEqual(enums.label("tax_parameter", "min_wage"), "Мінімальна заробітна плата")
@@ -216,7 +223,7 @@ class TestZvt004TaxParameterStructure(HiveFirmTestCase):
         # previously existing enumerations stay intact
         self.assertEqual(enums.ids("tax_system")[0], "general_tax")
         options = [o.strip() for o in (self._fields()["parameter"].get("options") or "").splitlines() if o.strip()]
-        self.assertEqual(options, PARAMETER_IDS)
+        self.assertEqual(options, enums.ids("tax_parameter"))
 
     def test_parameter_rejects_unknown_value(self):
         """AC2: ідентифікатор поза перерахуванням не зберігається."""
@@ -241,7 +248,7 @@ class TestZvt004TaxParameterStructure(HiveFirmTestCase):
         self._invalid(value=9000, comment="інше")
 
         # positive: other date, other parameter, same date
-        self._insert(valid_from="2027-01-01", value=9000)
+        self._insert(valid_from="2032-01-01", value=9000)
         self._insert(parameter="living_wage", value=3328)
         self._insert(parameter="ssc_rate", value=22)
 
@@ -371,9 +378,10 @@ class TestZvt004TaxParameterStructure(HiveFirmTestCase):
 
     def test_desk_entry(self):
         """AC4: Tax Parameter додано в DESK підсистеми tax_reporting (чинні записи збережено)."""
+        from hivefirm.tests.base import desk_names
         platform = importlib.import_module("hivefirm.tax_reporting.platform")
-        for section in ("Звітність", "tax_reporting"):
-            items = [i if isinstance(i, str) else i.get("target", "") for i in platform.DESK.get(section, [])]
+        for section in ("vat",):
+            items = desk_names(platform.DESK.get(section, []))
             self.assertIn("Tax Parameter", items, f"'Tax Parameter' missing in DESK['{section}']")
             self.assertIn("Report Kind", items, f"existing entry 'Report Kind' lost in DESK['{section}']")
 

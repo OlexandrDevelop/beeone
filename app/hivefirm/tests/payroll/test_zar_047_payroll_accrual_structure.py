@@ -10,8 +10,9 @@ Where the task text differs from the docs, the tests follow the docs:
 - the name carries the two-digit year of the document date (docs/компанія/нумерація.md, «Період скидання»):
   НЗ-26-0000001, not НЗ-0000001; the counter is its own per organization; the names are unique in the whole
   database, so another organization in the same test has another prefix;
-- the «10 / 6 / 9 / 5 columns» of the task text count the implicit № ``idx``; stored are 9 / 5 / 8 / 5 fields;
-- ``production_order`` of the tables is added by ZAR-066: it is absent here;
+- the «10 / 6 / 9 / 5 columns» of the task text count the implicit № ``idx``; with the later documented columns
+  (``production_order`` of ZAR-066 in accruals/contributions, ``writ_of_execution``/``payee`` of T-2584 in deductions)
+  stored are 10 / 7 / 9 / 5 fields;
 - the author is the standard ``owner``; the document is submittable and has no states or operation kinds.
 
 Not covered here (behaviour belongs to ZAR-048…ZAR-069): the calculations and totals, the checks of posting,
@@ -45,18 +46,18 @@ TABLES = {
     "accruals": (
         "Payroll Accrual Item",
         {"employee", "earning_kind", "qty", "rate", "amount", "department", "business_line",
-         "income_expense_item", "is_manual"},
+         "income_expense_item", "production_order", "is_manual"},
         {"employee", "earning_kind", "amount", "department", "business_line", "income_expense_item"},
     ),
     "deductions": (
         "Payroll Accrual Deduction",
-        {"employee", "earning_kind", "base_amount", "rate_percent", "amount"},
+        {"employee", "earning_kind", "base_amount", "rate_percent", "amount", "writ_of_execution", "payee"},
         {"employee", "earning_kind", "base_amount", "amount"},
     ),
     "contributions": (
         "Payroll Accrual Contribution",
         {"employee", "earning_kind", "base_amount", "rate_percent", "amount", "department", "business_line",
-         "income_expense_item"},
+         "income_expense_item", "production_order"},
         {"employee", "earning_kind", "base_amount", "rate_percent", "amount", "department", "business_line",
          "income_expense_item"},
     ),
@@ -229,8 +230,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
     def test_accruals_columns(self):
         doctype, columns, required = TABLES["accruals"]
         self.assertEqual(_columns(doctype), columns)
-        self.assertEqual(len(columns) + 1, 10)  # with the implicit № `idx`
-        self.assertNotIn("production_order", columns)  # added by ZAR-066
+        self.assertEqual(len(columns) + 1, 11)  # with the implicit № `idx`; production_order of ZAR-066
         fields = _fields(doctype)
         for fieldname, target in {
             "employee": "Employee",
@@ -238,6 +238,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
             "department": "Business Unit",
             "business_line": "Business Line",
             "income_expense_item": "Income Expense Item",
+            "production_order": "Production Order",
         }.items():
             with self.subTest(link=fieldname):
                 self.assertEqual(fields[fieldname].fieldtype, "Link")
@@ -269,8 +270,13 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
     def test_deductions_columns(self):
         doctype, columns, required = TABLES["deductions"]
         self.assertEqual(_columns(doctype), columns)
-        self.assertEqual(len(columns) + 1, 6)
+        self.assertEqual(len(columns) + 1, 8)  # writ_of_execution and payee of T-2584 (виконавчі документи)
         self.assertNotIn("production_order", columns)
+        self.assertEqual(_fields(doctype)["writ_of_execution"].options, "Writ of Execution")
+        self.assertEqual(_fields(doctype)["payee"].options, "Counterparty")
+        for fieldname in ("writ_of_execution", "payee"):
+            with self.subTest(read_only=fieldname):
+                self.assertTrue(_fields(doctype)[fieldname].read_only)
         fields = _fields(doctype)
         self.assertEqual(fields["employee"].options, "Employee")
         self.assertEqual(fields["earning_kind"].options, "Earning Deduction Kind")
@@ -306,18 +312,18 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
     def test_contributions_columns(self):
         doctype, columns, required = TABLES["contributions"]
         self.assertEqual(_columns(doctype), columns)
-        self.assertEqual(len(columns) + 1, 9)
-        self.assertNotIn("production_order", columns)
+        self.assertEqual(len(columns) + 1, 10)  # production_order of ZAR-066
+        self.assertEqual(_fields(doctype)["production_order"].options, "Production Order")
         fields = _fields(doctype)
         self.assertEqual(fields["department"].options, "Business Unit")
         self.assertEqual(fields["business_line"].options, "Business Line")
         self.assertEqual(fields["income_expense_item"].options, "Income Expense Item")
         self.assertEqual(int(fields["rate_percent"].precision or 0), 4)
-        # every column except № is mandatory, the analytics included
+        # every column except № and the optional production_order is mandatory, the analytics included
         for fieldname in columns:
             with self.subTest(required=fieldname):
-                self.assertTrue(fields[fieldname].reqd)
-        self.assertEqual(required, columns)
+                self.assertEqual(bool(fields[fieldname].reqd), fieldname in required)
+        self.assertEqual(required, columns - {"production_order"})
 
     def test_contribution_row_required_columns_enforced(self):
         from hivefirm.tests.factories.payroll import make_earning_deduction_kind

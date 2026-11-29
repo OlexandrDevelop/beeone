@@ -205,16 +205,18 @@ class TestZar008EmployeeStructure(HiveFirmTestCase):
                     frappe.get_doc(data).insert(ignore_permissions=True)
 
     def test_catalog_properties(self):
-        """HiveFirmCatalog, module Payroll, no hierarchy, no child tables, deletion_mark present."""
+        """HiveFirmCatalog, module Payroll, no hierarchy, the only table part «Спеціальний стаж», deletion_mark present."""
         self._assert_exists()
         meta = _meta()
         self.assertEqual(meta.module, "Payroll")
         self.assertFalse(meta.is_tree)
         self.assertFalse(meta.istable)
         self.assertFalse(meta.is_submittable)
-        self.assertFalse(
-            [f.fieldname for f in meta.fields if f.fieldtype in ("Table", "Table MultiSelect")],
-            "Employee has no table parts",
+        # ТЧ «Спеціальний стаж» — джерело Д6 (docs/звітність/звіт-пдфо-вз-есв.md, T-2585)
+        self.assertEqual(
+            [(f.fieldname, f.options) for f in meta.fields if f.fieldtype in ("Table", "Table MultiSelect")],
+            [("special_service", "Employee Special Service")],
+            "Employee has the only table part «Спеціальний стаж»",
         )
         self.assertIn("deletion_mark", _fields())
         module = importlib.import_module("hivefirm.payroll.doctype.employee.employee")
@@ -235,7 +237,10 @@ class TestZar008EmployeeStructure(HiveFirmTestCase):
         self._assert_exists()
         js = Path(frappe.get_app_path("hivefirm", "payroll", "doctype", "employee", "employee.js"))
         self.assertTrue(js.exists(), "employee.js with the command buttons must exist")
-        labels = re.findall(r"""add_custom_button\(\s*__\(\s*["']([^"']+)["']""", js.read_text(encoding="utf-8"))
+        source = js.read_text(encoding="utf-8")
+        labels = re.findall(r"""add_custom_button\(\s*__\(\s*["']([^"']+)["']""", source)
+        # the HR commands go through a local helper `command(label, kind)` that calls add_custom_button(__(label))
+        labels += re.findall(r"""\bcommand\(\s*["']([^"']+)["']\s*,""", source)
         translated = {frappe._(label, lang="uk") for label in labels}
         for expected in ("Прийняти на роботу", "Перевести", "Звільнити"):
             self.assertIn(expected, translated, f"button '{expected}' missing")

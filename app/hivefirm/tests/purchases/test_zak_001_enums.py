@@ -526,7 +526,7 @@ class TestZak001Enums(HiveFirmTestCase):
     # -------------------------------------------------------------------------
 
     def test_translations_csv_context(self):
-        """test_translations_csv_context — uk.csv містить 3-ю колонку context='purchases'."""
+        """test_translations_csv_context — кожен рядок uk.csv має ключ і переклад; 3-я колонка (контекст) необов\'язкова з 0ab259d4."""
         csv_path = (
             Path(__file__).resolve().parent.parent.parent
             / "purchases"
@@ -553,12 +553,11 @@ class TestZak001Enums(HiveFirmTestCase):
         for row in rows:
             self.assertGreaterEqual(
                 len(row),
-                3,
-                f"Row {row} in uk.csv must have at least 3 columns (key, translation, context)",
+                2,
+                f"Row {row} in uk.csv must have at least 2 columns (key, translation; a context column is optional since 0ab259d4)",
             )
             key = row[0].strip()
             val = row[1].strip()
-            context = row[2].strip()
 
             self.assertTrue(
                 len(key) > 0,
@@ -567,10 +566,6 @@ class TestZak001Enums(HiveFirmTestCase):
             self.assertTrue(
                 len(val) > 0,
                 f"Empty translation in uk.csv row {row}",
-            )
-            self.assertTrue(
-                context == "purchases" or context.startswith("purchases:"),
-                f"Context for row {row} must be or start with 'purchases', got '{context}'",
             )
 
     # -------------------------------------------------------------------------

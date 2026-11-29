@@ -54,8 +54,8 @@ class TestAdm004ChangeLog(HiveFirmTestCase):
         administration = desk.get("administration", [])
         if isinstance(administration, dict):
             administration = administration.get("commands", administration.get("items", []))
-        return [item if isinstance(item, str) else item.get("target", item.get("name", ""))
-                for item in administration]
+        from hivefirm.tests.base import desk_names
+        return desk_names(administration)
 
     def test_change_log_registered(self):
         """Change Log View is a metadata view in Administration and uses versioning."""

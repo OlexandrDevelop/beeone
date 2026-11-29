@@ -252,10 +252,8 @@ class TestCrm005MailingOptOutStructure(HiveFirmTestCase):
         else:
             self.fail(f"Unexpected DESK['crm'] structure type: {type(crm_items)}")
 
-        str_items = [
-            item if isinstance(item, str) else item.get("target", "")
-            for item in items
-        ]
+        from hivefirm.tests.base import desk_names
+        str_items = desk_names(items)
         self.assertIn(
             "Mailing Opt Out",
             str_items,

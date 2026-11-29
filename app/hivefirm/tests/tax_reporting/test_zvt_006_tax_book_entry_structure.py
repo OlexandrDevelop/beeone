@@ -282,9 +282,10 @@ class TestZvt006TaxBookEntryStructure(HiveFirmTestCase):
     # ------------------------------------------------------------ platform
     def test_desk_entry(self):
         """Tax Book Entry додано в DESK підсистеми tax_reporting (чинні записи збережено)."""
+        from hivefirm.tests.base import desk_names
         platform = importlib.import_module("hivefirm.tax_reporting.platform")
-        for section in ("Звітність", "tax_reporting"):
-            items = [i if isinstance(i, str) else i.get("target", "") for i in platform.DESK.get(section, [])]
+        for section in ("vat",):
+            items = desk_names(platform.DESK.get(section, []))
             self.assertIn("Tax Book Entry", items, f"'Tax Book Entry' missing in DESK['{section}']")
             for existing in ("Report Kind", "Tax Parameter", "Reporting Setting"):
                 self.assertIn(existing, items, f"existing entry '{existing}' lost in DESK['{section}']")

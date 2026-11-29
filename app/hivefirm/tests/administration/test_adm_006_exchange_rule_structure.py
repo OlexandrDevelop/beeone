@@ -112,8 +112,8 @@ class TestAdm006ExchangeRuleStructure(HiveFirmTestCase):
         items = desk.get("administration", [])
         if isinstance(items, dict):
             items = items.get("commands", items.get("items", []))
-        targets = [item if isinstance(item, str) else item.get("target") for item in items]
-        self.assertIn("Exchange Rule", targets)
+        from hivefirm.tests.base import desk_names
+        self.assertIn("Exchange Rule", desk_names(items))
 
     def test_exchange_rule_ukrainian_translations(self):
         """DocType and field labels have Ukrainian translations."""

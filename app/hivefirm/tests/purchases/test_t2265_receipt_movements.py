@@ -265,5 +265,16 @@ class TestSupplierPrices(_Base):
 
 class TestRegisterList(_Base):
     def test_every_register_has_a_builder(self):
-        with mock.patch("hivefirm.company.settings.is_enabled", return_value=False):
-            self.assertEqual(set(mv.make_movements(_doc()).keys()), set(mv.MOVEMENT_REGISTERS))
+        # Management Entry (УП-ПН-1/2) reads the management chart of accounts: stubbed like the other lookups
+        ledger = "hivefirm.company.doctype.opening_balance_entry.opening_balance_ledger"
+        with mock.patch("hivefirm.company.settings.is_enabled", return_value=False), mock.patch(
+            f"{ledger}._chart", return_value=D(name="CHART")
+        ), mock.patch(f"{ledger}._entry", side_effect=lambda doc, chart, debit, credit, amount, content, *a, **kw: D(
+            debit=debit, credit=credit, amount=amount, content=content
+        )):
+            movements = mv.make_movements(_doc())
+        self.assertEqual(set(movements.keys()), set(mv.MOVEMENT_REGISTERS))
+        self.assertEqual(
+            [(e.debit, e.credit, e.amount) for e in movements[mv.MANAGEMENT_ENTRY]],
+            [("20.1", "31.1", 100.0), ("34", "31.1", 20.0)],
+        )

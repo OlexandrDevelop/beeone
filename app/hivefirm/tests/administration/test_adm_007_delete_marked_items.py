@@ -83,10 +83,8 @@ class TestAdm007DeleteMarkedItems(HiveFirmTestCase):
                 if isinstance(sec_val, dict):
                     sec_val = sec_val.get("commands", sec_val.get("items", []))
                 if isinstance(sec_val, (list, tuple)):
-                    for item in sec_val:
-                        target = item if isinstance(item, str) else item.get("target", item.get("name", ""))
-                        if target:
-                            items.append(target)
+                    from hivefirm.tests.base import desk_names
+                    items.extend(name for name in desk_names(sec_val) if name)
         return items
 
     def _get_fns(self):

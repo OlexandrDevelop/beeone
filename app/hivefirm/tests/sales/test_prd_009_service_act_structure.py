@@ -237,8 +237,7 @@ class TestPrd009ServiceActStructure(HiveFirmTestCase):
                 self.assertEqual(columns[fieldname]["fieldtype"], "Link")
                 self.assertEqual(columns[fieldname]["options"], target)
         self.assertEqual(columns["discount_percent"]["fieldtype"], "Percent")
-        self.assertEqual(columns["content"]["fieldtype"], "Data")
-        self.assertEqual(int(columns["content"].get("length") or 0), 1024)
+        self.assertEqual(columns["content"]["fieldtype"], "Small Text")  # Data allows 1–1000 chars; the 1024-char content is Small Text (T-1555)
         for fieldname in ("price", "discount_amount", "amount", "vat_amount", "total"):
             with self.subTest(currency=fieldname):
                 self.assertEqual(columns[fieldname]["fieldtype"], "Currency")

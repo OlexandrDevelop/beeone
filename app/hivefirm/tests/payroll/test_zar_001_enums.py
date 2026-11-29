@@ -27,7 +27,7 @@ EXPECTED_ENUM_COUNTS = {
     "schedule_type": 4,
     "timesheet_mark": 7,
     "earning_class": 3,
-    "calc_method": 10,
+    "calc_method": 11,  # + indexation (docs/зарплата/індексація.md)
     "payroll_record_kind": 3,
     "payout_method": 2,
     "payroll_statement_state": 4,
@@ -126,7 +126,9 @@ class TestZar001Enums(HiveFirmTestCase):
             reader = csv.reader(f)
             for row in reader:
                 if len(row) >= 2 and row[0].strip():
-                    translations[row[0].strip()] = row[-1].strip()
+                    # the translation is the 2nd column; a 3rd one is a DocType context (0ab259d4): the first row of
+                    # a source wins (the plain row or the context of the enum's own DocType comes first)
+                    translations.setdefault(row[0].strip(), row[1].strip())
         return translations
 
     def _check_translation(
@@ -181,7 +183,7 @@ class TestZar001Enums(HiveFirmTestCase):
         )
 
     def test_all_enums_present(self):
-        """test_all_enums_present — рівно 12 переліків з переліку вище; кількість значень: 3, 3, 3, 4, 7, 3, 10, 3, 2, 4, 2, 4."""
+        """test_all_enums_present — рівно 12 переліків з переліку вище; кількість значень: 3, 3, 3, 4, 7, 3, 11, 3, 2, 4, 2, 4."""
         mod = self._require_enums()
         expected_enums = [
             ("hr_operation_kind", 3),
@@ -190,7 +192,7 @@ class TestZar001Enums(HiveFirmTestCase):
             ("schedule_type", 4),
             ("timesheet_mark", 7),
             ("earning_class", 3),
-            ("calc_method", 10),
+            ("calc_method", 11),
             ("payroll_record_kind", 3),
             ("payout_method", 2),
             ("payroll_statement_state", 4),
@@ -235,7 +237,7 @@ class TestZar001Enums(HiveFirmTestCase):
                 )
 
     def test_values_identifiers_exact(self):
-        """test_values_identifiers_exact — ідентифікатори calc_method дорівнюють fixed, salary, hourly, piecework, sales_percent, percent_of_base, manual, pit, military_levy, ssc у цьому порядку."""
+        """test_values_identifiers_exact — ідентифікатори calc_method дорівнюють fixed, salary, hourly, piecework, sales_percent, percent_of_base, manual, indexation, pit, military_levy, ssc у цьому порядку."""
         pairs = self._get_enum_pairs("calc_method")
         actual_ids = [p[0] for p in pairs]
         expected_ids = [
@@ -246,6 +248,7 @@ class TestZar001Enums(HiveFirmTestCase):
             "sales_percent",
             "percent_of_base",
             "manual",
+            "indexation",  # docs/зарплата/індексація.md
             "pit",
             "military_levy",
             "ssc",
@@ -265,6 +268,7 @@ class TestZar001Enums(HiveFirmTestCase):
             "Sales percent",
             "Percent of base",
             "Manual",
+            "Indexation",
             "Personal income tax",
             "Military levy",
             "Unified social contribution",

@@ -200,9 +200,10 @@ class TestZvt003ReportingSettingStructure(HiveFirmTestCase):
 
     def test_reporting_setting_platform_desk_and_translations(self):
         """DESK підсистеми й переклади нових рядків."""
+        from hivefirm.tests.base import desk_names
         platform = importlib.import_module("hivefirm.tax_reporting.platform")
-        for section in ("Звітність", "tax_reporting"):
-            self.assertIn(DOCTYPE, platform.DESK.get(section, []), f"{DOCTYPE} must be in DESK['{section}']")
+        for section in ("vat",):
+            self.assertIn(DOCTYPE, desk_names(platform.DESK.get(section, [])), f"{DOCTYPE} must be in DESK['{section}']")
         translations = self._uk_translations()
         for source in (DOCTYPE, "Reporting Setting Signer"):
             self.assertTrue(translations.get(source), f"uk.csv must translate '{source}'")

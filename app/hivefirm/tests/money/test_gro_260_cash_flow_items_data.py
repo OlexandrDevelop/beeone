@@ -32,6 +32,12 @@ EXPECTED = {
     "acquiring": ("Надходження від еквайрінгу", "receipt", "operating"),
     "loans": ("Кредити та позики", "", "financing"),
     "currency_exchange": ("Купівля/продаж валюти", "", "operating"),
+    # financing items of GRO-358 (T-2343, T-2284)
+    "owner_contributions": ("Внески власників", "receipt", "financing"),
+    "dividends_paid": ("Виплата дивідендів", "payment", "financing"),
+    "loan_flows": ("Отримання / повернення позик", "", "financing"),
+    "lease_payments": ("Лізингові платежі", "payment", "financing"),
+    "interest_paid": ("Сплата відсотків", "payment", "financing"),
 }
 
 
@@ -60,8 +66,8 @@ class TestGro260CashFlowItemsData(HiveFirmTestCase):
         super().setUp()
         _run_install_patch()
 
-    def test_creates_14_predefined(self):
-        self.assertEqual(len(_rows()), 14)
+    def test_creates_19_predefined(self):
+        self.assertEqual(len(_rows()), 19)
         self.assertEqual(set(_by_id()), set(EXPECTED))
 
     def test_titles_and_directions(self):
@@ -70,6 +76,7 @@ class TestGro260CashFlowItemsData(HiveFirmTestCase):
             "customer_receipts", "supplier_payments", "payroll", "taxes",
             "advance_holder_issue", "advance_holder_return",
             "other_receipts", "other_payments", "acquiring",
+            "owner_contributions", "dividends_paid", "lease_payments", "interest_paid",
         ):
             title, direction, _activity = EXPECTED[pid]
             self.assertEqual(rows[pid].title, title, pid)
@@ -77,7 +84,7 @@ class TestGro260CashFlowItemsData(HiveFirmTestCase):
 
     def test_service_items_without_direction(self):
         rows = _by_id()
-        for pid in ("transfer", "opening_balance", "loans", "currency_exchange"):
+        for pid in ("transfer", "opening_balance", "loans", "currency_exchange", "loan_flows"):
             self.assertEqual(rows[pid].title, EXPECTED[pid][0], pid)
             self.assertFalse(rows[pid].direction, pid)
 
@@ -96,7 +103,7 @@ class TestGro260CashFlowItemsData(HiveFirmTestCase):
         frappe.db.set_value(DOCTYPE, name, "title", "Виручка")
         _run_install_patch()
         _run_install_patch()
-        self.assertEqual(len(_rows()), 14)
+        self.assertEqual(len(_rows()), 19)
         self.assertEqual(frappe.db.get_value(DOCTYPE, name, "title"), "Виручка")
         self.assertEqual(frappe.db.count(DOCTYPE, {"predefined_id": "customer_receipts"}), 1)
 
@@ -114,7 +121,7 @@ class TestGro260CashFlowItemsData(HiveFirmTestCase):
 
     def test_predefined_are_items_not_groups(self):
         rows = _rows()
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 19)
         for r in rows:
             self.assertEqual(r.is_group, 0, r.predefined_id)
             self.assertFalse(r.parent_item, r.predefined_id)

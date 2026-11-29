@@ -483,7 +483,7 @@ class TestVyr001Enums(HiveFirmTestCase):
     # -------------------------------------------------------------------------
 
     def test_translations_csv_context(self):
-        """test_translations_csv_context — uk.csv містить 3-ю колонку context='manufacturing'."""
+        """test_translations_csv_context — кожен рядок uk.csv має ключ і переклад; 3-я колонка (контекст) необов\'язкова з 0ab259d4."""
         csv_path = (
             Path(__file__).resolve().parent.parent.parent
             / "manufacturing"
@@ -510,14 +510,10 @@ class TestVyr001Enums(HiveFirmTestCase):
         for row in rows:
             self.assertGreaterEqual(
                 len(row),
-                3,
-                f"Row {row} in uk.csv must have at least 3 columns (key, translation, context)",
+                2,
+                f"Row {row} in uk.csv must have at least 2 columns (key, translation; a context column is optional since 0ab259d4)",
             )
-            context = row[2].strip()
-            self.assertTrue(
-                context == "manufacturing" or context.startswith("manufacturing:"),
-                f"Context for row {row} must be or start with 'manufacturing', got '{context}'",
-            )
+            self.assertTrue(row[1].strip(), f"Empty translation in uk.csv row {row}")
 
     # -------------------------------------------------------------------------
     # Тести функцій-помічників: options, default, обробка помилок

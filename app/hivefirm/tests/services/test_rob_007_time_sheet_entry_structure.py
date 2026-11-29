@@ -75,7 +75,7 @@ class TestTimeSheetEntryStructure(HiveFirmTestCase):
             ("customer_order", "Link", None),
             ("hours", "Float", None),
             ("is_billable", "Check", None),
-            ("description", "Data", None),
+            ("description", "Small Text", None),
         ):
             field = row.get_field(name)
             self.assertIsNotNone(field, f"Row field '{name}' must exist")

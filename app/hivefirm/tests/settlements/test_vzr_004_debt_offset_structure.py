@@ -32,7 +32,7 @@ FOLDER = APP / "settlements" / "doctype" / "debt_offset"
 CONTROLLER = "hivefirm.settlements.doctype.debt_offset.debt_offset"
 REGISTRY = "hivefirm.settlements.doctype.debt_offset.debt_offset_registry"
 UK_CSV = APP / "settlements" / "translations" / "uk.csv"
-DESK_KEY = "Взаєморозрахунки"
+DESK_KEY = "settlements"
 
 # fieldname -> (DocType, folder, documented column count incl. the implicit № `idx`)
 CHILDREN = {
@@ -341,7 +341,8 @@ class TestVzr004DebtOffsetStructure(HiveFirmTestCase):
         platform = importlib.import_module("hivefirm.settlements.platform")
         self.assertIn(DOCTYPE, platform.POSTED_EDITABLE)
         self.assertIn(DOCTYPE, platform.CHANGE_LOG)
-        self.assertIn(DOCTYPE, platform.DESK[DESK_KEY])
+        from hivefirm.tests.base import desk_names
+        self.assertIn(DOCTYPE, desk_names(platform.DESK[DESK_KEY]))
 
     def test_registry_collects_parts(self):
         """Code added in debt_offset_*_checks.py / *_movements.py is picked up without edits elsewhere."""

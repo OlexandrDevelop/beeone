@@ -226,8 +226,7 @@ class TestZak009SupplierInvoiceStructure(HiveFirmTestCase):
         self.assertEqual(_options(row["uom_doctype"]), ["UOM", "Item UOM"])
         self.assertEqual(row["conversion_factor"]["fieldtype"], "Float")
         self.assertEqual(str(row["conversion_factor"].get("default")), "1")
-        self.assertEqual(row["content"]["fieldtype"], "Data")
-        self.assertEqual(int(row["content"].get("length") or 0), 1024)
+        self.assertEqual(row["content"]["fieldtype"], "Small Text")  # Data allows 1–1000 chars; the 1024-char content is Small Text (T-1555)
         for fieldname in ("item", "qty", "uom", "price", "amount", "vat_rate", "vat_amount", "total"):
             with self.subTest(required=fieldname):
                 self.assertTrue(row[fieldname].get("reqd"), f"{fieldname} must be required")

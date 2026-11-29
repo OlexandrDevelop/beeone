@@ -444,8 +444,9 @@ class TestSkl002StorageBinStructure(HiveFirmTestCase):
         for label in GENERIC_LABELS:
             with self.subTest(context_of=label):
                 self.assertTrue(
-                    [r for r in by_source.get(label, []) if len(r) >= 3 and r[2] == "inventory"],
-                    f"Row for '{label}' must carry the module context 'inventory'",
+                    # Frappe looks a context up as a DocType ("Is Group:Storage Bin"), not a module tag (0ab259d4)
+                    [r for r in by_source.get(label, []) if len(r) >= 3 and r[2] == DOCTYPE],
+                    f"Row for '{label}' must carry the DocType context '{DOCTYPE}'",
                 )
         for row in rows:
             with self.subTest(row=row[0]):

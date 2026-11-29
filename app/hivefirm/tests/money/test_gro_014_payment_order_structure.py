@@ -307,10 +307,17 @@ class TestGro014PaymentOrderStructure(HiveFirmTestCase):
         self.assertEqual([float(r.amount) for r in stored], [50.0, 70.0])
         self.assertEqual(stored[0].tax, tax)
 
-    def test_payroll_sheet_and_bank_payment_absent(self):
-        for fieldname in ("payroll_sheet", "bank_payment"):
-            with self.subTest(fieldname=fieldname):
-                self.assertNotIn(fieldname, _fields(), "added by GRO-203 / GRO-208")
+    def test_payroll_sheet_and_bank_payment(self):
+        """Added by GRO-203 / GRO-208 (docs/гроші/платіжне-доручення.md): «Відомість» for the kind payroll and the
+        service link «Списання з рахунку»."""
+        fields = _fields()
+        sheet = fields["payroll_sheet"]
+        self.assertEqual((sheet.fieldtype, sheet.options), ("Link", "Payroll Statement"))
+        self.assertEqual(sheet.mandatory_depends_on, "eval:doc.operation_kind==='payroll'")
+        payment = fields["bank_payment"]
+        self.assertEqual((payment.fieldtype, payment.options), ("Link", "Bank Payment"))
+        self.assertFalse(payment.reqd)
+        self.assertTrue(payment.read_only, "a service field")
 
     def test_required_header_enforced_on_save(self):
         template = make_payment_order()
@@ -441,7 +448,9 @@ class TestGro014PaymentOrderStructure(HiveFirmTestCase):
         for key, expected in ((DOCTYPE, "Платіжне доручення"), (DETAIL, "Розшифровка платежу"), (TAX_ROW, "Податки")):
             with self.subTest(doctype=key):
                 self.assertIn(key, rows)
-                self.assertEqual(rows[key][1:], [expected, "money"])
+                # Frappe applies only plain rows or DocType contexts; a module tag in the third column is never looked up (0ab259d4)
+                self.assertEqual(rows[key][1], expected)
+                self.assertEqual(rows[key][2:], [])
                 self.assertEqual(frappe._(key, lang="uk", context="money"), expected)
         known = set()
         for csv_path in APP.glob("*/translations/uk.csv"):

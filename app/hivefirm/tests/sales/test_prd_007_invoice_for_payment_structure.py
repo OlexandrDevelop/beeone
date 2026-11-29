@@ -216,8 +216,7 @@ class TestPrd007InvoiceForPaymentStructure(HiveFirmTestCase):
         self.assertEqual(inventory["item_variant"]["options"], "Item Variant")
         self.assertEqual(inventory["vat_rate"]["options"], "VAT Rate")
         self.assertEqual(inventory["discount_percent"]["fieldtype"], "Percent")
-        self.assertEqual(inventory["content"]["fieldtype"], "Data")
-        self.assertEqual(int(inventory["content"].get("length") or 0), 1024)
+        self.assertEqual(inventory["content"]["fieldtype"], "Small Text")  # Data allows 1–1000 chars; the 1024-char content is Small Text (T-1555)
         for fieldname in ("price", "discount_amount", "amount", "vat_amount", "total"):
             with self.subTest(currency=fieldname):
                 self.assertEqual(inventory[fieldname]["fieldtype"], "Currency")

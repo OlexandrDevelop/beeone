@@ -44,13 +44,15 @@ HEAD = "Керівник"
 SALES_MANAGER = "Менеджер з продажу"
 STOREKEEPER = "Комірник"
 
-KINDS = ["customer_payment", "supplier_refund", "advance_holder_return", "from_bank", "other"]
+# docs/гроші/перерахування.md; other_settlements of T-2284
+KINDS = ["customer_payment", "supplier_refund", "advance_holder_return", "from_bank", "other", "other_settlements"]
 KIND_LABELS = {
     "customer_payment": "Оплата від покупця",
     "supplier_refund": "Повернення від постачальника",
     "advance_holder_return": "Від підзвітної особи",
     "from_bank": "З банку",
     "other": "Інше",
+    "other_settlements": "Інші розрахунки з контрагентами",
 }
 
 HEADER_TYPES = {
@@ -182,9 +184,10 @@ class TestGro010CashReceiptStructure(HiveFirmTestCase):
         from hivefirm.money.enums import CASH_RECEIPT_KIND
 
         field = _fields()["operation_kind"]
-        self.assertEqual([v for v, _ in CASH_RECEIPT_KIND], KINDS)
-        # a mandatory Select has no blank first option
-        self.assertEqual(field.options.split("\n"), KINDS)
+        # the set of the docs; the form keeps «Інше» last (docs list other_settlements after it)
+        self.assertEqual(sorted(v for v, _ in CASH_RECEIPT_KIND), sorted(KINDS))
+        # a mandatory Select has no blank first option; the options are the enum in its order
+        self.assertEqual(field.options.split("\n"), [v for v, _ in CASH_RECEIPT_KIND])
         self.assertEqual(field.default, "customer_payment")
         for kind, label in KIND_LABELS.items():
             with self.subTest(kind=kind):
