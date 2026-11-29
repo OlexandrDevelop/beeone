@@ -131,8 +131,18 @@ class TestRoz304RmkPayment(HiveFirmTestCase):
         self.assertEqual(w.get_state(self.register.name)["receipt"]["name"], first["name"])
 
     def test_cancel_draft(self):
+        from uuid import uuid4
+
+        from hivefirm.retail import manager_pin
+
         receipt = self.basket()
-        w.cancel_receipt(receipt["name"])
+        # a receipt with rows: the cashier cancels it only with the PIN of a manager (docs «Рішення: PIN керівника»)
+        self.assertRaisesRegex(frappe.ValidationError, "лише з PIN керівника", w.cancel_receipt, receipt["name"])
+        frappe.set_user("Administrator")
+        pin = str(100000 + uuid4().int % 900000)
+        manager_pin.set_manager_pin(pin, make_user(roles=["Керівник"]).name)
+        frappe.set_user(self.cashier)
+        w.cancel_receipt(receipt["name"], manager_pin=pin)
         self.assertEqual(frappe.db.get_value("POS Receipt", receipt["name"], ["receipt_status", "docstatus"]), ("cancelled", 0))
         self.assertIsNone(w.get_state(self.register.name)["receipt"])
 

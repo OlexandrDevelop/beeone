@@ -424,8 +424,9 @@ def resume(receipt):
 
 
 @frappe.whitelist()
-def cancel_receipt(receipt):
-    """«Скасувати чек»: a draft becomes «Скасовано»."""
+def cancel_receipt(receipt, manager_pin=None, session_id=None):
+    """«Скасувати чек»: a draft becomes «Скасовано». A receipt with rows is cancelled by a cashier only with the PIN of a
+    manager (docs «Рішення: PIN керівника»); a manager cancels it without a PIN, an empty basket needs none."""
     from hivefirm.retail import receipt_states
     from hivefirm.retail.fiscalization import _mg_read
 
@@ -433,8 +434,16 @@ def cancel_receipt(receipt):
     if doc.receipt_status == "awaiting_payment" and _mg_read(doc, "task"):
         # the task may be printed already: only its result (the last receipt of the device) decides
         frappe.throw(_(MG_SENT))
-    receipt_states.set_status(doc, "cancelled")
+    manager = None
+    may = bool(set(MANAGER_ROLES) & set(frappe.get_roles()))
+    if doc.get("inventory") and not may:
+        manager = _manager_override(manager_pin, doc.pos_register, doc.shift, session_id, "cancel_receipt")
+        if not manager:
+            _denied(receipt_states.PIN_REQUIRED, doc.pos_register, doc.shift, session_id)
+    receipt_states.set_status(doc, "cancelled", manager_override=may or bool(manager))
     _set_current(None)
+    if manager:
+        _event("cart.cancel", doc, session_id, manager_override=True, manager=manager)
     return {"ok": True}
 
 
@@ -696,34 +705,34 @@ def _provider_of(pos_register):
 # ---------------------------------------------------------------- discount, client, card (ROZ-304)
 
 MANAGER_ROLES = ("Керівник", "Адміністратор")
-BAD_MANAGER = "Невірний логін або пароль керівника"
-NOT_A_MANAGER = "Користувач {0} не є керівником"
 
 
-def _manager_override(manager_user=None, manager_password=None) -> bool:
-    """The PIN of the manager: the login and the password of a user with a manager role lift the limit once."""
-    if not manager_user:
-        return False
-    from frappe.utils.password import check_password
+def _manager_override(manager_pin=None, pos_register=None, shift=None, session_id=None, action=None) -> str | None:
+    """The PIN of the manager (right `cashier_manager_pin`) lifts the limit once: the manager whose PIN it is, or a
+    refusal (`perm.denied` without the PIN; after too many wrong PINs the register and shift are locked for a while).
+    Without a PIN — None."""
+    from hivefirm.retail import manager_pin as pins
 
-    try:
-        user = check_password(manager_user, manager_password or "")
-    except frappe.AuthenticationError:
-        frappe.throw(_(BAD_MANAGER))
-    if not set(MANAGER_ROLES) & set(frappe.get_roles(user)):
-        frappe.throw(_(NOT_A_MANAGER).format(user))
-    frappe.clear_messages()
-    return True
+    if not cstr(manager_pin).strip():
+        return None
+
+    def denied(message, attempts):
+        _log("perm.denied", pos_register, shift, session_id, level="warning", message=message, action=action,
+             right=pins.PIN_FIELD, attempts=attempts)
+        frappe.db.commit()
+
+    return pins.check(manager_pin, pos_register, shift, on_denied=denied)
 
 
 @frappe.whitelist()
-def set_discount(receipt, idx=None, percent=None, amount=None, manager_user=None, manager_password=None, session_id=None):
+def set_discount(receipt, idx=None, percent=None, amount=None, manager_pin=None, session_id=None):
     """«Знижка»: of the selected row or of the whole receipt, in percent or as an amount; over the limit of the role
-    the login and the password of a manager are asked."""
+    the PIN of a manager is asked."""
     from hivefirm.retail import discounts
 
     doc = _own(receipt)
-    override = _manager_override(manager_user, manager_password)
+    manager = _manager_override(manager_pin, doc.pos_register, doc.shift, session_id, "discount")
+    override = bool(manager)
     percent = None if percent in (None, "") else flt(percent)
     amount = None if amount in (None, "") else flt(amount)
     if percent is None and amount is None:
@@ -734,9 +743,9 @@ def set_discount(receipt, idx=None, percent=None, amount=None, manager_user=None
     else:
         discounts.apply_document_discount(doc, percent=percent, amount=amount, manager_override=override)
     result = {"receipt": _save(doc)}
-    # the PIN of the manager is only a fact in the journal: who confirmed, never the password
+    # the PIN of the manager is only a fact in the journal: who confirmed, never the PIN
     _event("cart.discount", doc, session_id, kind="row" if idx not in (None, "", 0, "0") else "receipt", idx=idx,
-           percent=percent, amount=amount, manager_override=override, manager=manager_user if override else None)
+           percent=percent, amount=amount, manager_override=override, manager=manager)
     return result
 
 
@@ -930,20 +939,20 @@ def _post_return(ret, sale, fiscal_code, fiscal_datetime, qr):
         frappe.db.set_value(RECEIPT, sale.name, "receipt_status", "returned", update_modified=False)
 
 
-def _return_logged(ret, sale, session_id, payment_kind, override, manager_user):
+def _return_logged(ret, sale, session_id, payment_kind, override, manager):
     _log("refund.confirm", ret.pos_register, ret.shift, session_id, RETURN, ret.name, receipt=sale.name,
          fiscal_code=ret.fiscal_code, amount=flt(ret.document_amount), payment_kind=payment_kind,
          rows=[{"idx": r.receipt_row, "qty": flt(r.qty)} for r in ret.inventory], reason=ret.reason,
-         manager_override=override, manager=manager_user if override else None)
+         manager_override=override, manager=manager)
 
 
 @frappe.whitelist()
-def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manager_user=None, manager_password=None,
-                session_id=None, tax=None, pay_table=None):
+def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manager_pin=None, session_id=None, tax=None,
+                pay_table=None):
     """«Повернення»: the chosen rows of a fiscalized receipt back to the customer, the money in cash or to the card,
     the refund of the fiscal device (related to the sale), then the posting.
 
-    Without `can_refund` the login and the password of a manager allow the return once (docs «Права»: PIN керівника).
+    Without `can_refund` the PIN of a manager allows the return once (docs «Права»: PIN керівника).
     «Апаратний РРО MG» gets back `{"task": …}` for the cash program (`tax` / `pay_table` are the tables of the device
     read by the program); the return is written only with `confirm_return`."""
     from uuid import uuid4
@@ -955,14 +964,15 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manage
     from hivefirm.retail.fiscal.secrets import strip_secrets
 
     state = _open_shift_of(pos_register)
-    override = False
+    manager = None
     if not (
         frappe.db.get_value("POS Register Cashier", {"parent": pos_register, "user": frappe.session.user}, "can_refund")
         or set(MANAGER_ROLES) & set(frappe.get_roles())
     ):
-        override = _manager_override(manager_user, manager_password)
-        if not override:
+        manager = _manager_override(manager_pin, pos_register, state["shift"], session_id, "refund")
+        if not manager:
             _denied(NO_REFUND_RIGHT, pos_register, state["shift"], session_id)
+    override = bool(manager)
     if not cstr(reason).strip():
         frappe.throw(_("Вкажіть причину повернення"))
     sale = frappe.get_doc(RECEIPT, receipt)
@@ -987,7 +997,7 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manage
             client, device_name, shift_service._ref("POS Shift", state["shift"]), shift=state["shift"],
             pos_register=pos_register, receipt=sale.name, receipt_uid=uid, reason=ret.reason, payment_kind=payment_kind,
             rows=[{"idx": r.receipt_row, "qty": flt(r.qty)} for r in ret.inventory], total=payload["total"],
-            Tax=tax, Pay=pay_table, manager_override=override, manager=manager_user if override else None,
+            Tax=tax, Pay=pay_table, manager_override=override, manager=manager,
         )
         _task_sent("refund", task, pos_register, state["shift"], session_id)
         return {"task": task}
@@ -1002,7 +1012,7 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manage
         frappe.throw(message)
     ret.reload()
     _post_return(ret, sale, answer.get("fiscal_code"), answer.get("fiscal_datetime"), answer.get("qr"))
-    _return_logged(ret, sale, session_id, payment_kind, override, manager_user)
+    _return_logged(ret, sale, session_id, payment_kind, override, manager)
     return {"name": ret.name, "fiscal_code": ret.fiscal_code, "amount": ret.document_amount}
 
 

@@ -52,7 +52,7 @@ def check_cancel_right(receipt, user=None, manager_override=False):
     is_head = HEAD_ROLE in frappe.get_roles(user)
     if not is_head and receipt.get("owner") and receipt.owner != user:
         frappe.throw(_(OTHER_CASHIER_CANCEL))
-    if receipt.get("items") and not (manager_override or is_head):
+    if receipt.get("inventory") and not (manager_override or is_head):
         frappe.throw(_(PIN_REQUIRED))
 
 

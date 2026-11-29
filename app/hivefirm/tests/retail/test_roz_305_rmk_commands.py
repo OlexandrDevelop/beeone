@@ -29,7 +29,8 @@ from hivefirm.tests.factories.pricing import make_item_price
 from hivefirm.tests.factories.products import make_item, make_vat_rate
 from hivefirm.tests.factories.retail import make_pos_register
 
-MANAGER_PASSWORD = "Manager-Pass-305"
+# a PIN of 6 digits of this run: the PINs of the managers are unique, a committed one of another run must not match
+MANAGER_PIN = str(100000 + uuid4().int % 900000)
 
 
 class TestRoz305RmkCommands(HiveFirmTestCase):
@@ -83,10 +84,11 @@ class TestRoz305RmkCommands(HiveFirmTestCase):
         return rows
 
     def manager(self):
+        from hivefirm.retail import manager_pin
+
         frappe.set_user("Administrator")
         manager = make_user(roles=["Керівник"])
-        manager.new_password = MANAGER_PASSWORD
-        manager.save()
+        manager_pin.set_manager_pin(MANAGER_PIN, manager.name)
         frappe.set_user(self.cashier)
         return manager.name
 
@@ -180,7 +182,7 @@ class TestRoz305RmkCommands(HiveFirmTestCase):
         self.assertEqual((confirm.document, confirm.data["amount"], confirm.data["rows"], confirm.data["manager_override"]),
                          (done["name"], 25, [{"idx": 1, "qty": 1}], False))
 
-        # without `can_refund` → refusal and `perm.denied`; the login and the password of a manager allow it once
+        # without `can_refund` → refusal and `perm.denied`; the PIN of a manager allows it once
         frappe.set_user(self.junior)
         self.assertRaisesRegex(frappe.ValidationError, "Немає права оформлювати повернення", w.make_return,
                                self.register.name, found["receipt"], [{"idx": 1, "qty": 1}], "брак", session_id=self.sid)
@@ -189,14 +191,14 @@ class TestRoz305RmkCommands(HiveFirmTestCase):
         frappe.set_user(self.cashier)
         manager = self.manager()
         frappe.set_user(self.junior)
-        self.assertRaisesRegex(frappe.ValidationError, "Невірний логін або пароль", w.make_return, self.register.name,
-                               found["receipt"], [{"idx": 1, "qty": 1}], "брак", "cash", manager, "wrong")
-        done = w.make_return(self.register.name, found["receipt"], [{"idx": 1, "qty": 1}], "брак", "cash", manager,
-                             MANAGER_PASSWORD, session_id=self.sid)
+        self.assertRaisesRegex(frappe.ValidationError, "Невірний PIN керівника", w.make_return, self.register.name,
+                               found["receipt"], [{"idx": 1, "qty": 1}], "брак", "cash", "12a4")
+        done = w.make_return(self.register.name, found["receipt"], [{"idx": 1, "qty": 1}], "брак", "cash", MANAGER_PIN,
+                             session_id=self.sid)
         self.assertEqual(frappe.db.get_value("POS Return", done["name"], "docstatus"), 1)
         confirm = self.events("refund.confirm", self.sid)[-1]
         self.assertEqual((confirm.data["manager_override"], confirm.data["manager"]), (True, manager))
-        self.assertNotIn(MANAGER_PASSWORD, json.dumps(confirm.data))
+        self.assertNotIn(MANAGER_PIN, json.dumps(confirm.data))
 
     def test_receipt_copy(self):
         self.open()
@@ -218,14 +220,13 @@ class TestRoz305RmkCommands(HiveFirmTestCase):
         receipt = w.add_item(self.register.name, self.item.name, 4)["receipt"]
         self.assertRaisesRegex(frappe.ValidationError, "перевищує", w.set_discount, receipt["name"], percent=50)
         manager = self.manager()
-        receipt = w.set_discount(receipt["name"], percent=50, manager_user=manager, manager_password=MANAGER_PASSWORD,
-                                 session_id=self.sid)["receipt"]
+        receipt = w.set_discount(receipt["name"], percent=50, manager_pin=MANAGER_PIN, session_id=self.sid)["receipt"]
         self.assertEqual(receipt["total"], 50)
         [event] = self.events("cart.discount", self.sid)
         self.assertEqual((event.data["manager_override"], event.data["manager"], event.data["percent"]), (True, manager, 50))
         everything = frappe.get_all("POS Event Log", filters={"session_id": self.sid}, fields=["data", "message"], ignore_permissions=True)
-        self.assertNotIn(MANAGER_PASSWORD, json.dumps(everything, default=str))
-        self.assertNotIn("manager_password", event.data)
+        self.assertNotIn(MANAGER_PIN, json.dumps(everything, default=str))
+        self.assertNotIn("manager_pin", event.data)
 
     # ------------------------------------------------------------ drawer, diagnostics, exit
 
@@ -244,7 +245,7 @@ class TestRoz305RmkCommands(HiveFirmTestCase):
     def test_diagnostics_returns_session(self):
         shift = self.open()
         page_state = {"route": "pos-workplace", "receipt": None, "last_error": {"message": "Штрихкод 1 не знайдено"},
-                      "manager_password": "secret-305"}
+                      "manager_password": "secret-305", "manager_pin": "4305"}
         answer = w.send_diagnostics(self.register.name, self.sid, json.dumps(page_state))
         self.assertEqual(answer["session_id"], self.sid)
         self.assertEqual(answer["message"], f"Діагностику надіслано, номер {self.sid}")
@@ -252,6 +253,7 @@ class TestRoz305RmkCommands(HiveFirmTestCase):
         self.assertEqual((event.shift, event.user), (shift, self.cashier))
         self.assertEqual(event.data["page"]["last_error"]["message"], "Штрихкод 1 не знайдено")
         self.assertEqual(event.data["page"]["manager_password"], "••••")
+        self.assertEqual(event.data["page"]["manager_pin"], "••••")
         # «завжди»: without a session of the page the server gives a number of its own
         answer = w.send_diagnostics(self.register.name)
         self.assertEqual(len(answer["session_id"]), 36)

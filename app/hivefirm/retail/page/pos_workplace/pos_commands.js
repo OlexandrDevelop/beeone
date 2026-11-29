@@ -9,6 +9,10 @@
 (() => {
 	frappe.provide("hivefirm");
 
+	// the PIN of a manager (4–6 digits, docs «Рішення: PIN керівника»): a numeric field the browser does not remember
+	const pin_input = (d) => d.fields_dict.manager_pin.$input.attr({ inputmode: "numeric", maxlength: 6, autocomplete: "off" });
+	hivefirm.pos_pin_input = pin_input;
+
 	hivefirm.POSCommands = class {
 		// ctx: { api, state(), logger(), money, esc, qty_text, show, banner, load, page_state() }
 		constructor(ctx) {
@@ -229,8 +233,10 @@
 			try {
 				res = await api("make_return", call);
 			} catch (r) {
-				// without the right «Повернення» the login and the password of a manager allow it once
-				if (!manager && JSON.stringify(r || {}).includes("Немає права оформлювати повернення")) this.manager(args);
+				// without the right «Повернення» the PIN of a manager allows it once; a wrong PIN is asked again
+				const text = JSON.stringify(r || {});
+				if (!manager && text.includes("Немає права оформлювати повернення")) this.manager(args);
+				else if (manager && text.includes("Невірний PIN керівника")) this.manager(args);
 				return;
 			}
 			// «Апаратний РРО MG»: the return is written by `confirm_return` after the device printed the refund
@@ -243,17 +249,16 @@
 		manager(args) {
 			const d = new frappe.ui.Dialog({
 				title: __("Підтвердження керівника"),
-				fields: [
-					{ fieldname: "manager_user", fieldtype: "Data", label: __("Логін керівника"), reqd: 1 },
-					{ fieldname: "manager_password", fieldtype: "Password", label: __("Пароль керівника"), reqd: 1 },
-				],
+				fields: [{ fieldname: "manager_pin", fieldtype: "Password", label: __("PIN керівника"), reqd: 1 }],
 				primary_action_label: __("Повернути"),
 				primary_action: (v) => {
+					if (!/^\d{4,6}$/.test(v.manager_pin || "")) return frappe.show_alert({ message: __("PIN керівника — від 4 до 6 цифр"), indicator: "red" });
 					d.hide();
-					this.make_return(args, { manager_user: v.manager_user, manager_password: v.manager_password });
+					this.make_return(args, { manager_pin: v.manager_pin });
 				},
 			});
-			d.set_message(__("Повернення без права касира: потрібен логін і пароль керівника"));
+			pin_input(d);
+			d.set_message(__("Повернення без права касира: потрібен PIN керівника"));
 			this.ctx.show(d);
 		}
 

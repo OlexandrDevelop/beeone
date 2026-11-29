@@ -367,12 +367,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		if (cmd === "resume") return resume_dialog();
 		if (cmd === "cancel") {
 			if (!state.receipt) return;
-			return confirm_box(__("Скасувати чек?"), () =>
-				api("cancel_receipt", { receipt: state.receipt.name }).then(() => {
-					banner(__("Чек скасовано"), "info");
-					load();
-				})
-			);
+			return confirm_box(__("Скасувати чек?"), () => cancel_receipt());
 		}
 		if (cmd === "more") return commands.more();
 		if (cmd === "discount") return has_lines() && discount_dialog();
@@ -380,7 +375,35 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 		if (cmd === "refund") return commands.refund();
 	}
 
-	// «Знижка»: the selected row or the whole receipt; over the limit of the role — the login and password of a manager
+	// «Скасувати чек»: a receipt with rows is cancelled by a cashier only with the PIN of a manager
+	function cancel_receipt(manager_pin) {
+		return api("cancel_receipt", { receipt: state.receipt.name, manager_pin: manager_pin || null })
+			.then(() => {
+				banner(__("Чек скасовано"), "info");
+				load();
+			})
+			.catch((r) => {
+				if (JSON.stringify(r || {}).includes("PIN керівника")) cancel_pin_dialog();
+			});
+	}
+
+	function cancel_pin_dialog() {
+		const d = new frappe.ui.Dialog({
+			title: __("Підтвердження керівника"),
+			fields: [{ fieldname: "manager_pin", fieldtype: "Password", label: __("PIN керівника"), reqd: 1 }],
+			primary_action_label: __("Скасувати чек"),
+			primary_action: (v) => {
+				if (!/^\d{4,6}$/.test(v.manager_pin || "")) return frappe.show_alert({ message: __("PIN керівника — від 4 до 6 цифр"), indicator: "red" });
+				d.hide();
+				cancel_receipt(v.manager_pin);
+			},
+		});
+		hivefirm.pos_pin_input(d);
+		d.set_message(__("Скасування чека з товарами: потрібен PIN керівника"));
+		show(d);
+	}
+
+	// «Знижка»: the selected row or the whole receipt; over the limit of the role — the PIN of a manager
 	function discount_dialog(manager) {
 		const row = row_of(selected);
 		const d = new frappe.ui.Dialog({
@@ -392,21 +415,22 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 				{ fieldname: "percent", fieldtype: "Float", label: __("Знижка, %") },
 				{ fieldname: "amount", fieldtype: "Currency", label: __("або сума знижки, ₴") },
 				{ fieldtype: "Section Break", hidden: manager ? 0 : 1 },
-				{ fieldname: "manager_user", fieldtype: "Data", label: __("Логін керівника"), hidden: manager ? 0 : 1 },
-				{ fieldname: "manager_password", fieldtype: "Password", label: __("Пароль керівника"), hidden: manager ? 0 : 1 },
+				{ fieldname: "manager_pin", fieldtype: "Password", label: __("PIN керівника"), hidden: manager ? 0 : 1 },
 			],
 			primary_action_label: __("Застосувати"),
 			primary_action: (v) => {
+				if (manager && !/^\d{4,6}$/.test(v.manager_pin || "")) return frappe.show_alert({ message: __("PIN керівника — від 4 до 6 цифр"), indicator: "red" });
 				d.hide();
 				const args = { receipt: state.receipt.name, idx: v.scope === __("Весь чек") ? null : selected,
-					percent: v.percent || null, amount: v.amount || null, manager_user: v.manager_user, manager_password: v.manager_password };
+					percent: v.percent || null, amount: v.amount || null, manager_pin: manager ? v.manager_pin : null };
 				api("set_discount", args)
 					.then((res) => {
 						state.receipt = res.receipt;
 						render();
 					})
 					.catch((r) => {
-						if (!manager && JSON.stringify(r || {}).includes("перевищує")) discount_dialog(true);
+						const text = JSON.stringify(r || {});
+						if ((!manager && text.includes("перевищує")) || (manager && text.includes("Невірний PIN керівника"))) discount_dialog(true);
 					});
 			},
 			secondary_action_label: __("Прибрати ручні знижки"),
@@ -418,7 +442,8 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 				});
 			},
 		});
-		if (manager) d.set_message(__("Знижка понад ліміт вашої ролі: потрібен логін і пароль керівника"));
+		if (manager) hivefirm.pos_pin_input(d);
+		if (manager) d.set_message(__("Знижка понад ліміт вашої ролі: потрібен PIN керівника"));
 		show(d);
 	}
 

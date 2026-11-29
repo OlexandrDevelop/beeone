@@ -22,6 +22,7 @@ frappe.ui.form.on("User", {
 			)
 		);
 		frm.add_custom_button(__("Open Access Groups"), () => frappe.set_route("List", "Access Group", { user: frm.doc.name }));
+		add_manager_pin_button(frm);
 		load_settings_tab(frm);
 	},
 
@@ -56,4 +57,47 @@ function save_settings_tab(frm) {
 			frm._settings_loaded = JSON.stringify(r.message || values);
 		},
 	});
+}
+
+// «PIN керівника касира» (right `cashier_manager_pin`, docs/роздріб/робоче-місце-касира.md): the manager sets it for
+// oneself, an administrator for any manager; 4–6 digits, the server keeps only the hash and never returns it
+const MANAGER_PIN = "hivefirm.retail.manager_pin";
+
+function add_manager_pin_button(frm) {
+	const admin = frappe.user.has_role("Адміністратор") || frappe.user.has_role("System Manager");
+	if (frm.doc.name !== frappe.session.user && !admin) return;
+	frappe.call({ method: `${MANAGER_PIN}.pin_state`, args: { user: frm.doc.name } }).then((r) => {
+		const pin = r.message || {};
+		if (!pin.has_right) return;
+		frm.add_custom_button(pin.has_pin ? __("Змінити PIN керівника") : __("Встановити PIN керівника"), () => manager_pin_dialog(frm, pin.has_pin));
+	});
+}
+
+function manager_pin_dialog(frm, has_pin) {
+	const d = new frappe.ui.Dialog({
+		title: __("PIN керівника касира"),
+		fields: [
+			{ fieldname: "pin", fieldtype: "Password", label: __("Новий PIN (4–6 цифр)"), reqd: 1 },
+			{ fieldname: "repeat", fieldtype: "Password", label: __("Повторіть PIN"), reqd: 1 },
+		],
+		primary_action_label: __("Зберегти"),
+		primary_action: (v) => {
+			if (!/^\d{4,6}$/.test(v.pin || "")) return frappe.msgprint(__("PIN керівника — від 4 до 6 цифр"));
+			if (v.pin !== v.repeat) return frappe.msgprint(__("PIN не збігаються"));
+			frappe.call({ method: `${MANAGER_PIN}.set_manager_pin`, args: { user: frm.doc.name, pin: v.pin } }).then(() => {
+				d.hide();
+				frappe.show_alert({ message: __("PIN керівника збережено"), indicator: "green" });
+				frm.reload_doc();
+			});
+		},
+		secondary_action_label: has_pin ? __("Видалити PIN") : undefined,
+		secondary_action: has_pin
+			? () => frappe.call({ method: `${MANAGER_PIN}.remove_manager_pin`, args: { user: frm.doc.name } }).then(() => {
+				d.hide();
+				frm.reload_doc();
+			})
+			: undefined,
+	});
+	["pin", "repeat"].forEach((f) => d.fields_dict[f].$input.attr({ inputmode: "numeric", maxlength: 6, autocomplete: "new-password" }));
+	d.show();
 }

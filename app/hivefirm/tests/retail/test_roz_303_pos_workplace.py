@@ -48,6 +48,18 @@ class TestRoz303PosWorkplace(HiveFirmTestCase):
         w.open_shift(self.register.name)
         return w.get_state(self.register.name)
 
+    def manager_pin(self):
+        """A manager with a PIN of 6 digits unique for this run (the PINs of the managers are unique)."""
+        from uuid import uuid4
+
+        from hivefirm.retail import manager_pin
+
+        frappe.set_user("Administrator")
+        pin = str(100000 + uuid4().int % 900000)
+        manager_pin.set_manager_pin(pin, make_user(roles=["Керівник"]).name)
+        frappe.set_user(self.cashier)
+        return pin
+
     def test_without_a_shift_the_screen_offers_to_open_it(self):
         state = w.get_state(self.register.name)
         self.assertEqual((state["pos_register"], state["shift"]), (self.register.name, None))
@@ -101,7 +113,9 @@ class TestRoz303PosWorkplace(HiveFirmTestCase):
         self.assertNotEqual(second["name"], first["name"])
         w.resume(first["name"])
         self.assertEqual(w.get_state(self.register.name)["receipt"]["name"], first["name"])
-        w.cancel_receipt(first["name"])
+        # a receipt with rows: the cashier cancels it only with the PIN of a manager
+        self.assertRaisesRegex(frappe.ValidationError, "лише з PIN керівника", w.cancel_receipt, first["name"])
+        w.cancel_receipt(first["name"], manager_pin=self.manager_pin())
         self.assertEqual(frappe.db.get_value("POS Receipt", first["name"], "receipt_status"), "cancelled")
         self.assertIsNone(w.get_state(self.register.name)["receipt"])
 
@@ -119,13 +133,10 @@ class TestRoz303PosWorkplace(HiveFirmTestCase):
         receipt = w.set_discount(receipt["name"], idx=receipt["rows"][0]["idx"], percent=10)["receipt"]
         self.assertEqual(receipt["total"], 90)
         self.assertRaisesRegex(frappe.ValidationError, "перевищує", w.set_discount, receipt["name"], percent=50)
-        frappe.set_user("Administrator")
-        manager = make_user(roles=["Керівник"])
-        manager.new_password = "Manager-Pass-303"
-        manager.save()
-        frappe.set_user(self.cashier)
-        self.assertRaises(frappe.ValidationError, w.set_discount, receipt["name"], percent=50, manager_user=manager.name, manager_password="wrong")
-        receipt = w.set_discount(receipt["name"], percent=50, manager_user=manager.name, manager_password="Manager-Pass-303")["receipt"]
+        pin = self.manager_pin()
+        self.assertRaisesRegex(frappe.ValidationError, "Невірний PIN керівника", w.set_discount, receipt["name"], percent=50,
+                               manager_pin="12345678")
+        receipt = w.set_discount(receipt["name"], percent=50, manager_pin=pin)["receipt"]
         self.assertEqual(receipt["total"], 50)
         self.assertEqual(w.clear_discount(receipt["name"])["receipt"]["total"], 100)
 
