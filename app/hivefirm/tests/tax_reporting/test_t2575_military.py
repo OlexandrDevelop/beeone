@@ -13,7 +13,10 @@ class TestT2575Military(HiveFirmTestCase):
     def test_individual_military_schema_and_recipient(self):
         meta = frappe.get_meta("Individual")
         fields = {field.fieldname: field for field in meta.fields}
-        self.assertEqual(fields["military_section"].label, "Військовий облік")
+        # labels are English source strings, the user sees the uk translation (docs/05-платформа.md)
+        self.assertEqual(fields["military_section"].label, "Military Registration")
+        self.assertEqual(frappe._(fields["military_section"].label, lang="uk"), "Військовий облік")
+        self.assertEqual(frappe._(fields["tck"].label, lang="uk"), "ТЦК та СП, де перебуває на обліку")
         for name in ("military_status", "military_rank", "military_specialty", "military_category",
                      "military_document", "tck", "is_reserved", "reserved_until"):
             self.assertIn(name, fields)
