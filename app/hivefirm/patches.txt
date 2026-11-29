@@ -59,3 +59,4 @@ hivefirm.patches.t2599_ssc_max_base
 
 hivefirm.patches.t2602_pos_agent
 hivefirm.patches.t2609_supplied_vat_rates
+hivefirm.patches.t2597_min_wage_topup

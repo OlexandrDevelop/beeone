@@ -45,7 +45,8 @@ function hivefirm_recalc_deductions(frm) {
 		args: { doc: frm.doc },
 		callback(r) {
 			const result = r.message || {};
-			["deductions", "contributions", "employee_totals"].forEach((table) => {
+			// T-2597: «Нарахування» comes back too, with the rebuilt minimum wage top-up rows
+			["accruals", "deductions", "contributions", "employee_totals"].forEach((table) => {
 				frm.clear_table(table);
 				(result[table] || []).forEach((row) => frm.add_child(table, row));
 				frm.refresh_field(table);

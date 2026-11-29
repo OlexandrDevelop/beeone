@@ -167,6 +167,9 @@ def _store(doc, rows):
     doc.set("accruals", [])
     for row in rows:
         doc.append("accruals", row)
+    from hivefirm.payroll.calc.min_wage import rebuild
+
+    rebuild(doc)  # T-2597: А4а, after the rows it compares
     doc.needs_recalc = 1  # «Розрахувати утримання» (ZAR-065) is run on the flag
 
 

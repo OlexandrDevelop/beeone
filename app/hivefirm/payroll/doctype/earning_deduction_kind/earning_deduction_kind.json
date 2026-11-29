@@ -12,6 +12,7 @@
   "calc_method",
   "is_taxable",
   "in_ssc_base",
+  "min_wage_excluded",
   "tax",
   "income_expense_item",
   "payee",
@@ -70,6 +71,13 @@
    "fieldname": "in_ssc_base",
    "fieldtype": "Check",
    "label": "In SSC Base"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.earning_class=='accrual'",
+   "fieldname": "min_wage_excluded",
+   "fieldtype": "Check",
+   "label": "Excluded From Minimum Wage Top-up"
   },
   {
    "fieldname": "tax",

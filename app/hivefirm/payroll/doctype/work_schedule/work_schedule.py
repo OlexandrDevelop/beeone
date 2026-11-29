@@ -42,6 +42,7 @@ class WorkSchedule(HiveFirmCatalog):
         self._check_exception_rows()
         self._check_weekdays_match_type()
         self._check_custom_month_hours()
+        self._check_full_time_schedule()
         self._check_deletion_mark()
 
     def on_update(self):
@@ -162,6 +163,16 @@ class WorkSchedule(HiveFirmCatalog):
         hours = self.custom_month_hours or 0
         if not 0 < hours <= MAX_MONTH_HOURS:
             frappe.throw(_("Норма місяця має бути від 0 до 744 годин"))
+
+    def _check_full_time_schedule(self):
+        """T-2597: the full-time schedule of a part-time one is another schedule, itself a full-time one."""
+        full = self.get("full_time_schedule")
+        if not full:
+            return
+        if full == self.name:
+            frappe.throw(_("Графік повного робочого часу не може посилатися на себе"))
+        if frappe.db.get_value("Work Schedule", full, "full_time_schedule"):
+            frappe.throw(_("Графік повного робочого часу сам є графіком неповного часу"))
 
     def _check_deletion_mark(self):
         if not self.deletion_mark:

@@ -47,6 +47,7 @@ def change_class(doc, row=None):
     taxable = 1 if earning_class == "accrual" else 0
     doc.is_taxable = taxable
     doc.in_ssc_base = taxable
+    doc.min_wage_excluded = 0
     doc.tax = None
     if earning_class == "deduction":
         doc.income_expense_item = None

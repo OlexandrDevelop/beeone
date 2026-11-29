@@ -73,7 +73,12 @@ def _drop_rows(doc, table, employee, keep):
 
 
 def recalc_deductions(doc):
-    """Rebuild «Утримання», «Внески» and «Підсумки» of every employee of the document; clears `needs_recalc`."""
+    """Rebuild «Утримання», «Внески» and «Підсумки» of every employee of the document; clears `needs_recalc`.
+
+    T-2597: the automatic minimum wage top-up rows of «Нарахування» are rebuilt first, so they are in the tax bases."""
+    from hivefirm.payroll.calc.min_wage import rebuild as rebuild_min_wage
+
+    rebuild_min_wage(doc)
     employees = list(dict.fromkeys(r.employee for r in doc.get("accruals") or [] if r.get("employee")))
     # rows of employees who have no accruals any more are dropped too
     for table in ("deductions", "contributions"):
@@ -146,7 +151,7 @@ def recalc(doc):
     doc = frappe.get_doc(doc)
     doc.check_permission("write")
     recalc_deductions(doc)
-    return {table: [r.as_dict() for r in doc.get(table)] for table in ("deductions", "contributions", "employee_totals")} | {
+    return {table: [r.as_dict() for r in doc.get(table)] for table in ("accruals", "deductions", "contributions", "employee_totals")} | {
         "total_accrued": doc.total_accrued,
         "total_withheld": doc.total_withheld,
         "total_net": doc.total_net,

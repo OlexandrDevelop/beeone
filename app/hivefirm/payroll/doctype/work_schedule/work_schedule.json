@@ -10,6 +10,7 @@
   "title",
   "schedule_type",
   "custom_month_hours",
+  "full_time_schedule",
   "comment",
   "deletion_mark",
   "weekdays",
@@ -47,6 +48,12 @@
    "fieldtype": "Float",
    "label": "Custom Month Hours",
    "precision": "2"
+  },
+  {
+   "fieldname": "full_time_schedule",
+   "fieldtype": "Link",
+   "label": "Full-Time Schedule",
+   "options": "Work Schedule"
   },
   {
    "fieldname": "comment",

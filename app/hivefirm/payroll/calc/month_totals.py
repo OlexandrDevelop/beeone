@@ -11,13 +11,15 @@ from decimal import Decimal
 import frappe
 
 REGISTER = "Payroll Register"
-KEYS = ("taxable", "ssc_base", "pit", "military_levy", "ssc", "ssc_base_effective")
+KEYS = ("taxable", "ssc_base", "pit", "military_levy", "ssc", "ssc_base_effective", "min_wage_base", "min_wage_topup")
+MIN_WAGE_TOPUP = "min_wage_topup"
 WITHHELD_KINDS = {"pit": "pit", "military_levy": "military_levy"}
 CONTRIBUTION_KINDS = {"ssc": "ssc"}
 
 
 def posted_month_totals(organization, employee, pay_period, exclude_document=None):
-    """Decimal totals of the month by the register: taxable / ssc_base accruals, withheld pit and military_levy, ssc and its effective base (ssc_base_effective).
+    """Decimal totals of the month by the register: taxable / ssc_base accruals, withheld pit and military_levy, ssc and its effective base (ssc_base_effective),
+    the accruals compared with the minimum wage (min_wage_base) and the minimum wage top-up (min_wage_topup, T-2597).
 
     Storno movements are stored with a minus sign and are summed with it; the movements of
     `exclude_document` (the registrar) are left out, and so are the documents posted not earlier than it
@@ -40,11 +42,11 @@ def posted_month_totals(organization, employee, pay_period, exclude_document=Non
             values["ptime"] = str(current.posting_time or "00:00:00")
     rows = frappe.db.sql(
         f"""
-        select r.record_kind, r.earning_kind, k.calc_method, k.is_taxable, k.in_ssc_base, sum(r.amount) as amount, sum(r.base_amount) as base_amount
+        select r.record_kind, r.earning_kind, k.calc_method, k.is_taxable, k.in_ssc_base, k.min_wage_excluded, sum(r.amount) as amount, sum(r.base_amount) as base_amount
         from `tab{REGISTER}` r
         left join `tabEarning Deduction Kind` k on k.name = r.earning_kind
         where {" and ".join(conditions)}
-        group by r.record_kind, r.earning_kind, k.calc_method, k.is_taxable, k.in_ssc_base
+        group by r.record_kind, r.earning_kind, k.calc_method, k.is_taxable, k.in_ssc_base, k.min_wage_excluded
         """,
         values,
         as_dict=True,
@@ -57,6 +59,10 @@ def posted_month_totals(organization, employee, pay_period, exclude_document=Non
                 totals["taxable"] += amount
             if row.in_ssc_base:
                 totals["ssc_base"] += amount
+            if row.earning_kind == MIN_WAGE_TOPUP:
+                totals["min_wage_topup"] += amount
+            elif row.earning_kind and not row.min_wage_excluded:
+                totals["min_wage_base"] += amount
         elif row.record_kind == "withheld" and row.earning_kind in WITHHELD_KINDS:
             totals[WITHHELD_KINDS[row.earning_kind]] += amount
         elif row.record_kind == "employer_contribution" and row.calc_method == "ssc":

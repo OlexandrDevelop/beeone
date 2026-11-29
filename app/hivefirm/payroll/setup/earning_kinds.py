@@ -33,6 +33,9 @@ PREDEFINED = (
     # T-2561: the pay of the days of a business trip by the average (відрядження.md)
     ("business_trip_pay", "Оплата за час відрядження", "accrual", "manual", 10, "payroll", None, ()),
     ("indexation", "Індексація зарплати", "accrual", "indexation", 20, "payroll", None, ()),
+    # T-2597: ст. 3-1 Закону «Про оплату праці» (нарахування-зарплати.md, А4а)
+    ("holiday_bonus", "Премія до святкових і ювілейних дат", "accrual", "manual", 10, "payroll", None, ()),
+    ("min_wage_topup", "Доплата до мінімальної заробітної плати", "accrual", "fixed", 30, "payroll", None, ()),
     ("pit", "ПДФО", "deduction", "pit", 80, None, "pit",
      ({"valid_from": "2015-01-01", "rate_percent": 18}, {"valid_from": "2026-01-01", "rate_percent": 18})),
     (
@@ -69,6 +72,21 @@ PREDEFINED = (
 NOT_TAXABLE = ("maternity_pay",)
 # accruals without ЄСВ: the severance pay (ПКМУ № 1170, the list of payments without ЄСВ)
 NOT_IN_SSC_BASE = ("severance_pay",)
+# accruals left out of the sum compared with the minimum wage (ст. 3-1 Закону «Про оплату праці», T-2597)
+MIN_WAGE_EXCLUDED = (
+    "overtime_pay",
+    "night_pay",
+    "holiday_pay",
+    "holiday_bonus",
+    "vacation_pay",
+    "sick_pay",
+    "sick_pay_fund",
+    "maternity_pay",
+    "vacation_comp",
+    "severance_pay",
+    "business_trip_pay",
+    "min_wage_topup",
+)
 
 
 def _item(predefined_id):
@@ -103,6 +121,7 @@ def ensure_predefined_kinds():
                 "is_predefined": 1,
                 "is_taxable": 1 if earning_class == "accrual" and code not in NOT_TAXABLE else 0,
                 "in_ssc_base": 1 if earning_class == "accrual" and code not in NOT_IN_SSC_BASE else 0,
+                "min_wage_excluded": 1 if code in MIN_WAGE_EXCLUDED else 0,
                 "income_expense_item": _item(item) if item else None,
                 "tax": tax,
                 "rates": [dict(row) for row in rates],
