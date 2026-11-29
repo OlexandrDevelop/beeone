@@ -69,7 +69,8 @@ class LedgerAccountMapping(Document):
     def _check_account(self):
         from hivefirm.ledger.doctype.ledger_account_mapping.ledger_account_mapping_form import _account_allowed
 
-        if not self.account:
+        # without a purpose the mandatory check reports the missing field after validate
+        if not self.account or not self.account_purpose:
             return
         flags = frappe.db.get_value("Ledger Account", self.account, ["is_group", "off_balance"], as_dict=True)
         if flags is None or flags.is_group or flags.off_balance or not _account_allowed(self.account, self.account_purpose):
@@ -106,13 +107,9 @@ class LedgerAccountMapping(Document):
             self.warehouse = None
         if not self.warehouse:
             return
-        unit = frappe.db.get_value("Business Unit", self.warehouse, ["unit_type", "organization"], as_dict=True)
-        if unit is None or unit.unit_type not in WAREHOUSE_TYPES:
+        # a business unit is not tied to an organization (компанія/структурні-одиниці.md), so only the type is checked
+        if frappe.db.get_value("Business Unit", self.warehouse, "unit_type") not in WAREHOUSE_TYPES:
             frappe.throw(_("Business unit «{0}» is not a warehouse").format(self.warehouse))
-        if unit.organization and self.organization and unit.organization != self.organization:
-            frappe.throw(
-                _("Warehouse «{0}» does not belong to organization «{1}»").format(self.warehouse, self.organization)
-            )
 
     def _check_expense_element(self):
         if self.account_purpose != "income_expense" or self.expense_element or not self.object:
