@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 import types
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
@@ -12,6 +13,27 @@ try:
     from hivefirm.core import platform
 except ImportError:
     platform = None
+
+_ABSENT = object()
+
+
+@contextmanager
+def _modules(fakes):
+    """Put fake modules into sys.modules and put back only these keys afterwards.
+
+    patch.dict(sys.modules) restores the whole dict: the modules first imported inside it (e.g. by after_migrate) are
+    dropped and imported again later as new objects, and pickling a cached document of the old class fails.
+    """
+    saved = {name: sys.modules.get(name, _ABSENT) for name in fakes}
+    sys.modules.update(fakes)
+    try:
+        yield
+    finally:
+        for name, module in saved.items():
+            if module is _ABSENT:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
 
 
 class TestFnd007Platform(IntegrationTestCase):
@@ -39,7 +61,7 @@ class TestFnd007Platform(IntegrationTestCase):
         mock_module = types.ModuleType("hivefirm.company.platform")
         mock_module.POSTED_EDITABLE = [test_doctype]
 
-        with patch.dict(sys.modules, {"hivefirm.company.platform": mock_module}):
+        with _modules({"hivefirm.company.platform": mock_module}):
             collected = get_posted()
             self.assertIn(
                 test_doctype,
@@ -81,7 +103,7 @@ class TestFnd007Platform(IntegrationTestCase):
         mock_module = types.ModuleType("hivefirm.sales.platform")
         mock_module.STATUS_MACHINES = {test_doctype: test_rule}
 
-        with patch.dict(sys.modules, {"hivefirm.sales.platform": mock_module}):
+        with _modules({"hivefirm.sales.platform": mock_module}):
             machines = get_status()
             self.assertIn(test_doctype, machines)
             self.assertEqual(machines[test_doctype].get("field", "status"), "status")
@@ -109,7 +131,7 @@ class TestFnd007Platform(IntegrationTestCase):
         mock_module = types.ModuleType("hivefirm.inventory.platform")
         mock_module.CHANGE_LOG = [test_doctype]
 
-        with patch.dict(sys.modules, {"hivefirm.inventory.platform": mock_module}):
+        with _modules({"hivefirm.inventory.platform": mock_module}):
             collected = get_change_log()
             self.assertIn(
                 test_doctype,
@@ -141,7 +163,7 @@ class TestFnd007Platform(IntegrationTestCase):
         mock_module.DESK = {"sales": ["Customer Order", "Sales Invoice"]}
         mock_module.ROLE_DESKS = {"Sales Manager": ["sales"]}
 
-        with patch.dict(sys.modules, {"hivefirm.sales.platform": mock_module}):
+        with _modules({"hivefirm.sales.platform": mock_module}):
             sections = get_desk()
             if isinstance(sections, dict):
                 self.assertIn("sales", sections)
@@ -188,7 +210,7 @@ class TestFnd007Platform(IntegrationTestCase):
         mock_module = types.ModuleType("hivefirm.sales.platform")
         mock_module.BASIS = [test_entry]
 
-        with patch.dict(sys.modules, {"hivefirm.sales.platform": mock_module}):
+        with _modules({"hivefirm.sales.platform": mock_module}):
             after_migrate()
 
             found = False
@@ -254,8 +276,7 @@ class TestFnd007Platform(IntegrationTestCase):
             "Currency": {"validate": "hivefirm.tests.fnd007_handlers.handler_b"}
         }
 
-        with patch.dict(
-            sys.modules,
+        with _modules(
             {
                 "hivefirm.tests.fnd007_handlers": mock_handlers,
                 "hivefirm.company.platform": mock_mod1,
@@ -360,8 +381,7 @@ class TestFnd007Platform(IntegrationTestCase):
         mock_mod = types.ModuleType("hivefirm.company.platform")
         mock_mod.EXTEND_CLASSES = {"User": "hivefirm.tests.fnd007_mixin.TestUserMixin"}
 
-        with patch.dict(
-            sys.modules,
+        with _modules(
             {
                 "hivefirm.tests.fnd007_mixin": mock_ext_module,
                 "hivefirm.company.platform": mock_mod,
@@ -377,12 +397,16 @@ class TestFnd007Platform(IntegrationTestCase):
 
             from frappe.model.base_document import _create_extended_class
 
-            _create_extended_class.cache_clear()
+            def _drop_user_controller():
+                _create_extended_class.cache_clear()
+                if hasattr(frappe, "controllers") and frappe.local.site in frappe.controllers:
+                    frappe.controllers[frappe.local.site].pop("User", None)
+                if hasattr(frappe, "lazy_controllers") and frappe.local.site in frappe.lazy_controllers:
+                    frappe.lazy_controllers[frappe.local.site].pop("User", None)
 
-            if hasattr(frappe, "controllers") and frappe.local.site in frappe.controllers:
-                frappe.controllers[frappe.local.site].pop("User", None)
-            if hasattr(frappe, "lazy_controllers") and frappe.local.site in frappe.lazy_controllers:
-                frappe.lazy_controllers[frappe.local.site].pop("User", None)
+            _drop_user_controller()
+            # the User class extended with the fake mixin must not stay cached for the next tests
+            self.addCleanup(_drop_user_controller)
 
             with patch.dict(
                 frappe.get_hooks("extend_doctype_class", {}),
@@ -417,8 +441,7 @@ class TestFnd007Platform(IntegrationTestCase):
         mock_mod2 = types.ModuleType("hivefirm.finance.platform")
         mock_mod2.BOOT = "hivefirm.tests.fnd007_boot.boot_finance"
 
-        with patch.dict(
-            sys.modules,
+        with _modules(
             {
                 "hivefirm.tests.fnd007_boot": mock_boot_mod,
                 "hivefirm.company.platform": mock_mod1,
@@ -437,8 +460,8 @@ class TestFnd007Platform(IntegrationTestCase):
 
         mock_empty_mod = types.ModuleType("hivefirm.empty_module.platform")
 
-        with patch.dict(
-            sys.modules, {"hivefirm.empty_module.platform": mock_empty_mod}
+        with _modules(
+            {"hivefirm.empty_module.platform": mock_empty_mod}
         ):
             collectors = [
                 ("get_posted_editable", "collect_posted_editable"),

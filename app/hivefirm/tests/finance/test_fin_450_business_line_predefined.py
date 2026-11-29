@@ -3,6 +3,7 @@
 
 import importlib
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
 from hivefirm.tests.base import HiveFirmTestCase
@@ -13,6 +14,11 @@ class TestFin450BusinessLinePredefined(HiveFirmTestCase):
 
     def setUp(self):
         super().setUp()
+        # the patch's execute() commits: here it must not, or the deleted predefined lines (the default business line of
+        # HiveFirm Settings among them) stay deleted for the next test files; the rollback of tearDown puts them back
+        commit = patch.object(frappe.db, "commit")
+        self.commit = commit.start()
+        self.addCleanup(commit.stop)
         frappe.db.sql(
             """DELETE FROM `tabBusiness Line`
                WHERE predefined_id IN ('main_activity', 'overhead')
@@ -32,6 +38,18 @@ class TestFin450BusinessLinePredefined(HiveFirmTestCase):
             "hivefirm.finance.patches.create_predefined_business_lines"
         )
         patch_module.execute()
+
+    def test_commit_only_in_execute(self):
+        """The helper called at runtime (install, setup) does not commit; only the patch's execute() does."""
+        patch_module = importlib.import_module(
+            "hivefirm.finance.patches.create_predefined_business_lines"
+        )
+        patch_module.ensure_predefined_business_lines()
+        self.commit.assert_not_called()
+        self.assertEqual(frappe.db.count("Business Line", {"predefined_id": ("is", "set")}), 2)
+
+        patch_module.execute()
+        self.commit.assert_called_once_with()
 
     def test_predefined_constant(self):
         """hivefirm/finance/data/business_lines.py defines PREDEFINED tuple list."""

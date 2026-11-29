@@ -64,8 +64,8 @@ def ensure_predefined_items():
         doc.flags.ignore_permissions = True
         doc.insert()
 
-    frappe.db.commit()
-
 
 def execute():
+    # the helper is also called at runtime (install, setup, tests) and leaves the commit to its caller
     ensure_predefined_items()
+    frappe.db.commit()

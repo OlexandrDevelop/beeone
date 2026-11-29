@@ -31,6 +31,7 @@ import csv
 import importlib
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
 
@@ -97,6 +98,10 @@ class TestZar033EarningKindsData(HiveFirmTestCase):
         previous_lang = getattr(frappe.local, "lang", None)
         frappe.local.lang = "uk"
         self.addCleanup(setattr, frappe.local, "lang", previous_lang)
+        # a commit inside a test would keep its deletions of the predefined kinds for the next test files
+        commit = patch.object(frappe.db, "commit")
+        self.commit = commit.start()
+        self.addCleanup(commit.stop)
         _ensure()
 
     # ------------------------------------------------------------------ set
@@ -242,6 +247,20 @@ class TestZar033EarningKindsData(HiveFirmTestCase):
         self.assertEqual(_rates().rate_for_month("ssc", 2026, 5)["max_base"], Decimal("172940"))
         self.assertEqual(_kind("pit").tax, "pit")
         self.assertEqual(_kind("salary").income_expense_item, _item("payroll"))
+
+    def test_setup_does_not_commit(self):
+        # the runtime setup leaves the transaction to its caller (patch, migrate, test): T-2626
+        from hivefirm.finance.patches.create_predefined_items import ensure_predefined_items
+
+        frappe.db.delete("Earning Deduction Rate", {"parenttype": DOCTYPE, "parent": "salary"})
+        frappe.db.delete(DOCTYPE, {"code": "salary"})
+        self.commit.reset_mock()
+
+        ensure_predefined_items()
+        _ensure()
+
+        self.commit.assert_not_called()
+        self.assertTrue(frappe.db.exists(DOCTYPE, "salary"))
 
     # ------------------------------------------------------------- protection
     def test_predefined_cannot_be_deleted(self):

@@ -99,7 +99,8 @@ def _item(predefined_id):
 def ensure_predefined_kinds():
     """Create the missing predefined kinds; an existing kind is never overwritten."""
     # Frappe does not run patches on a fresh install: make sure the sources (FIN-530, BUH-023) exist; all idempotent
-    from hivefirm.finance.patches.create_predefined_items import execute as create_predefined_items
+    # the helper, not the patch's execute(): no commit here, the caller (patch, migrate, test) owns the transaction
+    from hivefirm.finance.patches.create_predefined_items import ensure_predefined_items as create_predefined_items
     from hivefirm.ledger.install import install_accounts_class56, install_tax_kinds
 
     if not all(frappe.db.exists("Tax Kind", tax) for tax in ("pit", "military_levy", "ssc")):
