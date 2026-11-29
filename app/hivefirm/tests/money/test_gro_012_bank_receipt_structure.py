@@ -42,7 +42,10 @@ HEAD = "Керівник"
 SALES_MANAGER = "Менеджер з продажу"
 STOREKEEPER = "Комірник"
 
-KINDS = ["customer_payment", "supplier_refund", "from_acquirer", "collection", "loan_received", "currency_sale", "other"]
+KINDS = [
+    "customer_payment", "supplier_refund", "from_acquirer", "collection", "loan_received", "currency_sale",
+    "other_settlements", "pfu_reimbursement", "other",
+]
 KIND_LABELS = {
     "customer_payment": "Оплата від покупця",
     "supplier_refund": "Повернення від постачальника",
@@ -50,6 +53,7 @@ KIND_LABELS = {
     "collection": "Інкасація",
     "loan_received": "Отримання кредиту",
     "currency_sale": "Продаж валюти",
+    "pfu_reimbursement": "Відшкодування від ПФУ",
     "other": "Інше",
 }
 

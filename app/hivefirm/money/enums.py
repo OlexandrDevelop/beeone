@@ -39,6 +39,7 @@ BANK_RECEIPT_KIND: list[tuple[str, str]] = [
     ("loan_received", "Отримання кредиту"),
     ("currency_sale", "Продаж валюти"),
     ("other_settlements", "Інші розрахунки з контрагентами"),
+    ("pfu_reimbursement", "Відшкодування від ПФУ"),
     ("other", "Інше"),
 ]
 

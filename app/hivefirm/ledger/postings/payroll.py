@@ -8,7 +8,8 @@ The payment of salary is posted by the money documents (ВКО-5, СР-4); the p
 
 - ЗП-1 Дт expense «Оплата праці» Кт 661 (employee) for every accrual row. The account of the expense is РО(доходи і витрати,
   стаття рядка): the installed default maps the item «Оплата праці» to 23. The benefits paid by the Pension Fund
-  (sick_pay_fund, maternity_pay) go Дт 377 Кт 661 (T-2559).
+  (sick_pay_fund, maternity_pay) go Дт 377 Кт 661 (T-2559), К of 377 = `pfu_counterparty` of the organization (T-2596).
+  The reimbursement of the fund is НР-9 Дт 311 Кт 377 (money_bank.py).
 - ЗП-2 / ЗП-3 withholding of PIT (641) and military levy (642): the deduction whose kind has the tax «pit» / «military_levy».
 - ЗП-4 other withholdings: Дт 661 Кт 685 (К = payee of the withholding).
 - ЗП-1 / ЗП-5 post the part of the vacation pay and its ESC that РЕЗ-6 does not write off against 471 (vacation_reserve.py).
@@ -54,7 +55,8 @@ FUND_ACCOUNT = "377"
 def rule_zp_1(ctx: PostingContext) -> list[dict]:
     doc, row = ctx.doc, ctx.row
     if c.field(row, "earning_kind") in FUND_KINDS:
-        account, subconto = FUND_ACCOUNT, c.lenient(FUND_ACCOUNT)
+        pfu = frappe.db.get_value("Organization", doc.organization, "pfu_counterparty")
+        account, subconto = FUND_ACCOUNT, c.lenient(FUND_ACCOUNT, counterparty=pfu)
     else:
         account, subconto = _expense(doc, row, "payroll")
     return [

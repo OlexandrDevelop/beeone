@@ -1,0 +1,20 @@
+{
+  "doctype": "Report",
+  "name": "PFU Sick Leave Settlements",
+  "report_name": "PFU Sick Leave Settlements",
+  "module": "Payroll",
+  "report_type": "Script Report",
+  "ref_doctype": "Sick Leave",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "add_total_row": 1,
+  "roles": [
+    {"role": "Бухгалтер із зарплати"},
+    {"role": "Бухгалтер"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "date_from", "label": "Date From", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "date_to", "label": "Date To", "fieldtype": "Date", "reqd": 1}
+  ]
+}

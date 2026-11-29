@@ -177,3 +177,6 @@ DESK['payroll'].extend([
     {'doctype': 'Staffing Table', 'subsection': 'Співробітники і кадрові документи'},
     {'doctype': 'Vacancies', 'subsection': 'Звіти', 'column': 'reps'},
 ])
+
+# T-2596: the report «Розрахунки з ПФУ за лікарняними».
+DESK['payroll'].append({'doctype': 'PFU Sick Leave Settlements', 'subsection': 'Звіти', 'column': 'reps'})

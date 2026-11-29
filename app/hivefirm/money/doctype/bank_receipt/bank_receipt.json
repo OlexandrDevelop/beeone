@@ -29,6 +29,7 @@
   "acquiring_terminal",
   "cash_box",
   "currency_account",
+  "sick_leave",
   "loan",
   "loan_contract",
   "cash_flow_item",
@@ -66,7 +67,7 @@
    "fieldname": "operation_kind",
    "fieldtype": "Select",
    "label": "Operation Kind",
-   "options": "customer_payment\nsupplier_refund\nfrom_acquirer\ncollection\nloan_received\ncurrency_sale\nother_settlements\nother",
+   "options": "customer_payment\nsupplier_refund\nfrom_acquirer\ncollection\nloan_received\ncurrency_sale\nother_settlements\npfu_reimbursement\nother",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
@@ -169,6 +170,14 @@
    "fieldtype": "Link",
    "label": "Currency Account",
    "options": "Bank Account"
+  },
+  {
+   "fieldname": "sick_leave",
+   "fieldtype": "Link",
+   "label": "Sick Leave (PFU claim)",
+   "options": "Sick Leave",
+   "depends_on": "eval:doc.operation_kind==='pfu_reimbursement'",
+   "no_copy": 1
   },
   {
    "fieldname": "loan",

@@ -32,13 +32,15 @@ CASH_FLOW_ITEMS = {
     "collection": (None, "transfer"),
     "loan_received": (None, "loans"),
     "currency_sale": (None, "currency_exchange"),
+    "pfu_reimbursement": (None, "other_receipts"),
     "other": (None, "other_receipts"),
 }
 
 # fields that belong to some kinds only
 KIND_FIELDS = {
-    "counterparty": ("customer_payment", "supplier_refund", "loan_received"),
-    "counterparty_bank_account": ("customer_payment", "supplier_refund", "loan_received"),
+    "counterparty": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement"),
+    "counterparty_bank_account": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement"),
+    "sick_leave": ("pfu_reimbursement",),
     "acquiring_terminal": ("from_acquirer",),
     "cash_box": ("collection",),
     "currency_account": ("currency_sale",),
@@ -197,6 +199,8 @@ def on_change_operation_kind(doc, row=None):
         doc.cash_flow_item = item
     if kind == "other" and not doc.get("business_line"):
         doc.business_line = main_business_line()
+    if kind == "pfu_reimbursement" and not doc.get("counterparty") and doc.get("organization"):
+        doc.counterparty = frappe.db.get_value("Organization", doc.organization, "pfu_counterparty")
     # the rate of «currency_sale» is the bank rate: it is not overwritten here, the other kinds keep the NBU rate
     if kind != "currency_sale" and not doc.get("exchange_rate"):
         _apply_rate(doc)
@@ -1156,3 +1160,9 @@ def fill_by_card_operations(doc):
 from hivefirm.money import settlement_account  # noqa: E402
 
 settlement_account.register(DOCTYPE)
+
+# T-2596: kind «Відшкодування від ПФУ» — the sick leave (the claim of the Pension Fund) it pays
+from hivefirm.payroll import pfu_settlements  # noqa: E402
+
+_choice("sick_leave")(pfu_settlements.sick_leave_choice)
+on_change(DOCTYPE, "sick_leave")(pfu_settlements.on_change_sick_leave)

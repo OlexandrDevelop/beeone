@@ -15,6 +15,7 @@ from frappe.utils import cint, flt
 from hivefirm.core.document import HiveFirmDocument
 from hivefirm.core.numbering import name_for
 from hivefirm.money import settlement_account
+from hivefirm.payroll import pfu_settlements
 
 DEFAULT_PREFIX = "НР"
 
@@ -67,10 +68,11 @@ LABELS = {
     "loan_contract": "Договір кредиту",
     "income_expense_item": "Стаття доходів і витрат",
     "business_line": "Напрям діяльності",
+    "sick_leave": "Лікарняний (заява-розрахунок ПФУ)",
 }
 MANDATORY = ("organization", "bank_account", "operation_kind", "cash_flow_item")
 KIND_MANDATORY = {
-    "counterparty": ("customer_payment", "supplier_refund", "loan_received"),
+    "counterparty": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement"),
     "acquiring_terminal": ("from_acquirer",),
     "cash_box": ("collection",),
     "currency_account": ("currency_sale",),
@@ -191,6 +193,7 @@ class BankReceipt(HiveFirmDocument):
         self.check_rate()
         self.check_statement_line()
         self.check_amount()
+        pfu_settlements.check_receipt(self)
 
     def check_organization_access(self):
         from hivefirm.money.doctype.cash_receipt.cash_receipt_form import _allowed_organizations
@@ -321,11 +324,19 @@ class BankReceipt(HiveFirmDocument):
 
     def on_submit(self):
         self.set_statement_line_state(True)
+        pfu_settlements.update_claim(self.get("sick_leave"))
 
     def on_cancel(self):
         """GRO-149: the movements are removed by the unposting; `statement_line` stays on the document, the line is
         «Розпізнана» again (a line with a counterparty is `matched`, otherwise `new`)."""
         self.set_statement_line_state(False)
+        pfu_settlements.update_claim(self.get("sick_leave"))
+
+    def on_update_after_submit(self):
+        """T-2596, А7: an edit in place may change the amount or the sick leave: both claims are counted again."""
+        old = self.get_doc_before_save()
+        for sick_leave in {self.get("sick_leave"), old.get("sick_leave") if old is not None else None}:
+            pfu_settlements.update_claim(sick_leave)
 
     def set_statement_line_state(self, posted):
         line = self.get("statement_line")
@@ -835,6 +846,8 @@ class BankReceipt(HiveFirmDocument):
         elif kind == "other":
             for row in movements.get("Income Expense") or []:
                 spec("УП-НР-5", "60", (row.get("income_expense_item"), row.get("business_line")), row.get("income") or row.get("amount"))
+        elif kind == "pfu_reimbursement":
+            spec("УП-НР-9", "36", (self.get("counterparty"), None), self.base_amount(self.get("document_amount")))
 
         if not specs:
             return []
@@ -843,6 +856,7 @@ class BankReceipt(HiveFirmDocument):
             "УП-НР-1": "Оплата від покупця",
             "УП-НР-2": "Повернення від постачальника",
             "УП-НР-5": "Інше надходження",
+            "УП-НР-9": "Відшкодування від ПФУ",
         }
         total_curr = abs(flt(self.get("document_amount")))
         total_base = sum(item[3] for item in specs)

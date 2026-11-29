@@ -35,6 +35,7 @@
   "main_cash_box",
   "own_counterparty",
   "consolidation_parent",
+  "pfu_counterparty",
   "tab_policy",
   "current_tax_system",
   "policy_list",
@@ -216,6 +217,13 @@
    "label": "Parent Organization (for consolidation)",
    "options": "Organization",
    "description": "Материнська організація групи: консолідована фінзвітність складається за нею"
+  },
+  {
+   "fieldname": "pfu_counterparty",
+   "fieldtype": "Link",
+   "label": "Pension Fund (sick leave settlements)",
+   "options": "Counterparty",
+   "no_copy": 1
   },
   {
    "fieldname": "tab_policy",

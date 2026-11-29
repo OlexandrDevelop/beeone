@@ -8,7 +8,8 @@ The rules of Bank Payment (СР-1…СР-8) are registered by the document modul
 
 - Bank Receipt: НР-1 payment of a customer, НР-2 refund of a supplier (А4 against Дт 311 / 312); НР-3, НР-4 the acquirer
   (credited amount, commission of the acquiring); НР-5 collection; НР-6 loan received (a document with `loan` is posted by КР-1, loans.py); НР-7 sale of currency and НР-8 other
-  receipt — kinds the DocType has not got yet, the rules wait for them.
+  receipt — kinds the DocType has not got yet, the rules wait for them; НР-9 the reimbursement of the Pension Fund
+  for the sick leaves, Дт 311 Кт 377 (К = the counterparty, T-2596).
 - Card Payment: ПК-1 payment of a customer to the card terminal (Дт 333), ПК-2 the refund to the card (Кт 333).
 """
 
@@ -147,6 +148,17 @@ def rule_nr_8(ctx: PostingContext) -> list[dict]:
     account = account_for("income_expense", doc.organization, obj=item).account
     entry = bank_money_side(doc, "dr", c.base(doc, amount), amount)
     entry.update(cr=account, cr_subconto=c.lenient(account, income_expense_item=item), content="Інше надходження на рахунок")
+    return [entry]
+
+
+@rule("НР-9", BANK_RECEIPT, when=lambda ctx: c.kind(ctx.doc) == "pfu_reimbursement")
+def rule_nr_9(ctx: PostingContext) -> list[dict]:
+    doc = ctx.doc
+    amount = c.d(doc.get("document_amount"))
+    if amount <= 0:
+        return []
+    entry = bank_money_side(doc, "dr", c.base(doc, amount), amount)
+    entry.update(cr="377", cr_subconto=c.lenient("377", counterparty=doc.get("counterparty")), content="Відшкодування допомоги від ПФУ")
     return [entry]
 
 

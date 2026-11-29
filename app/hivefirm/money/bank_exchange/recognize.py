@@ -6,6 +6,8 @@ Source of truth: docs/гроші/обмін-з-банком.md, "Алгорит�
 
 `recognize_lines(names=None, bank_account=None)` processes the lines in state `new`; `recognize_line(line)` one line.
 Found: `counterparty`, `contract`, `suggested_kind`, `suggested_document_type` + `suggested_document`.
+T-2596: a receipt from the Pension Fund is «Відшкодування від ПФУ»; its suggested document is the sick leave it pays
+(hivefirm.payroll.pfu_settlements).
 A line with a counterparty and a kind becomes `matched`; otherwise it stays `new`.
 A manually chosen counterparty is never replaced. An error in one line does not stop the others.
 Creation of the documents is GRO-287.
@@ -15,6 +17,8 @@ import re
 
 import frappe
 from frappe.utils import cint, flt, getdate
+
+from hivefirm.payroll import pfu_settlements
 
 LINE = "Bank Statement Line"
 CONTRACT = "Counterparty Contract"
@@ -68,9 +72,15 @@ def recognize_line(line):
 
     # a counterparty chosen by hand has priority
     counterparty = line.counterparty or find_counterparty(line)
-    contract = find_contract(line, counterparty, organization) if counterparty else None
-    document_type, document = find_document(line, counterparty, contract, organization) if contract else (None, None)
-    kind = find_kind(line, counterparty, contract)
+    if pfu_settlements.is_pfu_payment(line, counterparty, organization):
+        counterparty = counterparty or pfu_settlements.pfu_counterparty(organization)
+        claim = pfu_settlements.find_claim(line, organization)
+        contract, kind = None, pfu_settlements.KIND if counterparty else None
+        document_type, document = ("Sick Leave", claim) if claim else (None, None)
+    else:
+        contract = find_contract(line, counterparty, organization) if counterparty else None
+        document_type, document = find_document(line, counterparty, contract, organization) if contract else (None, None)
+        kind = find_kind(line, counterparty, contract)
 
     values = {
         "counterparty": counterparty,

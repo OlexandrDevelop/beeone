@@ -27,6 +27,7 @@ ITEM_BY_KIND = {
     "tax_payment": "taxes",
     "payroll": "payroll",
     "from_acquirer": "acquiring",
+    "pfu_reimbursement": "other_receipts",
 }
 OTHER_ITEM = {"Bank Receipt": "other_receipts", "Bank Payment": "other_payments"}
 DEFAULT_PURPOSE = "Платіж за випискою банку"
@@ -141,6 +142,8 @@ def _build(line):
     _apply_rate(doc)
     if kind == "from_acquirer":
         doc.acquiring_terminal = _terminal(line)
+    if kind == "pfu_reimbursement" and line.suggested_document_type == "Sick Leave":
+        doc.sick_leave = line.suggested_document
     doc.append("payment_details", _detail(line, doctype, total))
     return doc
 

@@ -582,3 +582,5 @@ payment_order_register,Реєстр платіжних доручень
 payment_order_print,Платіжне доручення
 Net Flow,Чистий рух
 Cash Limit,Ліміти готівкових розрахунків
+Sick Leave (PFU claim),Лікарняний (заява-розрахунок ПФУ)
+pfu_reimbursement,Відшкодування від ПФУ
