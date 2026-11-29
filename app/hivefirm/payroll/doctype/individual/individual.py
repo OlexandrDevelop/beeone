@@ -97,6 +97,7 @@ class Individual(HiveFirmCatalog):
         self._warn_duplicate()
         self._check_counterparty()
         self._check_deletion_mark()
+        self._check_personal_card()
 
     def _check_required(self):
         for field, message in (
@@ -179,6 +180,19 @@ class Individual(HiveFirmCatalog):
             return
         if frappe.db.exists("Individual", {"counterparty": self.counterparty, "name": ("!=", self.name or "")}):
             frappe.throw(_("Контрагент „{0}“ не є фізичною особою").format(self.counterparty))
+
+    def _check_personal_card(self):
+        """T-2595: the data of the personal card П-2 (фізичні-особи.md): the experience before the hire, the years."""
+        months, days = int(self.prior_experience_months or 0), int(self.prior_experience_days or 0)
+        if int(self.prior_experience_years or 0) < 0 or not 0 <= months <= 11 or not 0 <= days <= 30:
+            frappe.throw(_("Стаж до прийняття: місяців 0–11, днів 0–30"))
+        if self.last_dismissal_date and getdate(self.last_dismissal_date) > getdate(nowdate()):
+            frappe.throw(_("Дата звільнення з останнього місця роботи пізніше за поточну"))
+        this_year = getdate(nowdate()).year
+        for row in list(self.get("education") or []) + list(self.get("family") or []):
+            year = row.get("graduation_year") if row.doctype == "Individual Education" else row.get("birth_year")
+            if year and not 1900 <= int(year) <= this_year:
+                frappe.throw(_("Рядок {0}: рік має бути між 1900 і {1}").format(row.idx, this_year))
 
     def _check_deletion_mark(self):
         if not self.deletion_mark or not (self.is_new() or self.has_value_changed("deletion_mark")):

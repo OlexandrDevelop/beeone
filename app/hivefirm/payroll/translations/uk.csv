@@ -643,3 +643,71 @@ subsidy_6,Для субсидії (6 місяців),Employee Certificate
 subsidy_12,Для субсидії (12 місяців),Employee Certificate
 bank,Для банку,Employee Certificate
 other,За місцем вимоги,Employee Certificate
+Staffing Table,Штатний розпис
+Staffing Table Row,Рядок штатного розпису
+Vacancies,Вакансії
+staffing_table_print,Штатний розпис
+employee_personal_card,Особова картка П-2
+Effective From,Діє з
+Approval Order,Наказ про затвердження
+Staff Positions,Посади
+Staff Units,Кількість ставок
+Total Staff Units,Усього ставок
+Monthly Salary Fund,Місячний фонд за окладами
+Monthly Fund,Місячний фонд
+Salary Up To,Оклад до
+Occupied,Зайнято
+Vacant,Вільно
+Vacant Only,Лише вакансії
+Individual Education,Освіта фізичної особи
+Individual Family Member,Член сім'ї фізичної особи
+Personal Card P-2,Особова картка П-2
+Birth Place,Місце народження
+Citizenship,Громадянство
+Marital Status,Родинний стан
+Registration Address,Місце проживання за державною реєстрацією
+Foreign Languages,Знання іноземних мов
+Pension Information,Відомості про пенсію
+Last Workplace,Останнє місце роботи
+Last Position,Посада на останньому місці роботи
+Last Dismissal Date,Дата звільнення з останнього місця роботи
+Last Dismissal Reason,Причина звільнення з останнього місця роботи
+Work Experience Before Hire,Загальний стаж до прийняття
+Prior Experience Years,"Стаж до прийняття, років"
+Prior Experience Months,"Стаж до прийняття, місяців"
+Prior Experience Days,"Стаж до прийняття, днів"
+Education,Освіта
+Family,Склад сім'ї
+Education Level,Рівень освіти
+Educational Institution,Навчальний заклад
+Diploma,"Диплом (серія, номер)"
+Graduation Year,Рік закінчення
+Specialty,Спеціальність
+Qualification,Кваліфікація
+Study Form,Форма навчання
+Relation,Ступінь родинного зв'язку
+Birth Year,Рік народження
+single,Неодружений (незаміжня),Individual
+married,Одружений (заміжня),Individual
+divorced,Розлучений (розлучена),Individual
+widowed,Вдівець (вдова),Individual
+basic_secondary,Базова середня,Individual Education
+complete_secondary,Профільна (повна загальна) середня,Individual Education
+vocational,Професійна (професійно-технічна),Individual Education
+pre_higher,Фахова передвища,Individual Education
+junior_bachelor,Молодший бакалавр,Individual Education
+bachelor,Бакалавр,Individual Education
+master,Магістр,Individual Education
+phd,Доктор філософії,Individual Education
+doctor,Доктор наук,Individual Education
+full_time,Денна,Individual Education
+evening,Вечірня,Individual Education
+extramural,Заочна,Individual Education
+distance,Дистанційна,Individual Education
+husband,Чоловік,Individual Family Member
+wife,Дружина,Individual Family Member
+son,Син,Individual Family Member
+daughter,Донька,Individual Family Member
+father,Батько,Individual Family Member
+mother,Мати,Individual Family Member
+other,Інше,Individual Family Member

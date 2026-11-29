@@ -1,0 +1,77 @@
+{
+ "doctype": "DocType",
+ "name": "Individual Education",
+ "module": "Payroll",
+ "engine": "InnoDB",
+ "creation": "2026-11-29 14:00:00.000000",
+ "modified": "2026-11-29 14:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "istable": 1,
+ "editable_grid": 1,
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "field_order": [
+  "level",
+  "institution",
+  "diploma",
+  "graduation_year",
+  "specialty",
+  "qualification",
+  "study_form"
+ ],
+ "fields": [
+  {
+   "fieldname": "level",
+   "fieldtype": "Select",
+   "label": "Education Level",
+   "options": "\nbasic_secondary\ncomplete_secondary\nvocational\npre_higher\njunior_bachelor\nbachelor\nmaster\nphd\ndoctor",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "institution",
+   "fieldtype": "Data",
+   "label": "Educational Institution",
+   "length": 250,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "diploma",
+   "fieldtype": "Data",
+   "label": "Diploma",
+   "length": 100,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "graduation_year",
+   "fieldtype": "Int",
+   "label": "Graduation Year",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "specialty",
+   "fieldtype": "Data",
+   "label": "Specialty",
+   "length": 250,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qualification",
+   "fieldtype": "Data",
+   "label": "Qualification",
+   "length": 250
+  },
+  {
+   "fieldname": "study_form",
+   "fieldtype": "Select",
+   "label": "Study Form",
+   "options": "\nfull_time\nevening\nextramural\ndistance"
+  }
+ ],
+ "permissions": [],
+ "links": [],
+ "actions": [],
+ "states": []
+}

@@ -171,3 +171,9 @@ DESK['payroll'].append({'doctype': 'Payslip Mailing', 'subsection': 'Нарах�
 
 # T-2593: the journal of the certificates issued to the employees.
 DESK['payroll'].append({'doctype': 'Employee Certificate', 'subsection': 'Співробітники і кадрові документи'})
+
+# T-2595: «Штатний розпис» and the report «Вакансії».
+DESK['payroll'].extend([
+    {'doctype': 'Staffing Table', 'subsection': 'Співробітники і кадрові документи'},
+    {'doctype': 'Vacancies', 'subsection': 'Звіти', 'column': 'reps'},
+])

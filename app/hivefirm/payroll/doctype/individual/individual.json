@@ -36,7 +36,27 @@
   "insurance_prior_years",
   "insurance_prior_months",
   "insurance_prior_days",
-  "sick_benefits"
+  "sick_benefits",
+  "p2_tab",
+  "birth_place",
+  "citizenship",
+  "marital_status",
+  "registration_address",
+  "foreign_languages",
+  "pension_info",
+  "column_break_p2",
+  "last_workplace",
+  "last_position",
+  "last_dismissal_date",
+  "last_dismissal_reason",
+  "prior_experience_section",
+  "prior_experience_years",
+  "prior_experience_months",
+  "prior_experience_days",
+  "education_section",
+  "education",
+  "family_section",
+  "family"
  ],
  "fields": [
   {
@@ -244,6 +264,117 @@
    "label": "Sick Benefit Entitlements",
    "options": "Individual Sick Benefit",
    "permlevel": 2
+  },
+  {
+   "fieldname": "p2_tab",
+   "fieldtype": "Tab Break",
+   "label": "Personal Card P-2"
+  },
+  {
+   "fieldname": "birth_place",
+   "fieldtype": "Data",
+   "label": "Birth Place",
+   "length": 250
+  },
+  {
+   "fieldname": "citizenship",
+   "fieldtype": "Data",
+   "label": "Citizenship",
+   "length": 100
+  },
+  {
+   "fieldname": "marital_status",
+   "fieldtype": "Select",
+   "label": "Marital Status",
+   "options": "\nsingle\nmarried\ndivorced\nwidowed"
+  },
+  {
+   "fieldname": "registration_address",
+   "fieldtype": "Data",
+   "label": "Registration Address",
+   "length": 250
+  },
+  {
+   "fieldname": "foreign_languages",
+   "fieldtype": "Data",
+   "label": "Foreign Languages",
+   "length": 250
+  },
+  {
+   "fieldname": "pension_info",
+   "fieldtype": "Data",
+   "label": "Pension Information",
+   "length": 250
+  },
+  {
+   "fieldname": "column_break_p2",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "last_workplace",
+   "fieldtype": "Data",
+   "label": "Last Workplace",
+   "length": 250
+  },
+  {
+   "fieldname": "last_position",
+   "fieldtype": "Data",
+   "label": "Last Position",
+   "length": 140
+  },
+  {
+   "fieldname": "last_dismissal_date",
+   "fieldtype": "Date",
+   "label": "Last Dismissal Date"
+  },
+  {
+   "fieldname": "last_dismissal_reason",
+   "fieldtype": "Data",
+   "label": "Last Dismissal Reason",
+   "length": 250
+  },
+  {
+   "fieldname": "prior_experience_section",
+   "fieldtype": "Section Break",
+   "label": "Work Experience Before Hire"
+  },
+  {
+   "fieldname": "prior_experience_years",
+   "fieldtype": "Int",
+   "label": "Prior Experience Years"
+  },
+  {
+   "fieldname": "prior_experience_months",
+   "fieldtype": "Int",
+   "label": "Prior Experience Months"
+  },
+  {
+   "fieldname": "prior_experience_days",
+   "fieldtype": "Int",
+   "label": "Prior Experience Days"
+  },
+  {
+   "fieldname": "education_section",
+   "fieldtype": "Section Break",
+   "label": "Education"
+  },
+  {
+   "fieldname": "education",
+   "fieldtype": "Table",
+   "label": "Education",
+   "options": "Individual Education"
+  },
+  {
+   "fieldname": "family_section",
+   "fieldtype": "Section Break",
+   "label": "Family"
+  },
+  {
+   "fieldname": "family",
+   "fieldtype": "Table",
+   "label": "Family",
+   "options": "Individual Family Member"
   }
  ],
  "index_web_pages_for_search": 1,

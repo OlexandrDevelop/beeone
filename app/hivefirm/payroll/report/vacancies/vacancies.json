@@ -1,0 +1,22 @@
+{
+  "doctype": "Report",
+  "name": "Vacancies",
+  "report_name": "Vacancies",
+  "module": "Payroll",
+  "report_type": "Script Report",
+  "ref_doctype": "Staffing Table",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "add_total_row": 1,
+  "roles": [
+    {"role": "Кадровик"},
+    {"role": "Бухгалтер із зарплати"},
+    {"role": "Бухгалтер"}
+  ],
+  "filters": [
+    {"fieldname": "organization", "label": "Organization", "fieldtype": "Link", "options": "Organization", "reqd": 1},
+    {"fieldname": "date", "label": "Date", "fieldtype": "Date", "reqd": 1},
+    {"fieldname": "department", "label": "Department", "fieldtype": "Link", "options": "Business Unit"},
+    {"fieldname": "vacant_only", "label": "Vacant Only", "fieldtype": "Check", "default": "1"}
+  ]
+}

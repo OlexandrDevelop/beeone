@@ -111,7 +111,8 @@ class HireTransferDismissal(HiveFirmDocument):
                 frappe.throw(_("Дата документа в закритому періоді"))
 
     def check_posting(self):
-        """Posting: rows exist; chronology; hire date against the start of accounting; age; dismissal extensions."""
+        """Posting: rows exist; chronology; hire date against the start of accounting; age; dismissal extensions;
+        the staffing table warning of a hire / transfer."""
         from hivefirm.company.settings import get_setting
         from hivefirm.payroll.employee_history import check_chronology
 
@@ -133,6 +134,11 @@ class HireTransferDismissal(HiveFirmDocument):
             if dismissal:
                 for check in HR_DISMISSAL_CHECKS:
                     check(self, row)
+        if not dismissal:
+            # T-2595: more staff units than the staffing table in force only warns (штатний-розпис.md)
+            from hivefirm.payroll.staffing import warn_hr_document
+
+            warn_hr_document(self)
 
     def check_age(self, row, date):
         """Hire: under 14 on the effective date is an error; 14-15 only warns."""

@@ -645,3 +645,13 @@ jinja = {
         "hivefirm.payroll.certificates.employee_employment_certificate_context",
     ],
 }
+
+# T-2595: the prints of «Штатний розпис» and of the personal card П-2 of the employee
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.print_format.personnel_forms.staffing_table_context",
+        "hivefirm.payroll.print_format.personnel_forms.employee_personal_card_context",
+    ],
+}
