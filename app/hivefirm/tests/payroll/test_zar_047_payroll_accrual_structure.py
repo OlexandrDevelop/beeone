@@ -106,11 +106,11 @@ def add_accrual_row(doc, employee, kind, amount, **analytics):
 
 
 def _accrual_with_row(**values):
-    """A saved document of a new organization with one accrual row of an employee of that organization."""
-    from hivefirm.tests.factories.payroll import make_earning_deduction_kind, make_employee
+    """A saved document of a new organization with one accrual row of an employee working in that organization."""
+    from hivefirm.tests.factories.payroll import make_earning_deduction_kind, make_working_employee
 
     doc = make_payroll_accrual(**values)
-    employee = make_employee(organization=doc.organization)
+    employee = make_working_employee(organization=doc.organization)
     add_accrual_row(doc, employee.name, make_earning_deduction_kind().name, 1000)
     doc.save(ignore_permissions=True)
     return doc
@@ -516,7 +516,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
     def test_factory_and_helper(self):
         from hivefirm.tests.factories.company import make_business_unit
         from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
-        from hivefirm.tests.factories.payroll import make_earning_deduction_kind, make_employee
+        from hivefirm.tests.factories.payroll import make_earning_deduction_kind, make_working_employee
 
         doc = make_payroll_accrual()
         self.assertEqual(doc.doctype, DOCTYPE)
@@ -532,7 +532,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         self.assertNotEqual(make_payroll_accrual().organization, doc.organization)
 
         organization = doc.organization
-        employee = make_employee(organization=organization)
+        employee = make_working_employee(organization=organization)
         kind = make_earning_deduction_kind()
         add_accrual_row(doc, employee.name, kind.name, 5000)
         doc.save(ignore_permissions=True)

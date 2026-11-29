@@ -56,7 +56,8 @@ class TestZar064AccrualTotals(HiveFirmTestCase):
         from hivefirm.tests.factories.company import make_currency, make_hivefirm_settings, make_organization
         from hivefirm.tests.factories.payroll import make_earning_deduction_kind
 
-        values = {"accounting_start_date": "2026-01-01"}
+        # the accrual is available only with the option «Зарплата і персонал» (KOM-100)
+        values = {"accounting_start_date": "2026-01-01", "use_payroll": 1}
         if not get_setting("accounting_currency"):
             values["accounting_currency"] = make_currency("UAH").name
         make_hivefirm_settings(**values)

@@ -68,17 +68,27 @@ def make_counterparty_group(**values):
 
 
 def make_counterparty_contract(**values):
-    """Create a Counterparty Contract: with a customer, by contract, own owner and organization."""
-    from hivefirm.tests.factories import make
-    from hivefirm.tests.factories.company import make_currency
+    """Create a Counterparty Contract: with a customer, by contract, own owner and organization.
 
+    The settlement currency defaults to the accounting currency: another one needs use_multi_currency (KNT-021).
+    A commission kind switches on its commission trade option.
+    """
+    from hivefirm.company.settings import get_setting
+    from hivefirm.counterparties.doctype.counterparty_contract.counterparty_contract import COMMISSION_OPTIONS
+    from hivefirm.tests.factories import make
+    from hivefirm.tests.factories.company import enable_options, make_currency
+
+    if values.get("contract_kind") in COMMISSION_OPTIONS:
+        enable_options(COMMISSION_OPTIONS[values["contract_kind"]])
     defaults = {
         "doctype": "Counterparty Contract",
         "counterparty": values.get("counterparty") or make("Counterparty").name,
         "organization": values.get("organization") or make("Organization").name,
         "contract_kind": "with_customer",
         "contract_date": "2026-03-15",
-        "settlement_currency": values.get("settlement_currency") or make_currency().name,
+        "settlement_currency": values.get("settlement_currency")
+        or get_setting("accounting_currency")
+        or make_currency("UAH").name,
         "settlement_mode": "by_contract",
     }
     defaults.update(values)

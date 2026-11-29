@@ -13,15 +13,22 @@ from hivefirm.tests.forms import change, copy, new
 CONFIRM_TEXT = "Заповнити ознаки і субконто з рахунку 281?"
 
 
+def _account(code, **values):
+    """The account of the chart seeded at install (BUH-031), made only when the database has none."""
+    if frappe.db.exists("Ledger Account", code):
+        return frappe.get_doc("Ledger Account", code)
+    return make_ledger_account(code, **values)
+
+
 class TestBuh024LedgerAccountCodeParent(HiveFirmTestCase):
     def _chart(self):
-        make_ledger_account("28", account_kind="active")
-        acc281 = make_ledger_account(
+        _account("28", account_kind="active")
+        acc281 = _account(
             "281", parent_account="28", account_kind="active", quantity_accounting=1,
             subconto=["item", "warehouse"], account_name="Товари на складі",
         )
-        make_ledger_account("282", parent_account="28")
-        make_ledger_account("283", parent_account="28")
+        _account("282", parent_account="28")
+        _account("283", parent_account="28")
         return acc281
 
     def _names(self, filters):
@@ -115,9 +122,9 @@ class TestBuh024LedgerAccountCodeParent(HiveFirmTestCase):
             self.assertNotIn(code, names)
 
     def test_parent_choice_off_balance_match(self):
-        make_ledger_account("02", off_balance=1)
-        make_ledger_account("03", off_balance=1)
-        make_ledger_account("10", off_balance=0)
+        _account("02", off_balance=1)
+        _account("03", off_balance=1)
+        _account("10", off_balance=0)
         balance_doc = {"doctype": "Ledger Account", "code": "11", "off_balance": 0}
         names = self._names(api.choice_filters(balance_doc, "parent_account"))
         self.assertNotIn("02", names)

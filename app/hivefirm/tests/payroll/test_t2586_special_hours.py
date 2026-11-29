@@ -35,7 +35,8 @@ class TestSpecialHours(HiveFirmTestCase):
         from hivefirm.company.settings import clear_settings_cache
         from hivefirm.tests.factories.company import make_hivefirm_settings
 
-        make_hivefirm_settings(use_time_tracking=1)
+        # the accruals need the option «Зарплата і персонал» (KOM-100)
+        make_hivefirm_settings(use_time_tracking=1, use_payroll=1)
         clear_settings_cache()
         self.addCleanup(clear_settings_cache)
         self.org = make_organization().name

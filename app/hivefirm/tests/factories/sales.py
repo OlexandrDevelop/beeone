@@ -93,6 +93,10 @@ def make_customer_order(**values):
         "department": values.get("department") or make_business_unit(unit_type="department").name,
     }
     if values.get("operation_kind") == "work_order":
+        from hivefirm.tests.factories.company import enable_options
+
+        # the kind «Замовлення-наряд» is available only with the option of work orders (PRD-006)
+        enable_options("use_work_orders")
         service = make_item(item_type="service")
         material = make_item()
         defaults.update(
@@ -102,7 +106,8 @@ def make_customer_order(**values):
             materials=[{**_order_line(material), "source_kind": "own"}],
             performers=[
                 {
-                    "employee": make_employee().name,
+                    # a performer works in the organization of the order (docs/продажі/замовлення-покупця.md, «Виконавці»)
+                    "employee": make_employee(organization=organization).name,
                     "line_start": "2026-06-15 09:00:00",
                     "line_end": "2026-06-15 11:00:00",
                     "hours": 2,

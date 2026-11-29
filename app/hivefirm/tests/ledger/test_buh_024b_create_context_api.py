@@ -18,8 +18,11 @@ FORMS_JS = Path(__file__).resolve().parents[2] / "public" / "js" / "hivefirm_for
 
 class TestBuh024bCreateContextApi(HiveFirmTestCase):
     def _chart(self):
-        make_ledger_account("28", account_kind="active")
-        make_ledger_account("281", parent_account="28", account_kind="active")
+        """28 and 281 of the chart seeded at install (BUH-031); made only when the database has none."""
+        if not frappe.db.exists("Ledger Account", "28"):
+            make_ledger_account("28", account_kind="active")
+        if not frappe.db.exists("Ledger Account", "281"):
+            make_ledger_account("281", parent_account="28", account_kind="active")
 
     def test_parent_context_gives_code_and_parent(self):
         self._chart()

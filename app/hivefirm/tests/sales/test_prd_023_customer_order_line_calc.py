@@ -266,8 +266,10 @@ class TestPrd023CustomerOrderLineCalc(HiveFirmTestCase):
         _close(self, price, 100)
 
     def test_a1_currency_conversion(self):
-        from hivefirm.tests.factories.company import make_currency, make_currency_rate
+        from hivefirm.tests.factories.company import enable_options, make_currency, make_currency_rate
 
+        # an order and a contract in another currency need the accounting in currencies (KNT-021)
+        enable_options("use_multi_currency")
         pricing = _pricing()
         item = _item()
         price_currency = make_currency()
@@ -319,8 +321,10 @@ class TestPrd023CustomerOrderLineCalc(HiveFirmTestCase):
         _close(self, price, 120)
 
     def test_a1_rounding_half_up_only_at_end(self):
-        from hivefirm.tests.factories.company import make_currency, make_currency_rate
+        from hivefirm.tests.factories.company import enable_options, make_currency, make_currency_rate
 
+        # the second order and its contract are in another currency: the accounting in currencies is on (KNT-021)
+        enable_options("use_multi_currency")
         pricing = _pricing()
         # 6,67 / 2 = 3,335: half goes up, a binary float would give 3,33
         item = _item()

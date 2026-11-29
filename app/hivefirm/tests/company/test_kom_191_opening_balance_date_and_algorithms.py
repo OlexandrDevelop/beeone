@@ -128,7 +128,7 @@ class TestKom191OpeningBalanceDateAndAlgorithms(HiveFirmTestCase):
 
     def test_main_contract_skips_foreign_currency(self):
         opening_context()
-        make_hivefirm_settings(use_contracts=1)
+        make_hivefirm_settings(use_contracts=1, use_multi_currency=1)
         org = make_organization().name
         party = make_counterparty(is_customer=1)
         _contract("with_customer", counterparty=party.name, organization=org, settlement_currency=_usd())
@@ -136,7 +136,7 @@ class TestKom191OpeningBalanceDateAndAlgorithms(HiveFirmTestCase):
 
     def test_main_contract_without_use_contracts(self):
         opening_context()
-        make_hivefirm_settings(use_contracts=0)
+        make_hivefirm_settings(use_contracts=0, use_multi_currency=1)
         org = make_organization().name
         party = make_counterparty(is_customer=1)
         main = _contract("with_customer", counterparty=party.name, organization=org)

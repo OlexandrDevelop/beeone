@@ -85,6 +85,8 @@ def _organization(currency):
     from hivefirm.tests.factories.company import make_cash_box, make_organization
 
     organization = make_organization().name
+    # the first organization of an empty database gets «Основна каса» (KOM-080): the test box is the only one
+    frappe.db.delete("Cash Box", {"organization": organization})
     box = make_cash_box(organization=organization, currency=currency).name
     return organization, box
 
@@ -178,8 +180,10 @@ class TestGro105CashReceiptRowsAmounts(HiveFirmTestCase):
         return doc
 
     def _foreign_currency(self, rate, multiplicity=1):
-        from hivefirm.tests.factories.company import make_currency, make_currency_rate
+        from hivefirm.tests.factories.company import enable_options, make_currency, make_currency_rate
 
+        # a cash box or a contract in another currency needs the accounting in currencies (KOM-080, KNT-021)
+        enable_options("use_multi_currency")
         currency = make_currency().name
         make_currency_rate(currency=currency, rate_date=DATE, rate=rate, multiplicity=multiplicity)
         return currency

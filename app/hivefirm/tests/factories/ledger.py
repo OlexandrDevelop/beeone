@@ -164,12 +164,23 @@ def make_tax_kind(**values):
 
 
 def make_ledger_account_mapping(**values):
-    """Create a Ledger Account Mapping; the default key is unique (a fresh Organization)."""
+    """Create a Ledger Account Mapping; the default key is unique (a fresh Organization).
+
+    The default «stock» account is 281 of the seeded chart: it keeps quantity and the item subconto (BUH-044).
+    """
     if frappe is None:
         raise RuntimeError("Frappe is required to create a Ledger Account Mapping")
     defaults = {"doctype": "Ledger Account Mapping", "account_purpose": "stock"}
     if not values.get("account"):
-        defaults["account"] = make_ledger_account().name
+        if frappe.db.exists("Ledger Account", "281"):
+            defaults["account"] = "281"
+        else:
+            if not frappe.db.exists("Ledger Account", "28"):
+                make_ledger_account("28", account_kind="active", is_group=1)
+            defaults["account"] = make_ledger_account(
+                "281", parent_account="28", account_kind="active", quantity_accounting=1,
+                subconto=["item", "warehouse"], account_name="Товари на складі",
+            ).name
     if "organization" not in values:
         from hivefirm.tests.factories.company import make_organization
 

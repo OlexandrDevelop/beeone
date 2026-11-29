@@ -139,9 +139,10 @@ def make_employee(**values):
 
 
 def make_payroll_accrual(**values):
-    """Create and save a Payroll Accrual for March 2026: a new organization unless given, empty tables."""
-    from hivefirm.tests.factories.company import make_organization
+    """Create and save a Payroll Accrual for March 2026: payroll on, a new organization unless given, empty tables."""
+    from hivefirm.tests.factories.company import enable_options, make_organization
 
+    enable_options("use_payroll")
     data = {
         "doctype": "Payroll Accrual",
         "pay_period": "2026-03-01",
@@ -175,10 +176,11 @@ def add_accrual_row(doc, employee, kind, amount, **analytics):
 def make_payroll_statement(**values):
     """Create and save a Payroll Statement for March 2026 paid in cash: a new organization unless given.
 
-    The cash account is a Cash Box of the organization unless given; the table is empty.
+    The cash account is a Cash Box of the organization unless given; the table is empty; payroll is switched on.
     """
-    from hivefirm.tests.factories.company import make_cash_box, make_organization
+    from hivefirm.tests.factories.company import enable_options, make_cash_box, make_organization
 
+    enable_options("use_payroll")
     data = {
         "doctype": "Payroll Statement",
         "pay_period": "2026-03-01",
@@ -321,3 +323,14 @@ def make_vacation_reserve_inventory(**values):
     doc = frappe.get_doc({"doctype": "Vacation Reserve Inventory", **data})
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def make_working_employee(hire="2026-01-01", **values):
+    """Create an Employee hired on ``hire`` with its working record in Employee History.
+
+    The rows of an accrual take only the employees working in its month (ZAR-049).
+    """
+    employee = make_employee(hire_date=hire, **values)
+    make_employee_history(employee=employee.name, period=hire, is_working=1,
+                          employment_type=employee.employment_type)
+    return employee

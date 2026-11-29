@@ -99,6 +99,8 @@ def _organization(currency, **box_values):
     from hivefirm.tests.factories.company import make_cash_box, make_organization
 
     organization = make_organization().name
+    # the first organization of an empty database gets «Основна каса» (KOM-080): the test box is the only one
+    frappe.db.delete("Cash Box", {"organization": organization})
     box = make_cash_box(organization=organization, currency=currency, **box_values).name
     return organization, box
 
@@ -146,6 +148,10 @@ class TestGro103CashReceiptHeaderKindFields(HiveFirmTestCase):
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType {DOCTYPE} відсутній")
         self.base = _base_currency()
         from hivefirm.company.settings import clear_settings_cache
+        from hivefirm.tests.factories.company import enable_options
+
+        # every operation kind is checked, «Від підзвітної особи» needs the accounting of advance holders (KOM-100)
+        enable_options("use_advance_holders")
 
         # the settings cache survives the rollback of the test
         self.addCleanup(clear_settings_cache)
@@ -170,6 +176,19 @@ class TestGro103CashReceiptHeaderKindFields(HiveFirmTestCase):
 
         return make_counterparty(
             is_customer=int(kind == "customer_payment"), is_supplier=int(kind == "supplier_refund")
+        )
+
+    def _table_receipt(self, *rows):
+        """A saved customer payment whose rows (dicts of amounts) are under one contract of its own counterparty and
+        organization: the contract of a row must belong to them (GRO-107)."""
+        from hivefirm.tests.factories.company import make_organization
+
+        organization = make_organization().name
+        counterparty = self._counterparty().name
+        contract = self._contract(counterparty, organization)
+        return make_cash_receipt(
+            kind="customer_payment", document_amount=0, organization=organization, counterparty=counterparty,
+            payment_details=[make_cash_receipt_payment_detail(contract=contract, **row) for row in rows],
         )
 
     def _advance_debt(self, doc, issued, repaid=0):
@@ -399,10 +418,7 @@ class TestGro103CashReceiptHeaderKindFields(HiveFirmTestCase):
 
     def test_document_amount_readonly_server_side(self):
         """The amount of a kind with the table is the sum of the rows; a typed amount does not replace it."""
-        doc = make_cash_receipt(
-            kind="customer_payment", document_amount=0,
-            payment_details=[make_cash_receipt_payment_detail(payment_amount=100)],
-        )
+        doc = self._table_receipt({"payment_amount": 100})
         forms.recalculate_totals(doc)
         change(doc, "document_amount", 999)
         self.assertEqual(float(doc.document_amount), 100.00)
@@ -413,10 +429,7 @@ class TestGro103CashReceiptHeaderKindFields(HiveFirmTestCase):
         self.assertEqual(float(other.document_amount), 999.00)
 
     def test_document_amount_sum_of_rows(self):
-        doc = make_cash_receipt(
-            kind="customer_payment", document_amount=0,
-            payment_details=[make_cash_receipt_payment_detail(payment_amount=100)],
-        )
+        doc = self._table_receipt({"payment_amount": 100})
         doc.append("payment_details", make_cash_receipt_payment_detail(
             contract=_rows(doc)[0].contract, payment_amount=250.50))
         forms.recalculate_totals(doc)
@@ -448,10 +461,7 @@ class TestGro103CashReceiptHeaderKindFields(HiveFirmTestCase):
                 self.assertEqual(float(doc.document_amount), 345.67)
 
     def test_total_vat_is_sum_of_rows(self):
-        doc = make_cash_receipt(
-            kind="customer_payment", document_amount=0,
-            payment_details=[make_cash_receipt_payment_detail(payment_amount=100, vat_amount=16.67)],
-        )
+        doc = self._table_receipt({"payment_amount": 100, "vat_amount": 16.67})
         doc.append("payment_details", make_cash_receipt_payment_detail(
             contract=_rows(doc)[0].contract, payment_amount=50, vat_amount=8.33))
         forms.recalculate_totals(doc)
@@ -484,11 +494,7 @@ class TestGro103CashReceiptHeaderKindFields(HiveFirmTestCase):
         self.assertEqual(float(doc.document_amount or 0), 0)
         original = make_cash_receipt(kind="from_bank", document_amount=777.77)
         self.assertEqual(float(copy(original).document_amount), 777.77)
-        table = make_cash_receipt(
-            kind="customer_payment", document_amount=0,
-            payment_details=[make_cash_receipt_payment_detail(payment_amount=100),
-                             make_cash_receipt_payment_detail(payment_amount=50)],
-        )
+        table = self._table_receipt({"payment_amount": 100}, {"payment_amount": 50})
         self.assertEqual(float(copy(table).document_amount), 150.00)
 
     # ------------------------------------------------------------------ accepted from, basis, attachment, comment

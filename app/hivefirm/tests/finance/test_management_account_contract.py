@@ -10,12 +10,13 @@ from hivefirm.patches.t1008_management_account_contract import execute
 
 class TestManagementAccountContract(HiveFirmTestCase):
     def test_code_format_and_parent_prefix(self):
-        parent = make_management_account(code="20", title="Запаси", is_group=1, account_type="active")
-        child = make_management_account(code="20.1", title="Запаси на складах", parent_account=parent.name, account_type="active")
-        self.assertEqual(child.code, "20.1")
+        # 20/20.1 and 30.1 are predefined (ensure_management_accounts): free codes keep the check about the prefix
+        parent = make_management_account(code="95", title="Запаси", is_group=1, account_type="active")
+        child = make_management_account(code="95.1", title="Запаси на складах", parent_account=parent.name, account_type="active")
+        self.assertEqual(child.code, "95.1")
 
         with self.assertRaises(frappe.ValidationError):
-            make_management_account(code="30.1", title="Неправильний код", parent_account=parent.name, account_type="active")
+            make_management_account(code="96.1", title="Неправильний код", parent_account=parent.name, account_type="active")
 
     def test_account_type_result_allowed(self):
         acc = make_management_account(code="60.1", title="Доходи від продажу", account_type="result")

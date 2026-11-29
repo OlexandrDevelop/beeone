@@ -116,7 +116,8 @@ class TestZar048PayrollAccrualHeader(HiveFirmTestCase):
         from hivefirm.company.settings import clear_settings_cache
 
         self.addCleanup(clear_settings_cache)
-        _settings(accounting_start_date="2026-01-01")
+        # the accrual is available only with the option «Зарплата і персонал» (KOM-100)
+        _settings(accounting_start_date="2026-01-01", use_payroll=1)
 
     def assertRejected(self, fn, text=None):
         with self.assertRaises(frappe.ValidationError) as ctx:

@@ -87,9 +87,10 @@ def _base_currency():
 
 
 def _foreign_currency(*rates):
-    """A new currency with its rates: (rate_date, rate) pairs."""
-    from hivefirm.tests.factories.company import make_currency, make_currency_rate
+    """A new currency with its rates: (rate_date, rate) pairs; the accounting in currencies is switched on."""
+    from hivefirm.tests.factories.company import enable_options, make_currency, make_currency_rate
 
+    enable_options("use_multi_currency")
     currency = make_currency().name
     for rate_date, rate in rates:
         make_currency_rate(currency=currency, rate_date=rate_date, rate=rate, multiplicity=1)

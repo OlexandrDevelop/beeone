@@ -355,10 +355,12 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
 
     def test_every_kind_is_saved_with_its_fields(self):
         """Each kind of operation is stored with the fields that belong to it; optional Selects stay empty."""
-        from hivefirm.tests.factories.company import make_bank_account, make_cash_box
+        from hivefirm.tests.factories.company import enable_options, make_bank_account, make_cash_box
         from hivefirm.tests.factories.counterparties import make_counterparty
         from hivefirm.tests.factories.ledger import make_tax_kind
 
+        # «Виплата зарплати» and «Купівля або продаж валюти» are available only with their options (GRO-160)
+        enable_options("use_payroll", "use_multi_currency")
         template = make_bank_payment()
         org = template.organization
         supplier = make_counterparty(is_supplier=1).name

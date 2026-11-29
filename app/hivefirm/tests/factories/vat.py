@@ -52,15 +52,21 @@ def make_tax_invoice(summary=False, **values):
     data, a Sales Shipment as the base and first-event document and one row of 100 + 20 % VAT.
     `summary=True`: kind «summary», operation «summary_month», no counterparty, reason «other» and one row in `bases`.
     Any header value or the tables `items` / `bases` can be overridden. The internal name and the invoice number are
-    unique on a shared stack.
+    unique on a shared stack. A new organization has an ІПН and is a VAT payer by its accounting policy (PDV-005).
     """
+    import secrets
+
     from hivefirm.tests.factories import make_tag
-    from hivefirm.tests.factories.company import make_currency, make_organization
-    from hivefirm.tests.factories.counterparties import make_counterparty_contract
+    from hivefirm.tests.factories.company import make_accounting_policy, make_currency, make_organization
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
     from hivefirm.tests.factories.products import make_vat_rate
     from hivefirm.tests.factories.sales import make_sales_shipment
 
-    organization = values.get("organization") or make_organization().name
+    organization = values.get("organization")
+    if not organization:
+        vat_number = "4" + "".join(secrets.choice("0123456789") for _ in range(11))
+        organization = make_organization(vat_number=vat_number).name
+        make_accounting_policy(organization=organization, vat_payer=1, vat_return_periodicity="month")
     currency = values.get("currency") or make_currency("UAH").name
     today = frappe.utils.today()
     doc = {
@@ -74,7 +80,23 @@ def make_tax_invoice(summary=False, **values):
         "invoice_number": f"{make_tag(8)}/1",
     }
     vat_rate = values.get("vat_rate") or make_vat_rate().name
-    shipment = make_sales_shipment(organization=organization, currency=currency)
+    if summary:
+        shipment = make_sales_shipment(organization=organization, currency=currency)
+    else:
+        # the buyer is a VAT payer with an ІПН and the base shipment is under its contract (PDV-005 checks at save)
+        buyer_tin = "".join(secrets.choice("0123456789") for _ in range(12))
+        contract = values.get("contract") or make_counterparty_contract(
+            counterparty=make_counterparty(itn=buyer_tin).name, organization=organization,
+            contract_kind="with_customer", settlement_currency=currency,
+        ).name
+        counterparty = values.get("counterparty") or frappe.db.get_value(
+            "Counterparty Contract", contract, "counterparty"
+        )
+        # the shipment of today: the invoice of today is not before its first event and within the term of the register
+        shipment = make_sales_shipment(
+            organization=organization, counterparty=counterparty, contract=contract, currency=currency,
+            posting_date=today,
+        )
     if summary:
         doc.update(tax_invoice_kind="summary", operation_kind="summary_month", no_invoice_reason="other")
         doc["items"] = [_tax_invoice_row(vat_rate, shipment.name)]
@@ -89,12 +111,6 @@ def make_tax_invoice(summary=False, **values):
         ]
         doc.update(total_base=100, total_vat=20, total_amount=120)
     else:
-        contract = values.get("contract") or make_counterparty_contract(
-            organization=organization, contract_kind="with_customer", settlement_currency=currency
-        ).name
-        counterparty = values.get("counterparty") or frappe.db.get_value(
-            "Counterparty Contract", contract, "counterparty"
-        )
         doc.update(
             tax_invoice_kind="ordinary",
             operation_kind="shipment",
@@ -103,7 +119,7 @@ def make_tax_invoice(summary=False, **values):
             first_event_kind="goods_shipment",
             base_document_type="Sales Shipment",
             base_document=shipment.name,
-            buyer_tin="".join(str(ord(c) % 10) for c in make_tag(10)),
+            buyer_tin=buyer_tin,
             buyer_name="Покупець " + make_tag(),
         )
         doc["items"] = [_tax_invoice_row(vat_rate, shipment.name)]

@@ -179,9 +179,11 @@ class TestKom007CashBoxStructure(HiveFirmTestCase):
     def test_code_autonumber(self):
         """Перші дві каси: 00000001, 00000002; name == code."""
         self._installed()
+        # the first organization of an empty database gets «Основна каса» (KOM-080): it is made before the cleanup
+        org = self._factory("make_organization")().name
         frappe.db.delete(DOCTYPE)
-        first = self._make_cash_box()
-        second = self._make_cash_box()
+        first = self._make_cash_box(organization=org)
+        second = self._make_cash_box(organization=org)
         self.assertEqual(first.code, "00000001")
         self.assertEqual(first.name, first.code)
         self.assertEqual(second.code, "00000002")

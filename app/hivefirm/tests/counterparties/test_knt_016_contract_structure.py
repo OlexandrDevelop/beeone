@@ -5,6 +5,7 @@ import importlib
 from hivefirm.tests.base import desk_names
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
 
@@ -56,7 +57,7 @@ class TestKnt016ContractStructure(HiveFirmTestCase):
             "organization": make("Organization").name,
             "contract_kind": "with_customer",
             "contract_date": "2026-03-15",
-            "settlement_currency": make_currency().name,
+            "settlement_currency": make_currency("UAH").name,
             "settlement_mode": "by_contract",
         }
         values.update(overrides)
@@ -235,16 +236,25 @@ class TestKnt016ContractStructure(HiveFirmTestCase):
                 int(p.get("permlevel") or 0) == 1 and p.get("write")
                 for p in self._permissions(role)), role)
 
-        contract = make_counterparty_contract()
+        # a purchaser works only with supplier contracts (KNT-021); he marks a contract only while it has no
+        # documents (docs/контрагенти/договори-контрагентів.md, «Позначка на видалення», KNT-022)
+        contract = make_counterparty_contract(contract_kind="with_supplier")
         with self.as_user(["Закупівельник"]):
             doc = frappe.get_doc(DOCTYPE, contract.name)
             doc.deletion_mark = 1
-            try:
-                doc.save()
-            except (frappe.PermissionError, PermissionError):
-                pass
+            with patch("hivefirm.counterparties.usage.has_documents", return_value=True):
+                try:
+                    doc.save()
+                except (frappe.PermissionError, PermissionError):
+                    pass
             self.assertEqual(
                 int(frappe.db.get_value(DOCTYPE, contract.name, "deletion_mark") or 0), 0)
+            doc = frappe.get_doc(DOCTYPE, contract.name)
+            doc.deletion_mark = 1
+            doc.save()
+            self.assertEqual(
+                int(frappe.db.get_value(DOCTYPE, contract.name, "deletion_mark") or 0), 1)
+        frappe.db.set_value(DOCTYPE, contract.name, "deletion_mark", 0)
         with self.as_user(["Керівник"]):
             doc = frappe.get_doc(DOCTYPE, contract.name)
             doc.deletion_mark = 1

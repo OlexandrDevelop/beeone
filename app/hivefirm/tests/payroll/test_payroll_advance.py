@@ -20,6 +20,8 @@ class TestPayrollAdvance(HiveFirmTestCase):
         if not (get_setting("accounting_start_date") and get_setting("accounting_currency")):
             make_hivefirm_settings(accounting_start_date="2026-01-01", accounting_currency=make_currency("UAH").name)
             clear_settings_cache()
+        # payroll documents are available only with the option «Зарплата і персонал» (KOM-100)
+        make_hivefirm_settings(use_payroll=1)
         ensure_predefined_kinds()
         self.org = make_organization().name
         schedule = make_work_schedule().name

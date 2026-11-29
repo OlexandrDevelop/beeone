@@ -6,7 +6,13 @@ from hivefirm.tests.factories import make_tag
 
 
 def make_fixed_asset(**values):
-    """Create a Fixed Asset element (no organization: the owner comes from the register «Майно»)."""
+    """Create a Fixed Asset element (no organization: the owner comes from the register «Майно»).
+
+    The accounting of fixed assets is switched on: the catalog is available only with it (MAI-002).
+    """
+    from hivefirm.tests.factories.company import enable_options
+
+    enable_options("use_fixed_assets")
     doc_values = {
         "doctype": "Fixed Asset",
         "title": f"Актив {make_tag(8)}",

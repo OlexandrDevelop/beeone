@@ -80,9 +80,10 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
 
     def test_name_equals_code(self):
         self._assert_account_doctype_available()
-        account = frappe.get_doc({"doctype": "Ledger Account", "code": "281", "account_name": "Test account"})
+        # the chart is seeded at install (BUH-031): 281 exists, 289 is free
+        account = frappe.get_doc({"doctype": "Ledger Account", "code": "289", "account_name": "Test account"})
         account.insert(ignore_permissions=True)
-        self.assertEqual(account.name, "281")
+        self.assertEqual(account.name, "289")
 
     def test_chart_record_created(self):
         module = self._chart_module()
@@ -117,12 +118,13 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
 
     def test_link_title(self):
         self._assert_account_doctype_available()
-        title = "361 Розрахунки з вітчизняними покупцями"
-        account = frappe.get_doc({"doctype": "Ledger Account", "code": "361", "account_name": "Розрахунки з вітчизняними покупцями"})
+        # 361 is seeded at install (BUH-031); the free code 369 keeps the check on a new account
+        title = "369 Розрахунки з вітчизняними покупцями"
+        account = frappe.get_doc({"doctype": "Ledger Account", "code": "369", "account_name": "Розрахунки з вітчизняними покупцями"})
         account.insert(ignore_permissions=True)
         self.assertEqual(account.get_title(), title)
         matches = frappe.get_list("Ledger Account", filters={"code": ["like", "36%"]}, pluck="name")
-        self.assertIn("361", matches)
+        self.assertIn("369", matches)
 
     def test_permissions(self):
         self._assert_account_doctype_available()

@@ -46,6 +46,12 @@ class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
         doc.insert(ignore_permissions=True)
         return doc
 
+    def _account(self, code, **values):
+        """The account of the chart seeded at install (BUH-031: 28, 281, 361, 02), made only when the database has none."""
+        if frappe.db.exists("Ledger Account", code):
+            return frappe.get_doc("Ledger Account", code)
+        return self._make(code, **values)
+
     def test_code_digits_only(self):
         self.assertFrappeError(self._make, "Код рахунку може містити лише цифри", "28A")
 
@@ -56,25 +62,25 @@ class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
         self.assertFalse(frappe.db.exists("Ledger Account", "12345678901"))
 
     def test_code_unique(self):
-        self._make("281")
+        self._account("281")
         self.assertFrappeError(self._make, "Рахунок з кодом 281 уже існує", "281")
 
     def test_name_required(self):
-        self.assertFrappeError(self._make, "Не заповнено найменування рахунку", "281", name="")
+        self.assertFrappeError(self._make, "Не заповнено найменування рахунку", "289", name="")
 
     def test_subaccount_code_prefix(self):
-        self._make("281")
+        self._account("281")
         self.assertFrappeError(
             self._make, "Код субрахунку має починатися з коду рахунку 281", "2911", parent_account="281"
         )
 
     def test_subaccount_valid_is_saved(self):
-        self._make("281")
+        self._account("281")
         child = self._make("2811", parent_account="281")
         self.assertEqual(child.parent_account, "281")
 
     def test_parent_with_entries(self):
-        self._make("361")
+        self._account("361")
         with _entries_on("361"):
             self.assertFrappeError(
                 self._make,
@@ -85,8 +91,8 @@ class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
         self.assertFalse(frappe.db.exists("Ledger Account", "3611"))
 
     def test_depth_limit(self):
-        self._make("28")
-        self._make("281", parent_account="28")
+        self._account("28")
+        self._account("281", parent_account="28")
         self._make("2811", parent_account="281")
         self._make("28111", parent_account="2811")
         self.assertFrappeError(
@@ -95,9 +101,10 @@ class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
         self.assertFalse(frappe.db.exists("Ledger Account", "281111"))
 
     def test_off_balance_must_match_parent(self):
-        self._make("02", off_balance=1)
+        self._account("02", off_balance=1)
+        # 021 is seeded too: the free code 029 keeps the check on a new subaccount
         self.assertFrappeError(
-            self._make, "Субрахунок має бути забалансовим, як рахунок 02", "021", parent_account="02", off_balance=0
+            self._make, "Субрахунок має бути забалансовим, як рахунок 02", "029", parent_account="02", off_balance=0
         )
 
     def test_code_change_blocked_with_entries(self):
@@ -119,7 +126,7 @@ class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
                 self.assertNotIn("змінити не можна", str(exc))
 
     def test_predefined_fields_locked(self):
-        self._make("281", is_predefined=1, account_kind="active")
+        self._account("281", is_predefined=1, account_kind="active")
         account = frappe.get_doc("Ledger Account", "281")
         account.account_kind = "passive"
         with self.assertRaises(frappe.ValidationError):
@@ -132,7 +139,7 @@ class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
         self.assertEqual(frappe.db.get_value("Ledger Account", "281", "account_name"), "Нова назва")
 
     def test_predefined_delete_blocked(self):
-        self._make("281", is_predefined=1)
+        self._account("281", is_predefined=1)
         with self.assertRaises(frappe.ValidationError):
             frappe.delete_doc("Ledger Account", "281", ignore_permissions=True)
         self.assertTrue(frappe.db.exists("Ledger Account", "281"))
@@ -158,6 +165,6 @@ class TestBuh025LedgerAccountCodeChecks(HiveFirmTestCase):
     def test_has_entries_function(self):
         chart = importlib.import_module("hivefirm.ledger.chart")
         self.assertTrue(callable(getattr(chart, "has_entries", None)), "hivefirm.ledger.chart.has_entries is missing")
-        self._make("281")
+        self._account("281")
         # Until the Ledger Entry register (BUH-004) exists there are no entries.
         self.assertIs(chart.has_entries("281"), False)

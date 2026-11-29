@@ -120,6 +120,12 @@ class TestZar077PayrollStatementStructure(HiveFirmTestCase):
     def setUp(self):
         super().setUp()
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType {DOCTYPE} відсутній")
+        from hivefirm.company.settings import clear_settings_cache
+        from hivefirm.tests.factories.company import enable_options
+
+        # the statement is available only with the option «Зарплата і персонал» (KOM-100)
+        enable_options("use_payroll")
+        self.addCleanup(clear_settings_cache)
 
     def test_doctype_not_submittable(self):
         meta = _meta()

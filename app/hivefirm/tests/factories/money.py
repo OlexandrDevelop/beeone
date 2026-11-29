@@ -162,9 +162,9 @@ def make_cash_receipt(**values):
 
     `kind` is the operation kind (also accepted as `operation_kind`). A new organization and a cash box of it
     unless given; the currency is taken from the box. The fields of the kind are filled with new records unless
-    given; `other` gets an income item.
+    given; `other` gets an income item; `advance_holder_return` switches on the accounting of advance holders.
     """
-    from hivefirm.tests.factories.company import make_bank_account, make_cash_box, make_organization
+    from hivefirm.tests.factories.company import enable_options, make_bank_account, make_cash_box, make_organization
     from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
     from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
     from hivefirm.tests.factories.payroll import make_employee
@@ -202,6 +202,7 @@ def make_cash_receipt(**values):
             ).name
             data["payment_details"] = [make_cash_receipt_payment_detail(contract=contract)]
     elif kind == "advance_holder_return":
+        enable_options("use_advance_holders")
         data["advance_holder"] = make_employee(organization=organization).name
     elif kind == "from_bank":
         data["bank_account"] = make_bank_account(owner=organization).name

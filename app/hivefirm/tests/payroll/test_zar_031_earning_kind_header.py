@@ -27,8 +27,8 @@ from hivefirm.tests.factories.finance import make_income_expense_item
 from hivefirm.tests.factories.payroll import (
     add_accrual_row,
     make_earning_deduction_kind,
-    make_employee,
     make_payroll_accrual,
+    make_working_employee,
 )
 
 DOCTYPE = "Earning Deduction Kind"
@@ -157,7 +157,8 @@ class TestZar031EarningKindHeader(HiveFirmTestCase):
     def test_class_change_blocked_when_used(self):
         kind = make_earning_deduction_kind()
         accrual = make_payroll_accrual()
-        add_accrual_row(accrual, make_employee().name, kind.name, 1000)
+        # the row takes an employee working in the organization of the accrual (ZAR-049)
+        add_accrual_row(accrual, make_working_employee(organization=accrual.organization).name, kind.name, 1000)
         accrual.save(ignore_permissions=True)
         kind.reload()
         kind.earning_class = "deduction"
@@ -295,7 +296,8 @@ class TestZar031EarningKindHeader(HiveFirmTestCase):
     def test_deletion_mark_blocked_when_used(self):
         kind = make_earning_deduction_kind()
         accrual = make_payroll_accrual()
-        add_accrual_row(accrual, make_employee().name, kind.name, 1000)
+        # the row takes an employee working in the organization of the accrual (ZAR-049)
+        add_accrual_row(accrual, make_working_employee(organization=accrual.organization).name, kind.name, 1000)
         accrual.save(ignore_permissions=True)
         with self.assertRaises(frappe.ValidationError):
             frappe.delete_doc(DOCTYPE, kind.name, ignore_permissions=True)

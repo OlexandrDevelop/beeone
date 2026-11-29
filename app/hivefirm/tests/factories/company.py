@@ -227,6 +227,11 @@ def make_additional_attribute_kind(code: Optional[str] = None, **values):
     if code:
         defaults["code"] = code
     defaults.update(values)
+    from hivefirm.company.attributes import SCOPE_OPTIONS
+
+    # a scope tied to a functional option is chosen only with the option on (KOM-011)
+    if defaults["scope"] in SCOPE_OPTIONS:
+        enable_options(SCOPE_OPTIONS[defaults["scope"]])
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
@@ -273,7 +278,7 @@ def make_numbering_setting(**values):
 
 
 def make_business_unit(**values):
-    """Create a business unit: a warehouse by default, a group or a retail store on request."""
+    """Create a business unit: a warehouse by default, a group or a retail store (retail switched on) on request."""
     if not frappe.has_permission("Business Unit", "create"):
         raise builtins.PermissionError("Not permitted to create Business Unit")
     defaults = {"doctype": "Business Unit"}
@@ -286,6 +291,7 @@ def make_business_unit(**values):
         if unit_type == "retail_store":
             from hivefirm.tests.factories.pricing import make_price_type
 
+            enable_options("use_retail")
             defaults["retail_point_kind"] = "automated"
             defaults["retail_price_type"] = values.get("retail_price_type") or make_price_type().name
     defaults.update(values)
@@ -306,6 +312,16 @@ def make_hivefirm_settings(**values):
         frappe.set_user(previous)
     clear_settings_cache()
     return doc
+
+
+def enable_options(*options):
+    """Switch on the functional options a test needs: a reset database has every use_* off (KOM-100).
+
+    Only the options still off are saved; a dependent option needs its main one in the list (KOM-105).
+    """
+    missing = {name: 1 for name in options if not frappe.db.get_single_value("HiveFirm Settings", name)}
+    if missing:
+        make_hivefirm_settings(**missing)
 
 
 def make_bank(mfo: Optional[str] = None, **values):
