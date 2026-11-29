@@ -743,3 +743,6 @@ dividend_statement,Довідка про нарахування дивіденд
 income_statement_f2,Звіт про фінансові результати (форма № 2)
 Drill down,Розшифровка
 Reflect In Management,Відображати в управлінському обліку
+Document Amount,Сума операції,ledger
+Period,Місяць,ledger
+Closing State,Стан,ledger

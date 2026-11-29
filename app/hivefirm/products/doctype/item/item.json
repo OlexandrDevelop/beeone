@@ -117,7 +117,7 @@
   {
    "fieldname": "vat_benefit_code",
    "fieldtype": "Data",
-   "label": "Код пільги ПДВ (довідник пільг ДПС)",
+   "label": "VAT Benefit Code (STS benefits list)",
    "length": 8,
    "depends_on": "eval:!doc.is_group"
   },

@@ -75,7 +75,7 @@
   {
    "fieldname": "tax_object_type",
    "fieldtype": "Data",
-   "label": "Тип об'єкта оподаткування (20-ОПП)",
+   "label": "Taxable Object Type (20-OPP)",
    "depends_on": "eval:!doc.is_group && ['warehouse','retail_store','department'].includes(doc.unit_type)",
    "get_query": "hivefirm.tax_reporting.forms.objects_20opp.object_types"
   },
@@ -89,14 +89,14 @@
   {
    "fieldname": "ownership",
    "fieldtype": "Select",
-   "label": "Право власності",
+   "label": "Ownership",
    "options": "\nown\nrent\nother",
    "depends_on": "eval:!doc.is_group && ['warehouse','retail_store','department'].includes(doc.unit_type)"
   },
   {
    "fieldname": "opp_registered_on",
    "fieldtype": "Date",
-   "label": "Повідомлено ДПС (20-ОПП)",
+   "label": "Reported to STS (20-OPP)",
    "read_only": 1,
    "depends_on": "eval:!doc.is_group"
   },

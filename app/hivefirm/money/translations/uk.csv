@@ -583,3 +583,4 @@ Net Flow,Чистий рух
 Cash Limit,Ліміти готівкових розрахунків
 Sick Leave (PFU claim),Лікарняний (заява-розрахунок ПФУ)
 pfu_reimbursement,Відшкодування від ПФУ
+Payment Amount,Сума платежу,money
