@@ -89,8 +89,9 @@ class Individual(HiveFirmCatalog):
 
         validate_individual(self)
         self._check_required()
-        self._check_documents()
+        self._normalize_documents()
         self._check_tax_id()
+        self._check_documents()
         self._check_name_symbols()
         self.full_name = compose_full_name(self.last_name, self.first_name, self.middle_name)
         self._check_birth_date()
@@ -108,9 +109,8 @@ class Individual(HiveFirmCatalog):
             if not (self.get(field) or "").strip():
                 frappe.throw(_(message))
 
-    def _check_documents(self):
-        rows = self.get("documents") or []
-        for index, row in enumerate(rows, start=1):
+    def _normalize_documents(self):
+        for index, row in enumerate(self.get("documents") or [], start=1):
             row.idx = index
             if not row.get("kind"):
                 row.kind = default_document_kind(index)
@@ -119,6 +119,9 @@ class Individual(HiveFirmCatalog):
             else:
                 row.series = (row.get("series") or "").strip() or None
             row.number = (row.get("number") or "").strip()
+
+    def _check_documents(self):
+        rows = self.get("documents") or []
         today = getdate(nowdate())
         seen = set()
         for row in rows:
@@ -209,6 +212,7 @@ class Individual(HiveFirmCatalog):
             "full_name": self.full_name,
             "counterparty_kind": "individual",
             "edrpou": self.tax_id,
+            "is_customer": 1,  # a counterparty created outside the Customers / Suppliers lists is a customer
         }).insert()
         self.counterparty = counterparty.name
         if not self.is_new():

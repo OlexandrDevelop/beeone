@@ -711,3 +711,12 @@ daughter,Донька,Individual Family Member
 father,Батько,Individual Family Member
 mother,Мати,Individual Family Member
 other,Інше,Individual Family Member
+Military Registration,Військовий облік
+Military Registration Status,Статус військового обліку
+Military Rank,Військове звання
+Military Specialty,ВОС
+Military Registration Category,Категорія обліку
+Military Registration Document,"Військово-обліковий документ, серія і номер"
+Territorial Recruitment Center,"ТЦК та СП, де перебуває на обліку"
+Reserved From Mobilization,Заброньований
+Reserved From Mobilization Until,Бронювання до

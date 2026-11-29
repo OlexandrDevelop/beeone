@@ -62,59 +62,59 @@
   {
    "fieldname": "military_section",
    "fieldtype": "Section Break",
-   "label": "Військовий облік"
+   "label": "Military Registration"
   },
   {
    "fieldname": "military_status",
    "fieldtype": "Select",
-   "label": "Статус військового обліку",
+   "label": "Military Registration Status",
    "options": "\nliable\nconscript\nreservist\nnot_liable"
   },
   {
    "fieldname": "military_rank",
    "fieldtype": "Data",
-   "label": "Військове звання",
+   "label": "Military Rank",
    "length": 140,
    "depends_on": "eval:doc.military_status"
   },
   {
    "fieldname": "military_specialty",
    "fieldtype": "Data",
-   "label": "ВОС",
+   "label": "Military Specialty",
    "length": 140,
    "depends_on": "eval:doc.military_status"
   },
   {
    "fieldname": "military_category",
    "fieldtype": "Data",
-   "label": "Категорія обліку",
+   "label": "Military Registration Category",
    "length": 140,
    "depends_on": "eval:doc.military_status"
   },
   {
    "fieldname": "military_document",
    "fieldtype": "Data",
-   "label": "Військово-обліковий документ, серія і номер",
+   "label": "Military Registration Document",
    "length": 140,
    "depends_on": "eval:doc.military_status"
   },
   {
    "fieldname": "tck",
    "fieldtype": "Data",
-   "label": "ТЦК та СП, де перебуває на обліку",
+   "label": "Territorial Recruitment Center",
    "length": 140,
    "depends_on": "eval:doc.military_status"
   },
   {
    "fieldname": "is_reserved",
    "fieldtype": "Check",
-   "label": "Заброньований",
+   "label": "Reserved From Mobilization",
    "depends_on": "eval:doc.military_status"
   },
   {
    "fieldname": "reserved_until",
    "fieldtype": "Date",
-   "label": "Бронювання до",
+   "label": "Reserved From Mobilization Until",
    "depends_on": "eval:doc.is_reserved && doc.military_status"
   },
   {

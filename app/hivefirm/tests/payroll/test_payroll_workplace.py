@@ -38,6 +38,8 @@ class TestPayrollWorkplace(HiveFirmTestCase):
         if not (get_setting("accounting_start_date") and get_setting("accounting_currency")):
             make_hivefirm_settings(accounting_start_date="2026-01-01", accounting_currency=make_currency("UAH").name)
             clear_settings_cache()
+        if not get_setting("use_payroll"):
+            make_hivefirm_settings(use_payroll=1)
         self.org = make_organization().name
         self.kind = make_earning_deduction_kind(calc_method="fixed", calc_order=10).name
         self.a = _worker(self.org)

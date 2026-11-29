@@ -364,14 +364,27 @@ class TestZar002IndividualStructure(HiveFirmTestCase):
         self.assertEqual(person.full_name, "Іваненко Петро Олексійович")
         self.assertEqual(str(person.birth_date), "1990-05-15")
         self.assertEqual(person.gender, "male")
-        self.assertEqual(person.tax_id, "3300712310")
+        from hivefirm.payroll.doctype.individual.individual import tax_id_birth_date_and_gender
+
+        # 3300712310 while free on the stack, otherwise another valid РНОКПП of the same person
+        born, gender = tax_id_birth_date_and_gender(person.tax_id)
+        self.assertEqual((str(born), gender), ("1990-05-15", "male"))
+        self.assertEqual(frappe.db.count(DOCTYPE, {"tax_id": person.tax_id}), 1)
         self.assertEqual(len(person.documents), 1)
         row = person.documents[0]
-        self.assertEqual((row.kind, row.series, row.number), ("passport_book", "КА", "123456"))
+        self.assertEqual((row.kind, row.series), ("passport_book", "КА"))
+        self.assertRegex(row.number, r"^\d{6}$")
+        holders = frappe.get_all("Individual Document", pluck="parent", filters={
+            "parenttype": DOCTYPE, "kind": row.kind, "series": row.series, "number": row.number})
+        self.assertEqual(holders, [person.name], "the factory passport belongs to one individual")
 
         row_values = make_individual_document()
-        self.assertEqual(row_values["kind"], "passport_book")
-        self.assertEqual(row_values["number"], "123456")
+        self.assertEqual((row_values["kind"], row_values["series"]), ("passport_book", "КА"))
+        self.assertRegex(row_values["number"], r"^\d{6}$")
+        self.assertFalse(frappe.db.exists("Individual Document", {
+            "parenttype": DOCTYPE, "kind": "passport_book", "series": "КА", "number": row_values["number"]}),
+            "the factory row values carry a passport no individual holds")
+        self.assertEqual(make_individual_document(number="123456")["number"], "123456")
 
         overridden = make_individual(last_name="Шевченко", tax_id=make_tax_id(), documents=[])
         self.assertEqual(overridden.last_name, "Шевченко")

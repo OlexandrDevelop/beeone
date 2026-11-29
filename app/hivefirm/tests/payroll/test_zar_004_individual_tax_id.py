@@ -248,6 +248,7 @@ class TestIndividualTaxId(HiveFirmTestCase):
         self.assertTrue(person.counterparty)
         cp = frappe.get_doc("Counterparty", person.counterparty)
         self.assertEqual(cp.counterparty_kind, "individual")
+        self.assertEqual((cp.is_customer, cp.is_supplier, cp.is_other_party), (1, 0, 0))
         self.assertEqual(cp.edrpou, code)
         self.assertIn(person.full_name, (cp.counterparty_name, cp.full_name))
         self.assertEqual(frappe.db.get_value("Individual", person.name, "counterparty"), cp.name)

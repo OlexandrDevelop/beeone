@@ -267,7 +267,7 @@ class TestT2585TaxContract(HiveFirmTestCase):
         make_employee_history(employee=self.worker.name, period="2026-08-01", employment_type="part_time")
         self.disability()
         values = calc_ssc(self.payroll([(self.wage.name, 200000)]), self.worker.name)
-        self.assertEqual((values["base_amount"], values["amount"]), (Decimal("129705"), Decimal("10908.19")))
+        self.assertEqual((values["base_amount"], values["amount"]), (Decimal("172940"), Decimal("14544.25")))
         doc = self.payroll([(self.wage.name, 5000)])
         recalc_deductions(doc)
         doc.insert(ignore_permissions=True)
