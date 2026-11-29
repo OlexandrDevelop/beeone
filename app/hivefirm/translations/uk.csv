@@ -5145,3 +5145,7 @@ Special hours require the Worked mark (row {0}),Спеціальні годин�
 A positive monthly norm is required for special-hour pay,Для оплати спеціальних годин потрібна додатна місячна норма
 Multiple base pay rates for special-hour pay: {0},Кілька базових ставок для оплати спеціальних годин: {0}
 Special-hour earning kind is missing: {0},Відсутній вид оплати спеціальних годин: {0}
+Medical Facility,Заклад охорони здоров'я
+ЕЛН уже є в HiveFirm,ЕЛН уже є в HiveFirm
+"Невірний файл ЕЛН: очікується export.xml порталу ПФУ або JSON з полями WIC_NUM, WIC_DT_BEGIN, WIC_DT_END","Невірний файл ЕЛН: очікується export.xml порталу ПФУ або JSON з полями WIC_NUM, WIC_DT_BEGIN, WIC_DT_END"
+Причину «{0}» лікарняний HiveFirm не підтримує: оформіть вручну,Причину «{0}» лікарняний HiveFirm не підтримує: оформіть вручну

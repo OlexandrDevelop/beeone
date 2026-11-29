@@ -16,6 +16,10 @@ frappe.ui.form.on("Sick Leave", {
 	benefit_manual: refresh_sick_insurance,
 	care_for_chornobyl_child: refresh_sick_insurance,
 	refresh(frm) {
+		// T-2594: the data of «Заява-розрахунок» for the PFU portal (a JSON file and the print for manual entry)
+		if (frm.doc.docstatus === 1 && frm.doc.fund_days > 0) {
+			frm.add_custom_button(__("Дані для порталу ПФУ"), () => hivefirm_pfu_claim_data([frm.doc.name]));
+		}
 		if (frm.doc.docstatus !== 0) return;
 		frm.add_custom_button(__("Розрахувати"), () =>
 			frappe
@@ -46,3 +50,13 @@ frappe.ui.form.on("Average Earnings Month", {
 		frappe.model.set_value(cdt, cdn, "is_manual", 1);
 	},
 });
+
+function hivefirm_pfu_claim_data(names) {
+	return frappe.xcall("hivefirm.payroll.pfu_eln.claim_data", { names }).then((file) => {
+		const link = document.createElement("a");
+		link.href = URL.createObjectURL(new Blob([file.content], { type: "application/json;charset=utf-8" }));
+		link.download = file.filename;
+		link.click();
+		URL.revokeObjectURL(link.href);
+	});
+}
