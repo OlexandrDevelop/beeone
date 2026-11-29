@@ -893,6 +893,14 @@ def _new_return(pos_register, shift, sale, rows, reason, payment_kind):
     return ret
 
 
+def _check_return_cash(ret):
+    """A cash refund over the cash of the POS register is refused before the device prints it (T-2614)."""
+    from hivefirm.retail import balances
+    from hivefirm.retail.doctype.pos_return import pos_return_movements as moves
+
+    balances.check_before_device(moves.pos_cash_rows(ret), message=moves.NOT_ENOUGH_CASH)
+
+
 def _refund_payload(ret, sale, payment_kind, receipt_uid):
     from hivefirm.retail.fiscal.mapping import to_minor, to_thousandths
     from hivefirm.retail.fiscalization import _vat_group
@@ -961,6 +969,7 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manage
     rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
     payment_kind = "card" if payment_kind == "card" else "cash"
     ret = _new_return(pos_register, state["shift"], sale, rows, reason, payment_kind)
+    _check_return_cash(ret)
     device_name = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
 
     if _provider_of(pos_register) == "mg_helpmicro":
@@ -1066,6 +1075,15 @@ def _new_movement(pos_register, shift, kind, amount, purpose):
     })
 
 
+def _check_movement_cash(doc):
+    """«Видача» over the cash of the POS register, «Внесення» over the cash box of the organization: refused before
+    the device prints the service receipt (T-2614)."""
+    from hivefirm.retail import balances
+    from hivefirm.retail.doctype.pos_cash_movement import pos_cash_movement_movements as moves
+
+    balances.check_before_device(moves.pos_cash_rows(doc), moves.cash_rows(doc))
+
+
 def _post_movement(doc, fiscal_code):
     doc.fiscal_code = fiscal_code
     doc.receipt_status = "fiscalized"
@@ -1098,6 +1116,7 @@ def cash_movement(pos_register, kind, amount, purpose=None, session_id=None):
         frappe.throw(_("Вкажіть суму"))
     device_name = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
     doc = _new_movement(pos_register, state["shift"], kind, amount, purpose)
+    _check_movement_cash(doc)
     device = resolve_device(device_name)
     service = device.service_in if kind == "service_in" else device.service_out
     if _provider_of(pos_register) == "mg_helpmicro":
