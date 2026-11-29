@@ -54,6 +54,27 @@ body.hf-kiosk .main-section { margin-top: 0 !important; }
 		return false;
 	}
 
+	// The address of any other page is replaced by the workplace before the router parses it: the parse of a list or a
+	// form already asks the server for the doctype (frappe.model.with_doctype), which refuses it with «Немає доступу»
+	// (ROZ-04-1). The guard is set when this script loads, before the first route of the desk (Application.startup).
+	function guard_router() {
+		if (!window.frappe || !frappe.router || frappe.router.hf_kiosk_guard) return;
+		const route = frappe.router.route;
+		frappe.router.route = function (...args) {
+			if (active()) {
+				const sub_path = this.get_sub_path() || "";
+				const first = sub_path.split("/")[0];
+				if (first !== PAGE) {
+					if (first) log_blocked(sub_path);
+					history.replaceState(null, "", this.make_url([PAGE]));
+					frappe.route_options = null;
+				}
+			}
+			return route.apply(this, args);
+		};
+		frappe.router.hf_kiosk_guard = true;
+	}
+
 	function enter() {
 		if (!active() || document.body.classList.contains("hf-kiosk")) return;
 		document.body.classList.add("hf-kiosk");
@@ -61,7 +82,8 @@ body.hf-kiosk .main-section { margin-top: 0 !important; }
 		style.id = "hf-kiosk-style";
 		style.textContent = STYLE;
 		document.head.appendChild(style);
-		// any other route is replaced by the workplace before it renders (no page of it is loaded)
+		guard_router();
+		// a route rendered without the router (a view opened directly) is replaced by the workplace as well
 		const render = frappe.router.render.bind(frappe.router);
 		frappe.router.render = function (...args) {
 			if (!guard_route()) return;
@@ -74,6 +96,7 @@ body.hf-kiosk .main-section { margin-top: 0 !important; }
 	window.hivefirm = window.hivefirm || {};
 	hivefirm.kiosk = { active, enter, PAGE };
 
+	if (active()) guard_router();
 	$(document).on("app_ready", enter);
 	if (window.frappe && frappe.boot && frappe.router) $(enter);
 })();

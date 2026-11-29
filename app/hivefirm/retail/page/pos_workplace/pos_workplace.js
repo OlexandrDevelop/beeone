@@ -1,4 +1,5 @@
 {% include "hivefirm/retail/page/pos_workplace/pos_log_client.js" %}
+{% include "hivefirm/retail/page/pos_workplace/pos_agent.js" %}
 {% include "hivefirm/retail/page/pos_workplace/pos_payment.js" %}
 {% include "hivefirm/retail/page/pos_workplace/pos_commands.js" %}
 // Copyright (c) 2026, HiveFirm contributors
@@ -18,6 +19,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	let next_qty = null; // «×» / «*3»: the quantity of the next item
 	let busy = false;
 	let dialog_open = false;
+	let agent_checked = false;
     let logger = null;
     function start_logger() {
         if (logger) return;
@@ -33,6 +35,10 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	const money = (v) => (Number(v) || 0).toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 	const qty_text = (v) => String(Number(v) || 0).replace(".", ",");
 	const esc = (s) => frappe.utils.escape_html(String(s == null ? "" : s));
+	// the cash program of the register (pos_agent.js): pairing with the register, its events in the journal of the session;
+	// a scan of a COM scanner comes through its event channel
+	hivefirm.pos_agent.configure({ pos_register: () => state.pos_register, logger: () => logger });
+	hivefirm.pos_agent.on("scan", (e) => e.code && scans.push({ code: String(e.code), duration: 0, method: "com_scanner" }));
 	// the payment dialog and the fiscalization (pos_payment.js, ROZ-304)
 	const payment = new hivefirm.POSPayment({ api, state: () => state, logger: () => logger, money, esc, show, banner, load });
 	// the shift, the service cash, the return and the commands of «Ще…» (pos_commands.js, ROZ-305)
@@ -103,6 +109,12 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 			state = s || {};
             start_logger();
 			render();
+			// «Апаратний РРО MG» or no fiscal device yet: the program is found and paired when the workplace opens (once), not
+			// at the first receipt; it registers the device it found itself (docs «Автореєстрація пристрою»)
+			if (!agent_checked && state.pos_register && (!state.fiscal_provider || state.fiscal_provider === "mg_helpmicro")) {
+				agent_checked = true;
+				hivefirm.pos_agent.connect().catch(() => null);
+			}
 		});
 	}
 
@@ -508,7 +520,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
     function drain_scans() {
         if (frappe.get_route_str() !== "pos-workplace" || dialog_open || $(".modal.show").length || busy || !scans.length) return;
         const entry = scans.shift();
-        scan(entry.code, "keyboard_scanner", entry.duration);
+        scan(entry.code, entry.method || "keyboard_scanner", entry.duration);
     }
     setInterval(drain_scans, 100);
     document.addEventListener("keydown", (e) => {

@@ -40,7 +40,9 @@ async function make_cash_desk(api, admin, tag) {
 	if (existing) await admin.update("User Default", existing, defaults);
 	else await admin.insert({ doctype: "User Default", user: email, ...defaults });
 
-	const no_vat = await api.exists("VAT Rate", { vat_kind: "not_object" });
+	// a fresh site has no such rate: the same record as lib/other.js vat_zero
+	const no_vat = (await api.exists("VAT Rate", { vat_kind: "not_object" }))
+		|| (await admin.insert({ doctype: "VAT Rate", vat_code: "e2e0", vat_name: "Без ПДВ E2E", vat_kind: "not_object", rate: 0 })).name;
 	const goods = [];
 	for (const [i, price] of [[1, 30], [2, 45]]) {
 		// «Не є об'єктом ПДВ»: a group every fiscal provider has (the default rate of a site may have none, e.g. 14 %)
@@ -264,9 +266,6 @@ test("ROZ-03 РМК: копія чека, скринька, діагностик
 });
 
 test("ROZ-04 Режим касира: спроба відкрити список → назад на РМК", async ({ page, api, admin, tag }) => {
-	// BUG ROZ-04-1: перехід на список у режимі касира показує «Немає доступу», дає помилку сторінки, адреса лишається /desk/item
-	// — docs/тестування/дефекти/ROZ-04-1.md
-	test.fail(true, "BUG ROZ-04-1");
 	test.setTimeout(180000);
 	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
@@ -281,9 +280,9 @@ test("ROZ-04 Режим касира: спроба відкрити список
 			await expect(page.locator(".hf-pos-screen")).toBeVisible();
 			await expect(page.locator(".frappe-list")).toHaveCount(0);
 			await page.waitForTimeout(1000);
-			await expect.soft(page.locator(".modal.show"), "BUG ROZ-04-1: вікно «Немає доступу»").toHaveCount(0);
-			await expect.soft(page, "BUG ROZ-04-1: адреса не РМК").toHaveURL(/\/pos-workplace/);
-			if (await page.locator(".modal.show").count()) await page.keyboard.press("Escape");
+			// ROZ-04-1 (fixed): без вікна «Немає доступу», адреса — РМК
+			await expect(page.locator(".modal.show")).toHaveCount(0);
+			await expect(page).toHaveURL(/\/pos-workplace$/);
 		}
 		await expect
 			.poll(async () => (await admin.list("POS Event Log", { filters: { event: "kiosk.blocked", user: desk.email } })).length)

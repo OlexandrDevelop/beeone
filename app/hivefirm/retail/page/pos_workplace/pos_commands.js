@@ -218,12 +218,16 @@
 				const agent = this.agent("run");
 				if (!agent) return banner(__("Програма каси не відповідає: перевірте, що її запущено"), "error");
 				try {
-					await agent.run(res.task);
-					this.emit("agent.http", { operation: "copy", receipt: res.receipt });
+					const done = await agent.run(res.task);
+					if (done && done.ok === false) {
+						// the device refused the copy (paper, the state of the shift): its text, nothing is printed
+						this.emit("fiscal.error", { operation: "copy", receipt: res.receipt, codes: done.codes, message: done.message, shown: "device" }, "error");
+						return banner(done.message || __("Помилка фіскалізації"), "error");
+					}
 					banner(__("Копію чека {0} надруковано", [res.fiscal_code || res.receipt]), "ok");
 				} catch (e) {
 					this.emit("fiscal.error", { operation: "copy", message: String((e && e.message) || e), shown: "agent" }, "error");
-					banner(__("Програма каси не відповідає: перевірте, що її запущено"), "error");
+					banner(e && e.answered ? e.message : __("Програма каси не відповідає: перевірте, що її запущено"), "error");
 				}
 				return;
 			}
@@ -246,7 +250,7 @@
 				banner(__("Скриньку відкрито"), "ok");
 			} catch (e) {
 				this.emit("agent.drawer", { result: "error", message: String((e && e.message) || e) }, "error");
-				banner(__("Скриньку не відкрито: перевірте програму каси"), "error");
+				banner(e && e.answered ? `${__("Скриньку не відкрито")}: ${e.message}` : __("Скриньку не відкрито: перевірте програму каси"), "error");
 			}
 		}
 

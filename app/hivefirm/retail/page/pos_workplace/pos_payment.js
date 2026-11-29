@@ -4,7 +4,7 @@
 // The payment of the cashier workplace (docs/роздріб/робоче-місце-касира.md «Оплата (діалог)», ROZ-304):
 // received cash, quick sums, change, card (≤ the rest, the authorization code and the RRN of the terminal), cash + card
 // in one receipt. A cloud provider fiscalizes on the server; «Апаратний РРО MG» gets the task for the cash program
-// (hivefirm.pos_agent of ROZ-308) and its result goes back to confirm_fiscal. Events of the group «Оплата».
+// (hivefirm.pos_agent, pos_agent.js, for the program of ROZ-308) and its result goes back to confirm_fiscal. Events of the group «Оплата».
 (() => {
 	frappe.provide("hivefirm");
 	const MG = "mg_helpmicro";
@@ -144,8 +144,11 @@
 				this.done(res);
 			} catch (e) {
 				if (e && e.agent) {
-					banner(__("Програма каси не відповідає: перевірте, що її запущено, і натисніть «Оплата», щоб повторити"), "error");
-					this.emit("fiscal.error", { message: String(e.message || e), shown: "agent" }, "error");
+					// the program answered (the device is not found, an error of the device): its text; nothing answered — the same task
+					// again after «Оплата», the program checks the last receipt of the device first
+					banner(e.answered ? `${e.message} — ${__("натисніть «Оплата», щоб повторити")}`
+						: __("Програма каси не відповідає: перевірте, що її запущено, і натисніть «Оплата», щоб повторити"), "error");
+					this.emit("fiscal.error", { message: String(e.message || e), code: e.code, shown: "agent" }, "error");
 				}
 			}
 			load();
@@ -161,6 +164,8 @@
 			const wrap = (fn) => (...a) => Promise.resolve(fn.apply(agent, a)).catch((e) => {
 				const error = new Error(String((e && e.message) || e));
 				error.agent = true;
+				error.answered = !!(e && e.answered);
+				error.code = e && e.code;
 				throw error;
 			});
 			return { tables: wrap(agent.tables), run: wrap(agent.run) };
