@@ -585,11 +585,28 @@ class TestGro002CashFlowItemStructure(HiveFirmTestCase):
             "hivefirm/money/translations/uk.csv must exist and have records",
         )
 
-        # Перевірка 3 колонок: source, translation, context (context='money')
-        for rec in records:
-            if rec.get("context"):
-                expected_context = "Cash Flow Item" if rec["source"] == "payment" and rec["translation"] == "Витрата" else "money"
-                self.assertEqual(rec["context"], expected_context, str(rec))
+        # Перевірка 3 колонок: source, translation, context. Frappe шукає переклад за контекстом DocType (0ab259d4),
+        # тож контекст рядка Cash Flow Item — модуль 'money' або наявний DocType; «Витрата» — лише в Cash Flow Item.
+        data = self._require_doctype_json()
+        own = {"Cash Flow Item", "Cash Flow Items"}
+        for field in data.get("fields", []):
+            own.update(filter(None, (field.get("fieldname"), field.get("label"))))
+            if field.get("fieldtype") == "Select":
+                own.update(filter(None, (field.get("options") or "").split("\n")))
+        own_rows = [rec for rec in records if rec.get("context") and rec["source"] in own]
+        self.assertTrue(own_rows, "uk.csv must have context rows of Cash Flow Item")
+        for rec in own_rows:
+            self.assertTrue(
+                rec["context"] == "money" or frappe.db.exists("DocType", rec["context"]),
+                f"context must be 'money' or a DocType: {rec}",
+            )
+            if rec["source"] == "payment" and rec["translation"] == "Витрата":
+                self.assertEqual(rec["context"], "Cash Flow Item", str(rec))
+        self.assertIn(
+            {"source": "payment", "translation": "Витрата", "context": "Cash Flow Item"},
+            records,
+            "the option 'payment' of Cash Flow Item.direction must be «Витрата» in its DocType context",
+        )
 
         trans_map = {r["source"]: r["translation"] for r in records}
 

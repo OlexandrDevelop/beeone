@@ -11,8 +11,10 @@ docs/компанія/налаштування-користувачів.md, docs
 Choices fixed by the tests (the task text is silent or ambiguous):
 - the user's own organization is ``User Default.organization`` of the session user (the constant
   ``default_organization`` is only the fallback, docs/компанія/константи.md); the documents are created under it;
-- «основна каса»: ``Organization.main_cash_box`` does not exist yet, so the box is taken by the rule «якщо одна каса —
-  вона»: every organization of the tests has exactly one cash box;
+- «основна каса» is ``Organization.main_cash_box``, else the only box (docs/компанія/організації.md, the same rule as
+  Cash Payment): the box of every organization of the tests is its main box, because on a clean database the first
+  organization also gets the box «Основна каса» (docs/компанія/каси.md);
+- the tests use foreign currencies, so the accounting in currencies (``use_multi_currency``) is on;
 - the constants ``cash_flow_item_customer_receipts``/``cash_flow_item_supplier_payments`` are not fields of HiveFirm
   Settings yet; while they are absent the expected item is the predefined one the constants point to;
 - a confirmation (``NeedConfirmation``) is answered the way the form does: with the key the exception carries;
@@ -22,7 +24,7 @@ Choices fixed by the tests (the task text is silent or ambiguous):
 Deferred, because the objects they need do not exist (no stubs): the creation context with the filter by day
 (``api._clean_create_context`` accepts only ``parent``/``group``; FND-004 has no key for the day), the hidden/visible
 form metadata for ``organization`` (``use_multiple_organizations``) and the rate fields (``use_multi_currency``) —
-there is no form-metadata API, ``Organization.main_cash_box``. The row-level behaviour (А2 on row change) and the
+there is no form-metadata API. The row-level behaviour (А2 on row change) and the
 server checks belong to GRO-104/105/106/107.
 """
 
@@ -88,11 +90,12 @@ def _foreign_currency(*rates):
 
 
 def _organization(currency, **box_values):
-    """(organization, its only cash box) of the currency."""
+    """(organization, its main cash box) of the currency."""
     from hivefirm.tests.factories.company import make_cash_box, make_organization
 
     organization = make_organization().name
     box = make_cash_box(organization=organization, currency=currency, **box_values).name
+    frappe.db.set_value("Organization", organization, "main_cash_box", box)
     return organization, box
 
 
@@ -147,6 +150,9 @@ class TestGro102CashReceiptHeaderBasic(HiveFirmTestCase):
     def setUp(self):
         super().setUp()
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType {DOCTYPE} відсутній")
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        make_hivefirm_settings(use_multi_currency=1)
         self.base = _base_currency()
         # the settings cache survives the rollback of the test
         from hivefirm.company.settings import clear_settings_cache
@@ -203,6 +209,17 @@ class TestGro102CashReceiptHeaderBasic(HiveFirmTestCase):
         self.assertEqual((doc.cash_box, doc.currency), (box, self.base))
         self.assertEqual((float(doc.exchange_rate), int(doc.exchange_multiplicity)), (1.0, 1))
 
+    def test_on_create_main_cash_box_of_organization(self):
+        """Of several boxes of the organization the new document gets Organization.main_cash_box."""
+        from hivefirm.tests.factories.company import make_cash_box
+
+        organization, box = _organization(self.base)
+        make_cash_box(organization=organization, currency=self.base)
+        _set_user_organization(frappe.session.user, organization)
+        self.assertEqual(new(DOCTYPE).cash_box, box)
+        frappe.db.set_value("Organization", organization, "main_cash_box", None)
+        self.assertFalse(new(DOCTYPE).cash_box)
+
     def test_on_create_cashier_from_cash_box(self):
         from hivefirm.tests.factories.payroll import make_employee
 
@@ -215,14 +232,15 @@ class TestGro102CashReceiptHeaderBasic(HiveFirmTestCase):
 
     def test_on_create_under_roles(self):
         """The accountant and the cashier get the same defaults; a role without access gets no form."""
-        from hivefirm.tests.factories.company import make_user, make_user_default
+        from hivefirm.tests.factories.company import make_user
 
         currency = _foreign_currency(("2026-01-01", 40.0))
         organization, box = _organization(currency)
         for role in (ACCOUNTANT, CASHIER):
             with self.subTest(role=role):
                 user = make_user(roles=[role]).name
-                make_user_default(user=user, organization=organization)
+                # a new user may already have its settings record
+                _set_user_organization(user, organization)
                 frappe.set_user(user)
                 try:
                     doc = api.new_doc_defaults(DOCTYPE)

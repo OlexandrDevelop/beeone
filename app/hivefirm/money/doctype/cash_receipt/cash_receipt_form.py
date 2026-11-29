@@ -190,14 +190,11 @@ def _user_organization():
 
 
 def main_cash_box(organization):
-    """The main cash box of the organization: the one box, or the user's own box when it is of the organization."""
-    if not organization:
-        return None
-    boxes = frappe.get_all("Cash Box", filters={"organization": organization, "deletion_mark": 0}, pluck="name")
-    own = frappe.db.get_value("User Default", {"user": frappe.session.user}, "cash_box")
-    if own in boxes:
-        return own
-    return boxes[0] if len(boxes) == 1 else None
+    """The main cash box of the organization, the same rule as Cash Payment: the user's own box when it is of the
+    organization, else ``Organization.main_cash_box`` (docs/компанія/організації.md), else the one box."""
+    from hivefirm.money.doctype.cash_payment.cash_payment_form import main_cash_box as cash_payment_main_cash_box
+
+    return cash_payment_main_cash_box(organization)
 
 
 @on_create(DOCTYPE)

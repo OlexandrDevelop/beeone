@@ -161,7 +161,8 @@ def make_cash_receipt(**values):
     """Create and save a customer_payment of 15.03.2026 with one detail row.
 
     `kind` is the operation kind (also accepted as `operation_kind`). A new organization and a cash box of it
-    unless given; the currency is taken from the box. The fields of the kind are filled with new records unless given.
+    unless given; the currency is taken from the box. The fields of the kind are filled with new records unless
+    given; `other` gets an income item.
     """
     from hivefirm.tests.factories.company import make_bank_account, make_cash_box, make_organization
     from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
@@ -205,7 +206,9 @@ def make_cash_receipt(**values):
     elif kind == "from_bank":
         data["bank_account"] = make_bank_account(owner=organization).name
     elif kind == "other":
-        data["income_expense_item"] = make_income_expense_item().name
+        data["income_expense_item"] = make_income_expense_item(
+            item_kind="income", expense_class=None, expense_element=None
+        ).name
         data["business_line"] = make_business_line().name
     data.update(values)
     rows = data.get("payment_details") or []
