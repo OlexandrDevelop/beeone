@@ -7,17 +7,19 @@ import frappe
 
 
 def make_cash_flow_item(
-    title="Cash Flow Item",
+    title=None,
     direction=None,
     is_group=False,
     parent_item=None,
     cash_flow_activity="operating",
     **values,
 ):
-    """Create and save a Cash Flow Item for tests."""
+    """Create and save a Cash Flow Item for tests; the title is unique unless given (titles are unique in a group)."""
+    from hivefirm.tests.factories import make_tag
+
     data = {
         "doctype": "Cash Flow Item",
-        "title": title,
+        "title": title or f"Cash Flow Item {make_tag()}",
         "is_group": int(bool(is_group)),
         "parent_item": parent_item,
         "cash_flow_activity": None if is_group else cash_flow_activity,
@@ -458,9 +460,10 @@ def make_bank_receipt(**values):
 
     `kind` is the operation kind (also accepted as `operation_kind`). A new organization and a UAH bank account of it
     unless given; the currency is taken from the account. The fields of the kind are filled with new records unless
-    given; `from_acquirer` gets one acquiring_details row of 100.
+    given; `from_acquirer` gets one acquiring_details row of 100, `loan_received` a new Loan of the organization,
+    `currency_sale` an account of the organization in a new currency, `other` an income item.
     """
-    from hivefirm.tests.factories.company import make_bank_account, make_cash_box, make_organization
+    from hivefirm.tests.factories.company import make_bank_account, make_cash_box, make_currency, make_organization
     from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
     from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
 
@@ -501,16 +504,22 @@ def make_bank_receipt(**values):
     elif kind == "collection":
         data["cash_box"] = make_cash_box(organization=organization).name
     elif kind == "loan_received":
-        counterparty = values.get("counterparty") or make_counterparty(is_supplier=1).name
-        data["counterparty"] = counterparty
-        data["loan_contract"] = make_counterparty_contract(
-            counterparty=counterparty, organization=organization, contract_kind="with_supplier"
+        # docs «Кредит (позика)»: the lender and the contract of the loan
+        lender = values.get("counterparty") or make_counterparty(counterparty_kind="legal_entity").name
+        contract = make_counterparty_contract(
+            counterparty=lender, organization=organization, contract_kind="other", settlement_currency=data["currency"]
         ).name
+        data["loan"] = make_loan(lender=lender, contract=contract).name
+        data["counterparty"] = lender
+        data["loan_contract"] = contract
     elif kind == "currency_sale":
-        data["currency_account"] = make_bank_account(owner=organization).name
+        # the account of the sold currency is in another currency than the credited one
+        data["currency_account"] = make_bank_account(owner=organization, currency=make_currency().name).name
         data["currency_amount"] = 100
     elif kind == "other":
-        data["income_expense_item"] = make_income_expense_item().name
+        data["income_expense_item"] = make_income_expense_item(
+            item_kind="income", expense_class=None, expense_element=None
+        ).name
         data["business_line"] = make_business_line().name
     data.update(values)
     data["operation_kind"] = kind

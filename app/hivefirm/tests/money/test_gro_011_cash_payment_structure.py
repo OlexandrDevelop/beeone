@@ -13,9 +13,11 @@ Where the task text differs from the docs, the tests follow the docs (the differ
 - ``charge_kind`` is NOT mandatory (visible for «Інше» only); ``tax_period`` is mandatory when ``charge_kind`` is
   filled and is visible for «Інше» only (docs, «Вид розрахунку з бюджетом»; approved by the Team Lead 2026-11-15);
   the options of ``charge_kind`` are the six values of ``budget_charge_kind`` in docs/звітність/перерахування.md;
-- the stored columns of the table are the documented ones without ``idx`` and without ``payment_request`` (11),
+- the stored columns of the table are the documented ones without ``idx`` (12, with ``payment_request`` of GRO-133),
   plus the three type fields of the composite links (``order_type``, ``settlement_document_type``,
-  ``invoice_type``): 14 fields; the «13 columns» of the task text count ``idx``/the composite types differently;
+  ``invoice_type``): 15 fields; the «13 columns» of the docs count ``idx`` and not the composite types;
+- the kind «Інші розрахунки з контрагентами» (``other_settlements``, T-2284) shows ``counterparty`` and
+  ``ledger_account``, and ``other_contract`` when the account has the subconto «Договори»;
 - ``settlement_type`` stores the values ``debt``/``advance`` of docs/взаєморозрахунки/перерахування.md
   («Борг»/«Аванс» are their Ukrainian labels);
 - ``invoice`` is «Рахунок постачальника» (``Supplier Invoice for Payment``) or «Рахунок на оплату»
@@ -25,9 +27,8 @@ Where the task text differs from the docs, the tests follow the docs (the differ
   user (``Employee.user``).
 
 Not covered here (behaviour belongs to GRO-120…GRO-136): defaults and filling, the checks of saving and posting,
-movements, states, the basis, print forms, the list. Not covered because the objects are absent: the column
-``payment_request`` (GRO-133, the document «Заявка на витрачання коштів» does not exist yet) and the documents of
-the composite links ``order``, ``settlement_document`` and ``invoice`` (Supplier Order, Purchase Receipt,
+movements, states, the basis, print forms, the list (the save of ``other_settlements``: T-2616). Not covered
+because the objects are absent: the documents of the composite links ``order``, ``settlement_document`` and ``invoice`` (Supplier Order, Purchase Receipt,
 Supplier Invoice for Payment); the link fields are checked by their types and options only.
 """
 
@@ -54,7 +55,7 @@ HEAD = "Керівник"
 SALES_MANAGER = "Менеджер з продажу"
 STOREKEEPER = "Комірник"
 
-KINDS = ["supplier_payment", "customer_refund", "advance_issue", "payroll", "to_bank", "other"]
+KINDS = ["supplier_payment", "customer_refund", "advance_issue", "payroll", "to_bank", "other_settlements", "other"]
 CHARGE_KINDS = ["single_tax", "pit", "military_levy", "ssc_self", "income_tax", "vat"]
 
 HEADER_TYPES = {
@@ -71,6 +72,8 @@ HEADER_TYPES = {
     "payroll_sheet": "Link",
     "bank_account": "Link",
     "cash_flow_item": "Link",
+    "ledger_account": "Link",
+    "other_contract": "Link",
     "income_expense_item": "Link",
     "business_line": "Link",
     "charge_kind": "Select",
@@ -95,6 +98,8 @@ HEADER_LINKS = {
     "payroll_sheet": "Payroll Statement",
     "bank_account": "Bank Account",
     "cash_flow_item": "Cash Flow Item",
+    "ledger_account": "Ledger Account",
+    "other_contract": "Counterparty Contract",
     "income_expense_item": "Income Expense Item",
     "business_line": "Business Line",
     "cashier": "Employee",
@@ -108,10 +113,11 @@ LENGTHS = {"issued_to": 150, "id_document": 150, "basis": 250, "attachment": 250
 
 # the fields that exist only for some kinds of operation: kinds in which the field is visible and mandatory
 CONDITIONAL = {
-    "counterparty": {"supplier_payment", "customer_refund"},
+    "counterparty": {"supplier_payment", "customer_refund", "other_settlements"},
     "advance_holder": {"advance_issue"},
     "payroll_sheet": {"payroll"},
     "bank_account": {"to_bank"},
+    "ledger_account": {"other_settlements"},
     "income_expense_item": {"other"},
     "business_line": {"other"},
 }
@@ -122,8 +128,8 @@ UNCONDITIONAL = (
 
 DETAIL_COLUMNS = {
     "contract", "order_type", "order", "settlement_document_type", "settlement_document", "invoice_type", "invoice",
-    "settlement_type", "settlement_rate", "settlement_multiplicity", "settlement_amount", "payment_amount",
-    "vat_rate", "vat_amount",
+    "payment_request", "settlement_type", "settlement_rate", "settlement_multiplicity", "settlement_amount",
+    "payment_amount", "vat_rate", "vat_amount",
 }
 DETAIL_REQUIRED = {
     "contract", "settlement_type", "settlement_rate", "settlement_multiplicity", "settlement_amount",
@@ -195,6 +201,13 @@ def _session_user(roles, user_permissions=(), user=None):
         frappe.set_user(previous)
 
 
+def _fund(doc, amount=1000):
+    """Money in the cash box of `doc` before its date: the posting checks the balance of the box."""
+    from hivefirm.tests.factories.money import post_cash_balance
+
+    post_cash_balance(doc.organization, "cash", doc.cash_box, doc.currency, amount, date="2026-03-01")
+
+
 def _variant(template, **changes):
     """A new unsaved document copied from `template` with the header changes; the table is emptied."""
     doc = _clean_copy(template)
@@ -210,6 +223,10 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
     def setUp(self):
         super().setUp()
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType {DOCTYPE} відсутній")
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        # the contracts of the factories are in their own currencies
+        make_hivefirm_settings(use_multi_currency=1)
 
     # ------------------------------------------------------------------ DocType
 
@@ -282,7 +299,20 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
             with self.subTest(unconditional=fieldname):
                 self.assertFalse(fields[fieldname].depends_on, "the field is shown for every kind")
                 self.assertFalse(fields[fieldname].mandatory_depends_on)
-        # the table of the payment details is for the two kinds with a counterparty
+        # «Договір (інші розрахунки)»: only for other_settlements and an account with the subconto «Договори»
+        other_contract = fields["other_contract"]
+        self.assertFalse(other_contract.reqd)
+        for kind in KINDS:
+            for expression in (other_contract.depends_on, other_contract.mandatory_depends_on):
+                with self.subTest(other_contract=kind):
+                    self.assertEqual(
+                        _condition(expression, operation_kind=kind, ledger_account="361", contract_subconto=1),
+                        kind == "other_settlements",
+                    )
+                    self.assertFalse(
+                        _condition(expression, operation_kind=kind, ledger_account="361", contract_subconto=0)
+                    )
+        # the table of the payment details is for the supplier payment and the customer refund
         for kind in KINDS:
             with self.subTest(table=kind):
                 self.assertEqual(
@@ -324,12 +354,19 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
         """Each kind of operation is stored with the fields that belong to it; optional Selects stay empty."""
         from hivefirm.tests.factories.company import make_bank_account
         from hivefirm.tests.factories.finance import make_business_line, make_income_expense_item
-        from hivefirm.tests.factories.payroll import make_employee, make_payroll_statement
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+        from hivefirm.tests.factories.payroll import add_statement_row, make_employee, make_payroll_statement
 
+        # the kinds «Виплата зарплати» and «Видача під звіт» are available when their options are on
+        make_hivefirm_settings(use_payroll=1, use_advance_holders=1)
         template = make_cash_payment()
         org = template.organization
         employee = make_employee(organization=org)
         statement = make_payroll_statement(organization=org)
+        add_statement_row(statement, employee.name, 100)
+        statement.save(ignore_permissions=True)
+        # the cash payment pays an approved statement with an amount left to pay (docs «Відомість»)
+        frappe.db.set_value("Payroll Statement", statement.name, "state", "approved")
         account = make_bank_account(owner=org)
         item = make_income_expense_item()
         line = make_business_line()
@@ -366,9 +403,10 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
         self.assertEqual(field.options, CHILD)
         columns = _columns(CHILD)
         self.assertEqual(columns, DETAIL_COLUMNS)
-        self.assertNotIn("payment_request", columns, "the column is added by GRO-133")
-        # the documented columns: № (idx, standard) + 11 stored + the request column of GRO-133 = 13 of the docs
-        self.assertEqual(len(columns - {"order_type", "settlement_document_type", "invoice_type"}) + 2, 13)
+        # the documented columns: № (idx, standard) + 12 stored = 13 of the docs
+        self.assertEqual(len(columns - {"order_type", "settlement_document_type", "invoice_type"}) + 1, 13)
+        request = _fields(CHILD)["payment_request"]
+        self.assertEqual((request.fieldtype, request.options), ("Link", "Payment Request"))
 
     def test_payment_details_column_types(self):
         fields = _fields(CHILD)
@@ -543,6 +581,8 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
         # data of the factories is created before the role is switched
         template = make_cash_payment()
         foreign = make_cash_payment()
+        _fund(template)
+        _fund(foreign)
 
         with self.as_user([ACCOUNTANT]):
             own = _clean_copy(template)
@@ -598,6 +638,7 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
         box_b = make_cash_box(organization=org, cashier=colleague.name)
         doc_a = make_cash_payment(organization=org, cash_box=box_a.name)
         doc_b = make_cash_payment(organization=org, cash_box=box_b.name)
+        _fund(doc_a)
         lonely_user = make_user(roles=[CASHIER])  # a cashier who is not linked to any employee
         foreign_attempt = _clean_copy(doc_b)
 
@@ -728,27 +769,27 @@ class TestGro011CashPaymentStructure(HiveFirmTestCase):
         self.assertEqual(rows[DOCTYPE][1], "Видаток з каси")
         self.assertEqual(rows[CHILD][1], "Розшифровка платежу")
         self.assertEqual(frappe._(DOCTYPE, lang="uk", context="money"), "Видаток з каси")
-        # every label resolves in the context of the module money: a row without context or a row of money
+        # every label resolves where Frappe looks it up: a row without context or a row of the label's DocType
         known = set()
         for csv_path in APP.glob("*/translations/uk.csv"):
             with csv_path.open(encoding="utf-8", newline="") as stream:
                 for row in csv.reader(stream):
-                    if len(row) >= 2 and row[1].strip() and (len(row) == 2 or row[2] == "money"):
-                        known.add(row[0])
+                    if len(row) >= 2 and row[1].strip():
+                        known.add((row[0], row[2] if len(row) > 2 else ""))
         labels = {}
         for doctype in (DOCTYPE, CHILD):
             for field in _meta(doctype).fields:
                 if field.label and field.fieldtype != "Column Break":
                     labels[(doctype, field.fieldname)] = field.label
                     with self.subTest(label=field.label):
-                        self.assertIn(field.label, known)
+                        self.assertTrue({(field.label, ""), (field.label, doctype)} & known, field.label)
         for fieldname, expected in (
             ("document_amount", "Сума документа"), ("issued_to", "Видати"), ("id_document", "За документом"),
             ("basis", "Підстава"), ("attachment", "Додаток"), ("charge_kind", "Вид розрахунку з бюджетом"),
             ("tax_period", "Податковий період"), ("payment_details", "Розшифровка платежу"),
         ):
             with self.subTest(expected=fieldname):
-                self.assertEqual(frappe._(labels[(DOCTYPE, fieldname)], lang="uk", context="money"), expected)
+                self.assertEqual(frappe._(labels[(DOCTYPE, fieldname)], lang="uk", context=DOCTYPE), expected)
         for fieldname, expected in (("payment_amount", "Сума платежу"), ("settlement_amount", "Сума розрахунків")):
             with self.subTest(expected=fieldname):
-                self.assertEqual(frappe._(labels[(CHILD, fieldname)], lang="uk", context="money"), expected)
+                self.assertEqual(frappe._(labels[(CHILD, fieldname)], lang="uk", context=CHILD), expected)

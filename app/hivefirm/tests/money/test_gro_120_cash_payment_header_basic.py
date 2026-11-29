@@ -10,8 +10,10 @@ docs/компанія/налаштування-користувачів.md, docs
 
 Choices fixed by the tests (the task text is silent or ambiguous):
 - the user's own organization is ``User Default.organization`` of the session user (the constant
-  ``default_organization`` is only the fallback); «основна каса» is taken by the rule «якщо одна каса — вона»: every
-  organization of the tests has exactly one cash box (``Organization.main_cash_box`` does not exist yet);
+  ``default_organization`` is only the fallback); «основна каса» is ``Organization.main_cash_box``
+  (docs/компанія/організації.md): the box of every organization of the tests is its main box, because on a clean
+  database the first organization also gets the box «Основна каса» (docs/компанія/каси.md);
+- the tests use foreign currencies, so the accounting in currencies (``use_multi_currency``) is on;
 - the confirmation of a date change with amounts is asked with the text of the task, «Перерахувати курси?»; the
   texts of the other confirmations are not fixed (the docs give none), the tests answer them with the key the
   exception carries;
@@ -25,7 +27,7 @@ Deferred, because the objects they need do not exist (no stubs): the warning «�
 суму документа» (the form API ``api.field_changed`` returns only the document and the changed fields — no channel
 for warnings), the hidden/visible metadata for ``organization`` (``use_multiple_organizations``) and the rate fields
 (``use_multi_currency``) — there is no form-metadata API —, ``name`` read-only for the cashier and the change of the
-number by the head (no number-change action exists), ``Organization.main_cash_box``. Contact data, rows (GRO-123/124),
+number by the head (no number-change action exists). Contact data, rows (GRO-123/124),
 the server checks (GRO-122/125) and the fields of GRO-121 are not tested here.
 """
 
@@ -94,11 +96,12 @@ def _foreign_currency(*rates):
 
 
 def _organization(currency, **box_values):
-    """(organization, its only cash box) of the currency."""
+    """(organization, its main cash box) of the currency."""
     from hivefirm.tests.factories.company import make_cash_box, make_organization
 
     organization = make_organization().name
     box = make_cash_box(organization=organization, currency=currency, **box_values).name
+    frappe.db.set_value("Organization", organization, "main_cash_box", box)
     return organization, box
 
 
@@ -148,6 +151,9 @@ class TestGro120CashPaymentHeaderBasic(HiveFirmTestCase):
     def setUp(self):
         super().setUp()
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType {DOCTYPE} відсутній")
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        make_hivefirm_settings(use_multi_currency=1)
         self.base = _base_currency()
         # the settings cache survives the rollback of the test
         from hivefirm.company.settings import clear_settings_cache
@@ -220,14 +226,15 @@ class TestGro120CashPaymentHeaderBasic(HiveFirmTestCase):
 
     def test_on_create_under_roles(self):
         """The accountant and the cashier get the same defaults; a role without access gets no form."""
-        from hivefirm.tests.factories.company import make_user, make_user_default
+        from hivefirm.tests.factories.company import make_user
 
         currency = _foreign_currency(("2026-01-01", 40.0))
         organization, box = _organization(currency)
         for role in (ACCOUNTANT, CASHIER):
             with self.subTest(role=role):
                 user = make_user(roles=[role]).name
-                make_user_default(user=user, organization=organization)
+                # a new user may already have its settings record
+                _set_user_organization(user, organization)
                 frappe.set_user(user)
                 try:
                     doc = api.new_doc_defaults(DOCTYPE)
@@ -369,8 +376,10 @@ class TestGro120CashPaymentHeaderBasic(HiveFirmTestCase):
     # ------------------------------------------------------------------ organization
 
     def test_organization_change_clears_cash_box_and_bank_account(self):
+        from hivefirm.tests.factories.company import make_hivefirm_settings
         from hivefirm.tests.factories.payroll import make_payroll_statement
 
+        make_hivefirm_settings(use_payroll=1)
         doc = make_cash_payment(operation_kind="to_bank")
         old_box = doc.cash_box
         self.assertTrue(doc.bank_account)

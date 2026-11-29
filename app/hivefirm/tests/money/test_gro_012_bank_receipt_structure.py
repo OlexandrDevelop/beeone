@@ -15,8 +15,7 @@ tests follow the docs (as GRO-010/GRO-013):
 - the fields that are mandatory only for some kinds (docs column «Обов'язкове» with «за умови») have no static ``reqd``
   (mandatory-by-kind is GRO-146); static ``reqd`` is only for the unconditional «так».
 Not covered: behaviour GRO-140…GRO-145, checks GRO-146, movements GRO-147…149, states GRO-150, basis GRO-151, print
-GRO-152, list GRO-153; the link ``card_operation`` → Card Payment (GRO-145, the object does not exist yet); the
-composite-link target documents (absent).
+GRO-152, list GRO-153; the composite-link target documents (absent).
 """
 
 import csv
@@ -72,6 +71,9 @@ HEADER_TYPES = {
     "cash_box": "Link",
     "currency_account": "Link",
     "loan_contract": "Link",
+    "loan": "Link",
+    "ledger_account": "Link",
+    "other_contract": "Link",
     "cash_flow_item": "Link",
     "income_expense_item": "Link",
     "business_line": "Link",
@@ -94,6 +96,9 @@ HEADER_LINKS = {
     "cash_box": "Cash Box",
     "currency_account": "Bank Account",
     "loan_contract": "Counterparty Contract",
+    "loan": "Loan",
+    "ledger_account": "Ledger Account",
+    "other_contract": "Counterparty Contract",
     "cash_flow_item": "Cash Flow Item",
     "income_expense_item": "Income Expense Item",
     "business_line": "Business Line",
@@ -168,6 +173,10 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
     def setUp(self):
         super().setUp()
         self.assertTrue(frappe.db.exists("DocType", DOCTYPE), f"DocType {DOCTYPE} відсутній")
+        from hivefirm.tests.factories.company import make_hivefirm_settings
+
+        # the contracts of the factories are in their own currencies
+        make_hivefirm_settings(use_multi_currency=1)
 
     # ------------------------------------------------------------------ DocType
 
@@ -257,8 +266,8 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
         importlib.import_module("hivefirm.money.doctype.bank_receipt_acquiring_detail.bank_receipt_acquiring_detail")
         self.assertEqual(_columns(ACQ), ACQ_COLUMNS)
         fields = _fields(ACQ)
-        # the link to Card Payment is added by GRO-145: a plain Data field now
-        self.assertEqual(fields["card_operation"].fieldtype, "Data")
+        # docs: «Операція з карткою» is a Link to Card Payment (GRO-015)
+        self.assertEqual((fields["card_operation"].fieldtype, fields["card_operation"].options), ("Link", "Card Payment"))
         for fieldname in ("payments_amount", "commission_amount", "credited_amount"):
             with self.subTest(currency=fieldname):
                 self.assertEqual(fields[fieldname].fieldtype, "Currency")
@@ -289,9 +298,10 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
                 doc.set(omitted, None)
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
-        doc = _clean_copy(template)
+        # docs «Сума документа»: entered by hand for the kinds without rows; the save refuses an empty amount
+        doc = _clean_copy(make_bank_receipt(kind="collection"))
         doc.document_amount = None
-        with self.assertRaises(frappe.MandatoryError):
+        with self.assertRaisesRegex(frappe.ValidationError, "Сума документа має бути більшою за нуль"):
             doc.insert(ignore_permissions=True)
 
     def test_detail_row_required_columns_enforced(self):
@@ -301,7 +311,8 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
             doc.insert(ignore_permissions=True)
 
     def test_amounts_are_rounded_to_two_places(self):
-        doc = make_bank_receipt(document_amount=100.126)
+        # a kind without rows: the amount is entered by hand (for the payment the amount is the sum of the rows)
+        doc = make_bank_receipt(kind="collection", document_amount=100.126)
         self.assertEqual(float(frappe.db.get_value(DOCTYPE, doc.name, "document_amount")), 100.13)
 
     def test_deletion_mark_field(self):
@@ -495,7 +506,7 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
             "supplier_refund": "counterparty",
             "from_acquirer": "acquiring_terminal",
             "collection": "cash_box",
-            "loan_received": "loan_contract",
+            "loan_received": "loan",
             "currency_sale": "currency_account",
             "other": "income_expense_item",
         }
@@ -505,6 +516,7 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
                 self.assertEqual(doc.operation_kind, kind)
                 self.assertTrue(frappe.db.get_value(DOCTYPE, doc.name, field))
         self.assertTrue(make_bank_receipt(kind="other").business_line)
+        self.assertTrue(make_bank_receipt(kind="loan_received").loan_contract)
         acquirer = make_bank_receipt(kind="from_acquirer")
         self.assertEqual(len(acquirer.acquiring_details), 1)
         self.assertEqual(len(acquirer.payment_details), 0)
@@ -522,19 +534,20 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
                 self.assertIn(key, rows)
                 self.assertEqual(rows[key][1:], [expected])
                 self.assertEqual(frappe._(key, lang="uk", context="money"), expected)
+        # every label resolves where Frappe looks it up: a row without context or a row of the label's DocType
         known = set()
         for csv_path in APP.glob("*/translations/uk.csv"):
             with csv_path.open(encoding="utf-8", newline="") as stream:
                 for row in csv.reader(stream):
-                    if len(row) >= 2 and row[1].strip() and (len(row) == 2 or row[2] == "money"):
-                        known.add(row[0])
+                    if len(row) >= 2 and row[1].strip():
+                        known.add((row[0], row[2] if len(row) > 2 else ""))
         labels = {}
         for doctype in (DOCTYPE, DETAIL, ACQ):
             for field in _meta(doctype).fields:
                 if field.label and field.fieldtype != "Column Break":
                     labels[(doctype, field.fieldname)] = field.label
                     with self.subTest(label=field.label):
-                        self.assertIn(field.label, known)
+                        self.assertTrue({(field.label, ""), (field.label, doctype)} & known, field.label)
         for (doctype, fieldname), expected in (
             ((DOCTYPE, "document_amount"), "Сума документа"),
             ((DOCTYPE, "payment_details"), "Розшифровка платежу"),
@@ -547,4 +560,4 @@ class TestGro012BankReceiptStructure(HiveFirmTestCase):
             ((ACQ, "credited_amount"), "Сума зарахування"),
         ):
             with self.subTest(expected=fieldname):
-                self.assertEqual(frappe._(labels[(doctype, fieldname)], lang="uk", context="money"), expected)
+                self.assertEqual(frappe._(labels[(doctype, fieldname)], lang="uk", context=doctype), expected)
