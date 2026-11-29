@@ -29,7 +29,7 @@ CASH_FLOW_ITEMS = {
 
 # fields that belong to one kind only
 KIND_FIELDS = {
-    "counterparty": TABLE_KINDS,
+    "counterparty": TABLE_KINDS + ("other_settlements",),
     "advance_holder": ("advance_holder_return",),
     "bank_account": ("from_bank",),
     "income_expense_item": ("other",),

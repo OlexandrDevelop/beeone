@@ -38,8 +38,8 @@ CASH_FLOW_ITEMS = {
 
 # fields that belong to some kinds only
 KIND_FIELDS = {
-    "counterparty": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement"),
-    "counterparty_bank_account": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement"),
+    "counterparty": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement", "other_settlements"),
+    "counterparty_bank_account": ("customer_payment", "supplier_refund", "loan_received", "pfu_reimbursement", "other_settlements"),
     "sick_leave": ("pfu_reimbursement",),
     "acquiring_terminal": ("from_acquirer",),
     "cash_box": ("collection",),

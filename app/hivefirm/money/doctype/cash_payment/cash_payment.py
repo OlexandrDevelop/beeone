@@ -399,13 +399,14 @@ class CashPayment(HiveFirmDocument):
 
         if not self.get("counterparty"):
             return
-        flag = COUNTERPARTY_FLAGS[self.operation_kind]
-        values = frappe.db.get_value("Counterparty", self.counterparty, ["is_group", flag], as_dict=True)
+        # «Інші розрахунки з контрагентами» has a counterparty without the supplier / customer flag
+        flag = COUNTERPARTY_FLAGS.get(self.operation_kind)
+        values = frappe.db.get_value("Counterparty", self.counterparty, ["is_group"] + ([flag] if flag else []), as_dict=True)
         if not values:
             return
         if values.is_group:
             frappe.throw(f"„{self.counterparty}“ — група, вибрати можна лише елемент")
-        if not values.get(flag):
+        if flag and not values.get(flag):
             sign = "Постачальник" if flag == "is_supplier" else "Покупець"
             frappe.throw(f"Контрагент „{self.counterparty}“ не має ознаки „{sign}“")
 
