@@ -153,12 +153,15 @@
 					{ fieldname: "purpose", fieldtype: "Data", label: __("Призначення") },
 				],
 				primary_action_label: kind === "service_in" ? __("Внести") : __("Видати"),
-				primary_action: (v) => {
+				primary_action: async (v) => {
 					d.hide();
-					this.quiet(api("cash_movement", { pos_register: state().pos_register, kind, amount: v.amount, purpose: v.purpose }).then((res) => {
-						banner((kind === "service_in" ? __("Внесено") : __("Видано")) + ` ${money(v.amount)} ₴ · ${res.fiscal_code || res.name}`, "ok");
-						load();
-					}));
+					// «Апаратний РРО MG»: the document is written by `confirm_cash_movement` after the device printed it
+					const args = { pos_register: state().pos_register };
+					const res = await this.device(await this.quiet(api("cash_movement", { ...args, kind, amount: v.amount, purpose: v.purpose })),
+						"confirm_cash_movement", args);
+					if (!res) return;
+					banner((kind === "service_in" ? __("Внесено") : __("Видано")) + ` ${money(v.amount)} ₴ · ${res.fiscal_code || res.name}`, "ok");
+					load();
 				},
 			});
 			show(d);
@@ -205,17 +208,36 @@
 			show(d);
 		}
 
-		make_return(args, manager) {
+		async make_return(args, manager) {
 			const { api, state, money, banner, load } = this.ctx;
-			api("make_return", { pos_register: state().pos_register, ...args, ...(manager || {}) })
-				.then((res) => {
-					banner(__("Повернення {0} пробито: {1} ₴", [res.fiscal_code || res.name, money(res.amount)]), "ok");
-					load();
-				})
-				.catch((r) => {
-					// without the right «Повернення» the login and the password of a manager allow it once
-					if (!manager && JSON.stringify(r || {}).includes("Немає права оформлювати повернення")) this.manager(args);
-				});
+			const register = { pos_register: state().pos_register };
+			const call = { ...register, ...args, ...(manager || {}) };
+			if (state().fiscal_provider === "mg_helpmicro") {
+				// the tables Tax / Pay of the device: the server maps the rows of the return to them in the task
+				const agent = this.agent("tables");
+				if (!agent) return banner(__("Програма каси не відповідає: перевірте, що її запущено"), "error");
+				try {
+					const tables = await agent.tables();
+					call.tax = JSON.stringify(tables.Tax || []);
+					call.pay_table = JSON.stringify(tables.Pay || []);
+				} catch (e) {
+					this.emit("fiscal.error", { operation: "refund", message: String((e && e.message) || e), code: e && e.code, shown: "agent" }, "error");
+					return banner(e && e.answered ? e.message : __("Програма каси не відповідає: перевірте, що її запущено"), "error");
+				}
+			}
+			let res;
+			try {
+				res = await api("make_return", call);
+			} catch (r) {
+				// without the right «Повернення» the login and the password of a manager allow it once
+				if (!manager && JSON.stringify(r || {}).includes("Немає права оформлювати повернення")) this.manager(args);
+				return;
+			}
+			// «Апаратний РРО MG»: the return is written by `confirm_return` after the device printed the refund
+			res = await this.device(res, "confirm_return", register);
+			if (!res) return;
+			banner(__("Повернення {0} пробито: {1} ₴", [res.fiscal_code || res.name, money(res.amount)]), "ok");
+			load();
 		}
 
 		manager(args) {

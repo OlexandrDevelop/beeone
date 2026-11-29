@@ -859,39 +859,14 @@ def find_sale(text, pos_register=None, session_id=None):
             "total": flt(doc.document_amount), "rows": rows, "payment_kind": "card" if kinds == {"card"} else "cash"}
 
 
-@frappe.whitelist()
-def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manager_user=None, manager_password=None,
-                session_id=None):
-    """«Повернення»: the chosen rows of a fiscalized receipt back to the customer, the money in cash or to the card,
-    the refund of the fiscal device (related to the sale), then the posting.
-
-    Without `can_refund` the login and the password of a manager allow the return once (docs «Права»: PIN керівника)."""
-    from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
-
-    from hivefirm.retail.fiscal.mapping import to_minor, to_thousandths
-    from hivefirm.retail.fiscal.registry import resolve_device
-    from hivefirm.retail.fiscal.secrets import strip_secrets
-    from hivefirm.retail.fiscalization import _vat_group
-
-    state = _open_shift_of(pos_register)
-    override = False
-    if not (
-        frappe.db.get_value("POS Register Cashier", {"parent": pos_register, "user": frappe.session.user}, "can_refund")
-        or set(MANAGER_ROLES) & set(frappe.get_roles())
-    ):
-        override = _manager_override(manager_user, manager_password)
-        if not override:
-            _denied(NO_REFUND_RIGHT, pos_register, state["shift"], session_id)
-    if not cstr(reason).strip():
-        frappe.throw(_("Вкажіть причину повернення"))
-    sale = frappe.get_doc(RECEIPT, receipt)
-    rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
+def _new_return(pos_register, shift, sale, rows, reason, payment_kind):
+    """The return (not saved) of the chosen rows of the sale; the quantities are checked against the posted returns."""
     returned = _returned(sale.name)
     by_idx = {r.idx: r for r in sale.inventory}
     ret = frappe.new_doc(RETURN)
     ret.update({
         "posting_date": frappe.utils.nowdate(), "posting_time": frappe.utils.nowtime(), "receipt": sale.name,
-        "organization": sale.organization, "pos_register": pos_register, "shift": state["shift"],
+        "organization": sale.organization, "pos_register": pos_register, "shift": shift,
         "warehouse": frappe.db.get_value("POS Register", pos_register, "warehouse") or sale.warehouse,
         "cashier": frappe.session.user, "reason": cstr(reason).strip(), "receipt_status": "draft",
         "counterparty": sale.counterparty, "contract": sale.contract, "currency": sale.currency, "fiscal_mode": "online",
@@ -915,7 +890,12 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manage
     ret.document_amount = flt(sum(flt(r.total) for r in ret.inventory), 2)
     ret.vat_amount = flt(sum(flt(r.vat_amount) for r in ret.inventory), 2)
     ret.append("payments", {"payment_kind": "card" if payment_kind == "card" else "cash", "amount": ret.document_amount})
-    ret.insert()
+    return ret
+
+
+def _refund_payload(ret, sale, payment_kind, receipt_uid):
+    from hivefirm.retail.fiscal.mapping import to_minor, to_thousandths
+    from hivefirm.retail.fiscalization import _vat_group
 
     goods = []
     for row in ret.inventory:
@@ -925,41 +905,188 @@ def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manage
         goods.append({"code": frappe.db.get_value("Item", row.item, "item_code") or row.item, "name": frappe.db.get_value("Item", row.item, "item_name"),
                       "quantity": quantity, "price": price, "discount": gross - amount, "vat_group": _vat_group(row.vat_rate)})
     paid = to_minor(ret.document_amount)
-    payload = {"id": ret.receipt_uid, "goods": goods, "payments": {"cash": paid if payment_kind != "card" else 0, "card": paid if payment_kind == "card" else 0},
-               "total": paid, "related_id": sale.fiscal_code, "created_at": frappe.utils.now_datetime().isoformat()}
-    device_name = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
-    try:
-        answer = resolve_device(device_name).refund(payload) or {}
-    except (FiscalError, FiscalOffline) as exc:
-        message = strip_secrets(str(exc), device_name)
-        frappe.db.set_value(RETURN, ret.name, {"receipt_status": "fiscal_error", "provider_message": message})
-        frappe.db.commit()
-        frappe.throw(message)
-    ret.reload()
-    ret.fiscal_code = answer.get("fiscal_code")
-    ret.fiscal_datetime = frappe.utils.get_datetime(answer.get("fiscal_datetime")) if answer.get("fiscal_datetime") else frappe.utils.now_datetime()
-    ret.fiscal_qr = answer.get("qr")
+    return {"id": receipt_uid, "goods": goods, "payments": {"cash": paid if payment_kind != "card" else 0, "card": paid if payment_kind == "card" else 0},
+            "total": paid, "related_id": sale.fiscal_code, "created_at": frappe.utils.now_datetime().isoformat()}
+
+
+def _post_return(ret, sale, fiscal_code, fiscal_datetime, qr):
+    """The fiscal answer to the return, posted; the sale becomes «Повернено» when nothing is left to return."""
+    ret.fiscal_code = fiscal_code
+    ret.fiscal_datetime = frappe.utils.get_datetime(fiscal_datetime) if fiscal_datetime else frappe.utils.now_datetime()
+    ret.fiscal_qr = qr
     ret.receipt_status = "fiscalized"
     ret.flags.receipt_status_command = True
     ret.save()
     ret.submit()
     if all(flt(r.qty) <= _returned(sale.name).get(r.idx, 0) + 1e-9 for r in sale.inventory):
         frappe.db.set_value(RECEIPT, sale.name, "receipt_status", "returned", update_modified=False)
-    _log("refund.confirm", pos_register, state["shift"], session_id, RETURN, ret.name, receipt=sale.name,
+
+
+def _return_logged(ret, sale, session_id, payment_kind, override, manager_user):
+    _log("refund.confirm", ret.pos_register, ret.shift, session_id, RETURN, ret.name, receipt=sale.name,
          fiscal_code=ret.fiscal_code, amount=flt(ret.document_amount), payment_kind=payment_kind,
          rows=[{"idx": r.receipt_row, "qty": flt(r.qty)} for r in ret.inventory], reason=ret.reason,
          manager_override=override, manager=manager_user if override else None)
+
+
+@frappe.whitelist()
+def make_return(pos_register, receipt, rows, reason, payment_kind="cash", manager_user=None, manager_password=None,
+                session_id=None, tax=None, pay_table=None):
+    """«Повернення»: the chosen rows of a fiscalized receipt back to the customer, the money in cash or to the card,
+    the refund of the fiscal device (related to the sale), then the posting.
+
+    Without `can_refund` the login and the password of a manager allow the return once (docs «Права»: PIN керівника).
+    «Апаратний РРО MG» gets back `{"task": …}` for the cash program (`tax` / `pay_table` are the tables of the device
+    read by the program); the return is written only with `confirm_return`."""
+    from uuid import uuid4
+
+    from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
+
+    from hivefirm.retail import shift_service
+    from hivefirm.retail.fiscal.registry import resolve_device
+    from hivefirm.retail.fiscal.secrets import strip_secrets
+
+    state = _open_shift_of(pos_register)
+    override = False
+    if not (
+        frappe.db.get_value("POS Register Cashier", {"parent": pos_register, "user": frappe.session.user}, "can_refund")
+        or set(MANAGER_ROLES) & set(frappe.get_roles())
+    ):
+        override = _manager_override(manager_user, manager_password)
+        if not override:
+            _denied(NO_REFUND_RIGHT, pos_register, state["shift"], session_id)
+    if not cstr(reason).strip():
+        frappe.throw(_("Вкажіть причину повернення"))
+    sale = frappe.get_doc(RECEIPT, receipt)
+    rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
+    payment_kind = "card" if payment_kind == "card" else "cash"
+    ret = _new_return(pos_register, state["shift"], sale, rows, reason, payment_kind)
+    device_name = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
+
+    if _provider_of(pos_register) == "mg_helpmicro":
+        tax = frappe.parse_json(tax) if isinstance(tax, str) else tax
+        pay_table = frappe.parse_json(pay_table) if isinstance(pay_table, str) else pay_table
+        if not isinstance(tax, list) or not isinstance(pay_table, list) or not all(isinstance(r, dict) for r in tax + pay_table):
+            frappe.throw(_("Передайте таблиці Tax і Pay апарата MG"))
+        uid = str(uuid4())
+        payload = {**_refund_payload(ret, sale, payment_kind, uid), "cashier": frappe.session.user, "Tax": tax, "Pay": pay_table}
+        try:
+            client = resolve_device(device_name).refund(payload)
+        except FiscalError as exc:
+            raise FiscalError(strip_secrets(str(exc), device_name)) from None
+        task = shift_service._issue(
+            client, device_name, shift_service._ref("POS Shift", state["shift"]), shift=state["shift"],
+            pos_register=pos_register, receipt=sale.name, receipt_uid=uid, reason=ret.reason, payment_kind=payment_kind,
+            rows=[{"idx": r.receipt_row, "qty": flt(r.qty)} for r in ret.inventory], total=payload["total"],
+            Tax=tax, Pay=pay_table, manager_override=override, manager=manager_user if override else None,
+        )
+        _task_sent("refund", task, pos_register, state["shift"], session_id)
+        return {"task": task}
+
+    ret.insert()
+    try:
+        answer = resolve_device(device_name).refund(_refund_payload(ret, sale, payment_kind, ret.receipt_uid)) or {}
+    except (FiscalError, FiscalOffline) as exc:
+        message = strip_secrets(str(exc), device_name)
+        frappe.db.set_value(RETURN, ret.name, {"receipt_status": "fiscal_error", "provider_message": message})
+        frappe.db.commit()
+        frappe.throw(message)
+    ret.reload()
+    _post_return(ret, sale, answer.get("fiscal_code"), answer.get("fiscal_datetime"), answer.get("qr"))
+    _return_logged(ret, sale, session_id, payment_kind, override, manager_user)
     return {"name": ret.name, "fiscal_code": ret.fiscal_code, "amount": ret.document_amount}
+
+
+def _accept_return(pos_register, response, issued):
+    """The refund of MG printed: the return of the task is created and posted now; a repeat returns the same return."""
+    from frappe.beeone.providers.fiscal import FiscalError
+
+    from hivefirm.retail import shift_service as ss
+    from hivefirm.retail.fiscal.mapping import to_minor
+    from hivefirm.retail.fiscal.mg_helpmicro import parse_result
+    from hivefirm.retail.fiscal.secrets import strip_secrets
+
+    response = ss._response(response)
+    frappe.db.get_value("POS Register", pos_register, "name", for_update=True)
+    done = ss._accepted("refund", response, RETURN)
+    if done:
+        if frappe.db.get_value(RETURN, done["name"], "pos_register") != pos_register:
+            raise FiscalError(_(ss.INVALID_TASK))
+        return done
+    state = _open_shift_of(pos_register)
+    device_name = ss._register_device(pos_register)
+    task = ss._task_of(ss._ref("POS Shift", state["shift"]), "refund", response, device_name)
+    issued.update(task)
+    try:
+        answer = parse_result(task, response)
+    except FiscalError as exc:
+        raise FiscalError(strip_secrets(str(exc), device_name)) from None
+    sale = frappe.get_doc(RECEIPT, task["receipt"])
+    ret = _new_return(pos_register, state["shift"], sale, task["rows"], task["reason"], task["payment_kind"])
+    if to_minor(ret.document_amount) != task["total"]:
+        raise FiscalError(_(ss.INVALID_TASK))
+    ret.receipt_uid = task["receipt_uid"]
+    ret.insert()
+    _post_return(ret, sale, answer["fiscal_code"], answer["fiscal_datetime"], answer["qr"])
+    result = {"name": ret.name, "fiscal_code": ret.fiscal_code, "amount": flt(ret.document_amount),
+              "message": answer["warning"]}
+    ss._store(ret, "refund", response, result)
+    return result
+
+
+@frappe.whitelist()
+def confirm_return(pos_register, result, session_id=None):
+    """The result of the MG task «Повернення» from the cash program: the return is written and posted only now;
+    a repeated confirmation with the same result changes nothing, another result is refused."""
+    _state(pos_register)
+    shift = _current_shift(pos_register)
+    shift = shift and shift.name
+    issued = {}
+    answer = _confirmed("refund", lambda: _accept_return(pos_register, result, issued), pos_register, shift, session_id)
+    if not answer.get("repeated"):
+        ret = frappe.get_doc(RETURN, answer["name"])
+        _return_logged(ret, frappe.get_doc(RECEIPT, ret.receipt), session_id, issued["payment_kind"],
+                       issued["manager_override"], issued["manager"])
+    return answer
 
 
 # ---------------------------------------------------------------- service cash in / out (docs «Службове внесення / видача»)
 
 
+MOVEMENT = "POS Cash Movement"
+
+
+def _new_movement(pos_register, shift, kind, amount, purpose):
+    register = frappe.db.get_value("POS Register", pos_register, ["organization", "cash_box", "currency"], as_dict=True)
+    return frappe.get_doc({
+        "doctype": MOVEMENT, "posting_date": frappe.utils.nowdate(), "posting_time": frappe.utils.nowtime(),
+        "operation_kind": kind, "organization": register.organization, "pos_register": pos_register, "shift": shift,
+        "cash_box": register.cash_box, "counterparty_kind": "cash_box", "amount": amount, "currency": register.currency,
+        "purpose": cstr(purpose).strip() or None, "cashier": frappe.session.user, "receipt_status": "draft",
+    })
+
+
+def _post_movement(doc, fiscal_code):
+    doc.fiscal_code = fiscal_code
+    doc.receipt_status = "fiscalized"
+    doc.save()
+    doc.submit()
+
+
+def _movement_logged(doc, session_id):
+    _log("shift.cash_in" if doc.operation_kind == "service_in" else "shift.cash_out", doc.pos_register, doc.shift, session_id,
+         MOVEMENT, doc.name, amount=flt(doc.amount), purpose=doc.purpose, fiscal_code=doc.fiscal_code)
+
+
 @frappe.whitelist()
 def cash_movement(pos_register, kind, amount, purpose=None, session_id=None):
-    """«Внесення» / «Видача»: the document, the service receipt of the fiscal device, then the posting."""
+    """«Внесення» / «Видача»: the document, the service receipt of the fiscal device, then the posting.
+
+    «Апаратний РРО MG» gets back `{"task": …}` for the cash program; the document is written only with
+    `confirm_cash_movement`."""
     from frappe.beeone.providers.fiscal import FiscalError, FiscalOffline
 
+    from hivefirm.retail import shift_service
     from hivefirm.retail.fiscal.mapping import to_minor
     from hivefirm.retail.fiscal.registry import resolve_device
     from hivefirm.retail.fiscal.secrets import strip_secrets
@@ -969,30 +1096,81 @@ def cash_movement(pos_register, kind, amount, purpose=None, session_id=None):
     amount = flt(amount, 2)
     if amount <= 0:
         frappe.throw(_("Вкажіть суму"))
-    register = frappe.db.get_value("POS Register", pos_register, ["organization", "cash_box", "currency", "fiscal_device"], as_dict=True)
-    doc = frappe.get_doc({
-        "doctype": "POS Cash Movement", "posting_date": frappe.utils.nowdate(), "posting_time": frappe.utils.nowtime(),
-        "operation_kind": kind, "organization": register.organization, "pos_register": pos_register, "shift": state["shift"],
-        "cash_box": register.cash_box, "counterparty_kind": "cash_box", "amount": amount, "currency": register.currency,
-        "purpose": cstr(purpose).strip() or None, "cashier": frappe.session.user, "receipt_status": "draft",
-    })
+    device_name = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
+    doc = _new_movement(pos_register, state["shift"], kind, amount, purpose)
+    device = resolve_device(device_name)
+    service = device.service_in if kind == "service_in" else device.service_out
+    if _provider_of(pos_register) == "mg_helpmicro":
+        task = shift_service._issue(service(to_minor(amount)), device_name, shift_service._ref("POS Shift", state["shift"]),
+                                    shift=state["shift"], pos_register=pos_register, amount=amount, purpose=doc.purpose)
+        _task_sent(kind, task, pos_register, state["shift"], session_id)
+        return {"task": task}
     doc.insert()
-    device = resolve_device(register.fiscal_device)
     try:
-        answer = (device.service_in if kind == "service_in" else device.service_out)(to_minor(amount)) or {}
+        answer = service(to_minor(amount)) or {}
     except (FiscalError, FiscalOffline) as exc:
-        message = strip_secrets(str(exc), register.fiscal_device)
-        frappe.db.set_value("POS Cash Movement", doc.name, {"receipt_status": "fiscal_error", "provider_message": message})
+        message = strip_secrets(str(exc), device_name)
+        frappe.db.set_value(MOVEMENT, doc.name, {"receipt_status": "fiscal_error", "provider_message": message})
         frappe.db.commit()
         frappe.throw(message)
     doc.reload()
-    doc.fiscal_code = answer.get("fiscal_code")
-    doc.receipt_status = "fiscalized"
-    doc.save()
-    doc.submit()
-    _log("shift.cash_in" if kind == "service_in" else "shift.cash_out", pos_register, state["shift"], session_id,
-         "POS Cash Movement", doc.name, amount=amount, purpose=doc.purpose, fiscal_code=doc.fiscal_code)
+    _post_movement(doc, answer.get("fiscal_code"))
+    _movement_logged(doc, session_id)
     return {"name": doc.name, "fiscal_code": doc.fiscal_code}
+
+
+def _accept_movement(pos_register, response):
+    """The service receipt of MG printed: the cash movement of the task is created and posted now."""
+    import re
+
+    from frappe.beeone.providers.fiscal import FiscalError
+
+    from hivefirm.retail import shift_service as ss
+    from hivefirm.retail.fiscal.mg_helpmicro import number
+
+    response = ss._response(response)
+    operation = response.get("operation")
+    if operation not in ("service_in", "service_out"):
+        raise FiscalError(_(ss.INVALID_TASK))
+    frappe.db.get_value("POS Register", pos_register, "name", for_update=True)
+    done = ss._accepted(operation, response, MOVEMENT)
+    if done:
+        if frappe.db.get_value(MOVEMENT, done["name"], "pos_register") != pos_register:
+            raise FiscalError(_(ss.INVALID_TASK))
+        return done
+    state = _open_shift_of(pos_register)
+    device_name = ss._register_device(pos_register)
+    task = ss._task_of(ss._ref("POS Shift", state["shift"]), operation, response, device_name)
+    body = ss._check(task, response, device_name)
+    # the tape object of the device: the IO row of the task and the number of the fiscal document
+    printed = [r.get("IO") for r in body.get("IO") or [] if isinstance(r, dict)]
+    expected = task["body"]["IO"][0]["IO"]["sum"]
+    if len(printed) != 1 or not isinstance(printed[0], dict) or number(printed[0].get("sum")) != expected or not re.fullmatch(
+        r"[1-9][0-9]{0,39}", str(body.get("DI", ""))
+    ):
+        raise FiscalError(_(ss.INVALID_TASK))
+    doc = _new_movement(pos_register, state["shift"], operation, task["amount"], task["purpose"])
+    doc.insert()
+    _post_movement(doc, str(body["DI"]))
+    result = {"name": doc.name, "fiscal_code": doc.fiscal_code}
+    ss._store(doc, operation, response, result)
+    return result
+
+
+@frappe.whitelist()
+def confirm_cash_movement(pos_register, result, session_id=None):
+    """The result of the MG task «Внесення» / «Видача» from the cash program: the document is written and posted only
+    now; a repeated confirmation with the same result changes nothing, another result is refused."""
+    _state(pos_register)
+    shift = _current_shift(pos_register)
+    shift = shift and shift.name
+    response = frappe.parse_json(result) if isinstance(result, str) else result
+    operation = response.get("operation") if isinstance(response, dict) else None
+    answer = _confirmed(operation or "service_in", lambda: _accept_movement(pos_register, result), pos_register, shift,
+                        session_id)
+    if not answer.get("repeated"):
+        _movement_logged(frappe.get_doc(MOVEMENT, answer["name"]), session_id)
+    return answer
 
 
 # ---------------------------------------------------------------- receipt copy, drawer, diagnostics, exit (ROZ-305)

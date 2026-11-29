@@ -103,12 +103,30 @@ function in_order(list, wanted) {
 	return i === wanted.length ? [] : wanted.slice(i);
 }
 
+// the shift of the register left open by the scenario (also after a failure) is closed by its cashier with the Z-report
+async function close_own_shift(desk) {
+	if (!desk) return;
+	const state = await desk.cashier.call(PAGE + "get_state", { pos_register: desk.register }).catch(() => null);
+	if (!state || !state.shift || state.shift_state !== "open") return;
+	const { expected_cash } = await desk.cashier.call(PAGE + "expected_cash", { shift: state.shift });
+	await desk.cashier.call(PAGE + "close_shift", { shift: state.shift, counted_cash: expected_cash });
+}
+
+// «Роздріб» back as it was; the server refuses to turn it off while any shift of the site is open (other scenarios
+// may hold one): then it stays on
+async function restore_retail(admin, settings) {
+	if (settings.use_retail) return;
+	if ((await admin.list("POS Shift", { filters: { shift_state: "open" }, limit: 1 })).length) return;
+	await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 0 });
+}
+
 test("ROZ-02 РМК: вхід у режимі касира, зміна, скан двох товарів, оплата з рештою, повернення, внесення, X, закриття, журнал сеансу", async ({ page, api, admin, tag }) => {
 	test.setTimeout(240000);
 	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
+	let desk;
 	try {
-		const desk = await make_cash_desk(api, admin, tag);
+		desk = await make_cash_desk(api, admin, tag);
 		const [first, second] = desk.goods;
 
 		// вхід користувача з pos_only → лише РМК на весь екран без оболонки
@@ -215,7 +233,8 @@ test("ROZ-02 РМК: вхід у режимі касира, зміна, скан
 		expect(in_order(server_events, ["shift.open", "scan.found", "cart.add", "scan.found", "cart.add", "pay.confirm", "fiscal.response", "doc.post",
 			"refund.find", "refund.confirm", "shift.cash_in", "shift.x_report", "shift.close", "kiosk.logout"]), server_events.join(", ")).toEqual([]);
 	} finally {
-		if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 0 });
+		await close_own_shift(desk);
+		await restore_retail(admin, settings);
 	}
 });
 
@@ -223,8 +242,9 @@ test("ROZ-03 РМК: копія чека, скринька, діагностик
 	test.setTimeout(180000);
 	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
+	let desk;
 	try {
-		const desk = await make_cash_desk(api, admin, tag);
+		desk = await make_cash_desk(api, admin, tag);
 		await A.login_as(page, desk.email);
 		await page.goto("/app/pos-workplace");
 		await page.locator(".hf-pos-open").click();
@@ -261,7 +281,8 @@ test("ROZ-03 РМК: копія чека, скринька, діагностик
 			.poll(async () => (await admin.list("POS Event Log", { filters: { session_id: session, event: ["in", ["receipt.copy", "agent.drawer"]] } })).length, { timeout: 15000 })
 			.toBe(2);
 	} finally {
-		if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 0 });
+		await close_own_shift(desk);
+		await restore_retail(admin, settings);
 	}
 });
 
@@ -269,8 +290,9 @@ test("ROZ-04 Режим касира: спроба відкрити список
 	test.setTimeout(180000);
 	const settings = await admin.get_doc("HiveFirm Settings", "HiveFirm Settings");
 	if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 1 });
+	let desk;
 	try {
-		const desk = await make_cash_desk(api, admin, tag);
+		desk = await make_cash_desk(api, admin, tag);
 		await A.login_as(page, desk.email);
 		await page.goto("/app");
 		await expect(page.locator(".hf-pos-screen")).toBeVisible();
@@ -288,6 +310,7 @@ test("ROZ-04 Режим касира: спроба відкрити список
 			.poll(async () => (await admin.list("POS Event Log", { filters: { event: "kiosk.blocked", user: desk.email } })).length)
 			.toBeGreaterThan(0);
 	} finally {
-		if (!settings.use_retail) await admin.update("HiveFirm Settings", "HiveFirm Settings", { use_retail: 0 });
+		await close_own_shift(desk);
+		await restore_retail(admin, settings);
 	}
 });

@@ -68,7 +68,7 @@ frappe.pages["pos-workplace"].on_page_load = function (wrapper) {
 	// the methods that write their events of the journal on the server with the session of the page
 	const SESSION_METHODS = ["scan", "search", "add_item", "set_qty", "remove_row", "pay", "confirm_fiscal", "set_discount", "clear_discount",
 		"open_shift", "x_report", "close_shift", "cash_movement", "find_sale", "make_return", "receipt_copy", "open_drawer", "send_diagnostics", "logout",
-		"confirm_open_shift", "confirm_x_report", "confirm_close_shift"];
+		"confirm_open_shift", "confirm_x_report", "confirm_close_shift", "confirm_cash_movement", "confirm_return"];
 	let last_error = null;
 
 	function api(method, args) {

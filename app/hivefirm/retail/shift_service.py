@@ -324,10 +324,14 @@ def _receipts_total(doctype, shift, kind, statuses=("fiscalized",)):
 
 
 def _z_difference(doc):
-    """Z-report minus the shift documents (sales minus returns), cash and card apart."""
+    """Z-report minus the shift documents (sales minus returns), cash and card apart.
+
+    A receipt returned in full gets «Повернено» (`returned`): its sale is still in the Z-report
+    (docs/роздріб/зміна.md «Продано готівкою … Кількість повернень», Перевірки).
+    """
     result = {}
     for kind in ("cash", "card"):
-        in_system = _receipts_total("POS Receipt", doc.name, kind) - _receipts_total("POS Return", doc.name, kind)
+        in_system = _receipts_total("POS Receipt", doc.name, kind, SOLD_STATUSES) - _receipts_total("POS Return", doc.name, kind)
         in_z = flt(doc.get(f"sell_{kind}")) - flt(doc.get(f"return_{kind}"))
         result[kind] = round(in_z - in_system, 2)
     return result
