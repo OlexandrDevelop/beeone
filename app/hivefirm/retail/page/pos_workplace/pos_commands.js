@@ -62,32 +62,55 @@
 			show(d);
 		}
 
-		open_shift() {
-			const { api, state, banner, load } = this.ctx;
-			this.quiet(api("open_shift", { pos_register: state().pos_register }).then(() => {
-				banner(__("Зміну відкрито"), "ok");
-				load();
-			}));
+		// «Апаратний РРО MG»: the task of the server goes to the cash program, its envelope back to `method` of the server,
+		// which writes the shift / the report only then (also a refusal of the device: the server keeps and shows its text)
+		async device(res, method, args) {
+			if (!res || !res.task) return res;
+			const { api, banner } = this.ctx;
+			const agent = this.agent("run");
+			if (!agent) {
+				banner(__("Програма каси не відповідає: перевірте, що її запущено"), "error");
+				return null;
+			}
+			let response;
+			try {
+				response = await agent.run(res.task);
+			} catch (e) {
+				this.emit("fiscal.error", { operation: res.task.operation, message: String((e && e.message) || e), code: e && e.code, shown: "agent" }, "error");
+				banner(e && e.answered ? e.message : __("Програма каси не відповідає: перевірте, що її запущено"), "error");
+				return null;
+			}
+			return this.quiet(api(method, { ...args, result: JSON.stringify(response) }));
 		}
 
-		x_report() {
+		async open_shift() {
+			const { api, state, banner, load } = this.ctx;
+			const args = { pos_register: state().pos_register };
+			const res = await this.device(await this.quiet(api("open_shift", args)), "confirm_open_shift", args);
+			if (!res) return;
+			banner(__("Зміну відкрито"), "ok");
+			load();
+		}
+
+		async x_report() {
 			const { api, state, money } = this.ctx;
-			this.quiet(api("x_report", { shift: state().shift }).then((x) => {
-				const rows = [
-					[__("Продаж готівкою"), x.sell_cash],
-					[__("Продаж карткою"), x.sell_card],
-					[__("Повернення готівкою"), x.return_cash],
-					[__("Повернення карткою"), x.return_card],
-					[__("Внесення"), x.service_in],
-					[__("Видача"), x.service_out],
-					[__("Готівки в касі"), x.expected_cash],
-				];
-				frappe.msgprint({
-					title: __("X-звіт"),
-					message: `<table class="table table-bordered hf-pos-xreport">${rows.map(([t, v]) => `<tr><td>${t}</td><td class="text-right">${money(v)}</td></tr>`).join("")}
-						<tr><td>${__("Чеків продажу / повернення")}</td><td class="text-right">${x.receipts_count || 0} / ${x.returns_count || 0}</td></tr></table>`,
-				});
-			}));
+			const args = { shift: state().shift };
+			const x = await this.device(await this.quiet(api("x_report", args)), "confirm_x_report", args);
+			if (!x) return;
+			const rows = [
+				[__("Продаж готівкою"), x.sell_cash],
+				[__("Продаж карткою"), x.sell_card],
+				[__("Повернення готівкою"), x.return_cash],
+				[__("Повернення карткою"), x.return_card],
+				[__("Внесення"), x.service_in],
+				[__("Видача"), x.service_out],
+				[__("Готівки в касі"), x.expected_cash],
+			];
+			frappe.msgprint({
+				title: __("X-звіт"),
+				message: `<table class="table table-bordered hf-pos-xreport">${rows.map(([t, v]) => `<tr><td>${t}</td><td class="text-right">${money(v)}</td></tr>`).join("")}
+					<tr><td>${__("Чеків продажу / повернення")}</td><td class="text-right">${x.receipts_count || 0} / ${x.returns_count || 0}</td></tr></table>`,
+			});
 		}
 
 		close_shift() {
@@ -100,17 +123,20 @@
 						{ fieldname: "counted", fieldtype: "Currency", label: __("Фактично готівки в касі"), default: r.expected_cash, reqd: 1 },
 					],
 					primary_action_label: __("Закрити зміну (Z-звіт)"),
-					primary_action: (v) => {
+					primary_action: async (v) => {
 						d.hide();
-						this.quiet(api("close_shift", { shift: state().shift, counted_cash: v.counted }).then((res) => {
+						const args = { shift: state().shift };
+						const res = await this.device(await this.quiet(api("close_shift", { ...args, counted_cash: v.counted })), "confirm_close_shift", args);
+						if (res) {
 							const diff = Number(res.cash_difference) || 0;
 							banner(
 								__("Зміну закрито, Z-звіт № {0}", [res.z_report_no || ""]) +
 									(diff ? ` · ${__("розбіжність готівки")} ${money(diff)} ₴` : ""),
 								diff ? "info" : "ok"
 							);
-							load();
-						}));
+						}
+						// also after a refusal: the shift is «Закривається» / «Помилка закриття» («Повторити закриття»)
+						load();
 					},
 				});
 				show(d);

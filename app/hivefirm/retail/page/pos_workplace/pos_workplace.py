@@ -554,14 +554,59 @@ def _denied(what, pos_register, shift=None, session_id=None):
     frappe.throw(_(what))
 
 
+def _task_sent(operation, task, pos_register, shift=None, session_id=None):
+    """`fiscal.request`: the task of «Апаратний РРО MG» goes to the page, nothing is written before its confirmation."""
+    _log("fiscal.request", pos_register, shift, session_id, "POS Shift", shift, operation=operation,
+         provider="mg_helpmicro", task_id=task["task_id"])
+
+
+def _confirmed(operation, confirm, pos_register, shift=None, session_id=None):
+    """The confirmation of a task: `fiscal.response`, or `fiscal.error` (committed) with the text shown to the cashier."""
+    from frappe.beeone.providers.fiscal import FiscalError
+
+    try:
+        result = confirm()
+    except FiscalError as exc:
+        _log("fiscal.error", pos_register, shift, session_id, "POS Shift", shift, level="error", message=str(exc),
+             operation=operation, shown="server")
+        frappe.db.commit()
+        raise
+    if not result.get("repeated"):
+        _log("fiscal.response", pos_register, shift or result.get("name"), session_id, "POS Shift", shift or result.get("name"),
+             operation=operation, provider="mg_helpmicro", z_report_no=result.get("z_report_no"))
+    return result
+
+
 @frappe.whitelist()
 def open_shift(pos_register, session_id=None):
+    """«Відкрити зміну»; on «Апаратний РРО MG» the answer is `{"task": …}` for the cash program, then `confirm_open_shift`."""
     from hivefirm.retail import shift_service
 
     _state(pos_register)
     result = shift_service.open_shift(pos_register)
+    if result.get("task"):
+        _task_sent("open_shift", result["task"], pos_register, session_id=session_id)
+        return result
     _log("shift.open", pos_register, result["name"], session_id, "POS Shift", result["name"], shift_id=result.get("shift_id"))
     return result
+
+
+@frappe.whitelist()
+def confirm_open_shift(pos_register, result, session_id=None):
+    """The result of the MG task «Відкрити зміну» from the cash program: the shift is created; a repeat changes nothing."""
+    from hivefirm.retail import shift_service
+
+    _state(pos_register)
+    answer = _confirmed("open_shift", lambda: shift_service.confirm_open_shift(pos_register, result), pos_register,
+                        session_id=session_id)
+    if not answer.get("repeated"):
+        _log("shift.open", pos_register, answer["name"], session_id, "POS Shift", answer["name"], shift_id=answer.get("shift_id"))
+    return answer
+
+
+def _x_logged(register, shift, session_id, result):
+    _log("shift.x_report", register, shift, session_id, "POS Shift", shift,
+         **{k: flt(v) for k, v in result.items() if k != "repeated"})
 
 
 @frappe.whitelist()
@@ -570,8 +615,29 @@ def x_report(shift, session_id=None):
 
     register = _register_of_shift(shift)
     result = shift_service.x_report(shift)
-    _log("shift.x_report", register, shift, session_id, "POS Shift", shift, **{k: flt(v) for k, v in result.items()})
+    if result.get("task"):
+        _task_sent("x_report", result["task"], register, shift, session_id)
+        return result
+    _x_logged(register, shift, session_id, result)
     return result
+
+
+@frappe.whitelist()
+def confirm_x_report(shift, result, session_id=None):
+    """The result of the MG task «X-звіт»: the device printed it, the snapshot of the shift is written."""
+    from hivefirm.retail import shift_service
+
+    register = _register_of_shift(shift)
+    answer = _confirmed("x_report", lambda: shift_service.confirm_x_report(shift, result), register, shift, session_id)
+    if not answer.get("repeated"):
+        _x_logged(register, shift, session_id, answer)
+    return answer
+
+
+def _close_logged(register, shift, session_id, result, counted_cash):
+    _log("shift.close", register, shift, session_id, "POS Shift", shift, counted_cash=flt(counted_cash),
+         expected_cash=flt(result.get("expected_cash")), cash_difference=flt(result.get("cash_difference")),
+         z_report_no=result.get("z_report_no"), z_difference=result.get("z_difference"))
 
 
 @frappe.whitelist()
@@ -583,10 +649,25 @@ def close_shift(shift, counted_cash, session_id=None):
         _denied(shift_states.NO_CLOSE_RIGHT, register, shift, session_id)
     _set_current(None)
     result = shift_service.close_shift(shift, counted_cash)
-    _log("shift.close", register, shift, session_id, "POS Shift", shift, counted_cash=flt(counted_cash),
-         expected_cash=flt(result.get("expected_cash")), cash_difference=flt(result.get("cash_difference")),
-         z_report_no=result.get("z_report_no"), z_difference=result.get("z_difference"))
+    if result.get("task"):
+        _task_sent("close_shift", result["task"], register, shift, session_id)
+        return result
+    _close_logged(register, shift, session_id, result, counted_cash)
     return result
+
+
+@frappe.whitelist()
+def confirm_close_shift(shift, result, session_id=None):
+    """The result of the MG task «Закрити зміну (Z-звіт)»: the shift is closed; a repeat changes nothing."""
+    from hivefirm.retail import shift_service, shift_states
+
+    register = _register_of_shift(shift)
+    if not shift_states.can_close(frappe._dict(pos_register=register)):
+        _denied(shift_states.NO_CLOSE_RIGHT, register, shift, session_id)
+    answer = _confirmed("close_shift", lambda: shift_service.confirm_close_shift(shift, result), register, shift, session_id)
+    if not answer.get("repeated"):
+        _close_logged(register, shift, session_id, answer, frappe.db.get_value("POS Shift", shift, "counted_cash"))
+    return answer
 
 
 @frappe.whitelist()
@@ -595,7 +676,21 @@ def expected_cash(shift):
     from hivefirm.retail import shift_service
 
     _register_of_shift(shift)
+    if _provider_of(frappe.db.get_value("POS Shift", shift, "pos_register")) == "mg_helpmicro":
+        # the MG device returns no totals: the cash of the drawer is the opening cash and the documents of the shift
+        doc = frappe.get_doc("POS Shift", shift)
+        doc.check_permission("write")
+        doc.update(shift_service._document_totals(shift))
+        from hivefirm.retail.doctype.pos_shift.pos_shift_form import calculate_totals
+
+        calculate_totals(doc)
+        return {"expected_cash": flt(doc.expected_cash)}
     return {"expected_cash": flt(shift_service.x_report(shift).get("expected_cash"))}
+
+
+def _provider_of(pos_register):
+    setting = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
+    return setting and frappe.db.get_value("Fiscal Device Setting", setting, "provider")
 
 
 # ---------------------------------------------------------------- discount, client, card (ROZ-304)
@@ -915,17 +1010,9 @@ def _known_register(pos_register):
 
 def _client_task(task, pos_register, **extra):
     """A task of «Апаратний РРО MG» for the cash program: the device of the register and the checksum."""
-    from uuid import uuid4
+    from hivefirm.retail.fiscal.mg_helpmicro import task_payload
 
-    from hivefirm.retail.fiscal.mg_helpmicro import checksum
-
-    setting = frappe.db.get_value("POS Register", pos_register, "fiscal_device")
-    task = task.as_dict()
-    task.update(frappe.db.get_value("Fiscal Device Setting", setting, ["fiscal_number", "serial_number", "device_address",
-                                                                        "device_operator", "agent_id"], as_dict=True))
-    task.update({"task_id": str(uuid4()), "setting": setting, **extra})
-    task["checksum"] = checksum(task)
-    return task
+    return task_payload(task, frappe.db.get_value("POS Register", pos_register, "fiscal_device"), **extra)
 
 
 @frappe.whitelist()

@@ -374,3 +374,51 @@ def _parse_result(task, response):
         "pending": pending,
         "warning": _(PAPER) if pending else None,
     }
+
+
+NOT_FISCAL = "Апарат MG не у фіскальному режимі: друк неможливий"
+
+
+def task_payload(task, setting, **extra):
+    """The ClientTask for the cash program: the target device (no password), `task_id` and the checksum (ROZ-307 §3)."""
+    from uuid import uuid4
+
+    payload = task.as_dict()
+    payload.update(
+        frappe.db.get_value(
+            "Fiscal Device Setting",
+            setting,
+            ["fiscal_number", "serial_number", "device_address", "device_operator", "agent_id"],
+            as_dict=True,
+        )
+    )
+    payload.update({"task_id": str(uuid4()), "setting": setting, **extra})
+    payload["checksum"] = checksum(payload)
+    return payload
+
+
+def parse_service_result(task, response):
+    """The envelope of the cash program for a task without a receipt (open the shift, X-report, Z-report).
+
+    Bound to the task by `task_id` and checksum, from the same device, HTTP 200 and no `err` of the device;
+    opening the shift also needs the fiscal mode. Returns the body of the device.
+    """
+    if (
+        not isinstance(response, dict)
+        or response.get("task_id") != task["task_id"]
+        or response.get("checksum") != task["checksum"]
+        or response.get("operation", task["operation"]) != task["operation"]
+    ):
+        raise FiscalError(_(INVALID))
+    body = response.get("body")
+    if not isinstance(body, dict):
+        raise FiscalError(_(INVALID))
+    if body.get("err"):
+        raise FiscalError(error_message(body["err"]))
+    if response.get("http_status") != 200 or response.get("fiscal_number") != task["fiscal_number"]:
+        raise FiscalError(_(INVALID))
+    if task["operation"] == "open_shift" and body.get("FskMode") != 1:
+        raise FiscalError(_(NOT_FISCAL))
+    if response.get("ok") is False:
+        raise FiscalError(_(INVALID))
+    return body
