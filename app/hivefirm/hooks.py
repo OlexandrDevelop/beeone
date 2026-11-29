@@ -635,3 +635,13 @@ has_permission = {**has_permission,
     'Salary Project': 'hivefirm.payroll.doctype.salary_project.salary_project.has_permission',
     'Payroll Bank Export': 'hivefirm.payroll.doctype.payroll_bank_export.payroll_bank_export.has_permission',
 }
+
+# T-2593: the prints of «Довідки працівникам» (income certificate, certificate of employment)
+jinja = {
+    **globals().get("jinja", {}),
+    "methods": [
+        *globals().get("jinja", {}).get("methods", []),
+        "hivefirm.payroll.certificates.employee_income_certificate_context",
+        "hivefirm.payroll.certificates.employee_employment_certificate_context",
+    ],
+}

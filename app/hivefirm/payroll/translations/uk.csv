@@ -623,3 +623,23 @@ Sent On,Коли надіслано
 queued,У черзі,Payslip Mailing
 sent,Надіслано,Payslip Mailing
 error,Помилка,Payslip Mailing
+Employee Certificate,Довідки працівникам
+"The journal of the certificates issued to the employees (T-2593): income certificate and certificate of employment","Журнал довідок, виданих працівникам: довідки про доходи і довідки з місця роботи"
+Certificates,Довідки
+Income Certificate,Довідка про доходи
+Certificate of Employment,Довідка з місця роботи
+Certificate Journal,Журнал довідок
+Certificate Date,Дата довідки
+Certificate Kind,Вид довідки
+Show Salary,Вказати оклад
+Presented To,Для пред'явлення
+For a subsidy (6 months),Для субсидії (6 місяців)
+For a subsidy (12 months),Для субсидії (12 місяців)
+For a bank,Для банку
+On demand,За місцем вимоги
+income,Довідка про доходи,Employee Certificate
+employment,Довідка з місця роботи,Employee Certificate
+subsidy_6,Для субсидії (6 місяців),Employee Certificate
+subsidy_12,Для субсидії (12 місяців),Employee Certificate
+bank,Для банку,Employee Certificate
+other,За місцем вимоги,Employee Certificate

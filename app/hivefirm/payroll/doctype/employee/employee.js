@@ -24,10 +24,73 @@ frappe.ui.form.on("Employee", {
 		command("Hire Employee", "hire");
 		command("Transfer Employee", "transfer");
 		command("Dismiss", "dismissal");
+		add_certificate_commands(frm);
 		show_recent_accruals(frm);
 		show_planned_earnings(frm);
 	},
 });
+
+// «Довідки» (T-2593): the dialog records the certificate in the journal with a number and opens its print
+const CERTIFICATES = "hivefirm.payroll.certificates";
+
+function add_certificate_commands(frm) {
+	const group = __("Certificates");
+	frm.add_custom_button(__("Income Certificate"), () => certificate_dialog(frm, "income"), group);
+	frm.add_custom_button(__("Certificate of Employment"), () => certificate_dialog(frm, "employment"), group);
+	frm.add_custom_button(
+		__("Certificate Journal"),
+		() => frappe.set_route("List", "Employee Certificate", { employee: frm.doc.name }),
+		group
+	);
+}
+
+function certificate_dialog(frm, kind) {
+	const income = kind === "income";
+	let d = null;
+	const fill_period = () =>
+		d &&
+		frappe
+			.xcall(`${CERTIFICATES}.period_for`, { variant: d.get_value("variant"), certificate_date: d.get_value("certificate_date") })
+			.then((r) => d.set_values(r));
+	const fields = [{ fieldname: "certificate_date", fieldtype: "Date", label: __("Certificate Date"), reqd: 1, default: frappe.datetime.get_today() }];
+	if (income) {
+		fields.push(
+			{
+				fieldname: "variant",
+				fieldtype: "Select",
+				label: __("Variant"),
+				reqd: 1,
+				default: "subsidy_6",
+				options: [
+					{ value: "subsidy_6", label: __("For a subsidy (6 months)") },
+					{ value: "subsidy_12", label: __("For a subsidy (12 months)") },
+					{ value: "bank", label: __("For a bank") },
+					{ value: "other", label: __("On demand") },
+				],
+				onchange: fill_period,
+			},
+			{ fieldname: "period_from", fieldtype: "Date", label: __("Period From"), reqd: 1 },
+			{ fieldname: "period_to", fieldtype: "Date", label: __("Period To"), reqd: 1 }
+		);
+	} else {
+		fields.push({ fieldname: "show_salary", fieldtype: "Check", label: __("Show Salary") });
+	}
+	fields.push({ fieldname: "purpose", fieldtype: "Data", label: __("Presented To") });
+	d = new frappe.ui.Dialog({
+		title: income ? __("Income Certificate") : __("Certificate of Employment"),
+		fields,
+		primary_action_label: __("Print"),
+		primary_action(values) {
+			frappe.xcall(`${CERTIFICATES}.issue_certificate`, { employee: frm.doc.name, certificate_kind: kind, ...values }).then((r) => {
+				d.hide();
+				const url = `/printview?doctype=${encodeURIComponent("Employee Certificate")}&name=${encodeURIComponent(r.name)}&format=${encodeURIComponent(r.print_format)}&trigger_print=1`;
+				window.open(frappe.urllib.get_full_url(url));
+			});
+		},
+	});
+	d.show();
+	if (income) fill_period();
+}
 
 // «Оклад і нарахування» (T-2558): the planned earnings in force today and their history with the basis documents
 function show_planned_earnings(frm) {

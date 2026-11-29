@@ -1,0 +1,22 @@
+{
+ "doctype": "Print Format",
+ "module": "Payroll",
+ "doc_type": "Employee Certificate",
+ "standard": "Yes",
+ "custom_format": 1,
+ "print_format_type": "Jinja",
+ "default_print_language": "uk",
+ "disabled": 0,
+ "line_breaks": 0,
+ "align_labels_right": 0,
+ "show_section_headings": 0,
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "raw_printing": 0,
+ "creation": "2026-11-29 12:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "name": "Employee Employment Certificate",
+ "html": "{%- set p = employee_employment_certificate_context(doc) -%}\n<div class=\"hf-certificate\">\n  <p style=\"text-align:center\"><b>{{ p.organization.name }}</b><br>{{ p.organization.code_label }} {{ p.organization.code }}{% if p.organization.address %}<br>{{ p.organization.address }}{% endif %}{% if p.organization.phone %}<br>тел. {{ p.organization.phone }}{% endif %}</p>\n  <p>№ {{ p.number }} від {{ p.date }}</p>\n  <h2 style=\"text-align:center\">Довідка з місця роботи</h2>\n  <p>Видана {{ p.person.full_name }} у тому, що {% if p.is_working %}{{ p.person.pronoun }} дійсно {{ p.person.works }} в {{ p.organization.name }} з {{ p.hire_date }} по теперішній час{% else %}{{ p.person.pronoun }} {{ p.person.worked }} в {{ p.organization.name }} з {{ p.hire_date }} по {{ p.dismissal_date }}{% endif %} на посаді {{ p.position }}{% if p.department %} ({{ p.department }}){% endif %}{% if p.employment_type %}, {{ p.employment_type }}{% endif %}.</p>\n  {%- if p.salary %}\n  <p>Посадовий оклад: {{ p.salary }} грн.</p>\n  {%- endif %}\n  <p>Довідка видана {{ p.purpose }}.</p>\n  <table style=\"width:100%;margin-top:40px\">\n    <tr><td>{{ p.head.position }}</td><td style=\"width:30%;border-bottom:1px solid #000\"></td><td style=\"text-align:right\">{{ p.head.name }}</td></tr>\n    <tr><td style=\"padding-top:20px\">{{ p.chief_accountant.position }}</td><td style=\"width:30%;border-bottom:1px solid #000\"></td><td style=\"text-align:right;padding-top:20px\">{{ p.chief_accountant.name }}</td></tr>\n  </table>\n  <p style=\"margin-top:20px\">М. П.</p>\n</div>\n"
+}

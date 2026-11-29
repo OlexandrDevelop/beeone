@@ -168,3 +168,6 @@ DESK['payroll'].extend([
 
 # T-2592: the journal of the payslips sent to the employees by e-mail.
 DESK['payroll'].append({'doctype': 'Payslip Mailing', 'subsection': 'Нарахування і виплата'})
+
+# T-2593: the journal of the certificates issued to the employees.
+DESK['payroll'].append({'doctype': 'Employee Certificate', 'subsection': 'Співробітники і кадрові документи'})
