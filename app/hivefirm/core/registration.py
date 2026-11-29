@@ -143,6 +143,7 @@ DOCUMENTS = [
     "hivefirm.money.doctype.loan_interest_accrual.loan_interest_accrual.ensure_movement_registers",
     "hivefirm.purchases.doctype.customs_import_declaration.customs_import_declaration.ensure_movement_registers",
     "hivefirm.settlements.doctype.packaging_return.packaging_return.ensure_movement_registers",
+    "hivefirm.payroll.doctype.payroll_deposit.payroll_deposit.ensure_movement_registers",
     "hivefirm.ledger.postings.engine.ensure_movement_registers",
 ]
 

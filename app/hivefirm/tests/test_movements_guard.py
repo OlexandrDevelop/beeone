@@ -53,6 +53,9 @@ NO_MOVEMENTS = {
     "Timesheet": "docs/зарплата/табель.md",
     "Payroll Advance": "docs/зарплата/розрахунок-авансу.md",
     "Indexation Base Change": "docs/зарплата/індексація.md",
+    "Business Trip": "docs/зарплата/відрядження.md",
+    "Sick Leave": "docs/зарплата/лікарняний.md",
+    "Vacation": "docs/зарплата/відпустка.md",
 }
 
 KNOWN_GAPS: dict = {}
