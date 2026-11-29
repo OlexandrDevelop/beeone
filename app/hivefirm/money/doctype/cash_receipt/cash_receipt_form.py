@@ -914,7 +914,8 @@ def _check_items(doc):
         direction, predefined_id, title = frappe.db.get_value(
             "Cash Flow Item", item, ["direction", "predefined_id", "title"]
         ) or (None, None, item)
-        if direction == "payment":
+        # the А4 item of the kind is always allowed: supplier_refund is supplier_payments with the reverse sign
+        if direction == "payment" and item != default_cash_flow_item(doc.get("operation_kind")):
             frappe.throw(f"Стаття „{title or item}“ призначена для виплат")
         if predefined_id == "transfer" and doc.get("operation_kind") != "from_bank":
             frappe.throw(f"Стаття „{title or item}“ службова і недоступна для вибору")

@@ -364,6 +364,14 @@ class TestGro102CashReceiptHeaderBasic(HiveFirmTestCase):
                 _confirmed(doc, "operation_kind", kind)
                 self.assertEqual(doc.cash_flow_item, _expected_cash_flow_item(kind))
 
+    def test_supplier_refund_other_payment_item_rejected(self):
+        """Only the А4 item of the kind passes with the direction «Виплата»; any other payment item is refused."""
+        from hivefirm.tests.factories.money import make_cash_flow_item
+
+        item = make_cash_flow_item(direction="payment").name
+        with self.assertRaisesRegex(frappe.ValidationError, "призначена для виплат"):
+            make_cash_receipt(kind="supplier_refund", cash_flow_item=item)
+
     def test_operation_kind_recalculates_amount(self):
         doc = self._customer_document(amounts=(100, 50))
         self.assertEqual(float(doc.document_amount), 150.0)
