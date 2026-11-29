@@ -56,6 +56,7 @@ NO_MOVEMENTS = {
     "Business Trip": "docs/зарплата/відрядження.md",
     "Sick Leave": "docs/зарплата/лікарняний.md",
     "Vacation": "docs/зарплата/відпустка.md",
+    "Staffing Table": "docs/зарплата/штатний-розпис.md",
 }
 
 KNOWN_GAPS: dict = {}
