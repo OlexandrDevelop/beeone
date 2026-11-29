@@ -123,18 +123,19 @@ def apply_layout(columns, data, structure, settings):
     return columns, data
 
 
-def stack(columns, data, structure, settings):
+def stack(columns, data, structure, settings, bold=True):
     """The resources as the user chose (turned off ones dropped, the others «one under another» by default — never Dr
-    under Cr); a drill target of a part (`drill_targets`) is also given under the key of its resource."""
+    under Cr); a drill target of a part (`drill_targets`) is also given under the key of its resource.
+
+    `bold=False`: the rows lose their bold (the reports of hivefirm/ledger/report, user 2026-11-27, T-2579/T-2611 — the
+    hierarchy is shown by the indent and the tone of the group, so screen, print and export get the same rows). The
+    other reports keep their bold totals."""
     columns, data = apply_layout(columns, data, structure, settings)
-    # Accounting reports keep ``indent`` and ``is_group`` for hierarchy tones, but
-    # do not use bold as a visual distinction.  Do this at the shared ledger
-    # boundary so screen, print and export receive the same row model; reports
-    # outside hivefirm.ledger.report continue to use their own row styles.
-    data = [
-        {key: value for key, value in row.items() if key != "bold"} if isinstance(row, dict) else row
-        for row in data
-    ]
+    if not bold:
+        data = [
+            {key: value for key, value in row.items() if key != "bold"} if isinstance(row, dict) else row
+            for row in data
+        ]
     for row in data:
         targets = row.get("drill_targets") if isinstance(row, dict) else None
         if not targets:

@@ -75,7 +75,7 @@ def execute(filters=None):
     message = get_header(filters)
     if truncated:
         message.append(_(TRUNCATED).format(int(filters.limit)))
-    columns, data = structure.stack(get_columns(filters), data, report, settings)
+    columns, data = structure.stack(get_columns(filters), data, report, settings, bold=False)
     return columns, data, message
 
 

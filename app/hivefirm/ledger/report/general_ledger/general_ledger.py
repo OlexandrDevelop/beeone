@@ -156,7 +156,7 @@ def execute(filters=None):
     levels = structure.chosen_levels(report, settings)
     if levels:
         data = _regroup(data, levels, corr_accounts)
-    cols, data = structure.stack(columns(filters, corr_accounts), data, report, settings)
+    cols, data = structure.stack(columns(filters, corr_accounts), data, report, settings, bold=False)
     return cols, data, None
 
 

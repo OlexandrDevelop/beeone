@@ -200,6 +200,7 @@ def get_report_structure(filters=None):
 def execute(filters=None):
     filters = prepare(filters)
     columns, data = structure.stack(
-        get_columns(filters), get_rows(filters), get_report_structure(filters), structure.settings_of(REPORT)
+        get_columns(filters), get_rows(filters), get_report_structure(filters), structure.settings_of(REPORT),
+        bold=False,
     )
     return columns, data, get_message(filters), None, get_report_summary(filters)

@@ -485,5 +485,7 @@ def execute(filters=None):
     messages = checks.run(frappe._dict(filters), section1_values)
     if messages:
         message = (message or "") + checks.render_message(messages)
-    columns, data = structure.stack(get_columns(), data, get_report_structure(filters), structure.settings_of(REPORT))
+    columns, data = structure.stack(
+        get_columns(), data, get_report_structure(filters), structure.settings_of(REPORT), bold=False
+    )
     return columns, data, message

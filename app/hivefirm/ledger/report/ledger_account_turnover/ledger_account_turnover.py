@@ -353,7 +353,7 @@ def execute(filters=None):
     filters._by_registrar = structure.REGISTRAR in (structure.chosen_levels(get_report_structure(filters), settings) or [])
     data, corr_accounts = calculate(filters)
     filters.corr_accounts = corr_accounts
-    columns, data = structure.stack(get_columns(filters), data, get_report_structure(filters), settings)
+    columns, data = structure.stack(get_columns(filters), data, get_report_structure(filters), settings, bold=False)
     return columns, data, get_header(filters)
 
 

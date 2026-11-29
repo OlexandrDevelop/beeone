@@ -230,7 +230,9 @@ def execute(filters=None):
     settings = structure.settings_of(REPORT)
     filters._levels = structure.chosen_levels(report, settings)
     matrix, off, info = build_matrix(filters, journal._organizations(filters))
-    return structure.stack(get_columns(filters, matrix, off, info), get_rows(filters, matrix, off, info), report, settings)
+    return structure.stack(
+        get_columns(filters, matrix, off, info), get_rows(filters, matrix, off, info), report, settings, bold=False
+    )
 
 
 def get_report_structure(filters=None):

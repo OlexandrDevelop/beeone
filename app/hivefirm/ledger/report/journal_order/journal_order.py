@@ -393,7 +393,7 @@ def execute(filters=None):
     settings = structure.settings_of(REPORT)
     apply_structure(filters, structure.chosen_levels(report, settings))
     data, corr_accounts = _calculate(filters)
-    columns, data = structure.stack(get_columns(filters, corr_accounts), data, report, settings)
+    columns, data = structure.stack(get_columns(filters, corr_accounts), data, report, settings, bold=False)
     return columns, data
 
 

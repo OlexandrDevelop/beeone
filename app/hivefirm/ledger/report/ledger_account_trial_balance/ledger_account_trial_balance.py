@@ -180,7 +180,9 @@ def execute(filters=None):
     apply_variant(filters)
     settings = structure.settings_of(REPORT)
     apply_structure(filters, settings, given)
-    columns, data = structure.stack(get_columns(filters), get_data(filters), get_report_structure(filters), settings)
+    columns, data = structure.stack(
+        get_columns(filters), get_data(filters), get_report_structure(filters), settings, bold=False
+    )
     return columns, data, get_header(filters)
 
 

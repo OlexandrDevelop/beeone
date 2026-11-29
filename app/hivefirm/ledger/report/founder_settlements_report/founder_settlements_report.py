@@ -96,7 +96,7 @@ def execute(filters=None):
         return get_columns(), [], []
     validate_filters(filters)
     columns, data = structure.stack(
-        get_columns(), get_data(filters), get_report_structure(filters), structure.settings_of(REPORT)
+        get_columns(), get_data(filters), get_report_structure(filters), structure.settings_of(REPORT), bold=False
     )
     return columns, data, get_header(filters)
 

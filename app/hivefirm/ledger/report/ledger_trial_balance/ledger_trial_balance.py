@@ -196,7 +196,7 @@ def execute(filters=None):
     _apply_variant(filters)
     settings = structure.settings_of(REPORT)
     apply_structure(filters, settings, given)
-    cols, rows = structure.stack(columns(filters), data(filters), get_report_structure(filters), settings)
+    cols, rows = structure.stack(columns(filters), data(filters), get_report_structure(filters), settings, bold=False)
     return cols, rows, header_lines(filters)
 
 

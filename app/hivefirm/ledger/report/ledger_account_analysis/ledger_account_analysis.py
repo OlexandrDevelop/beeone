@@ -142,7 +142,7 @@ def execute(filters=None):
     report = get_report_structure(filters)
     settings = structure.settings_of(REPORT)
     filters._levels = structure.chosen_levels(report, settings)
-    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings)
+    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings, bold=False)
     return columns, data, get_header(filters)
 
 

@@ -168,7 +168,9 @@ def execute(filters=None):
     validate_filters(filters)
     exact = evaluate_columns(F1_LINES, filters.organization, filters.report_date)
     data = _rows(filters, exact)
-    columns, data = structure.stack(get_columns(filters), data, get_report_structure(filters), structure.settings_of(REPORT))
+    columns, data = structure.stack(
+        get_columns(filters), data, get_report_structure(filters), structure.settings_of(REPORT), bold=False
+    )
     messages = checks.run(exact, filters)
     if messages:
         return columns, data, checks.render_message(messages)

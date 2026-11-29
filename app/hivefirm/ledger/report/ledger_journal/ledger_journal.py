@@ -371,7 +371,7 @@ def execute(filters=None):
     organizations = _organizations(filters)
     data, truncated = get_data(filters, organizations)
     message = _(TRUNCATED).format(int(filters.limit)) if truncated else None
-    columns, data = structure.stack(get_columns(len(organizations) > 1), data, report, settings)
+    columns, data = structure.stack(get_columns(len(organizations) > 1), data, report, settings, bold=False)
     return columns, data, message
 
 

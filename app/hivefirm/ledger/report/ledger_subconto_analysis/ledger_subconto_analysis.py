@@ -177,7 +177,7 @@ def execute(filters=None):
         getdate(filters.date_from).strftime("%d.%m.%Y"),
         getdate(filters.date_to).strftime("%d.%m.%Y"),
     )
-    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings)
+    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings, bold=False)
     return columns, data, message
 
 

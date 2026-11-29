@@ -198,7 +198,7 @@ def execute(filters=None):
         filters.levels = levels
         filters._structured = 1
     validate_filters(filters)
-    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings)
+    columns, data = structure.stack(get_columns(filters), get_data(filters), report, settings, bold=False)
     return columns, data, get_header(filters)
 
 

@@ -10,7 +10,7 @@ class TestAccountingReportPresentation(unittest.TestCase):
     def test_ledger_stack_removes_bold_without_removing_hierarchy(self):
         rows = [{"group": "10", "bold": 1, "indent": 0, "is_group": 1}, {"group": "101", "indent": 1}]
         with patch.object(structure, "apply_layout", return_value=([], rows)):
-            _columns, result = structure.stack([], rows, {}, {})
+            _columns, result = structure.stack([], rows, {}, {}, bold=False)
 
         self.assertEqual(result[0]["indent"], 0)
         self.assertEqual(result[0]["is_group"], 1)
