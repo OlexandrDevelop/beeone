@@ -50,6 +50,8 @@ class TestAccessProfileContract(HiveFirmTestCase):
     def test_migration_preserves_role_children_and_identity(self):
         original = make_access_profile(profile_name='Migration profile')
         frappe.db.sql('ALTER TABLE "tabAccess Profile" ADD COLUMN IF NOT EXISTS "title" varchar(150)')
+        # Before the upgrade every profile, the supplied ones included, had its name in title.
+        frappe.db.sql('UPDATE "tabAccess Profile" SET "title" = "profile_name"')
         frappe.db.set_value('Access Profile',original.name,{'profile_name':None,'title':'Migration profile'},update_modified=False)
         roles = [(r.name,r.role) for r in original.roles]
         # Reproduce the actual pre-upgrade schema, not merely NULL new columns.

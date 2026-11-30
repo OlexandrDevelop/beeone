@@ -43,16 +43,20 @@ class TestNOM003UOMData(FrappeTestCase):
         super().tearDown()
 
     def _make_user(self, role: str) -> str:
+        from hivefirm.tests.factories.administration import grant_roles
+
+        # the administrator creates the user; roles come only through access groups (KOM-159)
+        frappe.set_user("Administrator")
         user = frappe.get_doc(
             {
                 "doctype": "User",
                 "email": f"uom-data-{frappe.generate_hash(length=12)}@example.test",
                 "first_name": "UOM Test User", "last_name": "Test",
                 "user_type": "System User",
-                "roles": [{"role": role}],
             }
         )
         user.insert(ignore_permissions=True)
+        grant_roles(user.name, [role])
         return user.name
 
     def _set_user(self, role: str):

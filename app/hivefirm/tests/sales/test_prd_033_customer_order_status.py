@@ -271,8 +271,11 @@ class TestPrd033CustomerOrderStatus(HiveFirmTestCase):
 
     def test_work_order_in_progress_edit_rules(self):
         order = _make_order(operation_kind="work_order", order_state=self.in_progress)
+        from hivefirm.tests.forms import change_row
+
+        # the quantity is changed as in the form: A2 recounts the amount (PRD-026 checks amount = qty × price − discount)
         doc = frappe.get_doc(DOCTYPE, order.name)
-        doc.works[0].qty = 3
+        change_row(doc, "works", 0, "qty", 3)
         doc.save()
         self.assertEqual(frappe.db.get_value("Customer Order Work", {"parent": order.name}, "qty"), 3)
 
@@ -282,11 +285,14 @@ class TestPrd033CustomerOrderStatus(HiveFirmTestCase):
             doc.save()
 
         doc = frappe.get_doc(DOCTYPE, order.name)
-        doc.materials[0].qty = 4
-        doc.performers[0].hours = 3
+        change_row(doc, "materials", 0, "qty", 4)
+        # «Годин» is counted by the server from the interval (docs/продажі/замовлення-покупця.md, «Годин»), which stays
+        # within the works (09:00–11:00 of the factory): the performer's interval is shortened to one hour
+        performer = doc.performers[0]
+        change_row(doc, "performers", 0, "line_end", frappe.utils.add_to_date(performer.line_start, hours=1, as_string=True))
         doc.save()
         self.assertEqual(frappe.db.get_value("Customer Order Material", {"parent": order.name}, "qty"), 4)
-        self.assertEqual(frappe.db.get_value("Customer Order Performer", {"parent": order.name}, "hours"), 3)
+        self.assertEqual(frappe.db.get_value("Customer Order Performer", {"parent": order.name}, "hours"), 1)
 
     def test_completed_only_state_and_comment_editable(self):
         order = _make_order(order_state=self.completed)

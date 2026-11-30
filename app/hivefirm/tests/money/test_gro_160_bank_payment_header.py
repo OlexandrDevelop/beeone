@@ -70,6 +70,16 @@ def make_bank_payment(**values):
     return _factory("money", "make_bank_payment")(**values)
 
 
+def _loan(organization):
+    """(creditor, its contract of kind «Інший», Loan): the repayment needs «Кредит (позика)» (GRO-335)."""
+    from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
+
+    creditor = make_counterparty(is_customer=0, is_other_party=1).name
+    contract = make_counterparty_contract(counterparty=creditor, organization=organization, contract_kind="other").name
+    loan = _factory("money", "make_loan")(lender=creditor, contract=contract).name
+    return creditor, contract, loan
+
+
 def make_cash_payment_detail(**values):
     return _factory("money", "make_cash_payment_detail")(**values)
 
@@ -267,15 +277,13 @@ class TestGro160BankPaymentHeader(HiveFirmTestCase):
                 self.assertEqual(doc.cash_flow_item, _expected_cash_flow_item(kind))
 
     def test_operation_kind_change_clears_foreign_fields_with_confirmation(self):
-        from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
         from hivefirm.tests.factories.company import make_hivefirm_settings
 
         organization, account = _organization(self.base)
-        counterparty = make_counterparty().name
-        loan = make_counterparty_contract(counterparty=counterparty, organization=organization).name
+        counterparty, loan, credit = _loan(organization)
         doc = make_bank_payment(
             operation_kind="loan_repayment", organization=organization, bank_account=account,
-            counterparty=counterparty, loan_contract=loan, interest_amount=10, document_amount=100,
+            counterparty=counterparty, loan=credit, loan_contract=loan, interest_amount=10, document_amount=100,
         )
         self.assertEqual(float(doc.interest_amount), 10)
         with self.assertRaises(NeedConfirmation) as ctx:
@@ -350,14 +358,12 @@ class TestGro160BankPaymentHeader(HiveFirmTestCase):
 
     def test_organization_change_clears_loan_contract_and_cash_box(self):
         from hivefirm.tests.factories.company import make_cash_box
-        from hivefirm.tests.factories.counterparties import make_counterparty, make_counterparty_contract
 
         organization, account = _organization(self.base)
-        counterparty = make_counterparty().name
-        loan = make_counterparty_contract(counterparty=counterparty, organization=organization).name
+        counterparty, loan, credit = _loan(organization)
         doc = make_bank_payment(
             operation_kind="loan_repayment", organization=organization, bank_account=account,
-            counterparty=counterparty, loan_contract=loan, document_amount=100,
+            counterparty=counterparty, loan=credit, loan_contract=loan, document_amount=100,
         )
         self.assertEqual(doc.loan_contract, loan)
         other_org, _other_account = _organization(self.base)
@@ -371,7 +377,8 @@ class TestGro160BankPaymentHeader(HiveFirmTestCase):
         from hivefirm.tests.factories.company import make_bank_account
 
         eur = _foreign_currency(("2026-03-01", 40.0), ("2026-03-14", 41.5))
-        doc = self._supplier_document(currency=self.base, rate=1, posting_date="2026-03-15", amounts=())
+        # a saved document has an amount > 0 («Сума документа має бути більшою за нуль»)
+        doc = self._supplier_document(currency=self.base, rate=1, posting_date="2026-03-15")
         eur_account = make_bank_account(owner=doc.organization, currency=eur).name
         _confirmed(doc, "bank_account", eur_account)
         self.assertEqual((doc.bank_account, doc.currency), (eur_account, eur))
@@ -383,7 +390,7 @@ class TestGro160BankPaymentHeader(HiveFirmTestCase):
 
         make_hivefirm_settings(use_multi_currency=1)
         usd = _foreign_currency(("2026-01-01", 40.0))
-        doc = self._supplier_document(currency=self.base, rate=1, amounts=())
+        doc = self._supplier_document(currency=self.base, rate=1)
         usd_account = make_bank_account(owner=doc.organization, currency=usd).name
         doc.currency_account = usd_account
         _confirmed(doc, "bank_account", usd_account)

@@ -95,7 +95,9 @@ class TestAITools(HiveFirmTestCase):
         # Add a sale price for old_item in Item Price (for_sale=1 Price Type)
         pt = frappe.get_all("Price Type", filters={"for_sale": 1}, pluck="name", limit=1)
         if not pt:
-            pt = [frappe.get_doc({"doctype": "Price Type", "title": f"Test Sale {frappe.generate_hash(length=5)}", "for_sale": 1}).insert(ignore_permissions=True).name]
+            from hivefirm.tests.factories.pricing import make_price_type
+
+            pt = [make_price_type(for_sale=1).name]
         frappe.get_doc({"doctype": "Item Price", "period": f"{old_date} 00:00:00", "price_type": pt[0], "item": old_item.name, "price": 200}).insert(ignore_permissions=True)
 
         out = hf_tools.slow_moving_stock(organization=self.org, min_days=90)

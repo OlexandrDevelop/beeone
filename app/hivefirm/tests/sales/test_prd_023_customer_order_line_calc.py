@@ -365,7 +365,8 @@ class TestPrd023CustomerOrderLineCalc(HiveFirmTestCase):
 
     def test_a2_amount_includes_vat(self):
         pricing = _pricing()
-        doc = _order(amount_includes_vat=1)
+        # the saved row agrees with «Сума включає ПДВ»: «Сума ПДВ у рядку … не відповідає ставці» (5bbb6532)
+        doc = _order(rows=[_line(_item(), includes_vat=1)], amount_includes_vat=1)
         row = doc.inventory[0]
         row.qty, row.price, row.discount_percent = 3, 100, 10
         pricing.recalc_row(doc, row)

@@ -268,12 +268,20 @@ class TestZak027PurchaseReceiptStructure(HiveFirmTestCase):
 
     def test_item_row_required_fields_enforced_on_save(self):
         template = make_purchase_receipt()
-        for omitted in ("item", "qty", "price", "amount", "vat_rate"):
+        # the server keeps amount = qty × price (docs/закупівлі/прибуткова-накладна.md, «Ціна», «Сума»): an omitted
+        # quantity or price goes with an empty amount, so that only the mandatory column is missing
+        for omitted in ("item", "qty", "price", "vat_rate"):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.inventory[0].set(omitted, None)
+                if omitted in ("qty", "price"):
+                    doc.inventory[0].amount = None
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
+        doc = _clean_copy(template)
+        doc.inventory[0].amount = None
+        with self.assertRaisesRegex(frappe.ValidationError, "Сума в рядку 1 не дорівнює кількість × ціна"):
+            doc.insert(ignore_permissions=True)
 
     def test_items_table_stores_batch_variant_and_vat(self):
         from hivefirm.tests.factories.products import make_item, make_item_batch, make_item_variant

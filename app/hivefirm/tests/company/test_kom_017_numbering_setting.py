@@ -157,6 +157,9 @@ class TestKom017NumberingSetting(HiveFirmTestCase):
             "reset": "yearly",
         }
         data.update(values)
+        if data.get("scope") and "scope_field" not in values:
+            # a rule with an area names the field the area is taken from: «Вкажіть поле області»
+            data["scope_field"] = "title"
         return data
 
     def _make(self, **values):

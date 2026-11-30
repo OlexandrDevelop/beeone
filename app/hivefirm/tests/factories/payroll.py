@@ -43,7 +43,9 @@ def make_work_schedule(**values):
 
 
 def make_earning_deduction_kind(**values):
-    """Create and save an accrual Earning Deduction Kind with a fixed amount."""
+    """Create and save an accrual Earning Deduction Kind with a fixed amount.
+
+    Another class has no base flags: a deduction gets a payee, a contribution is ЄСВ 22 %."""
     from hivefirm.tests.factories.finance import make_income_expense_item
 
     data = {
@@ -58,6 +60,17 @@ def make_earning_deduction_kind(**values):
     }
     if "income_expense_item" not in values:
         data["income_expense_item"] = make_income_expense_item().name
+    if values.get("earning_class") not in (None, "accrual"):
+        # the base flags are for accruals only («Ознака застосовується лише до нарахувань»); a contribution is ЄСВ
+        # with its rate («Вкажіть хоча б одну ставку»); a fixed deduction has its payee («Вкажіть отримувача утримання»)
+        data.update(is_taxable=0, in_ssc_base=0)
+        if values["earning_class"] == "employer_contribution" and "calc_method" not in values:
+            data["calc_method"] = "ssc"
+            data["rates"] = [{"valid_from": "2016-01-01", "rate_percent": 22}]
+        elif values.get("calc_method", data["calc_method"]) in ("fixed", "percent_of_base", "manual") and "payee" not in values:
+            from hivefirm.tests.factories.counterparties import make_counterparty
+
+            data["payee"] = make_counterparty(is_other_party=1).name
     data.update(values)
     kind = frappe.get_doc(data)
     kind.insert(ignore_permissions=True)

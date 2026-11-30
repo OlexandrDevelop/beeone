@@ -108,7 +108,10 @@ def _make(**values):
 
 
 def _copy(source):
-    return frappe.copy_doc(source, ignore_no_copy=False)
+    """The copy of the form (@on_copy): «Номер ПН» and the ЄРПН fields are empty, the dates are today (docs, «Номер ПН»)."""
+    from hivefirm.tests.forms import copy
+
+    return copy(source)
 
 
 class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
@@ -196,12 +199,17 @@ class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
         self.assertNotEqual(first.name, second.name)
         self.assertEqual(first.operation_kind, "shipment")
         self.assertEqual(first.erpn_status, "not_registered")
-        for omitted in ("invoice_date", "organization", "currency"):
+        for omitted in ("organization", "currency"):
             with self.subTest(omitted=omitted):
                 doc = _copy(first)
                 doc.set(omitted, None)
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
+        # «Дата складання ПН» is filled with the date of the first event (docs, «Дата складання ПН»)
+        doc = _copy(first)
+        doc.invoice_date = None
+        doc.insert(ignore_permissions=True)
+        self.assertEqual(str(doc.invoice_date), str(doc.first_event_date()))
 
     def test_invoice_conditional_buyer_fields(self):
         fields = _fields(DOCTYPE)
@@ -269,20 +277,32 @@ class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
         self.assertEqual(int(fields["uktzed_code"].get("length") or 0), 15)
         self.assertEqual(int(fields["exemption_code"].get("length") or 0), 20)
         self.assertEqual(fields["source_row"]["fieldtype"], "Int")
-        for name in ("item_description", "uktzed_code", "vat_rate", "base", "vat_amount", "total", "event_document"):
+        for name in ("item_description", "vat_rate", "base", "vat_amount", "total", "event_document"):
             with self.subTest(required=name):
                 self.assertTrue(fields[name].get("reqd"), f"{name} must be required")
-        for name in ("item", "uom", "qty", "price", "exemption_code", "source_row"):
+        # the code is required for a row with an item, an exemption or 0 % (docs, «Код УКТЗЕД / послуги»): a server check
+        for name in ("item", "uom", "qty", "price", "exemption_code", "source_row", "uktzed_code"):
             with self.subTest(optional=name):
                 self.assertFalse(fields[name].get("reqd"), f"{name} is optional/conditional")
         # real behaviour: a row without a required column is rejected
         template = _make()
-        for omitted in ("item_description", "uktzed_code", "vat_rate", "event_document"):
+        for omitted in ("vat_rate", "event_document"):
             with self.subTest(omitted=omitted):
                 doc = _copy(template)
                 doc.items[0].set(omitted, None)
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
+        doc = _copy(template)
+        doc.items[0].item_description = None
+        with self.assertRaisesRegex(frappe.ValidationError, "У рядку 1 не заповнено опис"):
+            doc.insert(ignore_permissions=True)
+        from hivefirm.tests.factories.products import make_item
+
+        doc = _copy(template)
+        doc.items[0].item = make_item().name
+        doc.items[0].uktzed_code = None
+        with self.assertRaisesRegex(frappe.ValidationError, "У рядку 1: не заповнено код УКТЗЕД"):
+            doc.insert(ignore_permissions=True)
         stored = frappe.get_doc(DOCTYPE, template.name).items[0]
         self.assertEqual(stored.uktzed_code, "8471")
         self.assertEqual(stored.item_description, "Товар для ПН")
@@ -313,10 +333,11 @@ class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
         stored = frappe.get_doc(DOCTYPE, summary.name).bases
         self.assertEqual(len(stored), 1)
         self.assertEqual((stored[0].document_amount, stored[0].document_vat), (120, 20))
-        doc = _copy(summary)
+        # a document is included in one summary invoice only: the stored invoice is changed, not a copy
+        doc = frappe.get_doc(DOCTYPE, summary.name)
         doc.bases[0].document_amount = None
         with self.assertRaises(frappe.MandatoryError):
-            doc.insert(ignore_permissions=True)
+            doc.save(ignore_permissions=True)
 
     def test_invoice_compound_links_whitelist(self):
         module = importlib.import_module("hivefirm.vat.doctype.tax_invoice.tax_invoice")
@@ -364,7 +385,13 @@ class TestPdv005TaxInvoiceStructure(HiveFirmTestCase):
                 self.assertTrue(header[name].get("read_only"), f"{name} is calculated")
         self.assertTrue(header["register_deadline"].get("read_only"))
         # stored values keep the precision
-        doc = _make(exchange_rate=41.23456)
+        # the rate is the NBU rate of the currency on the invoice date (A2); for the hryvnia it is 1
+        from hivefirm.tests.factories.company import enable_options, make_currency, make_currency_rate
+
+        enable_options("use_multi_currency")
+        currency = make_currency().name
+        make_currency_rate(currency=currency, rate=41.23456, multiplicity=1)
+        doc = _make(currency=currency)
         doc.items[0].qty = 1.23456
         doc.items[0].price = 10.126
         doc.save(ignore_permissions=True)

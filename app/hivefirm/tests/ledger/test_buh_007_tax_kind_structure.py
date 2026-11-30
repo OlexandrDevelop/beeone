@@ -158,9 +158,8 @@ class TestBuh007TaxKindStructure(HiveFirmTestCase):
                 frappe.get_doc("Tax Kind", "role_tax").save()
             self.assertFalse(frappe.db.exists("Tax Kind", "out_tax"))
         finally:
+            # the users are removed by the rollback of the test: a user with own records cannot be deleted (KOM-159)
             frappe.set_user("Administrator")
-            for user in (accountant, outsider):
-                frappe.delete_doc("User", user.name, ignore_permissions=True, force=True)
 
     def test_desk_and_factory(self):
         from hivefirm.tests.base import desk_names

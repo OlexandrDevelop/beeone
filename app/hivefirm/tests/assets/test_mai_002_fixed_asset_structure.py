@@ -108,6 +108,11 @@ class TestMai002FixedAssetStructure(HiveFirmTestCase):
             "useful_life_months": 60,
         }
         values.update(overrides)
+        if values["asset_group"] == "intangible" and "intangible_tax_group" not in overrides:
+            # an intangible asset has its group of the tax code: «Вкажіть групу НМА за ПКУ» (T-2284)
+            from hivefirm.assets import enums
+
+            values["intangible_tax_group"] = enums.ids("intangible_tax_group")[0]
         return values
 
     def _insert_raw(self, **overrides):

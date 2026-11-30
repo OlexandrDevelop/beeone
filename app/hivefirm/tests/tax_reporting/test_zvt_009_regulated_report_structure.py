@@ -330,11 +330,15 @@ class TestZvt009RegulatedReportStructure(HiveFirmTestCase):
         base = {f: template.get(f) for f in HEADER if template.get(f) not in (None, "")}
         base["doctype"] = DOCTYPE
         # the period follows the year and the number, the state starts as «Чернетка» (tax_reporting.fill)
-        for name in sorted(HEADER_REQD - {"period_from", "period_to", "status"}):
+        # the periodicity is filled from the report kind (docs/звітність/регламентований-звіт.md, «Вид звіту»)
+        for name in sorted(HEADER_REQD - {"period_from", "period_to", "status", "periodicity"}):
             with self.subTest(missing=name):
                 values = {k: v for k, v in base.items() if k != name}
                 with self.assertRaises(frappe.MandatoryError):
                     frappe.get_doc(values).insert(ignore_permissions=True)
+        values = {k: v for k, v in base.items() if k != "periodicity"}
+        filled = frappe.get_doc(values).insert(ignore_permissions=True)
+        self.assertEqual(filled.periodicity, template.periodicity)
 
     # ------------------------------------------------------------------ rights
     def test_permissions_configuration(self):

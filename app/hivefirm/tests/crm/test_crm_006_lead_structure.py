@@ -212,15 +212,19 @@ class TestCrm006LeadStructure(HiveFirmTestCase):
     def test_lead_role_actions_runtime(self):
         from hivefirm.tests.factories.crm import make_lead
         existing = make_lead()
+        foreign = make_lead()
         with self.as_user(["Керівник"]):
             doc = frappe.get_doc("Lead", existing.name)
             doc.comment = f"head {make_tag()}"
             doc.save()
             self.assertTrue(frappe.get_list("Lead", filters={"name": existing.name}))
         with self.as_user(["Менеджер з продажу"]):
+            # RLS by «Відповідальний» (docs/crm/ліди.md, «Права»): the manager is the employee responsible for the lead
+            frappe.db.set_value("Employee", existing.responsible, "user", frappe.session.user)
             self.assertTrue(frappe.has_permission("Lead", "read", doc=existing.name))
             self.assertTrue(frappe.has_permission("Lead", "create"))
             self.assertTrue(frappe.has_permission("Lead", "write", doc=existing.name))
+            self.assertFalse(frappe.has_permission("Lead", "read", doc=foreign.name))
         with self.as_user(["Комірник"]):
             with self.assertRaises(frappe.PermissionError):
                 frappe.get_list("Lead", limit_page_length=1)

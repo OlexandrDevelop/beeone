@@ -54,6 +54,12 @@ def make_acquiring_terminal(**values):
         "deletion_mark": 0,
     }
     data.update(values)
+    percents = ("commission_percent", "commission_percent_debit", "commission_percent_credit")
+    if any(float(data.get(field) or 0) > 0 for field in percents) and not data.get("commission_expense_item"):
+        # a commission needs its expense item: «Вкажіть статтю витрат на комісію» (GRO-003 checks)
+        from hivefirm.tests.factories.finance import make_income_expense_item
+
+        data["commission_expense_item"] = make_income_expense_item().name
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc
@@ -295,6 +301,12 @@ def make_bank_statement_line(
         "line_state": line_state,
     }
     data.update(values)
+    if line_state == "posted" and not data.get("document"):
+        # «Стан „Створено документ“ можливий лише з документом»: a document of the account by the sign of the amount
+        organization = frappe.db.get_value("Bank Account", account, "owner")
+        make = make_bank_receipt if float(amount or 0) > 0 else make_bank_payment
+        data["document_type"] = "Bank Receipt" if float(amount or 0) > 0 else "Bank Payment"
+        data["document"] = make(organization=organization, bank_account=account).name
     doc = frappe.get_doc(data)
     doc.insert(ignore_permissions=True)
     return doc

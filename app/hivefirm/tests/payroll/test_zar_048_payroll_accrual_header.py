@@ -323,12 +323,15 @@ class TestZar048PayrollAccrualHeader(HiveFirmTestCase):
 
     def test_responsible_dismissed_before_date_rejected(self):
         from hivefirm.tests.factories.company import make_organization
-        from hivefirm.tests.factories.payroll import make_employee, make_payroll_accrual
+        from hivefirm.payroll.employee_history import refresh_current_fields
+        from hivefirm.tests.factories.payroll import make_employee_history, make_payroll_accrual, make_working_employee
 
         organization = make_organization().name
-        gone = make_employee(
-            organization=organization, hire_date="2024-01-01", dismissal_date="2026-01-31", state="dismissed"
-        )
+        # the dismissal date of the card comes from the personnel history (ZAR-011), not from the caller
+        gone = make_working_employee(hire="2024-01-01", organization=organization)
+        make_employee_history(employee=gone.name, period="2026-01-31", is_working=0, employment_type=gone.employment_type)
+        refresh_current_fields(gone.name)
+        self.assertEqual(str(frappe.db.get_value("Employee", gone.name, "dismissal_date")), "2026-01-31")
         self.assertRejected(lambda: make_payroll_accrual(organization=organization, responsible=gone.name))
 
     # ------------------------------------------------------------ number, author, copy

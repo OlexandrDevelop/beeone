@@ -88,6 +88,12 @@ class TestLedgerEntryValidation(HiveFirmTestCase):
             write_entries(self.doc, entries)
         return str(ctx.exception)
 
+    def group(self):
+        """A group account: «is_group» follows the presence of subaccounts (ledger_account.py validate)."""
+        group = make_ledger_account().name
+        make_ledger_account(group + "1", parent_account=group)
+        return group
+
     def kind(self, dynamic=False):
         if dynamic:
             return make_subconto_kind(is_dynamic=1, allowed_doctypes="Organization").name
@@ -96,7 +102,7 @@ class TestLedgerEntryValidation(HiveFirmTestCase):
     # -- rules of normalize_accounting_entry -------------------------------------------------------------------------
 
     def test_group_account_rejected(self):
-        group = make_ledger_account(is_group=1).name
+        group = self.group()
         entry = self.entry(account_dr=group, content="Продаж")
         message = self.failure([entry])
         self.assertTrue(message.startswith(prefix(group, self.plain_cr, "Продаж")), message)
@@ -213,7 +219,7 @@ class TestLedgerEntryValidation(HiveFirmTestCase):
         self.assertEqual((other.amount, other.line_no), (7, 2))
 
     def test_error_message_format(self):
-        group = make_ledger_account(is_group=1).name
+        group = self.group()
         message = self.failure([self.entry(), self.entry(account_cr=group, content="Реалізація")])
         self.assertTrue(message.startswith(prefix(self.plain_dr, group, "Реалізація")), message)
         self.assertGreater(len(message), len(prefix(self.plain_dr, group, "Реалізація")))
@@ -236,7 +242,12 @@ class TestLedgerEntryValidation(HiveFirmTestCase):
         write_entries(doc, [self.entry()])
         self.assertEqual(len(self.rows(doc)), 1)
         # the policy of the month of the document (a policy has one record per month) switches the ledger off
-        make_ledger_policy(organization=self.org, period="2026-03-01", ledger_enabled=0)
+        # BUH-041 no longer lets a legal entity or a month with entries switch the ledger off: the record is earlier data
+        policy = frappe.get_doc({"doctype": "Ledger Policy", "organization": self.org, "period": "2026-03-01", "ledger_enabled": 0,
+                                 "statement_form": "small", "result_closing_period": "month"})
+        policy.flags.ignore_validate = True
+        policy.insert(ignore_permissions=True)
+        frappe.local.ledger_policy_cache = {}
         self.assertIsNone(write_entries(doc, [self.entry()]))
         self.assertEqual(self.rows(doc), [])
 

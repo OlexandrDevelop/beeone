@@ -273,4 +273,5 @@ class TestKnt016ContractStructure(HiveFirmTestCase):
         values = self._contract_values(counterparty=group.name)
         with self.assertRaises(frappe.ValidationError) as ctx:
             frappe.get_doc(values).insert()
-        self.assertIn("Не можна вибрати групу", str(ctx.exception))
+        # docs/контрагенти/договори-контрагентів.md, «Перевірки при записі»
+        self.assertIn(f"„{group.name}“ — група контрагентів, вибрати можна лише елемент", str(ctx.exception))

@@ -379,6 +379,8 @@ class TestKom021OpeningBalanceStructure(HiveFirmTestCase):
 
     def test_permissions_write_roles(self):
         """Бухгалтер-обліковець створює, змінює і проводить; Керівник створити не може."""
+        # the balances are entered on a date before the accounting start (KOM-207)
+        self._factory("make_hivefirm_settings")(accounting_start_date="2026-02-01")
         values = self._raw_values()
         # posting needs the rows of the chosen kind: the main cash box of the organization with 100 UAH
         box = frappe.db.get_value("Cash Box", {"organization": values["organization"]}, "name")

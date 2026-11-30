@@ -217,6 +217,27 @@ def _session_user(roles, user_permissions=()):
         frappe.set_user(previous)
 
 
+def _fund(payment, amount=10000):
+    """Money on the account of the payment before its date: posting checks the balance («Недостатньо коштів на рахунку»)."""
+    from hivefirm.tests.factories.money import post_cash_balance
+
+    post_cash_balance(organization=payment.organization, cash_kind="bank", cash_account=payment.bank_account,
+                      currency=payment.currency, amount_currency=amount, date="2026-03-01")
+
+
+def _card_sheet(organization, account, amount):
+    """An approved Payroll Statement of the organization paid by card with `amount` to pay."""
+    from hivefirm.tests.factories.payroll import make_employee, make_payroll_settlements_row, make_payroll_statement
+
+    iban = "UA213223130000026007233566001"
+    employee = make_employee(organization=organization, payout_method="card", iban=iban)
+    make_payroll_settlements_row(organization=organization, employee=employee.name, amount=amount)
+    sheet = make_payroll_statement(organization=organization, payout_method="card", cash_account_type="Bank Account",
+                                   cash_account=account, employees=[{"employee": employee.name, "amount": amount, "iban": iban}])
+    sheet.approve()
+    return sheet.name
+
+
 def _variant(template, **changes):
     """A new unsaved document copied from `template` with the header changes; both tables are emptied."""
     doc = _clean_copy(template)
@@ -354,18 +375,24 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         template = make_bank_payment()
         # positive control: the copy of the template is valid
         _clean_copy(template).insert(ignore_permissions=True)
-        for omitted in ("organization", "bank_account", "cash_flow_item", "posting_date"):
+        for omitted in ("organization", "bank_account", "cash_flow_item"):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.set(omitted, None)
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
+        # the date has its own check on save, before the framework mandatory check
+        doc = _clean_copy(template)
+        doc.posting_date = None
+        with self.assertRaisesRegex(frappe.ValidationError, "Не заповнено поле „Дата“"):
+            doc.insert(ignore_permissions=True)
 
     def test_every_kind_is_saved_with_its_fields(self):
         """Each kind of operation is stored with the fields that belong to it; optional Selects stay empty."""
-        from hivefirm.tests.factories.company import enable_options, make_bank_account, make_cash_box
+        from hivefirm.tests.factories.company import enable_options, make_bank_account, make_cash_box, make_currency
         from hivefirm.tests.factories.counterparties import make_counterparty
         from hivefirm.tests.factories.ledger import make_tax_kind
+        from hivefirm.tests.factories.money import make_loan
 
         # «Виплата зарплати» and «Купівля або продаж валюти» are available only with their options (GRO-160)
         enable_options("use_payroll", "use_multi_currency")
@@ -373,18 +400,24 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         org = template.organization
         supplier = make_counterparty(is_supplier=1).name
         contract = _contract(org, supplier).name
-        loan = _contract(org, supplier).name
+        # «Кредит (позика)» is required for the repayment (GRO-335); the loan gives the creditor and the contract
+        creditor = make_counterparty(is_other_party=1).name  # the creditor of a loan is marked «Інше»
+        loan_contract = _contract(org, creditor, kind="other").name
+        loan = make_loan(lender=creditor, contract=loan_contract).name
         box = make_cash_box(organization=org).name
-        account = make_bank_account(owner=org).name
+        # «Рахунок у валюті має бути у валюті, відмінній від валюти списання»
+        account = make_bank_account(owner=org, currency=make_currency().name).name
         tax = make_tax_kind().name
+        # «Відомість»: an approved statement of the organization paid by card with a balance to pay (GRO-162)
+        sheet = _card_sheet(org, template.bank_account, template.document_amount)
         cases = {
             "supplier_payment": {"counterparty": supplier},
             "customer_refund": {"counterparty": supplier},
             "tax_payment": {},
-            "payroll": {},
+            "payroll": {"payroll_sheet": sheet},
             "cash_withdrawal": {"cash_box": box},
             "currency_exchange": {"currency_deal_kind": "sell", "currency_account": account},
-            "loan_repayment": {"counterparty": supplier, "loan_contract": loan, "interest_amount": 12.5},
+            "loan_repayment": {"loan": loan, "counterparty": creditor, "loan_contract": loan_contract, "interest_amount": 12.5},
             "other": {"payment_purpose": "Комісія банку"},
         }
         for kind, values in cases.items():
@@ -463,7 +496,8 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         stored = frappe.get_doc(DOCTYPE, doc.name).payment_details
         self.assertEqual([r.idx for r in stored], [1, 2])
         self.assertEqual([float(r.payment_amount) for r in stored], [60.0, 40.0])
-        self.assertEqual([r.settlement_type for r in stored], ["debt", "advance"])
+        # А3: the debt part is min(payment, the debt to the supplier by the contract); without a debt all is an advance
+        self.assertEqual([r.settlement_type for r in stored], ["advance", "advance"])
         self.assertEqual(stored[1].contract, contract)
 
     def test_detail_row_required_columns_enforced(self):
@@ -471,14 +505,25 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         contract = _contract(template.organization).name
         counterparty = frappe.db.get_value("Counterparty Contract", contract, "counterparty")
         # the columns with a default (settlement_type, rate, multiplicity) are filled by the framework: not omitted
-        for omitted in ("contract", "settlement_amount", "payment_amount", "vat_amount"):
+        doc = _variant(template, operation_kind="supplier_payment", counterparty=counterparty)
+        doc.append("payment_details", dict(_detail_row(contract), contract=None))
+        with self.assertRaises(frappe.MandatoryError):
+            doc.insert(ignore_permissions=True)
+        # the amounts have the checks of the docs (docs/гроші/списання-з-рахунку.md, ТЧ «Розшифровка платежу»)
+        for omitted, message in (
+            ("settlement_amount", "Сума розрахунків у рядку 1 має бути більшою за нуль"),
+            ("payment_amount", "Сума платежу в рядку 1 має бути більшою за нуль"),
+        ):
             with self.subTest(omitted=omitted):
                 doc = _variant(template, operation_kind="supplier_payment", counterparty=counterparty)
-                row = _detail_row(contract)
-                row[omitted] = None
-                doc.append("payment_details", row)
-                with self.assertRaises(frappe.MandatoryError):
+                doc.append("payment_details", dict(_detail_row(contract), **{omitted: None}))
+                with self.assertRaisesRegex(frappe.ValidationError, message):
                     doc.insert(ignore_permissions=True)
+        # «ПДВ» is computed (А5): an empty value is filled on save
+        doc = _variant(template, operation_kind="supplier_payment", counterparty=counterparty)
+        doc.append("payment_details", dict(_detail_row(contract), vat_amount=None))
+        doc.insert(ignore_permissions=True)
+        self.assertIsNotNone(frappe.db.get_value(DETAIL, {"parent": doc.name}, "vat_amount"))
         # the other columns are optional at this level
         doc = _variant(template, operation_kind="supplier_payment", counterparty=counterparty)
         doc.append("payment_details", _detail_row(contract))
@@ -506,12 +551,22 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
         template = make_bank_payment()
         tax = make_tax_kind().name
         row = {"tax": tax, "charge_kind": "ssc_self", "tax_period": "2026-02-01", "amount": 50}
-        for omitted in sorted(TAX_COLUMNS):
+        # the checks of the columns of «Податки» (docs/гроші/списання-з-рахунку.md, ТЧ Податки)
+        for omitted, message in (
+            ("tax", "У рядку 1 не вказано податок"),
+            ("charge_kind", "У рядку 1 не вказано вид розрахунку з бюджетом"),
+            ("amount", "Сума в рядку 1 має бути більшою за нуль"),
+        ):
             with self.subTest(omitted=omitted):
                 doc = _variant(template, operation_kind="tax_payment")
                 doc.append("taxes", dict(row, **{omitted: None}))
-                with self.assertRaises(frappe.MandatoryError):
+                with self.assertRaisesRegex(frappe.ValidationError, message):
                     doc.insert(ignore_permissions=True)
+        # «Період» is filled with the first day of the previous month of the document date (15.03.2026)
+        doc = _variant(template, operation_kind="tax_payment")
+        doc.append("taxes", dict(row, tax_period=None))
+        doc.insert(ignore_permissions=True)
+        self.assertEqual(str(frappe.get_doc(DOCTYPE, doc.name).taxes[0].tax_period), "2026-02-01")
         doc = _variant(template, operation_kind="tax_payment")
         doc.append("taxes", row)
         doc.append("taxes", dict(row, charge_kind="vat", amount=70))
@@ -617,6 +672,7 @@ class TestGro013BankPaymentStructure(HiveFirmTestCase):
     def test_permissions_accountant(self):
         # data of the factories is created before the role is switched
         template = make_bank_payment()
+        _fund(template)
         with self.as_user([ACCOUNTANT]):
             own = _clean_copy(template)
             own.insert()

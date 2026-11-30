@@ -148,8 +148,8 @@ class TestBuh002LedgerAccountStructure(IntegrationTestCase):
             account.insert()
             self.assertEqual(frappe.get_doc("Ledger Account", account.name).name, account.name)
         finally:
+            # the user is removed by the rollback of the test: a user with own records cannot be deleted (KOM-159)
             frappe.set_user("Administrator")
-            frappe.delete_doc("User", user.name, ignore_permissions=True)
 
     def test_factory(self):
         factory_module = importlib.import_module("hivefirm.tests.factories.ledger")

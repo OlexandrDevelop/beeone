@@ -113,3 +113,12 @@ def make_access_group(**values):
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def grant_roles(user, roles):
+    """Give the user roles the documented way (KOM-159): an access group whose profile has exactly these roles."""
+    roles = list(dict.fromkeys(roles))
+    profile = make_access_profile(roles=[{"role": role} for role in roles])
+    group = make_access_group(profile=profile.name, users=[{"user": user}])
+    frappe.clear_cache(user=user)
+    return group

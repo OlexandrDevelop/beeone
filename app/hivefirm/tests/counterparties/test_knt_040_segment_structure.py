@@ -250,10 +250,11 @@ class TestKnt040SegmentStructure(HiveFirmTestCase):
         self.assertEqual(segment.description, "опис")
 
     def test_segment_condition_factory(self):
-        row = make_segment_condition("city", "contains", "Київ")
+        # the value is serialized by the type of the field (docs/контрагенти/сегменти-контрагентів.md, «Значення»)
+        row = make_segment_condition("city", "contains", '"Київ"')
         self.assertEqual(row["condition_field"], "city")
         self.assertEqual(row["comparison"], "contains")
-        self.assertEqual(row["value"], "Київ")
+        self.assertEqual(row["value"], '"Київ"')
         segment = make_counterparty_segment(conditions=[row])
         self.assertEqual(len(segment.conditions), 1)
         self.assertEqual(segment.conditions[0].condition_field, "city")

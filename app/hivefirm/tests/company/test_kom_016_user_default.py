@@ -55,6 +55,12 @@ class TestKom016UserDefault(HiveFirmTestCase):
     def _make_user(self, roles):
         return self._factory("make_user")(roles=list(roles))
 
+    def _user_without_record(self, roles):
+        """A user whose automatic settings record (KOM-164) is removed, as a user created before it."""
+        user = self._make_user(roles)
+        frappe.delete_doc(DOCTYPE, user.name, ignore_permissions=True, force=True)
+        return user
+
     @contextmanager
     def _session(self, user_name):
         previous = frappe.session.user
@@ -180,7 +186,7 @@ class TestKom016UserDefault(HiveFirmTestCase):
         )
         self._installed()
         doc = self._make()
-        other = self._make_user([])
+        other = self._user_without_record([])
         doc = frappe.get_doc(DOCTYPE, doc.name)
         doc.user = other.name
         with self.assertRaises(frappe.ValidationError):
@@ -232,7 +238,7 @@ class TestKom016UserDefault(HiveFirmTestCase):
     def test_user_creates_own_record(self):
         """Користувач без запису створює власний."""
         self._installed()
-        user = self._make_user(["Касир"])
+        user = self._user_without_record(["Касир"])
         with self._session(user.name):
             self.assertTrue(frappe.has_permission(DOCTYPE, "create"))
             doc = frappe.get_doc({"doctype": DOCTYPE, "user": user.name}).insert()
@@ -253,7 +259,7 @@ class TestKom016UserDefault(HiveFirmTestCase):
         self._installed()
         organization = self._factory("make_organization")()
         rec = self._make()
-        target = self._make_user([])
+        target = self._user_without_record([])
         admin = self._make_user([ADMIN])
         with self._session(admin.name):
             doc = frappe.get_doc(DOCTYPE, rec.name)
@@ -281,7 +287,7 @@ class TestKom016UserDefault(HiveFirmTestCase):
         victim = self._make_user([])
         rec = self._make(user=victim.name)
         stranger = self._make_user(["Керівник"])
-        without_record = self._make_user([])
+        without_record = self._user_without_record([])
         with self._session(stranger.name):
             self.assertFalse(frappe.has_permission(DOCTYPE, "write", doc=rec.name))
             doc = frappe.get_doc(DOCTYPE, rec.name)

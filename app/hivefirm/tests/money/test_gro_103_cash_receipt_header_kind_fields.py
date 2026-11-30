@@ -461,9 +461,13 @@ class TestGro103CashReceiptHeaderKindFields(HiveFirmTestCase):
                 self.assertEqual(float(doc.document_amount), 345.67)
 
     def test_total_vat_is_sum_of_rows(self):
-        doc = self._table_receipt({"payment_amount": 100, "vat_amount": 16.67})
+        from hivefirm.tests.factories.products import make_vat_rate
+
+        # the VAT of a row is computed from its rate on save (GRO-105): 20 % within 100 is 16.67, within 50 — 8.33
+        rate = frappe.db.get_value("VAT Rate", {"vat_kind": "taxable", "rate": 20, "disabled": 0}, "name") or make_vat_rate(rate=20).name
+        doc = self._table_receipt({"payment_amount": 100, "vat_rate": rate, "vat_amount": 16.67})
         doc.append("payment_details", make_cash_receipt_payment_detail(
-            contract=_rows(doc)[0].contract, payment_amount=50, vat_amount=8.33))
+            contract=_rows(doc)[0].contract, payment_amount=50, vat_rate=rate, vat_amount=8.33))
         forms.recalculate_totals(doc)
         self.assertEqual(round(float(doc.total_vat), 2), 25.00)
         doc.remove(_rows(doc)[1])

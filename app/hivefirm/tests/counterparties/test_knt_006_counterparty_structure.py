@@ -161,6 +161,7 @@ class TestKnt006CounterpartyStructure(HiveFirmTestCase):
                 "doctype": "Counterparty",
                 "counterparty_name": "Створений менеджером",
                 "counterparty_kind": "legal_entity",
+                "is_customer": 1,
             }).insert()
             self.assertTrue(frappe.db.exists("Counterparty", created.name))
             self.assertFalse(frappe.has_permission("Counterparty", "delete"))
@@ -176,6 +177,7 @@ class TestKnt006CounterpartyStructure(HiveFirmTestCase):
                 "doctype": "Counterparty",
                 "counterparty_name": "Створений закупівельником",
                 "counterparty_kind": "legal_entity",
+                "is_supplier": 1,
             }).insert()
             created.full_name = "Повна назва"
             created.save()
@@ -199,6 +201,7 @@ class TestKnt006CounterpartyStructure(HiveFirmTestCase):
                     "doctype": "Counterparty",
                     "counterparty_name": "Заборонено комірнику",
                     "counterparty_kind": "legal_entity",
+                    "is_supplier": 1,
                 }).insert()
 
     def test_unrelated_role_no_access(self):

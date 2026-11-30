@@ -197,7 +197,8 @@ class TestZar034PlannedEarningsStructure(HiveFirmTestCase):
         record = _make()
         # everything the restricted users need is made before the session switches
         cases = [
-            (self._as([role]), make_employee().name, make_earning_deduction_kind(calc_method="salary").name)
+            # an active «Оклад» needs its amount (ZAR-036), a field of the right «Бачити розцінки» (permlevel 1)
+            (self._as([role, "Бачити розцінки"]), make_employee().name, make_earning_deduction_kind(calc_method="salary").name)
             for role in WRITERS
         ]
         outsider = self._as(["Касир"])
@@ -209,8 +210,9 @@ class TestZar034PlannedEarningsStructure(HiveFirmTestCase):
                 self.assertTrue(frappe.has_permission(DOCTYPE, "read"), user)
                 self.assertEqual(frappe.get_doc(DOCTYPE, record.name).name, record.name)
                 self.assertIn(record.name, frappe.get_list(DOCTYPE, pluck="name", filters={"name": record.name}))
+                # «Вкажіть суму для виду „{в}“» otherwise
                 created = frappe.get_doc(
-                    {"doctype": DOCTYPE, "employee": emp, "earning_kind": knd, "period": "2040-01-01"}
+                    {"doctype": DOCTYPE, "employee": emp, "earning_kind": knd, "period": "2040-01-01", "amount": 20000}
                 ).insert()
                 created.is_active = 0
                 created.save()

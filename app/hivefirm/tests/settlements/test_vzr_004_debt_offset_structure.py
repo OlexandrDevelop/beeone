@@ -411,8 +411,14 @@ class TestVzr004DebtOffsetStructure(HiveFirmTestCase):
         )
 
     def test_permissions_roles(self):
+        from hivefirm.tests.factories.settlements import make_customer_settlements_row, make_supplier_settlements_row
+
         template = make_debt_offset()
         foreign = make_debt_offset()
+        # posting offsets the debts that exist: «Сума в рядку {n} перевищує залишок боргу» (debt_offset_posting_checks)
+        for make_row, table in ((make_customer_settlements_row, "customer_debts"), (make_supplier_settlements_row, "supplier_debts")):
+            row = template.get(table)[0]
+            make_row(template.counterparty, row.contract, row.settlement_amount, posting_date="2026-06-01")
 
         for role in ("Бухгалтер-обліковець", "Керівник"):
             with self.subTest(role=role), self.as_user([role]):

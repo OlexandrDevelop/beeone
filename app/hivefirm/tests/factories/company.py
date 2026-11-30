@@ -197,11 +197,24 @@ def make_economic_activity(code: Optional[str] = None, **values):
     }
     if parent_kved:
         defaults["parent_kved"] = parent_kved
+    elif "parent_kved" not in values and not (is_group and len(str(code)) == 1):
+        # only a section (a letter) has no parent: «Батьківський КВЕД має бути групою» (KOM-043)
+        defaults["parent_kved"] = _kved_section()
 
     defaults.update(values)
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
+
+
+def _kved_section():
+    """A section of КВЕД (a letter group) to hang the made codes on: an existing one, else the first free letter."""
+    letters = [chr(c) for c in range(ord("A"), ord("V"))]
+    for letter in letters:
+        if frappe.db.get_value("Economic Activity", letter, "is_group"):
+            return letter
+    letter = next(c for c in letters if not frappe.db.exists("Economic Activity", c))
+    return frappe.get_doc({"doctype": "Economic Activity", "code": letter, "title": f"Секція {letter}", "is_group": 1}).insert(ignore_permissions=True).name
 
 
 def make_additional_attribute_kind(code: Optional[str] = None, **values):
@@ -272,6 +285,9 @@ def make_numbering_setting(**values):
         "reset": "yearly",
     }
     defaults.update(values)
+    if defaults.get("scope") and "scope_field" not in values and defaults["ref_doctype"] == "HF Test Numbered Doc":
+        # an area needs the field it is taken from: «Вкажіть поле області» (KOM-017 checks)
+        defaults["scope_field"] = "title"
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc
@@ -432,11 +448,23 @@ def make_accounting_policy(**values):
 
 
 def make_user_default(**values):
-    """Create the settings record of a freshly made user; the other resources are empty."""
-    defaults = {"doctype": "User Default", "ask_price_refill": 1}
-    defaults["user"] = values["user"] if "user" in values else make_user().name
-    defaults.update(values)
-    return frappe.get_doc(defaults).insert(ignore_permissions=True)
+    """The settings record of a freshly made user; the other resources are empty.
+
+    A new user already has its record (KOM-164, created on insert): it is reused and overwritten.
+    """
+    from hivefirm.company.user_defaults import ensure_user_default
+
+    user = values.pop("user", None) or make_user().name
+    name = ensure_user_default(user)
+    if not name:
+        return frappe.get_doc({"doctype": "User Default", "user": user, "ask_price_refill": 1, **values}).insert(ignore_permissions=True)
+    doc = frappe.get_doc("User Default", name)
+    for field in ("organization", "warehouse", "department", "cash_box", "bank_account", "sale_price_type", "purchase_price_type", "currency"):
+        doc.set(field, None)
+    doc.ask_price_refill = 1
+    doc.update(values)
+    doc.flags.ignore_permissions = True
+    return doc.save()
 
 
 def make_currency_rate(**values):

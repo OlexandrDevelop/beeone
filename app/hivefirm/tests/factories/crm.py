@@ -200,12 +200,16 @@ def make_crm_event(**values):
 
 
 def make_lead(**values):
-    """Factory for a Lead: a new source, stage and employee, a unique name (not unique by contract)."""
-    from hivefirm.tests.factories.payroll import make_employee
+    """Factory for a Lead: a new source, stage and working employee, a unique name and e-mail (not unique by contract)."""
+    from hivefirm.payroll.employee_history import refresh_current_fields
+    from hivefirm.tests.factories.payroll import make_working_employee
 
+    tag = make_tag(8)
     defaults = {
         "doctype": "Lead",
-        "lead_name": f"Lead {make_tag(8)}",
+        "lead_name": f"Lead {tag}",
+        # a lead has a phone or an e-mail: «Вкажіть телефон або e-mail ліда» (CRM checks on save)
+        "main_email": f"lead-{tag}@example.test",
     }
     defaults.update(values)
     if not defaults.get("source"):
@@ -213,7 +217,10 @@ def make_lead(**values):
     if not defaults.get("stage"):
         defaults["stage"] = make_lead_stage().name
     if not defaults.get("responsible"):
-        defaults["responsible"] = make_employee().name
+        # «Відповідальний не працює: співробітник звільнений або не прийнятий»: a hired employee (its card state)
+        employee = make_working_employee().name
+        refresh_current_fields(employee)
+        defaults["responsible"] = employee
     doc = frappe.get_doc(defaults)
     doc.insert(ignore_permissions=True)
     return doc

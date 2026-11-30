@@ -154,13 +154,32 @@ class TestKom014ResponsiblePerson(HiveFirmTestCase):
 
     def test_permissions_write_roles(self):
         for role in WRITE_ROLES:
-            values = self._raw_values()
+            # a record of the current period: past periods are changed only by Адміністратор and Керівник
+            values = self._raw_values(valid_from=frappe.utils.nowdate())
             with self.subTest(role=role), self.as_user([role]):
                 doc = frappe.get_doc(values).insert()
                 self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
                 doc.comment = "змінено " + role
                 doc.save()
                 self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "comment"), "змінено " + role)
+
+    def test_past_period_changed_only_by_admin_and_head(self):
+        """docs/компанія/відповідальні-особи.md, Права: записи минулих періодів змінюють лише «Адміністратор» і «Керівник»."""
+        past = self._make()
+        with self.as_user(["Бухгалтер-обліковець"]):
+            doc = frappe.get_doc(DOCTYPE, past.name)
+            doc.comment = "змінено"
+            with self.assertRaisesRegex(frappe.PermissionError, "минулих періодів"):
+                doc.save()
+            with self.assertRaises(frappe.PermissionError):
+                frappe.delete_doc(DOCTYPE, past.name)
+        self.assertTrue(frappe.db.exists(DOCTYPE, past.name))
+        for role in ("Керівник", "Адміністратор"):
+            with self.subTest(role=role), self.as_user([role]):
+                doc = frappe.get_doc(DOCTYPE, past.name)
+                doc.comment = "змінено " + role
+                doc.save()
+            self.assertEqual(frappe.db.get_value(DOCTYPE, past.name, "comment"), "змінено " + role)
 
     def test_permissions_denied_roles(self):
         values = self._raw_values()
@@ -182,7 +201,7 @@ class TestKom014ResponsiblePerson(HiveFirmTestCase):
     def test_permissions_delete_roles(self):
         self._installed()
         for role in WRITE_ROLES:
-            doc = self._make()
+            doc = self._make(valid_from=frappe.utils.nowdate())
             with self.subTest(role=role), self.as_user([role]):
                 frappe.delete_doc(DOCTYPE, doc.name)
             self.assertFalse(frappe.db.exists(DOCTYPE, doc.name))

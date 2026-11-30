@@ -302,7 +302,8 @@ class TestKom011AttributeKind(HiveFirmTestCase):
     def test_child_tables_persistence(self):
         """Табличні частини value_types і list_values коректно зберігаються та завантажуються."""
         doc = self._make_additional_attribute_kind(
-            value_types=[{"value_type": "Data"}, {"value_type": "Int"}],
+            # list values are kept only with the type «Список» (KOM-143)
+            value_types=[{"value_type": "Data"}, {"value_type": "List"}],
             list_values=[
                 {"list_value": "Червоний", "sort_order": 1},
                 {"list_value": "Синій", "sort_order": 2},
@@ -311,7 +312,7 @@ class TestKom011AttributeKind(HiveFirmTestCase):
 
         loaded = frappe.get_doc("Additional Attribute Kind", doc.name)
         vt = [row.value_type for row in (loaded.get("value_types") or [])]
-        self.assertEqual(vt, ["Data", "Int"])
+        self.assertEqual(vt, ["Data", "List"])
 
         lv = [(row.list_value, row.sort_order) for row in (loaded.get("list_values") or [])]
         self.assertEqual(lv, [("Червоний", 1), ("Синій", 2)])

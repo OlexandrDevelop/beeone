@@ -195,7 +195,11 @@ class TestKom192OpeningBalanceKindOrgWarehouse(HiveFirmTestCase):
             self.assertEqual(make_opening_balance_entry(operation_kind=kind).operation_kind, kind)
 
     def test_kind_readonly_after_posting(self):
-        doc = make_opening_balance_entry()
+        from hivefirm.tests.factories.products import make_item
+
+        item = make_item()
+        # posting needs a non-empty «Запаси» list (KOM-207)
+        doc = make_opening_balance_entry(inventory=[{"item": item.name, "qty": 1, "uom_doctype": "UOM", "uom": item.stock_uom, "price": 100, "amount": 100}])
         doc.submit()
         doc.reload()
         doc.operation_kind = "cash"
@@ -207,19 +211,21 @@ class TestKom192OpeningBalanceKindOrgWarehouse(HiveFirmTestCase):
 
     def test_organization_default_from_user_settings(self):
         other, mine = make_organization().name, make_organization().name
-        make_hivefirm_settings(default_organization=other)
+        # the field is chosen only when the accounting is kept by several organizations (KOM-218)
+        make_hivefirm_settings(use_multiple_organizations=1, default_organization=other)
         _user_default(organization=mine)
         self.assertEqual(new(DOCTYPE).organization, mine)
 
     def test_organization_default_constant_fallback(self):
         constant = make_organization().name
-        make_hivefirm_settings(default_organization=constant)
+        make_hivefirm_settings(use_multiple_organizations=1, default_organization=constant)
         _user_default()
         self.assertEqual(new(DOCTYPE).organization, constant)
 
     def test_organization_empty_when_several(self):
         make_organization()
-        make_hivefirm_settings(default_organization=None)
+        # no main organization is allowed only with several organizations (KOM-103)
+        make_hivefirm_settings(use_multiple_organizations=1, default_organization=None)
         _user_default()
         self.assertFalse(new(DOCTYPE).organization)
 

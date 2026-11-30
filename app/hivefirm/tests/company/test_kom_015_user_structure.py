@@ -53,11 +53,15 @@ class TestKOM015UserStructure(FrappeTestCase):
         return frappe.get_doc(data)
 
     def fixture(self, role=None, **values):
+        from hivefirm.tests.factories.administration import grant_roles
+
         with self.as_user("Administrator"):
             doc = self.new_user(**values)
-            if role:
-                doc.append("roles", {"role": role})
             doc.insert(ignore_permissions=True)
+            if role:
+                # Roles come only from the profiles of the user's access groups (KOM-159).
+                grant_roles(doc.name, [role])
+                doc.reload()
         return doc
 
     def query(self, txt="", **filters):
@@ -265,7 +269,9 @@ class TestKOM015UserStructure(FrappeTestCase):
         from frappe.desk.search import search_link
 
         target = self.fixture(username="login" + uuid4().hex)
-        disabled = self.fixture(enabled=0)
+        disabled = self.fixture()
+        # disabled after insert: a user inserted disabled fails its automatic User Default (F-344)
+        frappe.db.set_value("User", disabled.name, "enabled", 0)
         for role in ROLES:
             actor = self.fixture(role)
             with self.subTest(role=role), self.as_user(actor.name):

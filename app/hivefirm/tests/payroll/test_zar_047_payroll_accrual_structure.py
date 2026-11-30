@@ -25,6 +25,8 @@ import importlib
 from contextlib import contextmanager
 from pathlib import Path
 
+import re
+
 import frappe
 
 from hivefirm.core.document import HiveFirmDocument
@@ -220,12 +222,17 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         template = make_payroll_accrual()
         # positive control: the copy of the template is valid
         _clean_copy(template).insert(ignore_permissions=True)
-        for omitted in ("organization", "pay_period", "posting_date"):
+        # the organization and the month have the header check of the docs on save (ZAR-048)
+        for omitted, label in (("organization", "Організація"), ("pay_period", "Місяць нарахування")):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.set(omitted, None)
-                with self.assertRaises(frappe.MandatoryError):
+                with self.assertRaisesRegex(frappe.ValidationError, f"Не заповнено поле „{label}“"):
                     doc.insert(ignore_permissions=True)
+        doc = _clean_copy(template)
+        doc.posting_date = None
+        with self.assertRaises(frappe.MandatoryError):
+            doc.insert(ignore_permissions=True)
 
     def test_accruals_columns(self):
         doctype, columns, required = TABLES["accruals"]
@@ -255,11 +262,21 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
 
     def test_accrual_row_required_columns_enforced(self):
         template = _accrual_with_row()
+        # the checks of the rows of the docs on save (docs/зарплата/нарахування-зарплати.md, ТЧ «Нарахування»)
+        messages = {
+            "employee": "Не заповнено поле „Співробітник“ (рядок 1)",
+            "earning_kind": "Не заповнено поле „Вид нарахування“ (рядок 1)",
+            "department": "Не заповнено поле „Підрозділ витрат“ (рядок 1)",
+            "business_line": "Не заповнено поле „Напрям діяльності“ (рядок 1)",
+            "income_expense_item": "Не заповнено поле „Стаття витрат“ (рядок 1)",
+            "amount": "Нульова сума в рядку 1",
+        }
+        self.assertEqual(set(messages), TABLES["accruals"][2])
         for omitted in sorted(TABLES["accruals"][2]):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.accruals[0].set(omitted, None)
-                with self.assertRaises(frappe.MandatoryError):
+                with self.assertRaisesRegex(frappe.ValidationError, re.escape(messages[omitted])):
                     doc.insert(ignore_permissions=True)
         # qty and rate are conditional on the method of the kind: not mandatory here
         doc = _clean_copy(template)
@@ -302,7 +319,12 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         valid.append("deductions", row)
         valid.insert(ignore_permissions=True)
         self.assertEqual(len(frappe.get_doc(DOCTYPE, valid.name).deductions), 1)
-        for omitted in ("employee", "earning_kind", "base_amount", "amount"):
+        # a row without an employee fails the documented check of the employee first (ZAR-062)
+        doc = _clean_copy(template)
+        doc.append("deductions", {**row, "employee": None})
+        with self.assertRaisesRegex(frappe.ValidationError, "немає в нарахуваннях \\(рядок 1\\)"):
+            doc.insert(ignore_permissions=True)
+        for omitted in ("earning_kind", "base_amount", "amount"):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.append("deductions", {**row, omitted: None})
@@ -345,12 +367,24 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         valid.append("contributions", dict(row))
         valid.insert(ignore_permissions=True)
         self.assertEqual(len(frappe.get_doc(DOCTYPE, valid.name).contributions), 1)
+        # the combination of a contribution exists among the accruals of the employee (ZAR-063, docs «Внески»):
+        # «Аналітика внеску (рядок {n}) відсутня серед нарахувань»; an empty employee is not among them either
+        analytics = {
+            "employee": "(рядок 1) немає серед нарахувань",
+            "department": "Аналітика внеску (рядок 1) відсутня серед нарахувань",
+            "business_line": "Аналітика внеску (рядок 1) відсутня серед нарахувань",
+            "income_expense_item": "Аналітика внеску (рядок 1) відсутня серед нарахувань",
+        }
         for omitted in columns:
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.append("contributions", {**row, omitted: None})
-                with self.assertRaises(frappe.MandatoryError):
-                    doc.insert(ignore_permissions=True)
+                if omitted in analytics:
+                    with self.assertRaisesRegex(frappe.ValidationError, re.escape(analytics[omitted])):
+                        doc.insert(ignore_permissions=True)
+                else:
+                    with self.assertRaises(frappe.MandatoryError):
+                        doc.insert(ignore_permissions=True)
 
     def test_employee_totals_readonly(self):
         doctype, columns, _required = TABLES["employee_totals"]
@@ -400,7 +434,8 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         foreign = make_payroll_accrual(organization=other)
         self.assertEqual(foreign.name, "НЗБ-26-0000001")
         # a new year restarts the counter
-        next_year = make_payroll_accrual(organization=organization, posting_date="2027-01-31", pay_period="2027-01-01")
+        # the month is not later than the next one (ZAR-048): December, posted in the new year
+        next_year = make_payroll_accrual(organization=organization, posting_date="2027-01-31", pay_period="2026-12-01")
         self.assertEqual(next_year.name, "НЗ-27-0000001")
 
     def test_default_numbering_prefix_without_rule(self):
@@ -416,7 +451,9 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         template = _accrual_with_row()
         foreign = _accrual_with_row()
 
-        with _session_user([ACCOUNTANT]):
+        # posting needs the right «Проведення нарахування зарплати» (ZAR-075, docs «Права»); the calculated
+        # deductions and contributions it checks are amounts of the right «Бачити зарплату»
+        with _session_user([ACCOUNTANT, "Проведення нарахування зарплати", VIEW_RIGHT]):
             for ptype in ("read", "create", "write", "submit"):
                 with self.subTest(accountant=ptype):
                     self.assertTrue(frappe.has_permission(DOCTYPE, ptype))
@@ -424,6 +461,10 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
             own.insert()
             self.assertEqual(own.owner, frappe.session.user)
             own.comment = "edited by the accountant"
+            # posting needs the deductions and contributions of the calculation: «Розрахувати утримання» (ZAR-065)
+            from hivefirm.payroll.accrual_calc import recalc_deductions
+
+            recalc_deductions(own)
             own.save()
             own.submit()
             self.assertEqual(frappe.db.get_value(DOCTYPE, own.name, "docstatus"), 1)
@@ -571,10 +612,18 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         self.assertEqual(frappe.db.get_value(DOCTYPE, custom.name, "comment"), "override")
         self.assertEqual(str(frappe.db.get_value(DOCTYPE, custom.name, "pay_period")), "2026-04-01")
 
-    def test_make_movements_empty(self):
-        """The movements belong to ZAR-069: until then the document leaves nothing in the registers."""
+    def test_make_movements_of_the_accrual_row(self):
+        """ZAR-069 gave the document its movements (docs/зарплата/нарахування-зарплати.md, «Рухи по регістрах»):
+        the accrual row is a receipt of «Нарахування і утримання» and an expense of «Доходи і витрати»."""
         doc = _accrual_with_row()
-        self.assertEqual(doc.make_movements(), {})
+        row = doc.accruals[0]
+        movements = doc.make_movements()
+        accrued = [(r["employee"], r["earning_kind"], r["direction"], float(r["amount"]))
+                   for r in movements.get("Payroll Register") or []]
+        self.assertEqual(accrued, [(row.employee, row.earning_kind, "receipt", 1000.0)])
+        expenses = [(r["income_expense_item"], r["direction"], float(r["expense"]))
+                    for r in movements.get("Income Expense") or []]
+        self.assertEqual(expenses, [(row.income_expense_item, "expense", 1000.0)])
 
     def test_owner_auto(self):
         template = make_payroll_accrual()

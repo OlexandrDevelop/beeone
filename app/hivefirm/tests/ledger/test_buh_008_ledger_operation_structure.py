@@ -146,12 +146,17 @@ class TestBuh008LedgerOperationStructure(HiveFirmTestCase):
         template = make_ledger_operation(entries=[_row()])
         # positive control: the copy of the template is valid
         _clean_copy(template).insert(ignore_permissions=True)
-        for omitted in ("organization", "operation_content", "posting_date"):
+        for omitted in ("organization", "posting_date"):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.set(omitted, None)
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
+        # the content has its own check of the docs on save: «Не заповнено зміст операції»
+        doc = _clean_copy(template)
+        doc.operation_content = None
+        with self.assertRaisesRegex(frappe.ValidationError, "Не заповнено зміст операції"):
+            doc.insert(ignore_permissions=True)
 
     def test_entries_child_fields(self):
         meta = _meta()

@@ -77,7 +77,8 @@ def make_tax_invoice(summary=False, **values):
         "currency": currency,
         "exchange_rate": 1,
         "erpn_status": "not_registered",
-        "invoice_number": f"{make_tag(8)}/1",
+        # «<порядковий №>/<філія>» (docs/пдв/податкова-накладна.md): the number before «/» is counted on as an integer
+        "invoice_number": f"{secrets.randbelow(9 * 10**8) + 10**8}/1",
     }
     vat_rate = values.get("vat_rate") or make_vat_rate().name
     if summary:

@@ -101,6 +101,17 @@ def _step(step="check", state="done", **values):
     return {"step": step, "state": state, **values}
 
 
+def _steps(*given):
+    """The full К0–К5 composition in order (BUH-111: «Склад кроків … має бути повним і впорядкованим»).
+
+    The given rows take their places; the other steps are «skipped», the lowest state, so the worst state is the given one.
+    """
+    from hivefirm.ledger.closing import STEPS
+
+    by_step = {row["step"]: row for row in given}
+    return [by_step.get(step) or _step(step, "skipped") for step in STEPS]
+
+
 class TestBuh009PeriodClosingStructure(HiveFirmTestCase):
     """Structure contract for the Ledger Period Closing document (BUH-009)."""
 
@@ -174,10 +185,10 @@ class TestBuh009PeriodClosingStructure(HiveFirmTestCase):
     def test_steps_rows_are_stored(self):
         row = _step("cost_adjustment", "warning", entries_count=12, entries_amount=1500.5, message="Попередження")
         keys = set(row)
-        doc = make_ledger_period_closing(steps=[_step("check", "done"), row])
+        doc = make_ledger_period_closing(steps=_steps(_step("check", "done"), row))
         self.assertTrue(keys <= _columns(CHILD), f"unknown keys in the row: {keys}")
         stored = frappe.get_doc(DOCTYPE, doc.name).steps
-        self.assertEqual([r.idx for r in stored], [1, 2])
+        self.assertEqual([r.idx for r in stored], [1, 2, 3, 4, 5, 6])
         self.assertEqual((stored[1].step, stored[1].state), ("cost_adjustment", "warning"))
         self.assertEqual(int(stored[1].entries_count), 12)
         self.assertEqual(float(stored[1].entries_amount), 1500.5)
@@ -227,10 +238,10 @@ class TestBuh009PeriodClosingStructure(HiveFirmTestCase):
         )
         for steps, expected in cases:
             with self.subTest(expected=expected, states=[s["state"] for s in steps]):
-                doc = make_ledger_period_closing(steps=steps)
+                doc = make_ledger_period_closing(steps=_steps(*steps))
                 self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "closing_state"), expected)
         # the state is recalculated when a step changes
-        doc = make_ledger_period_closing(steps=[_step("check", "done"), _step("cost_adjustment", "done")])
+        doc = make_ledger_period_closing(steps=_steps(_step("check", "done"), _step("cost_adjustment", "done")))
         self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "closing_state"), "done")
         stored = frappe.get_doc(DOCTYPE, doc.name)
         stored.steps[1].state = "error"
@@ -412,7 +423,8 @@ class TestBuh009PeriodClosingStructure(HiveFirmTestCase):
 
         row = _step("check", "done", message="Перевірка")
         original = dict(row)
-        doc = make_ledger_period_closing(steps=[row])
+        rows = _steps(row)
+        doc = make_ledger_period_closing(steps=rows)
         self.assertEqual(doc.doctype, DOCTYPE)
         self.assertTrue(frappe.db.exists(DOCTYPE, doc.name))
         self.assertEqual(int(doc.docstatus), 0)
@@ -420,9 +432,9 @@ class TestBuh009PeriodClosingStructure(HiveFirmTestCase):
         self.assertEqual(str(doc.period)[8:10], "01", "the month is given by its first day")
         # the organization keeps the regulated ledger in the month (a ledger policy exists)
         self.assertTrue(ledger_enabled_on(doc.organization, str(doc.period)))
-        self.assertEqual(len(doc.steps), 1)
+        self.assertEqual(len(doc.steps), 6)
         self.assertEqual(row, original, "the factory does not change the rows it is given")
-        self.assertEqual(len(frappe.get_doc(DOCTYPE, doc.name).steps), 1)
+        self.assertEqual(len(frappe.get_doc(DOCTYPE, doc.name).steps), 6)
         # every call creates a new organization unless one is given
         other = make_ledger_period_closing()
         self.assertNotEqual(other.organization, doc.organization)

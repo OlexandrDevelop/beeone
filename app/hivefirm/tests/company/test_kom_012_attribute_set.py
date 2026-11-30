@@ -125,7 +125,8 @@ class TestKom012AttributeSet(HiveFirmTestCase):
         self.assertTrue(bool(cfields["attribute_kind"].get("reqd")))
 
         doc = frappe.get_doc(self._set_dict(attributes=[{"required_in_set": 1}]))
-        with self.assertRaises(frappe.MandatoryError):
+        # the documented check of the set rows runs on save, before the generic mandatory check
+        with self.assertRaisesRegex(frappe.ValidationError, "Не заповнено поле „Вид реквізиту“"):
             doc.insert(ignore_permissions=True)
 
     def test_scope_options_from_enum(self):

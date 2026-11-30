@@ -255,8 +255,13 @@ class TestGro014PaymentOrderStructure(HiveFirmTestCase):
         template = make_payment_order()
         contract = _contract(template.organization).name
         counterparty = frappe.db.get_value("Counterparty Contract", contract, "counterparty")
+        from hivefirm.tests.factories.company import make_bank_account
+
         row = {"contract": contract, "payment_amount": 60, "vat_amount": 10}
-        doc = _variant(template, operation_kind="supplier_payment", counterparty=counterparty)
+        # the receiver's account belongs to the counterparty; Σ rows = the document amount (docs, «Перевірки при записі»)
+        recipient = make_bank_account(owner=counterparty, owner_type="counterparty").name
+        doc = _variant(template, operation_kind="supplier_payment", counterparty=counterparty,
+                       counterparty_bank_account=recipient, document_amount=100)
         doc.append("payment_details", row)
         doc.append("payment_details", dict(row, payment_amount=40, vat_amount=0))
         doc.insert(ignore_permissions=True)
@@ -264,12 +269,23 @@ class TestGro014PaymentOrderStructure(HiveFirmTestCase):
         self.assertEqual([r.idx for r in stored], [1, 2])
         self.assertEqual([float(r.payment_amount) for r in stored], [60.0, 40.0])
         self.assertEqual(stored[0].contract, contract)
-        for omitted in ("contract", "payment_amount", "vat_amount"):
+        # the checks of the columns (docs/гроші/платіжне-доручення.md, ТЧ «Розшифровка платежу»)
+        for omitted, message in (
+            ("contract", "У рядку 1 не вибрано договір"),
+            ("payment_amount", "Сума платежу в рядку 1 має бути більшою за нуль"),
+        ):
             with self.subTest(omitted=omitted):
-                bad = _variant(template, operation_kind="supplier_payment", counterparty=counterparty)
+                bad = _variant(template, operation_kind="supplier_payment", counterparty=counterparty,
+                               counterparty_bank_account=recipient, document_amount=60)
                 bad.append("payment_details", dict(row, **{omitted: None}))
-                with self.assertRaises(frappe.MandatoryError):
+                with self.assertRaisesRegex(frappe.ValidationError, message):
                     bad.insert(ignore_permissions=True)
+        # «ПДВ» is computed (А5 ПКО): an empty value is filled on save
+        computed = _variant(template, operation_kind="supplier_payment", counterparty=counterparty,
+                            counterparty_bank_account=recipient, document_amount=60)
+        computed.append("payment_details", dict(row, vat_amount=None))
+        computed.insert(ignore_permissions=True)
+        self.assertIsNotNone(frappe.db.get_value(DETAIL, {"parent": computed.name}, "vat_amount"))
 
     def test_taxes_columns(self):
         field = _fields()["taxes"]
@@ -291,13 +307,19 @@ class TestGro014PaymentOrderStructure(HiveFirmTestCase):
         template = make_payment_order()
         tax = make_tax_kind().name
         row = {"tax": tax, "charge_kind": "ssc_self", "tax_period": "2026-02-01", "amount": 50}
-        for omitted in ("tax", "tax_period", "amount"):
+        # «Сплата податків»: the document amount is Σ «Сума» of the taxes (docs/гроші/платіжне-доручення.md)
+        for omitted in ("tax", "tax_period"):
             with self.subTest(omitted=omitted):
-                doc = _variant(template, operation_kind="tax_payment")
+                doc = _variant(template, operation_kind="tax_payment", document_amount=50)
                 doc.append("taxes", dict(row, **{omitted: None}))
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
-        doc = _variant(template, operation_kind="tax_payment")
+        # an empty «Сума» of the row breaks «Σ = сума»
+        doc = _variant(template, operation_kind="tax_payment", document_amount=50)
+        doc.append("taxes", dict(row, amount=None))
+        with self.assertRaisesRegex(frappe.ValidationError, "Сума документа не дорівнює сумі розшифровки платежу"):
+            doc.insert(ignore_permissions=True)
+        doc = _variant(template, operation_kind="tax_payment", document_amount=120)
         doc.append("taxes", row)
         doc.append("taxes", dict(row, charge_kind="vat", amount=70))
         doc.insert(ignore_permissions=True)
@@ -322,13 +344,17 @@ class TestGro014PaymentOrderStructure(HiveFirmTestCase):
     def test_required_header_enforced_on_save(self):
         template = make_payment_order()
         _clean_copy(template).insert(ignore_permissions=True)
-        for omitted in ("organization", "bank_account", "cash_flow_item", "posting_date", "counterparty_bank_account",
-                        "payment_purpose"):
+        for omitted in ("organization", "bank_account", "cash_flow_item", "counterparty_bank_account", "payment_purpose"):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.set(omitted, None)
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
+        # the date has its own check of the header on save
+        doc = _clean_copy(template)
+        doc.posting_date = None
+        with self.assertRaisesRegex(frappe.ValidationError, "Не заповнено поле „Дата“"):
+            doc.insert(ignore_permissions=True)
 
     def test_insert_via_factory(self):
         first = make_payment_order()

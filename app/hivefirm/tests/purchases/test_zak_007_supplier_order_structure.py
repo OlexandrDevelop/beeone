@@ -251,12 +251,20 @@ class TestZak007SupplierOrderStructure(HiveFirmTestCase):
 
     def test_item_row_required_fields_enforced_on_save(self):
         template = make_supplier_order()
-        for omitted in ("item", "qty", "price", "amount"):
+        # the server keeps amount = qty × price (docs/закупівлі/замовлення-постачальнику.md, «Сума»): an omitted
+        # quantity or price goes with an empty amount, so that only the mandatory column is missing
+        for omitted in ("item", "qty", "price"):
             with self.subTest(omitted=omitted):
                 doc = _clean_copy(template)
                 doc.inventory[0].set(omitted, None)
+                if omitted != "item":
+                    doc.inventory[0].amount = None
                 with self.assertRaises(frappe.MandatoryError):
                     doc.insert(ignore_permissions=True)
+        doc = _clean_copy(template)
+        doc.inventory[0].amount = None
+        with self.assertRaisesRegex(frappe.ValidationError, "Сума в рядку 1 не дорівнює кількість × ціна"):
+            doc.insert(ignore_permissions=True)
 
     def test_autoname_numbering_prefix(self):
         from hivefirm.tests.factories.company import make_numbering_setting, make_organization
