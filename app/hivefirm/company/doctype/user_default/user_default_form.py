@@ -214,7 +214,11 @@ def user_choice(doc, row=None):
     existing = frappe.get_all(DOCTYPE, pluck="name")
     own = _get(doc, "name")
     if _get(doc, "__islocal") or not own or own not in existing:
-        return {"enabled": 1, "name": ["not in", existing or [""]]}
+        filters = {"enabled": 1, "name": ["not in", existing or [""]]}
+        # The automatic record of a new user (KOM-164) is created for disabled users too.
+        if getattr(getattr(doc, "flags", None), "system_create", False):
+            filters.pop("enabled")
+        return filters
     return {"name": ["not in", [name for name in existing if name != own] or [""]]}
 
 

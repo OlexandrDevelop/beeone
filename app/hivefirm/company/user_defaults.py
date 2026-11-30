@@ -32,6 +32,7 @@ def ensure_user_default(user):
     doc = frappe.new_doc(DOCTYPE)
     on_create_user_default(doc)
     doc.user = user
+    doc.flags.system_create = True
     doc.insert(ignore_permissions=True)
     return doc.name
 

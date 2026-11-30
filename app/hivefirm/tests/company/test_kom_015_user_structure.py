@@ -269,9 +269,13 @@ class TestKOM015UserStructure(FrappeTestCase):
         from frappe.desk.search import search_link
 
         target = self.fixture(username="login" + uuid4().hex)
-        disabled = self.fixture()
-        # disabled after insert: a user inserted disabled fails its automatic User Default (F-344)
-        frappe.db.set_value("User", disabled.name, "enabled", 0)
+        disabled = self.fixture(enabled=0)
+        # a user created disabled gets its automatic User Default (KOM-164, F-344)
+        self.assertEqual(frappe.db.get_value("User", disabled.name, "enabled"), 0)
+        self.assertTrue(frappe.db.exists("User Default", disabled.name))
+        from hivefirm.company.doctype.user_default.user_default_form import user_choice
+
+        self.assertEqual(user_choice(frappe.new_doc("User Default")).get("enabled"), 1)
         for role in ROLES:
             actor = self.fixture(role)
             with self.subTest(role=role), self.as_user(actor.name):
