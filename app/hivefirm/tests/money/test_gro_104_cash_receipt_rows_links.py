@@ -428,6 +428,8 @@ class TestGro104CashReceiptRowsLinks(HiveFirmTestCase):
     # ------------------------------------------------------------------ копіювання
 
     def test_copy_keeps_links(self):
+        from hivefirm.tests.factories.sales import make_invoices_register_row
+
         organization, box = _organization(self.base)
         counterparty = self._counterparty("customer_payment")
         contract = self._contract(counterparty, organization)
@@ -435,6 +437,12 @@ class TestGro104CashReceiptRowsLinks(HiveFirmTestCase):
         order = self._order(holder, contract)
         shipment = self._shipment(holder, contract, order)
         invoice = self._invoice(holder, contract, order)
+        # the save checks the links of the row (docs: Замовлення, Документ розрахунків, Рахунок на оплату): the order
+        # and the invoice are posted, the shipment has a debt and the invoice has an unpaid balance
+        for doctype, name in (("Customer Order", order), ("Sales Invoice for Payment", invoice)):
+            frappe.get_doc(doctype, name).submit()
+        self._debt(holder, contract, shipment, 1000)
+        make_invoices_register_row(invoice, 1000)
         row = make_cash_receipt_payment_detail(
             contract=contract,
             order_type="Customer Order",
