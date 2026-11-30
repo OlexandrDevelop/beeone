@@ -655,3 +655,6 @@ jinja = {
         "hivefirm.payroll.print_format.personnel_forms.employee_personal_card_context",
     ],
 }
+
+# the service value type «Значення зі списку» of additional attribute kinds (hivefirm.company.attributes.LIST_TYPE, KOM-142/143)
+characteristic_service_value_types = {"Additional Attribute Kind": ["List"]}
