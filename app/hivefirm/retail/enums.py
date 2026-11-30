@@ -15,8 +15,8 @@ FISCAL_PROVIDER: list[tuple[str, str]] = [
     ("checkbox", "Checkbox"),
     ("vchasno_kasa", "Вчасно.Каса"),
     ("dps_prro", "ПРРО ДПС"),
-    ("emulator", "Емулятор"),
     ("mg_helpmicro", "Апаратний РРО MG (Хелп Мікро)"),
+    ("emulator", "Емулятор"),
 ]
 
 # 2. Режим мережі провайдера

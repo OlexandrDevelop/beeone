@@ -67,7 +67,7 @@
    "fieldname": "operation_kind",
    "fieldtype": "Select",
    "label": "Operation Kind",
-   "options": "customer_payment\nsupplier_refund\nfrom_acquirer\ncollection\nloan_received\ncurrency_sale\nother_settlements\npfu_reimbursement\nother",
+   "options": "customer_payment\nsupplier_refund\nfrom_acquirer\ncollection\nloan_received\ncurrency_sale\npfu_reimbursement\nother\nother_settlements",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,

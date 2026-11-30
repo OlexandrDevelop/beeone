@@ -15,8 +15,8 @@ CASH_RECEIPT_KIND: list[tuple[str, str]] = [
     ("supplier_refund", "Повернення від постачальника"),
     ("advance_holder_return", "Від підзвітної особи"),
     ("from_bank", "З банку"),
-    ("other_settlements", "Інші розрахунки з контрагентами"),
     ("other", "Інше"),
+    ("other_settlements", "Інші розрахунки з контрагентами"),
 ]
 
 # 2. Вид операції видатку з каси
@@ -26,8 +26,8 @@ CASH_PAYMENT_KIND: list[tuple[str, str]] = [
     ("advance_issue", "Видача під звіт"),
     ("payroll", "Виплата зарплати"),
     ("to_bank", "Здача в банк"),
-    ("other_settlements", "Інші розрахунки з контрагентами"),
     ("other", "Інше"),
+    ("other_settlements", "Інші розрахунки з контрагентами"),
 ]
 
 # 3. Вид операції надходження на рахунок
@@ -38,9 +38,9 @@ BANK_RECEIPT_KIND: list[tuple[str, str]] = [
     ("collection", "Інкасація"),
     ("loan_received", "Отримання кредиту"),
     ("currency_sale", "Продаж валюти"),
-    ("other_settlements", "Інші розрахунки з контрагентами"),
     ("pfu_reimbursement", "Відшкодування від ПФУ"),
     ("other", "Інше"),
+    ("other_settlements", "Інші розрахунки з контрагентами"),
 ]
 
 # 4. Вид операції списання з рахунку
@@ -52,8 +52,8 @@ BANK_PAYMENT_KIND: list[tuple[str, str]] = [
     ("cash_withdrawal", "Зняття готівки"),
     ("currency_exchange", "Купівля або продаж валюти"),
     ("loan_repayment", "Погашення кредиту"),
-    ("other_settlements", "Інші розрахунки з контрагентами"),
     ("other", "Комісія банку, інше"),
+    ("other_settlements", "Інші розрахунки з контрагентами"),
 ]
 
 # 5. Операція з валютою

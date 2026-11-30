@@ -66,7 +66,7 @@
    "fieldname": "provider",
    "fieldtype": "Select",
    "label": "Fiscal Provider",
-   "options": "checkbox\nvchasno_kasa\ndps_prro\nemulator\nmg_helpmicro",
+   "options": "checkbox\nvchasno_kasa\ndps_prro\nmg_helpmicro\nemulator",
    "reqd": 1,
    "in_list_view": 1
   },

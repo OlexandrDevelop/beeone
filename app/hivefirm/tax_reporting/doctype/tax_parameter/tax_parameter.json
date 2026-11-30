@@ -25,7 +25,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Parameter",
-   "options": "min_wage\nliving_wage\nssc_rate\nssc_max_multiplier\npit_rate\nmilitary_levy_rate\npit_dividend_rate\npit_dividend_rate_other\nmilitary_levy_ep12_share\nmilitary_levy_ep3_rate\npsp_share\npsp_income_multiplier\nprofit_tax_rate\nep1_rate\nep2_rate\nep3_rate_no_vat\nep3_rate_vat\nep1_income_limit\nep2_income_limit\nep3_income_limit\nep_staff_limit\nvat_registration_limit\npn_register_days\npn_threshold_no_request\ncredit_period_days\nprro_offline_limit_hours\nshift_max_hours\nvat_return_quarterly_limit\nprofit_return_quarterly_threshold\nprofit_diff_income_threshold\ndeadline_days",
+   "options": "min_wage\nliving_wage\nssc_rate\nssc_max_multiplier\npit_rate\nmilitary_levy_rate\nmilitary_levy_ep12_share\nmilitary_levy_ep3_rate\npsp_share\npsp_income_multiplier\nprofit_tax_rate\npit_dividend_rate\npit_dividend_rate_other\nep1_rate\nep2_rate\nep3_rate_no_vat\nep3_rate_vat\nep1_income_limit\nep2_income_limit\nep3_income_limit\nep_staff_limit\nvat_registration_limit\npn_register_days\npn_threshold_no_request\ncredit_period_days\nprro_offline_limit_hours\nshift_max_hours\nvat_return_quarterly_limit\nprofit_return_quarterly_threshold\nprofit_diff_income_threshold\ndeadline_days",
    "reqd": 1
   },
   {
@@ -47,7 +47,7 @@
    "fieldname": "comment",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Підстава",
+   "label": "Comment",
    "length": 250
   }
  ],

@@ -97,7 +97,7 @@
   {
    "fieldname": "monthly_run",
    "fieldtype": "Check",
-   "label": "Розрахунок місяця (робоче місце «Зарплата»)",
+   "label": "Monthly Payroll Run",
    "read_only": 1,
    "hidden": 1,
    "no_copy": 0

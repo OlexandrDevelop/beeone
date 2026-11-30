@@ -332,6 +332,8 @@ class TaxInvoice(HiveFirmDocument):
         """The organization is a VAT payer on `invoice_date` (the accounting policy) and has a TIN."""
         from hivefirm.money.doctype.cash_payment.cash_payment_form import is_vat_payer
 
+        if not self.organization:
+            return  # the mandatory check of the framework names the empty field
         if not is_vat_payer(self.organization, self.invoice_date):
             frappe.throw(
                 _("Організація „{0}“ не є платником ПДВ на {1}: податкову накладну складати не потрібно").format(
@@ -367,7 +369,7 @@ class TaxInvoice(HiveFirmDocument):
         if contract:
             if (
                 contract.counterparty != self.counterparty
-                or contract.organization != self.organization
+                or (self.organization and contract.organization != self.organization)
                 or contract.contract_kind not in ("with_customer", "with_commission_agent")
             ):
                 frappe.throw(_("Договір „{0}“ не належить контрагенту „{1}“").format(self.contract, self.counterparty))
