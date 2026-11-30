@@ -3,8 +3,6 @@
 
 """Form behavior of Earning Deduction Kind (ZAR-031): defaults, class/method dependencies, copy."""
 
-from frappe import _
-
 from hivefirm.core.forms import on_change, on_copy, on_create
 
 DOCTYPE = "Earning Deduction Kind"
@@ -36,7 +34,7 @@ def copy_kind(doc, source):
     doc.code = None
     doc.deletion_mark = 0
     doc.is_predefined = 0
-    doc.title = (source.get("title") or "") + _(" (копія)")
+    doc.title = f"{source.get('title') or ''} (копія)"
 
 
 @on_change(DOCTYPE, "earning_class")
