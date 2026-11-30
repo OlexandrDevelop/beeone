@@ -5,8 +5,10 @@
 
 A chart is a DocType (the element DocType) registered by a `Characteristic Chart` record.
 Each element has a Table field of `Characteristic Value Type` rows. A row is a primitive
-type or the name of a DocType, so an element may allow one type or several. Elements
-can be marked predefined and then cannot be deleted. Country neutral.
+type or the name of a DocType, so an element may allow one type or several. An app may
+also declare service value types of a chart (hook `characteristic_service_value_types`,
+{chart DocType: [type, ...]}): the core stores them and leaves their values to the app.
+Elements can be marked predefined and then cannot be deleted. Country neutral.
 """
 
 import frappe
@@ -15,6 +17,7 @@ from frappe.utils import cint, cstr, getdate, get_datetime
 
 CHARTS_KEY = "beeone_characteristic_chart_doctypes"
 VALUE_TYPE_DOCTYPE = "Characteristic Value Type"
+SERVICE_TYPES_HOOK = "characteristic_service_value_types"
 
 PRIMITIVES = ("Data", "Int", "Float", "Currency", "Date", "Datetime", "Check")
 
@@ -51,6 +54,15 @@ def _check_primitive(value_type: str, value):
 
 def is_primitive(value_type: str) -> bool:
 	return value_type in PRIMITIVES
+
+
+def service_value_types(chart_doctype: str) -> list[str]:
+	"""Service value types the apps declare for a chart: neither primitive nor a DocType."""
+	return list((frappe.get_hooks(SERVICE_TYPES_HOOK) or {}).get(chart_doctype) or [])
+
+
+def _is_doctype_type(chart_doctype: str, value_type: str) -> bool:
+	return not is_primitive(value_type) and value_type not in service_value_types(chart_doctype)
 
 
 def validate_chart(doc):
@@ -124,25 +136,29 @@ def _require_chart(doctype: str):
 
 
 def get_value_types(chart_doctype: str, name: str) -> list[str]:
-	"""Value types of one characteristic: primitive names and DocType names, in row order."""
+	"""Value types of one characteristic: primitive, service and DocType names, in row order."""
 	chart = _require_chart(chart_doctype)
 	doc = frappe.get_doc(chart_doctype, name)
 	return [row.value_type for row in doc.get(chart.value_types_field) or []]
 
 
 def get_allowed_doctypes(chart_doctype: str, name: str) -> list[str]:
-	"""DocTypes a characteristic may link to (value types that are not primitive)."""
-	return [t for t in get_value_types(chart_doctype, name) if not is_primitive(t)]
+	"""DocTypes a characteristic may link to (value types that are neither primitive nor service)."""
+	return [t for t in get_value_types(chart_doctype, name) if _is_doctype_type(chart_doctype, t)]
 
 
 def check_value(chart_doctype: str, name: str, value):
 	"""Check a value against the value types of a characteristic; return the normalised value.
 
-	A primitive type is checked by the primitive rule, a DocType type needs an existing record.
+	A primitive type is checked by the primitive rule, a DocType type needs an existing record;
+	a service type is the app's to check and accepts nothing here.
 	The value passes if any of the types accepts it. Throws ValidationError otherwise.
 	"""
 	types = get_value_types(chart_doctype, name)
+	service = service_value_types(chart_doctype)
 	for value_type in types:
+		if value_type in service:
+			continue
 		if is_primitive(value_type):
 			try:
 				return _check_primitive(value_type, value)
@@ -163,21 +179,22 @@ def get_characteristic_types(chart_doctype: str, name: str) -> dict:
 	"""API: value types and allowed doctypes of a characteristic."""
 	frappe.has_permission(chart_doctype, "read", name, throw=True)
 	types = get_value_types(chart_doctype, name)
-	return {"value_types": types, "doctypes": [t for t in types if not is_primitive(t)]}
+	return {"value_types": types, "doctypes": [t for t in types if _is_doctype_type(chart_doctype, t)]}
 
 
 def validate_element(doc, method=None):
-	"""doc_events hook: value types of an element must be primitive types or existing DocTypes."""
+	"""doc_events hook: value types of an element must be primitive, service or existing DocTypes."""
 	if doc.doctype not in chart_doctypes():
 		return
 	chart = get_chart(doc.doctype)
+	service = service_value_types(doc.doctype)
 	seen = set()
 	for row in doc.get(chart.value_types_field) or []:
 		value_type = row.value_type
 		if value_type in seen:
 			frappe.throw(_("Row #{0}: duplicate value type {1}").format(row.idx, value_type))
 		seen.add(value_type)
-		if not is_primitive(value_type) and not frappe.db.exists("DocType", value_type):
+		if not is_primitive(value_type) and value_type not in service and not frappe.db.exists("DocType", value_type):
 			frappe.throw(
 				_("Row #{0}: {1} is neither a primitive type nor a DocType").format(row.idx, frappe.bold(value_type)),
 				title=_("Invalid Value Type"),
