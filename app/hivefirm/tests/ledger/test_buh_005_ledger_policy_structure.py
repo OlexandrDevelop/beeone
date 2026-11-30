@@ -488,12 +488,16 @@ class TestBuh005LedgerPolicyStructure(HiveFirmTestCase):
             self.assertIn(org_a, visible_orgs, f"User with permission for {org_a} must see it in get_list")
             self.assertNotIn(org_b, visible_orgs, f"User without permission for {org_b} must NOT see it in get_list")
 
-            # policy_on must also respect RLS
+            # showing the policy to the user respects RLS (policy_visible); policy_on is the server slice
+            # of the posting rules and does not depend on the user's rights (T-2633, операція-бухгалтерська.md:218)
             policy_mod = self._load_policy_module()
-            p_a = policy_mod.policy_on(org_a, "2026-02-01")
-            self.assertIsNotNone(p_a, f"policy_on for permitted org {org_a} should return record")
-            p_b = policy_mod.policy_on(org_b, "2026-02-01")
-            self.assertIsNone(p_b, f"policy_on for restricted org {org_b} should return None under RLS")
+            self.assertTrue(policy_mod.policy_visible(org_a), f"policy of permitted org {org_a} must be visible")
+            self.assertFalse(policy_mod.policy_visible(org_b), f"policy of restricted org {org_b} must be hidden under RLS")
+            self.assertIsNotNone(policy_mod.policy_on(org_a, "2026-02-01"))
+            self.assertIsNotNone(
+                policy_mod.policy_on(org_b, "2026-02-01"),
+                f"policy_on for restricted org {org_b} is a server fact and must not depend on RLS",
+            )
         finally:
             frappe.set_user("Administrator")
             clear_user_permissions_for_doctype("Organization", user_email)

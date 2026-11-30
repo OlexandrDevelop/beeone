@@ -11,6 +11,8 @@ from frappe.utils import getdate
 
 from hivefirm.ledger.doctype.ledger_policy.ledger_policy import ensure_register
 
+POLICY_FIELDS = ("ledger_enabled", "statement_form", "result_closing_period", "comment")
+
 
 def policy_on(organization: str, date: str | datetime.date | None = None) -> dict[str, Any] | None:
     """Return latest Ledger Policy record on or before given date for an organization."""
@@ -22,37 +24,45 @@ def policy_on(organization: str, date: str | datetime.date | None = None) -> dic
 
     date_str = str(getdate(date))
 
-    # Transaction cache on frappe.local
+    # Transaction cache on frappe.local; the policy is a fact about the organization, the same for every user
     if not hasattr(frappe.local, "ledger_policy_cache"):
         frappe.local.ledger_policy_cache = {}
 
-    user = getattr(frappe.session, "user", "Administrator")
-    cache_key = (user, organization, date_str)
+    cache_key = (organization, date_str)
     if cache_key in frappe.local.ledger_policy_cache:
         return frappe.local.ledger_policy_cache[cache_key]
 
     ensure_register()
 
-    try:
-        if hasattr(frappe, "has_permission") and not frappe.has_permission("Ledger Policy", "read"):
-            frappe.local.ledger_policy_cache[cache_key] = None
-            return None
+    # a system read: server checks (posting, closing, reports) must not depend on the user's right to read
+    # the register; a place that shows the policy to the user checks policy_visible itself
+    from frappe.beeone import db
 
-        if user != "Administrator" and hasattr(frappe, "permissions"):
-            from frappe.beeone.registers import rights
-            allowed = rights.allowed_values("Ledger Policy", user)
-            org_allowed = allowed.get("organization")
-            if org_allowed is not None and organization not in org_allowed:
-                frappe.local.ledger_policy_cache[cache_key] = None
-                return None
-
-        rows = slice_last("Ledger Policy", at=date_str, filters={"organization": organization})
-        res = rows[0] if rows else None
-    except (frappe.PermissionError, Exception):
-        res = None
+    rows = db.select_last(
+        "Ledger Policy",
+        ["organization"],
+        ["organization", "period", *POLICY_FIELDS],
+        "period",
+        getdate(date_str),
+        filters={"organization": organization},
+    )
+    res = rows[0] if rows else None
 
     frappe.local.ledger_policy_cache[cache_key] = res
     return res
+
+
+def policy_visible(organization: str, user: str | None = None) -> bool:
+    """True when the user may read the Ledger Policy of the organization (read right and the organization's rights)."""
+    user = user or frappe.session.user
+    if not frappe.has_permission("Ledger Policy", "read", user=user):
+        return False
+    if user == "Administrator":
+        return True
+    from frappe.beeone.registers import rights
+
+    org_allowed = rights.allowed_values("Ledger Policy", user).get("organization")
+    return org_allowed is None or organization in org_allowed
 
 
 def ledger_enabled_on(organization: str, date: str | datetime.date | None = None) -> bool:

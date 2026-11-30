@@ -10,7 +10,7 @@ import json
 
 import frappe
 
-from hivefirm.ledger.policy import policy_on
+from hivefirm.ledger.policy import policy_on, policy_visible
 
 
 def _filters(filters):
@@ -27,7 +27,12 @@ def on_filter_change(filters=None, name=None):
     from the ledger policy of the organization on the report date.
     """
     filters = _filters(filters)
-    if name in ("organization", "report_date") and filters.get("organization") and filters.get("report_date"):
+    if (
+        name in ("organization", "report_date")
+        and filters.get("organization")
+        and filters.get("report_date")
+        and policy_visible(filters["organization"])
+    ):
         policy = policy_on(filters["organization"], filters["report_date"]) or {}
         if policy.get("statement_form"):
             filters["statement_form"] = policy["statement_form"]
