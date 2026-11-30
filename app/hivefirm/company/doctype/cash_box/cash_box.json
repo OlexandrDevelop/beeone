@@ -7,7 +7,7 @@
  "allow_rename": 0,
  "track_changes": 1,
  "title_field": "title",
- "search_fields": "code,title",
+ "search_fields": "title",
  "show_title_field_in_link": 1,
  "sort_field": "organization",
  "sort_order": "ASC",
