@@ -84,6 +84,11 @@ class TestEFiling(HiveFirmTestCase):
         ]
         for item in self.patches:
             item.start()
+        # e_filing commits the journal so that it survives a refusal or a timeout of the cabinet: here it must not, or the
+        # organization, the invoice and the journal stay for the next test files; the rollback of tearDown undoes them
+        commit = patch.object(frappe.db, "commit")
+        self.commit = commit.start()
+        self.addCleanup(commit.stop)
 
     def tearDown(self):
         for item in self.patches:
@@ -122,6 +127,8 @@ class TestEFiling(HiveFirmTestCase):
         self.assertEqual(journal.status, "rejected")
         self.assertIn("HNUM", journal.comment)
         self.assertEqual(frappe.db.get_value("Tax Invoice", self.invoice.name, "erpn_status"), "rejected")
+        # the journal and the refusal are committed before the error goes up
+        self.assertEqual(self.commit.call_count, 2)
 
     def test_a_setting_without_the_server_key_is_refused(self):
         frappe.db.set_value("Reporting Setting", self.setting.name, "provider", "iit_eusign")
