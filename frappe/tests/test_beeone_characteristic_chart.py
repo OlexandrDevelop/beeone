@@ -96,6 +96,22 @@ class TestCharacteristicChart(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			_element("K Bad", ["No Such Type"])
 
+	def test_service_value_type_declared_by_hook(self):
+		hooks = {cc.SERVICE_TYPES_HOOK: {CHART: ["List"]}}
+		with self.patch_hooks(hooks):
+			_element("K Svc", ["Data", "List", TARGET])
+			self.assertEqual(cc.get_value_types(CHART, "K Svc"), ["Data", "List", TARGET])
+			self.assertEqual(cc.get_allowed_doctypes(CHART, "K Svc"), [TARGET])
+			self.assertEqual(cc.get_characteristic_types(CHART, "K Svc")["doctypes"], [TARGET])
+			self.assertEqual(cc.check_value(CHART, "K Svc", "T1"), "T1")
+			with self.assertRaises(frappe.ValidationError):
+				_element("K Svc Dup", ["List", "List"])
+		with self.patch_hooks({cc.SERVICE_TYPES_HOOK: {TARGET: ["List"]}}):
+			with self.assertRaises(frappe.ValidationError):
+				_element("K Svc Other", ["List"])
+		with self.assertRaises(frappe.ValidationError):
+			_element("K Svc None", ["List"])
+
 	def test_duplicate_value_type_rejected(self):
 		with self.assertRaises(frappe.ValidationError):
 			_element("K Dup", ["Date", "Date"])
