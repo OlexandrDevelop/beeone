@@ -18,6 +18,7 @@ DEFAULT_PREFIX = "ПКО"
 
 # the mandatory header fields (always) and by kind; the labels are the field names of the document
 LABELS = {
+    "posting_date": "Дата",
     "organization": "Організація",
     "cash_box": "Каса",
     "operation_kind": "Вид операції",
@@ -172,7 +173,7 @@ class CashReceipt(HiveFirmDocument):
         payer = is_vat_payer(self.get("organization"), self.get("posting_date") or frappe.utils.today())
         for row in self.get("payment_details") or []:
             if not row.get("contract"):
-                frappe.throw(f"У рядку {row.idx} не вибрано договір")
+                frappe.throw(f"У рядку {row.idx} не вибрано договір", frappe.MandatoryError)
             if float(row.get("payment_amount") or 0) <= 0:
                 frappe.throw(f"Сума платежу в рядку {row.idx} має бути більшою за нуль")
             if float(row.get("settlement_amount") or 0) <= 0:
@@ -226,7 +227,7 @@ class CashReceipt(HiveFirmDocument):
         from hivefirm.company.settings import get_setting
 
         if not self.get("posting_date"):
-            frappe.throw(f"Не заповнено поле „{frappe.get_meta(self.doctype).get_label('posting_date')}“")
+            frappe.throw(f"Не заповнено поле „{LABELS['posting_date']}“", frappe.MandatoryError)
         day = _day(self)
         start = get_setting("accounting_start_date")
         if start and day < frappe.utils.getdate(start):
