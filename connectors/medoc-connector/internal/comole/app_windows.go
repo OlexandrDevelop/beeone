@@ -1,0 +1,224 @@
+//go:build windows
+
+package comole
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	ole "github.com/go-ole/go-ole"
+
+	"hivefirm/medoc-connector/internal/medoc"
+)
+
+// ProgID of the M.E.Doc automation object.
+const ProgID = "MEDOC.ZApplication"
+
+// InitThread is run once on the STA thread.
+func InitThread() error {
+	err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED)
+	var oe *ole.OleError
+	if err != nil && errors.As(err, &oe) && uint32(oe.Code()) == hrSFalse {
+		return nil
+	}
+	return err
+}
+
+// NewApp is medoc.Factory: CreateObject("MEDOC.ZApplication").
+func NewApp() (medoc.App, error) {
+	clsid, err := ole.ClassIDFrom(ProgID)
+	if err != nil {
+		return nil, fmt.Errorf("CLSIDFromProgID(%s): %v: %w", ProgID, err, medoc.ErrNotFound)
+	}
+	unk, err := ole.CreateInstance(clsid, ole.IID_IUnknown)
+	if err != nil {
+		var oe *ole.OleError
+		if errors.As(err, &oe) {
+			switch uint32(oe.Code()) {
+			case hrClassNotReg, hrInvalidClassStr:
+				return nil, fmt.Errorf("CoCreateInstance(%s): %v: %w", ProgID, err, medoc.ErrNotFound)
+			}
+			return nil, &COMError{Op: "CreateObject(" + ProgID + ")", HR: uint32(oe.Code())}
+		}
+		return nil, err
+	}
+	disp, err := unk.QueryInterface(ole.IID_IDispatch)
+	unk.Release()
+	if err != nil {
+		return nil, &COMError{Op: "CreateObject(" + ProgID + ")", Description: "MEDOC.ZApplication не підтримує IDispatch"}
+	}
+	return &app{d: disp}, nil
+}
+
+type app struct{ d *ole.IDispatch }
+
+func (a *app) Release() {
+	if a.d != nil {
+		a.d.Release()
+		a.d = nil
+	}
+}
+
+func (a *app) GetPrgVersion() (string, error) {
+	return callString(a.d, "App.GetPrgVersion", "GetPrgVersion")
+}
+func (a *app) GetCurrEdrpou() (string, error) {
+	return callString(a.d, "App.GetCurrEdrpou", "GetCurrEdrpou")
+}
+func (a *app) GetCurrDept() (string, error) {
+	return callString(a.d, "App.GetCurrDept", "GetCurrDept")
+}
+func (a *app) SeekOrg(edrpou, dept string) (int, error) {
+	return callInt(a.d, "App.SeekOrg", "SeekOrg", aStr(edrpou), aStr(dept))
+}
+
+func (a *app) OpenOrCreateByExDocID(blank string, period time.Time, id string) (medoc.Doc, error) {
+	d, err := callObj(a.d, "App.OpenOrCreateByExDocID", "OpenOrCreateByExDocID",
+		aStr(blank), aI4(0), aDate(medoc.OADate(period)), aMissing(), aStr(id), aI4(0))
+	if err != nil {
+		return nil, err
+	}
+	return &doc{d: d}, nil
+}
+
+func (a *app) GetDocStatus(id string) (int, error) {
+	return callInt(a.d, "App.GetDocStatus", "GetDocStatus", aStr(id))
+}
+func (a *app) GetSendSTTByExDocID(id string) (int, error) {
+	return callInt(a.d, "App.GetSendSTTByExDocID", "GetSendSTTByExDocID", aStr(id))
+}
+func (a *app) ShowDocument(id string) error {
+	return call(a.d, "App.ShowDocument", "ShowDocument", flagGet, aStr(id))
+}
+func (a *app) MoveToTrash(id string) error {
+	return call(a.d, "App.MoveToTrash", "MoveToTrash", flagGet, aStr(id))
+}
+func (a *app) GetDocSender() (medoc.Sender, error) {
+	d, err := callObj(a.d, "App.GetDocSender", "GetDocSender")
+	if err != nil {
+		return nil, err
+	}
+	return &sender{d: d}, nil
+}
+
+type doc struct{ d *ole.IDispatch }
+
+func (x *doc) Release() {
+	if x.d != nil {
+		x.d.Release()
+		x.d = nil
+	}
+}
+func (x *doc) DisableScripts() error {
+	return call(x.d, "Doc.DisableScripts", "DisableScripts", flagGet)
+}
+func (x *doc) EnableScripts() error {
+	return call(x.d, "Doc.EnableScripts", "EnableScripts", flagGet)
+}
+func (x *doc) DataSet(name string) (medoc.Recordset, error) {
+	var (
+		d   *ole.IDispatch
+		err error
+	)
+	if name == "" {
+		d, err = callObj(x.d, "Doc.DataSets()", "DataSets")
+	} else {
+		d, err = callObj(x.d, "Doc.DataSets("+name+")", "DataSets", aStr(name))
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &recordset{d: d, name: name}, nil
+}
+func (x *doc) Save(mode int) error {
+	return call(x.d, "Doc.Save", "Save", flagGet, aI4(int32(mode)))
+}
+func (x *doc) Close() error { return call(x.d, "Doc.Close", "Close", flagGet) }
+
+type recordset struct {
+	d      *ole.IDispatch
+	name   string
+	fields *ole.IDispatch // cached rs.Fields
+}
+
+func (r *recordset) Release() {
+	if r.fields != nil {
+		r.fields.Release()
+		r.fields = nil
+	}
+	if r.d != nil {
+		r.d.Release()
+		r.d = nil
+	}
+}
+
+func (r *recordset) op(m string) string { return "DataSets(" + r.name + ")." + m }
+
+func (r *recordset) Edit() error   { return call(r.d, r.op("Edit"), "Edit", flagGet) }
+func (r *recordset) Append() error { return call(r.d, r.op("Append"), "Append", flagGet) }
+func (r *recordset) Post() error   { return call(r.d, r.op("Post"), "Post", flagGet) }
+
+func (r *recordset) getFields() (*ole.IDispatch, error) {
+	if r.fields == nil {
+		f, err := callObj(r.d, r.op("Fields"), "Fields")
+		if err != nil {
+			return nil, err
+		}
+		r.fields = f
+	}
+	return r.fields, nil
+}
+
+func (r *recordset) SetField(name string, v medoc.Value) error {
+	fields, err := r.getFields()
+	if err != nil {
+		return err
+	}
+	f, err := callObj(fields, r.op("Fields.Item("+name+")"), "Item", aStr(name))
+	if err != nil {
+		return &medoc.FieldNotFoundError{Field: name, Err: err}
+	}
+	defer f.Release()
+	return call(f, r.op("Fields.Item("+name+").Value"), "Value", flagPut, aValue(v))
+}
+
+func (r *recordset) FieldNames() ([]string, error) {
+	fields, err := r.getFields()
+	if err != nil {
+		return nil, err
+	}
+	n, err := callInt(fields, r.op("Fields.Count"), "Count")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, n)
+	for i := 0; i < n; i++ {
+		f, err := callObj(fields, r.op(fmt.Sprintf("Fields.Item(%d)", i)), "Item", aI4(int32(i)))
+		if err != nil {
+			return out, err
+		}
+		name, err := callString(f, r.op(fmt.Sprintf("Fields.Item(%d).Name", i)), "Name")
+		f.Release()
+		if err != nil {
+			return out, err
+		}
+		out = append(out, name)
+	}
+	return out, nil
+}
+
+type sender struct{ d *ole.IDispatch }
+
+func (s *sender) Release() {
+	if s.d != nil {
+		s.d.Release()
+		s.d = nil
+	}
+}
+func (s *sender) Add(id string) error {
+	return call(s.d, "Sender.Add", "Add", flagGet, aStr(id))
+}
+func (s *sender) Send(mode int) (int, error) {
+	return callInt(s.d, "Sender.Send", "Send", aI4(int32(mode)))
+}

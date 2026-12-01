@@ -1,0 +1,63 @@
+# HiveFirm Конектор (hivefirm-medoc.exe)
+
+Маленька програма для Windows: сторінка HiveFirm «Медове стикування» передає через неї документи в M.E.Doc,
+встановлений на тому ж комп'ютері (COM `MEDOC.ZApplication`, як обробка «Медова стиковка» для 1С).
+Протокол і послідовність викликів — [docs/звітність/медове-стикування.md](../../docs/звітність/медове-стикування.md),
+розділи «Протокол конектора (v1)» і «Встановлення конектора».
+
+## Збирання
+
+Потрібен Go (cgo не потрібен), збирати можна на Linux:
+
+```sh
+./build.sh                 # dist/hivefirm-medoc.exe (64-bit) і dist/hivefirm-medoc-32.exe (32-bit)
+VERSION=1.0.1 ./build.sh   # інша версія (main.version, її повертає /v1/info)
+```
+
+## Запуск
+
+- Перший запуск завантаженого файлу копіює його в `%LOCALAPPDATA%\HiveFirm\Medoc\hivefirm-medoc.exe`,
+  додає автозапуск `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `HiveFirmMedoc`, запускає копію
+  і показує «HiveFirm Конектор встановлено і запущено». Права адміністратора не потрібні.
+- Якщо конектор уже працює (порт 47321 відповідає як конектор) — друга копія тихо завершується.
+  Нова версія поверх працюючої: файл замінюється, запрацює після «Вийти» в меню значка і повторного запуску (або після перезапуску Windows).
+- Значок біля годинника: «Відкрити журнал», «Відкрити теку програми», «Вийти».
+- `hivefirm-medoc.exe -console` — налагодження: без встановлення, журнал у консоль, з якої запущено.
+- `hivefirm-medoc.exe -uninstall` — прибрати автозапуск (теку `%LOCALAPPDATA%\HiveFirm\Medoc` видалити вручну).
+
+Файли в `%LOCALAPPDATA%\HiveFirm\Medoc`:
+
+- `connector.log` — журнал (кожен запит, помилки COM з текстом M.E.Doc); понад ~5 МБ → `connector.log.1`.
+- `config.json` — `{"allowed_origins": [...], "denied_origins": [...], "medoc_dir": ""}`.
+  Відповідь у вікні «Дозволити сайту … передавати документи в M.E.Doc?» записується сюди; щоб передумати —
+  прибрати сайт із `denied_origins` (або `allowed_origins`) і перезапустити конектор.
+  `medoc_dir` — тека з `ezvit.exe`, якщо `/v1/launch` її не знаходить сам.
+
+Перевірка, що конектор працює: `curl http://127.0.0.1:47321/v1/info` (без Origin дозволено лише цей запит).
+
+## Тести
+
+```sh
+go vet ./... && go test ./...
+GOOS=windows GOARCH=amd64 go vet ./... && GOOS=windows GOARCH=386 go vet ./...
+```
+
+Тести працюють на Linux з фальшивим M.E.Doc (`internal/medoctest`), який записує кожен виклик COM;
+вони звіряють послідовність із протоколом (шапка `Edit/Append/Post/поля/Post`, таблиця без `Append` після
+останнього рядка, `MoveToTrash` при помилці, `licence` на `DisableScripts`, `Sender.Send(1|0)`, попередження
+для відсутніх полів), CORS, вікно дозволу сайтів, коди помилок.
+Справжній COM (`internal/comole`, лише Windows) так не перевіряється — тільки на ПК з M.E.Doc.
+
+## Будова
+
+| Пакет | Що робить |
+|---|---|
+| `main.go` | прапорці, встановлення, журнал, один екземпляр, запуск сервера і значка |
+| `internal/server` | HTTP `127.0.0.1:47321`, CORS, перевірка Origin/Host, `config.json` |
+| `internal/medoc` | інтерфейси COM-об'єктів, розбір значень, послідовність `/v1/push`, `/v1/status`, `/v1/fields` |
+| `internal/sta` | один потік COM (STA): усі виклики M.E.Doc ідуть через нього по черзі |
+| `internal/comole` | справжні виклики `IDispatch` (Windows); дати — `VT_DATE`, пропущений параметр — `VT_ERROR`/`DISP_E_PARAMNOTFOUND` |
+| `internal/platform` | вікна повідомлень, автозапуск, пошук `ezvit.exe`, значок біля годинника (Windows) |
+| `internal/medoctest` | фальшивий M.E.Doc для тестів |
+
+Числа з JSON: ціле в межах int32 → `VT_I4`, інше → `VT_R8` (JavaScript не відрізняє `1` від `1.0`).
