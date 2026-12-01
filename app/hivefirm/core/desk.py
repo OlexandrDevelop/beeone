@@ -306,6 +306,8 @@ HUBS: list[tuple[str, str, str, list[tuple[str, list[tuple[str, str]]]]]] = [
             ("Регламентована звітність", "regulated-reporting"),
             # T-2580: the package of the tax invoices, adjustments and reports of a period for M.E.Doc
             ("Вивантаження в M.E.Doc", "medoc-export"),
+            # «Медова стиковка» of 1С in HiveFirm: HiveFirm Конектор puts the documents into M.E.Doc
+            ("Медове стикування", "medoc-docking"),
         ]),
         ("Регістри та форми", [
             ("ОСВ", "Ledger Trial Balance"),
