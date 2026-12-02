@@ -33,7 +33,23 @@ def _file_name(title, number):
 
 
 def pdf_of(doctype, name):
-    return frappe.get_print(doctype, name, as_pdf=True)
+    """The PDF of the default print form. In developer mode `get_url` appends the port of the dev server (:8000) to the
+    public address, and wkhtmltopdf cannot load the styles of the print form from it: for this PDF the address of the
+    site goes with the standard port of its scheme."""
+    from frappe.utils.data import get_host_name_from_request
+
+    conf = frappe.local.conf
+    if not conf.get("developer_mode") or conf.get("http_port") or conf.get("host_name"):
+        return frappe.get_print(doctype, name, as_pdf=True)
+    site = frappe.local.site or ""
+    public = "." in site and not site.endswith(".localhost")
+    host = f"https://{site}" if public else (get_host_name_from_request() or f"http://{site}")
+    conf.host_name, conf.http_port = host, 443 if host.startswith("https://") else 80
+    try:
+        return frappe.get_print(doctype, name, as_pdf=True)
+    finally:
+        conf.pop("host_name", None)
+        conf.pop("http_port", None)
 
 
 def payload_of(doctype, name):
