@@ -616,6 +616,8 @@ jinja = {
 
 # «Вивантажити в M.E.Doc» of the forms and the lists of the tax invoices, adjustments and regulated reports (T-2580)
 app_include_js = [*app_include_js, "/assets/hivefirm/js/hivefirm_medoc.js"]
+# «Медове стикування»: the page, the transfer window (docs/звітність/медове-стикування.md)
+app_include_css = [*app_include_css, "/assets/hivefirm/css/hivefirm_medoc.css"]
 
 # T-2576: the print «Заява-розрахунок (ПФУ)» of a sick leave
 jinja = {

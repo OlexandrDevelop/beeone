@@ -73,9 +73,9 @@ func (a *app) SeekOrg(edrpou, dept string) (int, error) {
 	return callInt(a.d, "App.SeekOrg", "SeekOrg", aStr(edrpou), aStr(dept))
 }
 
-func (a *app) OpenOrCreateByExDocID(blank string, period time.Time, id string) (medoc.Doc, error) {
+func (a *app) OpenOrCreateByExDocID(blank string, periodType int, period time.Time, id string) (medoc.Doc, error) {
 	d, err := callObj(a.d, "App.OpenOrCreateByExDocID", "OpenOrCreateByExDocID",
-		aStr(blank), aI4(0), aDate(medoc.OADate(period)), aMissing(), aStr(id), aI4(0))
+		aStr(blank), aI4(int32(periodType)), aDate(medoc.OADate(period)), aMissing(), aStr(id), aI4(0))
 	if err != nil {
 		return nil, err
 	}
@@ -100,6 +100,71 @@ func (a *app) GetDocSender() (medoc.Sender, error) {
 		return nil, err
 	}
 	return &sender{d: d}, nil
+}
+
+func (a *app) GetPrimaryDocs() (medoc.PrimaryDocs, error) {
+	d, err := callObj(a.d, "App.GetPrimaryDocs", "GetPrimaryDocs")
+	if err != nil {
+		return nil, err
+	}
+	return &primaryDocs{d: d}, nil
+}
+func (a *app) GetPacketDoc() (medoc.PacketDoc, error) {
+	d, err := callObj(a.d, "App.GetPacketDoc", "GetPacketDoc")
+	if err != nil {
+		return nil, err
+	}
+	return &packetDoc{d: d}, nil
+}
+func (a *app) GetDocSigning() (medoc.DocSigning, error) {
+	d, err := callObj(a.d, "App.GetDocSigning", "GetDocSigning")
+	if err != nil {
+		return nil, err
+	}
+	return &docSigning{d: d}, nil
+}
+
+// releaser is embedded by the small wrappers.
+type releaser struct{ d *ole.IDispatch }
+
+func (r *releaser) Release() {
+	if r.d != nil {
+		r.d.Release()
+		r.d = nil
+	}
+}
+
+type primaryDocs struct{ releaser }
+
+func (p *primaryDocs) OpenOrCreateDocument(org int, blank, number string, date time.Time, id string) (medoc.Doc, error) {
+	num, dt := aMissing(), aMissing()
+	if number != "" {
+		num = aStr(number)
+	}
+	if !date.IsZero() {
+		dt = aDate(medoc.OADate(date))
+	}
+	d, err := callObj(p.d, "PrimaryDocs.OpenOrCreateDocument", "OpenOrCreateDocument",
+		aI4(int32(org)), aStr(blank), num, dt, aStr(id), aI4(0))
+	if err != nil {
+		return nil, err
+	}
+	return &doc{d: d}, nil
+}
+func (p *primaryDocs) GetTemplate(kind int, blank string) (string, error) {
+	return callString(p.d, "PrimaryDocs.GetTemplate", "GetTemplate", aI4(int32(kind)), aStr(blank))
+}
+
+type packetDoc struct{ releaser }
+
+func (p *packetDoc) Add(parent, id string) (int, error) {
+	return callInt(p.d, "PacketDoc.Add", "Add", aStr(parent), aStr(id))
+}
+
+type docSigning struct{ releaser }
+
+func (s *docSigning) GetDocSign(mode int, id string, flag int) (string, error) {
+	return callString(s.d, "DocSigning.GetDocSign", "GetDocSign", aI4(int32(mode)), aStr(id), aI4(int32(flag)))
 }
 
 type doc struct{ d *ole.IDispatch }
@@ -184,6 +249,19 @@ func (r *recordset) SetField(name string, v medoc.Value) error {
 }
 
 func (r *recordset) FieldNames() ([]string, error) {
+	infos, err := r.fieldInfos(false)
+	out := make([]string, len(infos))
+	for i, f := range infos {
+		out[i] = f.Name
+	}
+	return out, err
+}
+
+func (r *recordset) FieldInfos() ([]medoc.FieldInfo, error) { return r.fieldInfos(true) }
+
+// fieldInfos walks Fields.Item(0..Count-1); withType also asks the field
+// object for DataType, then Type (a missing property is not an error).
+func (r *recordset) fieldInfos(withType bool) ([]medoc.FieldInfo, error) {
 	fields, err := r.getFields()
 	if err != nil {
 		return nil, err
@@ -192,18 +270,28 @@ func (r *recordset) FieldNames() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]string, 0, n)
+	out := make([]medoc.FieldInfo, 0, n)
 	for i := 0; i < n; i++ {
 		f, err := callObj(fields, r.op(fmt.Sprintf("Fields.Item(%d)", i)), "Item", aI4(int32(i)))
 		if err != nil {
 			return out, err
 		}
 		name, err := callString(f, r.op(fmt.Sprintf("Fields.Item(%d).Name", i)), "Name")
-		f.Release()
 		if err != nil {
+			f.Release()
 			return out, err
 		}
-		out = append(out, name)
+		info := medoc.FieldInfo{Name: name}
+		if withType {
+			for _, prop := range []string{"DataType", "Type"} {
+				if t, err := callString(f, r.op(fmt.Sprintf("Fields.Item(%d).%s", i, prop)), prop); err == nil && t != "" {
+					info.Type = t
+					break
+				}
+			}
+		}
+		f.Release()
+		out = append(out, info)
 	}
 	return out, nil
 }

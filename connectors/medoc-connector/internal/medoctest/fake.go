@@ -19,25 +19,37 @@ import (
 // FailOn makes the call with exactly that text fail with the given error
 // (after it is recorded); FailOnce does so only for the first such call. Fields restricts the known fields per data set
 // (nil entry → every field exists).
+//
+// v1.1: Types gives FieldInfos' type per field name; Reject makes a value put
+// of the listed kinds fail (a field that does not accept a number etc.);
+// PacketCodes are the results of Packet.Add per child id; SignXML and
+// Template are what GetDocSign / GetTemplate return; Org is SeekOrg's result.
 type Fake struct {
-	mu         sync.Mutex
-	Calls      []string
-	FailOn     map[string]error
-	FailOnce   map[string]error
-	Fields     map[string][]string
-	NotFound   bool // factory fails with medoc.ErrNotFound
-	Version    string
-	Edrpou     string
-	Dept       string
-	SendResult int
-	SendStatus int
-	DocStatus  int
-	live       int // objects not yet released
+	mu          sync.Mutex
+	Calls       []string
+	FailOn      map[string]error
+	FailOnce    map[string]error
+	Fields      map[string][]string
+	NotFound    bool // factory fails with medoc.ErrNotFound
+	Version     string
+	Edrpou      string
+	Dept        string
+	SendResult  int
+	SendStatus  int
+	DocStatus   int
+	Types       map[string]string
+	Reject      map[string][]medoc.Kind
+	PacketCodes map[string]int
+	SignXML     string
+	Template    string
+	Org         int
+	live        int // objects not yet released
 }
 
 // New returns a fake with sensible defaults.
 func New() *Fake {
-	return &Fake{FailOn: map[string]error{}, FailOnce: map[string]error{}, Version: "11.02.999", Edrpou: "12345678", SendStatus: 0, DocStatus: 2, SendResult: 1}
+	return &Fake{FailOn: map[string]error{}, FailOnce: map[string]error{}, Version: "11.02.999", Edrpou: "12345678", SendStatus: 0, DocStatus: 2, SendResult: 1,
+		Org: 7, SignXML: "PERFQ0xBUj4=", Template: "<TEMPLATE/>"}
 }
 
 // Factory implements medoc.Factory.
@@ -95,10 +107,10 @@ func (a *app) GetCurrEdrpou() (string, error) {
 }
 func (a *app) GetCurrDept() (string, error) { return a.f.Dept, a.f.rec("App.GetCurrDept()") }
 func (a *app) SeekOrg(edrpou, dept string) (int, error) {
-	return 7, a.f.rec(fmt.Sprintf("App.SeekOrg(%s,%s)", edrpou, dept))
+	return a.f.Org, a.f.rec(fmt.Sprintf("App.SeekOrg(%s,%s)", edrpou, dept))
 }
-func (a *app) OpenOrCreateByExDocID(blank string, period time.Time, id string) (medoc.Doc, error) {
-	if err := a.f.rec(fmt.Sprintf("App.OpenOrCreateByExDocID(%s,0,%s,<missing>,%s,0)", blank, period.Format("2006-01-02"), id)); err != nil {
+func (a *app) OpenOrCreateByExDocID(blank string, periodType int, period time.Time, id string) (medoc.Doc, error) {
+	if err := a.f.rec(fmt.Sprintf("App.OpenOrCreateByExDocID(%s,%d,%s,<missing>,%s,0)", blank, periodType, period.Format("2006-01-02"), id)); err != nil {
 		return nil, err
 	}
 	a.f.inc()
@@ -119,7 +131,63 @@ func (a *app) GetDocSender() (medoc.Sender, error) {
 	a.f.inc()
 	return &sender{a.f}, nil
 }
+func (a *app) GetPrimaryDocs() (medoc.PrimaryDocs, error) {
+	if err := a.f.rec("App.GetPrimaryDocs()"); err != nil {
+		return nil, err
+	}
+	a.f.inc()
+	return &primary{a.f}, nil
+}
+func (a *app) GetPacketDoc() (medoc.PacketDoc, error) {
+	if err := a.f.rec("App.GetPacketDoc()"); err != nil {
+		return nil, err
+	}
+	a.f.inc()
+	return &packet{a.f}, nil
+}
+func (a *app) GetDocSigning() (medoc.DocSigning, error) {
+	if err := a.f.rec("App.GetDocSigning()"); err != nil {
+		return nil, err
+	}
+	a.f.inc()
+	return &signing{a.f}, nil
+}
 func (a *app) Release() { a.f.dec() }
+
+type primary struct{ f *Fake }
+
+func (p *primary) OpenOrCreateDocument(org int, blank, number string, date time.Time, id string) (medoc.Doc, error) {
+	num, dt := "<missing>", "<missing>"
+	if number != "" {
+		num = number
+	}
+	if !date.IsZero() {
+		dt = date.Format("2006-01-02")
+	}
+	if err := p.f.rec(fmt.Sprintf("PD.OpenOrCreateDocument(%d,%s,%s,%s,%s,0)", org, blank, num, dt, id)); err != nil {
+		return nil, err
+	}
+	p.f.inc()
+	return &doc{p.f}, nil
+}
+func (p *primary) GetTemplate(kind int, blank string) (string, error) {
+	return p.f.Template, p.f.rec(fmt.Sprintf("PD.GetTemplate(%d,%s)", kind, blank))
+}
+func (p *primary) Release() { p.f.dec() }
+
+type packet struct{ f *Fake }
+
+func (p *packet) Add(parent, id string) (int, error) {
+	return p.f.PacketCodes[id], p.f.rec("Packet.Add(" + parent + "," + id + ")")
+}
+func (p *packet) Release() { p.f.dec() }
+
+type signing struct{ f *Fake }
+
+func (s *signing) GetDocSign(mode int, id string, flag int) (string, error) {
+	return s.f.SignXML, s.f.rec(fmt.Sprintf("Signing.GetDocSign(%d,%s,%d)", mode, id, flag))
+}
+func (s *signing) Release() { s.f.dec() }
 
 type doc struct{ f *Fake }
 
@@ -159,13 +227,29 @@ func (r *rs) SetField(n string, v medoc.Value) error {
 			return &medoc.FieldNotFoundError{Field: n, Err: errors.New("Field '" + n + "' not found")}
 		}
 	}
-	return r.f.rec(fmt.Sprintf("%sFields.Item(%s).Value=%s", r.p(), n, v))
+	err := r.f.rec(fmt.Sprintf("%sFields.Item(%s).Value=%s", r.p(), n, v))
+	for _, k := range r.f.Reject[n] {
+		if k == v.Kind && err == nil {
+			err = errors.New("'" + v.String() + "' is not a valid value for field " + n)
+		}
+	}
+	return err
 }
 func (r *rs) FieldNames() ([]string, error) {
 	if err := r.f.rec(r.p() + "Fields"); err != nil {
 		return nil, err
 	}
 	return append([]string{}, r.f.Fields[r.name]...), nil
+}
+func (r *rs) FieldInfos() ([]medoc.FieldInfo, error) {
+	if err := r.f.rec(r.p() + "Fields"); err != nil {
+		return nil, err
+	}
+	out := []medoc.FieldInfo{}
+	for _, n := range r.f.Fields[r.name] {
+		out = append(out, medoc.FieldInfo{Name: n, Type: r.f.Types[n]})
+	}
+	return out, nil
 }
 
 type sender struct{ f *Fake }

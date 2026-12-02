@@ -1,4 +1,4 @@
-// Package server is the HTTP side of HiveFirm Конектор (protocol v1).
+// Package server is the HTTP side of HiveFirm Конектор (protocol v1.1).
 package server
 
 import (
@@ -24,6 +24,9 @@ const (
 	infoBusyWait = 3 * time.Second
 )
 
+// Features is "features" of /v1/info (protocol v1.1).
+var Features = []string{"primary", "packet", "period_type", "calibrate", "template"}
+
 // Runner executes a function on the COM (STA) thread.
 type Runner interface {
 	Do(fn func()) error
@@ -47,13 +50,14 @@ type Server struct {
 }
 
 type infoResp struct {
-	OK        bool   `json:"ok"`
-	Connector string `json:"connector"`
-	Medoc     string `json:"medoc"`
-	Edrpou    string `json:"edrpou"`
-	Dept      string `json:"dept"`
-	Running   bool   `json:"running"`
-	Busy      bool   `json:"busy,omitempty"`
+	OK        bool     `json:"ok"`
+	Connector string   `json:"connector"`
+	Medoc     string   `json:"medoc"`
+	Edrpou    string   `json:"edrpou"`
+	Dept      string   `json:"dept"`
+	Running   bool     `json:"running"`
+	Busy      bool     `json:"busy,omitempty"`
+	Features  []string `json:"features"`
 }
 
 func (s *Server) logf(format string, a ...any) {
@@ -114,6 +118,9 @@ func (s *Server) Handler() http.Handler {
 		"/v1/status": {http.MethodPost, s.status},
 		"/v1/show":   {http.MethodPost, s.show},
 		"/v1/fields": {http.MethodPost, s.fields},
+		// v1.1
+		"/v1/calibrate": {http.MethodPost, s.calibrate},
+		"/v1/template":  {http.MethodPost, s.template},
 	}
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -232,7 +239,7 @@ func (s *Server) withApp(fn func(app medoc.App) *medoc.Error) *medoc.Error {
 }
 
 func (s *Server) info(r *http.Request) (int, any) {
-	resp := infoResp{OK: true, Connector: s.Version}
+	resp := infoResp{OK: true, Connector: s.Version, Features: Features}
 	wait := s.InfoWait
 	if wait <= 0 {
 		wait = infoBusyWait
@@ -263,12 +270,12 @@ func (s *Server) info(r *http.Request) (int, any) {
 	if errors.Is(err, sta.ErrBusy) {
 		// A long push holds the COM thread: answer with what we knew last.
 		last := s.lastInfo
-		last.OK, last.Connector, last.Busy = true, s.Version, true
+		last.OK, last.Connector, last.Busy, last.Features = true, s.Version, true, Features
 		return http.StatusOK, last
 	}
 	if err != nil {
 		s.logf("info: %v", err)
-		return http.StatusOK, infoResp{OK: true, Connector: s.Version}
+		return http.StatusOK, infoResp{OK: true, Connector: s.Version, Features: Features}
 	}
 	s.lastInfo = resp
 	return http.StatusOK, resp
@@ -373,6 +380,43 @@ func (s *Server) fields(r *http.Request) (int, any) {
 		return fail(e)
 	}
 	return http.StatusOK, map[string]any{"ok": true, "fields": out}
+}
+
+func (s *Server) calibrate(r *http.Request) (int, any) {
+	var req medoc.CalibrateRequest
+	if e := decode(r, &req); e != nil {
+		return fail(e)
+	}
+	var res *medoc.CalibrateResult
+	if e := s.withApp(func(app medoc.App) *medoc.Error {
+		var pe *medoc.Error
+		res, pe = medoc.Calibrate(app, &req, s.Log)
+		return pe
+	}); e != nil {
+		return fail(e)
+	}
+	return http.StatusOK, struct {
+		OK bool `json:"ok"`
+		*medoc.CalibrateResult
+	}{true, res}
+}
+
+func (s *Server) template(r *http.Request) (int, any) {
+	var req struct {
+		Blank string `json:"blank"`
+	}
+	if e := decode(r, &req); e != nil {
+		return fail(e)
+	}
+	var xml string
+	if e := s.withApp(func(app medoc.App) *medoc.Error {
+		var pe *medoc.Error
+		xml, pe = medoc.Template(app, req.Blank, s.Log)
+		return pe
+	}); e != nil {
+		return fail(e)
+	}
+	return http.StatusOK, map[string]any{"ok": true, "xml": xml}
 }
 
 // ProbeInfo is the single-instance check: does an HTTP server on addr answer

@@ -3,7 +3,13 @@
 Маленька програма для Windows: сторінка HiveFirm «Медове стикування» передає через неї документи в M.E.Doc,
 встановлений на тому ж комп'ютері (COM `MEDOC.ZApplication`, як обробка «Медова стиковка» для 1С).
 Протокол і послідовність викликів — [docs/звітність/медове-стикування.md](../../docs/звітність/медове-стикування.md),
-розділи «Протокол конектора (v1)» і «Встановлення конектора».
+розділи «Протокол конектора (v1)», «Протокол конектора v1.1» і «Встановлення конектора».
+
+Версія 1.1.0 (протокол v1.1): `kind` `report`/`primary` (первинні — `App.GetPrimaryDocs().OpenOrCreateDocument`),
+`period_type` (2-й аргумент `OpenOrCreateByExDocID`), пакети звітів (`parent` → `App.GetPacketDoc().Add` після `Close`
+додатка; коди 1–3 — попередження), `POST /v1/calibrate` (мітки в усі поля тіла й таблиць `TAB1…TAB40` → XML через
+`GetDocSigning().GetDocSign(0, id, 1)`, документ завжди в кошик), `POST /v1/template`
+(`GetPrimaryDocs().GetTemplate(7, blank)`), `features` у `/v1/info`.
 
 ## Збирання
 
@@ -11,7 +17,7 @@
 
 ```sh
 ./build.sh                 # dist/hivefirm-medoc.exe (64-bit) і dist/hivefirm-medoc-32.exe (32-bit)
-VERSION=1.0.1 ./build.sh   # інша версія (main.version, її повертає /v1/info)
+VERSION=1.1.1 ./build.sh   # інша версія (типово 1.1.0) (main.version, її повертає /v1/info)
 ```
 
 ## Запуск
@@ -45,7 +51,8 @@ GOOS=windows GOARCH=amd64 go vet ./... && GOOS=windows GOARCH=386 go vet ./...
 Тести працюють на Linux з фальшивим M.E.Doc (`internal/medoctest`), який записує кожен виклик COM;
 вони звіряють послідовність із протоколом (шапка `Edit/Append/Post/поля/Post`, таблиця без `Append` після
 останнього рядка, `MoveToTrash` при помилці, `licence` на `DisableScripts`, `Sender.Send(1|0)`, попередження
-для відсутніх полів), CORS, вікно дозволу сайтів, коди помилок.
+для відсутніх полів; v1.1 — `PD.OpenOrCreateDocument`, `period_type`, `Packet.Add` після `Close`, мітки калібрування
+число → рядок → дата, пропуски таблиць, `MoveToTrash` завжди, `GetTemplate`), CORS, вікно дозволу сайтів, коди помилок.
 Справжній COM (`internal/comole`, лише Windows) так не перевіряється — тільки на ПК з M.E.Doc.
 
 ## Будова
@@ -54,7 +61,7 @@ GOOS=windows GOARCH=amd64 go vet ./... && GOOS=windows GOARCH=386 go vet ./...
 |---|---|
 | `main.go` | прапорці, встановлення, журнал, один екземпляр, запуск сервера і значка |
 | `internal/server` | HTTP `127.0.0.1:47321`, CORS, перевірка Origin/Host, `config.json` |
-| `internal/medoc` | інтерфейси COM-об'єктів, розбір значень, послідовність `/v1/push`, `/v1/status`, `/v1/fields` |
+| `internal/medoc` | інтерфейси COM-об'єктів, розбір значень, послідовність `/v1/push`, `/v1/status`, `/v1/fields`, `/v1/calibrate`, `/v1/template` |
 | `internal/sta` | один потік COM (STA): усі виклики M.E.Doc ідуть через нього по черзі |
 | `internal/comole` | справжні виклики `IDispatch` (Windows); дати — `VT_DATE`, пропущений параметр — `VT_ERROR`/`DISP_E_PARAMNOTFOUND` |
 | `internal/platform` | вікна повідомлень, автозапуск, пошук `ezvit.exe`, значок біля годинника (Windows) |

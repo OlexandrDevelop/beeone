@@ -1,6 +1,7 @@
 // Package medoc describes the M.E.Doc automation object (COM «MEDOC.ZApplication»)
 // as Go interfaces and implements the connector protocol on top of them
-// (push sequence of «Медова стиковка», statuses, field listing).
+// (push sequence of «Медова стиковка», statuses, field listing; v1.1: primary
+// documents, report packets, period types, form calibration, templates).
 //
 // The real implementation lives in internal/comole (Windows only); tests use
 // internal/medoctest, which records every call.
@@ -19,13 +20,45 @@ type App interface {
 	GetCurrDept() (string, error)
 	SeekOrg(edrpou, dept string) (int, error)
 	// OpenOrCreateByExDocID calls
-	// App.OpenOrCreateByExDocID(blank, 0, period, <missing>, exDocID, 0).
-	OpenOrCreateByExDocID(blank string, period time.Time, exDocID string) (Doc, error)
+	// App.OpenOrCreateByExDocID(blank, periodType, period, <missing>, exDocID, 0).
+	OpenOrCreateByExDocID(blank string, periodType int, period time.Time, exDocID string) (Doc, error)
 	GetDocStatus(exDocID string) (int, error)
 	GetSendSTTByExDocID(exDocID string) (int, error)
 	ShowDocument(exDocID string) error
 	MoveToTrash(exDocID string) error
 	GetDocSender() (Sender, error)
+	// GetPrimaryDocs is App.GetPrimaryDocs() (primary documents: invoices, acts …).
+	GetPrimaryDocs() (PrimaryDocs, error)
+	// GetPacketDoc is App.GetPacketDoc() (report packets: main document + annexes).
+	GetPacketDoc() (PacketDoc, error)
+	// GetDocSigning is App.GetDocSigning().
+	GetDocSigning() (DocSigning, error)
+	Release()
+}
+
+// PrimaryDocs is App.GetPrimaryDocs().
+type PrimaryDocs interface {
+	// OpenOrCreateDocument calls pd.OpenOrCreateDocument(orgID, blank,
+	// number|<missing>, date(VT_DATE)|<missing>, exDocID, 0); number == "" and
+	// date.IsZero() mean a missing parameter.
+	OpenOrCreateDocument(orgID int, blank, number string, date time.Time, exDocID string) (Doc, error)
+	// GetTemplate is pd.GetTemplate(kind, blank): XML description of the blank.
+	GetTemplate(kind int, blank string) (string, error)
+	Release()
+}
+
+// PacketDoc is App.GetPacketDoc().
+type PacketDoc interface {
+	// Add is packet.Add(parent, child): 0 — added; 1 — parent is not a main
+	// document; 2 — annex not defined for the packet; 3 — cannot be added.
+	Add(parentExDocID, exDocID string) (int, error)
+	Release()
+}
+
+// DocSigning is App.GetDocSigning().
+type DocSigning interface {
+	// GetDocSign is GetDocSign(mode, exDocID, flag); returns BASE64 text.
+	GetDocSign(mode int, exDocID string, flag int) (string, error)
 	Release()
 }
 
@@ -50,7 +83,16 @@ type Recordset interface {
 	SetField(name string, v Value) error
 	// FieldNames returns Fields.Item(i).Name for i in 0..Fields.Count-1.
 	FieldNames() ([]string, error)
+	// FieldInfos is FieldNames with the field type when the field object has
+	// one (DataType, else Type; errors there are ignored → Type "").
+	FieldInfos() ([]FieldInfo, error)
 	Release()
+}
+
+// FieldInfo describes one field of a data set.
+type FieldInfo struct {
+	Name string
+	Type string
 }
 
 // Sender is App.GetDocSender().

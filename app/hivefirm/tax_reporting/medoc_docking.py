@@ -17,6 +17,7 @@ The result of a transfer and the statuses read from M.E.Doc are kept in «MEDoc 
 every transfer is also a record of «MEDoc Export Log» (mode `connector`).
 """
 
+import json
 import uuid
 from decimal import Decimal, InvalidOperation
 
@@ -29,7 +30,7 @@ from hivefirm.tax_reporting.medoc_export import ADJUSTMENT, INVOICE, REPORT, Med
 
 STATE = "MEDoc Document State"
 PORT = 47321
-CONNECTOR_VERSION = "1.0.0"
+CONNECTOR_VERSION = "1.1.0"
 
 # GetSendSTTByExDocID / GetDocStatus of M.E.Doc, the texts of «Медова стиковка»
 SEND_STATUSES = {
@@ -265,21 +266,58 @@ def payload_of(doctype, name):
             "period": period_of(head), "edrpou": body.get("HTINSEL") or head.get("TIN"), "steps": steps}
 
 
+TRANSFERABLE = (INVOICE, ADJUSTMENT, REPORT)
+
+
+def payloads_of(doctype, name):
+    """The documents of M.E.Doc of one document of HiveFirm: one, or a report with its appendices."""
+    if doctype == REPORT:
+        from hivefirm.tax_reporting import medoc_forms
+
+        return medoc_forms.report_payloads(name)
+    from hivefirm.tax_reporting import medoc_primary
+
+    if doctype in medoc_primary.DOCTYPES:
+        return [medoc_primary.payload_of(doctype, name)]
+    return [payload_of(doctype, name)]
+
+
 @frappe.whitelist(methods=["POST"])
 def payloads(items):
-    """The payloads of the checked rows for /v1/push of the connector: {docs, errors}. The documents of one push
-    must be of one organization (the firm open in M.E.Doc is checked against its ЄДРПОУ)."""
-    docs, errors = [], []
-    for doctype, name in medoc_export._items(items):
+    """The payloads of the checked rows for /v1/push of the connector: {docs, errors, calibrate}.
+
+    `calibrate` — the blanks of reports M.E.Doc has not taught yet (medoc_forms): the page has the connector learn
+    them and asks again; such a report is neither a document nor an error of this answer."""
+    from hivefirm.tax_reporting import medoc_forms, medoc_primary
+
+    docs, errors, calibrate = [], [], {}
+    for doctype, name in _items(items):
         frappe.get_doc(doctype, name).check_permission("read")
         try:
-            docs.append(payload_of(doctype, name))
+            docs.extend(payloads_of(doctype, name))
+        except medoc_forms.MissingForms as exc:
+            for form in json.loads(str(exc)):
+                calibrate[form["blank"]] = form
         except Exception as exc:  # noqa: BLE001 — any failure of a generator is the error of this document
             if not isinstance(exc, frappe.ValidationError):
                 frappe.log_error(title=f"M.E.Doc стикування: {doctype} {name}")
             errors.append({"doctype": doctype, "name": name, "error": medoc_export._error_text(exc)})
     frappe.clear_messages()
-    return {"docs": docs, "errors": errors}
+    return {"docs": docs, "errors": errors, "calibrate": list(calibrate.values())}
+
+
+def _items(items):
+    from hivefirm.tax_reporting import medoc_primary
+
+    items = frappe.parse_json(items) if isinstance(items, str) else items
+    out = []
+    for item in items or []:
+        doctype, name = (item.get("doctype"), item.get("name")) if isinstance(item, dict) else item
+        if doctype not in TRANSFERABLE and doctype not in medoc_primary.DOCTYPES:
+            frappe.throw(_("Документ {0} не передається в M.E.Doc").format(_(doctype)))
+        if (doctype, name) not in out:
+            out.append((doctype, name))
+    return out
 
 
 # ---------------------------------------------------------------- the states
@@ -303,20 +341,25 @@ def _apply(state, result):
 
 @frappe.whitelist(methods=["POST"])
 def save_results(results):
-    """The answer of /v1/push: a state per transferred document and a record of «MEDoc Export Log»."""
+    """The answer of /v1/push: a state per transferred document of HiveFirm and a record of «MEDoc Export Log».
+    A report with its appendices is transferred when all its documents are; its state keeps the main document."""
     results = frappe.parse_json(results) if isinstance(results, str) else results
+    grouped = {}
     for result in results or []:
-        doctype, name = result.get("doctype"), result.get("name")
-        if doctype not in (INVOICE, ADJUSTMENT) or not result.get("ok"):
+        grouped.setdefault((result.get("doctype"), result.get("name")), []).append(result)
+    for (doctype, name), parts in grouped.items():
+        if not doctype or not all(p.get("ok") for p in parts):
             continue
         frappe.get_doc(doctype, name).check_permission("read")
+        main = next((p for p in parts if not p.get("parent")), parts[0])
         state = _state(doctype, name)
+        state.medoc_id = main.get("id") or state.medoc_id
         state.transferred_at, state.transferred_by = now_datetime(), frappe.session.user
-        _apply(state, result)
+        _apply(state, main)
         state.flags.ignore_permissions = True
         state.save()
         medoc_export.mark(doctype, name, "connector", state.medoc_id)
-    return states([(r.get("doctype"), r.get("name")) for r in results or []])
+    return states(list(grouped))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -426,7 +469,8 @@ def tax_documents(organization, date_from, date_to, kind=None, counterparty=None
 
 @frappe.whitelist()
 def reports(organization, date_from, date_to, ready_only=1):
-    """«Звітність»: the regulated reports with an XML of ДПС whose period ends in the period."""
+    """«Звітність»: the regulated reports with an XML of ДПС whose period ends in the period, with their forms and the
+    states of M.E.Doc; `forms` — whether every blank of the report is taught to M.E.Doc already."""
     if not organization:
         frappe.throw(_("Виберіть організацію"))
     frappe.has_permission("Organization", doc=organization, throw=True)
@@ -434,14 +478,20 @@ def reports(organization, date_from, date_to, ready_only=1):
                                                                  ["reports", "statistics"], ready_only)
              if frappe.has_permission(d, "read", doc=n)]
     exported = medoc_export.last_exports(items)
+    known = states(items)
     rows = []
     for doctype, name in items:
-        doc = frappe.db.get_value(REPORT, name, ["report_kind", "period_from", "period_to", "status"], as_dict=True)
+        doc = frappe.db.get_value(REPORT, name, ["report_kind", "period_from", "period_to", "status", "report_type"],
+                                  as_dict=True)
         last = exported.get((doctype, name))
+        state = known.get(f"{doctype}\x01{name}") or {}
         rows.append({"doctype": doctype, "name": name, "code": doc.report_kind,
                      "title": frappe.db.get_value("Report Kind", doc.report_kind, "title") or doc.report_kind,
                      "period_from": str(doc.period_from or ""), "period_to": str(doc.period_to or ""),
-                     "report_status": doc.status,
+                     "report_status": doc.status, "report_type": doc.report_type,
+                     "medoc_id": state.get("medoc_id"), "transferred_at": state.get("transferred_at") or None,
+                     "status": state.get("status") or "", "send_status": state.get("send_status"),
+                     "doc_status": state.get("doc_status"),
                      "exported_at": str(last["exported_at"]) if last else None})
     return {"rows": rows}
 
@@ -452,6 +502,9 @@ def settings():
     defaults = medoc_export.defaults()
     organizations = {o.name: {"title": o.title, "edrpou": o.edrpou or o.rnokpp or "", "dept": ""}
                      for o in frappe.get_list("Organization", fields=["name", "title", "edrpou", "rnokpp"])}
+    from hivefirm.tax_reporting import medoc_primary
+
     return {**defaults, "port": PORT, "connector_version": CONNECTOR_VERSION, "organizations": organizations,
+            "primary_kinds": {d: k["title"] for d, k in medoc_primary.DOCTYPES.items()},
             "downloads": {"x64": "/assets/hivefirm/medoc/hivefirm-medoc.exe",
                           "x86": "/assets/hivefirm/medoc/hivefirm-medoc-32.exe"}}

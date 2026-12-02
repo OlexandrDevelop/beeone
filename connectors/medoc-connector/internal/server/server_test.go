@@ -382,3 +382,45 @@ func hasCall(list []string, s string) bool {
 	}
 	return false
 }
+
+func TestV11InfoCalibrateTemplate(t *testing.T) {
+	e := newEnv(t, true)
+	m := body(t, e.do("GET", "/v1/info", "", ""))
+	if f, _ := m["features"].([]any); len(f) != 5 || f[0] != "primary" || f[4] != "template" {
+		t.Errorf("features %v", m)
+	}
+
+	e.fake.Fields = map[string][]string{"": {"N11"}}
+	medoc.NewCalID = func(blank string) string { return "HFCAL-" + blank + "-T" }
+	w := e.do("POST", "/v1/calibrate", site, `{"blank":"J0200126","period":"2026-09-01","period_type":0,"kind":"report"}`)
+	m = body(t, w)
+	if w.Code != 200 || m["ok"] != true || m["blank"] != "J0200126" || m["xml"] != e.fake.SignXML {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	f := m["fields"].([]any)[0].(map[string]any)
+	if f["dataset"] != "" || f["name"] != "N11" || f["marker"] != "900001" || f["kind"] != "number" || f["row"] != float64(1) {
+		t.Errorf("field %v", f)
+	}
+	if s, ok := m["skipped"].([]any); !ok || len(s) != 0 {
+		t.Errorf("skipped %v", m["skipped"])
+	}
+	if !hasCall(e.fake.Log(), "App.MoveToTrash(HFCAL-J0200126-T)") {
+		t.Errorf("no trash: %v", e.fake.Log())
+	}
+	if w := e.do("POST", "/v1/calibrate", site, `{"blank":"B","period":"2026-09-01","kind":"x"}`); w.Code != 400 {
+		t.Errorf("bad kind: %d %s", w.Code, w.Body)
+	}
+
+	m = body(t, e.do("POST", "/v1/template", site, `{"blank":"1С82ВН"}`))
+	if m["ok"] != true || m["xml"] != "<TEMPLATE/>" || !hasCall(e.fake.Log(), "PD.GetTemplate(7,1С82ВН)") {
+		t.Errorf("template %v", m)
+	}
+	e.fake.FailOn["PD.GetTemplate(7,НЕМА)"] = errors.New("Бланк НЕМА не знайдено")
+	m = body(t, e.do("POST", "/v1/template", site, `{"blank":"НЕМА"}`))
+	if m["ok"] != false || m["error"] != "medoc_error" || m["message"] != "Бланк НЕМА не знайдено" {
+		t.Errorf("template error %v", m)
+	}
+	if e.fake.Live() != 0 {
+		t.Error("leak")
+	}
+}

@@ -88,85 +88,146 @@ hivefirm.medoc = {
 
 	no_connector(items) {
 		const d = new frappe.ui.Dialog({
-			title: __("HiveFirm Конектор не знайдено"),
+			title: __("HiveFirm Конектор не відповідає"),
 			fields: [{
 				fieldtype: "HTML",
-				options: `<p>${__("Щоб передавати документи в M.E.Doc в один клік, на цьому комп'ютері (де встановлено M.E.Doc) має працювати HiveFirm Конектор.")}</p>
-					<ol><li>${__("Завантажте конектор:")} <a href="/assets/hivefirm/medoc/hivefirm-medoc.exe" download style="color: var(--blue-500); text-decoration: underline;">hivefirm-medoc.exe</a>
-					(${__("для 32-розрядного M.E.Doc —")} <a href="/assets/hivefirm/medoc/hivefirm-medoc-32.exe" download style="color: var(--blue-500); text-decoration: underline;">hivefirm-medoc-32.exe</a>).</li>
-					<li>${__("Запустіть його один раз: він встановиться сам і запускатиметься разом з Windows.")}</li>
-					<li>${__("Дозвольте цьому сайту передавати документи, коли конектор запитає.")}</li></ol>
-					<p class="small">${__("Конектор уже запущено (є значок біля годинника)? Відкрийте")} <a href="http://127.0.0.1:47321/v1/info" target="_blank" style="color: var(--blue-500); text-decoration: underline;">http://127.0.0.1:47321/v1/info</a>:
-					${__("якщо там текст з «connector», дозвольте цьому сайту доступ до пристроїв локальної мережі (значок ліворуч від адреси сайту → «Доступ до локальної мережі» → «Дозволити») і оновіть сторінку.")}</p>
-					<p class="text-muted small">${__("Без конектора документи можна зберегти файлом XML і імпортувати в M.E.Doc вручну.")}</p>`,
+				options: `<div class="md-install">
+					<p>${__("Щоб передавати документи в M.E.Doc в один клік, на цьому комп'ютері (де встановлено M.E.Doc) має працювати HiveFirm Конектор.")}</p>
+					<ol class="md-steps">
+						<li><b>${__("Завантажте")}</b> <a class="md-link" href="/assets/hivefirm/medoc/hivefirm-medoc.exe" download>hivefirm-medoc.exe</a>
+							<span class="md-muted">(${__("32-розрядний M.E.Doc —")} <a class="md-link" href="/assets/hivefirm/medoc/hivefirm-medoc-32.exe" download>hivefirm-medoc-32.exe</a>)</span></li>
+						<li><b>${__("Запустіть")}</b> ${__("один раз: програма встановиться сама і запускатиметься разом з Windows. На синьому вікні Windows — «Докладніше» → «Виконати однаково».")}</li>
+						<li><b>${__("Дозвольте")}</b> ${__("цьому сайту передавати документи, коли конектор і браузер запитають.")}</li>
+					</ol>
+					<p class="md-muted">${__("Значок уже біля годинника? Відкрийте")} <a class="md-link" href="http://127.0.0.1:47321/v1/info" target="_blank">127.0.0.1:47321/v1/info</a>:
+					${__("якщо там текст з «connector» — дозвольте сайту доступ до локальної мережі (значок ліворуч від адреси → «Доступ до локальної мережі» → «Дозволити») і оновіть сторінку.")}</p></div>`,
 			}],
-			primary_action_label: __("Зберегти XML"),
+			primary_action_label: items && items.length ? __("Зберегти XML замість цього") : __("Зрозуміло"),
 			primary_action() {
 				d.hide();
-				hivefirm.medoc.export_package(items, 0);
+				if (items && items.length) hivefirm.medoc.export_package(items, 0);
 			},
 		});
 		d.show();
 	},
 
-	// items [{doctype, name}], opts {send: 0|1|2, open}; resolves to the states of the documents
+	// the window of a transfer: a line per document of HiveFirm (wait → spinner → done / warning / error)
+	progress(items, titles) {
+		const esc = frappe.utils.escape_html;
+		const d = new frappe.ui.Dialog({ title: __("Передача в M.E.Doc"), size: "large" });
+		const $b = $(d.body).html(`<div class="md-progress">
+			<div class="md-progress-head"><div class="md-progress-text">${__("Готуємо дані…")}</div><div class="md-progress-count"></div></div>
+			<div class="md-bar"><i style="width: 0%"></i></div>
+			<div class="md-progress-list">${items.map((it, i) => `<div class="md-pi" data-i="${i}"><span class="md-pi-ico wait"></span>
+				<span class="md-pi-title">${esc(titles[i] || it.name)}</span><span class="md-pi-msg"></span></div>`).join("")}</div></div>`);
+		d.$wrapper.find(".modal-footer").hide();
+		d.show();
+		const api = {
+			text(t) { $b.find(".md-progress-text").text(t); },
+			bar(done, all) {
+				$b.find(".md-bar i").css("width", `${all ? Math.round((done * 100) / all) : 0}%`);
+				$b.find(".md-progress-count").text(all ? `${done} / ${all}` : "");
+			},
+			set(i, state, msg) {
+				const $r = $b.find(`.md-pi[data-i=${i}]`);
+				$r.find(".md-pi-ico").attr("class", `md-pi-ico ${state}`);
+				$r.find(".md-pi-msg").html(msg ? esc(msg) : "");
+				if (state === "busy") $r[0].scrollIntoView({ block: "nearest" });
+			},
+			finish(summary, ok) {
+				$b.find(".md-progress-text").html(`<span class="md-final ${ok ? "ok" : "warn"}">${esc(summary)}</span>`);
+				d.set_primary_action(__("Готово"), () => d.hide());
+				d.$wrapper.find(".modal-footer").show();
+			},
+			dialog: d,
+		};
+		return api;
+	},
+
+	// the blanks of the reports M.E.Doc has not taught yet: /v1/calibrate → save_calibration, one by one
+	calibrate(forms, ui) {
+		return forms.reduce((chain, form, i) => chain.then(() => {
+			ui && ui.text(__("Налаштовую форму {0} у M.E.Doc ({1} з {2})…", [form.blank, i + 1, forms.length]));
+			return hivefirm.medoc.connector("/v1/calibrate", form, 300000).then((answer) => {
+				if (!answer.ok) throw new Error(__("Форма {0}: {1}", [form.blank, answer.message || answer.error]));
+				return frappe.xcall("hivefirm.tax_reporting.medoc_forms.save_calibration", {
+					blank: form.blank, result: answer, medoc_version: (hivefirm.medoc.info || {}).medoc || "" });
+			});
+		}), Promise.resolve());
+	},
+
+	// items [{doctype, name, title?}], opts {send: 0|1|2, open}; one push per document of HiveFirm (a report goes with
+	// its appendices) so the window shows the progress; resolves to the states of the documents
 	transfer(items, opts) {
 		opts = opts || {};
-		let errors = [];
+		const titles = items.map((it) => it.title || `${__(it.doctype)} ${it.name}`);
+		const clean = items.map((it) => ({ doctype: it.doctype, name: it.name }));
 		return hivefirm.medoc.connector("/v1/info").then((info) => {
 			if (!info.ok) {
-				if (info.error === "no_connector") hivefirm.medoc.no_connector(items);
+				if (info.error === "no_connector") hivefirm.medoc.no_connector(clean);
 				else frappe.msgprint({ title: __("Медове стикування"), indicator: "red", message: frappe.utils.escape_html(info.message) });
 				return null;
 			}
-			frappe.dom.freeze(__("Передаємо до M.E.Doc…"));
-			return frappe
-				.xcall(hivefirm.medoc.DOCKING + "payloads", { items })
+			hivefirm.medoc.info = info;
+			const ui = hivefirm.medoc.progress(clean, titles);
+			const results = [];
+			let done = 0, failed = 0, warned = 0;
+			const payloads = () => frappe.xcall(hivefirm.medoc.DOCKING + "payloads", { items: clean });
+			return payloads()
+				.then((r) => (r.calibrate || []).length ? hivefirm.medoc.calibrate(r.calibrate, ui).then(payloads) : r)
 				.then((r) => {
-					errors = (r.errors || []).slice();
-					const by_firm = {};
-					for (const doc of r.docs || []) (by_firm[doc.edrpou] = by_firm[doc.edrpou] || []).push(doc);
-					return Object.keys(by_firm).reduce((chain, edrpou) => chain.then((all) =>
-						hivefirm.medoc.connector("/v1/push", {
-							edrpou, dept: "", send: cint(opts.send), open: !!opts.open,
-							docs: by_firm[edrpou].map((d) => ({ id: d.id, blank: d.blank, period: d.period, steps: d.steps })),
+					const by_doc = {};
+					for (const doc of r.docs || []) (by_doc[`${doc.doctype}\u0001${doc.name}`] = by_doc[`${doc.doctype}\u0001${doc.name}`] || []).push(doc);
+					const errors = {};
+					for (const e of r.errors || []) errors[`${e.doctype}\u0001${e.name}`] = e.error;
+					ui.bar(0, clean.length);
+					return clean.reduce((chain, it, i) => chain.then(() => {
+						const key = `${it.doctype}\u0001${it.name}`;
+						if (errors[key] || !by_doc[key]) {
+							failed++;
+							ui.set(i, "err", errors[key] || __("Форму звіту не налаштовано"));
+							ui.bar(++done, clean.length);
+							return;
+						}
+						ui.set(i, "busy", __("передаю…"));
+						ui.text(__("Передаю {0} з {1}…", [i + 1, clean.length]));
+						const docs = by_doc[key];
+						return hivefirm.medoc.connector("/v1/push", {
+							edrpou: docs[0].edrpou, dept: "", send: cint(opts.send), open: !!opts.open,
+							docs: docs.map((d) => ({ id: d.id, blank: d.blank, period: d.period, steps: d.steps,
+								kind: d.kind || "report", period_type: d.period_type || 0, parent: d.parent || undefined,
+								number: d.number || undefined, date: d.date || undefined })),
 						}, 600000).then((answer) => {
 							const by_id = {};
 							for (const res of answer.results || []) by_id[res.id] = res;
-							for (const d of by_firm[edrpou]) {
-								const res = by_id[d.id] || { ok: false, error: answer.error, message: answer.message };
-								all.push({ ...res, doctype: d.doctype, name: d.name });
-								if (!res.ok) errors.push({ doctype: d.doctype, name: d.name, error: res.message || res.error });
-							}
-							return all;
-						})), Promise.resolve([]));
+							const mine = docs.map((d) => ({ ...(by_id[d.id] || { ok: false, error: answer.error, message: answer.message }),
+								id: d.id, parent: d.parent, doctype: it.doctype, name: it.name }));
+							results.push(...mine);
+							const bad = mine.find((x) => !x.ok);
+							const warnings = mine.flatMap((x) => x.warnings || []);
+							if (bad) { failed++; ui.set(i, "err", bad.message || bad.error); }
+							else if (warnings.length) { warned++; ui.set(i, "warn", __("передано; зауваження: {0}", [warnings.slice(0, 3).join("; ")])); }
+							else ui.set(i, "ok", docs.length > 1 ? __("передано разом з додатками ({0})", [docs.length - 1]) : __("передано"));
+							ui.bar(++done, clean.length);
+						});
+					}), Promise.resolve());
 				})
-				.then((results) => {
-					const done = results.filter((x) => x.ok);
-					return (done.length ? frappe.xcall(hivefirm.medoc.DOCKING + "save_results", { results: done }) : Promise.resolve({}))
+				.then(() => {
+					const ok = results.filter((x) => x.ok);
+					return (ok.length ? frappe.xcall(hivefirm.medoc.DOCKING + "save_results", { results }) : Promise.resolve({}))
 						.then((states) => {
-							frappe.dom.unfreeze();
-							hivefirm.medoc.report(done, errors);
+							const passed = clean.length - failed;
+							ui.finish(failed
+								? __("Передано {0} з {1}; з помилками: {2}", [passed, clean.length, failed])
+								: __("Усі документи передано в M.E.Doc ({0})", [passed]) + (warned ? ` · ${__("із зауваженнями: {0}", [warned])}` : ""), !failed);
 							return states;
 						});
 				})
 				.catch((e) => {
-					frappe.dom.unfreeze();
+					ui.finish(e.message || String(e), false);
 					throw e;
 				});
 		});
-	},
-
-	report(done, errors) {
-		const esc = frappe.utils.escape_html;
-		const lines = [__("Передано в M.E.Doc: {0}", [done.length])];
-		for (const x of done) {
-			if ((x.warnings || []).length) lines.push(`<span class="text-muted small">${esc(x.name)}: ${esc(x.warnings.join("; "))}</span>`);
-		}
-		for (const e of errors) {
-			lines.push(`<a href="/app/${frappe.router.slug(e.doctype)}/${encodeURIComponent(e.name)}">${esc(e.name)}</a>: <span class="text-danger">${esc(e.error || "")}</span>`);
-		}
-		frappe.msgprint({ title: __("Медове стикування"), indicator: errors.length ? "orange" : "green", message: lines.join("<br>") });
 	},
 
 	show_mark(frm) {
@@ -186,10 +247,8 @@ for (const doctype of hivefirm.medoc.DOCTYPES) {
 			if (frm.is_new()) return;
 			// the tax invoice and the adjustment have an XML only when posted (erpn_body)
 			if (doctype !== "Regulated Report" && frm.doc.docstatus !== 1) return;
-			if (doctype !== "Regulated Report") {
-				frm.add_custom_button(__("Передати в M.E.Doc"), () =>
-					hivefirm.medoc.transfer([{ doctype, name: frm.docname }], { open: true }), __("ДПС"));
-			}
+			frm.add_custom_button(__("Передати в M.E.Doc"), () =>
+				hivefirm.medoc.transfer([{ doctype, name: frm.docname, title: frm.doc.title || frm.docname }], { open: true }), __("ДПС"));
 			frm.add_custom_button(__("Вивантажити в M.E.Doc"), () => hivefirm.medoc.export_document(frm), __("ДПС"));
 			hivefirm.medoc.show_mark(frm);
 		},

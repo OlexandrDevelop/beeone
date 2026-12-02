@@ -16,6 +16,15 @@ type Step struct {
 	Rows    []Row  `json:"rows"`
 }
 
+// Document kinds (v1.1).
+const (
+	KindReport  = "report"  // regulated report, tax invoice, adjustment: OpenOrCreateByExDocID
+	KindPrimary = "primary" // primary document: GetPrimaryDocs().OpenOrCreateDocument
+)
+
+// periodTypes is ZPeriodTypEnum: month, quarter, half-year, 9 months, year.
+var periodTypes = map[int]bool{0: true, 10: true, 20: true, 25: true, 30: true}
+
 // PushDoc is one document of POST /v1/push.
 type PushDoc struct {
 	ID     string `json:"id"`
@@ -23,7 +32,71 @@ type PushDoc struct {
 	Period string `json:"period"`
 	Steps  []Step `json:"steps"`
 
+	// v1.1
+	Kind       string `json:"kind"`        // "" = report
+	PeriodType int    `json:"period_type"` // ZPeriodTypEnum (report only)
+	Parent     string `json:"parent"`      // ExDocID of the packet's main document
+	Number     string `json:"number"`      // primary only
+	Date       string `json:"date"`        // primary only
+
 	period time.Time
+	date   time.Time
+}
+
+// docTarget is what opens the document: kind, blank, period(+type), number/date.
+type docTarget struct {
+	kind       string
+	periodType int
+	period     time.Time
+	number     string
+	date       time.Time
+}
+
+func (d *PushDoc) target() docTarget {
+	return docTarget{kind: d.Kind, periodType: d.PeriodType, period: d.period, number: d.Number, date: d.date}
+}
+
+// validateTarget checks kind/period/period_type/number/date of a document
+// (what is the subject of messages, e.g. "Документ X: ").
+func validateTarget(what string, kind *string, period string, periodType int, number, date string) (p, dt time.Time, e *Error) {
+	switch *kind {
+	case "":
+		*kind = KindReport
+	case KindReport, KindPrimary:
+	default:
+		return p, dt, Errf(CodeBadRequest, "%skind має бути \"report\" або \"primary\"", what)
+	}
+	if !periodTypes[periodType] {
+		return p, dt, Errf(CodeBadRequest, "%speriod_type має бути 0, 10, 20, 25 або 30", what)
+	}
+	if *kind == KindReport {
+		if number != "" || date != "" {
+			return p, dt, Errf(CodeBadRequest, "%snumber і date задаються лише для kind \"primary\"", what)
+		}
+		t, err := ParseDate(period)
+		if err != nil {
+			return p, dt, Errf(CodeBadRequest, "%speriod — %v", what, err)
+		}
+		return t, dt, nil
+	}
+	if periodType != 0 {
+		return p, dt, Errf(CodeBadRequest, "%sдля первинного документа period_type завжди 0", what)
+	}
+	if strings.TrimSpace(period) != "" {
+		t, err := ParseDate(period)
+		if err != nil {
+			return p, dt, Errf(CodeBadRequest, "%speriod — %v", what, err)
+		}
+		p = t
+	}
+	if strings.TrimSpace(date) != "" {
+		t, err := ParseDate(date)
+		if err != nil {
+			return p, dt, Errf(CodeBadRequest, "%sdate — %v", what, err)
+		}
+		dt = t
+	}
+	return p, dt, nil
 }
 
 // PushRequest is the body of POST /v1/push.
@@ -56,13 +129,33 @@ func (r *PushRequest) Validate() *Error {
 		if strings.TrimSpace(d.Blank) == "" {
 			return Errf(CodeBadRequest, "Документ %s: немає blank", d.ID)
 		}
-		t, err := ParseDate(d.Period)
-		if err != nil {
-			return Errf(CodeBadRequest, "Документ %s: period — %v", d.ID, err)
+		p, dt, e := validateTarget("Документ "+d.ID+": ", &d.Kind, d.Period, d.PeriodType, d.Number, d.Date)
+		if e != nil {
+			return e
 		}
-		d.period = t
+		d.period, d.date = p, dt
+		if d.Parent != "" {
+			if d.Parent == d.ID {
+				return Errf(CodeBadRequest, "Документ %s: parent не може бути самим документом", d.ID)
+			}
+			for _, later := range r.Docs[i+1:] {
+				if later.ID == d.Parent {
+					return Errf(CodeBadRequest, "Документ %s: головний документ %s має йти в docs перед додатком", d.ID, d.Parent)
+				}
+			}
+		}
 	}
 	return nil
+}
+
+// needsOrg reports whether any document is primary (needs SeekOrg).
+func (r *PushRequest) needsOrg() bool {
+	for _, d := range r.Docs {
+		if d.Kind == KindPrimary {
+			return true
+		}
+	}
+	return false
 }
 
 // DocResult is one element of "results".
@@ -139,32 +232,157 @@ func showDept(s string) string {
 }
 
 // CheckFirm implements step 2: the company open in M.E.Doc must match.
-func CheckFirm(app App, edrpou, dept string, l Logger) *Error {
+// Returns App.SeekOrg(edrpou, dept) (0 when edrpou is empty: nothing checked).
+func CheckFirm(app App, edrpou, dept string, l Logger) (int, *Error) {
 	if strings.TrimSpace(edrpou) == "" {
-		return nil
+		return 0, nil
 	}
 	cur, err := app.GetCurrEdrpou()
 	if err != nil {
 		logf(l, "COM GetCurrEdrpou: %v", err)
-		return FromErr(err)
+		return 0, FromErr(err)
 	}
 	curDept, err := app.GetCurrDept()
 	if err != nil {
 		logf(l, "COM GetCurrDept: %v", err)
-		return FromErr(err)
+		return 0, FromErr(err)
 	}
 	if normEdrpou(cur) != normEdrpou(edrpou) || normDept(curDept) != normDept(dept) {
-		return Errf(CodeFirmMismatch,
+		return 0, Errf(CodeFirmMismatch,
 			"Підприємство відкрите в M.E.Doc (ЄДРПОУ %s, філія %s) не відповідає вибраному в HiveFirm (ЄДРПОУ %s, філія %s)",
 			strings.TrimSpace(cur), showDept(curDept), strings.TrimSpace(edrpou), showDept(dept))
 	}
 	org, err := app.SeekOrg(edrpou, dept)
 	if err != nil {
 		logf(l, "COM SeekOrg: %v", err)
-		return FromErr(err)
+		return 0, FromErr(err)
 	}
 	logf(l, "SeekOrg(%s, %q) = %d", edrpou, dept, org)
-	return nil
+	return org, nil
+}
+
+// resolveOrg returns orgId for primary documents: CheckFirm when edrpou is
+// given, otherwise SeekOrg of the company open in M.E.Doc. 0 → firm_mismatch.
+func resolveOrg(app App, edrpou, dept string, l Logger) (int, *Error) {
+	if strings.TrimSpace(edrpou) != "" {
+		org, e := CheckFirm(app, edrpou, dept, l)
+		if e != nil {
+			return 0, e
+		}
+		if org == 0 {
+			return 0, orgNotFound(edrpou, dept)
+		}
+		return org, nil
+	}
+	cur, err := app.GetCurrEdrpou()
+	if err != nil {
+		logf(l, "COM GetCurrEdrpou: %v", err)
+		return 0, FromErr(err)
+	}
+	curDept, err := app.GetCurrDept()
+	if err != nil {
+		logf(l, "COM GetCurrDept: %v", err)
+		return 0, FromErr(err)
+	}
+	cur, curDept = strings.TrimSpace(cur), strings.TrimSpace(curDept)
+	org, err := app.SeekOrg(cur, curDept)
+	if err != nil {
+		logf(l, "COM SeekOrg: %v", err)
+		return 0, FromErr(err)
+	}
+	logf(l, "SeekOrg(%s, %q) = %d", cur, curDept, org)
+	if org == 0 {
+		return 0, orgNotFound(cur, curDept)
+	}
+	return org, nil
+}
+
+func orgNotFound(edrpou, dept string) *Error {
+	return Errf(CodeFirmMismatch, "Підприємство (ЄДРПОУ %s, філія %s) не знайдено в M.E.Doc (SeekOrg повернув 0)",
+		strings.TrimSpace(edrpou), showDept(dept))
+}
+
+// openDoc opens or creates the document: OpenOrCreateByExDocID for reports,
+// GetPrimaryDocs().OpenOrCreateDocument for primary documents.
+func openDoc(app App, s *session, blank, id string, t docTarget) (Doc, error) {
+	if t.kind != KindPrimary {
+		return app.OpenOrCreateByExDocID(blank, t.periodType, t.period, id)
+	}
+	pd, err := s.primaryDocs(app)
+	if err != nil {
+		return nil, err
+	}
+	return pd.OpenOrCreateDocument(s.org, blank, t.number, t.date, id)
+}
+
+// session holds per-request COM objects created on demand.
+type session struct {
+	org    int
+	pd     PrimaryDocs
+	packet PacketDoc
+}
+
+func (s *session) primaryDocs(app App) (PrimaryDocs, error) {
+	if s.pd == nil {
+		pd, err := app.GetPrimaryDocs()
+		if err != nil {
+			return nil, err
+		}
+		s.pd = pd
+	}
+	return s.pd, nil
+}
+
+func (s *session) packetDoc(app App) (PacketDoc, error) {
+	if s.packet == nil {
+		p, err := app.GetPacketDoc()
+		if err != nil {
+			return nil, err
+		}
+		s.packet = p
+	}
+	return s.packet, nil
+}
+
+func (s *session) release() {
+	if s.pd != nil {
+		s.pd.Release()
+		s.pd = nil
+	}
+	if s.packet != nil {
+		s.packet.Release()
+		s.packet = nil
+	}
+}
+
+// packetMessages are the non-zero codes of packetDoc.Add.
+var packetMessages = map[int]string{
+	1: "головний документ не є батьківським",
+	2: "додаток не визначений для пакету",
+	3: "додаток не може бути доданий",
+}
+
+// addToPacket runs packet.Add(parent, id); problems become warnings.
+func addToPacket(app App, s *session, parent, id string, l Logger) []string {
+	p, err := s.packetDoc(app)
+	if err != nil {
+		logf(l, "GetPacketDoc: %v", err)
+		return []string{"Не вдалося додати до пакета " + parent + ": " + err.Error()}
+	}
+	code, err := p.Add(parent, id)
+	if err != nil {
+		logf(l, "packet.Add(%s, %s): %v", parent, id, err)
+		return []string{"Не вдалося додати до пакета " + parent + ": " + err.Error()}
+	}
+	if code == 0 {
+		return nil
+	}
+	logf(l, "packet.Add(%s, %s) = %d", parent, id, code)
+	msg, ok := packetMessages[code]
+	if !ok {
+		msg = "невідомий код"
+	}
+	return []string{fmt.Sprintf("Пакет %s: %s (код %d)", parent, msg, code)}
 }
 
 // errLicence marks a DisableScripts failure inside pushDoc.
@@ -177,13 +395,21 @@ func (e errLicence) Error() string { return e.err.Error() }
 // …); the partial result is still returned.
 func Push(app App, req *PushRequest, l Logger) (*PushResult, *Error) {
 	res := &PushResult{Results: []DocResult{}}
-	if e := CheckFirm(app, req.Edrpou, req.Dept, l); e != nil {
+	s := &session{}
+	defer s.release()
+	if req.needsOrg() {
+		org, e := resolveOrg(app, req.Edrpou, req.Dept, l)
+		if e != nil {
+			return res, e
+		}
+		s.org = org
+	} else if _, e := CheckFirm(app, req.Edrpou, req.Dept, l); e != nil {
 		return res, e
 	}
 	var pushed []int // indexes into res.Results
 	for i := range req.Docs {
 		d := &req.Docs[i]
-		warnings, err := pushDoc(app, d, l)
+		warnings, err := pushDoc(app, s, d, l)
 		var lic errLicence
 		if errors.As(err, &lic) {
 			logf(l, "doc %s: licence: %v", d.ID, lic.err)
@@ -196,6 +422,9 @@ func Push(app App, req *PushRequest, l Logger) (*PushResult, *Error) {
 			logf(l, "doc %s: %v", d.ID, err)
 			res.Results = append(res.Results, DocResult{ID: d.ID, OK: false, Error: pe.Code, Message: pe.Message, Warnings: warnings})
 			continue
+		}
+		if d.Parent != "" {
+			warnings = append(warnings, addToPacket(app, s, d.Parent, d.ID, l)...)
 		}
 		res.Results = append(res.Results, DocResult{ID: d.ID, OK: true, Warnings: warnings})
 		pushed = append(pushed, len(res.Results)-1)
@@ -259,8 +488,8 @@ func sendDocs(app App, res *PushResult, pushed []int, mode int) (int, error) {
 
 // pushDoc transfers one document. Returns warnings (missing fields) and an
 // error; errLicence when DisableScripts failed.
-func pushDoc(app App, d *PushDoc, l Logger) (warnings []string, err error) {
-	doc, err := app.OpenOrCreateByExDocID(d.Blank, d.period, d.ID)
+func pushDoc(app App, s *session, d *PushDoc, l Logger) (warnings []string, err error) {
+	doc, err := openDoc(app, s, d.Blank, d.ID, d.target())
 	if err != nil {
 		trash(app, d.ID, l)
 		return nil, err
@@ -392,9 +621,10 @@ func Statuses(app App, ids []string, l Logger) map[string]*DocStatus {
 
 // FieldsRequest is the body of POST /v1/fields.
 type FieldsRequest struct {
-	Blank    string   `json:"blank"`
-	Period   string   `json:"period"`
-	Datasets []string `json:"datasets"`
+	Blank      string   `json:"blank"`
+	Period     string   `json:"period"`
+	PeriodType int      `json:"period_type"`
+	Datasets   []string `json:"datasets"`
 }
 
 // TempIDPrefix starts temporary ExDocIDs used by /v1/fields.
@@ -417,12 +647,15 @@ func Fields(app App, req *FieldsRequest, l Logger) (map[string][]string, *Error)
 	if err != nil {
 		return nil, Errf(CodeBadRequest, "period — %v", err)
 	}
+	if !periodTypes[req.PeriodType] {
+		return nil, Errf(CodeBadRequest, "period_type має бути 0, 10, 20, 25 або 30")
+	}
 	sets := req.Datasets
 	if len(sets) == 0 {
 		sets = []string{""}
 	}
 	id := NewTempID()
-	doc, err := app.OpenOrCreateByExDocID(req.Blank, period, id)
+	doc, err := app.OpenOrCreateByExDocID(req.Blank, req.PeriodType, period, id)
 	if err != nil {
 		logf(l, "fields: OpenOrCreateByExDocID: %v", err)
 		trash(app, id, l)

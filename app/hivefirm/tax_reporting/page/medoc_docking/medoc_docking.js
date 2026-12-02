@@ -1,14 +1,43 @@
 // Copyright (c) 2026, HiveFirm contributors
 // License: MIT. See LICENSE
 
-// «Медове стикування» (docs/звітність/медове-стикування.md): the page of «Медова стиковка» of 1С in HiveFirm — the tabs
-// «Первинні документи», «Податкові документи», «Звітність», «Налаштування»; the period, the organization and the
-// counterparty; the table with the marks, the sums and the statuses of M.E.Doc; «Передати в M.E.Doc» through
-// HiveFirm Конектор (hivefirm.medoc.transfer), «Оновити статус в ЄРПН», the XML files when there is no connector.
+// «Медове стикування» (docs/звітність/медове-стикування.md): «Медова стиковка» of 1С in HiveFirm. The state of
+// HiveFirm Конектор and of M.E.Doc; the tabs «Первинні документи», «Податкові документи», «Звітність»,
+// «Налаштування»; the organization, the period, the counterparty and the kind; the table with the marks, the sums and
+// the statuses of M.E.Doc; «Передати в M.E.Doc» (hivefirm.medoc.transfer: the transfer window, the forms of the
+// reports learned on the way), «Оновити статуси», «Відкрити в M.E.Doc», «Зберегти XML».
 frappe.provide("hivefirm.medoc_docking");
 
 const DOCKING = "hivefirm.tax_reporting.medoc_docking.";
+const PRIMARY = "hivefirm.tax_reporting.medoc_primary.";
 const PREFS = "hivefirm_medoc_docking";
+
+const ICONS = {
+	primary: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+	tax: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
+	reports: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+	settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+	plug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg>',
+	check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+	alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>',
+	send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>',
+	refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+	open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+	file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+	play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
+	search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+	info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
+	empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg>',
+	honey: '<svg viewBox="0 0 52 52"><defs><linearGradient id="mdg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd54a"/><stop offset="1" stop-color="#f2a100"/></linearGradient></defs><path d="M26 3 46 14.5v23L26 49 6 37.5v-23z" fill="url(#mdg)"/><path d="M26 13.5 36.5 19.5v12L26 37.5 15.5 31.5v-12z" fill="none" stroke="#fff" stroke-width="2.4" opacity=".9"/><path d="M21 25.5h10M26 20.5v10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+};
+
+// GetSendSTTByExDocID / GetDocStatus → the colour of the pill
+const SEND_TONE = { 0: "info", 1: "warn", 2: "warn", 3: "warn", 4: "info", 6: "info", 9: "ok", 10: "bad", 11: "bad", 12: "warn", 13: "",
+	14: "info", 15: "info", 16: "bad", 17: "warn", 19: "info", 20: "ok", 32: "bad" };
+const ERPN_TONE = { 4: "info", 6: "info", 9: "ok", 10: "bad", 110: "bad", 111: "ok", 112: "bad", 113: "warn" };
+const TYPE_COLOR = { "Tax Invoice": "#2563eb", "Tax Invoice Adjustment": "#7c3aed", "Regulated Report": "#0f766e",
+	"Sales Shipment": "#0891b2", "Service Act": "#ca8a04", "Sales Invoice For Payment": "#db2777", "Reconciliation Act": "#4f46e5",
+	"Customer Return": "#dc2626" };
 
 hivefirm.medoc_docking.period = function (kind) {
 	const today = frappe.datetime.str_to_obj(frappe.datetime.get_today());
@@ -21,10 +50,10 @@ hivefirm.medoc_docking.period = function (kind) {
 			monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
 			return [ymd(monday), ymd(today)];
 		}
-		case "month": return [ymd(new Date(y, m, 1)), ymd(today)];
+		case "month": return [ymd(new Date(y, m, 1)), ymd(new Date(y, m + 1, 0))];
 		case "last_month": return [ymd(new Date(y, m - 1, 1)), ymd(new Date(y, m, 0))];
-		case "quarter": return [ymd(new Date(y, Math.floor(m / 3) * 3, 1)), ymd(today)];
-		case "year": return [ymd(new Date(y, 0, 1)), ymd(today)];
+		case "quarter": return [ymd(new Date(y, Math.floor(m / 3) * 3, 1)), ymd(new Date(y, Math.floor(m / 3) * 3 + 3, 0))];
+		case "year": return [ymd(new Date(y, 0, 1)), ymd(new Date(y, 11, 31))];
 	}
 	return null;
 };
@@ -32,333 +61,412 @@ hivefirm.medoc_docking.period = function (kind) {
 const init_medoc_docking = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: __("Медове стикування"), single_column: true });
 	const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
+	const money = (v) => format_number(v || 0, null, 2);
+	const date = (v) => (v ? frappe.datetime.str_to_user(String(v).slice(0, 10)) : "");
 	const key = (r) => `${r.doctype}\u0001${r.name}`;
-	const prefs = Object.assign({ send: 0, open: 1, tab: "tax" }, JSON.parse(localStorage.getItem(PREFS) || "{}"));
+	const prefs = Object.assign({ send: 0, open: 1, tab: "tax", quick: "last_month" }, JSON.parse(localStorage.getItem(PREFS) || "{}"));
 	const save_prefs = () => localStorage.setItem(PREFS, JSON.stringify(prefs));
-	const state = { settings: {}, tax: [], reports: [], checked: new Set(), checked_reports: new Set(), info: null };
+	const state = { settings: {}, info: null, rows: { primary: [], tax: [], reports: [] }, loaded: {}, checked: new Set(),
+		view: "all", search: "", sort: null, loading: false };
 
-	page.add_inner_button(__("Запуск M.E.Doc"), () =>
-		hivefirm.medoc.connector("/v1/launch", {}).then((r) => (r.ok ? check_connector() : hivefirm.medoc.no_connector([]))));
-	page.add_inner_button(__("Інструкція"), () => show_help());
+	$(page.body).html(`<div class="md">
+		<div class="md-hero">
+			<div class="md-brand"><div class="md-logo">${ICONS.honey}</div>
+				<div><h2>${__("Медове стикування")}</h2><p>${__("Документи HiveFirm у M.E.Doc в один клік — як «Медова стиковка» з 1С")}</p></div></div>
+			<div class="md-conn"><div class="md-conn-dot md-pulse">${ICONS.plug}</div>
+				<div class="md-conn-text"><div class="md-conn-title">${__("Перевіряю конектор…")}</div><div class="md-conn-sub">&nbsp;</div></div>
+				<div class="md-conn-acts">
+					<button class="md-btn md-launch" title="${__("Запустити M.E.Doc на цьому комп'ютері")}">${ICONS.play}${__("Запуск M.E.Doc")}</button>
+					<button class="md-btn ghost md-recheck" title="${__("Перевірити ще раз")}">${ICONS.refresh}</button>
+				</div></div>
+		</div>
+		<div class="md-tabs">
+			${["primary", "tax", "reports", "settings"].map((t) => `<button class="md-tab" data-tab="${t}">${ICONS[t]}<span>${{
+				primary: __("Первинні документи"), tax: __("Податкові документи"), reports: __("Звітність"), settings: __("Налаштування") }[t]}</span>${
+				t !== "settings" ? `<span class="md-count" data-count="${t}">·</span>` : ""}</button>`).join("")}
+		</div>
+		<div class="md-filters"></div>
+		<div class="md-body"></div>
+	</div>`);
+	const $md = $(page.body).find(".md");
+	const $filters = $md.find(".md-filters");
+	const $body = $md.find(".md-body");
 
-	const $root = $(page.body).html(`
-		<div class="medoc-docking" style="padding: 12px 15px;">
-			<div class="medoc-connector small" style="margin-bottom: 10px;"></div>
-			<ul class="nav nav-tabs medoc-tabs" role="tablist">
-				<li class="nav-item"><a class="nav-link" data-tab="primary" href="#">${__("Первинні документи")}</a></li>
-				<li class="nav-item"><a class="nav-link" data-tab="tax" href="#">${__("Податкові документи")}</a></li>
-				<li class="nav-item"><a class="nav-link" data-tab="reports" href="#">${__("Звітність")}</a></li>
-				<li class="nav-item"><a class="nav-link" data-tab="settings" href="#">${__("Налаштування")}</a></li>
-			</ul>
-			<div class="medoc-filters" style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; padding: 12px 0 6px;"></div>
-			<div class="medoc-tab" data-tab="primary"></div>
-			<div class="medoc-tab" data-tab="tax"></div>
-			<div class="medoc-tab" data-tab="reports"></div>
-			<div class="medoc-tab" data-tab="settings"></div>
-		</div>`);
-	const $filters = $root.find(".medoc-filters");
-
-	// ---------------------------------------------------------------- the filters (as the header of the processing)
-	const control = (df) => {
-		const $w = $(`<div style="min-width: ${df.width || 160}px;"></div>`).appendTo($filters);
-		const c = frappe.ui.form.make_control({ df, parent: $w, render_input: true, only_input: false });
+	// ---------------------------------------------------------------- the filters
+	const field = (label, df, width) => {
+		const $w = $(`<div class="md-f" style="width: ${width}px;"><label>${label}</label></div>`).appendTo($filters);
+		const c = frappe.ui.form.make_control({ df: { ...df, label: "" }, parent: $w, render_input: true });
 		c.refresh();
 		return c;
 	};
-	const org = control({ fieldname: "organization", label: __("Організація"), fieldtype: "Link", options: "Organization", width: 220,
-		change: () => reload() });
-	const quick = control({ fieldname: "quick", label: __("Період відбору"), fieldtype: "Select", width: 170,
-		options: [
-			{ value: "", label: __("Довільний") }, { value: "today", label: __("За сьогодні") },
-			{ value: "week", label: __("З початку тижня") }, { value: "month", label: __("З початку місяця") },
-			{ value: "last_month", label: __("Минулий місяць") }, { value: "quarter", label: __("З початку кварталу") },
-			{ value: "year", label: __("З початку року") },
-		],
-		change: () => {
-			const range = hivefirm.medoc_docking.period(quick.get_value());
-			if (!range) return;
-			from.set_value(range[0]);
-			to.set_value(range[1]).then(() => reload());
-		} });
-	const from = control({ fieldname: "date_from", label: __("Період:"), fieldtype: "Date", width: 130 });
-	const to = control({ fieldname: "date_to", label: __("по"), fieldtype: "Date", width: 130 });
-	const party = control({ fieldname: "counterparty", label: __("Контрагент:"), fieldtype: "Link", options: "Counterparty", width: 220 });
-	const party_exclude = control({ fieldname: "counterparty_exclude", label: __("крім цього"), fieldtype: "Check", width: 90 });
-	const kind = control({ fieldname: "kind", label: __("Тип"), fieldtype: "Select", width: 190,
-		options: [
-			{ value: "", label: __("Усі податкові документи") }, { value: "invoices", label: __("Податкові накладні") },
-			{ value: "adjustments", label: __("Розрахунки коригування") },
-		] });
-	const ready = control({ fieldname: "ready_only", label: __("Лише готові звіти"), fieldtype: "Check", width: 130, default: 1 });
-	ready.set_value(1);
-	const $list = $(`<button class="btn btn-default btn-sm">${__("Вивести список")}</button>`)
-		.appendTo($("<div></div>").appendTo($filters)).on("click", () => reload());
+	const org = field(__("Організація"), { fieldname: "organization", fieldtype: "Link", options: "Organization",
+		change: () => { check_connector(); reload(); } }, 230);
+	const $quick = $(`<div class="md-f"><label>${__("Період")}</label><div class="md-chips">${[
+		["today", __("Сьогодні")], ["week", __("Тиждень")], ["month", __("Місяць")], ["last_month", __("Минулий місяць")],
+		["quarter", __("Квартал")], ["year", __("Рік")]].map(([k, l]) => `<button class="md-chip" data-q="${k}">${l}</button>`).join("")}</div></div>`)
+		.appendTo($filters);
+	const $range = $('<div class="md-range"></div>').appendTo($filters);
+	const from = frappe.ui.form.make_control({ df: { fieldname: "date_from", fieldtype: "Date", change: () => custom_dates() },
+		parent: $('<div class="md-f"><label>' + __("З") + "</label></div>").appendTo($range), render_input: true });
+	const to = frappe.ui.form.make_control({ df: { fieldname: "date_to", fieldtype: "Date", change: () => custom_dates() },
+		parent: $('<div class="md-f"><label>' + __("По") + "</label></div>").appendTo($range), render_input: true });
+	from.refresh(); to.refresh();
+	const party = field(__("Контрагент"), { fieldname: "counterparty", fieldtype: "Link", options: "Counterparty", change: () => reload() }, 210);
+	const kind = field(__("Вид"), { fieldname: "kind", fieldtype: "Select", options: [{ value: "", label: __("Усі") }], change: () => reload() }, 190);
+	const ready = field(__("Звіти"), { fieldname: "ready_only", fieldtype: "Select", options: [
+		{ value: "1", label: __("Лише готові до подання") }, { value: "0", label: __("Усі, крім чернеток") }], change: () => reload() }, 200);
+	const $search = $(`<div class="md-search">${ICONS.search}<input type="search" placeholder="${__("Пошук: номер, контрагент, ІПН…")}"></div>`)
+		.appendTo($filters);
+	$search.find("input").on("input", frappe.utils.debounce((e) => { state.search = e.target.value.trim().toLowerCase(); render(); }, 150));
+
+	let quiet = false;
+	function set_quick(q) {
+		const range = hivefirm.medoc_docking.period(q);
+		if (!range) return;
+		prefs.quick = q; save_prefs();
+		$quick.find(".md-chip").removeClass("on").filter(`[data-q=${q}]`).addClass("on");
+		quiet = true;
+		Promise.all([from.set_value(range[0]), to.set_value(range[1])]).then(() => { quiet = false; reload(); });
+	}
+	function custom_dates() {
+		if (quiet) return;
+		$quick.find(".md-chip").removeClass("on");
+		prefs.quick = ""; save_prefs();
+		reload();
+	}
+	$quick.on("click", ".md-chip", (e) => set_quick($(e.currentTarget).data("q")));
+
+	const KINDS = {
+		primary: () => [{ value: "", label: __("Усі первинні") }, ...Object.entries(state.settings.primary_kinds || {}).map(([v, l]) => ({ value: v, label: __(l) }))],
+		tax: () => [{ value: "", label: __("ПН і РК") }, { value: "invoices", label: __("Податкові накладні") }, { value: "adjustments", label: __("Розрахунки коригування") }],
+	};
 
 	// ---------------------------------------------------------------- the tabs
 	function show_tab(tab) {
-		prefs.tab = tab;
-		save_prefs();
-		$root.find(".medoc-tabs .nav-link").removeClass("active").filter(`[data-tab=${tab}]`).addClass("active");
-		$root.find(".medoc-tab").hide().filter(`[data-tab=${tab}]`).show();
-		const filters = tab === "tax" || tab === "reports";
-		$filters.toggle(filters);
-		$(party.wrapper).parent().toggle(tab === "tax");
-		$(party_exclude.wrapper).parent().toggle(tab === "tax");
-		$(kind.wrapper).parent().toggle(tab === "tax");
-		$(ready.wrapper).parent().toggle(tab === "reports");
-		if (tab === "settings") render_settings();
-		if (tab === "primary") render_primary();
-		if (filters) reload();
+		prefs.tab = tab; save_prefs();
+		state.checked = new Set(); state.view = "all"; state.sort = null;
+		$md.find(".md-tab").removeClass("on").filter(`[data-tab=${tab}]`).addClass("on");
+		const lists = tab !== "settings";
+		$filters.toggle(lists);
+		$(party.wrapper).closest(".md-f").toggle(tab !== "reports");
+		$(kind.wrapper).closest(".md-f").toggle(tab !== "reports");
+		$(ready.wrapper).closest(".md-f").toggle(tab === "reports");
+		if (KINDS[tab]) { kind.df.options = KINDS[tab](); kind.refresh(); kind.set_value(""); }
+		if (tab === "settings") return render_settings();
+		render();
+		reload();
 	}
-	$root.find(".medoc-tabs .nav-link").on("click", (e) => {
-		e.preventDefault();
-		show_tab($(e.currentTarget).data("tab"));
-	});
+	$md.find(".md-tabs").on("click", ".md-tab", (e) => show_tab($(e.currentTarget).data("tab")));
 
 	// ---------------------------------------------------------------- the connector
 	function check_connector() {
-		const $c = $root.find(".medoc-connector");
-		return hivefirm.medoc.connector("/v1/info", undefined, 4000).then((info) => {
+		const $c = $md.find(".md-conn");
+		return hivefirm.medoc.connector("/v1/info", undefined, 5000).then((info) => {
 			state.info = info.ok ? info : null;
-			if (!info.ok) {
-				$c.html(`<span class="indicator-pill red">${__("Конектор не запущено")}</span>
-					<a href="#" class="medoc-install" style="margin-left: 8px;">${__("Як встановити")}</a>`);
-				$c.find(".medoc-install").on("click", (e) => { e.preventDefault(); hivefirm.medoc.no_connector([]); });
-				return;
-			}
-			const firm = info.running
-				? __("M.E.Doc {0}, відкрите підприємство: ЄДРПОУ {1}{2}", [esc(info.medoc), esc(info.edrpou), info.dept ? ", " + __("філія") + " " + esc(info.dept) : ""])
-				: __("M.E.Doc не запущено");
+			hivefirm.medoc.info = state.info;
 			const ours = (state.settings.organizations || {})[org.get_value()] || {};
-			const mismatch = info.running && ours.edrpou && info.edrpou && ours.edrpou !== info.edrpou;
-			$c.html(`<span class="indicator-pill ${info.running && !mismatch ? "green" : "orange"}">${__("Конектор {0}", [esc(info.connector)])}</span>
-				<span style="margin-left: 8px;">${firm}</span>
-				${mismatch ? `<div class="text-danger">${__("Підприємство, відкрите в M.E.Doc, не відповідає вибраній організації (ЄДРПОУ {0}). Відкрийте в M.E.Doc потрібне підприємство.", [esc(ours.edrpou)])}</div>` : ""}`);
+			const strip = (v) => String(v || "").replace(/^0+/, "");
+			let tone = "bad", title, sub;
+			if (!info.ok) {
+				title = __("Конектор не відповідає");
+				sub = `<a class="md-link md-install" href="#">${__("Встановити або дозволити доступ")}</a>`;
+			} else if (!info.running) {
+				tone = "warn";
+				title = __("Конектор {0} · M.E.Doc не запущено", [esc(info.connector)]);
+				sub = __("Запустіть M.E.Doc і відкрийте підприємство");
+			} else if (ours.edrpou && info.edrpou && strip(ours.edrpou) !== strip(info.edrpou)) {
+				tone = "warn";
+				title = __("M.E.Doc {0} · інше підприємство", [esc(info.medoc)]);
+				sub = `<span class="bad">${__("Відкрито ЄДРПОУ {0}, а організація — {1}", [esc(info.edrpou), esc(ours.edrpou)])}</span>`;
+			} else {
+				tone = "ok";
+				title = __("Підключено · M.E.Doc {0}", [esc(info.medoc)]);
+				sub = __("Конектор {0} · підприємство ЄДРПОУ {1}{2}", [esc(info.connector), esc(info.edrpou),
+					info.dept ? ", " + __("філія") + " " + esc(info.dept) : ""]) + (info.busy ? " · " + __("зайнятий передачею") : "");
+			}
+			$c.removeClass("ok warn bad").addClass(tone);
+			$c.find(".md-conn-dot").removeClass("md-pulse").html(tone === "ok" ? ICONS.check : tone === "warn" ? ICONS.alert : ICONS.plug);
+			$c.find(".md-conn-title").html(title);
+			$c.find(".md-conn-sub").html(sub);
+			$c.find(".md-install").on("click", (e) => { e.preventDefault(); hivefirm.medoc.no_connector([]); });
 		});
 	}
+	$md.find(".md-recheck").on("click", () => check_connector());
+	$md.find(".md-launch").on("click", () => hivefirm.medoc.connector("/v1/launch", {}).then((r) => {
+		if (!r.ok) return r.error === "no_connector" ? hivefirm.medoc.no_connector([]) : frappe.msgprint(esc(r.message));
+		frappe.show_alert({ message: __("M.E.Doc запускається…"), indicator: "blue" });
+		setTimeout(check_connector, 8000);
+	}));
 
-	// ---------------------------------------------------------------- «Податкові документи»
+	// ---------------------------------------------------------------- the data
+	function args() {
+		return { organization: org.get_value(), date_from: from.get_value(), date_to: to.get_value() };
+	}
 	function reload() {
-		if (!org.get_value() || !from.get_value() || !to.get_value()) return;
-		check_connector();
-		if (prefs.tab === "tax") {
-			return frappe.xcall(DOCKING + "tax_documents", {
-				organization: org.get_value(), date_from: from.get_value(), date_to: to.get_value(),
-				kind: kind.get_value() || null, counterparty: party.get_value() || null,
-				counterparty_exclude: party_exclude.get_value() ? 1 : 0,
-			}).then((r) => {
-				state.tax = r.rows || [];
-				state.checked = new Set([...state.checked].filter((k) => state.tax.some((row) => key(row) === k)));
-				render_tax();
-			});
-		}
-		if (prefs.tab === "reports") {
-			return frappe.xcall(DOCKING + "reports", {
-				organization: org.get_value(), date_from: from.get_value(), date_to: to.get_value(),
-				ready_only: ready.get_value() ? 1 : 0,
-			}).then((r) => {
-				state.reports = r.rows || [];
-				render_reports();
-			});
-		}
+		const tab = prefs.tab;
+		if (tab === "settings" || !org.get_value() || !from.get_value() || !to.get_value()) return;
+		state.loading = true;
+		render();
+		let call;
+		if (tab === "tax") call = frappe.xcall(DOCKING + "tax_documents", { ...args(), kind: kind.get_value() || null, counterparty: party.get_value() || null });
+		else if (tab === "reports") call = frappe.xcall(DOCKING + "reports", { ...args(), ready_only: cint(ready.get_value() || 1) });
+		else call = frappe.xcall(PRIMARY + "documents", { ...args(), kind: kind.get_value() || null, counterparty: party.get_value() || null });
+		return call.then((r) => {
+			if (prefs.tab !== tab) return;
+			state.rows[tab] = r.rows || [];
+			state.loading = false;
+			state.checked = new Set([...state.checked].filter((k) => state.rows[tab].some((row) => key(row) === k)));
+			$md.find(`[data-count=${tab}]`).text(state.rows[tab].length);
+			render();
+		}, () => { state.loading = false; render(); });
 	}
 
-	function bottom_panel(id) {
-		return `<div class="medoc-bottom" style="display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 8px;">
-			<div><b>${__("Передача документів:")}</b>
-				<label style="margin-left: 8px; font-weight: normal;"><input type="radio" name="send-${id}" value="0"> ${__("Не відправляти")}</label>
-				<label style="margin-left: 8px; font-weight: normal;"><input type="radio" name="send-${id}" value="1"> ${__("Підготувати до відправки в ДПС")}</label>
-				<label style="margin-left: 8px; font-weight: normal;"><input type="radio" name="send-${id}" value="2"> ${__("Підготувати до відправки Контрагенту")}</label>
-			</div>
-			<label style="font-weight: normal;"><input type="checkbox" class="medoc-open"> ${__("Після передачі відкрити документи у M.E.Doc")}</label>
-		</div>`;
+	// ---------------------------------------------------------------- the table
+	const COLUMNS = {
+		tax: [
+			{ id: "type", title: __("Вид"), html: (r) => `<span class="md-type" style="--c: ${TYPE_COLOR[r.doctype]}"><i></i>${esc(r.doctype === "Tax Invoice" ? __("ПН") : __("РК"))}</span>` },
+			{ id: "number", title: __("№"), cls: "num", html: (r) => link(r, r.number || r.name) },
+			{ id: "date", title: __("Дата"), html: (r) => esc(date(r.date)) },
+			{ id: "party", title: __("Контрагент"), cls: "party", html: (r) => `${esc(r.party)}${r.tin ? `<div class="sub">${__("ІПН")} ${esc(r.tin)}</div>` : ""}` },
+			{ id: "base", title: __("Без ПДВ"), cls: "r", html: (r) => money(r.base) },
+			{ id: "vat", title: __("ПДВ"), cls: "r", html: (r) => money(r.vat) },
+			{ id: "total", title: __("Всього"), cls: "r", html: (r) => `<b>${money(r.total)}</b>` },
+			{ id: "status", title: __("M.E.Doc"), html: (r) => medoc_pill(r) },
+			{ id: "erpn", title: __("ЄРПН"), html: (r) => erpn_pill(r) },
+		],
+		reports: [
+			{ id: "title", title: __("Звіт"), html: (r) => `<span class="md-type" style="--c: ${TYPE_COLOR[r.doctype]}"><i></i>${link(r, r.title)}</span><div class="sub">${esc(r.code)}${r.report_type ? " · " + esc(__(r.report_type)) : ""}</div>` },
+			{ id: "period_to", title: __("Період"), html: (r) => `${esc(date(r.period_from))} — ${esc(date(r.period_to))}` },
+			{ id: "report_status", title: __("Стан звіту"), html: (r) => `<span class="md-pill ${["accepted", "checked", "signed", "sent"].includes(r.report_status) ? "ok" : r.report_status === "rejected" ? "bad" : ""}">${esc(__(r.report_status || ""))}</span>` },
+			{ id: "status", title: __("M.E.Doc"), html: (r) => medoc_pill(r) },
+			{ id: "exported_at", title: __("XML"), html: (r) => (r.exported_at ? `<span class="sub">${esc(date(r.exported_at))}</span>` : "") },
+		],
+		primary: [
+			{ id: "type", title: __("Вид"), html: (r) => `<span class="md-type" style="--c: ${TYPE_COLOR[r.doctype] || "#64748b"}"><i></i>${esc(__(r.type || r.doctype))}</span>` },
+			{ id: "number", title: __("№"), cls: "num", html: (r) => link(r, r.number || r.name) },
+			{ id: "date", title: __("Дата"), html: (r) => esc(date(r.date)) },
+			{ id: "party", title: __("Контрагент"), cls: "party", html: (r) => `${esc(r.party)}${r.edrpou ? `<div class="sub">${__("ЄДРПОУ")} ${esc(r.edrpou)}</div>` : ""}` },
+			{ id: "total", title: __("Сума"), cls: "r", html: (r) => `<b>${money(r.total)}</b>` },
+			{ id: "status", title: __("M.E.Doc"), html: (r) => medoc_pill(r) },
+		],
+	};
+	const link = (r, text) => `<a href="/app/${frappe.router.slug(r.doctype)}/${encodeURIComponent(r.name)}">${esc(text)}</a>`;
+	function medoc_pill(r) {
+		if (!r.transferred_at) return `<span class="md-pill none">${__("Не передано")}</span>`;
+		const tone = r.doc_status === 3 ? "bad" : SEND_TONE[r.send_status] ?? "info";
+		return `<span class="md-pill ${tone}" title="${esc(__("Передано {0}", [frappe.datetime.str_to_user(r.transferred_at)]))}">${esc(r.status || __("Передано"))}</span>`;
+	}
+	function erpn_pill(r) {
+		if (r.erpn) return `<span class="md-pill ${ERPN_TONE[r.send_status] || "info"}">${esc(r.erpn)}</span>`;
+		if (r.erpn_status === "registered") return `<span class="md-pill ok">${__("Зареєстровано")}</span>`;
+		return '<span class="sub">—</span>';
 	}
 
-	function render_tax() {
-		const $t = $root.find(".medoc-tab[data-tab=tax]");
-		const rows = state.tax;
-		const checked = rows.filter((r) => state.checked.has(key(r)));
+	function visible() {
+		let rows = state.rows[prefs.tab] || [];
+		if (state.view === "new") rows = rows.filter((r) => !r.transferred_at);
+		if (state.view === "sent") rows = rows.filter((r) => r.transferred_at);
+		if (state.view === "attention") rows = rows.filter((r) => r.doc_status === 3 || [10, 11, 16, 32].includes(r.send_status));
+		if (state.search) rows = rows.filter((r) => [r.number, r.party, r.tin, r.edrpou, r.title, r.code, r.name]
+			.some((v) => v && String(v).toLowerCase().includes(state.search)));
+		if (state.sort) {
+			const { id, dir } = state.sort;
+			rows = rows.slice().sort((a, b) => (a[id] > b[id] ? 1 : a[id] < b[id] ? -1 : 0) * dir);
+		}
+		return rows;
+	}
+
+	function render() {
+		const tab = prefs.tab;
+		if (tab === "settings") return;
+		const all = state.rows[tab] || [];
+		const rows = visible();
+		const cols = COLUMNS[tab];
+		const checked = all.filter((r) => state.checked.has(key(r)));
+		const sent = all.filter((r) => r.transferred_at).length;
+		const accepted = all.filter((r) => [9, 20].includes(r.send_status) || r.erpn_status === "registered").length;
+		const attention = all.filter((r) => r.doc_status === 3 || [10, 11, 16, 32].includes(r.send_status)).length;
 		const sum = (list, f) => list.reduce((s, r) => s + (r[f] || 0), 0);
-		$t.html(`
-			<div class="medoc-toolbar" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
-				<button class="btn btn-primary btn-sm medoc-push">${__("Передати в M.E.Doc")}</button>
-				<button class="btn btn-default btn-sm medoc-status">${__("Оновити статус в ЄРПН")}</button>
-				<button class="btn btn-default btn-sm medoc-show">${__("Відкрити в M.E.Doc")}</button>
-				<button class="btn btn-default btn-sm medoc-all">${__("Виділити все")}</button>
-				<button class="btn btn-default btn-sm medoc-none">${__("Зняти все")}</button>
-				<button class="btn btn-default btn-sm medoc-xml">${__("Зберегти XML")}</button>
+		const note = tab === "primary" && !Object.keys(state.settings.primary_kinds || {}).length
+			? `<div class="md-note honey">${ICONS.info}<div>${__("Передача первинних документів у M.E.Doc готується. Податкові документи і звіти вже передаються.")}</div></div>` : "";
+		const report_note = tab === "reports"
+			? `<div class="md-note">${ICONS.info}<div>${__("Першу передачу кожної форми звіту конектор готує сам: вивчає бланк у M.E.Doc (кілька секунд) і запам'ятовує. Звіт іде разом з додатками.")}</div></div>` : "";
+		$body.html(`${note}${report_note}
+			<div class="md-kpis">
+				<div class="md-kpi"><div class="l">${__("Документів за період")}</div><div class="v">${all.length}</div><div class="s">${esc(date(from.get_value()))} — ${esc(date(to.get_value()))}</div></div>
+				<div class="md-kpi acc"><div class="l">${__("Обрано")}</div><div class="v">${checked.length}</div><div class="s">${tab === "reports" ? __("звітів") : __("на суму {0}", [money(sum(checked, "total"))])}</div></div>
+				<div class="md-kpi honey"><div class="l">${__("Передано в M.E.Doc")}</div><div class="v">${sent}</div><div class="s">${__("не передано: {0}", [all.length - sent])}</div></div>
+				<div class="md-kpi ok"><div class="l">${tab === "tax" ? __("Зареєстровано в ЄРПН") : __("Прийнято")}</div><div class="v">${accepted}</div><div class="s">${__("за даними M.E.Doc")}</div></div>
+				<div class="md-kpi ${attention ? "bad" : ""}"><div class="l">${__("Потребують уваги")}</div><div class="v">${attention}</div><div class="s">${__("помилки, відхилені")}</div></div>
 			</div>
-			<div style="overflow: auto; max-height: calc(100vh - 360px);">
-			<table class="table table-bordered table-condensed table-hover" style="margin: 0;">
-				<thead style="position: sticky; top: 0; background: var(--card-bg, #fff);"><tr>
-					<th style="width: 28px;"><input type="checkbox" class="medoc-check-all" ${rows.length && checked.length === rows.length ? "checked" : ""}></th>
-					<th>${__("Тип")}</th><th>${__("№")}</th><th>${__("Дата")}</th><th>${__("Контрагент")}</th><th>${__("ІПН")}</th>
-					<th class="text-right">${__("Сума без ПДВ")}</th><th class="text-right">${__("Сума ПДВ")}</th><th class="text-right">${__("Всього")}</th>
-					<th>${__("Статус відправки та перевірки")}</th><th>${__("Статус реєстрації ЄРПН")}</th>
-				</tr></thead>
-				<tbody>${rows.length ? rows.map((r, i) => `<tr data-i="${i}" style="cursor: default;">
-					<td><input type="checkbox" class="medoc-check" data-i="${i}" ${state.checked.has(key(r)) ? "checked" : ""}></td>
-					<td>${esc(__(r.type))}</td>
-					<td><a href="/app/${frappe.router.slug(r.doctype)}/${encodeURIComponent(r.name)}">${esc(r.number || r.name)}</a></td>
-					<td>${esc(r.date ? frappe.datetime.str_to_user(r.date) : "")}</td>
-					<td>${esc(r.party)}</td><td>${esc(r.tin)}</td>
-					<td class="text-right">${format_number(r.base, null, 2)}</td><td class="text-right">${format_number(r.vat, null, 2)}</td>
-					<td class="text-right">${format_number(r.total, null, 2)}</td>
-					<td>${r.transferred_at ? esc(r.status || __("Передано {0}", [frappe.datetime.str_to_user(r.transferred_at)])) : `<span class="text-muted">${__("Не передано")}</span>`}</td>
-					<td>${esc(r.erpn)}</td>
-				</tr>`).join("") : `<tr><td colspan="11" class="text-muted text-center">${__("За період документів немає")}</td></tr>`}</tbody>
-			</table></div>
-			<div class="small" style="margin-top: 6px;">
-				${__("Всього:")} <b>${rows.length}</b> &nbsp; ${__("Обрано:")} <b>${checked.length}</b> &nbsp;
-				${__("Всього без ПДВ:")} <b>${format_number(sum(checked, "base"), null, 2)}</b> &nbsp;
-				${__("Всього ПДВ:")} <b>${format_number(sum(checked, "vat"), null, 2)}</b> &nbsp;
-				${__("Всього:")} <b>${format_number(sum(checked, "total"), null, 2)}</b> &nbsp;
-				${__("Сформовані в M.E.Doc:")} <b>${rows.filter((r) => r.transferred_at).length}</b>
+			<div class="md-toolbar">
+				<div class="md-seg">${[["all", __("Усі"), all.length], ["new", __("Не передані"), all.length - sent], ["sent", __("Передані"), sent], ["attention", __("Увага"), attention]]
+					.map(([v, l, n]) => `<button data-view="${v}" class="${state.view === v ? "on" : ""}">${l}<span class="md-count">${n}</span></button>`).join("")}</div>
+				<span class="sp"></span>
+				<button class="md-btn md-status">${ICONS.refresh}${__("Оновити статуси")}</button>
+				<button class="md-btn md-show">${ICONS.open}${__("Відкрити в M.E.Doc")}</button>
+				<button class="md-btn md-xml">${ICONS.file}${__("Зберегти XML")}</button>
 			</div>
-			${bottom_panel("tax")}`);
-		$t.find(`input[name=send-tax][value=${cint(prefs.send)}]`).prop("checked", true);
-		$t.find(".medoc-open").prop("checked", !!prefs.open);
-		$t.find("input[name=send-tax]").on("change", (e) => { prefs.send = cint(e.target.value); save_prefs(); });
-		$t.find(".medoc-open").on("change", (e) => { prefs.open = e.target.checked ? 1 : 0; save_prefs(); });
-		$t.find(".medoc-check").on("change", (e) => {
+			<div class="md-card"><div class="md-scroll"><table class="md-t">
+				<thead><tr><th class="ck nosort"><input type="checkbox" class="md-all" ${rows.length && rows.every((r) => state.checked.has(key(r))) ? "checked" : ""}></th>
+					${cols.map((c) => `<th class="${c.cls || ""}" data-sort="${c.id}">${c.title}${state.sort && state.sort.id === c.id ? `<span class="ar">${state.sort.dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("")}</tr></thead>
+				<tbody>${state.loading ? [1, 2, 3, 4, 5].map(() => `<tr><td class="ck"></td>${cols.map(() => '<td><div class="md-skel"></div></td>').join("")}</tr>`).join("")
+					: rows.length ? rows.map((r, i) => `<tr data-i="${i}" class="${state.checked.has(key(r)) ? "sel" : ""}">
+						<td class="ck"><input type="checkbox" data-i="${i}" ${state.checked.has(key(r)) ? "checked" : ""}></td>
+						${cols.map((c) => `<td class="${c.cls || ""}">${c.html(r)}</td>`).join("")}</tr>`).join("")
+					: `<tr><td colspan="${cols.length + 1}"><div class="md-empty">${ICONS.empty}<b>${all.length ? __("Нічого не знайдено") : __("За період документів немає")}</b>${
+						all.length ? __("Змініть пошук або фільтр") : __("Виберіть інший період або організацію")}</div></td></tr>`}</tbody>
+			</table></div></div>
+			<div class="md-actionbar">
+				<div class="md-sum">${__("Обрано")} <b>${checked.length}</b>${tab === "reports" ? "" : ` · ${__("на суму")} <b>${money(sum(checked, "total"))}</b>`}</div>
+				<span class="sp"></span>
+				<div class="md-after"><span class="l">${__("Після передачі")}</span>
+					<div class="md-seg md-send">${[[0, __("Лишити чернеткою")], [1, __("До відправки в ДПС")], [2, __("До відправки контрагенту")]]
+						.map(([v, l]) => `<button data-send="${v}" class="${cint(prefs.send) === v ? "on" : ""}">${l}</button>`).join("")}</div>
+					<label class="md-switch"><input type="checkbox" class="md-open" ${prefs.open ? "checked" : ""}><i></i>${__("Відкрити в M.E.Doc")}</label>
+				</div>
+				<button class="md-btn primary md-push" ${checked.length ? "" : "disabled"}>${ICONS.send}${checked.length ? __("Передати в M.E.Doc ({0})", [checked.length]) : __("Передати в M.E.Doc")}</button>
+			</div>`);
+
+		const $t = $body.find(".md-t");
+		$t.on("change", "tbody input[type=checkbox]", (e) => {
 			const r = rows[$(e.target).data("i")];
 			e.target.checked ? state.checked.add(key(r)) : state.checked.delete(key(r));
-			render_tax();
+			render();
 		});
-		$t.find(".medoc-check-all").on("change", (e) => {
-			state.checked = e.target.checked ? new Set(rows.map(key)) : new Set();
-			render_tax();
-		});
-		$t.find(".medoc-all").on("click", () => { state.checked = new Set(rows.map(key)); render_tax(); });
-		$t.find(".medoc-none").on("click", () => { state.checked = new Set(); render_tax(); });
-		$t.find("tbody tr[data-i]").on("dblclick", (e) => {
+		$t.on("click", "tbody tr", (e) => {
+			if ($(e.target).closest("a, input").length) return;
 			const r = rows[$(e.currentTarget).data("i")];
-			frappe.set_route("Form", r.doctype, r.name);
+			if (!r) return;
+			state.checked.has(key(r)) ? state.checked.delete(key(r)) : state.checked.add(key(r));
+			render();
 		});
-		const picked = () => rows.filter((r) => state.checked.has(key(r)));
-		$t.find(".medoc-push").on("click", () => {
-			const items = picked().map((r) => ({ doctype: r.doctype, name: r.name }));
-			if (!items.length) return frappe.msgprint(__("Позначте документи для передачі"));
-			if (cint(prefs.send) && !confirm_send()) return;
-			hivefirm.medoc.transfer(items, { send: cint(prefs.send), open: !!prefs.open }).then((s) => s && reload());
+		$t.find(".md-all").on("change", (e) => {
+			rows.forEach((r) => (e.target.checked ? state.checked.add(key(r)) : state.checked.delete(key(r))));
+			render();
 		});
-		$t.find(".medoc-status").on("click", () => refresh_statuses(picked().length ? picked() : rows));
-		$t.find(".medoc-show").on("click", () => {
-			const r = picked()[0];
-			if (!r) return frappe.msgprint(__("Позначте документ"));
-			if (!r.transferred_at) return frappe.msgprint(__("Документ ще не передано в M.E.Doc"));
+		$t.find("th[data-sort]").on("click", (e) => {
+			const id = $(e.currentTarget).data("sort");
+			state.sort = state.sort && state.sort.id === id ? { id, dir: -state.sort.dir } : { id, dir: 1 };
+			render();
+		});
+		$body.find(".md-toolbar .md-seg").on("click", "button", (e) => { state.view = $(e.currentTarget).data("view"); render(); });
+		$body.find(".md-send").on("click", "button", (e) => { prefs.send = cint($(e.currentTarget).data("send")); save_prefs(); render(); });
+		$body.find(".md-open").on("change", (e) => { prefs.open = e.target.checked ? 1 : 0; save_prefs(); });
+		const picked = () => all.filter((r) => state.checked.has(key(r)));
+		$body.find(".md-push").on("click", () => push(picked()));
+		$body.find(".md-status").on("click", () => refresh_statuses(picked().length ? picked() : all));
+		$body.find(".md-show").on("click", () => {
+			const r = picked().find((x) => x.transferred_at);
+			if (!r) return frappe.msgprint(__("Позначте документ, уже переданий у M.E.Doc"));
 			hivefirm.medoc.connector("/v1/show", { id: r.medoc_id }).then((a) => {
 				if (!a.ok) a.error === "no_connector" ? hivefirm.medoc.no_connector([]) : frappe.msgprint(esc(a.message));
 			});
 		});
-		$t.find(".medoc-xml").on("click", () => {
-			const items = picked().map((r) => ({ doctype: r.doctype, name: r.name }));
-			if (!items.length) return frappe.msgprint(__("Позначте документи"));
-			hivefirm.medoc.export_package(items, 0);
+		$body.find(".md-xml").on("click", () => {
+			const items = picked().filter((r) => hivefirm.medoc.DOCTYPES.includes(r.doctype)).map((r) => ({ doctype: r.doctype, name: r.name }));
+			if (!items.length) return frappe.msgprint(__("Позначте податкові документи або звіти: первинні документи файлом XML ДПС не формуються"));
+			hivefirm.medoc.export_package(items, 0).then(() => reload());
 		});
 	}
 
-	function confirm_send() {
-		return window.confirm(cint(prefs.send) === 1
-			? __("Документи буде підготовлено для відправки в ДПС. Підписи потрібно накласти в M.E.Doc. Продовжити?")
-			: __("Документи буде підготовлено для відправки Контрагенту. Підписи потрібно накласти в M.E.Doc. Продовжити?"));
+	function push(rows) {
+		if (!rows.length) return;
+		const send = cint(prefs.send);
+		const go = () => hivefirm.medoc.transfer(rows.map((r) => ({ doctype: r.doctype, name: r.name,
+			title: prefs.tab === "reports" ? `${r.title} (${date(r.period_from)} — ${date(r.period_to)})` : `${__(r.type || r.doctype)} № ${r.number || r.name} · ${r.party || ""}` })),
+			{ send, open: !!prefs.open }).then((s) => s && reload());
+		if (!send) return go();
+		frappe.confirm(send === 1
+			? __("Документи буде підготовлено до відправки в ДПС. Підписи КЕП накладаються в M.E.Doc. Продовжити?")
+			: __("Документи буде підготовлено до відправки контрагенту. Підписи КЕП накладаються в M.E.Doc. Продовжити?"), go);
 	}
 
 	function refresh_statuses(rows) {
-		const ids = rows.filter((r) => r.transferred_at).map((r) => r.medoc_id);
+		const ids = rows.filter((r) => r.transferred_at && r.medoc_id).map((r) => r.medoc_id);
 		if (!ids.length) return frappe.msgprint(__("Серед вибраних немає документів, переданих у M.E.Doc"));
+		frappe.show_alert({ message: __("Запитую статуси в M.E.Doc…"), indicator: "blue" });
 		return hivefirm.medoc.connector("/v1/status", { ids }, 120000).then((a) => {
 			if (!a.ok) return a.error === "no_connector" ? hivefirm.medoc.no_connector([]) : frappe.msgprint(esc(a.message));
 			return frappe.xcall(DOCKING + "save_statuses", { statuses: a.statuses || {} }).then(() => {
-				frappe.show_alert({ message: __("Статуси оновлено"), indicator: "green" });
+				frappe.show_alert({ message: __("Статуси оновлено: {0}", [ids.length]), indicator: "green" });
 				reload();
 			});
 		});
 	}
 
-	// ---------------------------------------------------------------- «Звітність»
-	function render_reports() {
-		const $t = $root.find(".medoc-tab[data-tab=reports]");
-		const rows = state.reports;
-		$t.html(`
-			<div class="alert alert-info small" style="margin-bottom: 8px;">${__("Звіти поки передаються в M.E.Doc файлом: «Зберегти XML», потім у M.E.Doc «Файл → Імпорт». Передача звітів через конектор — наступний етап.")}</div>
-			<div class="medoc-toolbar" style="display: flex; gap: 6px; margin-bottom: 6px;">
-				<button class="btn btn-primary btn-sm medoc-xml">${__("Зберегти XML")}</button>
-				<button class="btn btn-default btn-sm medoc-all">${__("Виділити все")}</button>
-				<button class="btn btn-default btn-sm medoc-none">${__("Зняти все")}</button>
-			</div>
-			<table class="table table-bordered table-condensed table-hover"><thead><tr>
-				<th style="width: 28px;"></th><th>${__("Період звіту")}</th><th>${__("Код звіту")}</th><th>${__("Назва")}</th>
-				<th>${__("Стан звіту")}</th><th>${__("Вивантажено")}</th></tr></thead>
-			<tbody>${rows.length ? rows.map((r, i) => `<tr>
-				<td><input type="checkbox" class="medoc-check" data-i="${i}" ${state.checked_reports.has(key(r)) ? "checked" : ""}></td>
-				<td>${esc(frappe.datetime.str_to_user(r.period_from))} — ${esc(frappe.datetime.str_to_user(r.period_to))}</td>
-				<td>${esc(r.code)}</td>
-				<td><a href="/app/regulated-report/${encodeURIComponent(r.name)}">${esc(r.title)}</a></td>
-				<td>${esc(__(r.report_status || ""))}</td>
-				<td>${r.exported_at ? esc(frappe.datetime.str_to_user(r.exported_at)) : ""}</td></tr>`).join("")
-				: `<tr><td colspan="6" class="text-muted text-center">${__("За період звітів немає")}</td></tr>`}</tbody></table>`);
-		$t.find(".medoc-check").on("change", (e) => {
-			const r = rows[$(e.target).data("i")];
-			e.target.checked ? state.checked_reports.add(key(r)) : state.checked_reports.delete(key(r));
-		});
-		$t.find(".medoc-all").on("click", () => { state.checked_reports = new Set(rows.map(key)); render_reports(); });
-		$t.find(".medoc-none").on("click", () => { state.checked_reports = new Set(); render_reports(); });
-		$t.find(".medoc-xml").on("click", () => {
-			const items = rows.filter((r) => state.checked_reports.has(key(r))).map((r) => ({ doctype: r.doctype, name: r.name }));
-			if (!items.length) return frappe.msgprint(__("Позначте звіти"));
-			hivefirm.medoc.export_package(items, 0).then(() => reload());
-		});
-	}
-
-	// ---------------------------------------------------------------- «Первинні документи»
-	function render_primary() {
-		$root.find(".medoc-tab[data-tab=primary]").html(`<div class="alert alert-info small" style="margin-top: 12px;">
-			${__("Передача первинних документів (видаткові накладні, акти, рахунки, акти звірки, повернення, ТТН) у M.E.Doc — наступний етап. Податкові накладні та розрахунки коригування — на вкладці «Податкові документи».")}</div>`);
-	}
-
 	// ---------------------------------------------------------------- «Налаштування»
 	function render_settings() {
 		const s = state.settings;
-		const $t = $root.find(".medoc-tab[data-tab=settings]");
-		$t.html(`<div style="max-width: 760px; padding-top: 12px;">
-			<h5>${__("Налаштування M.E.Doc")}</h5>
-			<p>${__("HiveFirm Конектор — невелика програма на комп'ютері, де встановлено M.E.Doc. Сайт передає їй документи, а вона — у M.E.Doc (так само, як «Медова стиковка» з 1С).")}</p>
-			<p>${__("Завантажити конектор:")} <a href="${esc((s.downloads || {}).x64)}" download style="color: var(--blue-500); text-decoration: underline;">hivefirm-medoc.exe</a>
-				&nbsp;·&nbsp; ${__("для 32-розрядного M.E.Doc:")} <a href="${esc((s.downloads || {}).x86)}" download style="color: var(--blue-500); text-decoration: underline;">hivefirm-medoc-32.exe</a></p>
-			<p class="small text-muted">${__("Запустіть один раз: програма встановиться в профіль користувача Windows (права адміністратора не потрібні) і запускатиметься разом з Windows. Журнал — %LOCALAPPDATA%\\HiveFirm\\Medoc\\connector.log.")}</p>
-			<p><button class="btn btn-default btn-sm medoc-check-conn">${__("Перевірити підключення")}</button></p>
-			<h5 style="margin-top: 18px;">${__("Передача документів")}</h5>
-			${bottom_panel("settings")}
-			<p class="small text-muted" style="margin-top: 10px;">${__("Документ, переданий повторно, оновлюється в M.E.Doc (той самий ідентифікатор), а не дублюється. Підприємство, відкрите в M.E.Doc, має відповідати організації документа (ЄДРПОУ).")}</p>
-			<p class="small text-muted">${__("Для передачі в M.E.Doc має бути підключено можливість «Інтеграція» — та сама умова, що й для «Медової стиковки» з 1С.")}</p>
+		const i = state.info || {};
+		$body.html(`<div class="md-grid2">
+			<div class="md-panel"><h4>${ICONS.plug}${__("HiveFirm Конектор")}</h4>
+				<p>${__("Невелика програма на комп'ютері з M.E.Doc: сайт передає їй документи, а вона — у M.E.Doc через його COM, як «Медова стиковка» з 1С.")}</p>
+				<ol class="md-steps">
+					<li><b>${__("Завантажте")}</b> ${__("конектор для свого M.E.Doc:")}<div class="md-dl" style="margin-top: 6px;">
+						<a class="md-btn" href="${esc((s.downloads || {}).x64)}" download>${ICONS.file}hivefirm-medoc.exe · 64-bit</a>
+						<a class="md-btn" href="${esc((s.downloads || {}).x86)}" download>${ICONS.file}32-bit</a></div></li>
+					<li><b>${__("Запустіть")}</b> ${__("один раз — він встановиться в профіль користувача Windows і запускатиметься разом з Windows. На синьому вікні Windows: «Докладніше» → «Виконати однаково».")}</li>
+					<li><b>${__("Дозвольте")}</b> ${__("цьому сайту передавати документи (вікно конектора і запит браузера про локальну мережу).")}</li>
+				</ol>
+				<dl class="md-kv">
+					<dt>${__("Конектор")}</dt><dd>${state.info ? esc(i.connector) : `<span class="md-pill bad">${__("не відповідає")}</span>`}</dd>
+					<dt>${__("M.E.Doc")}</dt><dd>${state.info ? (i.running ? esc(i.medoc) : __("не запущено")) : "—"}</dd>
+					<dt>${__("Підприємство в M.E.Doc")}</dt><dd>${state.info && i.edrpou ? __("ЄДРПОУ {0}", [esc(i.edrpou)]) : "—"}</dd>
+					<dt>${__("Журнал")}</dt><dd class="md-muted">%LOCALAPPDATA%\\HiveFirm\\Medoc\\connector.log</dd>
+				</dl>
+				<div style="margin-top: 12px;"><button class="md-btn md-recheck2">${ICONS.refresh}${__("Перевірити підключення")}</button></div>
+			</div>
+			<div class="md-panel"><h4>${ICONS.send}${__("Після передачі")}</h4>
+				<p>${__("Що робити з документом у M.E.Doc одразу після передачі (те саме перемикається внизу списку).")}</p>
+				<div class="md-radio">${[[0, __("Лишити чернеткою"), __("Документ з'явиться в M.E.Doc; підписати і відправити — вручну.")],
+					[1, __("Підготувати до відправки в ДПС"), __("M.E.Doc поставить документ у чергу на відправку; лишиться накласти КЕП.")],
+					[2, __("Підготувати до відправки контрагенту"), __("Для первинних документів: обмін з контрагентом через M.E.Doc.")]]
+					.map(([v, l, d]) => `<label class="${cint(prefs.send) === v ? "on" : ""}"><input type="radio" name="md-send" value="${v}" ${cint(prefs.send) === v ? "checked" : ""}><div><b>${l}</b><span>${d}</span></div></label>`).join("")}</div>
+				<label class="md-switch"><input type="checkbox" class="md-open" ${prefs.open ? "checked" : ""}><i></i>${__("Відкривати документи в M.E.Doc після передачі")}</label>
+				<p class="md-muted" style="margin-top: 14px; font-size: 12px;">${__("Повторна передача оновлює той самий документ у M.E.Doc (той самий ідентифікатор), дублів не буде. Підприємство, відкрите в M.E.Doc, має збігатися з організацією документа. Потрібна можливість «Інтеграція» M.E.Doc — та сама, що для «Медової стиковки».")}</p>
+			</div>
+			<div class="md-panel" style="grid-column: 1 / -1;"><h4>${ICONS.reports}${__("Форми звітів у M.E.Doc")}</h4>
+				<p>${__("Конектор один раз вивчає кожен бланк звіту у вашому M.E.Doc і запам'ятовує, яке поле якому рядку XML ДПС відповідає. Після оновлення M.E.Doc форму можна вивчити заново.")}</p>
+				<div class="md-forms-list"><div class="md-skel" style="width: 60%;"></div></div>
+			</div>
 		</div>`);
-		$t.find(`input[name=send-settings][value=${cint(prefs.send)}]`).prop("checked", true);
-		$t.find(".medoc-open").prop("checked", !!prefs.open);
-		$t.find("input[name=send-settings]").on("change", (e) => { prefs.send = cint(e.target.value); save_prefs(); });
-		$t.find(".medoc-open").on("change", (e) => { prefs.open = e.target.checked ? 1 : 0; save_prefs(); });
-		$t.find(".medoc-check-conn").on("click", () => check_connector().then(() => frappe.show_alert(
-			state.info ? { message: __("Конектор працює"), indicator: "green" } : { message: __("Конектор не відповідає"), indicator: "red" })));
-	}
-
-	function show_help() {
-		frappe.msgprint({
-			title: __("Медове стикування"),
-			message: `<ol>
-				<li>${__("Запустіть M.E.Doc і відкрийте в ньому підприємство.")}</li>
-				<li>${__("Виберіть організацію і період, натисніть «Вивести список».")}</li>
-				<li>${__("Позначте документи і натисніть «Передати в M.E.Doc».")}</li>
-				<li>${__("Підпишіть і відправте документи в M.E.Doc (або виберіть «Підготувати до відправки…»).")}</li>
-				<li>${__("«Оновити статус в ЄРПН» підтягне статуси відправки і реєстрації з M.E.Doc.")}</li></ol>`,
-		});
+		$body.find(".md-recheck2").on("click", () => check_connector().then(render_settings));
+		$body.find("input[name=md-send]").on("change", (e) => { prefs.send = cint(e.target.value); save_prefs(); render_settings(); });
+		$body.find(".md-open").on("change", (e) => { prefs.open = e.target.checked ? 1 : 0; save_prefs(); });
+		frappe.db.get_list("MEDoc Form Map", { fields: ["name", "medoc_version", "calibrated_at", "fields_count", "matched_count"], order_by: "name asc", limit: 200 })
+			.then((forms) => {
+				$body.find(".md-forms-list").html(forms.length ? `<table class="md-forms"><thead><tr><th>${__("Бланк")}</th><th>${__("Версія M.E.Doc")}</th>
+					<th>${__("Вивчено")}</th><th class="r">${__("Полів")}</th><th class="r">${__("Зіставлено")}</th><th></th></tr></thead><tbody>${forms.map((f) => `<tr>
+					<td><b>${esc(f.name)}</b></td><td>${esc(f.medoc_version)}</td><td>${esc(frappe.datetime.str_to_user(f.calibrated_at))}</td>
+					<td class="r">${f.fields_count}</td><td class="r">${f.matched_count}</td>
+					<td class="r"><a class="md-link md-relearn" data-blank="${esc(f.name)}" href="#">${__("Вивчити заново")}</a></td></tr>`).join("")}</tbody></table>`
+					: `<div class="md-muted">${__("Ще жодної: форма вивчиться сама під час першої передачі звіту.")}</div>`);
+				$body.find(".md-relearn").on("click", (e) => {
+					e.preventDefault();
+					const blank = $(e.currentTarget).data("blank");
+					const today = frappe.datetime.get_today().slice(0, 8) + "01";
+					frappe.dom.freeze(__("Вивчаю форму {0} у M.E.Doc…", [blank]));
+					hivefirm.medoc.calibrate([{ blank, period: today, period_type: 0, kind: "report" }])
+						.then(() => frappe.show_alert({ message: __("Форму {0} вивчено", [blank]), indicator: "green" }),
+							(err) => frappe.msgprint(esc(err.message || err)))
+						.finally(() => { frappe.dom.unfreeze(); render_settings(); });
+				});
+			});
 	}
 
 	frappe.xcall(DOCKING + "settings").then((s) => {
 		state.settings = s || {};
 		org.set_value(s.organization);
-		from.set_value(s.date_from);
-		to.set_value(s.date_to);
-		setTimeout(() => show_tab(prefs.tab || "tax"), 100);
+		check_connector();
+		const q = prefs.quick && hivefirm.medoc_docking.period(prefs.quick) ? prefs.quick : null;
+		quiet = true;
+		const dates = q ? hivefirm.medoc_docking.period(q) : [s.date_from, s.date_to];
+		if (q) $quick.find(`[data-q=${q}]`).addClass("on");
+		Promise.all([from.set_value(dates[0]), to.set_value(dates[1])]).then(() => {
+			quiet = false;
+			show_tab(prefs.tab || "tax");
+		});
 	});
 };
 
