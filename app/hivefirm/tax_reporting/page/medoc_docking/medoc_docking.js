@@ -36,7 +36,7 @@ const SEND_TONE = { 0: "info", 1: "warn", 2: "warn", 3: "warn", 4: "info", 6: "i
 	14: "info", 15: "info", 16: "bad", 17: "warn", 19: "info", 20: "ok", 32: "bad" };
 const ERPN_TONE = { 4: "info", 6: "info", 9: "ok", 10: "bad", 110: "bad", 111: "ok", 112: "bad", 113: "warn" };
 const TYPE_COLOR = { "Tax Invoice": "#2563eb", "Tax Invoice Adjustment": "#7c3aed", "Regulated Report": "#0f766e",
-	"Sales Shipment": "#0891b2", "Service Act": "#ca8a04", "Sales Invoice For Payment": "#db2777", "Reconciliation Act": "#4f46e5",
+	"Sales Shipment": "#0891b2", "Service Act": "#ca8a04", "Sales Invoice for Payment": "#db2777", "Reconciliation Act": "#4f46e5", "Supplier Return": "#ea580c",
 	"Customer Return": "#dc2626" };
 
 hivefirm.medoc_docking.period = function (kind) {

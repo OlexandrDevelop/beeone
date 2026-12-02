@@ -266,3 +266,17 @@ for (const doctype of hivefirm.medoc.DOCTYPES) {
 		}, false);
 	};
 }
+
+// «Передати в M.E.Doc» of the primary documents (tax_reporting/medoc_primary.py): a posted shipment, act, invoice for
+// payment, return; the reconciliation act is not posted in HiveFirm, so any saved one goes
+hivefirm.medoc.PRIMARY = ["Sales Shipment", "Service Act", "Sales Invoice for Payment", "Reconciliation Act", "Customer Return", "Supplier Return"];
+for (const doctype of hivefirm.medoc.PRIMARY) {
+	frappe.ui.form.on(doctype, {
+		refresh(frm) {
+			if (frm.is_new() || frm.doc.deletion_mark) return;
+			if (doctype !== "Reconciliation Act" && frm.doc.docstatus !== 1) return;
+			frm.add_custom_button(__("Передати в M.E.Doc"), () =>
+				hivefirm.medoc.transfer([{ doctype, name: frm.docname, title: `${__(doctype)} ${frm.doc.title || frm.docname}` }], { open: true }), __("ДПС"));
+		},
+	});
+}
