@@ -299,16 +299,25 @@
 .bs-cand .a.same { color: var(--bf-ok, #0f766e); }
 
 @container (max-width: 1260px) {
-	.bs-work { grid-template-columns: minmax(0, 1fr) 380px; }
-	.bs-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.bs-work { grid-template-columns: minmax(0, 1fr) 360px; }
+	.bs-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	.bs-kpi.opt { display: none; }
 	.bs-search input { width: 190px; }
 }
+/* a window of the desk: the table keeps the panel beside it, the purpose is read in the panel */
 @container (max-width: 980px) {
-	.bs-work { grid-template-columns: minmax(0, 1fr); }
-	.bs-side { position: static; max-height: none; }
+	.bs-work { grid-template-columns: minmax(0, 1fr) 330px; }
 	.bs-brand p { display: none; }
 	.bs-t .what { display: none; }
+	.bs-kpi { padding: 8px 11px; }
+	.bs-kpi .v { font-size: 16px; }
+	.bs-kpi .s { display: none; }
+	.bs-toolbar .bs-add span { display: none; }
+}
+@container (max-width: 720px) {
+	.bs-work { grid-template-columns: minmax(0, 1fr); }
+	.bs-side { position: static; max-height: none; }
+	.bs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* the icons inside the links and the hints */

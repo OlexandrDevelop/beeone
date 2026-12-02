@@ -270,7 +270,7 @@ def find_document(line, counterparty, contract, organization):
 
 
 def _documents_by_number(doctype, number_field, number, contract):
-    if not frappe.db.table_exists("tab" + doctype):
+    if not frappe.db.table_exists(doctype):
         return []
     meta = frappe.get_meta(doctype)
     names = set()
@@ -287,7 +287,7 @@ def _documents_by_number(doctype, number_field, number, contract):
 
 def _oldest_unpaid(side, counterparty, contract, organization):
     register = SETTLEMENTS[side]
-    if not frappe.db.table_exists("tab" + register):
+    if not frappe.db.table_exists(register):
         return None, None
     conditions = ["counterparty = %s", "contract = %s", "settlement_type = 'debt'", "settlement_document is not null"]
     values = [counterparty, contract]
@@ -345,7 +345,7 @@ def _is_payroll(line):
     filters = {"docstatus": ["!=", 2]}
     if account.get("owner_type") == "organization":
         filters["organization"] = account.get("owner")
-    if not frappe.db.table_exists("tabPayroll Statement"):
+    if not frappe.db.table_exists("Payroll Statement"):
         return False
     return any(_same_number(name, number) for name in frappe.get_all("Payroll Statement", filters=filters, pluck="name"))
 

@@ -101,7 +101,7 @@ frappe.pages["bank_statement"].on_page_load = function (wrapper) {
 				<div class="bs-toolbar">
 					<div class="bs-seg"></div><span class="sp"></span>
 					<button class="bs-btn icon bs-recognize-all" title="${__("Ще раз розпізнати нерозпізнані рядки")}">${BS_ICONS.wand}</button>
-					<button class="bs-btn bs-add">${BS_ICONS.plus}<span>${__("Рядок вручну")}</span></button>
+					<button class="bs-btn bs-add" title="${__("Рядок вручну")}">${BS_ICONS.plus}<span>${__("Рядок вручну")}</span></button>
 					<button class="bs-btn icon ghost bs-reload" title="${__("Оновити")}">${BS_ICONS.refresh}</button>
 				</div>
 				<div class="bs-bulk"></div>
@@ -273,7 +273,7 @@ frappe.pages["bank_statement"].on_page_load = function (wrapper) {
 		}
 		const all = rows.every((r) => state.checked.has(r.key));
 		let html = `<table class="bs-t"><thead><tr><th class="ck"><input type="checkbox" class="bs-all" ${all ? "checked" : ""}></th>
-			<th style="text-align:right">${__("Сума")}</th><th>${__("Контрагент")}</th><th>${__("Призначення платежу")}</th><th style="text-align:right">${__("Стан")}</th></tr></thead><tbody>`;
+			<th style="text-align:right">${__("Сума")}</th><th>${__("Контрагент")}</th><th class="what">${__("Призначення платежу")}</th><th style="text-align:right">${__("Стан")}</th></tr></thead><tbody>`;
 		let day = null;
 		for (const r of rows) {
 			if (r.date !== day) {
@@ -583,6 +583,7 @@ frappe.pages["bank_statement"].on_page_load = function (wrapper) {
 			if (token !== state.docs_token || state.model !== model) return;
 			const refund = ["customer_refund", "supplier_refund"].includes(model.kind);
 			state.docs = (d.rows || []).filter((x) => (refund ? x.balance < 0 : x.balance > 0)).map((x) => ({ ...x, balance: Math.abs(x.balance) }));
+			state.contract_debts = (d.contract_debts || []).filter((x) => (refund ? x.balance < 0 : x.balance > 0)).map((x) => ({ ...x, balance: Math.abs(x.balance) }));
 			if (!model.contract && d.contracts && d.contracts.length === 1) {
 				model.contract = d.contracts[0].name;
 				quiet_set(side.contract, model.contract);
@@ -601,6 +602,8 @@ frappe.pages["bank_statement"].on_page_load = function (wrapper) {
 		const { r, model } = side;
 		const total = Math.abs(r.amount);
 		const docs = state.docs.filter((x) => !model.contract || x.contract === model.contract || model.rows.some((y) => y.document === x.document));
+		// the debts of the contracts settled «by contract» (no document): of the chosen contract only
+		const debts = (state.contract_debts || []).filter((x) => !model.contract || x.contract === model.contract);
 		const taken = (doc) => model.rows.find((y) => y.document === doc.document && y.document_type === doc.document_type);
 		const used = round2(model.rows.filter((y) => y.document).reduce((s, y) => s + (parseFloat(y.amount) || 0), 0));
 		const rest = round2(total - used);
@@ -613,8 +616,11 @@ frappe.pages["bank_statement"].on_page_load = function (wrapper) {
 					<div style="min-width:0"><div class="t">${esc(x.type_label)} ${esc(x.document)}</div>
 					<div class="m">${date(x.date)} · ${__("борг")} ${money(x.balance)}${x.contract_title && !model.contract ? " · " + esc(x.contract_title) : ""}</div></div>
 					<input class="amt" inputmode="decimal" value="${t ? format_number(t.amount, null, 2) : ""}" placeholder="0,00"></div>`;
-			}).join("") : `<div class="bs-docs-empty">${__("Немає неоплачених документів контрагента — платіж стане авансом")}</div>`}
-			${rest > 0 && used > 0 || (!docs.length) ? `<div class="bs-doc adv"><span></span><div><div class="t">${__("Аванс / без документа")}</div><div class="m">${model.contract ? __("за договором") : __("за договором рядка")}</div></div><div style="text-align:right;font-weight:650">${money(rest)}</div></div>` : ""}
+			}).join("") : debts.length ? "" : `<div class="bs-docs-empty">${__("Немає неоплачених документів контрагента — платіж стане авансом")}</div>`}
+			${debts.map((x) => `<div class="bs-doc adv"><span></span><div style="min-width:0"><div class="t">${__("Борг за договором")}</div>
+				<div class="m">${esc(x.contract_title)}</div></div><div style="text-align:right;font-weight:650">${money(x.balance)}</div></div>`).join("")}
+			${rest > 0 && used > 0 || (!docs.length) ? `<div class="bs-doc adv"><span></span><div><div class="t">${debts.length ? __("Оплата за договором") : __("Аванс / без документа")}</div><div class="m">${
+				debts.length ? __("погашає борг, понад борг — аванс") : model.contract ? __("за договором") : __("за договором рядка")}</div></div><div style="text-align:right;font-weight:650">${money(rest)}</div></div>` : ""}
 			</div>
 			${used ? `<div class="bs-rest"><span>${__("Розподілено")} ${money(used)} ${__("з")} ${money(total)}</span>${rest < 0 ? `<b class="bad">${__("Більше за суму рядка на")} ${money(-rest)}</b>` : ""}</div>` : ""}`);
 		$b.find(".bs-fifo").on("click", () => {
@@ -831,7 +837,7 @@ frappe.pages["bank_statement"].on_page_load = function (wrapper) {
 				${state.ctx.can_post ? sw("auto_post", __("…і провести їх")) : ""}
 				${state.ctx.can_create_counterparties ? sw("create_parties", __("Створювати нових контрагентів за ЄДРПОУ / ІПН з виписки")) : ""}</div>`);
 			$b.find("[data-opt]").on("change", (e) => { prefs[$(e.target).data("opt")] = e.target.checked ? 1 : 0; save_prefs(); });
-			d.set_primary_action(p.new_count ? __("Завантажити {0} рядків", [p.new_count]) : __("Нових рядків немає"), () => do_import());
+			d.set_primary_action(p.new_count ? __("Завантажити: нових рядків {0}", [p.new_count]) : __("Нових рядків немає"), () => do_import());
 			d.get_primary_btn().prop("disabled", !p.new_count);
 		}
 		function render_mapping($b, p) {

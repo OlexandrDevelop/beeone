@@ -863,7 +863,7 @@ def settlement_documents(name, counterparty, kind=None, contract=None):
     side = SETTLEMENT_SIDE.get(kind) or ("customer" if flt(line.amount) > 0 else "supplier")
     register = SETTLEMENTS[side]
     organization = frappe.db.get_value("Bank Account", line.bank_account, "owner")
-    if not counterparty or not frappe.db.table_exists("tab" + register):
+    if not counterparty or not frappe.db.table_exists(register):
         return {"rows": [], "contracts": []}
     conditions = ["counterparty = %(counterparty)s", "organization = %(organization)s", "settlement_document is not null",
         "settlement_document != ''"]
@@ -894,9 +894,21 @@ def settlement_documents(name, counterparty, kind=None, contract=None):
         row.balance = flt(row.balance, 2)
         row.type_label = _(row.document_type)
         row.contract_title = titles.get(row.contract) or row.contract
+    # a contract settled «by contract» keeps its debt without a document: the payment repays it, it is no advance
+    debts = frappe.db.sql(
+        f"""select contract, sum(amount_currency) as balance from `tab{register}`
+        where counterparty = %(counterparty)s and organization = %(organization)s
+        and (settlement_document is null or settlement_document = '') and settlement_type = 'debt'
+        group by contract having sum(amount_currency) != 0""",
+        values,
+        as_dict=True,
+    ) if not contract else []
+    for debt in debts:
+        debt.balance = flt(debt.balance, 2)
+        debt.contract_title = titles.get(debt.contract) or debt.contract
     preferred = CONTRACT_KIND[side]
     contracts.sort(key=lambda c: c.contract_kind != preferred)
-    return {"rows": rows, "contracts": contracts, "side": side}
+    return {"rows": rows, "contracts": contracts, "side": side, "contract_debts": debts}
 
 
 @frappe.whitelist()

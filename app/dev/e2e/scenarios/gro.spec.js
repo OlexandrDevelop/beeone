@@ -894,7 +894,7 @@ test("GRO-13 Звіти: залишки грошових коштів, рух г
 const statement_page = async (page, desk, m, account) => {
 	await page.evaluate(([org, acc]) => localStorage.setItem("hivefirm_bank_statement", JSON.stringify({ org, account: acc, quick: "today", view: "all", create_docs: 0, auto_post: 0, create_parties: 0 })), [m.organization, account]);
 	const win = await desk.open_route(["bank_statement"]);
-	await expect(win.locator(".bs-kpi").first()).toBeVisible();
+	await expect(win.locator(".bs-kpi.in")).toBeVisible();
 	await desk.idle();
 	return win;
 };
@@ -907,7 +907,8 @@ test("GRO-14 Банківська виписка: завантаження фа�
 	const account = await M.make_bank_account(admin, tag);
 	const other_account = await M.make_bank_account(admin, `${tag}-2`);
 	// покупець з ЄДРПОУ і боргом за накладною (сума з ПДВ і умовами договору стенду); на рахунку — 1000 і вже введене списання 75 (номер банку {{NUM}}2)
-	const sale = await S.make_sale(api, tag, { stock: 10 });
+	// розрахунки «за документами»: борг лежить на накладній, і розшифровка її показує (договір «за договором» — борг без документа)
+	const sale = await S.make_sale(api, tag, { stock: 10, contract: { settlement_mode: "by_documents" } });
 	const customer_code = M.new_edrpou();
 	await admin.update("Counterparty", sale.counterparty.name, { edrpou: customer_code });
 	const shipment = await S.make_shipment(api, sale, [{ qty: 5, price: 100 }], { post: true });
@@ -938,7 +939,7 @@ test("GRO-14 Банківська виписка: завантаження фа�
 		await expect(dialog.locator(".bs-fmt")).toHaveText("1С / iBank2 (TXT)");
 		await expect(dialog.locator(".bs-prev tbody tr")).toHaveCount(3);
 		await expect(dialog.locator(".bs-note")).toHaveCount(0);
-		await dialog.locator(".modal-footer .btn-primary").click();
+		await dialog.getByRole("button", { name: /^Завантажити/ }).click();
 		await expect(dialog).toBeHidden();
 		await desk.idle();
 	});
@@ -952,6 +953,9 @@ test("GRO-14 Банківська виписка: завантаження фа�
 		expect(JSON.parse(linked.allocation), "позначка прив'язки до наявного документа").toEqual({ linked: 1 });
 		expect((await api.get_doc("Bank Payment", entered.name)).statement_line, "документ знає свій рядок").toBe(linked.name);
 		expect(fee.line_state).toBe("new");
+		// після завантаження сторінка показує «До рознесення»: прив'язаний рядок — серед «Усі»
+		await expect(line_row(win, linked.name)).toHaveCount(0);
+		await win.locator('.bs-seg button[data-v="all"]').click();
 		await expect(line_row(win, linked.name).locator(".bs-pill")).toHaveText("Проведено");
 		await expect(line_row(win, pay.name).locator(".bs-pill")).toHaveText("Готово до проведення");
 	});
@@ -1004,8 +1008,8 @@ test("GRO-14 Банківська виписка: завантаження фа�
 		await win.locator(".bs-file-input").setInputFiles({ name: `vypyska-${tag}-2.txt`, mimeType: "text/plain", buffer: Buffer.from(statement, "utf8") });
 		await expect(dialog.locator(".bs-sum")).toBeVisible();
 		await expect(dialog.locator(".bs-prev tbody tr.dup")).toHaveCount(3);
-		await expect(dialog.locator(".modal-footer .btn-primary")).toBeDisabled();
-		await dialog.locator(".btn-modal-close").click();
+		await expect(dialog.getByRole("button", { name: "Нових рядків немає" })).toBeDisabled();
+		await dialog.getByRole("button", { name: "Закрити" }).click();
 		await expect(dialog).toBeHidden();
 	});
 	await test.step("таблиця CSV з шапкою банку: колонки й рахунок визначено за файлом — виписка йде на інший рахунок", async () => {
@@ -1016,7 +1020,7 @@ test("GRO-14 Банківська виписка: завантаження фа�
 		await expect(dialog.locator(".bs-fmt")).toHaveText("Таблиця (CSV, XLSX, XML)");
 		await expect(dialog.locator(".bs-note").first()).toContainText("Рахунок визначено за файлом");
 		await expect(dialog.locator(".bs-prev tbody tr")).toHaveCount(1);
-		await dialog.locator(".modal-footer .btn-primary").click();
+		await dialog.getByRole("button", { name: /^Завантажити/ }).click();
 		await expect(dialog).toBeHidden();
 		await expect(win.locator(`.bs-acc.on[data-name="${other_account.name}"]`)).toBeVisible();
 		await expect.poll(async () => (await lines_of(api, other_account.name)).map((l) => [l.amount, l.line_state, l.counterparty])).toEqual([[250, "matched", sale.counterparty.name]]);
@@ -1029,13 +1033,16 @@ test("GRO-14 Банківська виписка: завантаження фа�
 		const modal = page.locator(".modal.show");
 		await desk.fill("amount", 40, modal);
 		await desk.fill("payment_purpose", `Готівка до каси ${tag}`, modal);
-		await modal.locator(".modal-footer .btn-primary").click();
+		await modal.getByRole("button", { name: "Додати", exact: true }).click();
 		await expect.poll(async () => (await lines_of(api, other_account.name)).length).toBe(2);
 		const manual = (await lines_of(api, other_account.name)).find((l) => l.amount === -40);
 		expect(manual.external_id).toMatch(/^manual-/);
 		await expect(side.locator(".bs-side-amt")).toContainText("40");
 		await side.locator('[data-act="skip"]').click();
+		await expect.poll(async () => (await lines_of(api, other_account.name)).find((l) => l.amount === -40).line_state).toBe("skipped");
+		// пропущений рядок зникає з «До рознесення» і є серед «Пропущені»
+		await expect(line_row(win, manual.name)).toHaveCount(0);
+		await win.locator('.bs-seg button[data-v="skipped"]').click();
 		await expect(line_row(win, manual.name).locator(".bs-pill")).toHaveText("Пропущено");
-		expect((await lines_of(api, other_account.name)).find((l) => l.amount === -40).line_state).toBe("skipped");
 	});
 });
