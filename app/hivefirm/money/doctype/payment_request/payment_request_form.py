@@ -111,78 +111,24 @@ def _single_supplier_contract(counterparty, organization):
     return None
 
 
-def _invoice_balance(invoice_name):
-    """The balance to pay for Supplier Invoice for Payment (amount minus paid)."""
-    if frappe.db.table_exists("tabInvoices for Payment Register"):
-        reg_sum = frappe.db.sql(
-            "select sum(amount) from `tabInvoices for Payment Register` where invoice = %s",
-            (invoice_name,),
-        )[0][0]
-        if reg_sum is not None:
-            return float(reg_sum)
-
-    if frappe.db.table_exists("tabPayment Calendar"):
-        cal_sum = frappe.db.sql(
-            "select sum(amount_currency) from `tabPayment Calendar` where planning_document = %s",
-            (invoice_name,),
-        )[0][0]
-        if cal_sum is not None and float(cal_sum) != 0:
-            return float(cal_sum)
-
-    doc_amount = float(frappe.db.get_value("Supplier Invoice for Payment", invoice_name, "document_amount") or 0)
-    paid = 0.0
-    for tbl in ("tabCash Payment Detail", "tabBank Payment Detail"):
-        if frappe.db.table_exists(tbl):
-            val = frappe.db.sql(
-                f"select sum(payment_amount) from `{tbl}` where invoice = %s and docstatus != 2",
-                (invoice_name,),
-            )[0][0]
-            if val:
-                paid += float(val)
-    return max(doc_amount - paid, 0.0)
-
-
-def _order_balance(order_name):
-    """The balance by payment plan of Supplier Order."""
-    if frappe.db.table_exists("tabPayment Calendar"):
-        cal_sum = frappe.db.sql(
-            "select sum(amount_currency) from `tabPayment Calendar` where planning_document = %s",
-            (order_name,),
-        )[0][0]
-        if cal_sum is not None and float(cal_sum) != 0:
-            return float(cal_sum)
-
-    order_doc = frappe.get_doc("Supplier Order", order_name)
-    calendar_rows = order_doc.get("payment_calendar") or []
-    if calendar_rows:
-        return float(sum(float(r.get("payment_amount") or 0) for r in calendar_rows))
-
-    return float(order_doc.get("document_amount") or 0)
-
-
-def _receipt_debt(receipt_name):
-    """The debt by Purchase Receipt."""
-    if frappe.db.table_exists("tabSupplier Settlements"):
-        debt = frappe.db.sql(
-            """select sum(amount_currency) from `tabSupplier Settlements`
-            where settlement_document = %s and settlement_type = 'debt'""",
-            (receipt_name,),
-        )[0][0]
-        if debt is not None:
-            return float(debt)
-
-    receipt_doc = frappe.get_doc("Purchase Receipt", receipt_name)
-    return float(receipt_doc.get("debt_amount") or receipt_doc.get("document_amount") or 0)
-
-
 def _calculate_basis_balance(basis_type, basis_name):
-    if basis_type == "Supplier Invoice for Payment":
-        return _invoice_balance(basis_name)
-    if basis_type == "Supplier Order":
-        return _order_balance(basis_name)
-    if basis_type == "Purchase Receipt":
-        return _receipt_debt(basis_name)
-    return 0.0
+    """The remainder to pay of the basis, as «Введення на підставі» counts it (payment_request_basis): the invoice — its
+    amount minus the posted payments by it; the order — the rest of its plan in «Платіжний календар»; the receipt — the
+    debt by it in «Розрахунки з постачальниками». Never below zero."""
+    from hivefirm.money.doctype.payment_request import payment_request_basis as basis
+
+    if not basis_name or not frappe.db.exists(basis_type, basis_name):
+        return 0.0
+    doc = frappe.get_doc(basis_type, basis_name)
+    if basis_type == basis.INVOICE:
+        value = basis._invoice_remainder(doc)
+    elif basis_type == basis.ORDER:
+        value = sum(float(row["amount_currency"]) for row in basis._order_rows(doc))
+    elif basis_type == basis.RECEIPT:
+        value = basis._receipt_debt(doc)
+    else:
+        return 0.0
+    return max(round(float(value), 2), 0.0)
 
 
 def _calculate_basis_payment_date(basis_doc, doc):

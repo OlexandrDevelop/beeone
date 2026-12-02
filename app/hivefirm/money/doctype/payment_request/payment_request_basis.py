@@ -66,7 +66,16 @@ def _order_rows(order):
 
 
 def _receipt_debt(receipt) -> float:
-    """The debt by the receipt: receipts minus expenses of «Борг» whose settlement document is the receipt."""
+    """The debt by the receipt: receipts minus expenses of «Борг» whose settlement document is the receipt. A contract
+    settled «За договором» keeps its debt without the documents: the debt of the contract, not above the receipt."""
+    if receipt.get("contract") and frappe.db.get_value("Counterparty Contract", receipt.contract, "settlement_mode") == "by_contract":
+        rows = frappe.get_all(
+            "Supplier Settlements",
+            filters={"contract": receipt.contract, "settlement_type": "debt"},
+            fields=["amount_currency"],
+        )
+        debt = sum((_d(r.amount_currency) for r in rows), Decimal(0))
+        return float(max(min(debt, _d(receipt.get("document_amount"))), Decimal(0)))
     rows = frappe.get_all(
         "Supplier Settlements",
         filters={
