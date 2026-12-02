@@ -76,14 +76,14 @@ const init_medoc_docking = function (wrapper) {
 			<div class="md-conn"><div class="md-conn-dot md-pulse">${ICONS.plug}</div>
 				<div class="md-conn-text"><div class="md-conn-title">${__("Перевіряю конектор…")}</div><div class="md-conn-sub">&nbsp;</div></div>
 				<div class="md-conn-acts">
-					<button class="md-btn md-launch" title="${__("Запустити M.E.Doc на цьому комп'ютері")}">${ICONS.play}${__("Запуск M.E.Doc")}</button>
+					<button class="md-btn md-launch" title="${__("Запустити M.E.Doc на цьому комп'ютері")}">${ICONS.play}<span>${__("Запуск M.E.Doc")}</span></button>
 					<button class="md-btn ghost md-recheck" title="${__("Перевірити ще раз")}">${ICONS.refresh}</button>
 				</div></div>
 		</div>
 		<div class="md-tabs">
 			${["primary", "tax", "reports", "settings"].map((t) => `<button class="md-tab" data-tab="${t}">${ICONS[t]}<span>${{
 				primary: __("Первинні документи"), tax: __("Податкові документи"), reports: __("Звітність"), settings: __("Налаштування") }[t]}</span>${
-				t !== "settings" ? `<span class="md-count" data-count="${t}">·</span>` : ""}</button>`).join("")}
+				t !== "settings" ? `<span class="md-count" data-count="${t}"></span>` : ""}</button>`).join("")}
 		</div>
 		<div class="md-filters"></div>
 		<div class="md-body"></div>
@@ -100,9 +100,9 @@ const init_medoc_docking = function (wrapper) {
 		return c;
 	};
 	const org = field(__("Організація"), { fieldname: "organization", fieldtype: "Link", options: "Organization",
-		change: () => { check_connector(); reload(); } }, 230);
+		change: () => { check_connector(); reload(); } }, 200);
 	const $quick = $(`<div class="md-f"><label>${__("Період")}</label><div class="md-chips">${[
-		["today", __("Сьогодні")], ["week", __("Тиждень")], ["month", __("Місяць")], ["last_month", __("Минулий місяць")],
+		["today", __("Сьогодні")], ["week", __("Тиждень")], ["month", __("Місяць")], ["last_month", __("Мин. місяць")],
 		["quarter", __("Квартал")], ["year", __("Рік")]].map(([k, l]) => `<button class="md-chip" data-q="${k}">${l}</button>`).join("")}</div></div>`)
 		.appendTo($filters);
 	const $range = $('<div class="md-range"></div>').appendTo($filters);
@@ -111,13 +111,10 @@ const init_medoc_docking = function (wrapper) {
 	const to = frappe.ui.form.make_control({ df: { fieldname: "date_to", fieldtype: "Date", change: () => custom_dates() },
 		parent: $('<div class="md-f"><label>' + __("По") + "</label></div>").appendTo($range), render_input: true });
 	from.refresh(); to.refresh();
-	const party = field(__("Контрагент"), { fieldname: "counterparty", fieldtype: "Link", options: "Counterparty", change: () => reload() }, 210);
-	const kind = field(__("Вид"), { fieldname: "kind", fieldtype: "Select", options: [{ value: "", label: __("Усі") }], change: () => reload() }, 190);
+	const party = field(__("Контрагент"), { fieldname: "counterparty", fieldtype: "Link", options: "Counterparty", change: () => reload() }, 180);
+	const kind = field(__("Вид"), { fieldname: "kind", fieldtype: "Select", options: [{ value: "", label: __("Усі") }], change: () => reload() }, 160);
 	const ready = field(__("Звіти"), { fieldname: "ready_only", fieldtype: "Select", options: [
 		{ value: "1", label: __("Лише готові до подання") }, { value: "0", label: __("Усі, крім чернеток") }], change: () => reload() }, 200);
-	const $search = $(`<div class="md-search">${ICONS.search}<input type="search" placeholder="${__("Пошук: номер, контрагент, ІПН…")}"></div>`)
-		.appendTo($filters);
-	$search.find("input").on("input", frappe.utils.debounce((e) => { state.search = e.target.value.trim().toLowerCase(); render(); }, 150));
 
 	let quiet = false;
 	function set_quick(q) {
@@ -302,6 +299,7 @@ const init_medoc_docking = function (wrapper) {
 			<div class="md-toolbar">
 				<div class="md-seg">${[["all", __("Усі"), all.length], ["new", __("Не передані"), all.length - sent], ["sent", __("Передані"), sent], ["attention", __("Увага"), attention]]
 					.map(([v, l, n]) => `<button data-view="${v}" class="${state.view === v ? "on" : ""}">${l}<span class="md-count">${n}</span></button>`).join("")}</div>
+				<div class="md-search">${ICONS.search}<input type="search" value="${esc(state.search)}" placeholder="${__("Пошук: номер, контрагент, ІПН…")}"></div>
 				<span class="sp"></span>
 				<button class="md-btn md-status">${ICONS.refresh}${__("Оновити статуси")}</button>
 				<button class="md-btn md-show">${ICONS.open}${__("Відкрити в M.E.Doc")}</button>
@@ -321,8 +319,8 @@ const init_medoc_docking = function (wrapper) {
 				<div class="md-sum">${__("Обрано")} <b>${checked.length}</b>${tab === "reports" ? "" : ` · ${__("на суму")} <b>${money(sum(checked, "total"))}</b>`}</div>
 				<span class="sp"></span>
 				<div class="md-after"><span class="l">${__("Після передачі")}</span>
-					<div class="md-seg md-send">${[[0, __("Лишити чернеткою")], [1, __("До відправки в ДПС")], [2, __("До відправки контрагенту")]]
-						.map(([v, l]) => `<button data-send="${v}" class="${cint(prefs.send) === v ? "on" : ""}">${l}</button>`).join("")}</div>
+					<div class="md-seg md-send">${[[0, __("Чернеткою"), __("Лишити в M.E.Doc чернеткою")], [1, __("До ДПС"), __("Підготувати до відправки в ДПС")], [2, __("Контрагенту"), __("Підготувати до відправки контрагенту")]]
+						.map(([v, l, t]) => `<button data-send="${v}" title="${t}" class="${cint(prefs.send) === v ? "on" : ""}">${l}</button>`).join("")}</div>
 					<label class="md-switch"><input type="checkbox" class="md-open" ${prefs.open ? "checked" : ""}><i></i>${__("Відкрити в M.E.Doc")}</label>
 				</div>
 				<button class="md-btn primary md-push" ${checked.length ? "" : "disabled"}>${ICONS.send}${checked.length ? __("Передати в M.E.Doc ({0})", [checked.length]) : __("Передати в M.E.Doc")}</button>
@@ -351,6 +349,14 @@ const init_medoc_docking = function (wrapper) {
 			render();
 		});
 		$body.find(".md-toolbar .md-seg").on("click", "button", (e) => { state.view = $(e.currentTarget).data("view"); render(); });
+		const $q = $body.find(".md-search input");
+		if (state.focus_search) { $q.trigger("focus"); $q[0].setSelectionRange(state.search.length, state.search.length); }
+		$q.on("input", frappe.utils.debounce((e) => {
+			state.search = e.target.value.trim().toLowerCase();
+			state.focus_search = true;
+			render();
+			state.focus_search = false;
+		}, 200));
 		$body.find(".md-send").on("click", "button", (e) => { prefs.send = cint($(e.currentTarget).data("send")); save_prefs(); render(); });
 		$body.find(".md-open").on("change", (e) => { prefs.open = e.target.checked ? 1 : 0; save_prefs(); });
 		const picked = () => all.filter((r) => state.checked.has(key(r)));
