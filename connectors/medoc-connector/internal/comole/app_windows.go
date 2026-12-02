@@ -124,6 +124,21 @@ func (a *app) GetDocSigning() (medoc.DocSigning, error) {
 	return &docSigning{d: d}, nil
 }
 
+func (a *app) OpenDocumentByCode(code int) (medoc.Doc, error) {
+	d, err := callObj(a.d, fmt.Sprintf("App.OpenDocumentByCode(%d)", code), "OpenDocumentByCode", aI4(int32(code)))
+	if err != nil {
+		return nil, err
+	}
+	return &doc{d: d}, nil
+}
+func (a *app) OpenDocumentByExDocID(id string) (medoc.Doc, error) {
+	d, err := callObj(a.d, "App.OpenDocumentByExDocID", "OpenDocumentByExDocID", aStr(id))
+	if err != nil {
+		return nil, err
+	}
+	return &doc{d: d}, nil
+}
+
 // releaser is embedded by the small wrappers.
 type releaser struct{ d *ole.IDispatch }
 
@@ -155,6 +170,18 @@ func (p *primaryDocs) GetTemplate(kind int, blank string) (string, error) {
 	return callString(p.d, "PrimaryDocs.GetTemplate", "GetTemplate", aI4(int32(kind)), aStr(blank))
 }
 
+func (p *primaryDocs) GetPrimaryReestr(docType, move int, from, to time.Time) (medoc.Recordset, error) {
+	d, err := callObj(p.d, "PrimaryDocs.GetPrimaryReestr", "GetPrimaryReestr",
+		aI4(int32(docType)), aI4(int32(move)), aDate(medoc.OADate(from)), aDate(medoc.OADate(to)))
+	if err != nil {
+		return nil, err
+	}
+	return &recordset{d: d, label: "GetPrimaryReestr"}, nil
+}
+func (p *primaryDocs) AddAppendix(path, id string, flag int) (int, error) {
+	return callInt(p.d, "PrimaryDocs.AddAppendix", "AddAppendix", aStr(path), aStr(id), aI4(int32(flag)))
+}
+
 type packetDoc struct{ releaser }
 
 func (p *packetDoc) Add(parent, id string) (int, error) {
@@ -163,8 +190,8 @@ func (p *packetDoc) Add(parent, id string) (int, error) {
 
 type docSigning struct{ releaser }
 
-func (s *docSigning) GetDocSign(mode int, id string, flag int) (string, error) {
-	return callString(s.d, "DocSigning.GetDocSign", "GetDocSign", aI4(int32(mode)), aStr(id), aI4(int32(flag)))
+func (s *docSigning) GetDocSign(code int, id string, flag int) (string, error) {
+	return callString(s.d, "DocSigning.GetDocSign", "GetDocSign", aI4(int32(code)), aStr(id), aI4(int32(flag)))
 }
 
 type doc struct{ d *ole.IDispatch }
@@ -194,17 +221,21 @@ func (x *doc) DataSet(name string) (medoc.Recordset, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &recordset{d: d, name: name}, nil
+	return &recordset{d: d, label: "DataSets(" + name + ")"}, nil
 }
 func (x *doc) Save(mode int) error {
 	return call(x.d, "Doc.Save", "Save", flagGet, aI4(int32(mode)))
 }
 func (x *doc) Close() error { return call(x.d, "Doc.Close", "Close", flagGet) }
 
+// CharCode fails (DISP_E_UNKNOWNNAME) when the document object has no such property.
+func (x *doc) CharCode() (string, error) { return callString(x.d, "Doc.CharCode", "CharCode") }
+
 type recordset struct {
 	d      *ole.IDispatch
-	name   string
+	label  string         // for messages: "DataSets(TAB1)", "GetPrimaryReestr"
 	fields *ole.IDispatch // cached rs.Fields
+	names  []string       // cached field names (Fields.Item(i).Name)
 }
 
 func (r *recordset) Release() {
@@ -218,7 +249,7 @@ func (r *recordset) Release() {
 	}
 }
 
-func (r *recordset) op(m string) string { return "DataSets(" + r.name + ")." + m }
+func (r *recordset) op(m string) string { return r.label + "." + m }
 
 func (r *recordset) Edit() error   { return call(r.d, r.op("Edit"), "Edit", flagGet) }
 func (r *recordset) Append() error { return call(r.d, r.op("Append"), "Append", flagGet) }
@@ -292,6 +323,49 @@ func (r *recordset) fieldInfos(withType bool) ([]medoc.FieldInfo, error) {
 		}
 		f.Release()
 		out = append(out, info)
+	}
+	names := make([]string, len(out))
+	for i, f := range out {
+		names[i] = f.Name
+	}
+	r.names = names
+	return out, nil
+}
+
+func (r *recordset) First() error { return call(r.d, r.op("First"), "First", flagGet) }
+func (r *recordset) Next() error  { return call(r.d, r.op("Next"), "Next", flagGet) }
+func (r *recordset) EOF() (bool, error) {
+	return callBool(r.d, r.op("EOF"), "EOF")
+}
+
+// Values reads Fields.Item(i).Value of the current record for every field.
+// Field names and the Fields collection are taken once per data set; the
+// field object is asked anew for every record. A value that cannot be read
+// becomes nil (the record is still returned).
+func (r *recordset) Values() (medoc.Record, error) {
+	if r.names == nil {
+		if _, err := r.fieldInfos(false); err != nil {
+			return nil, err
+		}
+	}
+	fields, err := r.getFields()
+	if err != nil {
+		return nil, err
+	}
+	out := make(medoc.Record, len(r.names))
+	for i, name := range r.names {
+		out[i].Name = name
+		f, err := callObj(fields, r.op(fmt.Sprintf("Fields.Item(%d)", i)), "Item", aI4(int32(i)))
+		if err != nil {
+			return nil, err
+		}
+		v, err := invoke(f, r.op("Fields.Item("+name+").Value"), "Value", flagGet)
+		f.Release()
+		if err != nil {
+			continue
+		}
+		out[i].Value = variantValue(v)
+		_ = ole.VariantClear(v)
 	}
 	return out, nil
 }

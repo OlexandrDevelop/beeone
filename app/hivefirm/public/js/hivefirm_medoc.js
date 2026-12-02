@@ -161,7 +161,7 @@ hivefirm.medoc = {
 	transfer(items, opts) {
 		opts = opts || {};
 		const titles = items.map((it) => it.title || `${__(it.doctype)} ${it.name}`);
-		const clean = items.map((it) => ({ doctype: it.doctype, name: it.name }));
+		const clean = items.map((it) => ({ doctype: it.doctype, name: it.name, universal: it.universal ? 1 : 0 }));
 		return hivefirm.medoc.connector("/v1/info").then((info) => {
 			if (!info.ok) {
 				if (info.error === "no_connector") hivefirm.medoc.no_connector(clean);
@@ -196,7 +196,7 @@ hivefirm.medoc = {
 							edrpou: docs[0].edrpou, dept: "", send: cint(opts.send), open: !!opts.open,
 							docs: docs.map((d) => ({ id: d.id, blank: d.blank, period: d.period, steps: d.steps,
 								kind: d.kind || "report", period_type: d.period_type || 0, parent: d.parent || undefined,
-								number: d.number || undefined, date: d.date || undefined })),
+								number: d.number || undefined, date: d.date || undefined, attachments: d.attachments || undefined })),
 						}, 600000).then((answer) => {
 							const by_id = {};
 							for (const res of answer.results || []) by_id[res.id] = res;
@@ -280,3 +280,13 @@ for (const doctype of hivefirm.medoc.PRIMARY) {
 		},
 	});
 }
+
+// «Передати в M.E.Doc як універсальний документ» (tax_reporting/medoc_universal.py): any saved document with an
+// organization, the PDF of its print form attached — for the documents that have no blank of M.E.Doc of their own
+$(document).on("form-refresh", (e, frm) => {
+	if (!frm || frm.is_new() || !frm.meta || !frm.fields_dict.organization || !frm.doc.organization) return;
+	if (frm.doc.docstatus === 2 || frm.doc.deletion_mark) return;
+	frm.add_custom_button(__("Передати в M.E.Doc як універсальний документ"), () =>
+		hivefirm.medoc.transfer([{ doctype: frm.doctype, name: frm.docname, universal: 1,
+			title: `${__(frm.doctype)} ${frm.doc.title || frm.docname} (${__("універсальний документ")})` }], { open: true }), __("ДПС"));
+});

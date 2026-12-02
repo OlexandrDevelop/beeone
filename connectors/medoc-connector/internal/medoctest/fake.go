@@ -4,6 +4,8 @@ package medoctest
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +26,11 @@ import (
 // of the listed kinds fail (a field that does not accept a number etc.);
 // PacketCodes are the results of Packet.Add per child id; SignXML and
 // Template are what GetDocSign / GetTemplate return; Org is SeekOrg's result.
+//
+// v1.2: Rows are the records of a data set ("" body, "TAB1", …, ReestrName
+// for GetPrimaryReestr) walked by First/Next/EOF/Values; CharCode is
+// Doc.CharCode; AppendixCodes are AddAppendix results per file name and
+// Appended records each attached file (path and content read at call time).
 type Fake struct {
 	mu          sync.Mutex
 	Calls       []string
@@ -43,7 +50,23 @@ type Fake struct {
 	SignXML     string
 	Template    string
 	Org         int
-	live        int // objects not yet released
+
+	Rows          map[string][]medoc.Record
+	CharCode      string
+	AppendixCodes map[string]int
+	Appended      []Appended
+
+	live int // objects not yet released
+}
+
+// ReestrName is the data set name of GetPrimaryReestr in Rows / Fields / calls.
+const ReestrName = "REESTR"
+
+// Appended is one AddAppendix call.
+type Appended struct {
+	Path string
+	Data []byte
+	Err  error // reading the file failed
 }
 
 // New returns a fake with sensible defaults.
@@ -152,6 +175,20 @@ func (a *app) GetDocSigning() (medoc.DocSigning, error) {
 	a.f.inc()
 	return &signing{a.f}, nil
 }
+func (a *app) OpenDocumentByCode(code int) (medoc.Doc, error) {
+	if err := a.f.rec(fmt.Sprintf("App.OpenDocumentByCode(%d)", code)); err != nil {
+		return nil, err
+	}
+	a.f.inc()
+	return &doc{a.f}, nil
+}
+func (a *app) OpenDocumentByExDocID(id string) (medoc.Doc, error) {
+	if err := a.f.rec("App.OpenDocumentByExDocID(" + id + ")"); err != nil {
+		return nil, err
+	}
+	a.f.inc()
+	return &doc{a.f}, nil
+}
 func (a *app) Release() { a.f.dec() }
 
 type primary struct{ f *Fake }
@@ -172,6 +209,21 @@ func (p *primary) OpenOrCreateDocument(org int, blank, number string, date time.
 }
 func (p *primary) GetTemplate(kind int, blank string) (string, error) {
 	return p.f.Template, p.f.rec(fmt.Sprintf("PD.GetTemplate(%d,%s)", kind, blank))
+}
+func (p *primary) GetPrimaryReestr(docType, move int, from, to time.Time) (medoc.Recordset, error) {
+	if err := p.f.rec(fmt.Sprintf("PD.GetPrimaryReestr(%d,%d,%s,%s)", docType, move, from.Format("2006-01-02"), to.Format("2006-01-02"))); err != nil {
+		return nil, err
+	}
+	p.f.inc()
+	return &rs{f: p.f, name: ReestrName}, nil
+}
+func (p *primary) AddAppendix(path, id string, flag int) (int, error) {
+	data, rerr := os.ReadFile(path)
+	p.f.mu.Lock()
+	p.f.Appended = append(p.f.Appended, Appended{Path: path, Data: data, Err: rerr})
+	p.f.mu.Unlock()
+	base := filepath.Base(path)
+	return p.f.AppendixCodes[base], p.f.rec(fmt.Sprintf("PD.AddAppendix(%s,%s,%d)", base, id, flag))
 }
 func (p *primary) Release() { p.f.dec() }
 
@@ -198,15 +250,19 @@ func (d *doc) DataSet(name string) (medoc.Recordset, error) {
 		return nil, err
 	}
 	d.f.inc()
-	return &rs{d.f, name}, nil
+	return &rs{f: d.f, name: name}, nil
 }
 func (d *doc) Save(mode int) error { return d.f.rec(fmt.Sprintf("Doc.Save(%d)", mode)) }
 func (d *doc) Close() error        { return d.f.rec("Doc.Close()") }
 func (d *doc) Release()            { d.f.dec() }
+func (d *doc) CharCode() (string, error) {
+	return d.f.CharCode, d.f.rec("Doc.CharCode")
+}
 
 type rs struct {
 	f    *Fake
 	name string
+	pos  int
 }
 
 func (r *rs) p() string     { return "RS[" + r.name + "]." }
@@ -250,6 +306,32 @@ func (r *rs) FieldInfos() ([]medoc.FieldInfo, error) {
 		out = append(out, medoc.FieldInfo{Name: n, Type: r.f.Types[n]})
 	}
 	return out, nil
+}
+
+func (r *rs) First() error { r.pos = 0; return r.f.rec(r.p() + "First()") }
+func (r *rs) Next() error  { r.pos++; return r.f.rec(r.p() + "Next()") }
+func (r *rs) EOF() (bool, error) {
+	r.f.mu.Lock()
+	n := len(r.f.Rows[r.name])
+	r.f.mu.Unlock()
+	return r.pos >= n, r.f.rec(r.p() + "EOF")
+}
+func (r *rs) Values() (medoc.Record, error) {
+	if err := r.f.rec(r.p() + "Values"); err != nil {
+		return nil, err
+	}
+	r.f.mu.Lock()
+	defer r.f.mu.Unlock()
+	rows := r.f.Rows[r.name]
+	if r.pos >= len(rows) {
+		// Like a real data set without a current record: every field null.
+		out := medoc.Record{}
+		for _, n := range r.f.Fields[r.name] {
+			out = append(out, medoc.RecField{Name: n})
+		}
+		return out, nil
+	}
+	return append(medoc.Record{}, rows[r.pos]...), nil
 }
 
 type sender struct{ f *Fake }

@@ -269,8 +269,13 @@ def payload_of(doctype, name):
 TRANSFERABLE = (INVOICE, ADJUSTMENT, REPORT)
 
 
-def payloads_of(doctype, name):
-    """The documents of M.E.Doc of one document of HiveFirm: one, or a report with its appendices."""
+def payloads_of(doctype, name, universal=False):
+    """The documents of M.E.Doc of one document of HiveFirm: one, or a report with its appendices; `universal` — as
+    «Універсальний документ» with the PDF of the print form (medoc_universal)."""
+    if universal:
+        from hivefirm.tax_reporting import medoc_universal
+
+        return [medoc_universal.payload_of(doctype, name)]
     if doctype == REPORT:
         from hivefirm.tax_reporting import medoc_forms
 
@@ -291,10 +296,10 @@ def payloads(items):
     from hivefirm.tax_reporting import medoc_forms, medoc_primary
 
     docs, errors, calibrate = [], [], {}
-    for doctype, name in _items(items):
+    for doctype, name, universal in _items(items):
         frappe.get_doc(doctype, name).check_permission("read")
         try:
-            docs.extend(payloads_of(doctype, name))
+            docs.extend(payloads_of(doctype, name, universal))
         except medoc_forms.MissingForms as exc:
             for form in json.loads(str(exc)):
                 calibrate[form["blank"]] = form
@@ -312,11 +317,12 @@ def _items(items):
     items = frappe.parse_json(items) if isinstance(items, str) else items
     out = []
     for item in items or []:
-        doctype, name = (item.get("doctype"), item.get("name")) if isinstance(item, dict) else item
-        if doctype not in TRANSFERABLE and doctype not in medoc_primary.DOCTYPES:
+        doctype, name = (item.get("doctype"), item.get("name")) if isinstance(item, dict) else item[:2]
+        universal = bool(cint(item.get("universal"))) if isinstance(item, dict) else False
+        if not universal and doctype not in TRANSFERABLE and doctype not in medoc_primary.DOCTYPES:
             frappe.throw(_("Документ {0} не передається в M.E.Doc").format(_(doctype)))
-        if (doctype, name) not in out:
-            out.append((doctype, name))
+        if (doctype, name, universal) not in out:
+            out.append((doctype, name, universal))
     return out
 
 

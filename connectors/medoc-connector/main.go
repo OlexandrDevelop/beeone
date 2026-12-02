@@ -1,6 +1,6 @@
 // HiveFirm Конектор: lets the HiveFirm web page push documents into M.E.Doc
 // installed on the same Windows PC (COM «MEDOC.ZApplication»).
-// Protocol: docs/звітність/медове-стикування.md, «Протокол конектора (v1)» і «Протокол конектора v1.1».
+// Protocol: docs/звітність/медове-стикування.md, «Протокол конектора (v1)», «v1.1» і «v1.2».
 package main
 
 import (
@@ -23,7 +23,7 @@ import (
 	"hivefirm/medoc-connector/internal/sta"
 )
 
-var version = "1.1.0"
+var version = "1.2.0"
 
 func main() {
 	console := flag.Bool("console", false, "налагодження: журнал у stdout, без встановлення")

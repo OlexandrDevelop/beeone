@@ -315,7 +315,7 @@ func TestBadRequests(t *testing.T) {
 	}
 	big := `{"docs":[{"id":"x","blank":"` + strings.Repeat("a", MaxBody) + `"}]}`
 	w := e.do("POST", "/v1/push", site, big)
-	if w.Code != 400 || !strings.Contains(body(t, w)["message"].(string), "20 МБ") {
+	if w.Code != 400 || !strings.Contains(body(t, w)["message"].(string), "100 МБ") {
 		t.Errorf("big: %d %s", w.Code, w.Body.String()[:100])
 	}
 	if w := e.do("GET", "/v1/push", site, ""); w.Code != 405 {
@@ -386,7 +386,7 @@ func hasCall(list []string, s string) bool {
 func TestV11InfoCalibrateTemplate(t *testing.T) {
 	e := newEnv(t, true)
 	m := body(t, e.do("GET", "/v1/info", "", ""))
-	if f, _ := m["features"].([]any); len(f) != 5 || f[0] != "primary" || f[4] != "template" {
+	if f, _ := m["features"].([]any); len(f) != 8 || f[0] != "primary" || f[4] != "template" {
 		t.Errorf("features %v", m)
 	}
 
@@ -419,6 +419,44 @@ func TestV11InfoCalibrateTemplate(t *testing.T) {
 	m = body(t, e.do("POST", "/v1/template", site, `{"blank":"НЕМА"}`))
 	if m["ok"] != false || m["error"] != "medoc_error" || m["message"] != "Бланк НЕМА не знайдено" {
 		t.Errorf("template error %v", m)
+	}
+	if e.fake.Live() != 0 {
+		t.Error("leak")
+	}
+}
+
+func TestV12IncomingRead(t *testing.T) {
+	e := newEnv(t, true)
+	m := body(t, e.do("GET", "/v1/info", "", ""))
+	if f, _ := m["features"].([]any); len(f) != 8 || f[5] != "incoming" || f[6] != "read" || f[7] != "attachments" {
+		t.Errorf("features %v", m)
+	}
+
+	e.fake.Rows = map[string][]medoc.Record{medoctest.ReestrName: {
+		{{Name: "CardCode", Value: int64(7)}, {Name: "Doc_Date", Value: "2026-11-03"}},
+	}}
+	w := e.do("POST", "/v1/incoming", site, `{"date_from":"2026-11-01","date_to":"2026-11-30","doc_type":-1,"move":-1}`)
+	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"ok":true,"rows":[{"CardCode":7,"Doc_Date":"2026-11-03"}],"truncated":false}` {
+		t.Errorf("incoming %d %s", w.Code, w.Body)
+	}
+	if w := e.do("POST", "/v1/incoming", site, `{"date_from":"x","date_to":"2026-11-30"}`); w.Code != 400 {
+		t.Errorf("bad incoming %d", w.Code)
+	}
+
+	e.fake.Fields = map[string][]string{"": {"NUM"}}
+	e.fake.Rows = map[string][]medoc.Record{"": {{{Name: "NUM", Value: "15"}}}}
+	e.fake.CharCode = "1С82ВН"
+	w = e.do("POST", "/v1/read", site, `{"card_code":7}`)
+	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"ok":true,"char_code":"1С82ВН","main":{"NUM":"15"},"tables":{},"xml":"PERFQ0xBUj4="}` {
+		t.Errorf("read %d %s", w.Code, w.Body)
+	}
+	if w := e.do("POST", "/v1/read", site, `{}`); w.Code != 400 || body(t, w)["error"] != "bad_request" {
+		t.Errorf("bad read %d %s", w.Code, w.Body)
+	}
+	e.fake.FailOn["App.OpenDocumentByExDocID(nope)"] = errors.New("Документ не знайдено")
+	m = body(t, e.do("POST", "/v1/read", site, `{"id":"nope"}`))
+	if m["ok"] != false || m["error"] != "medoc_error" || m["message"] != "Документ не знайдено" {
+		t.Errorf("read error %v", m)
 	}
 	if e.fake.Live() != 0 {
 		t.Error("leak")

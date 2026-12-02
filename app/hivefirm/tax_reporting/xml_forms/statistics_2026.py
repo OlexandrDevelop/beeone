@@ -30,6 +30,18 @@ def _org(doc):
     return info, code, head
 
 
+def respondent(doc, names):
+    """The block «Респондент» of a Держстат form: ЄДРПОУ, name, OBL / RAY (КОАТУУ), phone, e-mail, the head — only
+    the elements the XSD has."""
+    info, code, head = _org(doc)
+    out = {}
+    for name, value in (("FIRM_EDRPOU", info.code), ("FIRM_NAME", info.name), ("OBL", code[:2]),
+                        ("RAY", code[2:5]), ("VIK_TEL", info.phone), ("VIK_EMAIL", info.email), ("RUK", head)):
+        if name in names and value:
+            out[name] = value
+    return out
+
+
 def _rows(doc):
     return {str(r.row_code): r.value if r.value not in (None, "") else r.text_value for r in doc.get("rows") or []}
 

@@ -18,6 +18,7 @@ import (
 	"unsafe"
 
 	ole "github.com/go-ole/go-ole"
+	"golang.org/x/sys/windows"
 
 	"hivefirm/medoc-connector/internal/medoc"
 )
@@ -272,6 +273,60 @@ func callInt(d *ole.IDispatch, op, name string, args ...arg) (int, error) {
 		return 0, nil
 	}
 	return 0, &COMError{Op: op, Description: fmt.Sprintf("%s: очікувалося число, отримано VT=%d", op, res.VT)}
+}
+
+// callBool invokes and converts the result to bool (VT_BOOL, numbers, "True").
+func callBool(d *ole.IDispatch, op, name string, args ...arg) (bool, error) {
+	res, err := invoke(d, op, name, flagGet, args...)
+	if err != nil {
+		return false, err
+	}
+	defer ole.VariantClear(res)
+	if n, ok := variantInt(res); ok {
+		return n != 0, nil
+	}
+	if res.VT == ole.VT_BSTR {
+		if b, err := strconv.ParseBool(strings.TrimSpace(res.ToString())); err == nil {
+			return b, nil
+		}
+	}
+	return false, &COMError{Op: op, Description: fmt.Sprintf("%s: очікувалося так/ні, отримано VT=%d", op, res.VT)}
+}
+
+var procVariantChangeType = windows.NewLazySystemDLL("oleaut32.dll").NewProc("VariantChangeType")
+
+// variantValue converts a result VARIANT to a JSON value (see variantJSON).
+// By-reference VARIANTs are followed; other types the converter does not
+// know (by-reference scalars, …) go through VariantChangeType(VT_BSTR);
+// objects, arrays and failures give nil. v is not cleared.
+func variantValue(v *ole.VARIANT) any {
+	return variantValueDepth(v, 0)
+}
+
+func variantValueDepth(v *ole.VARIANT, depth int) any {
+	rawp := (*[16]byte)(unsafe.Pointer(v))
+	if out, ok := variantJSON(*rawp, v.ToString); ok {
+		return out
+	}
+	vt := uint16(v.VT)
+	switch {
+	case vt == vtByRef|vtVariant:
+		inner := *(**ole.VARIANT)(unsafe.Pointer(&v.Val))
+		if inner == nil || depth > 2 {
+			return nil
+		}
+		return variantValueDepth(inner, depth+1)
+	case vt&vtArray != 0, vt == vtDispatch, vt == vtUnknown:
+		return nil
+	}
+	conv := new(ole.VARIANT)
+	ole.VariantInit(conv)
+	defer ole.VariantClear(conv)
+	hr, _, _ := procVariantChangeType.Call(uintptr(unsafe.Pointer(conv)), uintptr(unsafe.Pointer(v)), 0, uintptr(ole.VT_BSTR))
+	if hr != 0 || conv.VT != ole.VT_BSTR {
+		return nil
+	}
+	return conv.ToString()
 }
 
 func variantInt(v *ole.VARIANT) (int64, bool) {

@@ -166,9 +166,8 @@ func ParseDate(s string) (time.Time, error) {
 // OADate converts calendar date/time to OLE Automation date (VT_DATE):
 // days since 1899-12-30 with the time as fraction.
 func OADate(t time.Time) float64 {
-	base := time.Date(1899, 12, 30, 0, 0, 0, 0, time.UTC)
 	u := time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
-	d := u.Sub(base)
+	d := u.Sub(oaBase)
 	days := math.Floor(d.Hours() / 24)
 	frac := (d - time.Duration(days)*24*time.Hour).Seconds() / 86400
 	if days < 0 && frac > 0 {
@@ -176,4 +175,95 @@ func OADate(t time.Time) float64 {
 		return days - frac
 	}
 	return days + frac
+}
+
+// oaBase is day 0 of OLE Automation dates.
+var oaBase = time.Date(1899, 12, 30, 0, 0, 0, 0, time.UTC)
+
+// FromOADate converts an OLE Automation date (VT_DATE) to calendar time in
+// UTC, rounded to the second. Days before the base keep the time of day as a
+// positive fraction of a negative day.
+func FromOADate(f float64) (time.Time, bool) {
+	// VT_DATE covers years 100..9999.
+	if math.IsNaN(f) || math.IsInf(f, 0) || f < -657435 || f >= 2958466 {
+		return time.Time{}, false
+	}
+	days := math.Trunc(f)
+	frac := math.Abs(f - days)
+	secs := math.Round(frac * 86400)
+	return oaBase.AddDate(0, 0, int(days)).Add(time.Duration(secs) * time.Second), true
+}
+
+// FormatDateTime is the JSON form of a date read from M.E.Doc: "YYYY-MM-DD"
+// at midnight, otherwise "YYYY-MM-DDTHH:MM:SS".
+func FormatDateTime(t time.Time) string {
+	if t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0 {
+		return t.Format("2006-01-02")
+	}
+	return t.Format("2006-01-02T15:04:05")
+}
+
+// OADateJSON converts VT_DATE to its JSON value (string, nil when out of range).
+func OADateJSON(f float64) any {
+	t, ok := FromOADate(f)
+	if !ok {
+		return nil
+	}
+	return FormatDateTime(t)
+}
+
+// RecField is one field value read from M.E.Doc. Value is nil, string,
+// int64, float64 or bool (dates are already strings).
+type RecField struct {
+	Name  string
+	Value any
+}
+
+// Record is one record of a data set; it is a JSON object in field order.
+type Record []RecField
+
+// Get returns the value of the first field with that name (case-insensitive).
+func (r Record) Get(name string) (any, bool) {
+	for _, f := range r {
+		if strings.EqualFold(f.Name, name) {
+			return f.Value, true
+		}
+	}
+	return nil, false
+}
+
+// MarshalJSON writes {name: value, …} keeping the field order. NaN and ±Inf
+// (impossible in JSON) become null.
+func (r Record) MarshalJSON() ([]byte, error) {
+	var b bytes.Buffer
+	b.WriteByte('{')
+	for i, f := range r {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		if err := writeJSON(&b, f.Name); err != nil {
+			return nil, err
+		}
+		b.WriteByte(':')
+		v := f.Value
+		if x, ok := v.(float64); ok && (math.IsNaN(x) || math.IsInf(x, 0)) {
+			v = nil
+		}
+		if err := writeJSON(&b, v); err != nil {
+			return nil, err
+		}
+	}
+	b.WriteByte('}')
+	return b.Bytes(), nil
+}
+
+func writeJSON(b *bytes.Buffer, v any) error {
+	var tmp bytes.Buffer
+	enc := json.NewEncoder(&tmp)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return err
+	}
+	b.Write(bytes.TrimRight(tmp.Bytes(), "\n"))
+	return nil
 }

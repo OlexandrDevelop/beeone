@@ -10,12 +10,14 @@ frappe.provide("hivefirm.medoc_docking");
 
 const DOCKING = "hivefirm.tax_reporting.medoc_docking.";
 const PRIMARY = "hivefirm.tax_reporting.medoc_primary.";
+const INCOMING = "hivefirm.tax_reporting.medoc_incoming.";
 const PREFS = "hivefirm_medoc_docking";
 
 const ICONS = {
 	primary: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
 	tax: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
 	reports: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+	incoming: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1zM12 3v7M9 7l3 3 3-3"/></svg>',
 	settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 	plug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg>',
 	check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
@@ -64,9 +66,9 @@ const init_medoc_docking = function (wrapper) {
 	const money = (v) => format_number(v || 0, null, 2);
 	const date = (v) => (v ? frappe.datetime.str_to_user(String(v).slice(0, 10)) : "");
 	const key = (r) => `${r.doctype}\u0001${r.name}`;
-	const prefs = Object.assign({ send: 0, open: 1, tab: "tax", quick: "last_month" }, JSON.parse(localStorage.getItem(PREFS) || "{}"));
+	const prefs = Object.assign({ send: 0, open: 1, tab: "tax", quick: "last_month", create_parties: 1, create_items: 1 }, JSON.parse(localStorage.getItem(PREFS) || "{}"));
 	const save_prefs = () => localStorage.setItem(PREFS, JSON.stringify(prefs));
-	const state = { settings: {}, info: null, rows: { primary: [], tax: [], reports: [] }, loaded: {}, checked: new Set(),
+	const state = { settings: {}, info: null, rows: { primary: [], tax: [], reports: [], incoming: [] }, loaded: {}, checked: new Set(),
 		view: "all", search: "", sort: null, loading: false };
 
 	$(page.body).html(`<div class="md">
@@ -81,8 +83,8 @@ const init_medoc_docking = function (wrapper) {
 				</div></div>
 		</div>
 		<div class="md-tabs">
-			${["primary", "tax", "reports", "settings"].map((t) => `<button class="md-tab" data-tab="${t}">${ICONS[t]}<span>${{
-				primary: __("Первинні документи"), tax: __("Податкові документи"), reports: __("Звітність"), settings: __("Налаштування") }[t]}</span>${
+			${["primary", "tax", "reports", "incoming", "settings"].map((t) => `<button class="md-tab" data-tab="${t}">${ICONS[t]}<span>${{
+				primary: __("Первинні документи"), tax: __("Податкові документи"), reports: __("Звітність"), incoming: __("Вхідні документи"), settings: __("Налаштування") }[t]}</span>${
 				t !== "settings" ? `<span class="md-count" data-count="${t}"></span>` : ""}</button>`).join("")}
 		</div>
 		<div class="md-filters"></div>
@@ -145,8 +147,8 @@ const init_medoc_docking = function (wrapper) {
 		$md.find(".md-tab").removeClass("on").filter(`[data-tab=${tab}]`).addClass("on");
 		const lists = tab !== "settings";
 		$filters.toggle(lists);
-		$(party.wrapper).closest(".md-f").toggle(tab !== "reports");
-		$(kind.wrapper).closest(".md-f").toggle(tab !== "reports");
+		$(party.wrapper).closest(".md-f").toggle(tab === "primary" || tab === "tax");
+		$(kind.wrapper).closest(".md-f").toggle(tab === "primary" || tab === "tax");
 		$(ready.wrapper).closest(".md-f").toggle(tab === "reports");
 		if (KINDS[tab]) { kind.df.options = KINDS[tab](); kind.refresh(); kind.set_value(""); }
 		if (tab === "settings") return render_settings();
@@ -207,6 +209,7 @@ const init_medoc_docking = function (wrapper) {
 		let call;
 		if (tab === "tax") call = frappe.xcall(DOCKING + "tax_documents", { ...args(), kind: kind.get_value() || null, counterparty: party.get_value() || null });
 		else if (tab === "reports") call = frappe.xcall(DOCKING + "reports", { ...args(), ready_only: cint(ready.get_value() || 1) });
+		else if (tab === "incoming") call = load_incoming();
 		else call = frappe.xcall(PRIMARY + "documents", { ...args(), kind: kind.get_value() || null, counterparty: party.get_value() || null });
 		return call.then((r) => {
 			if (prefs.tab !== tab) return;
@@ -259,10 +262,137 @@ const init_medoc_docking = function (wrapper) {
 		return '<span class="sub">—</span>';
 	}
 
+	// ---------------------------------------------------------------- «Вхідні документи»: M.E.Doc → HiveFirm
+	function load_incoming() {
+		state.incoming_error = null;
+		return hivefirm.medoc.connector("/v1/incoming", { date_from: from.get_value(), date_to: to.get_value(), doc_type: -1, move: -1 }, 120000)
+			.then((a) => {
+				if (!a.ok) {
+					state.incoming_error = a;
+					return { rows: [] };
+				}
+				return frappe.xcall(INCOMING + "incoming_list", { organization: org.get_value(), rows: a.rows || [] }).then((r) => ({
+					rows: (r.rows || []).map((x) => ({ ...x, doctype: "M.E.Doc", name: String(x.card_code) })) }));
+			});
+	}
+	const KIND_COLOR = { "ПН": "#2563eb", "РК": "#7c3aed", "Накладна": "#0891b2", "Акт": "#ca8a04", "Рахунок": "#db2777", "Інший": "#64748b" };
+	COLUMNS.incoming = [
+		{ id: "kind", title: __("Вид"), html: (r) => `<span class="md-type" style="--c: ${KIND_COLOR[r.kind] || "#64748b"}"><i></i>${esc(__(r.kind))}</span><div class="sub">${esc(r.char_code || "")}</div>` },
+		{ id: "number", title: __("№"), cls: "num", html: (r) => `<b>${esc(r.number)}</b>` },
+		{ id: "date", title: __("Дата"), html: (r) => esc(date(r.date)) },
+		{ id: "party", title: __("Постачальник"), cls: "party", html: (r) => `${esc(r.party || __("невідомий контрагент"))}${r.edrpou ? `<div class="sub">${__("ЄДРПОУ")} ${esc(r.edrpou)}</div>` : ""}` },
+		{ id: "vat", title: __("ПДВ"), cls: "r", html: (r) => (r.vat != null ? money(r.vat) : "") },
+		{ id: "total", title: __("Сума"), cls: "r", html: (r) => (r.total != null ? `<b>${money(r.total)}</b>` : "") },
+		{ id: "status_text", title: __("M.E.Doc"), html: (r) => (r.status_text ? `<span class="md-pill info">${esc(r.status_text)}</span>` : "") },
+		{ id: "imported", title: __("HiveFirm"), html: (r) => r.imported
+			? `<a class="md-pill ok" href="/app/${frappe.router.slug(r.imported.doctype)}/${encodeURIComponent(r.imported.name)}">${esc(__(r.imported.doctype))} ${esc(r.imported.name)}</a>`
+			: r.importable ? `<span class="md-pill none">${__("Не завантажено")}</span>` : `<span class="md-pill" title="${esc(r.reason || "")}">${__("Лише в M.E.Doc")}</span>` },
+	];
+
+	function render_incoming() {
+		const all = state.rows.incoming || [];
+		const rows = visible();
+		const cols = COLUMNS.incoming;
+		const checked = all.filter((r) => state.checked.has(key(r)));
+		const imported = all.filter((r) => r.imported).length;
+		const ready = all.filter((r) => r.importable && !r.imported).length;
+		const sum = (list, f) => list.reduce((x, r) => x + (r[f] || 0), 0);
+		const err = state.incoming_error;
+		$body.html(`<div class="md-note">${ICONS.info}<div>${__("Документи, що надійшли вам у M.E.Doc від постачальників (ПН, РК, накладні, акти, рахунки), завантажуються в HiveFirm чернетками: перевірте і проведіть. Контрагентів і номенклатуру, яких немає, HiveFirm може створити сам.")}</div></div>
+			${err ? `<div class="md-note honey">${ICONS.alert}<div>${err.error === "no_connector" ? __("Конектор не відповідає: вхідні документи читаються з M.E.Doc на цьому комп'ютері.") : esc(err.message || err.error)}</div></div>` : ""}
+			<div class="md-kpis">
+				<div class="md-kpi"><div class="l">${__("Вхідних за період")}</div><div class="v">${all.length}</div><div class="s">${esc(date(from.get_value()))} — ${esc(date(to.get_value()))}</div></div>
+				<div class="md-kpi acc"><div class="l">${__("Обрано")}</div><div class="v">${checked.length}</div><div class="s">${__("на суму {0}", [money(sum(checked, "total"))])}</div></div>
+				<div class="md-kpi honey"><div class="l">${__("Можна завантажити")}</div><div class="v">${ready}</div><div class="s">${__("ще не в HiveFirm")}</div></div>
+				<div class="md-kpi ok"><div class="l">${__("Уже в HiveFirm")}</div><div class="v">${imported}</div><div class="s">${__("чернетки або проведені")}</div></div>
+			</div>
+			<div class="md-toolbar">
+				<div class="md-seg">${[["all", __("Усі"), all.length], ["new", __("Не завантажені"), ready], ["sent", __("Завантажені"), imported]]
+					.map(([v, l, n]) => `<button data-view="${v}" class="${state.view === v ? "on" : ""}">${l}<span class="md-count">${n}</span></button>`).join("")}</div>
+				<div class="md-search">${ICONS.search}<input type="search" value="${esc(state.search)}" placeholder="${__("Пошук: номер, постачальник, ЄДРПОУ…")}"></div>
+				<span class="sp"></span>
+				<button class="md-btn md-reload">${ICONS.refresh}${__("Прочитати з M.E.Doc")}</button>
+			</div>
+			<div class="md-card"><div class="md-scroll"><table class="md-t">
+				<thead><tr><th class="ck nosort"><input type="checkbox" class="md-all"></th>${cols.map((c) => `<th class="${c.cls || ""}" data-sort="${c.id}">${c.title}</th>`).join("")}</tr></thead>
+				<tbody>${state.loading ? [1, 2, 3, 4].map(() => `<tr><td class="ck"></td>${cols.map(() => '<td><div class="md-skel"></div></td>').join("")}</tr>`).join("")
+					: rows.length ? rows.map((r, i) => `<tr data-i="${i}" class="${state.checked.has(key(r)) ? "sel" : ""}">
+						<td class="ck"><input type="checkbox" data-i="${i}" ${state.checked.has(key(r)) ? "checked" : ""} ${r.importable && !r.imported ? "" : "disabled"}></td>
+						${cols.map((c) => `<td class="${c.cls || ""}">${c.html(r)}</td>`).join("")}</tr>`).join("")
+					: `<tr><td colspan="${cols.length + 1}"><div class="md-empty">${ICONS.empty}<b>${__("Вхідних документів немає")}</b>${__("Виберіть інший період або перевірте конектор")}</div></td></tr>`}</tbody>
+			</table></div></div>
+			<div class="md-actionbar">
+				<div class="md-sum">${__("Обрано")} <b>${checked.length}</b> · ${__("на суму")} <b>${money(sum(checked, "total"))}</b></div>
+				<span class="sp"></span>
+				<div class="md-after">
+					<label class="md-switch"><input type="checkbox" class="md-cp" ${prefs.create_parties ? "checked" : ""}><i></i>${__("Створювати контрагентів")}</label>
+					<label class="md-switch"><input type="checkbox" class="md-ci" ${prefs.create_items ? "checked" : ""}><i></i>${__("Створювати номенклатуру")}</label>
+				</div>
+				<button class="md-btn primary md-import" ${checked.length ? "" : "disabled"}>${ICONS.file}${checked.length ? __("Завантажити в HiveFirm ({0})", [checked.length]) : __("Завантажити в HiveFirm")}</button>
+			</div>`);
+		const $t = $body.find(".md-t");
+		const toggle = (r) => {
+			if (!r || !r.importable || r.imported) return;
+			state.checked.has(key(r)) ? state.checked.delete(key(r)) : state.checked.add(key(r));
+			render();
+		};
+		$t.on("change", "tbody input[type=checkbox]", (e) => toggle(rows[$(e.target).data("i")]));
+		$t.on("click", "tbody tr", (e) => { if (!$(e.target).closest("a, input").length) toggle(rows[$(e.currentTarget).data("i")]); });
+		$t.find(".md-all").on("change", (e) => {
+			rows.filter((r) => r.importable && !r.imported).forEach((r) => (e.target.checked ? state.checked.add(key(r)) : state.checked.delete(key(r))));
+			render();
+		});
+		$t.find("th[data-sort]").on("click", (e) => {
+			const id = $(e.currentTarget).data("sort");
+			state.sort = state.sort && state.sort.id === id ? { id, dir: -state.sort.dir } : { id, dir: 1 };
+			render();
+		});
+		$body.find(".md-toolbar .md-seg").on("click", "button", (e) => { state.view = $(e.currentTarget).data("view"); render(); });
+		const $q = $body.find(".md-search input");
+		if (state.focus_search) { $q.trigger("focus"); $q[0].setSelectionRange(state.search.length, state.search.length); }
+		$q.on("input", frappe.utils.debounce((e) => { state.search = e.target.value.trim().toLowerCase(); state.focus_search = true; render(); state.focus_search = false; }, 200));
+		$body.find(".md-reload").on("click", () => reload());
+		$body.find(".md-cp").on("change", (e) => { prefs.create_parties = e.target.checked ? 1 : 0; save_prefs(); });
+		$body.find(".md-ci").on("change", (e) => { prefs.create_items = e.target.checked ? 1 : 0; save_prefs(); });
+		$body.find(".md-import").on("click", () => import_incoming(all.filter((r) => state.checked.has(key(r)))));
+	}
+
+	// one document at a time: /v1/read in M.E.Doc → import_documents in HiveFirm, in the transfer window
+	function import_incoming(rows) {
+		if (!rows.length) return;
+		const titles = rows.map((r) => `${__(r.kind)} № ${r.number} · ${r.party || r.edrpou || ""}`);
+		const ui = hivefirm.medoc.progress(rows, titles);
+		ui.dialog.set_title(__("Завантаження з M.E.Doc"));
+		let done = 0, failed = 0;
+		ui.bar(0, rows.length);
+		return rows.reduce((chain, r, i) => chain.then(() => {
+			ui.set(i, "busy", __("читаю з M.E.Doc…"));
+			ui.text(__("Завантажую {0} з {1}…", [i + 1, rows.length]));
+			return hivefirm.medoc.connector("/v1/read", { card_code: cint(r.card_code) }, 120000).then((data) => {
+				if (!data.ok) throw new Error(data.message || data.error);
+				ui.set(i, "busy", __("створюю в HiveFirm…"));
+				return frappe.xcall(INCOMING + "import_documents", { organization: org.get_value(),
+					documents: [{ card_code: r.card_code, row: r.row || r, data }],
+					create_counterparties: prefs.create_parties ? 1 : 0, create_items: prefs.create_items ? 1 : 0 });
+			}).then((res) => {
+				const x = ((res || {}).results || [])[0] || {};
+				if (x.ok) ui.set(i, "ok", __("створено {0} {1}", [__(x.doctype), x.name]));
+				else { failed++; ui.set(i, "err", x.message || __("не вдалося")); }
+			}, (e) => { failed++; ui.set(i, "err", e.message || String(e)); })
+				.then(() => ui.bar(++done, rows.length));
+		}), Promise.resolve()).then(() => {
+			ui.finish(failed ? __("Завантажено {0} з {1}; з помилками: {2}", [rows.length - failed, rows.length, failed])
+				: __("Усі документи завантажено в HiveFirm чернетками ({0})", [rows.length]), !failed);
+			state.checked = new Set();
+			reload();
+		});
+	}
+
 	function visible() {
 		let rows = state.rows[prefs.tab] || [];
-		if (state.view === "new") rows = rows.filter((r) => !r.transferred_at);
-		if (state.view === "sent") rows = rows.filter((r) => r.transferred_at);
+		const incoming = prefs.tab === "incoming";
+		if (state.view === "new") rows = rows.filter((r) => (incoming ? r.importable && !r.imported : !r.transferred_at));
+		if (state.view === "sent") rows = rows.filter((r) => (incoming ? r.imported : r.transferred_at));
 		if (state.view === "attention") rows = rows.filter((r) => r.doc_status === 3 || [10, 11, 16, 32].includes(r.send_status));
 		if (state.search) rows = rows.filter((r) => [r.number, r.party, r.tin, r.edrpou, r.title, r.code, r.name]
 			.some((v) => v && String(v).toLowerCase().includes(state.search)));
@@ -276,6 +406,7 @@ const init_medoc_docking = function (wrapper) {
 	function render() {
 		const tab = prefs.tab;
 		if (tab === "settings") return;
+		if (tab === "incoming") return render_incoming();
 		const all = state.rows[tab] || [];
 		const rows = visible();
 		const cols = COLUMNS[tab];

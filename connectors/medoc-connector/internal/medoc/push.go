@@ -39,6 +39,9 @@ type PushDoc struct {
 	Number     string `json:"number"`      // primary only
 	Date       string `json:"date"`        // primary only
 
+	// v1.2: files attached after Close (primary only).
+	Attachments []Attachment `json:"attachments"`
+
 	period time.Time
 	date   time.Time
 }
@@ -134,6 +137,9 @@ func (r *PushRequest) Validate() *Error {
 			return e
 		}
 		d.period, d.date = p, dt
+		if e := validateAttachments("Документ "+d.ID+": ", d.Kind, d.Attachments); e != nil {
+			return e
+		}
 		if d.Parent != "" {
 			if d.Parent == d.ID {
 				return Errf(CodeBadRequest, "Документ %s: parent не може бути самим документом", d.ID)
@@ -426,6 +432,7 @@ func Push(app App, req *PushRequest, l Logger) (*PushResult, *Error) {
 		if d.Parent != "" {
 			warnings = append(warnings, addToPacket(app, s, d.Parent, d.ID, l)...)
 		}
+		warnings = append(warnings, addAttachments(app, s, d, l)...)
 		res.Results = append(res.Results, DocResult{ID: d.ID, OK: true, Warnings: warnings})
 		pushed = append(pushed, len(res.Results)-1)
 	}

@@ -660,3 +660,7 @@ jinja = {
 
 # the service value type «Значення зі списку» of additional attribute kinds (hivefirm.company.attributes.LIST_TYPE, KOM-142/143)
 characteristic_service_value_types = {"Additional Attribute Kind": ["List"]}
+
+# the states of «Медове стикування» (MEDoc Document State) link the documents: deleting a document (an imported draft
+# from M.E.Doc too) is not blocked by them (docs/звітність/медове-стикування.md)
+ignore_links_on_delete = [*(globals().get("ignore_links_on_delete") or []), "MEDoc Document State"]

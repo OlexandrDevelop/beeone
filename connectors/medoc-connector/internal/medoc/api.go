@@ -1,7 +1,8 @@
 // Package medoc describes the M.E.Doc automation object (COM «MEDOC.ZApplication»)
 // as Go interfaces and implements the connector protocol on top of them
 // (push sequence of «Медова стиковка», statuses, field listing; v1.1: primary
-// documents, report packets, period types, form calibration, templates).
+// documents, report packets, period types, form calibration, templates; v1.2:
+// document register, reading documents, attachments).
 //
 // The real implementation lives in internal/comole (Windows only); tests use
 // internal/medoctest, which records every call.
@@ -33,6 +34,10 @@ type App interface {
 	GetPacketDoc() (PacketDoc, error)
 	// GetDocSigning is App.GetDocSigning().
 	GetDocSigning() (DocSigning, error)
+	// OpenDocumentByCode is App.OpenDocumentByCode(cardCode) (v1.2).
+	OpenDocumentByCode(cardCode int) (Doc, error)
+	// OpenDocumentByExDocID is App.OpenDocumentByExDocID(exDocID) (v1.2).
+	OpenDocumentByExDocID(exDocID string) (Doc, error)
 	Release()
 }
 
@@ -44,6 +49,12 @@ type PrimaryDocs interface {
 	OpenOrCreateDocument(orgID int, blank, number string, date time.Time, exDocID string) (Doc, error)
 	// GetTemplate is pd.GetTemplate(kind, blank): XML description of the blank.
 	GetTemplate(kind int, blank string) (string, error)
+	// GetPrimaryReestr is pd.GetPrimaryReestr(docType, move, from(VT_DATE),
+	// to(VT_DATE)): the register of documents as a data set (v1.2).
+	GetPrimaryReestr(docType, move int, from, to time.Time) (Recordset, error)
+	// AddAppendix is pd.AddAppendix(path, exDocID, flag): attaches a file to
+	// the document; 0 — attached, 1..6 — see AppendixMessages (v1.2).
+	AddAppendix(path, exDocID string, flag int) (int, error)
 	Release()
 }
 
@@ -57,8 +68,9 @@ type PacketDoc interface {
 
 // DocSigning is App.GetDocSigning().
 type DocSigning interface {
-	// GetDocSign is GetDocSign(mode, exDocID, flag); returns BASE64 text.
-	GetDocSign(mode int, exDocID string, flag int) (string, error)
+	// GetDocSign is GetDocSign(cardCode, exDocID, flag); returns BASE64 text.
+	// The first argument is the card code (0 — find by exDocID).
+	GetDocSign(cardCode int, exDocID string, flag int) (string, error)
 	Release()
 }
 
@@ -70,6 +82,9 @@ type Doc interface {
 	DataSet(name string) (Recordset, error)
 	Save(mode int) error
 	Close() error
+	// CharCode is the Doc.CharCode property (v1.2); an error means the
+	// object has no such property (the caller answers null).
+	CharCode() (string, error)
 	Release()
 }
 
@@ -86,6 +101,15 @@ type Recordset interface {
 	// FieldInfos is FieldNames with the field type when the field object has
 	// one (DataType, else Type; errors there are ignored → Type "").
 	FieldInfos() ([]FieldInfo, error)
+
+	// Reading (v1.2): cursor navigation and the values of the current record.
+	First() error
+	Next() error
+	EOF() (bool, error)
+	// Values returns Fields.Item(i).Name / .Value for every field of the
+	// current record (VT_DATE → "YYYY-MM-DD[THH:MM:SS]", numbers, strings,
+	// bool; VT_NULL/VT_EMPTY and unreadable values → nil).
+	Values() (Record, error)
 	Release()
 }
 

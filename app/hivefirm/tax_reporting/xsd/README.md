@@ -49,3 +49,15 @@ Extract the ZIP, then its NSIS installer with 7-Zip; schemas are in `xsd/`.
 | J0510611.xsd | a37449eda57ca8a69d5740f521e820b7e652e7268323c321f61fb0595fab48f3 |
 | F0510511.xsd | 3ef12724f1cc90edf020531aa0dcb3ee4c64606f6e374b0b335a8778fb085553 |
 | F0510611.xsd | 512d87e79324486f2240d5c61f57d8300e05428ae54bb5565376772646d4f6ef |
+
+## 2026-12-02 — Держстат forms without XML before (1-підприємництво 2025, 1-ціни (пром), 1-послуги 2026)
+
+Unmodified bytes (the upper-case `.XSD` renamed to `.xsd`), the latest version of each form in `spr_ver.xml`:
+
+| File | Form | Package | SHA-256 |
+|---|---|---|---|
+| S0400124.xsd | № 1-підприємництво (річна), from the report for 2025 (наказ Держстату від 20.06.2025 № 96) | СКЗ 1.34.9.0 (719211.zip) | e7dc5eeaa12679b4bef438470521e3653f904bf90ed4ec74b8bd412c666bf48f |
+| S2601008.xsd | № 1-послуги (квартальна), from I quarter 2026 (наказ Держстату від 27.06.2025 № 107) | СКЗ 1.34.9.0 (719211.zip) | 80101519861655ae3adb5a0351058602bf33f718d0d79f32d6176b56f69f25f9 |
+| S0401212.xsd | № 1-ціни (пром) (місячна), from 2025 (наказ Держстату від 28.03.2024 № 66) | СКЗ 1.34.0.0 (627351.zip) | d2e4ef7e73fcf01cf0226ed6e709caf94c7f04b3ca35c66822a016a4c923d918 |
+
+1.34.9.0 is an update package without `common_types.xsd`: these schemas include the one of 1.34.0.0 kept here.
