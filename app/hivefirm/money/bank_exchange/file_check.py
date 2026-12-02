@@ -144,7 +144,8 @@ def read_run_file(run):
     if not url:
         frappe.throw("Не вибрано файл виписки")
     file_doc = frappe.get_doc("File", {"file_url": url})
-    content = file_doc.get_content()
+    # the bytes as they are: the platform would decode a text file itself (Windows-1251 of 1C as Windows-1250)
+    content = file_doc.get_content(encodings=[])
     if isinstance(content, str):
         content = content.encode("utf-8")
     return file_doc.file_name or url, content

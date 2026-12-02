@@ -27,6 +27,9 @@ FIELDS = (
     "external_id",
 )
 REQUIRED = ("operation_date", "amount")
+# «Банківська виписка»: a statement of a bank has the amount in two columns (debit and credit) and the own account
+SPLIT = ("debit", "credit")
+EXTRA = (*SPLIT, "own_iban")
 
 
 def _records(content, name):
@@ -42,13 +45,35 @@ def _records(content, name):
 def _csv(text):
     sample = text[:4096]
     first = sample.splitlines()[0] if sample.strip() else ""
+    if ";" not in first and "," not in first:
+        first = sample  # the title of a bank statement above the table
     delimiter = ";" if first.count(";") >= first.count(",") and ";" in first else ","
+    text = _skip_title_lines(text, delimiter)
     reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
     return [
         {(k or "").strip(): (v or "").strip() for k, v in row.items() if k is not None}
         for row in reader
         if any((v or "").strip() for v in row.values() if isinstance(v, str))
     ]
+
+
+def _skip_title_lines(text, delimiter):
+    """A bank puts the title of the statement above the table: the table starts at the first line with half of the
+    columns of the widest line among the first ones."""
+    lines = text.splitlines(keepends=True)
+    widths = [line.count(delimiter) for line in lines[:30]]
+    widest = max(widths, default=0)
+    if widest < 2:
+        return text
+    start = next(i for i, width in enumerate(widths) if width * 2 >= widest)
+    return "".join(lines[start:])
+
+
+def _header_index(rows):
+    """The header row of a sheet: the first one with half of the filled cells of the fullest row among the first ones."""
+    counts = [sum(1 for cell in row if cell not in (None, "")) for row in rows]
+    fullest = max(counts, default=0)
+    return next((i for i, count in enumerate(counts) if count * 2 >= fullest and count >= 2), 0)
 
 
 def _xlsx(content):
@@ -59,9 +84,16 @@ def _xlsx(content):
     except Exception:
         frappe.throw(fc.MESSAGE_EMPTY)
     rows = sheet.iter_rows(values_only=True)
-    headers = next(rows, None)
-    if not headers:
+    head = []
+    for row in rows:
+        head.append(row)
+        if len(head) == 30:
+            break
+    if not head:
         frappe.throw(fc.MESSAGE_EMPTY)
+    start = _header_index(head)
+    headers = head[start]
+    rows = iter([*head[start + 1 :], *rows])
     headers = ["" if h is None else str(h).strip() for h in headers]
     return [dict(zip(headers, row)) for row in rows if any(cell not in (None, "") for cell in row)]
 
@@ -99,22 +131,53 @@ def _mapping(mapping):
             frappe.throw("Зіставлення колонок правила обміну некоректне")
     by_field = {}
     for column, target in mapping.items():
-        if target in FIELDS:
+        if target in FIELDS or target in EXTRA:
             by_field[target] = column
     return by_field
+
+
+def _has_amount(columns):
+    return "amount" in columns or any(target in columns for target in SPLIT)
+
+
+def _signed_amount(record, columns):
+    """The amount of the row: the `amount` column, or credit minus debit."""
+    if "amount" in columns:
+        return fc.parse_amount(record.get(columns["amount"]))
+    amount = 0.0
+    for target, sign in (("credit", 1), ("debit", -1)):
+        value = record.get(columns[target]) if target in columns else None
+        if value not in (None, "") and str(value).strip() not in ("", "-"):
+            amount += sign * abs(fc.parse_amount(value))
+    return round(amount, 2)
+
+
+def file_iban(records, columns):
+    """The own account of the file: the only IBAN of the `own_iban` column."""
+    column = columns.get("own_iban")
+    if not column:
+        return ""
+    found = {fc.normalize_iban(record.get(column)) for record in records} - {""}
+    return next(iter(found)) if len(found) == 1 else ""
+
+
+def read_records(content, name):
+    """Records of a CSV/XLSX/XML file for the preview (the column names are the keys)."""
+    return _records(content, name)
 
 
 def parse_content(content, name, mapping, iban):
     """`Statement` of the bytes of a CSV/XLSX/XML file for the account `iban`."""
     columns = _mapping(mapping)
-    for target in REQUIRED:
-        if target not in columns:
-            frappe.throw(f"Не зіставлено колонку для поля «{target}»")
+    if "operation_date" not in columns:
+        frappe.throw("Не зіставлено колонку для поля «operation_date»")
+    if not _has_amount(columns):
+        frappe.throw("Не зіставлено колонку для поля «amount»")
     records = _records(content, name)
     if not records:
         frappe.throw(fc.MESSAGE_EMPTY)
-    for target in REQUIRED:
-        if columns[target] not in records[0]:
+    for target in ("operation_date", "amount", *SPLIT):
+        if target in columns and columns[target] not in records[0]:
             frappe.throw(f"У файлі немає колонки «{columns[target]}»")
 
     rows = []
@@ -123,8 +186,12 @@ def parse_content(content, name, mapping, iban):
         for target in FIELDS:
             value = record.get(columns[target]) if target in columns else None
             row[target] = "" if value is None else value
+        if not str(row["operation_date"]).strip():
+            continue  # a total or a separator row of the bank
         row["operation_date"] = fc.parse_date(row["operation_date"])
-        row["amount"] = fc.parse_amount(row["amount"])
+        row["amount"] = _signed_amount(record, columns)
+        if not row["amount"] and "amount" not in columns:
+            continue  # neither debit nor credit: not a movement
         row["counterparty_iban"] = fc.normalize_iban(row["counterparty_iban"])
         for key in ("counterparty_code", "counterparty_name", "bank_document_number", "payment_purpose", "external_id"):
             row[key] = _text(row[key])
@@ -133,7 +200,7 @@ def parse_content(content, name, mapping, iban):
                 iban, row["operation_date"], row["amount"], row["bank_document_number"], row["counterparty_iban"]
             )
         rows.append(row)
-    return fc.Statement(rows=rows)
+    return fc.Statement(rows=rows, file_iban=file_iban(records, columns))
 
 
 def _text(value):
