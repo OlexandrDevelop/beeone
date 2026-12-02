@@ -889,3 +889,152 @@ test("GRO-13 Звіти: залишки грошових коштів, рух г
 		await S.set_settings(admin, old);
 	}
 });
+
+// «Банківська виписка» (docs/гроші/банківська-виписка.md): the workplace page of the statement in a window of the desk
+const statement_page = async (page, desk, m, account) => {
+	await page.evaluate(([org, acc]) => localStorage.setItem("hivefirm_bank_statement", JSON.stringify({ org, account: acc, quick: "today", view: "all", create_docs: 0, auto_post: 0, create_parties: 0 })), [m.organization, account]);
+	const win = await desk.open_route(["bank_statement"]);
+	await expect(win.locator(".bs-kpi").first()).toBeVisible();
+	await desk.idle();
+	return win;
+};
+const line_row = (win, name) => win.locator(`tr.bs-r[data-key="L:${name}"]`);
+const lines_of = (api, account) =>
+	api.list("Bank Statement Line", { filters: { bank_account: account }, fields: ["name", "amount", "line_state", "counterparty", "contract", "document_type", "document", "external_id", "allocation"], order_by: "amount desc" });
+
+test("GRO-14 Банківська виписка: завантаження файлу, прив'язка до наявного документа, ручне рознесення за документами, проведення і відв'язування", async ({ page, desk, api, admin, tag }) => {
+	const m = await M.money_refs(api);
+	const account = await M.make_bank_account(admin, tag);
+	const other_account = await M.make_bank_account(admin, `${tag}-2`);
+	// покупець з ЄДРПОУ і боргом 600 за накладною; на рахунку — 1000 і вже введене списання 75 (номер банку {{NUM}}2)
+	const sale = await S.make_sale(api, tag, { stock: 10 });
+	const customer_code = M.new_edrpou();
+	await admin.update("Counterparty", sale.counterparty.name, { edrpou: customer_code });
+	const shipment = await S.make_shipment(api, sale, [{ qty: 5, price: 100 }], { post: true });
+	expect(await M.customer_balance(api, sale.counterparty.name, "debt"), "борг покупця до виписки").toBe(600);
+	await M.fund_bank(api, m, account.name, 1000, tag);
+	const num = tag.slice(-6);
+	const entered = await api.submit({
+		doctype: "Bank Payment", posting_date: today(), organization: m.organization, currency: "UAH", exchange_rate: 1, exchange_multiplicity: 1, bank_account: account.name,
+		cash_flow_item: m.cfi_payment, operation_kind: "other", document_amount: 75, payment_purpose: "Оплата послуг", income_expense_item: m.bank_services, business_line: m.business_line,
+		bank_document_number: `${num}2`,
+	});
+	const random_iban = () => M.iban(DATA.bank_mfo, 26000000000000000n + BigInt(Math.floor(Math.random() * 1e12)));
+	const vars = {
+		DATE: today().split("-").reverse().join("."), IBAN: account.iban, NUM: num, CUSTOMER_IBAN: random_iban(), CUSTOMER_NAME: sale.counterparty.counterparty_name, CUSTOMER_CODE: customer_code,
+		OTHER_IBAN: random_iban(), FEE_IBAN: random_iban(),
+	};
+	const statement = M.fixture("bank-statement-workplace.txt", vars);
+
+	await desk.open();
+	const win = await statement_page(page, desk, m, account.name);
+	const dialog = page.locator(".modal.show.bs-dlg");
+	const confirm = () => page.locator(".modal.show").getByRole("button", { name: "Так", exact: true }).click();
+
+	await test.step("завантаження файлу 1С: попередній перегляд — формат, рахунок, 3 нові рядки, обороти", async () => {
+		await win.locator(".bs-file-input").setInputFiles({ name: `vypyska-${tag}.txt`, mimeType: "text/plain", buffer: Buffer.from(statement, "utf8") });
+		await expect(dialog.locator(".bs-sum")).toBeVisible();
+		await expect(dialog.locator(".bs-fmt")).toHaveText("1С / iBank2 (TXT)");
+		await expect(dialog.locator(".bs-prev tbody tr")).toHaveCount(3);
+		await expect(dialog.locator(".bs-note")).toHaveCount(0);
+		await dialog.locator(".modal-footer .btn-primary").click();
+		await expect(dialog).toBeHidden();
+		await desk.idle();
+	});
+	let lines;
+	await test.step("після завантаження: покупця розпізнано, списання 75 прив'язано до документа, що вже був в обліку, комісія — не розпізнана", async () => {
+		await expect.poll(async () => (await lines_of(api, account.name)).length).toBe(3);
+		lines = await lines_of(api, account.name);
+		const [pay, linked, fee] = [lines.find((l) => l.amount === 600), lines.find((l) => l.amount === -75), lines.find((l) => l.amount === -12.5)];
+		expect([pay.line_state, pay.counterparty, pay.contract, pay.document]).toEqual(["matched", sale.counterparty.name, sale.contract.name, null]);
+		expect([linked.line_state, linked.document_type, linked.document]).toEqual(["posted", "Bank Payment", entered.name]);
+		expect(JSON.parse(linked.allocation), "позначка прив'язки до наявного документа").toEqual({ linked: 1 });
+		expect((await api.get_doc("Bank Payment", entered.name)).statement_line, "документ знає свій рядок").toBe(linked.name);
+		expect(fee.line_state).toBe("new");
+		await expect(line_row(win, linked.name).locator(".bs-pill")).toHaveText("Проведено");
+		await expect(line_row(win, pay.name).locator(".bs-pill")).toHaveText("Готово до проведення");
+	});
+	const pay = () => lines.find((l) => l.amount === 600);
+	const fee = () => lines.find((l) => l.amount === -12.5);
+	const side = win.locator(".bs-side");
+	await test.step("ручне рознесення оплати покупця: накладна з боргом 600, «Розподілити за датами», «Створити і провести» → борг 0", async () => {
+		await line_row(win, pay().name).click();
+		await expect(side.locator('.bs-kinds button[data-kind="customer_payment"]')).toHaveClass(/on/);
+		const doc_row = side.locator(`.bs-doc[data-doc="${shipment.name}"]`);
+		await expect(doc_row).toBeVisible();
+		await side.locator(".bs-fifo").click();
+		await expect(doc_row.locator("input[type=checkbox]")).toBeChecked();
+		await side.locator('[data-act="create_post"]').click();
+		await expect.poll(async () => (await lines_of(api, account.name)).find((l) => l.amount === 600).document).toBeTruthy();
+		const line = (await lines_of(api, account.name)).find((l) => l.amount === 600);
+		const receipt = await api.get_doc("Bank Receipt", line.document);
+		expect(receipt).toMatchObject({ docstatus: 1, operation_kind: "customer_payment", counterparty: sale.counterparty.name, document_amount: 600, statement_line: line.name });
+		expect(receipt.payment_details.map((r) => [r.contract, r.settlement_document_type, r.settlement_document, r.payment_amount])).toEqual([[sale.contract.name, "Sales Shipment", shipment.name, 600]]);
+		expect(await M.customer_balance(api, sale.counterparty.name, "debt"), "борг покупця 600 − 600").toBe(0);
+		await expect(line_row(win, line.name).locator(".bs-pill")).toHaveText("Проведено");
+	});
+	await test.step("комісія банку вручну: «Інше списання», стаття витрат «Банківські послуги» → проведене списання 12,50", async () => {
+		await line_row(win, fee().name).click();
+		await side.locator('.bs-kinds button[data-kind="other"]').click();
+		await desk.fill_link("income_expense_item", (await api.get_doc("Income Expense Item", m.bank_services)).title, side);
+		await side.locator('[data-act="create_post"]').click();
+		await expect.poll(async () => (await lines_of(api, account.name)).find((l) => l.amount === -12.5).document).toBeTruthy();
+		const line = (await lines_of(api, account.name)).find((l) => l.amount === -12.5);
+		expect(JSON.parse(line.allocation)).toMatchObject({ operation_kind: "other", income_expense_item: m.bank_services });
+		const payment = await api.get_doc("Bank Payment", line.document);
+		expect(payment).toMatchObject({ docstatus: 1, operation_kind: "other", document_amount: 12.5, income_expense_item: m.bank_services });
+		expect(payment.business_line, "без напряму в рознесенні — основний напрям").toBeTruthy();
+		expect(await M.cash_balance(api, account.name, "bank"), "1000 − 75 + 600 − 12,50").toBe(1512.5);
+	});
+	await test.step("скасування проведення: документ стає чернеткою і лишається документом рядка; «Відв'язати» видаляє чернетку", async () => {
+		const line = (await lines_of(api, account.name)).find((l) => l.amount === 600);
+		await line_row(win, line.name).click();
+		await side.locator('[data-act="unpost"]').click();
+		await expect(line_row(win, line.name).locator(".bs-pill")).toHaveText("Чернетка");
+		expect((await lines_of(api, account.name)).find((l) => l.amount === 600)).toMatchObject({ line_state: "posted", document: line.document });
+		expect(await M.customer_balance(api, sale.counterparty.name, "debt"), "борг повернувся").toBe(600);
+		await side.locator('[data-act="unlink"]').click();
+		await confirm();
+		await expect(line_row(win, line.name).locator(".bs-pill")).toHaveText("Готово до проведення");
+		expect((await lines_of(api, account.name)).find((l) => l.amount === 600)).toMatchObject({ line_state: "matched", document: null });
+		expect(await api.exists("Bank Receipt", { name: line.document }), "чернетку видалено").toBeFalsy();
+	});
+	await test.step("повторне завантаження того самого файлу: усі рядки вже є, завантажувати нічого", async () => {
+		await win.locator(".bs-file-input").setInputFiles({ name: `vypyska-${tag}-2.txt`, mimeType: "text/plain", buffer: Buffer.from(statement, "utf8") });
+		await expect(dialog.locator(".bs-sum")).toBeVisible();
+		await expect(dialog.locator(".bs-prev tbody tr.dup")).toHaveCount(3);
+		await expect(dialog.locator(".modal-footer .btn-primary")).toBeDisabled();
+		await dialog.locator(".btn-modal-close").click();
+		await expect(dialog).toBeHidden();
+	});
+	await test.step("таблиця CSV з шапкою банку: колонки й рахунок визначено за файлом — виписка йде на інший рахунок", async () => {
+		const csv = `Виписка по рахунку ${other_account.iban}\n\nДата операції;Рахунок;Дебет;Кредит;Кореспондент;ЄДРПОУ кореспондента;Номер документа;Призначення платежу\n` +
+			`${vars.DATE};${other_account.iban};;250,00;${sale.counterparty.counterparty_name};${customer_code};${num}9;Оплата за товар\n;;;;;;;Разом\n`;
+		await win.locator(".bs-file-input").setInputFiles({ name: `vypyska-${tag}.csv`, mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
+		await expect(dialog.locator(".bs-sum")).toBeVisible();
+		await expect(dialog.locator(".bs-fmt")).toHaveText("Таблиця (CSV, XLSX, XML)");
+		await expect(dialog.locator(".bs-note").first()).toContainText("Рахунок визначено за файлом");
+		await expect(dialog.locator(".bs-prev tbody tr")).toHaveCount(1);
+		await dialog.locator(".modal-footer .btn-primary").click();
+		await expect(dialog).toBeHidden();
+		await expect(win.locator(`.bs-acc.on[data-name="${other_account.name}"]`)).toBeVisible();
+		await expect.poll(async () => (await lines_of(api, other_account.name)).map((l) => [l.amount, l.line_state, l.counterparty])).toEqual([[250, "matched", sale.counterparty.name]]);
+		const rule = await api.list("Exchange Rule", { filters: { handler: "bank_exchange" }, fields: ["options"], limit: 500 });
+		const options = rule.map((r) => JSON.parse(r.options || "{}")).find((o) => o.bank_account === other_account.name);
+		expect(options, "правило обміну рахунку створено з колонками файлу").toMatchObject({ statement_format: "generic", mapping: { "Дата операції": "operation_date", "Дебет": "debit", "Кредит": "credit" } });
+	});
+	await test.step("рядок вручну: списання 40 додається, розпізнається і пропускається", async () => {
+		await win.locator(".bs-add").click();
+		const modal = page.locator(".modal.show");
+		await desk.fill("amount", 40, modal);
+		await desk.fill("payment_purpose", `Готівка до каси ${tag}`, modal);
+		await modal.locator(".modal-footer .btn-primary").click();
+		await expect.poll(async () => (await lines_of(api, other_account.name)).length).toBe(2);
+		const manual = (await lines_of(api, other_account.name)).find((l) => l.amount === -40);
+		expect(manual.external_id).toMatch(/^manual-/);
+		await expect(side.locator(".bs-side-amt")).toContainText("40");
+		await side.locator('[data-act="skip"]').click();
+		await expect(line_row(win, manual.name).locator(".bs-pill")).toHaveText("Пропущено");
+		expect((await lines_of(api, other_account.name)).find((l) => l.amount === -40).line_state).toBe("skipped");
+	});
+});
