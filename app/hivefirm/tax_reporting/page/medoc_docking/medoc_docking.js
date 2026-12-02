@@ -324,8 +324,8 @@ const init_medoc_docking = function (wrapper) {
 		$t.html(`<div style="max-width: 760px; padding-top: 12px;">
 			<h5>${__("Налаштування M.E.Doc")}</h5>
 			<p>${__("HiveFirm Конектор — невелика програма на комп'ютері, де встановлено M.E.Doc. Сайт передає їй документи, а вона — у M.E.Doc (так само, як «Медова стиковка» з 1С).")}</p>
-			<p>${__("Завантажити конектор:")} <a href="${esc((s.downloads || {}).x64)}" download>hivefirm-medoc.exe</a>
-				&nbsp;·&nbsp; ${__("для 32-розрядного M.E.Doc:")} <a href="${esc((s.downloads || {}).x86)}" download>hivefirm-medoc-32.exe</a></p>
+			<p>${__("Завантажити конектор:")} <a href="${esc((s.downloads || {}).x64)}" download style="color: var(--blue-500); text-decoration: underline;">hivefirm-medoc.exe</a>
+				&nbsp;·&nbsp; ${__("для 32-розрядного M.E.Doc:")} <a href="${esc((s.downloads || {}).x86)}" download style="color: var(--blue-500); text-decoration: underline;">hivefirm-medoc-32.exe</a></p>
 			<p class="small text-muted">${__("Запустіть один раз: програма встановиться в профіль користувача Windows (права адміністратора не потрібні) і запускатиметься разом з Windows. Журнал — %LOCALAPPDATA%\\HiveFirm\\Medoc\\connector.log.")}</p>
 			<p><button class="btn btn-default btn-sm medoc-check-conn">${__("Перевірити підключення")}</button></p>
 			<h5 style="margin-top: 18px;">${__("Передача документів")}</h5>

@@ -92,10 +92,12 @@ hivefirm.medoc = {
 			fields: [{
 				fieldtype: "HTML",
 				options: `<p>${__("Щоб передавати документи в M.E.Doc в один клік, на цьому комп'ютері (де встановлено M.E.Doc) має працювати HiveFirm Конектор.")}</p>
-					<ol><li>${__("Завантажте конектор:")} <a href="/assets/hivefirm/medoc/hivefirm-medoc.exe" download>hivefirm-medoc.exe</a>
-					(${__("для 32-розрядного M.E.Doc —")} <a href="/assets/hivefirm/medoc/hivefirm-medoc-32.exe" download>hivefirm-medoc-32.exe</a>).</li>
+					<ol><li>${__("Завантажте конектор:")} <a href="/assets/hivefirm/medoc/hivefirm-medoc.exe" download style="color: var(--blue-500); text-decoration: underline;">hivefirm-medoc.exe</a>
+					(${__("для 32-розрядного M.E.Doc —")} <a href="/assets/hivefirm/medoc/hivefirm-medoc-32.exe" download style="color: var(--blue-500); text-decoration: underline;">hivefirm-medoc-32.exe</a>).</li>
 					<li>${__("Запустіть його один раз: він встановиться сам і запускатиметься разом з Windows.")}</li>
 					<li>${__("Дозвольте цьому сайту передавати документи, коли конектор запитає.")}</li></ol>
+					<p class="small">${__("Конектор уже запущено (є значок біля годинника)? Відкрийте")} <a href="http://127.0.0.1:47321/v1/info" target="_blank" style="color: var(--blue-500); text-decoration: underline;">http://127.0.0.1:47321/v1/info</a>:
+					${__("якщо там текст з «connector», дозвольте цьому сайту доступ до пристроїв локальної мережі (значок ліворуч від адреси сайту → «Доступ до локальної мережі» → «Дозволити») і оновіть сторінку.")}</p>
 					<p class="text-muted small">${__("Без конектора документи можна зберегти файлом XML і імпортувати в M.E.Doc вручну.")}</p>`,
 			}],
 			primary_action_label: __("Зберегти XML"),
