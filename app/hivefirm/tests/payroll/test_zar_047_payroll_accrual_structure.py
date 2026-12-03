@@ -48,7 +48,7 @@ TABLES = {
     "accruals": (
         "Payroll Accrual Item",
         {"employee", "earning_kind", "qty", "rate", "amount", "department", "business_line",
-         "income_expense_item", "production_order", "is_manual"},
+         "income_expense_item", "production_order", "is_manual", "expense_account"},
         {"employee", "earning_kind", "amount", "department", "business_line", "income_expense_item"},
     ),
     "deductions": (
@@ -59,7 +59,7 @@ TABLES = {
     "contributions": (
         "Payroll Accrual Contribution",
         {"employee", "earning_kind", "base_amount", "rate_percent", "amount", "department", "business_line",
-         "income_expense_item", "production_order"},
+         "income_expense_item", "production_order", "expense_account"},
         {"employee", "earning_kind", "base_amount", "rate_percent", "amount", "department", "business_line",
          "income_expense_item"},
     ),
@@ -237,7 +237,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
     def test_accruals_columns(self):
         doctype, columns, required = TABLES["accruals"]
         self.assertEqual(_columns(doctype), columns)
-        self.assertEqual(len(columns) + 1, 11)  # with the implicit № `idx`; production_order of ZAR-066
+        self.assertEqual(len(columns) + 1, 12)  # with the implicit № `idx`; production_order of ZAR-066; expense_account of T-2720
         fields = _fields(doctype)
         for fieldname, target in {
             "employee": "Employee",
@@ -334,7 +334,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
     def test_contributions_columns(self):
         doctype, columns, required = TABLES["contributions"]
         self.assertEqual(_columns(doctype), columns)
-        self.assertEqual(len(columns) + 1, 10)  # production_order of ZAR-066
+        self.assertEqual(len(columns) + 1, 11)  # production_order of ZAR-066; expense_account of T-2720
         self.assertEqual(_fields(doctype)["production_order"].options, "Production Order")
         fields = _fields(doctype)
         self.assertEqual(fields["department"].options, "Business Unit")
@@ -345,7 +345,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
         for fieldname in columns:
             with self.subTest(required=fieldname):
                 self.assertEqual(bool(fields[fieldname].reqd), fieldname in required)
-        self.assertEqual(required, columns - {"production_order"})
+        self.assertEqual(required, columns - {"production_order", "expense_account"})
 
     def test_contribution_row_required_columns_enforced(self):
         from hivefirm.tests.factories.payroll import make_earning_deduction_kind
