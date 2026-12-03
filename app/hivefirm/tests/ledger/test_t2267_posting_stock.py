@@ -101,6 +101,9 @@ class TestStockWriteOffPostings(PostingCase):
             self.assertEqual((result["СЗ-2"]["account_cr"], result["СЗ-2"]["amount"]), ("281", 80), kind)
             self.assertEqual(result["СЗ-2"]["subconto_dr"].get("income_expense_item"), expense)
             self.assertEqual(result["СЗ-2"]["subconto_dr"].get("department"), self.department)
+        # T-2720: «Рахунок витрат» документа (1С «Счет Дт» списання) — замість рахунку статті
+        result = by_code(entries(self._doc("to_expenses", expense_item=expense, expense_account="903"), self._stock()))
+        self.assertEqual((result["СЗ-2"]["account_dr"], result["СЗ-2"]["account_cr"]), ("903", "281"))
 
     def test_sz_3_compensation_of_the_culprit(self):
         from hivefirm.tests.factories.payroll import make_individual

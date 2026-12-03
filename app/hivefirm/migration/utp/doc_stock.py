@@ -3,6 +3,7 @@
 
 import frappe
 
+from hivefirm.migration.utp import expense_accounts_1c
 from hivefirm.migration.utp.base import date, empty, num, text
 from hivefirm.migration.utp.documents import (
 	business_line, default_department, header, item_row, mapper, party, uom, vat_fields,
@@ -46,6 +47,7 @@ def stock_write_off(ctx, r):
 	if not rows:
 		return []
 	expense = ctx.ref(r.get("СубконтоДт2"), "Income Expense Item") if (r.get("СубконтоДт2") or {}).get("type") == "Справочник.СтатьиЗатрат" else None
+	vals["expense_account"] = expense_accounts_1c.row_account(ctx, r, "СчетДт")
 	vals.update({"operation_kind": "to_expenses", "expense_item": expense or predefined("Income Expense Item", "other_expenses"),
 		"business_line": business_line(ctx), "stock_count": ctx.ref(r.get("ИнвентаризацияТоваровНаСкладе"), "Stock Count"),
 		"inventory": rows})
@@ -166,6 +168,7 @@ def low_value_issue(ctx, r):
 		"warehouse": ctx.ref(r.get("Склад"), "Business Unit"),
 		"recipient_type": "employee" if employee else "department", "employee": employee, "department": department,
 		"writeoff_method": "at_once", "income_expense_item": predefined("Income Expense Item", "other_expenses"),
+		"expense_account": expense_accounts_1c.wear_account(ctx, r),
 		"business_line": business_line(ctx), "comment": text(r.get("Комментарий")) or f"З 1С: Передача малоцінки № {text(r.get('Номер'))}",
 		"items": rows}
 	return [("Special Wear Issue", vals)]

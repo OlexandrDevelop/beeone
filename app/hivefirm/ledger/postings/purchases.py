@@ -138,7 +138,7 @@ def rule_pn_2(ctx: PostingContext) -> list[dict]:
         return []
     item = c.field(row, "income_expense_item")
     department = c.field(row, "department") or doc.get("department")
-    dr = account_for("income_expense", doc.organization, obj=item).account
+    dr = c.expense_account(doc, item, row)
     entry = {"dr": dr, "dr_subconto": c.lenient(dr, income_expense_item=item, department=department)}
     return [_settlements_credit(ctx, amount, entry, "Послуги постачальника")]
 

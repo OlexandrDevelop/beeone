@@ -17,6 +17,7 @@
   "warehouse",
   "department",
   "expense_item",
+  "expense_account",
   "business_line",
   "stock_count",
   "culprit",
@@ -89,6 +90,13 @@
    "options": "Income Expense Item",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "expense_account",
+   "fieldtype": "Link",
+   "label": "Expense Account",
+   "options": "Ledger Account",
+   "description": "Як «Счет затрат» 1С: рахунок дебету витрат; порожній — за «Рахунками обліку» статті"
   },
   {
    "fieldname": "business_line",

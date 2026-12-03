@@ -42,7 +42,7 @@ def _expense_debit(doc, item_name) -> tuple[str, dict]:
     department = doc.get("department")
     if not item_name:
         return PRODUCTION_ACCOUNT, c.lenient(PRODUCTION_ACCOUNT, department=department)
-    account = account_for("income_expense", doc.organization, obj=item_name).account
+    account = c.expense_account(doc, item_name)
     return account, c.lenient(account, income_expense_item=item_name, department=department)
 
 
@@ -91,7 +91,7 @@ def rule_sz_1(ctx: PostingContext) -> list[dict]:
 def rule_sz_2(ctx: PostingContext) -> list[dict]:
     doc = ctx.doc
     item = doc.get("expense_item")
-    account = account_for("income_expense", doc.organization, obj=item).account
+    account = c.expense_account(doc, item)
     subconto = c.lenient(account, income_expense_item=item, department=doc.get("department"))
     return c.stock_credit(ctx, account, subconto, "Списання запасів на витрати")
 

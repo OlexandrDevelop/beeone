@@ -53,6 +53,13 @@ class TestPurchaseReceiptPostings(PostingCase):
         self.assertTrue(pn2["account_dr"].startswith(("9", "8", "2")))
         self.assertEqual(pn2["subconto_dr"].get("income_expense_item"), item)
 
+    def test_pn_2_expense_account_of_the_row(self):
+        """T-2720: «Рахунок витрат» рядка (як «Счет затрат» 1С) замість рахунку статті."""
+        item = self._income_expense_item()
+        doc = self._receipt(inventory=[], expenses=[{"income_expense_item": item, "department": self.department,
+            "expense_account": "93", "amount": 500, "vat_amount": 100, "total": 600}])
+        self.assertEntry(by_code(entries(doc))["ПН-2"], "93", "631", 500, dr__income_expense_item=item)
+
     def test_pn_4_advance_offset(self):
         movement = {
             "settlement_type": "advance",

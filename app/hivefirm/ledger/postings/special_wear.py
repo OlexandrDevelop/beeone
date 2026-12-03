@@ -39,7 +39,7 @@ def _money(value):
 
 
 def _expense(doc, item, department) -> tuple[str, dict]:
-    account = account_for("income_expense", doc.organization, obj=item).account
+    account = c.expense_account(doc, item)
     return account, c.lenient(account, income_expense_item=item, department=department)
 
 

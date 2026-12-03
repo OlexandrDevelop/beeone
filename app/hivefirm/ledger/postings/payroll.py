@@ -30,7 +30,8 @@ PIT, MILITARY_LEVY = "pit", "military_levy"
 
 def _expense(doc, row, predefined: str) -> tuple[str, dict]:
     item = c.field(row, "income_expense_item") or c.predefined_item(predefined)
-    account = account_for("income_expense", doc.organization, obj=item).account
+    # «Рахунок витрат» рядка — як «Способ отражения» працівника в 1С (T-2720)
+    account = c.field(row, "expense_account") or account_for("income_expense", doc.organization, obj=item).account
     department = c.field(row, "department") or doc.get("department")
     return account, c.lenient(account, income_expense_item=item, department=department)
 

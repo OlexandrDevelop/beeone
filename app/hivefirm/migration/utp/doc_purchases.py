@@ -46,20 +46,31 @@ def purchase_receipt(ctx, r):
 	party(ctx, r, vals, "with_supplier")
 	vals.update(vat_fields(ctx, r))
 	order = ctx.ref(r.get("Сделка"), "Supplier Order")
-	rows = []
+	from hivefirm.migration.utp import expense_accounts_1c
+
+	rows, expenses = [], []
 	# обладнання (ТЧ «Оборудование») поки йде товарними рядками: суми боргу постачальнику мають зійтися з 1С
-	for row in (r.get("Товары") or []) + (r.get("Услуги") or []) + (r.get("Оборудование") or []):
+	for row in (r.get("Товары") or []) + (r.get("Оборудование") or []):
 		x = item_row(ctx, row, includes_vat=bool(r.get("СуммаВключаетНДС")))
 		x["content"] = text(row.get("Содержание"))
 		x["row_supplier_order"] = ctx.ref(row.get("ЗаказПоставщику"), "Supplier Order")
 		x["row_customer_order"] = ctx.ref(row.get("Заказ"), "Customer Order")
 		rows.append(x)
-	if not rows:
+	# послуги — у «Витрати» (T-2265) зі статтею й рахунком затрат 1С (T-2720)
+	for row in r.get("Услуги") or []:
+		x = item_row(ctx, row, includes_vat=bool(r.get("СуммаВключаетНДС")))
+		expenses.append({"expense_item": x["item"], "qty": x["qty"], "price": x["price"], "amount": x["amount"],
+			"vat_rate": x.get("vat_rate"), "vat_amount": x.get("vat_amount"), "total": x.get("total"),
+			"content": text(row.get("Содержание")),
+			"income_expense_item": ctx.ref(row.get("СтатьяЗатрат"), "Income Expense Item")
+				or frappe.db.get_value("Income Expense Item", {"predefined_id": "other_expenses"}, "name"),
+			"expense_account": expense_accounts_1c.row_account(ctx, row)})
+	if not rows and not expenses:
 		return []
 	vals.update({
 		"operation_kind": "from_supplier", "supplier_order": order,
 		"supplier_number": text(r.get("НомерВходящегоДокумента"), 140) or text(r.get("Номер")),
 		"supplier_date": date(r.get("ДатаВходящегоДокумента")) or date(r["Дата"]),
-		"register_supplier_prices": 0, "inventory": rows,
+		"register_supplier_prices": 0, "inventory": rows, "expenses": expenses,
 	})
 	return [("Purchase Receipt", vals)]

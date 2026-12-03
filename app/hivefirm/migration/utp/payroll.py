@@ -241,6 +241,8 @@ def accrual_values(ctx, src, r):
     pay_period = (r.get("ПериодРегистрации") or r["Дата"])[:8] + "01"
     from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_form import hr_department
 
+    from hivefirm.migration.utp import expense_accounts_1c
+
     line = business_line(ctx)
     items = {}
     accruals = []
@@ -256,7 +258,8 @@ def accrual_values(ctx, src, r):
         accruals.append({"employee": emp, "earning_kind": kind, "amount": amount,
             "qty": num(x.get("ОплаченоДнейЧасов")) or 0,
             "department": _department(ctx, x.get("ПодразделениеОрганизации")) or hr_department(emp, pay_period) or _default_department(),
-            "business_line": line, "income_expense_item": items[kind]})
+            "business_line": line, "income_expense_item": items[kind],
+            "expense_account": expense_accounts_1c.employee_account(ctx, (x.get("Сотрудник") or {}).get("ref"), r["Дата"])})
     # контроль: нарахування документа = прихід регістра розрахунків з працівниками
     by_emp = defaultdict(float)
     for a in accruals:
@@ -328,7 +331,8 @@ def accrual_values(ctx, src, r):
             if not a:
                 continue
             contributions.append({"employee": emp, "earning_kind": "ssc", "base_amount": b, "rate_percent": rate,
-                "amount": a, "department": key[0], "business_line": key[1], "income_expense_item": key[2]})
+                "amount": a, "department": key[0], "business_line": key[1], "income_expense_item": key[2],
+                "expense_account": next((x["expense_account"] for x in accruals if x["employee"] == emp), None)})
 
     return {"posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "organization": org, "pay_period": pay_period,
         "comment": _note(r), "needs_recalc": 0, "reflect_in_ledger": 0, "reflect_in_management": 1,

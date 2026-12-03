@@ -7,6 +7,7 @@ Cash Transfer, коригування боргу, акти звірки, ава�
 
 import frappe
 
+from hivefirm.migration.utp import expense_accounts_1c
 from hivefirm.migration.utp.base import date, empty, enum, num, text
 from hivefirm.migration.utp.documents import business_line, header, mapper, service_contract
 
@@ -120,6 +121,14 @@ def details(ctx, r, vals, contract_kind, order_types, receipt=False):
 
 
 def other(ctx, vals, kind, r):
+	# T-2720: «Прочий расход / приход» 1С на рахунок розрахунків (не 8 / 9 класу) — «Інші розрахунки» з цим рахунком
+	account = expense_accounts_1c.settlement_account(r, expense_accounts_1c.ctx_codes(ctx))
+	if account:
+		person = ctx.ref(r.get("ФизЛицо"), "Individual")
+		vals.update({"operation_kind": "other_settlements", "ledger_account": account,
+			"counterparty": ctx.ref(r.get("Контрагент"), "Counterparty")
+				or (person and frappe.db.get_value("Individual", person, "counterparty"))})
+		return vals
 	pid = "other_income" if kind == "income" else ("bank_services" if r.get("_bank_services") else "other_expenses")
 	vals.update({"operation_kind": "other", "income_expense_item": predefined("Income Expense Item", pid),
 		"business_line": business_line(ctx)})
@@ -340,6 +349,7 @@ def expense_report(ctx, r):
 	for row in r.get("Прочее") or []:
 		amount, vat = num(row.get("Сумма")), num(row.get("СуммаНДС"))
 		expenses.append({"description": text(row.get("Содержание")) or "—",
+			"expense_account": expense_accounts_1c.row_account(ctx, row),
 			"income_expense_item": ctx.ref(row.get("СтатьяЗатрат"), "Income Expense Item")
 				or frappe.db.get_value("Income Expense Item", {"predefined_id": "other_expenses"}, "name"),
 			"business_line": business_line(ctx), "amount": amount - vat if includes else amount,

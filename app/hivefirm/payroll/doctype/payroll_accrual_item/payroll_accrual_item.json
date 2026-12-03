@@ -14,6 +14,7 @@
   "department",
   "business_line",
   "income_expense_item",
+  "expense_account",
   "production_order",
   "is_manual"
  ],
@@ -74,6 +75,13 @@
    "label": "Income Expense Item",
    "options": "Income Expense Item",
    "reqd": 1
+  },
+  {
+   "fieldname": "expense_account",
+   "fieldtype": "Link",
+   "label": "Expense Account",
+   "options": "Ledger Account",
+   "description": "Як «Счет затрат» 1С: рахунок дебету витрат; порожній — за «Рахунками обліку» статті"
   },
   {
    "fieldname": "production_order",

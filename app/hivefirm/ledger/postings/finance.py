@@ -97,7 +97,7 @@ def rule_az_2(ctx: PostingContext) -> list[dict]:
     if amount <= 0:
         return []
     item = c.field(row, "income_expense_item")
-    dr = account_for("income_expense", doc.organization, obj=item).account
+    dr = c.expense_account(doc, item, row)
     entry = {"dr": dr, "dr_subconto": c.lenient(dr, income_expense_item=item, department=doc.get("department"))}
     return [_accountable(doc, amount, entry, "Витрати підзвітної особи")]
 

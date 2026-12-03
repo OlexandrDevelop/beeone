@@ -312,3 +312,11 @@ def money_side(side: str, account: str, subconto: dict, base_amount, currency=No
         out[f"currency_{side}"] = currency
         out[f"currency_amount_{side}"] = currency_amount
     return out
+
+
+def expense_account(doc, item, row=None) -> str:
+    """Рахунок витрат: «Рахунок витрат» рядка або документа (як «Счет затрат» 1С, T-2720), інакше «Рахунки обліку» статті."""
+    from hivefirm.ledger.resolver import account_for
+
+    explicit = (field(row, "expense_account") if row is not None else None) or doc.get("expense_account")
+    return explicit or account_for("income_expense", doc.organization, obj=item).account
