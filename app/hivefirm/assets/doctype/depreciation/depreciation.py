@@ -632,7 +632,13 @@ def _register_rule():
                 "amount": float(money(row.amount)),
                 "content": "Нараховано амортизацію",
             }
-        ]
+        ] + _off_balance(row)
+
+    def _off_balance(row):
+        """Як 1С (T-2723): разом з амортизацією — позабалансовий Дт 09 «Амортизаційні відрахування» (якщо рахунок є)."""
+        if not frappe.db.exists("Ledger Account", "09"):
+            return []
+        return [{"dr": "09", "dr_subconto": {}, "amount": float(money(row.amount)), "content": "Амортизаційні відрахування"}]
 
 
 _register_rule()

@@ -194,15 +194,50 @@ def is_stock_receipt(row) -> bool:
     return bool(row) and bool(field(row, "item")) and d(field(row, "qty")) > 0 and is_stock_item(field(row, "item"))
 
 
-def stock_credit(ctx, dr: str, dr_subconto: dict, content: str, *, both_quantities: bool = False) -> list[dict]:
-    """Дт ``dr`` Кт РО(запаси, Н, С) on the cost and quantity of the expense movement (А6)."""
+def _row_key(row) -> tuple:
+    return (field(row, "line_no"), field(row, "item"), str(field(row, "qty")), str(field(row, "amount")))
+
+
+def ledger_batch_cost(ctx, account) -> Decimal:
+    """Вартість видатку рядка регістра «Запаси» за партіями рахунку запасів бухобліку (як 1С, T-2719 / T-2723): видатки
+    документа списуються по черзі; кеш на документ."""
+    from hivefirm.ledger import stock_batches
+    from hivefirm.ledger.postings.engine import _source_rows
+
+    doc = ctx.doc
+    flags = getattr(doc, "flags", None)
+    if flags is None:
+        flags = frappe._dict()
+    cache = flags.get("ledger_batch_rows") or {}
+    if account not in cache:
+        rows = []
+        for row in _source_rows(doc, ctx.source):
+            item = field(row, "item")
+            if d(field(row, "qty")) >= 0 or not item:
+                continue
+            warehouse = field(row, "warehouse") or doc.get("warehouse")
+            if account_for("stock", doc.organization, obj=item, warehouse=warehouse).account == account:
+                rows.append((_row_key(row), item, abs(d(field(row, "qty")))))
+        cache[account] = stock_batches.costs(doc, account, rows)
+        flags.ledger_batch_rows = cache
+    return cache[account].get(_row_key(ctx.row), Decimal(0))
+
+
+def stock_credit(ctx, dr: str, dr_subconto: dict, content: str, *, both_quantities: bool = False, batches: bool = False) -> list[dict]:
+    """Дт ``dr`` Кт РО(запаси, Н, С) on the cost and quantity of the expense movement (А6). ``batches``: з політикою
+    «Собівартість у бухобліку — партіями при проведенні» вартість — з партій рахунку запасів (як 1С)."""
     doc, row = ctx.doc, ctx.row
     item, warehouse = field(row, "item"), field(row, "warehouse") or doc.get("warehouse")
     cost = abs(d(field(row, "amount"))).quantize(Decimal("0.01"))
     qty = float(abs(d(field(row, "qty"))))
+    cr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
+    if batches:
+        from hivefirm.ledger.postings.sales_shipment_cost import ledger_cost_on_posting
+
+        if ledger_cost_on_posting(doc):
+            cost = ledger_batch_cost(ctx, cr)
     if cost == 0:
         return []
-    cr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
     entry = {
         "dr": dr,
         "dr_subconto": dr_subconto,

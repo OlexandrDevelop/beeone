@@ -97,3 +97,34 @@ def run(path="/home/frappe/utp-dump", dry=True):
 		frappe.db.commit()
 	print(json.dumps({"changed": changed, "dry": dry}, ensure_ascii=False))
 	return dict(changed)
+
+
+def revenue_mappings(path="/home/frappe/utp-dump", dry=True):
+	"""T-2723: рахунок доходу послуг як у 1С — 1С продає послуги на 702 (HiveFirm за замовчуванням 703): «Рахунки обліку»
+	(`revenue` × номенклатура) для послуг, які в 1С реалізовано лише на 702."""
+	dry = bool(int(dry)) if isinstance(dry, (str, int)) else bool(dry)
+	codes = _codes(path)
+	items = dict(frappe.db.sql("select onec_ref, docname from utp_map where doctype = 'Item'"))
+	credit = defaultdict(set)
+	for e in read_jsonl(f"{path}/accounting/Хозрасчетный.jsonl"):
+		if e["Регистратор"]["type"] == "Документ.РеализацияТоваровУслуг" and codes.get((e.get("СчетКт") or {}).get("ref"), "").startswith("70"):
+			credit[e["Регистратор"]["ref"]].add(codes[e["СчетКт"]["ref"]])
+	used = defaultdict(set)
+	for r in read_jsonl(f"{path}/documents/РеализацияТоваровУслуг.jsonl"):
+		for x in r.get("Услуги") or []:
+			used[(x.get("Номенклатура") or {}).get("ref")] |= credit.get(r["Ссылка"]["ref"], set())
+	changed = 0
+	for ref, accounts in used.items():
+		item = items.get(ref)
+		if item and accounts == {"702"} and frappe.db.get_value("Item", item, "item_type") == "service":
+			found = frappe.db.get_value("Ledger Account Mapping", {"account_purpose": "revenue", "object_type": "Item", "object": item}, "name")
+			if not found:
+				frappe.get_doc({"doctype": "Ledger Account Mapping", "account_purpose": "revenue", "object_type": "Item",
+					"object": item, "account": "702"}).insert(ignore_permissions=True)
+				changed += 1
+	if dry:
+		frappe.db.rollback()
+	else:
+		frappe.db.commit()
+	print(json.dumps({"changed": changed, "dry": dry}, ensure_ascii=False))
+	return changed

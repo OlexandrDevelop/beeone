@@ -84,7 +84,7 @@ def _write_off(kinds):
 @rule("СЗ-1", WRITE_OFF, source="register:Stock", when=_write_off(("shortage",)))
 def rule_sz_1(ctx: PostingContext) -> list[dict]:
     item = ctx.doc.get("expense_item") or c.predefined_item("shortage")
-    return c.stock_credit(ctx, "947", c.lenient("947", income_expense_item=item), "Нестача запасів")
+    return c.stock_credit(ctx, "947", c.lenient("947", income_expense_item=item), "Нестача запасів", batches=True)
 
 
 @rule("СЗ-2", WRITE_OFF, source="register:Stock", when=_write_off(("spoilage", "to_expenses")))
@@ -93,7 +93,7 @@ def rule_sz_2(ctx: PostingContext) -> list[dict]:
     item = doc.get("expense_item")
     account = c.expense_account(doc, item)
     subconto = c.lenient(account, income_expense_item=item, department=doc.get("department"))
-    return c.stock_credit(ctx, account, subconto, "Списання запасів на витрати")
+    return c.stock_credit(ctx, account, subconto, "Списання запасів на витрати", batches=True)
 
 
 def _when_sz_3(ctx: PostingContext) -> bool:

@@ -108,6 +108,40 @@ def _documents(doctypes=None, date_from=None, date_to=None, organization=None):
 			yield doctype, name, day_value
 
 
+class _management_movements:
+	"""Документ без управлінського обліку: при проведенні рухи управлінських регістрів пишуться, проводки формуються з них, і
+	рухи видаляються (core/document.py). Звірка читає записані регістри — для такого документа рухи рахуються як при
+	проведенні (T-2723)."""
+
+	def __init__(self, doc):
+		self.doc, self.patch = doc, None
+
+	def __enter__(self):
+		from frappe.beeone.registers.record_set import RecordSet
+
+		from hivefirm.core.document import reflects_in_management
+
+		if not hasattr(self.doc, "_collect_movements") or reflects_in_management(self.doc):
+			return self
+		movements = self.doc._collect_movements()
+		original, doc = RecordSet.read, self.doc
+
+		def read(record_set, *args, **kwargs):
+			if (record_set.recorder_type, record_set.recorder) == (doc.doctype, doc.name) and record_set.reg.name in movements:
+				return [frappe._dict(row) for row in movements[record_set.reg.name]]
+			return original(record_set, *args, **kwargs)
+
+		from unittest import mock
+
+		self.patch = mock.patch.object(RecordSet, "read", read)
+		self.patch.start()
+		return self
+
+	def __exit__(self, *exc):
+		if self.patch:
+			self.patch.stop()
+
+
 def check_document(doctype, name):
 	"""(категорія, проводки HiveFirm, проводки 1С, повідомлення) одного документа; нічого не записує."""
 	from hivefirm.ledger.postings import engine
@@ -118,7 +152,8 @@ def check_document(doctype, name):
 		return NOT_LEDGER, {}, {}, None
 	try:
 		# as written: entry_writer puts a group (641, 643, 644, 372, …) on its subaccount (T-2557)
-		hf = aggregate([resolve_entry(e) for e in engine.ledger_entries(doc)])
+		with _management_movements(doc):
+			hf = aggregate([resolve_entry(e) for e in engine.ledger_entries(doc)])
 	except Exception as e:
 		frappe.local.message_log = []
 		return ERROR, {}, {}, f"{type(e).__name__}: {e}"[:300]
