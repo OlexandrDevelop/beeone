@@ -549,6 +549,9 @@ class Sync:
 
 		if onec_type in payroll.HR_KINDS:
 			return [("Hire Transfer Dismissal", payroll.hr_values(ctx, r), None, None)]
+		if onec_type == payroll.ACCRUAL and r.get("ПредварительныйРасчет"):
+			# розрахунок першої половини місяця — «Розрахунок авансу» (як payroll.advances)
+			return [("Payroll Advance", payroll.advance_values(ctx, r), None, None)]
 		if onec_type in (payroll.ACCRUAL, payroll.VACATION):
 			values = payroll.accrual_values(ctx, self.payroll_source(ctx), r)
 			if values is None:
@@ -651,8 +654,10 @@ class Sync:
 		after = values.get("__after")
 		doc = frappe.get_doc(doctype, name)
 		was_posted = doc.docstatus == 1
+		held = self.hold_payouts(doc)
 		if was_posted:
 			doc.flags.ignore_permissions = True
+			doc.flags.beeone_unpost_to_draft = True  # і документ без рухів регістрів (аванс) стає чернеткою
 			doc.cancel()
 			doc = frappe.get_doc(doctype, name)
 		if doc.docstatus != 0:
@@ -676,7 +681,36 @@ class Sync:
 			doc.submit()
 		if after:
 			frappe.db.set_value(doctype, name, after, update_modified=False)
+		self.repost_payouts(held)
 		self.stats["documents_updated" if posted or not was_posted else "documents_unposted"] += 1
+
+	def hold_payouts(self, doc):
+		"""Нарахування зарплати не скасовується, поки за ним проведено виплату (ZAR-072): виплати скасовуються на час
+		оновлення, як це зробив би бухгалтер; `repost_payouts` проводить їх знову."""
+		if doc.doctype != "Payroll Accrual" or doc.docstatus != 1:
+			return []
+		from hivefirm.payroll.doctype.payroll_accrual.payroll_accrual_payouts import PAYOUT_DOCTYPES, first_payout
+
+		held = []
+		while True:
+			name = first_payout(doc)
+			doctype = next((dt for dt in PAYOUT_DOCTYPES if frappe.db.exists(dt, {"name": name, "docstatus": 1})), None) if name else None
+			if not doctype:
+				return held
+			payout = frappe.get_doc(doctype, name)
+			payout.flags.ignore_permissions = True
+			payout.flags.beeone_unpost_to_draft = True
+			payout.cancel()
+			held.append((doctype, name))
+
+	def repost_payouts(self, held):
+		for doctype, name in reversed(held):
+			payout = frappe.get_doc(doctype, name)
+			payout.flags.ignore_permissions = True
+			payout.submit()
+			# переведення обміном, не правка в HiveFirm: момент синхронізації виплати — новий
+			for row in frappe.db.sql("select onec_type, onec_ref from utp_map where doctype=%s and docname=%s", (doctype, name), as_dict=True):
+				_remember(row.onec_type, row.onec_ref, doctype, name, None)
 
 	def delete(self, onec_type, ref, r):
 		"""Об'єкт 1С видалено або позначено на видалення: проведення скасовується, ставиться позначка видалення."""
@@ -708,6 +742,7 @@ class Sync:
 						continue
 					if doc.docstatus == 1:
 						doc.flags.ignore_permissions = True
+						doc.flags.beeone_unpost_to_draft = True
 						doc.cancel()
 				if field:
 					frappe.db.set_value(row.doctype, row.docname, field, 1)
