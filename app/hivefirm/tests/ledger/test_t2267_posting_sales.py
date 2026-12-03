@@ -42,6 +42,22 @@ class TestSalesShipmentPostings(PostingCase):
         self.assertEqual(vn4["qty_cr"], 5)
         self.assertEqual(sorted(result), ["ВН-1", "ВН-3", "ВН-4"])
 
+    def test_vn_4b_cost_by_ledger_batches(self):
+        """T-2719: з політикою «Собівартість у бухобліку — партіями при проведенні» — ВН-4Б за партіями, без ВН-4."""
+        from unittest import mock
+
+        from hivefirm.ledger import stock_batches
+        from hivefirm.ledger.postings import sales_shipment_cost
+
+        with mock.patch.object(sales_shipment_cost, "ledger_cost_on_posting", return_value=True), \
+                mock.patch.object(stock_batches, "costs", return_value={1: 420}) as costs:
+            result = by_code(entries(self._doc(inventory=[{"item": self.item, "stock_owner": "own", "qty": 5, "conversion_factor": 2,
+                "amount": 1500, "vat_amount": 300, "total": 1800, "idx": 1}]), self._stock()))
+        self.assertNotIn("ВН-4", result)
+        self.assertEntry(result["ВН-4Б"], "902", "281", 420, cr__item=self.item, cr__warehouse=self.warehouse)
+        self.assertEqual(result["ВН-4Б"]["qty_cr"], 10)
+        self.assertEqual(costs.call_args.args[2][0][1:], (self.item, 10))
+
     def test_vn_3_not_for_a_non_payer(self):
         doc = self._doc(organization=self.non_payer, contract=self.contract(self.non_payer, self.customer, "with_customer"))
         self.assertNotIn("ВН-3", by_code(entries(doc)))

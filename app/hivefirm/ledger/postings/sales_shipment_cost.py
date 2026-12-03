@@ -125,12 +125,83 @@ def _cost_entry(ctx: PostingContext, dr: str, dr_subconto: dict, content: str, *
 # ---------------------------------------------------------------- ВН-4: cost of sales
 
 
-@rule("ВН-4", DOCTYPE, source="register:Stock", when=_when_kind(SALE))
+def ledger_cost_on_posting(doc) -> bool:
+    """Облікова політика «Собівартість у бухобліку — партіями при проведенні» (T-2719) на дату документа."""
+    from hivefirm.company.policy import last_values
+
+    values = last_values(doc.get("organization"), doc.get("posting_date"))
+    return bool(values and values.get("ledger_cost_on_posting"))
+
+
+def _when_vn_4(ctx: PostingContext) -> bool:
+    return _when_kind(SALE)(ctx) and not ledger_cost_on_posting(ctx.doc)
+
+
+@rule("ВН-4", DOCTYPE, source="register:Stock", when=_when_vn_4)
 def rule_vn_4(ctx: PostingContext) -> list[dict]:
     doc, item = ctx.doc, _field(ctx.row, "item")
     account_dr = account_for("cost_of_sales", doc.organization, obj=item).account
     subconto_dr = build(account_dr, item_category=_item_values(item).get("category"))
     return _cost_entry(ctx, account_dr, subconto_dr, "Собівартість реалізації", both_quantities=False)
+
+
+# ---------------------------------------------------------------- ВН-4Б: cost of sales by the ledger batches (as 1C)
+
+
+def _when_vn_4b(ctx: PostingContext) -> bool:
+    row = ctx.row
+    if not row or _kind(ctx.doc) != SALE or _field(row, "stock_owner") == "consigned":
+        return False
+    if _item_values(_field(row, "item")).get("item_type") != STOCK_ITEM or _d(_field(row, "qty")) <= 0:
+        return False
+    return ledger_cost_on_posting(ctx.doc)
+
+
+def _stock_qty(row) -> Decimal:
+    return _d(_field(row, "qty")) * (_d(_field(row, "conversion_factor")) or Decimal(1))
+
+
+def _batch_costs(doc, account) -> dict:
+    """Собівартість рядків «Запаси» з партій рахунку `account` (рядки по черзі; кеш на документ)."""
+    from hivefirm.ledger import stock_batches
+
+    flags = getattr(doc, "flags", None)
+    if flags is None:
+        flags = frappe._dict()
+    cache = flags.get("ledger_batch_costs") or {}
+    if account not in cache:
+        rows = []
+        for row in doc.get("inventory") or []:
+            item = _field(row, "item")
+            if _field(row, "stock_owner") == "consigned" or _item_values(item).get("item_type") != STOCK_ITEM:
+                continue
+            if account_for("stock", doc.organization, obj=item, warehouse=doc.get("warehouse")).account != account:
+                continue
+            rows.append((int(_field(row, "idx") or 0), item, _stock_qty(row)))
+        cache[account] = stock_batches.costs(doc, account, rows)
+        flags.ledger_batch_costs = cache
+    return cache[account]
+
+
+@rule("ВН-4Б", DOCTYPE, source="table:inventory", when=_when_vn_4b)
+def rule_vn_4b(ctx: PostingContext) -> list[dict]:
+    """Як 1С УТП: собівартість списує накладна при проведенні за партіями FIFO рахунку запасів (T-2719)."""
+    doc, row = ctx.doc, ctx.row
+    item, warehouse = _field(row, "item"), doc.get("warehouse")
+    account_cr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
+    cost = _batch_costs(doc, account_cr).get(int(_field(row, "idx") or 0), Decimal(0))
+    if cost == 0:
+        return []
+    account_dr = account_for("cost_of_sales", doc.organization, obj=item).account
+    return [{
+        "dr": account_dr,
+        "dr_subconto": build(account_dr, item_category=_item_values(item).get("category")),
+        "cr": account_cr,
+        "cr_subconto": build(account_cr, item=item, warehouse=warehouse),
+        "amount": cost,
+        "qty_cr": float(_stock_qty(row)),
+        "content": "Собівартість реалізації",
+    }]
 
 
 # ---------------------------------------------------------------- ВН-5: transfer to a commission agent
