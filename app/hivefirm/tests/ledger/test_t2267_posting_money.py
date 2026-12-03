@@ -6,6 +6,7 @@
 Source of truth: docs/бухоблік/проводки-документів.md («гроші»).
 """
 
+# T-2717: як у 1С УТП аванси — на рахунках розрахунків 361 / 631 (без 681 / 371)
 from hivefirm.tests.ledger.t2267_harness import by_code, codes, entries, make_doc, make_real, posting_case_class
 
 PostingCase = posting_case_class()
@@ -57,12 +58,12 @@ class TestCashReceiptPostings(MoneyCase):
         self.assertEntry(debt, "301", "361", 200, dr__cash_box=("Cash Box", self.box), dr__cash_flow_item=self.flow, cr__counterparty=self.customer, cr__contract=self.customer_contract)
         self.assertEqual(debt["subconto_cr"]["settlement_document"], ("Sales Shipment", "ВН-1"))
         self.assertEqual(advance["rule_code"], "ПКО-2")
-        self.assertEntry(advance, "301", "681", 100, cr__counterparty=self.customer)
+        self.assertEntry(advance, "301", "361", 100, cr__counterparty=self.customer)
 
     def test_pko_3_refund_from_the_supplier(self):
         movements = {"Supplier Settlements": [self.movement(80, "advance", self.supplier, self.supplier_contract)]}
         entry = by_code(entries(self._doc("supplier_refund", counterparty=self.supplier), movements))["ПКО-3"]
-        self.assertEntry(entry, "301", "371", 80, cr__counterparty=self.supplier)
+        self.assertEntry(entry, "301", "631", 80, cr__counterparty=self.supplier)
 
     def test_pko_4_return_of_an_advance_holder(self):
         entry = by_code(entries(self._doc("advance_holder_return", advance_holder="Пр-1")))["ПКО-4"]
@@ -103,7 +104,7 @@ class TestCashPaymentPostings(MoneyCase):
         debt, advance = entries(self._doc("supplier_payment"), movements)
         self.assertEqual((debt["rule_code"], advance["rule_code"]), ("ВКО-1", "ВКО-2"))
         self.assertEntry(debt, "631", "301", 200, cr__cash_box=("Cash Box", self.box), dr__counterparty=self.supplier)
-        self.assertEntry(advance, "371", "301", 100, dr__counterparty=self.supplier)
+        self.assertEntry(advance, "631", "301", 100, dr__counterparty=self.supplier)
 
     def test_vko_3_refund_to_the_customer(self):
         movements = {"Customer Settlements": [self.movement(50, "debt")]}
@@ -170,7 +171,7 @@ class TestBankReceiptPostings(MoneyCase):
         movements = {"Customer Settlements": [self.movement(300, "debt"), self.movement(200, "advance")]}
         debt, advance = entries(self._doc("customer_payment"), movements)
         self.assertEntry(debt, "311", "361", 300, dr__bank_account=self.bank, dr__cash_flow_item=self.flow, cr__counterparty=self.customer)
-        self.assertEntry(advance, "311", "681", 200, cr__counterparty=self.customer)
+        self.assertEntry(advance, "311", "361", 200, cr__counterparty=self.customer)
         self.assertEqual((debt["rule_code"], advance["rule_code"]), ("НР-1", "НР-1"))
 
     def test_nr_2_refund_from_the_supplier(self):
@@ -259,7 +260,7 @@ class TestBankPaymentPostings(MoneyCase):
         debt, advance = entries(self._doc("supplier_payment"), movements)
         self.assertEqual((debt["rule_code"], advance["rule_code"]), ("СР-1", "СР-1"))
         self.assertEntry(debt, "631", "311", 500, dr__counterparty=self.supplier, cr__bank_account=self.bank, cr__cash_flow_item=self.flow)
-        self.assertEntry(advance, "371", "311", 200)
+        self.assertEntry(advance, "631", "311", 200)
 
     def test_sr_2_refund_to_the_customer(self):
         movements = {"Customer Settlements": [self.movement(700, "debt")]}

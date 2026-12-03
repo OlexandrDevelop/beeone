@@ -34,7 +34,8 @@ class TestPurchaseReceiptPostings(PostingCase):
         self.assertEntry(pn1, "281", "631", 1000, dr__item=self.item, dr__warehouse=self.warehouse, cr__counterparty=self.supplier)
         self.assertEqual(pn1["qty_dr"], 10)
         self.assertEqual(pn1["subconto_cr"]["contract"], self.supplier_contract)
-        self.assertEntry(pn3, "644", "631", 200, dr__counterparty=self.supplier)
+        # T-2717: ПДВ першої події (оплат угоди немає) — 6442 «непідтверджений», як у 1С
+        self.assertEntry(pn3, "6442", "631", 200, dr__counterparty=self.supplier)
 
     def test_pn_1_with_vat_for_a_non_payer_and_no_pn_3(self):
         result = by_code(entries(self._receipt(self.non_payer, contract=self.contract(self.non_payer, self.supplier))))
@@ -63,8 +64,8 @@ class TestPurchaseReceiptPostings(PostingCase):
             "settlement_document_type": "Bank Payment",
             "settlement_document": "СР-T2267-1",
         }
-        result = by_code(entries(self._receipt(inventory=[]), {"Supplier Settlements": [movement]}))
-        self.assertEntry(result["ПН-4"], "631", "371", 300, cr__counterparty=self.supplier)
+        # T-2717: аванс постачальнику — на 631, як і борг: залік авансу проводки не дає
+        self.assertNotIn("ПН-4", by_code(entries(self._receipt(inventory=[]), {"Supplier Settlements": [movement]})))
 
     def test_pn_5_commission_off_balance(self):
         doc = self._receipt(operation_kind="commission_receipt", inventory=[{"item": self.item, "qty": 2, "amount": 400, "total": 400}])
@@ -115,7 +116,7 @@ class TestLandedCostPostings(PostingCase):
     def test_dv_1_cost_to_stock_and_dv_2_vat(self):
         result = by_code(entries(self._doc()))
         self.assertEntry(result["ДВ-1"], "281", "631", 200, dr__item=self.item, cr__counterparty=self.supplier)
-        self.assertEntry(result["ДВ-2"], "644", "631", 40, dr__counterparty=self.supplier)
+        self.assertEntry(result["ДВ-2"], "6442", "631", 40, dr__counterparty=self.supplier)
 
     def test_dv_3_advance_offset(self):
         movement = {
@@ -126,8 +127,8 @@ class TestLandedCostPostings(PostingCase):
             "contract": self.supplier_contract,
             "counterparty": self.supplier,
         }
-        result = by_code(entries(self._doc(allocation=[], vat_amount=0), {"Supplier Settlements": [movement]}))
-        self.assertEntry(result["ДВ-3"], "631", "371", 50, cr__counterparty=self.supplier)
+        # T-2717: аванс на 631 — заліку немає
+        self.assertNotIn("ДВ-3", by_code(entries(self._doc(allocation=[], vat_amount=0), {"Supplier Settlements": [movement]})))
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc())

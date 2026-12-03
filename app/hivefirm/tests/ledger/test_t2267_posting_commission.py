@@ -71,8 +71,8 @@ class TestCommissionAgentReportPostings(PostingCase):
             "settlement_document_type": "Bank Receipt",
             "settlement_document": "НР-T2267-1",
         }
-        entry = by_code(entries(self._doc(inventory=[], commission_amount=0), {"Customer Settlements": [movement]}))["ЗКН-6"]
-        self.assertEntry(entry, "681", "361", 300, dr__counterparty=self.agent)
+        # T-2717: аванс комісіонера — на 361, як і борг: залік авансу проводки не дає
+        self.assertNotIn("ЗКН-6", by_code(entries(self._doc(inventory=[], commission_amount=0), {"Customer Settlements": [movement]})))
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc(), self._consigned())
@@ -106,14 +106,16 @@ class TestOpeningBalancePostings(PostingCase):
         debt = self._one("customer_settlements", "ВЗ-4", customer_settlements=[{**row, "settlement_type": "debt", "amount": 700}])
         self.assertEntry(debt, "361", "000", 700, dr__counterparty=self.customer, dr__contract=self.customer_contract)
         advance = self._one("customer_settlements", "ВЗ-5", customer_settlements=[{**row, "settlement_type": "advance", "amount": 90}])
-        self.assertEntry(advance, "000", "681", 90, cr__counterparty=self.customer)
+        self.assertEntry(advance, "000", "361", 90,  # T-2717: аванс на 361, як у 1С
+            cr__counterparty=self.customer)
 
     def test_vz_6_vz_7_supplier_settlements(self):
         row = {"counterparty": self.supplier, "contract": self.supplier_contract, "currency": self.currency}
         debt = self._one("supplier_settlements", "ВЗ-6", supplier_settlements=[{**row, "settlement_type": "debt", "amount": 500}])
         self.assertEntry(debt, "000", "631", 500, cr__counterparty=self.supplier, cr__contract=self.supplier_contract)
         advance = self._one("supplier_settlements", "ВЗ-7", supplier_settlements=[{**row, "settlement_type": "advance", "amount": 60}])
-        self.assertEntry(advance, "371", "000", 60, dr__counterparty=self.supplier)
+        self.assertEntry(advance, "631", "000", 60,  # T-2717
+            dr__counterparty=self.supplier)
 
     def test_vz_8_advance_holders_and_vz_9_payroll(self):
         holder = self._one("advance_holders", "ВЗ-8", advance_holders=[{"employee": "Пр-1", "currency": self.currency, "amount": 75}])
