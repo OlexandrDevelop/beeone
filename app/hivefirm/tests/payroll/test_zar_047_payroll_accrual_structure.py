@@ -68,6 +68,12 @@ TABLES = {
         {"employee", "accrued", "withheld", "net_pay", "ssc"},
         set(),
     ),
+    # T-2721: нарахування лише в бухобліку (як «Начисления проводки» 1С)
+    "ledger_accruals": (
+        "Payroll Accrual Ledger Row",
+        {"employee", "earning_kind", "amount", "department", "income_expense_item", "expense_account"},
+        {"employee", "earning_kind", "amount"},
+    ),
 }
 
 TOTALS = ("total_accrued", "total_withheld", "total_net", "total_ssc")
@@ -187,6 +193,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
             "deductions": "Table",
             "contributions": "Table",
             "employee_totals": "Table",
+            "ledger_accruals": "Table",
         }
         links = {
             "organization": "Organization",
@@ -196,6 +203,7 @@ class TestZar047PayrollAccrualStructure(HiveFirmTestCase):
             "deductions": "Payroll Accrual Deduction",
             "contributions": "Payroll Accrual Contribution",
             "employee_totals": "Payroll Accrual Total",
+            "ledger_accruals": "Payroll Accrual Ledger Row",
         }
         for fieldname, fieldtype in types.items():
             with self.subTest(fieldname=fieldname):

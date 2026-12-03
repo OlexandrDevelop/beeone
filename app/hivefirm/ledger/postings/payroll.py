@@ -14,6 +14,7 @@ The payment of salary is posted by the money documents (ВКО-5, СР-4); the p
 - ЗП-4 other withholdings: Дт 661 Кт 685 (К = payee of the withholding).
 - ЗП-1 / ЗП-5 post the part of the vacation pay and its ESC that РЕЗ-6 does not write off against 471 (vacation_reserve.py).
 - ЗП-5 employer's contribution: Дт expense «Відрахування на соціальні заходи» Кт 651 (ПЗ = the tax of the kind).
+- ЗП-6 «Нарахування лише в бухобліку» (T-2721, як «Начисления проводки» 1С): Дт expense Кт 661; рядки не входять у розрахунок.
 """
 
 import frappe
@@ -123,6 +124,23 @@ def rule_zp_4(ctx: PostingContext) -> list[dict]:
             "cr_subconto": c.lenient(account, counterparty=payee),
             "amount": c.d(c.field(row, "amount")),
             "content": "Інші утримання",
+        }
+    ]
+
+
+@rule("ЗП-6", ACCRUAL, source="table:ledger_accruals", when=lambda ctx: bool(ctx.row) and c.d(c.field(ctx.row, "amount")) != 0)
+def rule_zp_6(ctx: PostingContext) -> list[dict]:
+    """Нарахування лише в бухобліку (як «Начисления проводки» 1С, T-2721): Дт витрат Кт 661, як ЗП-1."""
+    doc, row = ctx.doc, ctx.row
+    account, subconto = _expense(doc, row, "payroll")
+    return [
+        {
+            "dr": account,
+            "dr_subconto": subconto,
+            "cr": "661",
+            "cr_subconto": c.lenient("661", employee=c.field(row, "employee")),
+            "amount": c.d(c.field(row, "amount")),
+            "content": "Нараховано зарплату (лише бухоблік)",
         }
     ]
 

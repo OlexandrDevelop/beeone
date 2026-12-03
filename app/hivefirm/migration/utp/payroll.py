@@ -332,11 +332,116 @@ def accrual_values(ctx, src, r):
                 continue
             contributions.append({"employee": emp, "earning_kind": "ssc", "base_amount": b, "rate_percent": rate,
                 "amount": a, "department": key[0], "business_line": key[1], "income_expense_item": key[2],
-                "expense_account": next((x["expense_account"] for x in accruals if x["employee"] == emp), None)})
+                "expense_account": contribution_account(ctx, r)
+                    or next((x["expense_account"] for x in accruals if x["employee"] == emp), None)})
 
     return {"posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "organization": org, "pay_period": pay_period,
         "comment": _note(r), "needs_recalc": 0, "reflect_in_ledger": 0, "reflect_in_management": 1,
-        "accruals": accruals, "deductions": deductions, "contributions": contributions}
+        "accruals": accruals, "deductions": deductions, "contributions": contributions,
+        "ledger_accruals": ledger_accruals(ctx, r)}
+
+
+def ledger_accruals(ctx, r):
+    """«Начисления проводки» 1С понад «Начисления» (T-2721): 1С пише в бухоблік нарахування, яке в управлінському обліку
+    нарахував інший документ (компенсація відпустки — «Начисление отпуска»). Рядки «Нарахувань лише в бухобліку»."""
+    from hivefirm.migration.utp import expense_accounts_1c
+
+    def key(x):
+        return ((x.get("Сотрудник") or {}).get("ref"), (x.get("ВидРасчета") or {}).get("ref"))
+
+    base, extra, first = defaultdict(float), defaultdict(float), {}
+    for x in r.get("Начисления") or []:
+        base[key(x)] += num(x.get("Результат"))
+    for x in r.get("НачисленияПроводки") or []:
+        extra[key(x)] += num(x.get("Результат"))
+        first.setdefault(key(x), x)
+    codes = expense_accounts_1c.ctx_codes(ctx)
+
+    def account_of(x, employee_ref):
+        return expense_accounts_1c.code(x.get("СчетДт"), codes=codes) or expense_accounts_1c.employee_account(ctx, employee_ref, r["Дата"])
+
+    def row(x, kind, amount, account):
+        return {"employee": _employee(ctx, x.get("Сотрудник")), "earning_kind": kind, "amount": amount,
+            "department": _department(ctx, x.get("ПодразделениеОрганизации")),
+            "income_expense_item": frappe.db.get_value("Earning Deduction Kind", kind, "income_expense_item")
+                or frappe.db.get_value("Income Expense Item", {"predefined_id": "payroll"}),
+            "expense_account": account}
+
+    rows = []
+    # нараховане в бухобліку (особа 1С, рахунок) — для звірки з «ОтражениеВРеглУчете»
+    persons = ctx.pkg.by_ref("Справочник.СотрудникиОрганизаций")
+    person = lambda ref: ((persons.get(ref) or {}).get("Физлицо") or {}).get("ref")  # noqa: E731
+    have, sample = defaultdict(float), {}
+    for k, amount in extra.items():
+        x = first[k]
+        diff = _r2(amount - base.get(k, 0))
+        account = account_of(x, k[0])
+        have[(person(k[0]), account)] += amount
+        sample.setdefault(person(k[0]), x)
+        if diff:
+            rows.append(row(x, _earning_kind(ctx, x.get("ВидРасчета")), diff, account))
+    for x in r.get("Начисления") or []:
+        k = key(x)
+        sample.setdefault(person(k[0]), x)
+        if k not in extra:
+            have[(person(k[0]), account_of(x, k[0]))] += num(x.get("Результат"))
+    # «ОтражениеВРеглУчете» — проводки 1С документа (бухгалтер може їх правити): різниця Кт 661 за особою й рахунком
+    target = defaultdict(float)
+    for e in r.get("ОтражениеВРеглУчете") or []:
+        if e.get("НеОтражатьВБУ") or codes.get((e.get("СчетКт") or {}).get("ref")) != "661":
+            continue
+        dr = codes.get((e.get("СчетДт") or {}).get("ref"))
+        if dr and dr != "661":
+            target[((e.get("СубконтоКт1") or {}).get("ref"), dr)] += num(e.get("Сумма"))
+    if target:
+        for (who, account) in set(target) | set(have):
+            diff = _r2(target.get((who, account), 0) - have.get((who, account), 0))
+            x = sample.get(who)
+            if diff and x and frappe.db.exists("Ledger Account", account):
+                rows.append(row(x, _earning_kind(ctx, x.get("ВидРасчета")), diff, account))
+    return rows
+
+
+def contribution_account(ctx, r):
+    """Рахунок ЄСВ документа 1С з «ОтражениеВРеглУчете» (Кт 651), якщо він один (T-2721)."""
+    from hivefirm.migration.utp import expense_accounts_1c
+
+    codes = expense_accounts_1c.ctx_codes(ctx)
+    accounts = {codes.get((e.get("СчетДт") or {}).get("ref")) for e in r.get("ОтражениеВРеглУчете") or []
+        if codes.get((e.get("СчетКт") or {}).get("ref")) == "651" and not e.get("НеОтражатьВБУ")}
+    accounts.discard(None)
+    return accounts.pop() if len(accounts) == 1 else None
+
+
+def fill_ledger_accruals(path="/home/frappe/utp-dump", dry=True):
+    """Разово (T-2721): «Нарахування лише в бухобліку» перенесених нарахувань — з «Начисления проводки» 1С; проводки
+    документів (з 1С) не змінюються."""
+    dry = bool(int(dry)) if isinstance(dry, (str, int)) else bool(dry)
+    ctx = Context(path)
+    filled = []
+    for onec in (ACCRUAL, VACATION):
+        for r in ctx.pkg.records(onec):
+            name = ctx.map.get({"type": onec, "ref": r["Ссылка"]["ref"]}, "Payroll Accrual")
+            if not name:
+                continue
+            frappe.db.delete("Payroll Accrual Ledger Row", {"parent": name, "parenttype": "Payroll Accrual"})
+            account = contribution_account(ctx, r)
+            if account:
+                frappe.db.sql("""update `tabPayroll Accrual Contribution` set expense_account = %s
+                    where parent = %s and parenttype = 'Payroll Accrual'""", (account, name))
+            rows = ledger_accruals(ctx, r)
+            docstatus = frappe.db.get_value("Payroll Accrual", name, "docstatus")
+            for i, values in enumerate(rows, 1):
+                frappe.get_doc({"doctype": "Payroll Accrual Ledger Row", "parent": name, "parenttype": "Payroll Accrual",
+                    "parentfield": "ledger_accruals", "idx": i, "docstatus": docstatus, **values}).db_insert()
+            if rows:
+                filled.append(name)
+    if dry:
+        frappe.db.rollback()
+    else:
+        frappe.db.commit()
+    print({"filled": filled, "dry": dry})
+    return filled
 
 
 # ---------------------------------------------------------------- платежі

@@ -33,6 +33,7 @@
   "deductions",
   "contributions_tab",
   "contributions",
+  "ledger_accruals",
   "totals_tab",
   "employee_totals"
  ],
@@ -174,6 +175,13 @@
    "fieldtype": "Table",
    "label": "Contributions",
    "options": "Payroll Accrual Contribution"
+  },
+  {
+   "fieldname": "ledger_accruals",
+   "fieldtype": "Table",
+   "label": "Ledger Only Accruals",
+   "options": "Payroll Accrual Ledger Row",
+   "description": "Як «Начисления проводки» 1С: нарахування лише в бухобліку (наприклад, компенсація відпустки, нарахована в управлінському обліку іншим документом)"
   },
   {
    "fieldname": "totals_tab",

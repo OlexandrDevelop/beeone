@@ -62,6 +62,14 @@ class TestPayrollAccrualPostings(PostingCase):
         self.assertEqual((entry["account_cr"], entry["amount"]), ("651", 2200))
         self.assertEqual(entry["subconto_cr"]["tax_kind"], self.ssc)
 
+    def test_zp_6_ledger_only_accrual(self):
+        """T-2721: рядок «Нарахування лише в бухобліку» (компенсація відпустки 1С) — лише проводка Дт витрат Кт 661."""
+        doc = self._doc()
+        doc["ledger_accruals"] = [frappe._dict(employee="Пр-5", earning_kind=self.salary.name, amount=4521.55, expense_account="93",
+            income_expense_item=self.salary.income_expense_item)]
+        entry = by_code(entries(doc))["ЗП-6"]
+        self.assertEntry(entry, "93", "661", 4521.55, cr__employee="Пр-5")
+
     def test_one_entry_per_row(self):
         self.assertEqual(codes(entries(self._doc())), ["ЗП-1", "ЗП-2", "ЗП-3", "ЗП-4", "ЗП-5"])
 
