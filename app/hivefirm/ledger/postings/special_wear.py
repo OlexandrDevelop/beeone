@@ -84,7 +84,18 @@ def rule_so_1(ctx: PostingContext) -> list[dict]:
             "qty_cr": float(c.d(c.field(row, "quantity"))),
             "content": "Спецодяг передано в експлуатацію (витрати)",
         }
-    ]
+    ] + _in_use(row, expensed)
+
+
+IN_USE = "029"
+
+
+def _in_use(row, amount) -> list[dict]:
+    """Як 1С (T-2722): малоцінні в експлуатації — позабалансовий Дт 029 (якщо рахунок є в плані рахунків)."""
+    if not frappe.db.exists("Ledger Account", IN_USE):
+        return []
+    return [{"dr": IN_USE, "dr_subconto": c.lenient(IN_USE, item=c.field(row, "item")), "amount": amount,
+        "qty_dr": float(c.d(c.field(row, "quantity"))), "content": "Малоцінні активи в експлуатації"}]
 
 
 @rule("СО-2", ISSUE, source="table:items", when=_has_item)

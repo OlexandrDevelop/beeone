@@ -46,12 +46,17 @@ def purchase_receipt(ctx, r):
 	party(ctx, r, vals, "with_supplier")
 	vals.update(vat_fields(ctx, r))
 	order = ctx.ref(r.get("Сделка"), "Supplier Order")
-	from hivefirm.migration.utp import expense_accounts_1c
+	from hivefirm.migration.utp import assets_1c, expense_accounts_1c
 
 	rows, expenses = [], []
 	# обладнання (ТЧ «Оборудование») поки йде товарними рядками: суми боргу постачальнику мають зійтися з 1С
 	for row in (r.get("Товары") or []) + (r.get("Оборудование") or []):
 		x = item_row(ctx, row, includes_vat=bool(r.get("СуммаВключаетНДС")))
+		# T-2722: рахунок «Запаси» товару не 281 (1521 / 1531 / 209 / 221 …) — у «Рахунки обліку» номенклатури, якщо його там ще немає
+		account = expense_accounts_1c.row_account(ctx, row, "СчетУчетаБУ")
+		if account and account != assets_1c.DEFAULT_STOCK and not frappe.db.exists("Ledger Account Mapping",
+				{"account_purpose": "stock", "object_type": "Item", "object": x["item"]}):
+			assets_1c.stock_mapping(x["item"], account)
 		x["content"] = text(row.get("Содержание"))
 		x["row_supplier_order"] = ctx.ref(row.get("ЗаказПоставщику"), "Supplier Order")
 		x["row_customer_order"] = ctx.ref(row.get("Заказ"), "Customer Order")

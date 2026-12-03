@@ -61,3 +61,4 @@ hivefirm.patches.t2602_pos_agent
 hivefirm.patches.t2609_supplied_vat_rates
 hivefirm.patches.t2597_min_wage_topup
 hivefirm.pricing.patches.t2622_condition_segment_link
+hivefirm.patches.t2722_investment_item_subconto

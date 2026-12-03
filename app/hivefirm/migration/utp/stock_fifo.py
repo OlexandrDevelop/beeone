@@ -76,6 +76,19 @@ def acquisition_values(ctx, r, batches):
     organization = ctx.ref(r.get("Организация"), "Organization")
     depreciation = frappe.db.get_value("Income Expense Item", {"predefined_id": "depreciation"}, "name")
     per_asset = cost / len(assets)
+    # T-2722: рахунок витрат зносу — «Способы отражения расходов по амортизации» документа 1С; група ОЗ — «Счет учета БУ»
+    from hivefirm.migration.utp import assets_1c, expense_accounts_1c
+
+    way = ctx.pkg.by_ref("Справочник.СпособыОтраженияРасходовПоАмортизации").get(
+        (r.get("СпособыОтраженияРасходовПоАмортизации") or {}).get("ref")) or {}
+    lines = way.get("Способы") or []
+    codes = expense_accounts_1c.ctx_codes(ctx)
+    expense_account = expense_accounts_1c.code((lines[0] if lines else {}).get("СчетЗатрат"), codes=codes)
+    group = assets_1c.group_of(expense_accounts_1c.code(r.get("СчетУчетаБУ"), codes=codes))
+    if group:
+        for asset in assets:
+            if frappe.db.get_value("Fixed Asset", asset, "asset_group") != group:
+                frappe.db.set_value("Fixed Asset", asset, "asset_group", group, update_modified=False)
     rows = []
     for index, asset in enumerate(assets):
         part = cost - per_asset * (len(assets) - 1) if index == len(assets) - 1 else per_asset
@@ -87,7 +100,7 @@ def acquisition_values(ctx, r, batches):
             "asset": asset, **stock, "cost": float(round(part, 2)), "commissioning_date": date(r["Дата"]),
             "depreciation_method": method,
             "useful_life_months": int(r.get("СрокПолезногоИспользованияБУ") or 0) or None,
-            "income_expense_item": depreciation, "business_line": business_line(ctx),
+            "income_expense_item": depreciation, "business_line": business_line(ctx), "expense_account": expense_account,
         })
     vals = {
         "posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]),

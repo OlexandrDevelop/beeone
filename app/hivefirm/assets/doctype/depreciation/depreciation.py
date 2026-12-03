@@ -610,7 +610,11 @@ def _register_rule():
     from hivefirm.ledger.postings import rule
     from hivefirm.ledger.postings.subconto import build
 
-    @rule("НА-1", DOCTYPE, source="table:assets", when=lambda ctx: money(ctx.row.amount) > ZERO)
+    def when(ctx):
+        # «100 % при введенні» — знос у бухобліку пише документ введення (ПОМ-4, як 1С; T-2722)
+        return money(ctx.row.amount) > ZERO and frappe.db.get_value("Fixed Asset", ctx.row.asset, "depreciation_method") != "once_100"
+
+    @rule("НА-1", DOCTYPE, source="table:assets", when=when)
     def depreciation_accrued(ctx):
         """Дт витрат (23 / 91 / 92 / 93 за статтею; СДВ, П) — Кт 131 / 132 / 133 (НА), the amount of the row."""
         from hivefirm.ledger.resolver import account_for

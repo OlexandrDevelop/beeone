@@ -8,7 +8,7 @@ The account of an asset is given by its asset group (docs: 104 by default, 112 f
 wear by the same group.
 
 - Asset Acquisition: ПОМ-1 from stock (Дт asset Кт stock, cost of the register «Запаси»), ПОМ-2 from capital investments
-  (Кт 152 / 153 / 154), ПОМ-3 surplus (Кт 719, fair value).
+  (Кт 152 / 153 / 154), ПОМ-3 surplus (Кт 719, fair value), ПОМ-4 the wear of «100 % при введенні» at commissioning (T-2722).
 - Asset Disposal: СМ-1 wear, СМ-2 the residual value written off (976), СМ-3 the residual value of a sold asset (972),
   СМ-4 the surplus of the revaluation of the asset moved to retained earnings (BUH-225).
 """
@@ -47,6 +47,41 @@ def rule_pom_1(ctx: PostingContext) -> list[dict]:
     asset = _asset_for_item(ctx.doc, c.field(ctx.row, "item"))
     dr = asset_accounts(asset)[0]
     return c.stock_credit(ctx, dr, build(dr, fixed_asset=asset), "Введення в експлуатацію із запасів")
+
+
+ONCE_100 = "once_100"
+OFF_BALANCE_DEPRECIATION = "09"
+
+
+def _once_100(ctx: PostingContext) -> bool:
+    row = ctx.row
+    if not row or not c.field(row, "asset"):
+        return False
+    method = c.field(row, "depreciation_method") or frappe.db.get_value("Fixed Asset", c.field(row, "asset"), "depreciation_method")
+    return method == ONCE_100
+
+
+@rule("ПОМ-4", ACQUISITION, source="table:assets", when=_once_100)
+def rule_pom_4(ctx: PostingContext) -> list[dict]:
+    """Як 1С (T-2722): «100 % при введенні» — знос нараховується документом введення: Дт витрат Кт зносу, позабалансовий
+    Дт 09; документ «Нарахування амортизації» таких активів у бухобліку вже не проводить (НА-1)."""
+    doc, row = ctx.doc, ctx.row
+    asset = c.field(row, "asset")
+    amount = c.d(c.field(row, "cost")) - c.d(c.field(row, "opening_depreciation"))
+    wear = asset_accounts(asset)[1]
+    if amount <= 0 or not wear:
+        return []
+    item = c.field(row, "income_expense_item")
+    dr = c.field(row, "expense_account") or c.expense_account(doc, item)
+    entries = [{
+        "dr": dr, "dr_subconto": c.lenient(dr, income_expense_item=item, department=doc.get("department")),
+        "cr": wear, "cr_subconto": build(wear, fixed_asset=asset),
+        "amount": amount, "content": "Знос 100 % при введенні в експлуатацію",
+    }]
+    if frappe.db.exists("Ledger Account", OFF_BALANCE_DEPRECIATION):
+        entries.append({"dr": OFF_BALANCE_DEPRECIATION, "dr_subconto": c.lenient(OFF_BALANCE_DEPRECIATION, fixed_asset=asset),
+            "amount": amount, "content": "Амортизаційні відрахування"})
+    return entries
 
 
 @rule("ПОМ-2", ACQUISITION, source="table:assets", when=lambda ctx: c.kind(ctx.doc) == "from_investments" and bool(ctx.row))

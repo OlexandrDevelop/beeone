@@ -6,6 +6,8 @@
 Source of truth: docs/бухоблік/проводки-документів.md («майно»).
 """
 
+import frappe
+
 from hivefirm.tests.ledger.t2267_harness import by_code, codes, entries, make_doc, posting_case_class
 
 PostingCase = posting_case_class()
@@ -43,6 +45,18 @@ class TestAssetAcquisitionPostings(AssetCase):
     def test_pom_3_surplus(self):
         entry = by_code(entries(self._doc("surplus", assets=[{"asset": self.machine, "cost": 1200}])))["ПОМ-3"]
         self.assertEntry(entry, "104", "719", 1200, dr__fixed_asset=self.machine)
+
+    def test_pom_4_once_100_wear_at_commissioning(self):
+        """T-2722: «100 % при введенні» — знос документом введення, як 1С: Дт рахунку витрат Кт зносу (132 → 1321)."""
+        from hivefirm.tests.factories.assets import make_fixed_asset
+
+        tool = make_fixed_asset(asset_group="low_value", depreciation_method="once_100").name
+        doc = self._doc("from_investments", assets=[{"asset": tool, "cost": 3500, "depreciation_method": "once_100", "expense_account": "93"}])
+        entry = by_code(entries(doc))["ПОМ-4"]
+        self.assertEqual((entry["account_dr"], entry["amount"]), ("93", 3500))
+        self.assertTrue(entry["account_cr"].startswith("132"))
+        self.assertEqual(entry["subconto_cr"]["fixed_asset"], tool)
+        self.assertNotIn("ПОМ-4", by_code(entries(self._doc("from_investments", assets=[{"asset": self.machine, "cost": 5000}]))))
 
     def test_kinds_do_not_cross(self):
         self.assertEqual(codes(entries(self._doc("surplus", assets=[{"asset": self.machine, "cost": 1}]))), ["ПОМ-3"])
@@ -100,6 +114,15 @@ class TestDepreciationPostings(AssetCase):
         self.assertEqual(first["subconto_cr"]["fixed_asset"], self.machine)
         self.assertEqual(first["subconto_dr"].get("income_expense_item"), self.cost_item)
         self.assertEqual(first["subconto_dr"].get("department"), self.department)
+
+    def test_na_1_skips_once_100(self):
+        """T-2722: знос «100 % при введенні» у бухобліку вже записав документ введення (ПОМ-4) — НА-1 його не повторює."""
+        from hivefirm.tests.factories.assets import make_fixed_asset
+
+        tool = make_fixed_asset(asset_group="low_value", depreciation_method="once_100").name
+        doc = self._doc()
+        doc["assets"].append(frappe._dict(asset=tool, income_expense_item=self.cost_item, department=self.department, amount=50))
+        self.assertEqual([e["subconto_cr"]["fixed_asset"] for e in entries(doc)], [self.machine, self.licence])
 
     def test_reflect_off_no_entries(self):
         self.assertSilent(self._doc())

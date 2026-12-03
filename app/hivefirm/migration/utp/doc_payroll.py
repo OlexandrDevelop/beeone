@@ -83,6 +83,15 @@ def employees(ctx):
 def fixed_assets(ctx):
 	initial = {r["ОсновноеСредство"]["ref"]: r for r in ctx.pkg.records("РегистрСведений.ПервоначальныеСведенияОС")}
 	params = {r["ОсновноеСредство"]["ref"]: r for r in ctx.pkg.records("РегистрСведений.ПараметрыАмортизацииОС")}
+	# T-2722: група ОЗ — за рахунком 1С («Счета бухгалтерского учета ОС», останній запис), інакше наявна або «Машини»
+	from hivefirm.migration.utp import assets_1c, expense_accounts_1c
+
+	codes = expense_accounts_1c.ctx_codes(ctx)
+	groups = {}
+	for x in sorted(ctx.pkg.records("РегистрСведений.СчетаБухгалтерскогоУчетаОС"), key=lambda x: x.get("Период") or ""):
+		group = assets_1c.group_of(expense_accounts_1c.code(x.get("СчетУчета"), codes=codes))
+		if group:
+			groups[(x.get("ОсновноеСредство") or {}).get("ref")] = group
 
 	def one(r):
 		if r.get("Предопределенный"):
@@ -97,7 +106,9 @@ def fixed_assets(ctx):
 			"serial_number": text(r.get("ЗаводскойНомер"), 140) or None, "manufacturer": text(r.get("Изготовитель"), 140) or None,
 			"deletion_mark": 0}
 		if not r.get("ЭтоГруппа"):
-			vals.update({"asset_group": "machinery", "depreciation_method": "straight_line",
+			existing = ctx.map.get(r["Ссылка"])
+			group = groups.get(r["Ссылка"]["ref"]) or (existing and frappe.db.get_value("Fixed Asset", existing, "asset_group")) or "machinery"
+			vals.update({"asset_group": group, "depreciation_method": "straight_line",
 				"useful_life_months": int(num(p.get("СрокПолезногоИспользования")) or num(p.get("СрокИспользованияДляВычисленияАмортизации"))) or 60,
 				"asset_state": "in_use" if i else "not_accepted",
 				"comment": f"Первісна вартість у 1С: {num(i.get('ПервоначальнаяСтоимость')):.2f} грн, введено {date(i.get('Период'))}" if i else None})
