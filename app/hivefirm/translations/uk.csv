@@ -5219,4 +5219,3 @@ VAT First Event by Orders,ПДВ першої події за замовленн
 "The first VAT event is counted per order of the contract (1C: settlements by orders); otherwise per contract as a whole","Перша подія з ПДВ визначається окремо за кожним замовленням договору (1С: ведення взаєморозрахунків «за замовленнями»); інакше — за договором у цілому"
 Ledger Cost by Batches on Posting,Собівартість у бухобліку — партіями при проведенні
 "The ledger cost of the sale is written off by the document at posting from the FIFO batches of the stock account (as 1C); the period closing does not correct it","Собівартість продажу в бухобліку списує документ при проведенні за партіями FIFO рахунку запасів (як у 1С); закриття періоду її не коригує"
-Ledger Only Accruals,Нарахування лише в бухобліку
