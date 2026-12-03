@@ -35,7 +35,8 @@ class TestSalesShipmentPostings(PostingCase):
         vn1 = result["ВН-1"]
         self.assertEntry(vn1, "361", "702", 1800, dr__counterparty=self.customer, dr__contract=self.customer_contract)
         self.assertEqual(vn1["subconto_dr"]["settlement_document"], ("Sales Shipment", "SAL-T2267-1"))
-        self.assertEntry(result["ВН-3"], "702", "643", 300, cr__counterparty=self.customer)
+        # T-2717: як у 1С — ПДВ першої події (оплат угоди немає) на 6432 «непідтверджені»
+        self.assertEntry(result["ВН-3"], "702", "6432", 300, cr__counterparty=self.customer)
         vn4 = result["ВН-4"]
         self.assertEntry(vn4, "902", "281", 500, cr__item=self.item, cr__warehouse=self.warehouse)
         self.assertEqual(vn4["qty_cr"], 5)
@@ -56,10 +57,8 @@ class TestSalesShipmentPostings(PostingCase):
             "settlement_document_type": "Bank Receipt",
             "settlement_document": "НР-T2267-1",
         }
-        entry = by_code(entries(self._doc(inventory=[]), {"Customer Settlements": [movement]}))["ВН-2"]
-        self.assertEntry(entry, "681", "361", 400, dr__counterparty=self.customer)
-        self.assertEqual(entry["subconto_dr"]["settlement_document"], ("Bank Receipt", "НР-T2267-1"))
-        self.assertEqual(entry["subconto_cr"]["settlement_document"], ("Sales Shipment", "SAL-T2267-1"))
+        # T-2717: як у 1С УТП аванс покупця — на 361, як і борг: залік авансу проводки не дає
+        self.assertNotIn("ВН-2", by_code(entries(self._doc(inventory=[]), {"Customer Settlements": [movement]})))
 
     def test_vn_k1_consigned_goods_replace_vn_1_vn_3_vn_4(self):
         consignor_contract = self.contract(self.payer, self.supplier)
@@ -113,7 +112,7 @@ class TestServiceActPostings(PostingCase):
         result = by_code(entries(self._doc()))
         self.assertEntry(result["АВР-1"], "361", "703", 1200, dr__counterparty=self.customer, dr__contract=self.customer_contract)
         self.assertEqual(result["АВР-1"]["subconto_dr"]["settlement_document"], ("Service Act", "SER-T2267-1"))
-        self.assertEntry(result["АВР-3"], "703", "643", 200, cr__counterparty=self.customer)
+        self.assertEntry(result["АВР-3"], "703", "6432", 200, cr__counterparty=self.customer)
 
     def test_avr_3_not_for_a_non_payer(self):
         doc = self._doc(self.non_payer, contract=self.contract(self.non_payer, self.customer, "with_customer"))
@@ -129,9 +128,8 @@ class TestServiceActPostings(PostingCase):
             "settlement_document_type": "Bank Receipt",
             "settlement_document": "НР-T2267-1",
         }
-        entry = by_code(entries(self._doc(services=[]), {"Customer Settlements": [movement]}))["АВР-2"]
-        self.assertEntry(entry, "681", "361", 500, dr__counterparty=self.customer)
-        self.assertEqual(entry["subconto_cr"]["settlement_document"], ("Service Act", "SER-T2267-1"))
+        # T-2717: аванс на 361, як і борг — заліку немає
+        self.assertNotIn("АВР-2", by_code(entries(self._doc(services=[]), {"Customer Settlements": [movement]})))
 
     def test_avr_4_the_act_posts_no_cost(self):
         stock = {"Stock": [{"item": self.item, "warehouse": self.warehouse, "qty": -1, "amount": -100}]}

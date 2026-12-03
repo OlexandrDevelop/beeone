@@ -146,8 +146,10 @@ def event_first_vat(doc, vat_total=None) -> Decimal:
 		return Decimal(0)
 	amount = event_amount(doc)
 	vat = d(vat_total if vat_total is not None else doc.get("vat_amount"))
-	if amount <= 0 or not vat:
+	if not vat:
 		return Decimal(0)
+	if amount <= 0:  # без суми документа покрити нічим — увесь ПДВ є першою подією
+		return vat.quantize(CENT)
 	order_field = dict(SIDES[side]["events"]).get(doc.doctype)
 	date, time = _moment(doc)
 	order = deal(doc.get("contract"), doc.get(order_field) if order_field else None)
