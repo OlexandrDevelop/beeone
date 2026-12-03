@@ -16,6 +16,11 @@ class Context:
 		self.errors = []
 		self.stats = {}
 		self.update = False
+		# обмін з 1С (sync.py): об'єкти пакета змін {(тип, guid)}, їхні версії 1С, рішення про оновлення
+		self.sync = None
+		self.changed = None
+		self.versions = {}
+		self.skip_children = False
 
 	# --- посилання ---
 	def ref(self, v, doctype=None):
@@ -62,7 +67,12 @@ def upsert(ctx, src, doctype, values, name=None, children=None):
 	"""Створює або оновлює запис HiveFirm для об'єкта 1С `src` ({type, ref}); повертає ім'я."""
 	existing = ctx.map.get(src, doctype)
 	if existing and frappe.db.exists(doctype, existing):
-		if not ctx.update:
+		if ctx.sync is not None:
+			# обмін з 1С: лише змінений у 1С і не змінений у HiveFirm запис (інакше — питання обміну)
+			ctx.skip_children = not ctx.sync.may_update(src, doctype, existing)
+			if ctx.skip_children:
+				return existing
+		elif not ctx.update:
 			return existing  # повторний запуск: уже перенесений запис не чіпаємо
 		doc = frappe.get_doc(doctype, existing)
 		if doc.docstatus == 0:
@@ -77,7 +87,11 @@ def upsert(ctx, src, doctype, values, name=None, children=None):
 					doc.set(field, rows)
 			doc.flags.ignore_permissions = True
 			doc.save()
+		if ctx.sync is not None:
+			ctx.sync.done(src, doctype, existing, "catalogs_updated")
 		return existing
+	if ctx.sync is not None:
+		ctx.skip_children = False
 	doc = frappe.get_doc({"doctype": doctype, **values})
 	if children:
 		for field, rows in children.items():
@@ -86,6 +100,8 @@ def upsert(ctx, src, doctype, values, name=None, children=None):
 		name = unique_name(doctype, name)
 	doc.insert(ignore_permissions=True, set_name=name)
 	ctx.map.set(src, doctype, doc.name)
+	if ctx.sync is not None:
+		ctx.sync.done(src, doctype, doc.name, "catalogs_created")
 	return doc.name
 
 

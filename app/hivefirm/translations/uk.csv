@@ -5192,3 +5192,26 @@ MEDoc Form Map,Форма M.E.Doc
 Код картки в M.E.Doc,Код картки в M.E.Doc
 Створено з M.E.Doc,Створено з M.E.Doc
 Bank Statement,Банківська виписка
+OneC Sync,Обмін з 1С
+OneC Sync Packet,Пакет обміну з 1С
+OneC Sync Issue,Питання обміну з 1С
+OneC Sync Issues,Питання обміну з 1С
+Catalogs Created,Довідників створено
+Catalogs Updated,Довідників оновлено
+Documents Created,Документів створено
+Documents Updated,Документів оновлено
+Documents Unposted,Документів розпроведено
+Documents Marked for Deletion,Документів позначено на видалення
+Unchanged,Без змін
+Objects in Packet,Об'єктів у пакеті
+Created in 1C,Створено в 1С
+Received At,Отримано
+1C Type,Тип 1С
+1C Reference,Посилання 1С
+1C Object,Об'єкт 1С
+1C Version,Версія 1С
+HiveFirm Type,Тип HiveFirm
+HiveFirm Record,Запис HiveFirm
+1C Data,Дані 1С
+Resolved By,Вирішив
+Resolved At,Вирішено

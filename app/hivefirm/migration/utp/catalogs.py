@@ -51,6 +51,9 @@ def unique_title(ctx, r, doctype, parent_field):
 
 def each(ctx, full_name, fn, groups_first=True):
 	recs = ctx.pkg.all(full_name)
+	if ctx.changed is not None:
+		# обмін з 1С: лише записи пакета змін
+		recs = [r for r in recs if (full_name, r["Ссылка"]["ref"]) in ctx.changed]
 	if groups_first:
 		recs = sorted(recs, key=lambda r: (not r.get("ЭтоГруппа"), depth(ctx, full_name, r)))
 	for r in recs:
@@ -122,6 +125,8 @@ def contact_rows(ctx, ref, owner_type, owner):
 
 
 def save_contacts(ctx, ref, owner_type, owner):
+	if ctx.skip_children:
+		return  # обмін з 1С: запис змінено в HiveFirm — контакти теж не чіпаємо
 	frappe.db.delete("Contact Info", {"owner_type": owner_type, "owner": owner})
 	for row in contact_rows(ctx, ref, owner_type, owner):
 		frappe.get_doc({"doctype": "Contact Info", **row}).insert(ignore_permissions=True)

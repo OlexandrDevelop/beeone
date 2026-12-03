@@ -1,0 +1,147 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "П1С-.######",
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Administration",
+ "name": "OneC Sync Issue",
+ "naming_rule": "Expression (old style)",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "conflict\nclosed_period\nerror",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "open\napplied\nskipped\nsuperseded",
+   "default": "open",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "onec_type",
+   "fieldtype": "Data",
+   "label": "1C Type",
+   "length": 200,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "onec_ref",
+   "fieldtype": "Data",
+   "label": "1C Reference",
+   "length": 80,
+   "read_only": 1
+  },
+  {
+   "fieldname": "onec_title",
+   "fieldtype": "Data",
+   "label": "1C Object",
+   "length": 255,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "onec_version",
+   "fieldtype": "Data",
+   "label": "1C Version",
+   "length": 80,
+   "read_only": 1
+  },
+  {
+   "fieldname": "target_doctype",
+   "fieldtype": "Link",
+   "label": "HiveFirm Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "target_name",
+   "fieldtype": "Dynamic Link",
+   "label": "HiveFirm Record",
+   "options": "target_doctype",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "packet",
+   "fieldtype": "Link",
+   "label": "Packet",
+   "options": "OneC Sync Packet",
+   "read_only": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Text",
+   "label": "Message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payload",
+   "fieldtype": "Long Text",
+   "label": "1C Data",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "resolved_by",
+   "fieldtype": "Link",
+   "label": "Resolved By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "resolved_at",
+   "fieldtype": "Datetime",
+   "label": "Resolved At",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "delete": 1,
+   "report": 1,
+   "role": "Адміністратор"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Керівник"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Бухгалтер-обліковець"
+  }
+ ],
+ "title_field": "onec_title",
+ "field_order": [
+  "kind",
+  "state",
+  "onec_type",
+  "onec_ref",
+  "onec_title",
+  "onec_version",
+  "target_doctype",
+  "target_name",
+  "packet",
+  "message",
+  "payload",
+  "resolved_by",
+  "resolved_at"
+ ]
+}

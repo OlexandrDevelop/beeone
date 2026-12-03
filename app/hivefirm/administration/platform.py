@@ -23,3 +23,7 @@ CHANGE_LOG += ["Access Group", "Exchange Rule"]
 # ADM-06: file import is a page, not an editable catalog.
 DESK["administration"].append({"doctype": "Data Import Tool", "type": "page", "target": "data_import_tool",
                                "subsection": "Обмін даними"})
+
+# Обмін з 1С (docs/інтеграції/обмін-з-1С.md): пакети змін і питання обміну.
+DESK["administration"].append({"doctype": "OneC Sync", "type": "page", "target": "onec_sync", "subsection": "Обмін даними"})
+DESK["administration"].append({"doctype": "OneC Sync Issue", "subsection": "Обмін даними"})
