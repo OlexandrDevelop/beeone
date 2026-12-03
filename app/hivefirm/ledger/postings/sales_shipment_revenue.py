@@ -172,6 +172,8 @@ def rule_vn_2(ctx: PostingContext) -> list[dict]:
         settlement_document=advance_document,
     )
     account_cr, subconto_cr = _settlements_side(doc, foreign)
+    if account_dr == account_cr:
+        return []  # аванси на рахунку розрахунків (як у 1С УТП): залік не проводиться
 
     entry = {
         "dr": account_dr,
@@ -209,21 +211,25 @@ def rule_vn_3(ctx: PostingContext) -> list[dict]:
 
     account_dr = account_for("revenue", doc.organization, obj=item).account
     subconto_dr = build(account_dr, item_category=_item_category(item))
-    subconto_cr = build(
-        VAT_LIABILITY,
-        counterparty=doc.counterparty,
-        settlement_document=(doc.doctype, doc.name),
-    )
-    return [
-        {
+    # як у 1С (T-2717, vat/first_event_1c.py): ПДВ першої події — Кт 6432 «непідтверджені», ПДВ, покритий
+    # передоплатою (її першою подією), — Кт 6431
+    from hivefirm.vat import first_event_1c as fe
+
+    rows = [r for r in doc.get("inventory") or [] if _d(_field(r, "vat_amount")) != 0]
+    first, rest = fe.row_parts(doc, rows).get(int(_field(row, "idx") or 0), (vat_amount, Decimal(0)))
+    out = []
+    for code, amount in ((fe.account("6432", VAT_LIABILITY), first), (fe.account("6431", VAT_LIABILITY), rest)):
+        if not amount:
+            continue
+        out.append({
             "dr": account_dr,
             "dr_subconto": subconto_dr,
-            "cr": VAT_LIABILITY,
-            "cr_subconto": subconto_cr,
-            "amount": _to_base(doc, vat_amount),
+            "cr": code,
+            "cr_subconto": build(code, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name)),
+            "amount": _to_base(doc, amount),
             "content": "ПДВ з доходу",
-        }
-    ]
+        })
+    return out
 
 
 # ---------------------------------------------------------------- ВН-К1: consignor goods

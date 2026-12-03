@@ -401,6 +401,8 @@ def rule_zkn_6(ctx: PostingContext) -> list[dict]:
     )
 
     account_cr = account_for("settlements", doc.organization, contract=doc.contract, currency=foreign).account
+    if account_cr == account_dr:
+        return []  # аванси на рахунку розрахунків (як у 1С УТП): залік не проводиться
     subconto_cr = build(
         account_cr,
         counterparty=doc.counterparty,

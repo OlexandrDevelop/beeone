@@ -395,6 +395,7 @@ def contracts(ctx):
 			"contract_number": text(r.get("Номер"), 140), "contract_date": date(r.get("Дата")) or "2025-01-01",
 			"valid_until": date(r.get("СрокДействия")), "settlement_currency": ctx.ref(r.get("ВалютаВзаиморасчетов"), "Currency") or "UAH",
 			"settlement_mode": "by_documents" if by_docs else "by_contract",
+			"vat_by_orders": int(enum(r.get("ВедениеВзаиморасчетов")) == "ПоЗаказам"),
 			"payment_term_days": int(num(r.get("ЧислоДнейОтсрочки"))) or None,
 			"credit_limit": num(r.get("ДопустимаяСуммаЗадолженности")),
 			"price_type": sale_price_type(ctx, r.get("ТипЦен")) if kind == "with_customer" else None,

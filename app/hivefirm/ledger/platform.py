@@ -75,6 +75,7 @@ import hivefirm.ledger.postings.other_settlements  # noqa: F401  # BUH-221
 import hivefirm.ledger.postings.provisions  # noqa: F401  # BUH-228
 import hivefirm.ledger.postings.vacation_reserve  # noqa: F401  # BUH-264
 import hivefirm.ledger.postings.asset_revaluation  # noqa: F401  # BUH-225
+import hivefirm.ledger.postings.first_event_vat  # noqa: F401  # T-2717
 
 
 # BUH-235: Dividend Accrual → Bank Payment / Cash Payment «Інші розрахунки з контрагентами» (founder, account 671, `net` of

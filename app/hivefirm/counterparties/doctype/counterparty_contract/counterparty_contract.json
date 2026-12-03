@@ -14,6 +14,7 @@
   "valid_until",
   "settlement_currency",
   "settlement_mode",
+  "vat_by_orders",
   "payment_term_days",
   "credit_limit",
   "commission_percent",
@@ -92,6 +93,13 @@
    "options": "by_contract\nby_documents",
    "reqd": 1,
    "default": "by_contract"
+  },
+  {
+   "fieldname": "vat_by_orders",
+   "fieldtype": "Check",
+   "label": "VAT First Event by Orders",
+   "description": "The first VAT event is counted per order of the contract (1C: settlements by orders); otherwise per contract as a whole",
+   "default": "0"
   },
   {
    "fieldname": "payment_term_days",

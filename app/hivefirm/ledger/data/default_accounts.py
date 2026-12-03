@@ -74,10 +74,12 @@ def default_account(purpose, *, item=None, warehouse=None, contract=None, curren
         return codes[_item_group(item)]
     if purpose in ("settlements", "advances"):
         kind = _value(contract, "Counterparty Contract", "contract_kind", CUSTOMER_KINDS + SUPPLIER_KINDS + ("other",))
+        # як у 1С УТП (T-2717, паритет проводок): аванси — на тому самому рахунку розрахунків, що й борг (покупці 361/362,
+        # постачальники 631/632); залік авансу на тому самому рахунку проводок не робить
         if kind in CUSTOMER_KINDS:
-            return ("362" if currency else "361") if purpose == "settlements" else "681"
+            return "362" if currency else "361"
         if kind in SUPPLIER_KINDS:
-            return ("632" if currency else "631") if purpose == "settlements" else "371"
+            return "632" if currency else "631"
         if purpose == "settlements" and kind == "other":
             # the caller picks the side by the balance sign of the settlement document
             if sign == "debit":

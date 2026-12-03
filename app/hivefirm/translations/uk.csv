@@ -5215,3 +5215,5 @@ HiveFirm Record,Запис HiveFirm
 1C Data,Дані 1С
 Resolved By,Вирішив
 Resolved At,Вирішено
+VAT First Event by Orders,ПДВ першої події за замовленнями
+"The first VAT event is counted per order of the contract (1C: settlements by orders); otherwise per contract as a whole","Перша подія з ПДВ визначається окремо за кожним замовленням договору (1С: ведення взаєморозрахунків «за замовленнями»); інакше — за договором у цілому"

@@ -143,6 +143,8 @@ def rule_avr_2(ctx: PostingContext) -> list[dict]:
         settlement_document=(pair_doc, pair_name) if pair_doc and pair_name else None,
     )
     cr, cr_subconto, _currency = _settlements(doc, (doc.doctype, doc.name))
+    if dr == cr:
+        return []  # аванси на рахунку розрахунків (як у 1С УТП): залік не проводиться
     entry = {
         "dr": dr,
         "dr_subconto": dr_subconto,
@@ -170,16 +172,23 @@ def rule_avr_3(ctx: PostingContext) -> list[dict]:
     if not row or not _field(row, "item") or vat <= 0:
         return []
     dr, dr_subconto = _revenue(doc, _field(row, "item"))
-    return [
-        {
-            "dr": dr,
-            "dr_subconto": dr_subconto,
-            "cr": "643",
-            "cr_subconto": _tax_subconto(doc, "643", (doc.doctype, doc.name)),
-            "amount": _base(doc, vat),
-            "content": "ПДВ з доходу",
-        }
-    ]
+    # як у 1С (T-2717): ПДВ першої події — Кт 6432, покритий передоплатою — Кт 6431
+    from hivefirm.vat import first_event_1c as fe
+
+    rows = [r for r in doc.get("services") or [] if _d(_field(r, "vat_amount")) > 0]
+    first, rest = fe.row_parts(doc, rows).get(int(_field(row, "idx") or 0), (vat, Decimal(0)))
+    out = []
+    for code, amount in ((fe.account("6432", "643"), first), (fe.account("6431", "643"), rest)):
+        if amount:
+            out.append({
+                "dr": dr,
+                "dr_subconto": dr_subconto,
+                "cr": code,
+                "cr_subconto": _tax_subconto(doc, code, (doc.doctype, doc.name)),
+                "amount": _base(doc, amount),
+                "content": "ПДВ з доходу",
+            })
+    return out
 
 
 # АВР-4: the act posts no cost of works (docs: Рішення акт не має ТЧ «Матеріали» і рухів регістра «Запаси»), so no rule is registered.

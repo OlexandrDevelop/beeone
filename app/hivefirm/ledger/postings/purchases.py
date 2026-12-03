@@ -90,6 +90,8 @@ def _advance_offset(ctx: PostingContext, content: str) -> list[dict]:
     if c.field(row, "settlement_document_type") and c.field(row, "settlement_document"):
         advance_doc = (c.field(row, "settlement_document_type"), c.field(row, "settlement_document"))
     cr = account_for("advances", doc.organization, contract=contract, currency=bool(currency)).account
+    if cr == dr:
+        return []  # аванси на рахунку розрахунків (як у 1С УТП): залік не проводиться
     cr_subconto = build(cr, counterparty=counterparty, contract=contract, settlement_document=advance_doc)
     entry = {"dr": dr, "dr_subconto": dr_subconto, "cr": cr, "cr_subconto": cr_subconto, "amount": amount, "content": content}
     if currency:
@@ -145,15 +147,24 @@ def _when_vat(ctx: PostingContext) -> bool:
     return _supplier(ctx) and c.payer(ctx.doc) and _vat_total(ctx.doc) != 0
 
 
+def _vat_credit_entries(ctx: PostingContext, vat, content: str) -> list[dict]:
+    """Як у 1С (T-2717, vat/first_event_1c.py): ПДВ першої події — Дт 6442 «непідтверджений», ПДВ, покритий попередньою
+    оплатою (її першою подією), — Дт 6441."""
+    from hivefirm.vat import first_event_1c as fe
+
+    doc = ctx.doc
+    first = min(fe.event_first_vat(doc, vat), vat)
+    out = []
+    for code, amount in ((fe.account("6442", c.VAT_CREDIT), first), (fe.account("6441", c.VAT_CREDIT), vat - first)):
+        if amount:
+            entry = {"dr": code, "dr_subconto": c.lenient(code, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name))}
+            out.append(_settlements_credit(ctx, amount, entry, content))
+    return out
+
+
 @rule("ПН-3", RECEIPT, when=_when_vat)
 def rule_pn_3(ctx: PostingContext) -> list[dict]:
-    doc = ctx.doc
-    vat = _vat_total(doc)
-    entry = {
-        "dr": c.VAT_CREDIT,
-        "dr_subconto": build(c.VAT_CREDIT, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name)),
-    }
-    return [_settlements_credit(ctx, vat, entry, "ПДВ, що підлягає кредиту")]
+    return _vat_credit_entries(ctx, _vat_total(ctx.doc), "ПДВ, що підлягає кредиту")
 
 
 @rule("ПН-4", RECEIPT, source="register:Supplier Settlements", when=lambda ctx: _supplier(ctx) and _is_advance_offset(ctx))
@@ -249,12 +260,7 @@ def rule_dv_1(ctx: PostingContext) -> list[dict]:
 
 @rule("ДВ-2", LANDED, when=lambda ctx: c.payer(ctx.doc) and c.d(ctx.doc.get("vat_amount")) != 0)
 def rule_dv_2(ctx: PostingContext) -> list[dict]:
-    doc = ctx.doc
-    entry = {
-        "dr": c.VAT_CREDIT,
-        "dr_subconto": build(c.VAT_CREDIT, counterparty=doc.counterparty, settlement_document=(doc.doctype, doc.name)),
-    }
-    return [_settlements_credit(ctx, c.d(doc.get("vat_amount")), entry, "ПДВ з додаткових витрат")]
+    return _vat_credit_entries(ctx, c.d(ctx.doc.get("vat_amount")), "ПДВ з додаткових витрат")
 
 
 @rule("ДВ-3", LANDED, source="register:Supplier Settlements", when=_is_advance_offset)
