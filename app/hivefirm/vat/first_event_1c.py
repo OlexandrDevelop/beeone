@@ -164,7 +164,10 @@ def account(code, fallback):
 
 def row_parts(doc, rows, vat_field="vat_amount"):
 	"""{idx рядка: (ПДВ першої події, решта ПДВ)}: ПДВ першої події документа розкладається на рядки за порядком."""
-	cache = doc.flags.get("first_event_1c_rows") or {}
+	flags = getattr(doc, "flags", None)
+	if flags is None:
+		flags = frappe._dict()
+	cache = flags.get("first_event_1c_rows") or {}
 	key = tuple(int(r.get("idx") or 0) for r in rows)
 	if key in cache:
 		return cache[key]
@@ -177,5 +180,5 @@ def row_parts(doc, rows, vat_field="vat_amount"):
 		left -= first
 		parts[int(r.get("idx") or 0)] = (first, vat - first)
 	cache[key] = parts
-	doc.flags.first_event_1c_rows = cache
+	flags.first_event_1c_rows = cache
 	return parts
