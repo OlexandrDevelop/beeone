@@ -157,6 +157,8 @@ class TestTradeCycleBalance(HiveFirmTestCase):
             operation_kind="supplier_payment",
             counterparty=self.supplier,
             posting_date=DATE,
+            # T-2717: після надходження — оплата боргу, не перша подія з ПДВ (у ту саму мить 1С рахує оплату першою)
+            posting_time="23:59:59",
             document_amount=1200,
             cash_flow_item=make_cash_flow_item(title="Оплата " + make_tag(), direction="payment").name,
             payment_details=[

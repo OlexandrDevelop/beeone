@@ -126,7 +126,7 @@ class TestDebtOffsetPostings(DebtCase):
             "Customer Settlements": [self.row("customer", 250, "expense", "advance"), self.row("customer", 250, "expense", "debt", self.customer_contract_2)],
         }
         entry = by_code(entries(self._doc("advance_offset"), rows))["ВЗЛ-1"]
-        self.assertEntry(entry, "681", "361", 250, dr__contract=self.customer_contract, cr__contract=self.customer_contract_2)
+        self.assertEntry(entry, "361", "361", 250, dr__contract=self.customer_contract, cr__contract=self.customer_contract_2)  # T-2717: аванс на 361
 
     def test_vzl_2_debt_transfer_between_contracts(self):
         rows = {"Customer Settlements": [self.row("customer", 300, "expense"), self.row("customer", 300, "receipt", contract=self.customer_contract_2)]}
