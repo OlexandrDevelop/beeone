@@ -44,6 +44,8 @@ ADJUSTED_RULES = frozenset(
 # the amount of these rules is the difference of values, not the cost of the row: the rule gets the final cost in
 # `ctx.extra["final_cost"]` and the adjustment in `ctx.extra["adjustment"]` and gives the amount itself
 OWN_AMOUNT_RULES = frozenset(("ПвП-2",))
+# вартість з партій бухобліку при проведенні (політика ledger_cost_on_posting): продаж, списання
+BATCH_RULES = frozenset(("ВН-4", "СЗ-1", "СЗ-2"))
 DIMENSIONS = ("organization", "warehouse", "item", "item_variant", "batch", "customer_order", "production_order")
 
 
@@ -154,9 +156,14 @@ def _scaled(entry: dict, rule, doc, signed: Decimal) -> dict:
 
 def _document_entries(source_doc, movement, signed: Decimal, final_cost: Decimal) -> list[dict]:
     """The entries of the rules of the document in the list of К1, on the amount of the adjustment."""
+    from hivefirm.ledger.postings.sales_shipment_cost import ledger_cost_on_posting
+
+    # «Собівартість у бухобліку — партіями при проведенні» (T-2719 / T-2723): ці правила беруть остаточну вартість з партій
+    # бухобліку при проведенні, як 1С, — К1 їх не коригує
+    skip = BATCH_RULES if ledger_cost_on_posting(source_doc) else frozenset()
     entries = []
     for rule in rules_for(source_doc.doctype, _operation(source_doc)):
-        if rule.code not in ADJUSTED_RULES:
+        if rule.code not in ADJUSTED_RULES or rule.code in skip:
             continue
         for row in _source_rows(source_doc, rule.source):
             if row is not None and not _matches(row, movement):

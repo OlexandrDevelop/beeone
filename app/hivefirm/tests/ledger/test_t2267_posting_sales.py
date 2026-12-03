@@ -183,22 +183,23 @@ class TestCustomerReturnPostings(PostingCase):
             result = by_code(entries(self._doc()))
         self.assertEntry(result["ПП-1"], "702", "361", 720, cr__counterparty=self.customer)
         self.assertEqual(result["ПП-1"]["subconto_cr"]["settlement_document"], ("Sales Shipment", "ВН-T2267-1"))
-        self.assertEntry(result["ПП-3"], "643", "702", 120, dr__counterparty=self.customer)
+        # T-2723: як у 1С — червоне сторно ВН-3 / ВН-4
+        self.assertEntry(result["ПП-3"], "702", "643", -120, cr__counterparty=self.customer)
         self.assertNotIn("ПП-2", result)
 
     def test_pp_2_pp_3_return_in_another_month_is_a_deduction_704(self):
         with self._same_month(False):
             result = by_code(entries(self._doc()))
         self.assertEntry(result["ПП-2"], "704", "361", 720)
-        self.assertEntry(result["ПП-3"], "643", "704", 120)
+        self.assertEntry(result["ПП-3"], "704", "643", -120)
         self.assertNotIn("ПП-1", result)
 
     def test_pp_4_cost_returns_to_stock(self):
         stock = {"Stock": [{"item": self.item, "warehouse": self.warehouse, "qty": 2, "amount": 340}]}
         with self._same_month(True):
             entry = by_code(entries(self._doc(), stock))["ПП-4"]
-        self.assertEntry(entry, "281", "902", 340, dr__item=self.item, dr__warehouse=self.warehouse)
-        self.assertEqual(entry["qty_dr"], 2)
+        self.assertEntry(entry, "902", "281", -340, cr__item=self.item, cr__warehouse=self.warehouse)
+        self.assertEqual(entry["qty_cr"], -2)
 
     def test_reflect_off_no_entries(self):
         stock = {"Stock": [{"item": self.item, "warehouse": self.warehouse, "qty": 2, "amount": 340}]}

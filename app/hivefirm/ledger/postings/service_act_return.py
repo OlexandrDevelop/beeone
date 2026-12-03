@@ -20,7 +20,7 @@ Rules:
   quantity on the debit side.
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 
@@ -274,14 +274,15 @@ def rule_pp_3(ctx: PostingContext) -> list[dict]:
     if not row or not _field(row, "item") or vat <= 0:
         return []
     cr, cr_subconto = _income_side(doc, _field(row, "item"))
+    # як у 1С (рішення користувача 2026-12-03, T-2723): червоне сторно ВН-3 — Дт доходу Кт 643 від'ємною сумою
     return [
         {
-            "dr": "643",
-            "dr_subconto": _tax_subconto(doc, "643", _sales_document(doc)),
-            "cr": cr,
-            "cr_subconto": cr_subconto,
-            "amount": _base(doc, vat),
-            "content": "ПДВ при поверненні",
+            "dr": cr,
+            "dr_subconto": cr_subconto,
+            "cr": "643",
+            "cr_subconto": _tax_subconto(doc, "643", _sales_document(doc)),
+            "amount": -_base(doc, vat),
+            "content": "ПДВ при поверненні (сторно)",
         }
     ]
 
@@ -295,18 +296,38 @@ def rule_pp_4(ctx: PostingContext) -> list[dict]:
         return []
     item = _field(row, "item")
     warehouse = _field(row, "warehouse") or doc.get("warehouse")
-    dr = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
-    dr_subconto = build(dr, item=item, warehouse=warehouse)
-    cr = account_for("cost_of_sales", doc.organization, obj=item).account
-    cr_subconto = build(cr, item_category=_item_category(item))
+    stock = account_for("stock", doc.organization, obj=item, warehouse=warehouse).account
+    expense = account_for("cost_of_sales", doc.organization, obj=item).account
+    from hivefirm.ledger.postings.sales_shipment_cost import ledger_cost_on_posting
+
+    if ledger_cost_on_posting(doc):
+        cost = _shipment_cost(doc, stock, item, qty) or cost
+    # як у 1С (рішення користувача 2026-12-03, T-2723): червоне сторно ВН-4 — Дт 902 Кт запасів від'ємною сумою
     return [
         {
-            "dr": dr,
-            "dr_subconto": dr_subconto,
-            "cr": cr,
-            "cr_subconto": cr_subconto,
-            "amount": cost,
-            "qty_dr": float(qty),
-            "content": "Повернення собівартості",
+            "dr": expense,
+            "dr_subconto": build(expense, item_category=_item_category(item)),
+            "cr": stock,
+            "cr_subconto": build(stock, item=item, warehouse=warehouse),
+            "amount": -cost,
+            "qty_cr": -float(qty),
+            "content": "Повернення собівартості (сторно)",
         }
     ]
+
+
+def _shipment_cost(doc, stock, item, qty):
+    """Собівартість повернення — за ціною списання товару відвантаженням, на яке посилається повернення (як партія 1С)."""
+    base = doc.get("base_shipment")
+    if not base:
+        return None
+    slots = " or ".join(f"(subconto_cr_kind_{i} = 'item' and subconto_cr_{i} = %(item)s)" for i in (1, 2, 3))
+    row = frappe.db.sql(
+        f"""select coalesce(sum(amount), 0), coalesce(sum(qty_cr), 0) from `tabLedger Entry`
+        where registrar_type = %(doctype)s and registrar = %(name)s and account_cr = %(stock)s and ({slots})""",
+        {"doctype": SALES_DOCTYPE, "name": base, "stock": stock, "item": item},
+    )[0]
+    amount, sold = _d(row[0]), _d(row[1])
+    if not sold:
+        return None
+    return (amount * qty / sold).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
