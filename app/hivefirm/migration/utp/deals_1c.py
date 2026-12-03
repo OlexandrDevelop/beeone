@@ -9,6 +9,7 @@
 	bench --site <site> execute hivefirm.migration.utp.deals_1c.run --kwargs "{'dry': 1}"
 	bench --site <site> execute hivefirm.migration.utp.deals_1c.totals --kwargs "{'dry': 1}"
 	bench --site <site> execute hivefirm.migration.utp.deals_1c.contracts --kwargs "{'dry': 1}"
+	bench --site <site> execute hivefirm.migration.utp.deals_1c.landed_allocation --kwargs "{'dry': 1}"
 """
 
 import json
@@ -93,24 +94,28 @@ def contracts(path="/home/frappe/utp-dump", dry=True):
 
 
 def totals(dry=True):
-	"""Підсумки (`document_amount`, `vat_amount`) проведених документів, перенесених без них, — як їх рахує збереження."""
+	"""Підсумки проведених документів, перенесених без них, — як їх рахує збереження (ПН, ДВ, замовлення постачальникам,
+	вхідні ПН)."""
 	from hivefirm.purchases import pricing
 	from hivefirm.purchases.doctype.landed_cost import landed_cost_form
 
 	dry = bool(int(dry)) if isinstance(dry, (str, int)) else bool(dry)
+	totals_fields = ("document_amount", "vat_amount")
+	# doctype → (поле, нуль якого означає «без підсумків», перерахунок, поля підсумків)
 	recount = {
-		"Purchase Receipt": lambda doc: pricing.recalc_totals(doc, ("inventory", "expenses", "assets")),
-		"Supplier Order": lambda doc: pricing.recalc_totals(doc),
-		"Landed Cost": landed_cost_form.recalc_totals,
+		"Purchase Receipt": ("document_amount", lambda doc: pricing.recalc_totals(doc, ("inventory", "expenses", "assets")), totals_fields),
+		"Supplier Order": ("document_amount", lambda doc: pricing.recalc_totals(doc), totals_fields),
+		"Landed Cost": ("document_amount", landed_cost_form.recalc_totals, totals_fields),
+		# T-2718: вхідні ПН — без `total_vat` правило ПДВ-4 (Дт 641 Кт 644) давало нуль
+		"Incoming Tax Invoice": ("total_vat", lambda doc: doc.calculate_totals(), ("total_base", "total_vat", "total_amount")),
 	}
 	changed = {}
-	for doctype, fn in recount.items():
-		for name in frappe.get_all(doctype, filters={"docstatus": 1, "document_amount": 0}, pluck="name"):
+	for doctype, (zero, fn, fields) in recount.items():
+		for name in frappe.get_all(doctype, filters={"docstatus": 1, zero: 0}, pluck="name"):
 			doc = frappe.get_doc(doctype, name)
 			fn(doc)
-			if doc.document_amount:
-				frappe.db.set_value(doctype, name, {"document_amount": doc.document_amount, "vat_amount": doc.vat_amount},
-					update_modified=False)
+			if doc.get(zero):
+				frappe.db.set_value(doctype, name, {f: doc.get(f) for f in fields}, update_modified=False)
 				changed[doctype] = changed.get(doctype, 0) + 1
 	if dry:
 		frappe.db.rollback()
@@ -118,3 +123,49 @@ def totals(dry=True):
 		frappe.db.commit()
 	print(json.dumps({"changed": changed, "dry": dry}, ensure_ascii=False))
 	return changed
+
+
+def landed_allocation(path="/home/frappe/utp-dump", dry=True):
+	"""T-2718: розподіл «Додаткових витрат» без рядків розподілу — як у перенесенні (`doc_stock.landed_cost`): рядок пропускався,
+	якщо прибуткова накладна партії ще не була перенесена; без розподілу немає ДВ-1 (Дт 281 Кт 631, як у 1С)."""
+	from hivefirm.migration.utp.base import num
+
+	dry = bool(int(dry)) if isinstance(dry, (str, int)) else bool(dry)
+	refs = {(t, r): (dt, dn) for t, r, dt, dn in frappe.db.sql(
+		"select onec_type, onec_ref, doctype, docname from utp_map where doctype in ('Landed Cost', 'Purchase Receipt', 'Item')")}
+
+	def ref(value, doctype):
+		value = value or {}
+		hit = refs.get((value.get("type"), value.get("ref"))) or refs.get(("Справочник.Номенклатура", value.get("ref")))
+		return hit[1] if hit and hit[0] == doctype else None
+
+	changed = []
+	for r in read_jsonl(f"{path}/documents/ПоступлениеДопРасходов.jsonl"):
+		name = (refs.get(("Документ.ПоступлениеДопРасходов", r["Ссылка"]["ref"])) or (None, None))[1]
+		if not name or frappe.db.count("Landed Cost Receipt", {"parent": name, "parenttype": "Landed Cost"}):
+			continue
+		doc = frappe.get_doc("Landed Cost", name)
+		net = sum(num(x.amount) - (num(x.vat_amount) if doc.amount_includes_vat else 0) for x in doc.costs)
+		base_total = sum(num(x.get("СуммаТовара")) for x in r.get("Товары") or []) or 1
+		rows = []
+		for x in r.get("Товары") or []:
+			receipt, item = ref(x.get("ДокументПартии"), "Purchase Receipt"), ref(x.get("Номенклатура"), "Item")
+			idx = receipt and item and frappe.db.get_value("Purchase Receipt Item", {"parent": receipt, "item": item}, "idx")
+			if not idx:
+				continue
+			rows.append({"receipt": receipt, "receipt_row": idx, "item": item, "qty": num(x.get("Количество")),
+				"base_amount": num(x.get("СуммаТовара")), "allocated_amount": round(net * num(x.get("СуммаТовара")) / base_total, 2)})
+		if not rows:
+			continue
+		rows[-1]["allocated_amount"] = round(rows[-1]["allocated_amount"] + net - sum(x["allocated_amount"] for x in rows), 2)
+		for i, values in enumerate(rows, 1):
+			row = frappe.get_doc({"doctype": "Landed Cost Receipt", "parent": name, "parenttype": "Landed Cost",
+				"parentfield": "allocation", "idx": i, "docstatus": doc.docstatus, **values})
+			row.db_insert()
+		changed.append(name)
+	if dry:
+		frappe.db.rollback()
+	else:
+		frappe.db.commit()
+	print(json.dumps({"changed": len(changed), "names": changed, "dry": dry}, ensure_ascii=False))
+	return len(changed)
