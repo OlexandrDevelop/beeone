@@ -170,6 +170,11 @@ def _salary(r, employee_ref):
 def hr_document(ctx, src, r):
     from hivefirm.migration.utp.documents import save
 
+    return save(ctx, r, "Hire Transfer Dismissal", hr_values(ctx, r), submit=bool(r.get("Проведен")))
+
+
+def hr_values(ctx, r):
+    """Значення «Прийому, переведення, звільнення» за кадровим документом 1С (і для обміну з 1С, sync.py)."""
     kind = HR_KINDS[r["_type"]]
     org = ctx.ref(r.get("Организация"), "Organization")
     rows = []
@@ -187,9 +192,8 @@ def hr_document(ctx, src, r):
                 "employment_type": frappe.db.get_value("Employee", emp, "employment_type") or "main",
                 "salary_amount": _salary(r, row["Сотрудник"]["ref"]) or None})
         rows.append(x)
-    vals = {"posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "operation_kind": kind, "organization": org,
+    return {"posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "operation_kind": kind, "organization": org,
         "comment": _note(r), "employees": rows}
-    return save(ctx, r, "Hire Transfer Dismissal", vals, submit=bool(r.get("Проведен")))
 
 
 def _note(r):
@@ -212,7 +216,21 @@ def _share(total, weights):
 
 
 def accrual_document(ctx, src, r):
-    from hivefirm.migration.utp.documents import business_line, save
+    from hivefirm.migration.utp.documents import save
+
+    vals = accrual_values(ctx, src, r)
+    if vals is None:
+        return None
+    name = save(ctx, r, "Payroll Accrual", vals, submit=bool(r.get("Проведен")))
+    from hivefirm.migration.utp.payroll_history import sync_accrual_dates
+
+    sync_accrual_dates(ctx, src, r)
+    return name
+
+
+def accrual_values(ctx, src, r):
+    """Значення «Нарахування зарплати» за документом 1С; None — документ без рухів (ПредварительныйРасчет)."""
+    from hivefirm.migration.utp.documents import business_line
 
     ref = r["Ссылка"]["ref"]
     moves = src.employees.get(ref) or []
@@ -312,14 +330,9 @@ def accrual_document(ctx, src, r):
             contributions.append({"employee": emp, "earning_kind": "ssc", "base_amount": b, "rate_percent": rate,
                 "amount": a, "department": key[0], "business_line": key[1], "income_expense_item": key[2]})
 
-    vals = {"posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "organization": org, "pay_period": pay_period,
+    return {"posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]), "organization": org, "pay_period": pay_period,
         "comment": _note(r), "needs_recalc": 0, "reflect_in_ledger": 0, "reflect_in_management": 1,
         "accruals": accruals, "deductions": deductions, "contributions": contributions}
-    name = save(ctx, r, "Payroll Accrual", vals, submit=bool(r.get("Проведен")))
-    from hivefirm.migration.utp.payroll_history import sync_accrual_dates
-
-    sync_accrual_dates(ctx, src, r)
-    return name
 
 
 # ---------------------------------------------------------------- платежі
@@ -378,6 +391,15 @@ def payout(ctx, src, r):
         return doc.name
     if doc.operation_kind != "other":
         raise ValueError(f"{doc.name}: вид «{doc.operation_kind}», очікувався «other»")
+    sheet = payout_statement(ctx, src, r, doc)
+    _convert(doc, "payroll", payroll_sheet=sheet)
+    statement_payments.on_payout_change(doc)
+    return doc.name
+
+
+def payout_statement(ctx, src, r, doc):
+    """Платіжна відомість платежу ПеречислениеЗП (працівники й суми — рухи ВзаиморасчетыСРаботникамиОрганизаций платежу):
+    наявна відомість цього платежу (зі зміненими сумами, якщо платіж змінено в 1С) або нова затверджена."""
     rows = [m for m in src.employees.get(r["Ссылка"]["ref"]) or [] if not m["_receipt"]]
     if not rows:
         raise ValueError("немає рухів ВзаиморасчетыСРаботникамиОрганизаций платежу")
@@ -391,21 +413,26 @@ def payout(ctx, src, r):
         raise ValueError(f"сума рухів працівників {total} ≠ сумі платежу {doc.document_amount}")
     src_key = {"type": PAYMENT + ":statement", "ref": r["Ссылка"]["ref"]}
     sheet = ctx.map.get(src_key, "Payroll Statement")
-    if not sheet or not frappe.db.exists("Payroll Statement", sheet):
+    employees = [{"employee": e, "amount": _r2(a)} for e, a in sorted(amounts.items()) if _r2(a)]
+    if sheet and frappe.db.exists("Payroll Statement", sheet):
+        st = frappe.get_doc("Payroll Statement", sheet)
+        if sorted((x.employee, _r2(x.amount)) for x in st.employees) != sorted((x["employee"], x["amount"]) for x in employees):
+            st.set("employees", employees)
+            st.flags.state_command = True
+            st.flags.ignore_permissions = True
+            st.save()
+    else:
         pay_period = max(periods.items(), key=lambda kv: (kv[1], kv[0]))[0]
         st = frappe.get_doc({"doctype": "Payroll Statement", "posting_date": doc.posting_date, "posting_time": doc.posting_time,
             "organization": doc.organization, "pay_period": pay_period, "payout_method": "card",
             "cash_account_type": "Bank Account", "cash_account": doc.bank_account, "state": "approved",
-            "comment": _note(r),
-            "employees": [{"employee": e, "amount": _r2(a)} for e, a in sorted(amounts.items()) if _r2(a)]})
+            "comment": _note(r), "employees": employees})
         st.flags.state_command = True  # затверджена: виплата 1С уже відбулася (без перевірки боргу на дату)
         st.flags.ignore_permissions = True
         st.insert()
         sheet = st.name
         ctx.map.set(src_key, "Payroll Statement", sheet)
-    _convert(doc, "payroll", payroll_sheet=sheet)
-    statement_payments.on_payout_change(doc)
-    return doc.name
+    return sheet
 
 
 def tax_payment(ctx, src, r):
@@ -422,6 +449,25 @@ def tax_payment(ctx, src, r):
     if len(accounts) != 1 or None in taxes:
         raise ValueError(f"проводки 1С платежу не визначають податок: {accounts}")
     tax = taxes.pop()
+    doc.set("taxes", tax_rows(ctx, src, r, doc, tax))
+    _convert(doc, "tax_payment")
+    return doc.name
+
+
+def tax_of_payment(src, r):
+    """Податок платежу ПеречислениеНалога за рухами регістрів 1С (для платежу без проводок 1С — обмін з 1С): рухи
+    ВзаиморасчетыПоВзносамВФонды — ЄСВ, ВзаиморасчетыПоНДФЛ зі ставкою «ВоенныйСбор» — військовий збір, інакше ПДФО."""
+    ref = r["Ссылка"]["ref"]
+    if any(not m["_receipt"] for m in src.ssc.get(ref) or []):
+        return "ssc"
+    pit = [m for m in src.pit.get(ref) or [] if not m["_receipt"]]
+    if not pit:
+        raise ValueError("рухи регістрів 1С платежу не визначають податок")
+    return "military_levy" if all(enum(m.get("ВидСтавки")) == "ВоенныйСбор" for m in pit) else "pit"
+
+
+def tax_rows(ctx, src, r, doc, tax):
+    """Рядки «Податки» платежу: період і розбивка — за рухами регістрів 1С платежу."""
     amount = _r2(doc.document_amount)
     # період і розбивка — за рухами регістрів 1С платежу
     periods = defaultdict(float)
@@ -440,11 +486,7 @@ def tax_payment(ctx, src, r):
         ctx.count("tax payment: period not from registers (no or partial movements)")
     from hivefirm.money.doctype.bank_payment.bank_payment_form import CHARGE_KINDS
 
-    doc.set("taxes", [])
-    for p, v in sorted(periods.items()):
-        doc.append("taxes", {"tax": tax, "charge_kind": CHARGE_KINDS[tax], "tax_period": p, "amount": v})
-    _convert(doc, "tax_payment")
-    return doc.name
+    return [{"tax": tax, "charge_kind": CHARGE_KINDS[tax], "tax_period": p, "amount": v} for p, v in sorted(periods.items())]
 
 
 # ---------------------------------------------------------------- прогін

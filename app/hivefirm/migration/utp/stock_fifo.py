@@ -57,6 +57,47 @@ def _investment_cost(ctx, ref):
     return Decimal(str(found[0][0] or 0))
 
 
+def acquisition_values(ctx, r, batches):
+    """Значення «Прийняття до обліку майна» за «Ввод в эксплуатацию ОС» 1С і перелік майна (також обмін з 1С, sync.py).
+    Вартість — списання партій документа (вид «Із запасів»), інакше проводка Дт 10/11 Кт 15 1С («З капітальних
+    інвестицій»); ValueError — документ без вартості або з неперенесеними номенклатурою, складом чи ОЗ."""
+    from_stock = r["Ссылка"]["ref"] in batches
+    if from_stock:
+        qty, cost = batches[r["Ссылка"]["ref"]]
+    else:
+        qty, cost = Decimal(1), _investment_cost(ctx, r["Ссылка"]["ref"])
+        if not cost:
+            raise ValueError("немає ні списання партій, ні проводки Кт 15")
+    item = ctx.ref(r.get("Номенклатура"), "Item")
+    assets = [ctx.ref(row.get("ОсновноеСредство"), "Fixed Asset") for row in r.get("ОС") or []]
+    warehouse = ctx.ref(r.get("Склад"), "Business Unit") if from_stock else None
+    if not (assets and all(assets)) or (from_stock and not (item and warehouse)):
+        raise ValueError("не перенесено номенклатуру, склад або ОЗ")
+    organization = ctx.ref(r.get("Организация"), "Organization")
+    depreciation = frappe.db.get_value("Income Expense Item", {"predefined_id": "depreciation"}, "name")
+    per_asset = cost / len(assets)
+    rows = []
+    for index, asset in enumerate(assets):
+        part = cost - per_asset * (len(assets) - 1) if index == len(assets) - 1 else per_asset
+        method = frappe.db.get_value("Fixed Asset", asset, "depreciation_method") or \
+            METHODS.get((r.get("СпособНачисленияАмортизацииБУ") or {}).get("value"), "straight_line")
+        stock = {"item": item, "uom": frappe.db.get_value("Item", item, "stock_uom"), "qty": float(qty) / len(assets)} \
+            if from_stock else {}
+        rows.append({
+            "asset": asset, **stock, "cost": float(round(part, 2)), "commissioning_date": date(r["Дата"]),
+            "depreciation_method": method,
+            "useful_life_months": int(r.get("СрокПолезногоИспользованияБУ") or 0) or None,
+            "income_expense_item": depreciation, "business_line": business_line(ctx),
+        })
+    vals = {
+        "posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]),
+        "operation_kind": "from_inventory" if from_stock else "from_investments", "organization": organization,
+        "department": ctx.ref(r.get("Подразделение"), "Business Unit") or default_department(ctx),
+        "warehouse": warehouse, "comment": f"З 1С: Ввод в эксплуатацию ОС {r.get('Номер')}", "assets": rows,
+    }
+    return vals, assets
+
+
 def commission_assets(path="/home/frappe/utp-dump", dry=True):
     from hivefirm.ledger.postings import engine
 
@@ -66,7 +107,6 @@ def commission_assets(path="/home/frappe/utp-dump", dry=True):
     own = engine.ledger_entries
     # the ledger of the commissioning came from the entries of 1С: the document writes no entries of its own
     engine.ledger_entries = lambda doc: [] if doc.doctype == DOCTYPE else own(doc)
-    depreciation = frappe.db.get_value("Income Expense Item", {"predefined_id": "depreciation"}, "name")
     done, skipped, total = [], [], Decimal(0)
     try:
         for r in ctx.pkg.records(ONEC_TYPE):
@@ -78,42 +118,12 @@ def commission_assets(path="/home/frappe/utp-dump", dry=True):
             if existing and frappe.db.exists(DOCTYPE, existing):
                 done.append(existing)
                 continue
-            from_stock = r["Ссылка"]["ref"] in batches
-            if from_stock:
-                qty, cost = batches[r["Ссылка"]["ref"]]
-            else:
-                # not from the stock (capital investments, account 15): the cost is the entry Дт 10/11 Кт 15 of 1С
-                qty, cost = Decimal(1), _investment_cost(ctx, r["Ссылка"]["ref"])
-                if not cost:
-                    skipped.append(f"{label}: немає ні списання партій, ні проводки Кт 15")
-                    continue
-            item = ctx.ref(r.get("Номенклатура"), "Item")
-            assets = [ctx.ref(row.get("ОсновноеСредство"), "Fixed Asset") for row in r.get("ОС") or []]
-            warehouse = ctx.ref(r.get("Склад"), "Business Unit") if from_stock else None
-            if not (assets and all(assets)) or (from_stock and not (item and warehouse)):
-                skipped.append(f"{label}: не перенесено номенклатуру, склад або ОЗ")
+            try:
+                vals, assets = acquisition_values(ctx, r, batches)
+            except ValueError as e:
+                skipped.append(f"{label}: {e}")
                 continue
-            organization = ctx.ref(r.get("Организация"), "Organization")
-            per_asset = cost / len(assets)
-            rows = []
-            for index, asset in enumerate(assets):
-                part = cost - per_asset * (len(assets) - 1) if index == len(assets) - 1 else per_asset
-                method = frappe.db.get_value("Fixed Asset", asset, "depreciation_method") or \
-                    METHODS.get((r.get("СпособНачисленияАмортизацииБУ") or {}).get("value"), "straight_line")
-                stock = {"item": item, "uom": frappe.db.get_value("Item", item, "stock_uom"), "qty": float(qty) / len(assets)} \
-                    if from_stock else {}
-                rows.append({
-                    "asset": asset, **stock, "cost": float(round(part, 2)), "commissioning_date": date(r["Дата"]),
-                    "depreciation_method": method,
-                    "useful_life_months": int(r.get("СрокПолезногоИспользованияБУ") or 0) or None,
-                    "income_expense_item": depreciation, "business_line": business_line(ctx),
-                })
-            doc = frappe.get_doc({
-                "doctype": DOCTYPE, "posting_date": date(r["Дата"]), "posting_time": time(r["Дата"]),
-                "operation_kind": "from_inventory" if from_stock else "from_investments", "organization": organization,
-                "department": ctx.ref(r.get("Подразделение"), "Business Unit") or default_department(ctx),
-                "warehouse": warehouse, "comment": f"З 1С: Ввод в эксплуатацию ОС {r.get('Номер')}", "assets": rows,
-            })
+            doc = frappe.get_doc({"doctype": DOCTYPE, **vals})
             frappe.db.savepoint("utp_asset")
             try:
                 # the catalog of 1С brought the state «В експлуатації»: the acceptance needs «Не прийнято до обліку»
@@ -129,7 +139,7 @@ def commission_assets(path="/home/frappe/utp-dump", dry=True):
                 doc.submit()
                 ctx.map.set(src, DOCTYPE, doc.name)
                 done.append(doc.name)
-                total += cost
+                total += Decimal(str(sum(row["cost"] for row in vals["assets"])))
             except Exception as e:
                 frappe.db.rollback(save_point="utp_asset")
                 ctx.log("asset", label, e)

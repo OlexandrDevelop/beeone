@@ -46,7 +46,10 @@ FULL_REGISTERS = (
 	"ПервоначальныеСведенияОС", "ПараметрыАмортизацииОС",
 )
 # регістри накопичення, які обробка вивантажує за реєстраторами змінених документів
-REGISTRAR_REGISTERS = ("ВзаиморасчетыСКонтрагентами",)
+REGISTRAR_REGISTERS = (
+	"ВзаиморасчетыСКонтрагентами", "ВзаиморасчетыСРаботникамиОрганизаций", "ВзаиморасчетыПоНДФЛ", "ВзаиморасчетыПоВзносамВФонды",
+	"ПартииТоваровНаСкладах",
+)
 # позначка видалення довідника HiveFirm (як catalogs.deletion_marks)
 CATALOG_MARKS = {
 	"Counterparty": "deletion_mark", "Counterparty Contract": "deletion_mark", "Bank Account": "deletion_mark",
@@ -185,6 +188,20 @@ def init_mirror(path="/home/frappe/utp-dump"):
 	_write_meta({"created_from": path, "created_at": str(now_datetime()), "packets": 0})
 	baseline()
 	return target
+
+
+def add_registers(path="/home/frappe/utp-dump"):
+	"""Файли регістрів, яких бракує дзеркалу (перелік регістрів обміну розширено), — з повного вивантаження."""
+	added = []
+	for folder, names in (("info", FULL_REGISTERS), ("accumulation", REGISTRAR_REGISTERS)):
+		os.makedirs(os.path.join(mirror_path(), folder), exist_ok=True)
+		for name in names:
+			target = os.path.join(mirror_path(), folder, name + ".jsonl")
+			src = os.path.join(path, folder, name + ".jsonl")
+			if not os.path.exists(target) and os.path.exists(src):
+				shutil.copy2(src, target)
+				added.append(f"{folder}/{name}")
+	return added
 
 
 def _meta():
@@ -490,31 +507,30 @@ class Sync:
 
 	def documents(self, ctx, types):
 		"""Змінені документи пакета в порядку дати (і порядку видів у межах секунди), як при перенесенні."""
-		from hivefirm.migration.utp import documents
+		from hivefirm.migration.utp import documents, payroll
 
+		order = {**{t: 10 + o for t, o in payroll.ORDER.items() if t.startswith("Документ.")}, **documents.ORDER}
 		heads = []
 		for onec_type in types:
 			for r in read_jsonl(ctx.pkg.delta_file(onec_type)):
-				heads.append((r.get("Дата") or "", documents.ORDER.get(onec_type, 9), onec_type, r))
+				heads.append((r.get("Дата") or "", order.get(onec_type, 9), onec_type, r))
 		heads.sort(key=lambda h: h[:3])
 		for _d, _o, onec_type, r in heads:
 			self.document(ctx, onec_type, r)
 
 	def document(self, ctx, onec_type, r):
-		from hivefirm.migration.utp import documents
-
 		self.record = r
 		if r.get("ПометкаУдаления"):
 			self.delete(onec_type, r["Ссылка"]["ref"], r)
 			return
-		mapper = documents.MAPPERS.get(onec_type)
-		if not mapper:
-			return
 		point = "onec_sync_doc"
 		frappe.db.savepoint(point)
 		try:
-			for doctype, values in mapper(ctx, r) or []:
-				self.document_target(ctx, r, doctype, values)
+			targets = self.targets(ctx, onec_type, r)
+			if targets is None:
+				return
+			for doctype, values, adjust, before in targets:
+				self.document_target(ctx, r, doctype, values, adjust, before)
 			frappe.db.commit()
 		except Exception as e:
 			frappe.db.rollback(save_point=point)
@@ -523,7 +539,77 @@ class Sync:
 			self.issue("error", r, None, None, f"{type(e).__name__}: {cstr(e)[:1000]}")
 			frappe.db.commit()
 
-	def document_target(self, ctx, r, doctype, values):
+	def targets(self, ctx, onec_type, r):
+		"""[(doctype, values, adjust, before)] документа 1С; None — вид, який обмін не переносить.
+		Кадрові й зарплатні документи та введення ОС збирають завантажувачі першого перенесення (payroll.py,
+		stock_fifo.py); проводки їм формує HiveFirm (проводок 1С у пакеті немає). Платіж «ПеречислениеЗП» /
+		«ПеречислениеНалога» лишається «Виплатою зарплати» з відомістю / «Сплатою податків» (`adjust`)."""
+		from hivefirm.migration.utp import documents, payroll, stock_fifo
+		from hivefirm.migration.utp.package import enum
+
+		if onec_type in payroll.HR_KINDS:
+			return [("Hire Transfer Dismissal", payroll.hr_values(ctx, r), None, None)]
+		if onec_type in (payroll.ACCRUAL, payroll.VACATION):
+			values = payroll.accrual_values(ctx, self.payroll_source(ctx), r)
+			if values is None:
+				return []
+			values["reflect_in_ledger"] = 1
+			return [("Payroll Accrual", values, None, None)]
+		if onec_type == stock_fifo.ONEC_TYPE:
+			values, assets = stock_fifo.acquisition_values(ctx, r, self.asset_batches(ctx))
+
+			def before():
+				# «Прийняття до обліку» потребує стану майна «Не прийнято до обліку»
+				for asset in assets:
+					frappe.db.set_value("Fixed Asset", asset, "asset_state", "not_accepted", update_modified=False)
+
+			return [(stock_fifo.DOCTYPE, values, None, before)]
+		mapper = documents.MAPPERS.get(onec_type)
+		if not mapper:
+			return None
+		pairs = mapper(ctx, r) or []
+		op = enum(r.get("ВидОперации"))
+		if onec_type == payroll.PAYMENT and r.get("Проведен") and op in ("ПеречислениеЗП", "ПеречислениеНалога"):
+			return [(doctype, values, (lambda doc, op=op: self.payroll_payment(ctx, r, doc, op)) if doctype == "Bank Payment" else None,
+				None) for doctype, values in pairs]
+		return [(doctype, values, None, None) for doctype, values in pairs]
+
+	def payroll_source(self, ctx):
+		"""Рухи регістрів зарплати 1С (дзеркало + пакет); вид «Індексація» і спосіб виплати «картка» — як при перенесенні."""
+		if getattr(self, "_payroll", None) is None:
+			from hivefirm.migration.utp import payroll
+
+			self._payroll = payroll.Source(ctx)
+			payroll.prepare(ctx, self._payroll)
+		return self._payroll
+
+	def asset_batches(self, ctx):
+		if getattr(self, "_batches", None) is None:
+			from hivefirm.migration.utp import stock_fifo
+
+			self._batches = stock_fifo._batches(ctx)
+		return self._batches
+
+	def payroll_payment(self, ctx, r, doc, op):
+		"""Платіж ПеречислениеЗП — «Виплата зарплати» з платіжною відомістю (працівники й суми — рухи 1С платежу);
+		ПеречислениеНалога — «Сплата податків» (податок — той самий, що в документа, або за рухами регістрів 1С)."""
+		from hivefirm.migration.utp import payroll
+		from hivefirm.money.doctype.bank_payment.bank_payment_form import check_kind_fields
+
+		src = self.payroll_source(ctx)
+		if op == "ПеречислениеЗП":
+			doc.operation_kind = "payroll"
+			doc.payroll_sheet = payroll.payout_statement(ctx, src, r, doc)
+		else:
+			kept = [row.tax for row in doc.get("taxes") or [] if row.tax]
+			tax = kept[0] if kept else payroll.tax_of_payment(src, r)
+			doc.operation_kind = "tax_payment"
+			doc.set("taxes", payroll.tax_rows(ctx, src, r, doc, tax))
+		doc.income_expense_item = None
+		doc.business_line = None
+		check_kind_fields(doc)
+
+	def document_target(self, ctx, r, doctype, values, adjust=None, before=None):
 		from hivefirm.migration.utp import documents
 
 		suffix = values.get("__suffix") or ""
@@ -534,7 +620,18 @@ class Sync:
 			if not self.force and closed(organization, day):
 				self.issue("closed_period", r, doctype, None, _("Новий документ 1С у закритому періоді"))
 				return
-			name = documents.save(ctx, r, doctype, dict(values), submit=bool(r.get("Проведен")))
+			if before:
+				before()
+			if not adjust:
+				name = documents.save(ctx, r, doctype, dict(values), submit=bool(r.get("Проведен")))
+			else:
+				name = documents.save(ctx, r, doctype, dict(values), submit=False)
+				doc = frappe.get_doc(doctype, name)
+				adjust(doc)
+				doc.flags.ignore_permissions = True
+				doc.save()
+				if r.get("Проведен"):
+					doc.submit()
 			self.done(src, doctype, name, "documents_created")
 			return
 		if not self.may_update(src, doctype, existing):
@@ -543,10 +640,10 @@ class Sync:
 		if not self.force and (closed(old.get("organization"), old.get("posting_date")) or closed(organization, day)):
 			self.issue("closed_period", r, doctype, existing, _("Зміна документа в закритому періоді"))
 			return
-		self.update_document(r, doctype, existing, values)
+		self.update_document(r, doctype, existing, values, adjust, before)
 		self.done(src, doctype, existing, None)
 
-	def update_document(self, r, doctype, name, values):
+	def update_document(self, r, doctype, name, values, adjust=None, before=None):
 		from hivefirm.migration.utp import management
 
 		children = {k: v for k, v in values.items() if isinstance(v, list)}
@@ -560,11 +657,18 @@ class Sync:
 			doc = frappe.get_doc(doctype, name)
 		if doc.docstatus != 0:
 			frappe.throw(_("Документ {0} не повернувся в чернетку після скасування проведення").format(name))
+		if before:
+			before()
 		if management.has_flag(doctype):
 			head.setdefault("reflect_in_management", management.flag(r))
+		kept = list(doc.get("taxes") or []) if adjust else None
 		doc.update(head)
 		for field, rows in children.items():
 			doc.set(field, rows)
+		if adjust:
+			if kept and not doc.get("taxes"):
+				doc.set("taxes", [{"tax": row.tax} for row in kept])
+			adjust(doc)
 		doc.flags.ignore_permissions = True
 		doc.save()
 		posted = bool(r.get("Проведен")) and doc.meta.is_submittable
@@ -818,14 +922,7 @@ def _apply(issue):
 	sync.ctx = ctx
 	with _migration_flags():
 		if r["_type"].startswith("Документ."):
-			if r.get("ПометкаУдаления"):
-				sync.delete(r["_type"], r["Ссылка"]["ref"], r)
-			else:
-				from hivefirm.migration.utp import documents
-
-				sync.record = r
-				for doctype, values in documents.MAPPERS[r["_type"]](ctx, r) or []:
-					sync.document_target(ctx, r, doctype, values)
+			sync.document(ctx, r["_type"], r)
 		else:
 			ctx.pkg = _SingleOverlay(mirror_path(), r)
 			for fn in _loaders():
