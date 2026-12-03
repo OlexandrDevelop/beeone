@@ -198,6 +198,7 @@ class TestTradeCycleBalance(HiveFirmTestCase):
             bank_account=self.bank,
             counterparty=self.customer,
             posting_date=DATE,
+            posting_time="23:59:59",  # T-2717: після відвантаження — оплата боргу, не перша подія
             document_amount=1800,
             cash_flow_item=make_cash_flow_item(title="Надходження " + make_tag(), direction="receipt").name,
             payment_details=[
