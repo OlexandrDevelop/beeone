@@ -34,7 +34,7 @@ class TestFirstEventVatPostings(PostingCase):
 		with self._first(200):
 			doc = self._doc("Bank Payment", "supplier_payment", self.supplier, self.supplier_contract)
 			[entry] = fv.rule_op_vat_2(SimpleNamespace(doc=doc))
-		self.assertEqual((entry["dr"], entry["cr"], entry["amount"]), ("6442", "6441", Decimal(200)))
+		self.assertEqual((entry["dr"], entry["cr"], entry["amount"]), ("6442", "6441", Decimal(200)), "ОП-ПДВ-2")
 		self.assertEqual(entry["dr_subconto"]["counterparty"], self.supplier)
 
 	def test_payment_of_a_debt_has_no_vat_entry(self):
