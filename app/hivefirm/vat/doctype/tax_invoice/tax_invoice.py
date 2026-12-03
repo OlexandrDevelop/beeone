@@ -880,6 +880,10 @@ def _shipment_rows(organization, doc, counterparty, contract):
             continue
         ratio = base / full if full else 0
         filled = item_fill(row.item, row.vat_rate) if row.get("item") else {}
+        vat_amount = round(base * percent / 100, 2)
+        if abs(base - full) < 0.005 and row.get("vat_amount") is not None and abs(flt(row.vat_amount) - vat_amount) <= 0.01:
+            # T-2716, as 1C: the whole row of the event document gives its own VAT (its rounding), not base × rate
+            vat_amount = round(flt(row.vat_amount), 2)
         result.append(
             {
                 "item": row.item,
@@ -892,8 +896,8 @@ def _shipment_rows(organization, doc, counterparty, contract):
                 "price": round(full / flt(row.qty), 4) if flt(row.qty) else flt(row.price),
                 "vat_rate": row.vat_rate,
                 "base": round(base, 2),
-                "vat_amount": round(base * percent / 100, 2),
-                "total": round(base + round(base * percent / 100, 2), 2),
+                "vat_amount": vat_amount,
+                "total": round(base + vat_amount, 2),
                 "source_row": row.idx,
                 "event_document_type": doc.doctype,
                 "event_document": doc.name,
@@ -1010,6 +1014,12 @@ def calculate_row(row, operation_kind):
     base = round2(get("base"))
     # A4: the VAT of a summary row is the sum of the VAT of the documents, not recalculated from the base
     vat = round2(get("vat_amount")) if operation_kind == "summary_month" else line_vat(base, vat_rate)
+    # T-2716, as 1C: the VAT of a row of the event document (a shipment row) is taken from that document, not recalculated:
+    # its rounding may differ by a kopeck from base × rate (1C: 7 000,00 with VAT → VAT 1 166,66, base 5 833,34)
+    if operation_kind == "shipment" and get("event_document") and get("vat_amount") is not None:
+        given = round2(get("vat_amount"))
+        if given != vat and abs(given - vat) <= Decimal("0.01"):
+            vat = given
     put("base", float(base))
     put("vat_amount", float(vat))
     put("total", float(base + vat))

@@ -3,7 +3,7 @@
 
 Рішення користувача 2026-12-03: HiveFirm повинна робити проводки, ідентичні 1С, по всіх документах. Перенесені
 документи несуть проводки 1С (Ledger Entry з реєстратором — документом), тож мірило — `engine.ledger_entries(doc)`
-проти цих проводок. Лише читання: транзакція відкочується.
+(з субрахунками, як їх ставить запис проводок — `subaccounts.resolve_entry`) проти цих проводок. Лише читання: транзакція відкочується.
 
 	bench --site <site> execute hivefirm.ledger.parity.run --kwargs "{'doctypes': 'Bank Payment', 'date_from': '2026-11-01'}"
 
@@ -111,12 +111,14 @@ def _documents(doctypes=None, date_from=None, date_to=None, organization=None):
 def check_document(doctype, name):
 	"""(категорія, проводки HiveFirm, проводки 1С, повідомлення) одного документа; нічого не записує."""
 	from hivefirm.ledger.postings import engine
+	from hivefirm.ledger.subaccounts import resolve_entry
 
 	doc = frappe.get_doc(doctype, name)
 	if doc.meta.has_field("reflect_in_ledger") and not doc.get("reflect_in_ledger"):
 		return NOT_LEDGER, {}, {}, None
 	try:
-		hf = aggregate(engine.ledger_entries(doc))
+		# as written: entry_writer puts a group (641, 643, 644, 372, …) on its subaccount (T-2557)
+		hf = aggregate([resolve_entry(e) for e in engine.ledger_entries(doc)])
 	except Exception as e:
 		frappe.local.message_log = []
 		return ERROR, {}, {}, f"{type(e).__name__}: {e}"[:300]
