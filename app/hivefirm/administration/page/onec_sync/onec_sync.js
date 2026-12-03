@@ -150,7 +150,8 @@ frappe.pages["onec_sync"].on_page_load = function (wrapper) {
 	// ---------------------------------------------------------------- settings
 	function render_settings() {
 		const info = state.info;
-		const url = info.url;
+		// the address the browser uses: the server sees the inner port of the application (:8000) behind the proxy
+		const url = `${window.location.origin}/api/method/hivefirm.migration.utp.sync.receive`;
 		const line = `"C:\\Program Files\\1cv8\\<версія>\\bin\\1cv8.exe" ENTERPRISE /F"<каталог бази 1С>" /N"<користувач>" /P"<пароль>" /DisableStartupMessages /Execute"C:\\HiveFirmExchange\\ВыгрузкаДанныхДляHiveFirm.epf" /C"changes;C:\\HiveFirmExchange;${url};<ключ>"`;
 		$body.html(`<div class="os-grid">
 			<div class="os-panel"><h4>${__("Підключення")}</h4><p>${__("Обробка 1С надсилає пакети змін на цю адресу з ключем доступу.")}</p>
