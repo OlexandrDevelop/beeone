@@ -254,10 +254,19 @@ heal_link() {
 }
 
 # Absolute worktree path that must be visible inside the container.
+# The BeeOne repository root (BeeBox passes its worktree) → its app directory app/ (T-2730): the stack runs the app.
+app_dir() {
+  local p="${1:-}"
+  if [ -n "$p" ] && [ ! -f "$p/beeone_app/hooks.py" ] && [ -f "$p/app/beeone_app/hooks.py" ]; then
+    p="$p/app"
+  fi
+  echo "$p"
+}
+
 resolve_worktree() {
   local wt root
   [ -n "${1:-}" ] || die "worktree path required"
-  wt="$(cd "$1" 2>/dev/null && pwd -P)" || die "worktree $1 does not exist"
+  wt="$(cd "$(app_dir "$1")" 2>/dev/null && pwd -P)" || die "worktree $1 does not exist"
   [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a BeeOne worktree (no beeone_app/hooks.py)"
   root="$(env_get HF_WORKTREES_ROOT)"
   case "$wt/" in
@@ -351,7 +360,7 @@ cmd_start() {
     cmd_lease "$wt" "${STACK_NAME}" >/dev/null
     return 0
   fi
-  wt="$(cd "$wt" && pwd -P)"
+  wt="$(cd "$(app_dir "$wt")" && pwd -P)"
   [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a BeeOne worktree"
   log "persistent stack $PROJECT"
   mkdir -p "$CONFIG_DIR"
@@ -541,7 +550,7 @@ pool_pick() {
 
 cmd_lease() {
   local wt owner="${2:-}" s="" deadline
-  wt="$(pool_worktree "${1:-${ARGS[0]:-}}")"
+  wt="$(pool_worktree "$(app_dir "${1:-${ARGS[0]:-}}")")"
   [ -f "$wt/beeone_app/hooks.py" ] || die "$wt is not a BeeOne worktree"
   deadline=$(( SECONDS + POOL_WAIT ))
   while :; do
@@ -574,7 +583,7 @@ cmd_lease() {
 cmd_release() {
   local f p found=""
   local by_owner=""
-  if [ "${ARGS[0]:-}" = "--owner" ]; then by_owner="${ARGS[1]:-}"; else p="$(pool_worktree "${ARGS[0]:-}")"; fi
+  if [ "${ARGS[0]:-}" = "--owner" ]; then by_owner="${ARGS[1]:-}"; else p="$(pool_worktree "$(app_dir "${ARGS[0]:-}")")"; fi
   pool_lock
   for f in "$POOL_DIR"/*.lease; do
     [ -f "$f" ] || continue
