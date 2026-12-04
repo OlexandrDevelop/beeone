@@ -57,6 +57,14 @@ class TestOneCWebState(BeeOneTestCase):
 		sync.remember_sent(_packet([("documents", "Документ.РеализацияТоваровУслуг", "d-3", "v1")]))
 		self.assertEqual(len(sync._read_sent_state()), 3)
 
+	def test_disabled_exchange_is_told_apart(self):
+		"""Обробка 1С показує різні підказки: обмін вимкнено (увімкнути на сторінці) і ключ не той (створити новий)."""
+		with patch.object(sync, "_rule", lambda: frappe._dict(name="rule", enabled=0)):
+			self.assertEqual(sync.sent_state(), {"ok": 0, "error": "disabled"})
+			self.assertEqual(sync.receive(), {"ok": 0, "error": "disabled"})
+		with patch.object(sync, "_rule", lambda: None):
+			self.assertEqual(sync.sent_state(), {"ok": 0, "error": "disabled"})
+
 	def test_sent_state_needs_the_key(self):
 		with patch.object(sync, "_rule", lambda: frappe._dict(name="rule", enabled=1)), \
 				patch.object(sync, "_key_ok", lambda rule, key: key == "good"), \

@@ -330,6 +330,20 @@ def _key_ok(rule, key):
 	return bool(stored and key) and hmac.compare_digest(stored.encode(), key.encode())
 
 
+def _refused():
+	"""Відмова обробці 1С (HTTP 403): `disabled` — обмін вимкнено на сторінці «Обмін з 1С», `forbidden` — ключ не той
+	або його немає. Обробка показує користувачу різні підказки; None — можна."""
+	rule = _rule()
+	if not rule or not rule.enabled:
+		frappe.local.response.http_status_code = 403
+		return {"ok": 0, "error": "disabled"}
+	key = frappe.get_request_header("X-BeeOne-Key") or frappe.get_request_header("X-HiveFirm-Key") or ""
+	if not _key_ok(rule.name, key):
+		frappe.local.response.http_status_code = 403
+		return {"ok": 0, "error": "forbidden"}
+	return None
+
+
 def _check_role(admin=False):
 	roles = set(frappe.get_roles())
 	if frappe.session.user == "Administrator" or roles & set(ADMIN_ROLES if admin else ROLES):
@@ -344,11 +358,9 @@ def _check_role(admin=False):
 def receive():
 	"""Прийом пакета змін від обробки 1С: тіло — zip, заголовок `X-BeeOne-Key`; ім'я файла — `X-BeeOne-File`.
 	Обробка 1С до перейменування продукту (T-2728) надсилає `X-HiveFirm-Key` / `X-HiveFirm-File` — приймаються так само."""
-	rule = _rule()
-	key = frappe.get_request_header("X-BeeOne-Key") or frappe.get_request_header("X-HiveFirm-Key") or ""
-	if not rule or not rule.enabled or not _key_ok(rule.name, key):
-		frappe.local.response.http_status_code = 403
-		return {"ok": 0, "error": "forbidden"}
+	refused = _refused()
+	if refused:
+		return refused
 	upload = frappe.request.files.get("file") if frappe.request.files else None
 	data = upload.read() if upload else frappe.request.get_data()
 	name = (upload.filename if upload else (frappe.get_request_header("X-BeeOne-File")
@@ -440,11 +452,9 @@ def remember_sent(data):
 def sent_state():
 	"""Стан обміну для обробки 1С (за ключем `X-BeeOne-Key`): перший рядок `#beeone-state<Tab><кількість>`, далі
 	«тип<Tab>guid<Tab>версія». Обробка вивантажує лише те, чого тут немає або що має іншу версію."""
-	rule = _rule()
-	key = frappe.get_request_header("X-BeeOne-Key") or frappe.get_request_header("X-HiveFirm-Key") or ""
-	if not rule or not rule.enabled or not _key_ok(rule.name, key):
-		frappe.local.response.http_status_code = 403
-		return {"ok": 0, "error": "forbidden"}
+	refused = _refused()
+	if refused:
+		return refused
 	state = _read_sent_state()
 	lines = [f"#beeone-state\t{len(state)}"] + [f"{k}\t{v}" for k, v in sorted(state.items())]
 	frappe.response["filename"] = "beeone-state.txt"
