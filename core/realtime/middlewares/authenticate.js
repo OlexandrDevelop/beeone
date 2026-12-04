@@ -18,7 +18,17 @@ function authenticate_with_frappe(socket, next) {
 		next(new Error("Invalid namespace"));
 	}
 
-	if (get_hostname(socket.request.headers.host) != get_hostname(socket.request.headers.origin)) {
+	// a browser sends no Origin on a same-origin polling request (the first request of socket.io): the origin of its
+	// Referer stands in for it, here and in the calls back to the site (utils.get_url) (beeone)
+	const headers = socket.request.headers;
+	if (!headers.origin && headers.referer) {
+		try {
+			headers.origin = new URL(headers.referer).origin;
+		} catch (e) {
+			// not a URL: the origin check below rejects the connection
+		}
+	}
+	if (get_hostname(headers.host) != get_hostname(headers.origin)) {
 		next(new Error("Invalid origin"));
 		return;
 	}
