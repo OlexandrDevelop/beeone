@@ -80,6 +80,11 @@ def inbox_path():
 	return path
 
 
+def sent_state_path():
+	"""Стан обміну (тип, guid, версія 1С): що BeeOne вже отримав. Обробка 1С бере його за адресою `sent_state`."""
+	return frappe.get_site_path("private", "onec-sent-state.tsv")
+
+
 def _loaders():
 	"""Завантажувачі довідників, що працюють за записами (each) і тому годяться для пакета змін."""
 	from beeone_app.migration.utp import catalogs, doc_payroll
@@ -357,6 +362,95 @@ def receive():
 	return {"ok": 1, "packet": packet}
 
 
+# ---------------------------------------------------------------------------------------------------------- state
+
+
+def _mirror_state():
+	"""{"тип\tguid": версія} об'єктів дзеркала — стан до першого пакета через веб."""
+	state = {}
+	if not os.path.isdir(mirror_path()):
+		return state
+	pkg = Package(mirror_path())
+	for folder in REF_FOLDERS:
+		path = os.path.join(mirror_path(), folder)
+		if not os.path.isdir(path):
+			continue
+		kind = next(k for k, v in FOLDERS.items() if v == folder)
+		for file in sorted(os.listdir(path)):
+			if file.endswith(".jsonl"):
+				for r in pkg.records(f"{kind}.{file[:-6]}"):
+					state[f"{r['_type']}\t{r['Ссылка']['ref']}"] = r.get("ВерсияДанных") or ""
+	return state
+
+
+def _read_sent_state():
+	path = sent_state_path()
+	if not os.path.exists(path):
+		return _mirror_state()
+	state = {}
+	with open(path, encoding="utf-8") as fh:
+		for line in fh:
+			parts = line.rstrip("\r\n").split("\t")
+			if len(parts) == 3:
+				state[f"{parts[0]}\t{parts[1]}"] = parts[2]
+	return state
+
+
+def _write_sent_state(state):
+	path = sent_state_path()
+	tmp = path + ".tmp"
+	with open(tmp, "w", encoding="utf-8") as fh:
+		for key in sorted(state):
+			fh.write(f"{key}\t{state[key]}\n")
+	os.replace(tmp, path)
+
+
+def _packet_versions(data):
+	"""(версії нових і змінених об'єктів, видалені «тип\tguid») пакета-zip."""
+	versions, deleted = {}, []
+	with zipfile.ZipFile(io.BytesIO(data)) as zf:
+		for name in zf.namelist():
+			parts = name.replace("\\", "/").split("/")
+			if name.endswith("changes.json"):
+				changes = json.loads(zf.read(name).decode("utf-8-sig"))
+				deleted += [f"{t}\t{ref}" for t, refs in (changes.get("deleted") or {}).items() for ref in refs]
+			elif name.endswith(".jsonl") and len(parts) >= 2 and parts[-2] in REF_FOLDERS:
+				for line in zf.read(name).decode("utf-8-sig").splitlines():
+					if line.strip():
+						r = json.loads(line)
+						versions[f"{r['_type']}\t{r['Ссылка']['ref']}"] = r.get("ВерсияДанных") or ""
+	return versions, deleted
+
+
+def remember_sent(data):
+	"""Прийнятий пакет оновлює стан обміну: наступний запуск обробки не надсилає ці зміни знову."""
+	from frappe.utils.synchronization import filelock
+
+	versions, deleted = _packet_versions(data)
+	with filelock("onec-sent-state", timeout=60):
+		state = _read_sent_state()
+		state.update(versions)
+		for key in deleted:
+			state.pop(key, None)
+		_write_sent_state(state)
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
+def sent_state():
+	"""Стан обміну для обробки 1С (за ключем `X-BeeOne-Key`): перший рядок `#beeone-state<Tab><кількість>`, далі
+	«тип<Tab>guid<Tab>версія». Обробка вивантажує лише те, чого тут немає або що має іншу версію."""
+	rule = _rule()
+	key = frappe.get_request_header("X-BeeOne-Key") or frappe.get_request_header("X-HiveFirm-Key") or ""
+	if not rule or not rule.enabled or not _key_ok(rule.name, key):
+		frappe.local.response.http_status_code = 403
+		return {"ok": 0, "error": "forbidden"}
+	state = _read_sent_state()
+	lines = [f"#beeone-state\t{len(state)}"] + [f"{k}\t{v}" for k, v in sorted(state.items())]
+	frappe.response["filename"] = "beeone-state.txt"
+	frappe.response["filecontent"] = ("\r\n".join(lines) + "\r\n").encode("utf-8")
+	frappe.response["type"] = "download"
+
+
 def _manifest(zf):
 	names = zf.namelist()
 	found = [n for n in names if n.rsplit("/", 1)[-1] == "manifest.json" and n.count("/") <= 1]
@@ -384,6 +478,10 @@ def save_packet(data, file_name, source):
 	path = os.path.join(inbox_path(), f"{stamp}-{secrets.token_hex(3)}-{safe}")
 	with open(path, "wb") as fh:
 		fh.write(data)
+	try:
+		remember_sent(data)
+	except Exception:
+		frappe.log_error(title="Обмін з 1С: стан обміну")
 	doc = frappe.get_doc({
 		"doctype": PACKET, "file_name": file_name[:255], "file_path": path, "source": source, "status": "queued",
 		"received_at": now_datetime(), "created_in_1c": (manifest.get("created_at") or "").replace("T", " ") or None,
@@ -1022,22 +1120,11 @@ def new_key():
 
 @frappe.whitelist()
 def state_file():
-	"""Файл стану для першого запуску обробки в режимі «Зміни»: версії об'єктів дзеркала (тип, guid, версія)."""
+	"""Стан обміну файлом — для обробки, зібраної до обміну через веб (каталог обміну з beeone-state.txt)."""
 	_check_role(admin=True)
-	if not os.path.isdir(mirror_path()):
+	state = _read_sent_state()
+	if not state:
 		frappe.throw(_("Немає дзеркала даних 1С"))
-	pkg = Package(mirror_path())
-	lines = []
-	for folder in REF_FOLDERS:
-		path = os.path.join(mirror_path(), folder)
-		if not os.path.isdir(path):
-			continue
-		kind = next(k for k, v in FOLDERS.items() if v == folder)
-		for file in sorted(os.listdir(path)):
-			if not file.endswith(".jsonl"):
-				continue
-			for r in pkg.records(f"{kind}.{file[:-6]}"):
-				lines.append(f"{r['_type']}\t{r['Ссылка']['ref']}\t{r.get('ВерсияДанных') or ''}")
 	frappe.response["filename"] = "beeone-state.txt"
-	frappe.response["filecontent"] = ("﻿" + "\r\n".join(lines) + "\r\n").encode("utf-8")
+	frappe.response["filecontent"] = ("\ufeff" + "\r\n".join(f"{k}\t{v}" for k, v in sorted(state.items())) + "\r\n").encode("utf-8")
 	frappe.response["type"] = "download"
