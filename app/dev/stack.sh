@@ -284,7 +284,20 @@ fingerprint() {
 # would test it against an old core. Only moves forward (a newer bench commit
 # made for a task is kept). Prints "changed" when HEAD moved.
 sync_beeone() {
-  local repo branch
+  local repo branch wt="${1:-}"
+  # one BeeOne repository (T-2725): the app is <repo>/app, the core is <repo>/core of the same commit — the bench core
+  # (apps/frappe) takes the tree core/ of the worktree HEAD (git read-tree: tracked files only, node_modules and the
+  # built assets stay). Prints "changed" when the tree of the bench core changed.
+  if [ -n "$wt" ] && [ -f "$wt/../core/frappe/__init__.py" ]; then
+    fexec bash -c '
+      cd "$FRAPPE_BENCH_ROOT/apps/frappe" || exit 0
+      git fetch -q "$1" HEAD 2>/dev/null || exit 0
+      tree=$(git rev-parse -q --verify "FETCH_HEAD:core^{tree}") || exit 0
+      [ "$(git write-tree 2>/dev/null)" = "$tree" ] && exit 0
+      git read-tree -u --reset "$tree" && echo changed
+    ' _ "$(cd "$wt/.." && pwd -P)"
+    return 0
+  fi
   repo="$(env_get BEEONE_REPO 2>/dev/null || true)"
   repo="${repo:-/home/dev/projects/beeone}"
   branch="${HF_BEEONE_BRANCH:-beeone-16}"
@@ -356,7 +369,7 @@ cmd_use() {
   acquire_lock
   local fp t0=$SECONDS
   fp="$(fingerprint "$wt")"
-  if [ "$(sync_beeone)" = "changed" ]; then
+  if [ "$(sync_beeone "$wt")" = "changed" ]; then
     log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)"
     force=1
   fi
@@ -400,7 +413,7 @@ cmd_reset() {
   else
     wt="$(fexec readlink "$LINK")"
   fi
-  if [ "$(sync_beeone)" = "changed" ]; then
+  if [ "$(sync_beeone "$wt")" = "changed" ]; then
     log "BeeOne updated to $(fexec git -C /home/frappe/data/frappe-bench/apps/frappe log --oneline -1 | cut -c1-60)"
   fi
   log "wiping the database of the site (bench reinstall)"

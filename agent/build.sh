@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds HiveFirm Kasa (ROZ-308) for the target OS of the specification — Windows and Linux (amd64) —
-# and publishes the installers of the server version in hivefirm/public/agent/:
+# and publishes the installers of the server version in app/hivefirm/public/agent/:
 #   HiveFirm-Kasa-<version>.exe       Windows: one static executable that installs itself
 #   HiveFirm-Kasa-<version>.deb       Linux: dpkg, systemd --user for every user
 #   HiveFirm-Kasa-<version>.AppImage  Linux: installs itself into the profile, systemd --user
@@ -13,7 +13,7 @@ set -euo pipefail
 AGENT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$AGENT")"
 VERSION="${VERSION:-$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$ROOT/hivefirm/__init__.py")}"
-OUT_DIR="${OUT_DIR:-$ROOT/hivefirm/public/agent}"
+OUT_DIR="${OUT_DIR:-$ROOT/app/hivefirm/public/agent}"
 DIST_DIR="${DIST_DIR:-$AGENT/dist}"
 RUNTIME_URL="https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
 RUNTIME_SHA256="2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"

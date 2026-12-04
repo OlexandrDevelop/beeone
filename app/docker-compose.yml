@@ -97,10 +97,10 @@ services:
     <<: *app
     logging: *logging
     command: [bench, schedule]
-  # КЕП ДСТУ 4145 on the server (services/sign, docs/інтеграції/підпис-кеп.md): internal network only; the site config
+  # КЕП ДСТУ 4145 on the server (connectors/sign, docs/інтеграції/підпис-кеп.md): internal network only; the site config
   # hivefirm_sign_token must equal HIVEFIRM_SIGN_TOKEN
   sign:
-    build: ./services/sign
+    build: ../connectors/sign
     image: hivefirm-sign:local
     restart: unless-stopped
     logging: *logging

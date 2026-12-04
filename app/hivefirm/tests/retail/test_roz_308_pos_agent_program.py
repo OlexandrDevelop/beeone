@@ -49,7 +49,8 @@ from hivefirm.tests.factories.retail import make_pos_receipt, make_pos_register,
 
 APP = Path(frappe.get_app_path("hivefirm"))
 REPO = APP.parent
-AGENT_DIR = REPO / "agent"
+# one BeeOne repository (T-2725): the app is <repo>/app, the program on the PC — <repo>/agent
+AGENT_DIR = REPO / "agent" if (REPO / "agent").is_dir() else REPO.parent / "agent"
 PUBLIC = APP / "public" / "agent"
 EMULATOR = AGENT_DIR / "dist" / "linux-amd64" / "mg-emulator"
 
