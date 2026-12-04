@@ -30,3 +30,19 @@ BeeOne — українська програма для обліку підпр�
 
 Тести обліку — на dev-стеку з `app/`: `app/dev/stack.sh lease <каталог app>` і `app/dev/test.sh <файл тесту>`; стек бере ядро
 з `core/` того самого коміту. Подробиці — `app/dev/README.md`.
+
+## Перехід сайту зі старої назви застосунку
+
+Застосунок обліку раніше називався `hivefirm`, тепер — `beeone_app` (T-2726). Наявний сайт переводиться один раз,
+**до** `bench migrate`, з новим кодом у `apps/beeone_app`:
+
+```
+cd frappe-bench/sites
+../env/bin/python -m beeone_app.rename_site <сайт> --dry   # що зміниться
+../env/bin/python -m beeone_app.rename_site <сайт>         # apps.txt, site_config, база (повторний запуск нічого не змінює)
+cd .. && rm -f apps/hivefirm && ./env/bin/pip uninstall -y hivefirm
+bench --site <сайт> clear-cache && bench --site <сайт> migrate
+```
+
+Dev-стеки (`app/dev/stack.sh use/reset`) переводять бенч і всі його сайти самі. Пакети обміну старої обробки 1С
+(`format = hivefirm-1c-dump`) приймаються й далі.
