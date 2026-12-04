@@ -292,7 +292,7 @@ sync_beeone() {
     fexec bash -c '
       cd "$FRAPPE_BENCH_ROOT/apps/frappe" || exit 0
       git fetch -q "$1" HEAD 2>/dev/null || exit 0
-      tree=$(git rev-parse -q --verify "FETCH_HEAD:core^{tree}") || exit 0
+      tree=$(git rev-parse -q --verify "FETCH_HEAD:core") || exit 0
       [ "$(git write-tree 2>/dev/null)" = "$tree" ] && exit 0
       git read-tree -u --reset "$tree" && echo changed
     ' _ "$(cd "$wt/.." && pwd -P)"
