@@ -106,6 +106,10 @@ def get_bootinfo():
 	if bootinfo.lang:
 		bootinfo.lang = str(bootinfo.lang)
 	bootinfo.versions = {k: v["version"] for k, v in get_versions().items()}
+	# the product an app declares (hooks product_title / product_version): one version for the interface and the build
+	product_version = frappe.get_hooks("product_version")
+	if product_version:
+		bootinfo.product = {"title": (frappe.get_hooks("product_title") or ["BeeOne"])[-1], "version": product_version[-1]}
 
 	bootinfo.error_report_email = frappe.conf.error_report_email
 	bootinfo.calendars = sorted(frappe.get_hooks("calendars"))

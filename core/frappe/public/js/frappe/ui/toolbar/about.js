@@ -88,7 +88,10 @@ frappe.ui.misc.about = function () {
 	};
 
 	const show_versions = function (versions) {
-		if (versions.frappe) {
+		const product = frappe.boot && frappe.boot.product;
+		if (product && product.version) {
+			$("#about-framework-version").text(`${product.title} ${product.version}`);
+		} else if (versions.frappe) {
 			$("#about-framework-version").text(`BeeOne ${get_version_text(versions.frappe)}`);
 		}
 

@@ -8,6 +8,10 @@ app_description = "BeeOne — облік підприємства"
 app_email = "dev@beeone.tech"
 app_license = "mit"
 
+# версія продукту BeeOne — одна для інтерфейсу, образу й програми на ПК (T-2727)
+product_title = "BeeOne"
+product_version = __import__("beeone_app").__version__
+
 required_apps = ["frappe"]
 
 # the required BeeOne Settings constants of a clean test site (dev/stack.sh reset)

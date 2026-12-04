@@ -1,4 +1,4 @@
-"""Static contract of the Easypanel deploy kit in the repository root (T-1326). No docker needed."""
+"""Static contract of the deploy kit deploy/ of the BeeOne repository (T-1326, T-2727). No docker needed."""
 
 import re
 import unittest
@@ -8,7 +8,8 @@ import yaml
 
 import beeone_app
 
-ROOT = Path(beeone_app.__file__).resolve().parents[1]
+# the repository root (app/beeone_app/__init__.py → parents[2]); the kit — deploy/
+ROOT = Path(beeone_app.__file__).resolve().parents[2] / "deploy"
 REQUIRED_SERVICES = {"redis-cache", "redis-queue", "init", "backend", "websocket", "worker", "scheduler", "frontend"}
 
 
@@ -21,11 +22,15 @@ def _depends_on(service):
 	return deps if isinstance(deps, dict) else {name: {} for name in deps}
 
 
+@unittest.skipUnless(ROOT.is_dir(), "the deploy kit is not next to the app (an image without the repository)")
 class TestDeployKit(unittest.TestCase):
-	def test_dockerfile_takes_beeone_from_public_github(self):
+	def test_dockerfile_builds_core_and_app_of_this_repository(self):
 		text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-		self.assertIn("https://github.com/OlexandrDevelop/beeone.git", text)
-		self.assertRegex(text, r"ARG BEEONE_REF=beeone-16")
+		self.assertIn("COPY --chown=frappe:frappe core /tmp/beeone-core", text)
+		self.assertIn("COPY --chown=frappe:frappe app /home/frappe/frappe-bench/apps/beeone_app", text)
+		self.assertNotIn("beeone-16", text)
+		build = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))["services"]["backend"]["build"]
+		self.assertEqual((build["context"], build["dockerfile"]), ("..", "deploy/Dockerfile"))
 
 	def test_compose_has_all_services(self):
 		services = _compose()["services"]
@@ -59,7 +64,7 @@ class TestDeployKit(unittest.TestCase):
 		self.assertIn("ports", override["services"]["frontend"])
 
 	def test_deploy_guide_is_ukrainian_and_names_easypanel_deploy(self):
-		text = (ROOT / "DEPLOY.md").read_text(encoding="utf-8")
+		text = (ROOT / "README.md").read_text(encoding="utf-8")
 		self.assertRegex(text, r"[а-яіїєґА-ЯІЇЄҐ]")
 		self.assertIn("Easypanel", text)
 		self.assertIn("Deploy", text)

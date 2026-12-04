@@ -1,10 +1,11 @@
 x-app: &app
   build:
-    context: .
-    dockerfile: Dockerfile
+    # one image: core/ and app/ of this repository (the build context is the repository root)
+    context: ..
+    dockerfile: deploy/Dockerfile
     args:
-      BEEONE_REF: ${BEEONE_REF:-beeone-16}
-  image: beeone-app:local
+      BEEONE_VERSION: ${BEEONE_VERSION:-dev}
+  image: beeone:${BEEONE_VERSION:-local}
   restart: unless-stopped
   volumes:
     - sites:/home/frappe/frappe-bench/sites
@@ -97,15 +98,15 @@ services:
     <<: *app
     logging: *logging
     command: [bench, schedule]
-  # КЕП ДСТУ 4145 on the server (connectors/sign, docs/інтеграції/підпис-кеп.md): internal network only; the site config
-  # beeone_sign_token must equal HIVEFIRM_SIGN_TOKEN
+  # КЕП ДСТУ 4145 on the server (connectors/sign, app/docs/інтеграції/підпис-кеп.md): internal network only; the site
+  # config beeone_sign_token must equal BEEONE_SIGN_TOKEN
   sign:
     build: ../connectors/sign
     image: beeone-sign:local
     restart: unless-stopped
     logging: *logging
     environment:
-      SIGN_TOKEN: ${HIVEFIRM_SIGN_TOKEN:-}
+      SIGN_TOKEN: ${BEEONE_SIGN_TOKEN:-}
     expose: ['8790']
     networks:
       default:
@@ -119,7 +120,7 @@ services:
       NGINX_ENVSUBST_FILTER: SITE_NAME
     volumes:
       - sites:/sites:ro
-      - ./deploy/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx.conf:/etc/nginx/templates/default.conf.template:ro
     expose: ['8080']
     depends_on:
       backend:

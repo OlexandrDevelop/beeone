@@ -1,4 +1,52 @@
-# Розгортання BeeOne
+# Встановлення BeeOne
 
-Поки що сайт збирається з `app/` (`app/Dockerfile`, `app/docker-compose.yml`, `app/deploy/`, інструкція — `app/DEPLOY.md`);
-ядро образ бере з `core/`. Один образ і один комплект розгортання для всього продукту — задача T-2727.
+Один образ BeeOne: ядро (`core/`) і облік (`app/`) цього репозиторію; база — PostgreSQL 16. Комплект розгортання — цей
+каталог: `Dockerfile` (контекст збірки — корінь репозиторію), `docker-compose.yml`, `bootstrap.sh`, `nginx.conf`.
+
+## Версія
+
+Версія продукту одна — `__version__` у `app/beeone_app/__init__.py` (зараз **1.0.0**). Її показує вікно «Про програму»
+(«BeeOne 1.0.0»), її несе образ (файл `/home/frappe/BEEONE_VERSION`, мітка `org.opencontainers.image.version` при збірці з
+`BEEONE_VERSION`) і програма на ПК (`agent/build.sh` бере ту саму версію).
+
+## Easypanel: перше встановлення
+
+1. У Easypanel відкрийте проєкт → **Create** → **Compose**.
+2. Джерело — **GitHub**: репозиторій `OlexandrDevelop/beeone`, гілка `main`.
+3. **Build Path**: `/deploy`; файл Compose: `docker-compose.yml` (образ збирається з усього репозиторію — `context: ..`).
+4. Вкладка **Environment**:
+   ```
+   SITE_NAME=beeone.example.com
+   DB_ROOT_PASSWORD=<пароль PostgreSQL>
+   ADMIN_PASSWORD=<пароль Administrator>
+   ```
+   Усі три змінні обов'язкові, `SITE_NAME` — домен сайту. Необов'язково: `BEEONE_VERSION` (мітка образу, наприклад
+   `1.0.0`), `SITE_LANGUAGE` (`uk`), `SITE_COUNTRY`, `SITE_TIME_ZONE`, `SITE_CURRENCY`, `BEEONE_SIGN_TOKEN` (сервіс підпису).
+5. **Domains**: домен для сервісу `frontend`, порт `8080`. Публічні порти compose не відкриває.
+6. **Deploy**. Перша збірка — кілька хвилин. Контейнер `init` створює сайт, встановлює застосунок, виконує `migrate` і
+   виходить з кодом 0; після нього стартують `backend`, `websocket`, `worker`, `scheduler`, `sign` і `frontend`.
+7. Відкрийте домен і увійдіть як `Administrator` з `ADMIN_PASSWORD`. Сайт українською, без даних.
+
+## Оновлення
+
+**Deploy** після нових змін у `main`: образ збирається заново, `init` виконує `bench migrate`; дані (томи `pg-data`,
+`sites`, `logs`) зберігаються, повторний запуск `init` безпечний. Сайт, встановлений до перейменування застосунку
+(`hivefirm`), `init` переводить сам (`beeone_app.rename_site`) перед `migrate`.
+
+## Сервер без Easypanel
+
+```
+cd deploy
+cp .env.example .env      # задайте SITE_NAME, DB_ROOT_PASSWORD, ADMIN_PASSWORD
+docker compose -f docker-compose.yml -f compose.ports.yaml up -d --build
+```
+Сайт — `http://127.0.0.1:8080` (`HTTP_PORT` / `HTTP_HOST_IP` у `.env`). Видалити все з даними: `docker compose down -v`.
+
+## КЕП на сервері (сервіс підпису)
+
+Сервіс `sign` (`connectors/sign`) підписує звіти, ПН / РК і чеки ПРРО ключем КЕП організації. Задайте в `.env`
+`BEEONE_SIGN_TOKEN` (довгий випадковий рядок, наприклад `openssl rand -hex 24`) і той самий токен у конфігурації сайту:
+
+    bench --site <site> set-config beeone_sign_token <token>
+
+Сервіс доступний лише у внутрішній мережі стеку (`http://beeone-sign:8790`). Без токена він відмовляє на всі виклики.

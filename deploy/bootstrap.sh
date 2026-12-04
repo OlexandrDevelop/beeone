@@ -16,6 +16,11 @@ bench set-config -g redis_cache redis://redis-cache:6379
 bench set-config -g redis_queue redis://redis-queue:6379
 bench set-config -g redis_socketio redis://redis-queue:6379
 bench set-config -gp socketio_port 9000
+# a site made before the app was renamed (T-2726): convert it before anything loads the apps
+if [ -f "sites/$SITE_NAME/site_config.json" ] && grep -q '"hivefirm"' "sites/$SITE_NAME/site_config.json"; then
+    (cd sites && ../env/bin/python -m beeone_app.rename_site "$SITE_NAME")
+    ./env/bin/python -c "import json, redis; redis.from_url(json.load(open('sites/common_site_config.json'))['redis_cache']).flushall()"
+fi
 if [ ! -f "sites/$SITE_NAME/site_config.json" ]; then
     bench new-site "$SITE_NAME" --db-type postgres --db-host db --db-port 5432 \
         --db-root-username postgres --db-root-password "$DB_ROOT_PASSWORD" \
@@ -30,4 +35,4 @@ bench --site "$SITE_NAME" beeone prepare-site --language "${SITE_LANGUAGE:-uk}" 
     --country "${SITE_COUNTRY:-Ukraine}" --time-zone "${SITE_TIME_ZONE:-Europe/Kyiv}" --currency "${SITE_CURRENCY:-UAH}"
 bench --site "$SITE_NAME" enable-scheduler
 bench --site "$SITE_NAME" set-maintenance-mode off
-echo "Ready: $SITE_NAME (beeone_app)"
+echo "Ready: $SITE_NAME (BeeOne $(cat /home/frappe/BEEONE_VERSION 2>/dev/null || echo dev))"

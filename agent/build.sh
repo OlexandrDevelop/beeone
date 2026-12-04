@@ -7,12 +7,12 @@
 # and the binaries of the tests in agent/dist/ (the MG emulator is committed: the test container has no Go).
 #
 # Needs: go, mksquashfs (squashfs-tools) and the AppImage type-2 runtime (downloaded once, checked by SHA-256).
-# Environment: VERSION (default: beeone_app/__init__.py), OUT_DIR, DIST_DIR, APPIMAGE_RUNTIME (a local runtime file).
+# Environment: VERSION (default: app/beeone_app/__init__.py — the product version), OUT_DIR, DIST_DIR, APPIMAGE_RUNTIME (a local runtime file).
 set -euo pipefail
 
 AGENT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$AGENT")"
-VERSION="${VERSION:-$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$ROOT/beeone_app/__init__.py")}"
+VERSION="${VERSION:-$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$ROOT/app/beeone_app/__init__.py")}"
 OUT_DIR="${OUT_DIR:-$ROOT/app/beeone_app/public/agent}"
 DIST_DIR="${DIST_DIR:-$AGENT/dist}"
 RUNTIME_URL="https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
