@@ -1,37 +1,50 @@
 # Copyright (c) 2026, BeeOne contributors
 # License: MIT. See LICENSE
 
-"""Перший запуск порожньої бази: майстер налаштування і демодані (T-2731, docs/адміністрування/перший-запуск.md).
+"""Перший запуск порожньої бази: кроки майстра і демодані (T-2731, docs/адміністрування/перший-запуск.md).
 
 Щойно встановлена база має план рахунків, ставки ПДВ і валюту, але не має організації, облікової політики, складу, каси й
-одиниць виміру — без них не провести жодного документа. `setup` створює їх за відповідями майстра, `load_demo` — для
-демонстраційної організації і додає довідники та проведені документи поточного місяця.
+одиниць виміру — без них не провести жодного документа. Екран першого запуску, сторінку «Початкове налаштування»
+(`/app/beeone-setup`) і фонове завантаження демо дає ядро (`frappe.beeone.setup`, `frappe.beeone.demo`); застосунок
+підключається хуками:
 
-	bench --site <site> execute beeone_app.company.first_run.load_demo
+- `beeone_setup_steps` → `setup_steps`: п'ять кроків майстра; кроки 1–4 перевіряють і запам'ятовують відповіді, крок 5
+  створює все в одній транзакції (`create`); після створення організації кроки більше не потрібні;
+- `beeone_demo` → `demo_provider`: демонстраційна організація з довідниками й проведеними документами поточного місяця.
+
+	bench --site <site> beeone demo --app beeone_app            # завантажити; --delete-only — видалити
 """
 
 import json
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, get_first_day, getdate, nowdate
+from frappe.utils import add_days, cint, flt, get_first_day, getdate, now_datetime, nowdate
 
-from beeone_app.company.settings import ADMIN_ROLE, DOCTYPE as SETTINGS
+from beeone_app.company.settings import DOCTYPE as SETTINGS
 
-DONE_KEY = "beeone_first_run_done"
+ANSWERS_KEY = "beeone_first_run_answers"
+DEMO_TAG = "beeone-demo"
 KINDS = ("legal_entity", "individual_entrepreneur")
 TAX_SYSTEMS = ("general", "simplified_1", "simplified_2", "simplified_3", "simplified_4")
 # можливості, які пропонує крок 5 майстра
 OPTIONS = (
-	"use_vat_accounting",
-	"use_payroll",
-	"use_fixed_assets",
-	"use_retail",
-	"use_crm",
-	"use_production",
-	"use_multiple_organizations",
-	"use_multi_currency",
+	("use_vat_accounting", "Облік ПДВ"),
+	("use_payroll", "Зарплата і кадри"),
+	("use_fixed_assets", "Основні засоби"),
+	("use_retail", "Роздрібна торгівля"),
+	("use_crm", "CRM"),
+	("use_production", "Виробництво"),
+	("use_multiple_organizations", "Кілька організацій"),
+	("use_multi_currency", "Облік у валютах"),
 )
+OPTION_FIELDS = tuple(o for o, _label in OPTIONS)
+# підписи значень у списках майстра (Select ядра показує саме значення)
+KIND_LABELS = {"legal_entity": "Юридична особа (ТОВ)", "individual_entrepreneur": "ФОП"}
+TAX_LABELS = {"general": "Загальна система", "simplified_1": "Єдиний податок, 1 група",
+	"simplified_2": "Єдиний податок, 2 група", "simplified_3": "Єдиний податок, 3 група",
+	"simplified_4": "Єдиний податок, 4 група"}
+PERIOD_LABELS = {"month": "Щомісяця", "quarter": "Щокварталу"}
 DEMO = {
 	"kind": "legal_entity",
 	"title": "ТОВ «Демо Бджілка»",
@@ -51,31 +64,8 @@ DEMO = {
 }
 
 
-def _is_admin() -> bool:
-	roles = frappe.get_roles()
-	return frappe.session.user == "Administrator" or "System Manager" in roles or ADMIN_ROLE in roles
-
-
 def _empty() -> bool:
 	return not frappe.db.count("Organization")
-
-
-def _check_admin():
-	if not _is_admin():
-		frappe.throw(_("Перший запуск виконує адміністратор"), frappe.PermissionError)
-
-
-@frappe.whitelist()
-def get_state() -> dict:
-	"""{needed: показати вікно першого запуску, can_load_demo: база порожня, done: перший запуск завершено}."""
-	admin, empty = _is_admin(), _empty()
-	done = bool(frappe.db.get_default(DONE_KEY))
-	return {"needed": admin and empty and not done, "can_load_demo": admin and empty, "done": done}
-
-
-def boot_session(bootinfo):
-	if frappe.session.user != "Guest":
-		bootinfo.beeone_first_run = get_state()
 
 
 # ---------------------------------------------------------------- майстер
@@ -126,6 +116,15 @@ def validate(values) -> frappe._dict:
 	if fop and v.tax_system == "simplified_4":
 		frappe.throw(_("Єдиний податок 4 групи — лише для сільськогосподарських товаровиробників (юридичних осіб)"))
 	v.vat_payer = cint(v.vat_payer)
+	if v.tax_system.startswith("simplified"):
+		# типова ставка групи: 1 — 10 % і 2 — 20 % (від прожиткового мінімуму / мінімальної зарплати), 3 — 5 % або 3 % з ПДВ,
+		# 4 — ставка за гектар (0,95 %)
+		group = v.tax_system[-1]
+		v.single_tax_rate = flt(v.single_tax_rate) or {"1": 10, "2": 20, "3": 3 if v.vat_payer else 5, "4": 0.95}[group]
+		if v.single_tax_rate <= 0 or v.single_tax_rate > 100:
+			frappe.throw(_("Ставка єдиного податку має бути від 0 до 100 %"))
+	else:
+		v.single_tax_rate = None
 	if v.vat_payer:
 		if v.tax_system in ("simplified_1", "simplified_2"):
 			frappe.throw(_("Платник єдиного податку 1–2 групи не може бути платником ПДВ"))
@@ -133,6 +132,8 @@ def validate(values) -> frappe._dict:
 		if len(v.vat_number) not in (10, 12) or not v.vat_number.isdigit():
 			frappe.throw(_("ІПН платника ПДВ має містити 10 або 12 цифр"))
 		v.vat_return_periodicity = v.vat_return_periodicity or "month"
+		if v.vat_return_periodicity == "quarter" and v.tax_system != "simplified_3":
+			frappe.throw(_("Квартальна декларація з ПДВ доступна лише платникам єдиного податку 3 групи"))
 	else:
 		v.vat_number = None
 	v.accounting_start_date = str(getdate(v.accounting_start_date or get_first_day(nowdate())))
@@ -148,7 +149,7 @@ def validate(values) -> frappe._dict:
 	options = v.options or []
 	if isinstance(options, str):
 		options = json.loads(options)
-	unknown = [o for o in options if o not in OPTIONS]
+	unknown = [o for o in options if o not in OPTION_FIELDS]
 	if unknown:
 		frappe.throw(_("Невідомі можливості: {0}").format(", ".join(unknown)))
 	if v.vat_payer and "use_vat_accounting" not in options:
@@ -202,13 +203,17 @@ def _create(v) -> dict:
 		**({"proprietor_name": v.proprietor_name, "activity_start_date": v.accounting_start_date} if fop else {}),
 	}).insert(ignore_permissions=True)
 	policy = {"doctype": "Accounting Policy", "organization": org.name, "valid_from": v.accounting_start_date,
-		"tax_system": v.tax_system, "vat_payer": v.vat_payer, "cost_method": "fifo"}
+		"tax_system": v.tax_system, "vat_payer": v.vat_payer, "cost_method": "fifo", "single_tax_rate": v.single_tax_rate}
 	if v.vat_payer:
 		policy["vat_return_periodicity"] = v.vat_return_periodicity
+	if fop:
+		# ФОП сплачує ЄСВ за себе (пільгу з підставою вказують в обліковій політиці пізніше)
+		policy.update(ssc_self_payer=1, ssc_base_kind="minimum")
 	frappe.get_doc(policy).insert(ignore_permissions=True)
-	frappe.get_doc({"doctype": "Ledger Policy", "organization": org.name, "period": v.accounting_start_date,
-		"ledger_enabled": 1, "statement_form": "micro" if fop else "small",
-		"result_closing_period": "year"}).insert(ignore_permissions=True)
+	if not fop:
+		# ФОП регламентований бухоблік не веде: політики бухобліку немає
+		frappe.get_doc({"doctype": "Ledger Policy", "organization": org.name, "period": v.accounting_start_date,
+			"ledger_enabled": 1, "statement_form": "small", "result_closing_period": "year"}).insert(ignore_permissions=True)
 	warehouse = _unit(v.warehouse, "warehouse")
 	department = _unit(v.department, "department")
 	# нова організація може вже мати основну касу (створюється разом з організацією)
@@ -233,40 +238,203 @@ def _create(v) -> dict:
 		settings.set(option, 1)
 	settings.save(ignore_permissions=True)
 	clear_settings_cache()
-	frappe.db.set_default(DONE_KEY, "1")
+	frappe.db.set_default(ANSWERS_KEY, None)
 	return {"organization": org.name, "warehouse": warehouse, "department": department, "cash_box": cash_box,
 		"bank_account": bank_account}
 
 
-@frappe.whitelist(methods=["POST"])
-def setup(values=None) -> dict:
-	"""Майстер «Налаштувати свою організацію»."""
-	_check_admin()
-	created = _create(validate(values))
-	frappe.db.commit()
-	return created
+def create(values) -> dict:
+	"""Організація, політики, склад, підрозділ, каса, банківський рахунок і налаштування — за відповідями майстра."""
+	return _create(validate(values))
 
 
-@frappe.whitelist(methods=["POST"])
-def dismiss():
-	"""«Пізніше»: нічого не пише, вікно з'явиться при наступному вході."""
-	return get_state()
+# ---------------------------------------------------------------- кроки майстра ядра (хук beeone_setup_steps)
 
 
-# ---------------------------------------------------------------- демодані
+def _answers() -> dict:
+	return json.loads(frappe.db.get_default(ANSWERS_KEY) or "{}")
 
 
-@frappe.whitelist(methods=["POST"])
-def load_demo() -> dict:
-	"""Демонстраційна організація з довідниками і проведеними документами поточного місяця (лише в порожню базу)."""
-	_check_admin()
+def _remember(values: dict):
+	frappe.db.set_default(ANSWERS_KEY, json.dumps({**_answers(), **values}, ensure_ascii=False, default=str))
+
+
+def _code(labels: dict, label):
+	"""Значення за підписом списку (Select ядра) — або саме значення."""
+	return next((k for k, v in labels.items() if v == label), label)
+
+
+def _defaults() -> dict:
+	return {"kind": "legal_entity", "tax_system": "general", "vat_return_periodicity": "month",
+		"accounting_start_date": str(get_first_day(nowdate())), "accounting_currency": "UAH",
+		"warehouse": _("Основний склад"), "department": _("Основний підрозділ"), "cash_box": _("Основна каса")}
+
+
+def _merged(values=None) -> dict:
+	"""Відповіді попередніх кроків + поточного, у значеннях документів."""
+	data = {**_defaults(), **_answers(), **(values or {})}
+	data["kind"] = _code(KIND_LABELS, data.get("kind"))
+	data["tax_system"] = _code(TAX_LABELS, data.get("tax_system"))
+	data["vat_return_periodicity"] = _code(PERIOD_LABELS, data.get("vat_return_periodicity"))
+	return data
+
+
+def load_answers() -> dict:
+	"""Значення кроку: відповіді, підписи списків."""
+	data = _merged()
+	return {**data, "kind": KIND_LABELS.get(data["kind"]), "tax_system": TAX_LABELS.get(data["tax_system"]),
+		"vat_return_periodicity": PERIOD_LABELS.get(data["vat_return_periodicity"]),
+		**{o: cint(o in (data.get("options") or [])) for o in OPTION_FIELDS}}
+
+
+# помилка перевірки → поле кроку, яке її підсвічує (за початком повідомлення)
+ERROR_FIELDS = (
+	("Вкажіть назву", "title"), ("ЄДРПОУ", "code"), ("РНОКПП", "code"), ("Код ЄДРПОУ", "code"), ("Вкажіть ПІБ", "proprietor_name"),
+	("Невідомий вид", "kind"), ("Невідома система", "tax_system"), ("Ставка єдиного", "single_tax_rate"), ("Юридична особа не може", "tax_system"),
+	("Єдиний податок 4", "tax_system"), ("Платник єдиного", "vat_payer"), ("ІПН", "vat_number"), ("Квартальна", "vat_return_periodicity"), ("Немає валюти", "accounting_currency"),
+	("IBAN", "iban"),
+)
+
+
+def check_answers(values: dict) -> dict:
+	"""{поле: повідомлення} помилки відповідей на цей момент; поле іншого кроку — загальна помилка кроку."""
+	try:
+		validate(_merged(values))
+	except frappe.ValidationError as e:
+		frappe.clear_last_message()
+		message = str(e)
+		field = next((f for start, f in ERROR_FIELDS if message.startswith(start)), "")
+		return {field if field in values else "": message}
+	return {}
+
+
+def save_answers(values: dict):
+	"""Кроки 1–4: перевірити всі відповіді на цей момент (помилка — до запису) і запам'ятати їх."""
+	data = _merged(values)
+	validate(data)
+	_remember({k: v for k, v in data.items() if k != "options"})
+
+
+def save_options(values: dict):
+	"""Крок 5: створити все в одній транзакції."""
+	data = _merged({k: v for k, v in values.items() if k not in OPTION_FIELDS})
+	data["options"] = [o for o in OPTION_FIELDS if cint(values.get(o))]
+	create(data)
+
+
+def setup_needed() -> bool:
+	return _empty()
+
+
+def setup_steps() -> list[dict]:
+	common = {"load": "beeone_app.company.first_run.load_answers", "needed": "beeone_app.company.first_run.setup_needed",
+		"validate": "beeone_app.company.first_run.check_answers",
+		"save": "beeone_app.company.first_run.save_answers"}
+
+	def select(fieldname, label, labels, reqd=1):
+		return {"fieldname": fieldname, "fieldtype": "Select", "label": label, "reqd": reqd,
+			"options": "\n".join(labels.values())}
+
+	return [
+		{**common, "id": "beeone_app.organization", "order": 20, "title": _("Організація"),
+			"description": _("ТОВ або ФОП, коди й адреса"), "fields": [
+				select("kind", _("Вид"), KIND_LABELS),
+				{"fieldname": "title", "fieldtype": "Data", "label": _("Назва"), "reqd": 1},
+				{"fieldname": "code", "fieldtype": "Data", "label": _("ЄДРПОУ (ТОВ) або РНОКПП (ФОП)"), "reqd": 1},
+				{"fieldname": "proprietor_name", "fieldtype": "Data", "label": _("ПІБ підприємця (для ФОП)")},
+				{"fieldname": "legal_address", "fieldtype": "Small Text", "label": _("Юридична адреса")},
+			]},
+		{**common, "id": "beeone_app.taxes", "order": 30, "title": _("Оподаткування"),
+			"description": _("Система оподаткування і ПДВ"), "fields": [
+				select("tax_system", _("Система оподаткування"), TAX_LABELS),
+				{"fieldname": "single_tax_rate", "fieldtype": "Percent",
+					"label": _("Ставка єдиного податку, % (порожньо — типова для групи)")},
+				{"fieldname": "vat_payer", "fieldtype": "Check", "label": _("Платник ПДВ")},
+				{"fieldname": "vat_number", "fieldtype": "Data", "label": _("ІПН платника ПДВ")},
+				select("vat_return_periodicity", _("Декларація з ПДВ"), PERIOD_LABELS, reqd=0),
+			]},
+		{**common, "id": "beeone_app.start", "order": 40, "title": _("Початок обліку"),
+			"description": _("Залишки вводяться на день перед цією датою"), "fields": [
+				{"fieldname": "accounting_start_date", "fieldtype": "Date", "label": _("Дата початку обліку"), "reqd": 1},
+				{"fieldname": "accounting_currency", "fieldtype": "Link", "options": "Currency",
+					"label": _("Валюта обліку"), "reqd": 1},
+			]},
+		{**common, "id": "beeone_app.places", "order": 50, "title": _("Склад, каса, банк"),
+			"description": _("IBAN — необов'язково"), "fields": [
+				{"fieldname": "warehouse", "fieldtype": "Data", "label": _("Склад"), "reqd": 1},
+				{"fieldname": "department", "fieldtype": "Data", "label": _("Підрозділ"), "reqd": 1},
+				{"fieldname": "cash_box", "fieldtype": "Data", "label": _("Каса"), "reqd": 1},
+				{"fieldname": "iban", "fieldtype": "Data", "label": _("IBAN рахунку")},
+				{"fieldname": "bank_title", "fieldtype": "Data", "label": _("Назва банку")},
+			]},
+		{**common, "id": "beeone_app.options", "order": 60, "title": _("Можливості"),
+			"description": _("Розділи, які потрібні; їх можна змінити в «Налаштуваннях обліку»"),
+			"save": "beeone_app.company.first_run.save_options",
+			"fields": [{"fieldname": o, "fieldtype": "Check", "label": _(label)} for o, label in OPTIONS]},
+	]
+
+
+# ---------------------------------------------------------------- демодані (хук beeone_demo)
+
+# проведені документи демо — скасовуються й видаляються в цьому порядку
+DEMO_DOCUMENTS = ["Payroll Accrual", "Hire Transfer Dismissal", "Bank Payment", "Cash Receipt", "Bank Receipt",
+	"Sales Shipment", "Purchase Receipt"]
+# довідники демо — видаляються після документів у цьому порядку (doctype, дерево з lft; групи демо не створює)
+DEMO_CATALOGS = [("Price Type", False), ("Employee", False), ("Individual", False),
+	("Position", False), ("Counterparty Contract", False), ("Counterparty", False), ("Item", False),
+	("Ledger Policy", False), ("Accounting Policy", False), ("Bank Account", False), ("Cash Box", False),
+	("Business Unit", False), ("Bank", False), ("Organization", False)]
+
+
+def demo_generate(cfg, seed) -> dict:
+	"""Демонстраційна організація (лише в порожній базі); усі створені записи позначаються тегом демо."""
+	from frappe.beeone.demo import tag_records
+
 	if not _empty():
 		frappe.throw(_("Демодані завантажуються лише в порожню базу"))
+	since = now_datetime()
 	created = _create(validate(DEMO))
 	documents = _Demo(created).run()
-	frappe.db.commit()
+	for doctype in [*DEMO_DOCUMENTS, "Item Price", *(d for d, _tree in DEMO_CATALOGS)]:
+		filters = {"creation": [">=", since]}
+		# предвизначені елементи (база без `migrate` отримує їх тут же) — не демо
+		if frappe.get_meta(doctype).has_field("predefined_id"):
+			filters["predefined_id"] = ["is", "not set"]
+		names = frappe.get_all(doctype, filters=filters, pluck="name", limit_page_length=0)
+		if names:
+			tag_records(DEMO_TAG, doctype, names)
 	return {"organization": created["organization"], "documents": documents}
 
+
+def demo_check(result) -> dict:
+	posted = [d for d in result.get("documents") or [] if frappe.db.get_value(d["doctype"], d["name"], "docstatus") == 1]
+	entries = frappe.db.count("Ledger Entry", {"organization": result.get("organization")})
+	return {"ok": len(posted) == len(result.get("documents") or []) == 12 and entries > 0, "posted": len(posted),
+		"ledger_entries": entries}
+
+
+def demo_before_delete():
+	"""Посилання на демо-організацію з налаштувань і її основні каса й рахунок не заважають видаленню; ціни — записи
+	регістра (їх не видалити як документ), видаляються напряму."""
+	from beeone_app.company.settings import clear_settings_cache
+
+	frappe.db.delete("Item Price", {"_user_tags": ["like", f"%{DEMO_TAG}%"]})
+	for field in ("default_organization", "default_department", "default_warehouse", "default_sales_price_type"):
+		frappe.db.set_single_value(SETTINGS, field, None)
+	# посилання між довідниками демо (основні договір, рахунок, каса…) — інакше перевірка посилань не дає видалити
+	for doctype, fields in (("Organization", ("main_cash_box", "main_bank_account", "own_counterparty", "pfu_counterparty")),
+		("Counterparty", ("main_contract", "main_bank_account", "responsible")), ("Individual", ("counterparty",)),
+		("Employee", ("department", "position"))):
+		tagged = {"_user_tags": ["like", f"%{DEMO_TAG}%"]}
+		if frappe.db.count(doctype, tagged):
+			frappe.db.set_value(doctype, tagged, dict.fromkeys(fields), update_modified=False)
+	clear_settings_cache()
+
+
+def demo_provider() -> dict:
+	return {"app": "beeone_app", "tag": DEMO_TAG, "root_doctype": "Organization", "databases": ["postgres"],
+		"scales": {"small": {}}, "documents": DEMO_DOCUMENTS, "catalogs": DEMO_CATALOGS,
+		"generate": demo_generate, "check": demo_check, "before_delete": demo_before_delete}
 
 class _Demo:
 	ITEMS = (

@@ -207,11 +207,9 @@ frappe.pages["accounting-settings"].on_page_load = function (wrapper) {
 		});
 	}
 
-	// T-2731: перший запуск порожньої бази — майстер і демодані (docs/адміністрування/перший-запуск.md)
-	const first_run = frappe.boot.beeone_first_run || {};
-	if (first_run.can_load_demo && beeone_app.first_run) {
-		page.add_inner_button(__("Майстер першого запуску"), () => beeone_app.first_run.wizard());
-		page.add_inner_button(__("Завантажити демодані"), () => beeone_app.first_run.load_demo());
+	// T-2731: майстер першого запуску і демодані — сторінка ядра «Початкове налаштування» (docs/адміністрування/перший-запуск.md)
+	if (frappe.user.has_role("System Manager")) {
+		page.add_inner_button(__("Початкове налаштування"), () => frappe.set_route("beeone-setup"));
 	}
 
 	frappe.call(AS_API + "get_layout").then((r) => {

@@ -673,5 +673,6 @@ characteristic_service_value_types = {"Additional Attribute Kind": ["List"]}
 # from M.E.Doc too) is not blocked by them (docs/звітність/медове-стикування.md)
 ignore_links_on_delete = [*(globals().get("ignore_links_on_delete") or []), "MEDoc Document State"]
 
-# T-2731: перший запуск порожньої бази (docs/адміністрування/перший-запуск.md)
-app_include_js = [*app_include_js, "/assets/beeone_app/js/beeone_first_run.js"]
+# T-2731: перший запуск порожньої бази — кроки майстра і демодані для екрана ядра (docs/адміністрування/перший-запуск.md)
+beeone_setup_steps = ["beeone_app.company.first_run.setup_steps"]
+beeone_demo = ["beeone_app.company.first_run.demo_provider"]
