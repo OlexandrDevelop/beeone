@@ -15,6 +15,6 @@ frappe.query_reports["OneC Data Check"] = {
 				{ value: "not_loaded", label: __("Не перенесено в BeeOne") },
 			],
 		},
-		{ fieldname: "date_from", label: __("Документи з"), fieldtype: "Date" },
+		{ fieldname: "documents_since", label: __("Документи з"), fieldtype: "Date" },
 	],
 };

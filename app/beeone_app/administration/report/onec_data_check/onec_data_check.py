@@ -229,7 +229,7 @@ def execute(filters=None):
 	_check_role()
 	filters = frappe._dict(filters or {})
 	checks = [filters.check] if filters.get("check") else None
-	rows = Checker(mirror_path(), filters.get("date_from")).run(checks)
+	rows = Checker(mirror_path(), filters.get("documents_since")).run(checks)
 	counts = defaultdict(int)
 	for r in rows:
 		counts[r["check"]] += 1
