@@ -16,6 +16,8 @@ bench set-config -g redis_cache redis://redis-cache:6379
 bench set-config -g redis_queue redis://redis-queue:6379
 bench set-config -g redis_socketio redis://redis-queue:6379
 bench set-config -gp socketio_port 9000
+# a site restored from a backup may lack its log and file directories
+[ -f "sites/$SITE_NAME/site_config.json" ] && mkdir -p "sites/$SITE_NAME/logs" "sites/$SITE_NAME/private/files" "sites/$SITE_NAME/public/files"
 # a site made before the app was renamed (T-2726): convert it before anything loads the apps
 if [ -f "sites/$SITE_NAME/site_config.json" ] && grep -q '"hivefirm"' "sites/$SITE_NAME/site_config.json"; then
     (cd sites && ../env/bin/python -m beeone_app.rename_site "$SITE_NAME")
