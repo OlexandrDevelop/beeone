@@ -1193,6 +1193,8 @@ def _apply(issue):
 	if not issue.payload:
 		frappe.throw(_("Немає даних 1С, які можна застосувати"))
 	r = json.loads(issue.payload)
+	if not (set(r) - {"_type", "Ссылка"}):
+		frappe.throw(_("Немає даних 1С, які можна застосувати: запис уже оновлено з пакета; пропустіть питання"))
 	sync = Sync(issue.packet, force=True, interactive=True)
 	from beeone_app.migration.utp.base import Context
 

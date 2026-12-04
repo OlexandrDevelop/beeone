@@ -138,6 +138,9 @@ def orders_register(doc):
 @save_check
 def check_shipped_quantity(doc):
     """A posted order cannot get fewer units of an item than were already shipped."""
+    # документ з 1С (перенесення й обмін): 1С — головна для своїх документів, перепроведення в ній цього не забороняє
+    if frappe.flags.get("in_migration_utp"):
+        return
     if doc.docstatus != 1 or doc.is_new():
         return
     done = shipped(doc)

@@ -211,6 +211,20 @@ def business_units(ctx):
 			"deletion_mark": 0}
 		if not r.get("ЭтоГруппа"):
 			vals["unit_type"] = "warehouse"  # роздріб у BeeOne вимкнено; склади УТП ведуться як оптові
+		if not ctx.map.get(r["Ссылка"], "Business Unit"):
+			# T-2731: новий склад 1С, а склад з тією самою назвою в групі вже створили в BeeOne — це він (назва в групі
+			# унікальна, інакше запис не вдався б)
+			same = frappe.db.get_value("Business Unit", {"title": vals["title"], "is_group": vals["is_group"],
+				"parent_business_unit": vals["parent_business_unit"] or ["is", "not set"]}, "name")
+			mapped = same and frappe.db.sql("select 1 from utp_map where doctype='Business Unit' and docname=%s", same)
+			if same and not mapped:
+				ctx.map.set(r["Ссылка"], "Business Unit", same)
+		mine = ctx.map.get(r["Ссылка"], "Business Unit")
+		twin = frappe.db.get_value("Business Unit", {"title": vals["title"], "name": ["!=", mine or ""],
+			"parent_business_unit": vals["parent_business_unit"] or ["is", "not set"]}, "is_group")
+		if twin is not None and not vals["is_group"]:
+			# у 1С група й склад з однією назвою в тій самій групі («Потреби складу»), у BeeOne назва в групі унікальна
+			vals["title"] = text(vals["title"] + " (склад)", 140)
 		upsert(ctx, r["Ссылка"], "Business Unit", vals, name=vals["code"])
 	each(ctx, "Справочник.Склады", warehouse)
 

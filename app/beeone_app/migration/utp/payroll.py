@@ -533,7 +533,7 @@ def payout_statement(ctx, src, r, doc):
     else:
         pay_period = max(periods.items(), key=lambda kv: (kv[1], kv[0]))[0]
         st = frappe.get_doc({"doctype": "Payroll Statement", "posting_date": doc.posting_date, "posting_time": doc.posting_time,
-            "organization": doc.organization, "pay_period": pay_period, "payout_method": "card",
+            "organization": doc.organization, "pay_period": pay_period, "payout_method": "card", "statement_kind": "wages",
             "cash_account_type": "Bank Account", "cash_account": doc.bank_account, "state": "approved",
             "comment": _note(r), "employees": employees})
         st.flags.state_command = True  # затверджена: виплата 1С уже відбулася (без перевірки боргу на дату)

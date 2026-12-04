@@ -122,7 +122,10 @@ def details(ctx, r, vals, contract_kind, order_types, receipt=False):
 
 def other(ctx, vals, kind, r):
 	# T-2720: «Прочий расход / приход» 1С на рахунок розрахунків (не 8 / 9 класу) — «Інші розрахунки» з цим рахунком
-	account = expense_accounts_1c.settlement_account(r, expense_accounts_1c.ctx_codes(ctx))
+	op = enum(r.get("ВидОперации"))
+	# ПеречислениеНалога стає «Сплатою податків» після запису (Sync.payroll_payment / payroll._convert): «Інші розрахунки»
+	# з рахунком 64 / 65 не записалися б
+	account = None if op == "ПеречислениеНалога" else expense_accounts_1c.settlement_account(r, expense_accounts_1c.ctx_codes(ctx))
 	if account:
 		person = ctx.ref(r.get("ФизЛицо"), "Individual")
 		vals.update({"operation_kind": "other_settlements", "ledger_account": account,

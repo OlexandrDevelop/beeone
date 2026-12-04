@@ -113,6 +113,9 @@ def _throw(label, name):
 @save_check
 def check_posted_edit(doc):
     """Editing in place: the quantity of a row below the used one is refused."""
+    # документ з 1С (перенесення й обмін): 1С — головна для своїх документів, перепроведення в ній цього не забороняє
+    if frappe.flags.get("in_migration_utp"):
+        return
     before = doc.get_doc_before_save() if hasattr(doc, "get_doc_before_save") else None
     if before is None or before.docstatus != 1 or doc.docstatus != 1:
         return
@@ -129,6 +132,9 @@ def check_posted_edit(doc):
 
 def check_unpost(doc, method=None):
     """Unposting is refused while a posted tax invoice or commission agent report refers to the shipment."""
+    # документ з 1С (перенесення й обмін): 1С — головна для своїх документів, перепроведення в ній цього не забороняє
+    if frappe.flags.get("in_migration_utp"):
+        return
     _used, invoice = _tax_invoice_used(doc)
     if invoice:
         _throw(TAX_INVOICE_LABEL, invoice)

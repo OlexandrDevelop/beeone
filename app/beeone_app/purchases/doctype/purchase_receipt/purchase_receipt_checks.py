@@ -296,7 +296,8 @@ def run_post_checks(doc):
     if operation == COMMISSION and frappe.db.get_value("Counterparty Contract", doc.get("contract"), "contract_kind") != "with_consignor":
         frappe.throw("Для прийому на комісію потрібен договір з комітентом")
     common.check_contract_currency(doc)
-    if doc.get("supplier_date") and doc.get("posting_date") and getdate(doc.supplier_date) > getdate(doc.posting_date):
+    if doc.get("supplier_date") and doc.get("posting_date") and getdate(doc.supplier_date) > getdate(doc.posting_date) \
+            and not frappe.flags.get("in_migration_utp"):
         frappe.throw("Дата накладної постачальника не може бути пізніше дати документа")
     if doc.get("supplier_order"):
         state = frappe.db.get_value("Supplier Order", doc.supplier_order, "order_state")

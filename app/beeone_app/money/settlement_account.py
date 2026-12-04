@@ -204,13 +204,16 @@ def check_settlement_fields(doc):
     account = doc.get("ledger_account")
     if not account:
         frappe.throw(MESSAGE_ACCOUNT_REQUIRED)
-    if not account_allowed(account):
+    # документ з 1С: рахунок розрахунків — як у 1С (поповнення електронного рахунку ПДВ — Дт 6412)
+    if not account_allowed(account) and not frappe.flags.get("in_migration_utp"):
         code = frappe.db.get_value("Ledger Account", account, "code") or account
         frappe.throw(MESSAGE_ACCOUNT_DENIED.format(account=code))
     contract = doc.get("other_contract")
     writ_payment = (doc.doctype == "Bank Payment" and account == "6853" and doc.get("payment_order")
         and frappe.db.get_value("Payment Order", doc.payment_order, "writ_of_execution"))
-    if has_contract_subconto(account) and not contract and not writ_payment:
+    # документ з 1С без контрагента (поповнення електронного рахунку ПДВ, погашення кредиту банку): договору немає й у 1С
+    from_1c_without_party = frappe.flags.get("in_migration_utp") and not doc.get("counterparty")
+    if has_contract_subconto(account) and not contract and not writ_payment and not from_1c_without_party:
         frappe.throw(MESSAGE_CONTRACT_REQUIRED)
     if contract:
         values = frappe.db.get_value("Counterparty Contract", contract, ["counterparty", "organization"], as_dict=True)

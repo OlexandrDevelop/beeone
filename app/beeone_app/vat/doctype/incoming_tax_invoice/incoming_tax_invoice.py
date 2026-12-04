@@ -319,7 +319,9 @@ class IncomingTaxInvoice(BeeOneDocument):
             return
         if not (self.erpn_reg_number and self.erpn_reg_date):
             frappe.throw(_("Податковий кредит можливий лише за ПН, зареєстрованою в ЄРПН"))
-        if self.supplier_invoice_date and getdate(self.erpn_reg_date) < getdate(self.supplier_invoice_date):
+        # документ з 1С: дати як у 1С (ПН зареєстрована раніше дати складання — помилка введення, яку 1С пропустила)
+        if self.supplier_invoice_date and getdate(self.erpn_reg_date) < getdate(self.supplier_invoice_date) \
+                and not frappe.flags.get("in_migration_utp"):
             frappe.throw(_("Дата реєстрації в ЄРПН не може бути раніше дати складання ПН"))
         if self.posting_date and getdate(self.posting_date) < getdate(self.erpn_reg_date):
             frappe.throw(_("Дата обліку не може бути раніше дати реєстрації в ЄРПН"))

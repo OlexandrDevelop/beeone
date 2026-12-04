@@ -456,7 +456,9 @@ def check_counterparty_fields(doc):
     if kind not in KIND_FIELDS["counterparty"]:
         doc.counterparty = None
         doc.counterparty_bank_account = None
-    elif not doc.get("counterparty"):
+    elif not doc.get("counterparty") and not (kind == "other_settlements" and frappe.flags.get("in_migration_utp")):
+        # платіж з 1С «Прочее списание» без контрагента (поповнення електронного рахунку ПДВ, погашення кредиту банку) —
+        # як у 1С і в перенесених раніше документах
         frappe.throw("Не заповнено поле „Контрагент“", frappe.MandatoryError)
     if doc.get("counterparty"):
         flag = COUNTERPARTY_FLAGS.get(kind)
@@ -1016,6 +1018,10 @@ def check_kind_fields(doc):
     check_tax_rows(doc)  # GRO-164
     for fieldname, kinds in KIND_MANDATORY.items():
         if kind in kinds and not doc.get(fieldname):
+            # платіж з 1С «Прочее списание» без контрагента (поповнення електронного рахунку ПДВ, погашення кредиту
+            # банку) — як у 1С і в перенесених раніше документах
+            if fieldname == "counterparty" and kind == "other_settlements" and frappe.flags.get("in_migration_utp"):
+                continue
             _missing(LABELS[fieldname])
     if not doc.get("cash_flow_item"):
         _missing(LABELS["cash_flow_item"])
