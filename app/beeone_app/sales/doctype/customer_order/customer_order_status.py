@@ -120,6 +120,9 @@ def check_state(doc):
     before = doc.get_doc_before_save() if not doc.is_new() else None
     if before is None:
         return
+    # замовлення з 1С (перенесення й обмін): 1С — головна для своїх документів, її стани не обмежують зміни рядків
+    if frappe.flags.get("in_migration_utp"):
+        return
     old, new = before.get(FIELD), doc.get(FIELD)
     if old != new and new and old and not transition_allowed(old, new, frappe.get_roles()):
         frappe.throw(f"Перехід зі стану „{_title(old)}“ у „{_title(new)}“ недоступний")

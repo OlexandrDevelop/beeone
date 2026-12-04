@@ -166,3 +166,14 @@ class TestOneCSameContent(BeeOneTestCase):
 		# «Застосувати» (force) завжди застосовує
 		self.assertFalse(sync.Sync(force=True).unchanged(ctx, "Документ.ЗаказПокупателя", same))
 		self.assertFalse(sync.Sync().unchanged(frappe._dict(pkg=None), "Документ.ЗаказПокупателя", same))
+
+	def test_same_values_of_a_document(self):
+		"""Документ не перепроводиться, якщо значення, які бере BeeOne, ті самі (змінилося те, чого BeeOne не переносить)."""
+		doc = frappe._dict(meta=frappe._dict(has_field=lambda f: f in ("counterparty", "document_amount")),
+			counterparty="C-1", document_amount=100.0, inventory=[frappe._dict(item="I-1", qty=2.0, price=10.0)])
+		doc.get = lambda key, default=None: doc[key] if key in doc else default
+		self.assertTrue(sync._same_values(doc, {"counterparty": "C-1", "document_amount": 100, "comment_1c": "x"},
+			{"inventory": [{"item": "I-1", "qty": 2, "price": 10.001, "doctype": "Row"}]}))
+		self.assertFalse(sync._same_values(doc, {"counterparty": "C-2"}, {}))
+		self.assertFalse(sync._same_values(doc, {}, {"inventory": [{"item": "I-1", "qty": 3}]}))
+		self.assertFalse(sync._same_values(doc, {}, {"inventory": []}))

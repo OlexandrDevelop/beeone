@@ -797,10 +797,18 @@ class Sync:
 		after = values.get("__after")
 		doc = frappe.get_doc(doctype, name)
 		was_posted = doc.docstatus == 1
+		if not adjust and not after and doc.docstatus == (1 if r.get("Проведен") and doc.meta.is_submittable else 0) \
+				and _same_values(doc, head, children):
+			# змінилося те, чого BeeOne не переносить (планова собівартість…): документ не перепроводиться
+			self.stats["skipped"] += 1
+			return
 		held = self.hold_payouts(doc)
 		if was_posted:
 			doc.flags.ignore_permissions = True
 			doc.flags.beeone_unpost_to_draft = True  # і документ без рухів регістрів (аванс) стає чернеткою
+			# документи на підставі (відвантаження за замовленням…) лишаються: документ одразу проводиться знову, як
+			# перепроведення в 1С
+			doc.flags.ignore_links = True
 			doc.cancel()
 			doc = frappe.get_doc(doctype, name)
 		if doc.docstatus != 0:
@@ -953,6 +961,36 @@ class Sync:
 			"payload": json.dumps(r, ensure_ascii=False) if onec_ref else None,
 		}).insert(ignore_permissions=True)
 		self.stats["issues"] += 1
+
+
+def _same_value(old, new):
+	if new in (None, "") and old in (None, "", 0):
+		return True
+	if isinstance(new, (int, float)) and not isinstance(new, bool) or isinstance(old, (int, float)) and not isinstance(old, bool):
+		try:
+			return abs(float(old or 0) - float(new or 0)) < 0.005
+		except (TypeError, ValueError):
+			return False
+	return cstr(old)[:19] == cstr(new)[:19] if hasattr(old, "isoformat") or hasattr(new, "isoformat") else cstr(old) == cstr(new)
+
+
+ROW_SERVICE = {"doctype", "name", "idx", "parent", "parentfield", "parenttype", "owner", "creation", "modified", "modified_by"}
+
+
+def _same_values(doc, head, children):
+	"""Значення, які обмін записав би в документ, уже в ньому (шапка й рядки табличних частин у тому самому порядку)."""
+	for key, value in head.items():
+		if doc.meta.has_field(key) and not _same_value(doc.get(key), value):
+			return False
+	for field, rows in children.items():
+		current = doc.get(field) or []
+		if len(current) != len(rows):
+			return False
+		for have, want in zip(current, rows):
+			for key, value in (want or {}).items():
+				if key not in ROW_SERVICE and not isinstance(value, list) and not _same_value(have.get(key), value):
+					return False
+	return True
 
 
 class _migration_flags:
