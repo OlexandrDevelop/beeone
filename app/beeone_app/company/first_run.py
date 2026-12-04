@@ -185,10 +185,11 @@ def _create(v) -> dict:
 
 	ensure_seed_data()
 	# предвизначені елементи, які створює `migrate` (стани замовлень постачальнику, одиниці, види нарахувань…):
-	# база одразу після `bench new-site` без `migrate` їх ще не має
-	from beeone_app.hooks import run_after_migrate
+	# база одразу після `bench new-site` без `migrate` їх ще не має (`deploy/` робить `migrate` — там це не потрібно)
+	if not all(frappe.db.count(doctype) for doctype in ("UOM", "Supplier Order State", "Earning Deduction Kind", "Work Schedule")):
+		from beeone_app.hooks import run_after_migrate
 
-	run_after_migrate()
+		run_after_migrate()
 	_uom()
 	fop = v.kind == "individual_entrepreneur"
 	org = frappe.get_doc({
