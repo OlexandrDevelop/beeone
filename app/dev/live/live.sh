@@ -16,8 +16,17 @@ BEEONE=$REPO/core
 P=general_hive-firm
 BACKEND=${P}-backend-1
 SERVICES=(backend worker scheduler websocket frontend)
-SITE=$(sed -n 's/^SITE_NAME=//p' "$EP/.env")
-compose() { docker compose -p "$P" --project-directory "$EP" -f "$EP/docker-compose.yml" -f "$EP/docker-compose.override.yml" "$@"; }
+# Easypanel source: the old HiveFirm repo (compose files at the root) or the BeeOne repo with Build Path /deploy
+DIR=$EP
+[ -f "$EP/deploy/docker-compose.yml" ] && DIR=$EP/deploy
+ENV_FILE=$DIR/.env
+[ -f "$ENV_FILE" ] || ENV_FILE=$EP/.env
+SITE=$(sed -n 's/^SITE_NAME=//p' "$ENV_FILE")
+compose() {
+  local files=(-f "$DIR/docker-compose.yml")
+  [ -f "$DIR/docker-compose.override.yml" ] && files+=(-f "$DIR/docker-compose.override.yml")
+  docker compose -p "$P" --project-directory "$DIR" --env-file "$ENV_FILE" "${files[@]}" "$@"
+}
 in_bench() { docker exec -w /home/frappe/frappe-bench "$BACKEND" "$@"; }
 bench_site() { in_bench bench --site "$SITE" "$@"; }
 is_live() { docker inspect "$BACKEND" --format '{{range .Mounts}}{{.Source}} {{end}}' 2>/dev/null | grep -q "$REPO/app"; }
