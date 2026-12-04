@@ -27,6 +27,9 @@ CHECKS = {
 	"duplicate_edrpou": ("Контрагенти з однаковим ЄДРПОУ", "Об'єднати дублі або виправити код"),
 	"not_loaded": ("Не перенесено в BeeOne", "Виправити дані в 1С за причиною; після обміну питання зникне"),
 }
+# облік → прапорець документа 1С
+BOOKS = {"management": "ОтражатьВУправленческомУчете", "accounting": "ОтражатьВБухгалтерскомУчете"}
+BOOK_TITLES = {"management": "управлінському", "accounting": "бухгалтерському"}
 NAMED = (("Справочник.Склады", "Склад"), ("Справочник.Номенклатура", "Номенклатура"), ("Справочник.Контрагенты", "Контрагент"))
 
 
@@ -89,11 +92,14 @@ class Checker:
 			items = {_ref(row.get("Номенклатура")) for table in ("Товары", "Услуги") for row in r.get(table) or []}
 			ordered[r["Ссылка"]["ref"]] = (qty, items)
 			docs[r["Ссылка"]["ref"]] = r
-		shipped = defaultdict(lambda: defaultdict(float))
-		by = defaultdict(list)  # замовлення → номери реалізацій
+		# в УТП відвантаження часто оформлюють двома документами — для управлінського (УО) і для бухгалтерського (БМ)
+		# обліку; з замовленням кількість звіряється окремо в кожному обліку
+		shipped = {kind: defaultdict(lambda: defaultdict(float)) for kind in BOOKS}
+		by = {kind: defaultdict(list) for kind in BOOKS}  # облік → замовлення → номери реалізацій
 		for r in self.pkg.records(SALE) or []:
 			if not r.get("Проведен") or r.get("ПометкаУдаления"):
 				continue
+			books = [kind for kind, flag in BOOKS.items() if r.get(flag)]
 			head = _ref(r.get("Сделка")) if (r.get("Сделка") or {}).get("type") == ORDER else None
 			for table in ("Товары", "Услуги"):
 				for row in r.get(table) or []:
@@ -102,24 +108,27 @@ class Checker:
 						continue
 					item = _ref(row.get("Номенклатура"))
 					if table == "Товары":
-						shipped[order][(item, _ref(row.get("ХарактеристикаНоменклатуры")))] += _num(row.get("Количество"))
-						if r.get("Номер") not in by[order]:
-							by[order].append(r.get("Номер"))
-					# товар (послуга) реалізації на підставі замовлення, якого в замовленні немає
-					if head == order and item and item not in ordered[order][1] and self._in_period(r):
+						for kind in books:
+							shipped[kind][order][(item, _ref(row.get("ХарактеристикаНоменклатуры")))] += _num(row.get("Количество"))
+							if r.get("Номер") not in by[kind][order]:
+								by[kind][order].append(r.get("Номер"))
+					# товар (послуга) управлінської реалізації на підставі замовлення, якого в замовленні немає
+					if head == order and item and item not in ordered[order][1] and "management" in books and self._in_period(r):
 						self.add("not_in_order", self.title(SALE, r), _day(r.get("Дата")),
 							_("«{0}» немає в замовленні {1}").format(self.name("Справочник.Номенклатура", item),
 								docs[order].get("Номер") or ""))
-		for order, by_item in shipped.items():
-			r = docs[order]
-			if not self._in_period(r):
-				continue
-			for k, qty in by_item.items():
-				want = ordered[order][0].get(k, 0.0)
-				if k in ordered[order][0] and qty > want + 1e-6:
-					self.add("overshipped", self.title(ORDER, r), _day(r.get("Дата")),
-						_("«{0}»: замовлено {1}, відвантажено {2} (реалізації {3})").format(
-							self.name("Справочник.Номенклатура", k[0]), _qty(want), _qty(qty), ", ".join(by[order][:5])))
+		for kind, orders in shipped.items():
+			for order, by_item in orders.items():
+				r = docs[order]
+				if not self._in_period(r):
+					continue
+				for k, qty in by_item.items():
+					want = ordered[order][0].get(k, 0.0)
+					if k in ordered[order][0] and qty > want + 1e-6:
+						self.add("overshipped", self.title(ORDER, r), _day(r.get("Дата")),
+							_("«{0}»: замовлено {1}, відвантажено {2} в {3} обліку (реалізації {4})").format(
+								self.name("Справочник.Номенклатура", k[0]), _qty(want), _qty(qty), _(BOOK_TITLES[kind]),
+								", ".join(by[kind][order][:5])))
 
 	def _in_period(self, r):
 		return not self.date_from or (_day(r.get("Дата")) or "") >= self.date_from
